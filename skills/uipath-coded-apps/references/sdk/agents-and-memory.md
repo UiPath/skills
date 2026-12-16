@@ -6,11 +6,11 @@ Signatures/params/examples: `dist/agents/index.d.ts`, `dist/agent-memory/index.d
 
 ## Agents — which method for which widget
 
-`getAll` returns per-agent totals over the window — good for KPIs and ranked tables. For *time-series* (error / latency / consumption trends) use the dedicated timeline methods. There is still **no invocation-count timeline** and **no per-percentile method other than `getLatencyTimeline`**.
+`getAll` returns per-agent totals over the window for KPIs and ranked tables. Use dedicated timeline methods for error, latency, and consumption trends. There is no invocation-count timeline or per-percentile method other than `getLatencyTimeline`.
 
 ### Insights aggregates
 
-Purpose-built aggregate endpoints — prefer these over hand-rolling aggregates from `getAll`. Registry widget mapping:
+Prefer these aggregates over hand-rolling from `getAll`:
 
 | Method | Widget |
 |---|---|
@@ -20,7 +20,7 @@ Purpose-built aggregate endpoints — prefer these over hand-rolling aggregates 
 | `getSummary` | `agent-success-rate` |
 | `getUnitConsumptionSummary` | `agent-unit-consumption-summary` |
 
-> **Delta from one call.** `getSummary` / `getUnitConsumptionSummary` with `{ lookbackPeriodAnalysis: true }` — feed `lookbackPeriodSummary` straight into a kpi-card's `previous`. No second call, no `priorWindow()`.
+> **Delta from one call.** For `getSummary` / `getUnitConsumptionSummary` with `{ lookbackPeriodAnalysis: true }`, pass `lookbackPeriodSummary` directly to a kpi-card's `previous`; make no second call and use no `priorWindow()`.
 
 ### fnBody patterns
 
@@ -119,7 +119,7 @@ return [{ value: current.completeJobs + current.incompleteJobs, previous: prior 
 
 ## AgentMemory Service
 
-Widget mapping: `getTimeline` → memory state over time (line/area chart), `getCallsTimeline` → memory access volume over time, `getTopSpaces` → ranked memory spaces.
+Widget mapping: `getTimeline` → memory state over time (line/area chart); `getCallsTimeline` → memory access volume over time; `getTopSpaces` → ranked memory spaces.
 
 ### fnBody pattern
 

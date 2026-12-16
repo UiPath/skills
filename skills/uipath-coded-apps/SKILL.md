@@ -7,7 +7,7 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion, Task
 
 # UiPath Coded Apps
 
-Build, debug, and deploy UiPath Coded Web Applications and Coded Action Apps using the `uip codedapp` CLI and `@uipath/uipath-typescript` SDK.
+Build, debug, and deploy UiPath Coded Web Applications and Coded Action Apps with `uip codedapp` and `@uipath/uipath-typescript`.
 
 <!--skill-flavor:host-scope:start-->
 <!--skill-flavor:host-scope:end-->
@@ -28,11 +28,11 @@ For the app's **JS/TS function backend** — authoring the `defineFunction` endp
 
 ## App Types
 
-| Type | Description | Key Difference |
-|------|-------------|----------------|
-| **Coded Web App** | React/Vue/other frontend hosted on UiPath CDN | User-facing app accessed via a URL |
-| **Coded Action App** | React form wired to UiPath Action Center | Rendered inside human task reviews in Maestro/Agent workflows |
-| **Public Coded Web App** (preview) | Coded Web App that anyone with the link uses **without signing in** | In-solution only; runs as a confidential external app — see [public-coded-app.md](references/public-coded-app.md) |
+| Type | Description | Difference |
+|---|---|---|
+| **Coded Web App** | React/Vue/other frontend hosted on UiPath CDN | User opens it by URL |
+| **Coded Action App** | React form wired to UiPath Action Center | Rendered during human-task reviews in Maestro/Agent workflows |
+| **Public Coded Web App** (preview) | Anyone with the link uses it without signing in | In-solution confidential external app; see [public-coded-app.md](references/public-coded-app.md) |
 
 <!--skill-flavor:lifecycle-entry-points:start-->
 > **Two lifecycles, two scaffolding entry points.**
@@ -141,50 +141,31 @@ For the app's **JS/TS function backend** — authoring the `defineFunction` endp
 ## CLI Setup
 
 ```bash
-# Fresh macOS/Linux machine: installs Node.js >= 20, uip, agent skills, .NET SDK 8.0, and Python 3.11-3.14
+# Fresh macOS/Linux: Node.js >= 20, uip, skills, .NET SDK 8.0, Python 3.11-3.14
 curl -fsSL https://download.uipath.com/uipath-cli/install.sh | bash
-
-# Resolve the CLI binary before using it
 UIP=$(command -v uip 2>/dev/null || true)
-if [ -z "$UIP" ] && command -v npm >/dev/null 2>&1; then
-  UIP="$(npm root -g 2>/dev/null | sed 's|/node_modules$||')/bin/uip"
-fi
-if [ -z "$UIP" ] || [ ! -x "$UIP" ]; then
-  echo "UiPath CLI not found after bootstrap. Update PATH for this host, then rerun this step." >&2
-  exit 2
-fi
+if [ -z "$UIP" ] && command -v npm >/dev/null 2>&1; then UIP="$(npm root -g 2>/dev/null | sed 's|/node_modules$||')/bin/uip"; fi
+if [ -z "$UIP" ] || [ ! -x "$UIP" ]; then echo "UiPath CLI not found after bootstrap. Update PATH for this host, then rerun this step." >&2; exit 2; fi
 $UIP --version
-
-# Install the coded apps tool
 $UIP tools install @uipath/codedapp-tool
-
-# Install the Orchestrator tool (needed to resolve folder name → key for deploy)
 $UIP tools install @uipath/orchestrator-tool
-
-# Verify both are installed
 $UIP tools list
 ```
 
-Windows PowerShell fresh-machine setup:
-
+Windows PowerShell:
 ```powershell
 irm https://download.uipath.com/uipath-cli/install.ps1 | iex
 ```
 
-Authenticate before any cloud command:
-
+Authenticate before cloud commands:
 ```bash
-uip login status --output json         # check if logged in
-uip login                              # interactive OAuth (opens browser)
-uip login --authority "<AUTHORITY_URL>"   # non-default host (Automation Suite, dedicated)
+uip login status --output json
+uip login
+uip login --authority "<AUTHORITY_URL>"
 
-# Client-credentials (headless/CI) — scope MUST name one Orchestrator scope AND
-# the two Apps-service scopes. Neither set covers the other:
-#   OR.Default            → Orchestrator
-#   Apps.Read Apps.Write  → Apps-service registration in `uip codedapp publish`
-# Do NOT substitute granular Orchestrator scopes (OR.Folders/OR.Execution/
-# OR.Administration) for OR.Default.
-# Credentials come from env vars via the CLI's env.<NAME> syntax — never inline.
+# Headless/CI; scope MUST include one Orchestrator scope and both Apps scopes:
+# OR.Default; Apps.Read Apps.Write. Do not substitute OR.Folders/OR.Execution/OR.Administration for OR.Default.
+# Credentials come from env vars; never inline.
 uip login \
   --client-id env.UIPATH_CLIENT_ID \
   --client-secret env.UIPATH_CLIENT_SECRET \
@@ -194,15 +175,11 @@ uip login \
   --authority "<AUTHORITY_URL>"   # omit --authority for cloud.uipath.com
 ```
 
-> **Never handle the client secret in the conversation.** Do not ask the user to paste it into chat, do not write it into a command line or file, and do not echo it. If `UIPATH_CLIENT_ID` / `UIPATH_CLIENT_SECRET` are not set, ask the user to export them in their own shell, then run the command above.
-
-> **The `uip login` session scope is separate from the app's runtime OAuth scopes.** The scopes in `uipath.json` are what the *deployed app* requests at runtime (see [oauth-scopes.md](references/oauth-scopes.md)). The `--scope` on `uip login` above is what the *CLI session* needs to call the Apps registration API during `uip codedapp publish`. `uip codedapp publish` does two things: uploads the package (needs `OR.Default`) **and** registers the coded app (needs `Apps.Read Apps.Write`). For what each failure looks like, see [debug.md](references/debug.md#publish--deploy-fails-under-a-client-credentials-login).
+Never request/paste the client secret in chat, write it to a command/file, or echo it. If env vars are absent, ask the user to export them and run the command. CLI login scope is separate from runtime `uipath.json` scopes: publishing uploads with `OR.Default` and registers with `Apps.Read Apps.Write`. See [debug.md](references/debug.md#publish--deploy-fails-under-a-client-credentials-login).
 
 ## SDK Config (web app)
 
-The web app initializes the SDK with `new UiPath()` (no config). At runtime the SDK reads `clientId`, `scope`, `orgName`, `tenantName`, `baseUrl`, and `redirectUri` from `<meta name="uipath:*">` tags. During local dev `@uipath/coded-apps-dev` injects those tags from `uipath.json` (committed), the single config source; its `redirectUri` is the Vite dev URL for local. In production the UiPath platform injects the same tags directly.
-
-To change any of these values, edit `uipath.json`.
+Use `new UiPath()` with no config. Runtime reads `clientId`, `scope`, `orgName`, `tenantName`, `baseUrl`, and `redirectUri` from `<meta name="uipath:*">`; `@uipath/coded-apps-dev` injects them from committed `uipath.json` locally, and the platform injects them in production. Edit `uipath.json` to change them.
 
 ## CLI Environment Variables
 
@@ -232,17 +209,17 @@ To change any of these values, edit `uipath.json`.
 
 ## SDK Module Imports
 
-See [references/sdk/imports.md](references/sdk/imports.md) for the lookup protocol (subpaths and classes are discovered from the installed package — `ls node_modules/@uipath/uipath-typescript/dist/`), type import conventions, and anti-pattern examples. Core rules are listed under **Anti-patterns** below.
+Use the lookup protocol in [references/sdk/imports.md](references/sdk/imports.md), including subpaths/classes from `ls node_modules/@uipath/uipath-typescript/dist/`, type imports, and anti-patterns.
 
 ## Key Concepts
 
 ### App Config (`.uipath/app.config.json`)
 
-Created by `publish`, consumed by `deploy`. Contains `appName`, `systemName`, `appType`, `deploymentId`, `appUrl`. Do not delete `.uipath/` between publish and deploy.
+`publish` creates it and `deploy` consumes it. It contains `appName`, `systemName`, `appType`, `deploymentId`, and `appUrl`. Do not delete `.uipath/` between publish and deploy.
 
 ### Action Schema (`action-schema.json`)
 
-Action apps define a data contract between the form and the Maestro/Agent workflow. It has four sections: `inputs` (read-only data from automation), `outputs` (user-filled fields), `inOuts` (pre-populated but editable), and `outcomes` (submission buttons like Approve/Reject). A root field name can appear in only one section — first publish of a schema that reuses one fails with HTTP 400. Validate with `scripts/validate-action-schema.js`; rules in [references/create-action-app.md](references/create-action-app.md).
+The Action App/Maestro/Agent contract has `inputs` (read-only), `outputs` (user-filled), `inOuts` (prepopulated/editable), and `outcomes` (buttons such as Approve/Reject). A root name may occur in only one section; duplicates fail first publish with HTTP 400. Validate with `scripts/validate-action-schema.js`; see [references/create-action-app.md](references/create-action-app.md).
 
 ## Troubleshooting
 
@@ -293,8 +270,6 @@ If a later stage was requested but skipped (e.g., user asked to deploy but only 
 
 ## Anti-patterns
 
-These pitfalls are not already covered by the Critical Rules. For rules stated as positive requirements, see the **Critical Rules** section at the top.
-
-- **Don't import service classes from the package root** — use the subpath (e.g., `@uipath/uipath-typescript/assets`).
-- **Don't use the deprecated dot-chain `sdk.entities.getAll()`** — use constructor DI: `new Entities(sdk)`.
-- **Don't delete `.uipath/` between `publish` and `deploy`** — `deploy` reads `app.config.json` written by `publish`.
+- Do not import service classes from the package root; use subpaths such as `@uipath/uipath-typescript/assets`.
+- Do not use deprecated `sdk.entities.getAll()`; use constructor DI: `new Entities(sdk)`.
+- Do not delete `.uipath/` between `publish` and `deploy`; deploy reads the published `app.config.json`.

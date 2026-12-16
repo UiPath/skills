@@ -4,23 +4,19 @@ Publishes a built dashboard to Automation Cloud as a Coded Web App.
 
 **Pipeline order:** Production build → Pack → Publish → Deploy.
 
-> **What the user should see:** The deploy plan (Step 3), the mode/folder choices (Step 4), progress ticks, and the final URL. All other steps are silent — run commands, read outputs in context, never echo raw JSON or bash output to the user.
+> **What the user should see:** the deploy plan (Step 3), mode/folder choices (Step 4), progress ticks, and the final URL. Keep all other steps silent: run commands and read outputs in context; never echo raw JSON or bash output.
 
 ---
 
 ## Pre-flight
 
-Verify login and read state.json:
+Run:
 
 ```bash
 uip login status --output json
 ```
 
-Check `Data.Status === "Logged in"`. If not, stop and ask the user to run `uip login`.
-
-Read current deployment state from `.dashboard/state.json` — extract `app.name`, `app.routingName`, `app.semver`, `deployment.systemName`, `deployment.folderKey`, `deployment.folderName`, `deployment.pinnedToGovernance`.
-
-If `routingName` is empty: tell the user to run the build first.
+Check `Data.Status === "Logged in"`; otherwise stop and ask the user to run `uip login`. Read `.dashboard/state.json` and extract `app.name`, `app.routingName`, `app.semver`, `deployment.systemName`, `deployment.folderKey`, `deployment.folderName`, and `deployment.pinnedToGovernance`. If `routingName` is empty, tell the user to run the build first.
 
 ---
 
@@ -58,7 +54,7 @@ Two independent decisions drive the deploy: **mode** (governance treatment → t
 **Mode** — three end states:
 
 | Mode | `--tags` | Elevated role provisioning |
-|------|----------|----------------------------|
+|---|---|---|
 | Governance dashboard, pinned to Governance UI | `governance,dashboard` | yes, on the target **shared** folder |
 | Governance dashboard, not pinned | `governance` | yes, on the target **shared** folder |
 | Standalone coded app | `dashboard` | none |
@@ -79,7 +75,7 @@ Recommend a mode from `.dashboard/state.json` `widgets`:
 
 ## Step 3 — Show deploy plan
 
-`<MODE_LABEL>` / `<FOLDER_LABEL>` are the recommended (or wording-settled) values from Step 2.
+Use the recommended or wording-settled `<MODE_LABEL>` and `<FOLDER_LABEL>`:
 
 ```
 Your **<APP_NAME>** is ready to be deployed.
@@ -91,21 +87,23 @@ Your **<APP_NAME>** is ready to be deployed.
 🔄  Type:       Fresh deploy  OR  Updating existing deployment
 ```
 
-**Governance mode + fresh deploy + shared-folder target** — also show:
+For a fresh governance deploy targeting a shared folder, also show:
+
 ```
 ⚠️  Governance deploy provisions the <FOLDER_LABEL> folder and grants Administrators
     Folder Administrator on it — an elevated permission the coding agent will ask you
     to approve once.
 ```
-**Governance + pinned** — append:
+
+For governance + pinned, append:
+
 ```
     Pinning surfaces the dashboard in the Governance section, an Agentic Governance
     preview feature — effective only if your org is enrolled in the preview. Either
     way the dashboard deploys and is reachable at its URL.
 ```
-**Standalone, or ANY Personal-workspace target** — show no elevated-permissions warning (deploying there assigns no roles).
 
-End the deploy plan with: `Confirm to deploy, or tell me what to change.` — **pure text, no tool calls in this response. HALT.**
+Show no elevated-permissions warning for standalone or **any** Personal-workspace target. End with `Confirm to deploy, or tell me what to change.` This response is pure text with no tool calls; **HALT**.
 
 ---
 
@@ -124,34 +122,32 @@ Otherwise this is a **fresh deploy**: ask the two SHORT structured-choice questi
 **Question 1 — mode** (ask when a human is present; skip per carve-outs (a)/(b) above):
 
 | Option | Meaning |
-|--------|---------|
-| **Governance dashboard, pinned to Governance UI** | governance access + surfaced in the Governance section (`governance,dashboard`) |
+|---|---|
+| **Governance dashboard, pinned to Governance UI** | governance access + Governance-section surface (`governance,dashboard`) |
 | **Governance dashboard, not pinned** | governance access only (`governance`) |
-| **Standalone coded app** | a regular dashboard app (`dashboard`) |
+| **Standalone coded app** | regular dashboard app (`dashboard`) |
 
-> ⚠️ **Pinning is a preview feature.** When offering a pinned option, state: *"Pinning surfaces the dashboard in the Governance section — an Agentic Governance preview feature, so it only takes effect if your org is enrolled in the preview. Either way the dashboard deploys and is reachable at its URL."* If the org isn't enrolled, the deploy still succeeds and the app is fully usable via its URL — only the Governance-UI pin has no visible effect until preview access is granted (contact your UiPath representative).
+When offering pinned mode, state: *"Pinning surfaces the dashboard in the Governance section — an Agentic Governance preview feature, so it only takes effect if your org is enrolled in the preview. Either way the dashboard deploys and is reachable at its URL."* If not enrolled, deployment still succeeds and the URL works; only the pin is ineffective until preview access is granted (contact your UiPath representative).
 
-**Question 2 — folder** (ask when a human is present; skip per carve-outs (a)/(b) above). Present these **three named options**, recommended first. **"Create a new folder" MUST appear as its own selectable option — do NOT fold it into the free-text / "type something" escape** (the escape is the separate 4th slot per Rule 18). The three are distinct *actions*, not just "type a name":
+**Question 2 — folder:** present these three named, distinct actions, recommended first with `(Recommended)`, plus the separate 4th free-text slot required by Rule 18. **Create a new folder** must be selectable:
 
 | Option | Mechanism |
-|--------|-----------|
-| **An existing folder** | deploy into a folder that already exists; resolve its key by name. Offer a **concrete** default, not the generic word "existing": **`AdminDashboards`** for a governance mode, or a shared team folder (e.g. **`Shared`**) for standalone. The user may name a different existing folder in free text. |
-| **Create a new folder** | the user gives a name; you run `uip or folders create` (governance shared folder → provision via `setup-admin-folder.mjs`) and deploy into it |
-| **Personal workspace** | your own workspace, private to you |
+|---|---|
+| **An existing folder** | deploy to an existing folder and resolve its key by name; default `AdminDashboards` for governance or a shared team folder (e.g. `Shared`) for standalone; free text may name another |
+| **Create a new folder** | user supplies a name; run `uip or folders create` (or provision a governance shared folder with `setup-admin-folder.mjs`) |
+| **Personal workspace** | user's private workspace |
 
 Recommended (first, suffixed "(Recommended)"): the existing-folder default — **`AdminDashboards`** for a governance mode; a shared team folder (e.g. `Shared`) for a standalone dashboard (a dashboard is usually team-facing; offer Personal workspace as the private alternative).
 
-Free-text replies (including a bare folder name) remain valid and take precedence.
+Free-text replies, including a bare folder name, remain valid and take precedence.
 
 ---
 
 ## Step 5 — Resolve and provision the chosen folder
 
-Resolve the chosen folder to `folderKey` and persist `deployment.folderKey`/`folderName` in `.dashboard/state.json`.
+Resolve the choice to `folderKey` and persist `deployment.folderKey`/`deployment.folderName` in `.dashboard/state.json`. If `deployment.folderKey` is already set (upgrade/prior run), skip this entire step.
 
-**If `deployment.folderKey` is already set** (upgrade / prior run) — skip this entire step.
-
-**Governance mode targeting a SHARED folder** (AdminDashboards, or any user-named/newly-created shared folder — anything except Personal workspace) — provision via the script (silent — no output to user until "<FOLDER_NAME> folder is ready"):
+For governance mode targeting a **shared** folder (anything except Personal workspace), run this silently until the ready message:
 
 ```bash
 node "<SKILL_BASE_DIR>/assets/scripts/dashboards/setup-admin-folder.mjs" "<FOLDER_NAME>" "<PROJECT_DIR>"
@@ -170,43 +166,43 @@ If the script fails with "Administrators group not found": run `uip or users lis
 
 Tell the user: "<FOLDER_NAME> folder is ready."
 
-**Personal workspace** (any mode) — resolve, no provisioning:
+For **Personal workspace**, run:
 
 ```bash
 uip or folders list --output json
 ```
 
-Pick the `Data[]` row where `Type == "Personal"`, read its `Key`. Persist `folderKey`/`folderName`. No folder is created and no roles are assigned — a governance dashboard in a personal workspace needs no role provisioning, since the owner already has full access. If no `Personal` row is found, show the folder list and ask the user to pick another option.
+Pick the `Data[]` row with `Type == "Personal"`, read `Key`, and persist `folderKey`/`folderName`. Do not create a folder or assign roles. If no `Personal` row exists, show the list and ask the user to choose another option.
 
-**Existing folder by name** (standalone) — this flow persists `folderKey` in `state.json` and reuses it on upgrade, so resolve the key here rather than passing `--folder-path` at deploy time (see [pack-publish-deploy.md](../../../pack-publish-deploy.md#resolving-folder-name--folder-key)):
+For an **Existing folder by name** (standalone), resolve and persist its key rather than passing `--folder-path` (see [pack-publish-deploy.md](../../../pack-publish-deploy.md#resolving-folder-name--folder-key)):
 
 ```bash
 uip or folders list --all --name "<FOLDER_NAME>" --output json
 ```
 
-Pick the exact-`Name` row as the linked section shows, read its `Key`, and persist it in `state.json`; do not fall back to `--folder-path`. Unlike the linked section, which errors out, this interactive flow asks the user: if no row matches exactly, show the list and ask; if several rows match exactly, show their `Path` values and ask which one.
+Pick the exact-`Name` row and its `Key`; do not fall back to `--folder-path`. If none matches exactly, show the list and ask; if several match, show their `Path` values and ask which one.
 
-**Create a new folder** (standalone) —
+For **Create a new folder** (standalone), run:
 
 ```bash
 uip or folders create "<FOLDER_NAME>" --output json
 ```
 
-Capture `Data.Key`. If it fails "already exists," resolve the existing folder's key as in **Existing folder by name** above. Persist.
+Capture `Data.Key`. If it fails with `already exists`, resolve as Existing folder by name. Persist the result.
 
 ---
 
 ## Step 6 — Production build
 
+Run:
+
 ```bash
 cd <PROJECT_DIR> && npm run build
 ```
 
-If build fails: show the error.
+If it fails, show the error. Do not perform an `.env` dance: SDK config is in `uipath.json`; `uipathCodedApps()` injects `<meta name="uipath:*">` tags into `dist/index.html`, and `new UiPath()` reads them at runtime. No tokens are baked into the bundle.
 
-No `.env` dance — the SDK config lives in `uipath.json`. The `uipathCodedApps()` Vite plugin reads it and injects `<meta name="uipath:*">` tags into `dist/index.html` at build time; the SDK (`new UiPath()`) reads its config from those tags at runtime. No tokens are baked into the bundle.
-
-**Verify the SDK config is injected into the built `index.html`** — turns the silent "UiPath SDK configuration not found" runtime crash into a build-time stop. The org-name meta tag must appear:
+Verify the org-name meta tag:
 
 ```bash
 cd <PROJECT_DIR> && node -e "
@@ -216,13 +212,13 @@ process.stdout.write(html.includes('uipath:org-name') ? 'CONFIG_OK' : 'CONFIG_MI
 "
 ```
 
-If it prints `CONFIG_MISSING`, `uipath.json` lacked `orgName` at build time — re-run the build (the build script writes `uipath.json`) and re-check. **Never deploy a `CONFIG_MISSING` bundle** — it loads blank in the browser. **Skip this check for template builds** (Step 7b) — a tenant-neutral template intentionally omits the org name.
+If `CONFIG_MISSING`, `uipath.json` lacked `orgName` at build time: rerun the build (the build script writes `uipath.json`) and re-check. Never deploy a `CONFIG_MISSING` bundle; it loads blank. Skip this check for template builds (Step 7b), whose tenant-neutral bundle intentionally omits org name.
 
 ---
 
 ## Step 7 — Pack (silent)
 
-`-n` is the **friendly Title Case display name** (state.json `app.name`, e.g. `"Jobs Health Dashboard"`) — **never the routing slug.** The CLI sanitizes it to a slug (`jobshealthdashboard`) internally for package matching, but uses the friendly name as the display name in the catalog and Governance UI. Passing the slug makes the dashboard show up as `jobshealthdashboard`; the friendly name reads "Jobs Health Dashboard". Use the **same** `-n` for pack, publish, and deploy.
+`-n` is the friendly Title Case display name (`state.json` `app.name`), never the routing slug; use the same `-n` for pack, publish, and deploy. The CLI slugifies it for package matching but displays the friendly name in the catalog and Governance UI.
 
 ```bash
 cd <PROJECT_DIR> && uip codedapp pack dist -n "<APP_NAME>" --version "<NEXT_SEMVER>" --output json
@@ -232,19 +228,17 @@ cd <PROJECT_DIR> && uip codedapp pack dist -n "<APP_NAME>" --version "<NEXT_SEMV
 
 ### Step 7b — Template packaging (only when shipping a reusable template)
 
-A **template** is a dashboard distributed in the ejected regime: one artifact carrying both the deploy face (`dist/`) and the agent-modifiable source. Before `pack`, stage the source + manifest into `dist/_source/`:
+Before pack, run:
 
 ```bash
 cd <PROJECT_DIR> && node "${SKILL_BASE_DIR}/assets/scripts/dashboards/build-dashboard.mjs" --pack-template <PROJECT_DIR>
 ```
 
-This stages a **tenant-neutral** modify-face (`intent.json`, `src/`, config files, `uipath.json` with tenant identity blanked — only `scope` retained) plus `template.json` (scaffoldVersion, sdkFloor, requiredScopes, routingName, `ejected: true`) into `dist/_source/`, then emits `TEMPLATE_PACKED` with the `pack` command. It never stages `.dashboard/`, `node_modules`, or `dist`. Run the normal `pack` (above) afterward.
+This stages tenant-neutral `dist/_source/` content: `intent.json`, `src/`, config files, scope-only `uipath.json`, and `template.json` containing `scaffoldVersion`, `sdkFloor`, `requiredScopes`, `routingName`, and `ejected: true`; it emits `TEMPLATE_PACKED` with the pack command. It never stages `.dashboard/`, `node_modules`, or `dist`. Run normal pack afterward.
 
-> **Caveat — `dist/_source/*` is web-served.** The platform serves `dist`, so embedded source is publicly fetchable at the app URL. Ship it ONLY for shareable, tenant-neutral templates — never a customer's private dashboard.
+`dist/_source/*` is web-served and publicly fetchable at the app URL. Ship it only for shareable, tenant-neutral templates, never a customer's private dashboard.
 
-**Tenant-neutral runtime config.** A template build (`intent.template: true`) writes a scope-only `uipath.json` (no org/tenant/base-url/client-id), so the plugin injects only the `uipath:scope` meta tag — **no** tenant identity is baked into the bundle. At runtime the UiPath Apps host injects the remaining `<meta name="uipath:*">` config tags (org/tenant/base-url/client-id) and loads the app with `?host=embed`; the scaffold's `useAuth` calls `new UiPath()`, which reads that config and delegates the token to the host. So the same bundle is portable across tenants.
-
-> **Skip the CONFIG_OK check (Step 6) for template builds.** That check greps `dist/index.html` for the org-name meta tag, which a tenant-neutral template intentionally omits — it would false-fail. Config arrives from host-injected meta tags at runtime instead.
+A template build (`intent.template: true`) has no org/tenant/base-url/client-id in `uipath.json` (only `scope`); the plugin injects only `uipath:scope`. At runtime the UiPath Apps host injects remaining `<meta name="uipath:*">` config and loads with `?host=embed`; `useAuth` calls `new UiPath()`, which reads host config and delegates the token. The bundle is portable across tenants. Skip Step 6's `CONFIG_OK` check for templates.
 
 ---
 
@@ -285,7 +279,7 @@ cd <PROJECT_DIR> && uip codedapp deploy \
   --output json
 ```
 
-**Upgrade** (`deployment.systemName` is set — omit `--path-name`):
+**Upgrade** (`deployment.systemName` is set; omit `--path-name`):
 
 ```bash
 cd <PROJECT_DIR> && uip codedapp deploy \
@@ -373,10 +367,9 @@ Always: "To update after making changes, say 'deploy this dashboard' again."
 
 ## Rules
 
-- `-n` is the **friendly Title Case display name** (state.json `app.name`, e.g. "Jobs Health Dashboard") — same across pack, publish, deploy. Never the routing slug: the CLI slugifies it for package matching but shows the friendly name in the catalog/Governance UI.
-- `--version` goes on **pack and publish only — NOT deploy.** Deploy resolves the latest published version; passing `--version` causes a false "has not been published yet" error.
-- `--path-name` goes on **fresh deploy only** — it sets the URL slug. On an upgrade the routing already exists; re-passing it errors "routing name must be unique."
-- Routing name is permanent after the first successful deploy.
-- Always include `--tags`, sourced from the chosen **mode**: standalone → `dashboard`; governance, not pinned → `governance`; governance, pinned → `governance,dashboard`.
-- Choose **mode** and **folder** as two independent decisions (Steps 2–4). Mode sets `--tags`; only a governance mode targeting a **shared** folder provisions `setup-admin-folder.mjs` and assigns elevated roles. A Personal-workspace target never provisions roles; standalone never provisions roles.
-- Recommend the mode from state.json metrics and the folder from the mode (governance→AdminDashboards, standalone→Personal workspace); the user overrides either via the Step-4 structured choice or free-text.
+- `-n` is the friendly Title Case display name (`state.json` `app.name`), unchanged for pack, publish, and deploy; never use the routing slug.
+- `--version` goes on pack and publish only, never deploy.
+- `--path-name` goes on fresh deploy only; the routing name is permanent after first successful deploy.
+- Always include `--tags`: standalone → `dashboard`; governance not pinned → `governance`; governance pinned → `governance,dashboard`.
+- Mode and folder are independent (Steps 2–4). Only governance targeting a shared folder provisions `setup-admin-folder.mjs` and elevated roles; Personal workspace never provisions roles and standalone never provisions roles.
+- Recommend mode from `state.json` metrics and folder from mode (governance → `AdminDashboards`, standalone → Personal workspace); the user may override either through structured choice or free text.

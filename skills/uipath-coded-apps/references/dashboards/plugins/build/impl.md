@@ -1,67 +1,59 @@
 # Dashboard Build Plugin
 
-By the time you read this you have already loaded all docs, checked state, and fired pre-warm **and** `uip login status` in the background (per CAPABILITY.md). Login status is NOT needed for the plan — read its background result only when you build (Phase 1). The user is waiting for the plan.
+Docs, state, pre-warm, and background `uip login status` have already been loaded or fired per CAPABILITY.md. Login is needed only during build (Phase 1), not planning; the user is waiting for the plan.
 
 ## Rules
 
-1. **Zero tool calls between user request and plan.** Everything internal runs in the parallel blast. The first thing the user sees is the plan.
-2. **Zero tool calls between plan and build confirmation. Pure text HALT.** The build plan gate is deliberately text-only: do NOT use the question/option tool here — it reproducibly suppresses the plan rendering (the user gets options with no plan). The plan text ends with the confirm/change affordances; OAuth details are asked AFTER approval (Phase 3).
-3. **The build runs in a subagent when one is available, else inline (Phase 4).** After confirmation, the main thread prints one "Building…" line. **Best effort: if the host agent already provides a sub-task/subagent mechanism (the `Task` tool in Claude Code; the equivalent in Codex/Gemini/others), use it automatically** — spawn a build subagent so the build command, events, tsc/npm output, and retries stay hidden, then relay its returned milestone block. **If no such mechanism exists, fall back to running the same build steps inline in the main thread** — the build and its output are identical; only the noise-hiding is lost. Subagent use is an optimization, never a hard requirement.
-4. Never read `build-dashboard.mjs` — this file documents everything.
-5. Never run directory exploration via any shell — `ls`, `find`, `dir`, `Get-ChildItem`, `tree`.
-6. **A build is ALWAYS compiler-driven — never hand-roll.** Author `intent.json` (pure metadata) + one `metrics/<name>.ts` per metric, then run `build-dashboard.mjs intent.json`. NEVER hand-write `src/metrics/`, `src/dashboard/`, or a bespoke React app and `npm run build` it directly: a hand-rolled build authors no `intent.json`, so the compiler cannot edit/upgrade it and validation fails. This holds for EVERY build — including custom (T3) metrics, governance (`AgentTraces.getGovernance*`), job routing/classification (`ProcessType` filters), and detail-view / row-link dashboards. No metric is "too custom" for the compiler; express it as `intent.json` + a `metrics/*.ts` module. Hand-edited `src/` is valid ONLY in an already-**ejected** project (CAPABILITY.md § Regimes), never a fresh build.
-
----
+1. **Make zero tool calls between the user request and plan.** Everything internal runs in the parallel blast; the first visible response is the plan.
+2. **Make zero tool calls between plan and build confirmation.** This gate is pure text: never use the question/option tool because it suppresses plan rendering. End with confirm/change affordances; ask OAuth details only after approval (Phase 3).
+3. **Build in a subagent when available, otherwise inline (Phase 4).** After confirmation print one `Building…` line. Automatically use the host sub-task mechanism (for example, Claude Code `Task`, or its Codex/Gemini equivalent) when available, hiding commands, events, tsc/npm output, and retries; relay its milestone block. Without one, run the identical build inline. Subagent use is optional.
+4. Never read `build-dashboard.mjs`; it documents everything.
+5. Never explore directories with `ls`, `find`, `dir`, `Get-ChildItem`, or `tree`.
+6. **Always use the compiler.** Author pure-metadata `intent.json` plus one `metrics/<name>.ts` per metric, then run `build-dashboard.mjs intent.json`. Never hand-write `src/metrics/`, `src/dashboard/`, or a bespoke React app and run `npm run build` directly, including T3, governance (`AgentTraces.getGovernance*`), job routing/classification (`ProcessType` filters), and detail/row-link dashboards. Hand-edited `src/` is valid only in an already-**ejected** project (CAPABILITY.md § Regimes), never a fresh build.
 
 ## Phase 1 — Preflight (read the background login-status result now)
 
-`uip login status --output json` was fired in the background during plan presentation; by build time its result is ready. Read it now and extract:
+Read the already-fired `uip login status --output json` result and extract:
 
 - `orgName` ← `Data.Organization`
 - `tenantName` ← `Data.Tenant`
 - `cloudUrl` ← `Data.BaseUrl`
 
-Verify `Data.Status === "Logged in"` — if not, stop and tell the user to run `uip login`. (This check is deferred to build time on purpose: login is only required to create the OAuth client and build, not to present the plan.)
+Verify `Data.Status === "Logged in"`; otherwise stop and tell the user to run `uip login`. This is deferred until build time.
 
 ### Derive apiUrl from cloudUrl
 
 | cloudUrl | apiUrl |
-|----------|--------|
+|---|---|
 | `https://cloud.uipath.com` | `https://api.uipath.com` |
 | `https://<PREFIX>.uipath.com` | `https://<PREFIX>.api.uipath.com` |
 
-Rule: insert `api.` before `uipath.com`. Exception: `cloud.uipath.com` → `api.uipath.com`.
-
-Pre-warm is already running in the relative `<ROUTING_NAME>` folder. Do not re-fire it.
-
----
+Insert `api.` before `uipath.com`, except `cloud.uipath.com` → `api.uipath.com`. Pre-warm is already running in relative `<ROUTING_NAME>`; do not re-fire it.
 
 ## Phase 2 — Plan (output this now, zero tool calls)
 
-Classify each metric using `tier-resolution.md` and `capability-registry.json`.
-
-**SDK validation (do this before writing the plan):** For every requested metric, apply the three-step check in `tier-resolution.md § SDK validation`. Every metric in the plan must be backed by a method in the SDK service reference. Metrics with no SDK path are refused inline (strikethrough + alternative). Resolve each metric in memory (which SDK method serves it) so the plan is credible — but do NOT write `intent.json` or any `metrics/*.ts` file yet; the build subagent authors all files in Phase 4. Then output the plan.
+Classify every metric with `tier-resolution.md` and `capability-registry.json`. Before writing the plan, apply all three checks in `tier-resolution.md § SDK validation` to every requested metric. Each planned metric must resolve in memory to an SDK service-reference method. Refuse metrics without an SDK path inline (strikethrough plus an alternative). Do not write `intent.json` or `metrics/*.ts`; Phase 4 authors them.
 
 ### Plan format
 
-The plan must feel like a thoughtful product recommendation, not a technical specification. Rules:
+Make a product recommendation, not a technical specification:
 
-- Lead with a name and widget count on one line
-- One bullet per widget — widget name in bold, time range in parentheses, one sentence on what it shows and why it matters, **then a short plain-language clause on how it renders** (the visual form + the key elements they will see: a single number, a sortable table with named columns, an area-chart trend with a headline, a percentage line, a donut split, etc.) so the user can picture the visualization and adjust it
-- **For a chart or drill-down KPI, name what clicking it reveals** — a short `click → …` clause (the record grain behind the chart: "click → the individual faulted runs", "click → each policy evaluation"). Use the registry entry's `detailRecipe` for the wording. Omit the clause for a `noDetail` chart (no drill-down) and for plain KPIs/tables
-- Close with 3–4 concrete things the user can ask for, phrased as natural language
-- If a metric was hard-refused: one sentence inline, strikethrough style, with the alternative offered
-- No API names, no tier labels, no metric IDs, no JSON, no code
+- Start with a name and widget count on one line.
+- Give one bullet per widget: bold name, time range, what it shows and why it matters, then a plain-language rendering clause naming the visual form and key visible elements (single number, sortable table with named columns, area trend with headline, percentage line, donut split, etc.).
+- For charts and drill-down KPIs, add `click → …` using the registry `detailRecipe` record grain. Omit it for `noDetail` charts, plain KPIs, and tables.
+- End with 3–4 concrete natural-language change requests.
+- Put hard refusals inline in strikethrough style with an alternative.
+- Do not expose API names, tier labels, metric IDs, JSON, or code.
 
-**Template:**
+Use:
 
-```
+```text
 Here's your **[Dashboard Name]** — [N] widgets ready to build.
 
-📊 **[Widget Name]** ([time range]) — [what it shows and why it's useful to them], shown as [the visual form + key elements]
-📈 **[Widget Name]** ([time range]) — [what + why], shown as [an area-chart trend with a running headline and a vs-previous change]
-🔢 **[Widget Name]** — [what + why], shown as [a single headline number]
-📋 **[Widget Name]** ([time range]) — [what + why], shown as [a sortable table with columns A, B, C]
+📊 **[Widget Name]** ([time range]) — [what + why], shown as [visual form + key elements]
+📈 **[Widget Name]** ([time range]) — [what + why], shown as [area-chart trend with running headline and vs-previous change]
+🔢 **[Widget Name]** — [what + why], shown as [single headline number]
+📋 **[Widget Name]** ([time range]) — [what + why], shown as [sortable table with columns A, B, C]
 
 Confirm to build, or tell me what to change:
 → "make it 7 days"
@@ -69,28 +61,20 @@ Confirm to build, or tell me what to change:
 → "remove the consumption widget"
 ```
 
-The plan message ends there — no OAuth talk in the plan, no tool calls in the plan response. Setup details (client ID) are collected AFTER the user approves the plan, in Phase 3.
-
-> **The plan response is text-only by design.** Never put a question/option tool call in the same response as the plan — live runs showed it reliably replaces the plan with a bare options list (the user approves widgets they never saw). Structured-choice questions fire only on later, short turns: the post-approval OAuth question (Phase 3), intent disambiguation, and the deploy pin choice.
+End the plan there: no OAuth discussion or tool calls. Never put a question/option call in the plan response; structured-choice questions are allowed only on later short turns: post-approval OAuth, intent disambiguation, and deploy pin choice.
 
 **Widget types — icon + how to describe the rendering** (always state the visual form so the user can adjust it):
-- 🔢 **KPI card** — "as a single headline number". Add "with a vs-previous-period change badge" ONLY if the metric module returns `{ value, previous }` — value over the dashboard window, previous over the equal-length prior window via `priorWindow(start, end)` (works for any time range). A plain KPI returns `{ value }` and shows no badge — don't promise a badge you won't compute. **Cataloged KPIs with a feasible record query default to a drill-down** (active-agents, success-rate, agent-units, governance-violations) — name what clicking reveals ("click → the active agents") and write the `fetchDetail` the registry `detailRecipe` describes. For a T3 KPI, set `detail: true` + export `fetchDetail` to make it clickable; set `detail: false` to suppress a defaulted-on one.
-- 📈 **Line or area chart** — "as an area/line trend over time, with a headline [total/latest/average] and a vs-previous change". Add the `click → …` record-grain clause unless it's a `noDetail` chart.
-- 📈 **Rate chart** — "as a percentage line over time with an overall headline" (a ratio: numerator ÷ denominator per period)
-- 📊 **Bar or donut chart** — "as a bar chart" / "as a donut split by category". Add the `click → …` clause (the records behind the split) unless `noDetail`.
-- 📋 **Table or ranked list** — "as a sortable table with columns [A, B, C]", or "ranked worst/highest-first". To make rows clickable (drill into the clicked entity), set `rowLink: { key: "<rowField>" }` and export `fetchDetailByKey(sdk, key, getToken)` — generates a `/<widget>/:key` detail page.
-- 🔷 **Multi-line chart** — "as multiple lines over time (e.g. P50/P95)". Add the `click → …` clause unless `noDetail`.
 
-> **Governance violations are GATED.** Only propose the runtime-compliance widgets (violations by
-> standard/rule/hook, agents-by-violations, recent-violations, per-agent compliance report, rule-evaluation
-> views) when the prompt signals runtime-governance intent — "governance/policy violation(s)", "compliance",
-> a standard/pack reference (`ISO 42001`, `A.8.4`, "standard", "pack"), or runtime-governance terms. Then read
-> `sdk/governance-traces.md` and build the modules on `AgentTraces.getGovernanceDecisions` /
-> `getGovernanceSummary`. NEVER add them to a plain agent-health/ops dashboard. They need an
-> **org-admin** caller — a 403 means the user's account lacks governance access (say so; the rest of the
-> dashboard still builds). Widgets honor the dashboard time range like any other metric.
+- 🔢 **KPI card:** say "as a single headline number." Add a vs-previous-period badge only when the module returns `{ value, previous }`, where `previous` uses the equal-length prior window via `priorWindow(start, end)`. Plain `{ value }` KPIs have no badge. Cataloged KPIs with feasible record queries default to drill-down (active-agents, success-rate, agent-units, governance-violations): name the records and implement the registry `detailRecipe`. For T3, use `detail: true` plus exported `fetchDetail` for clickability; use `detail: false` to suppress the default.
+- 📈 **Line/area chart:** say "as an area/line trend over time, with a headline [total/latest/average] and a vs-previous change"; add `click → …` unless `noDetail`.
+- 📈 **Rate chart:** say "as a percentage line over time with an overall headline" (numerator ÷ denominator per period).
+- 📊 **Bar/donut:** say "as a bar chart" or "as a donut split by category"; add record-grain `click → …` unless `noDetail`.
+- 📋 **Table/ranked list:** say "as a sortable table with columns [A, B, C]" or "ranked worst/highest-first." For clickable rows set `rowLink: { key: "<rowField>" }` and export `fetchDetailByKey(sdk, key, getToken)`; this creates `/<widget>/:key`.
+- 🔷 **Multi-line chart:** say "as multiple lines over time (e.g. P50/P95)" and add `click → …` unless `noDetail`.
 
-> **Promise only what the scaffold can render.** The bullets above are the complete set of buildable affordances. Before writing a feature into the plan, confirm it maps to one of them: KPI delta → `{value, previous}`; row drill-down → `rowLink` + `fetchDetailByKey`. If a prompt needs something not listed (a bespoke interaction, a custom layout), say so in the plan ("this needs a template extension") rather than promising it and silently dropping it during the build.
+> **Governance is gated.** Propose runtime-compliance widgets (violations by standard/rule/hook, agents-by-violations, recent-violations, per-agent compliance report, rule-evaluation views) only when the prompt signals governance/policy violations, compliance, a standard/pack reference (`ISO 42001`, `A.8.4`, "standard", "pack"), or runtime-governance terms. Then read `sdk/governance-traces.md` and use `AgentTraces.getGovernanceDecisions` / `getGovernanceSummary`. Never add them to a plain health/ops dashboard. They require an **org-admin** caller; a 403 means the user's account lacks governance access (say so; the rest still builds). Honor the dashboard time range.
+
+Promise only scaffold-supported affordances. The widget bullets above are the complete set of buildable affordances. Before writing a feature into the plan, confirm it maps to one of them: KPI delta requires `{value, previous}`; row drill-down requires `rowLink` plus `fetchDetailByKey`. If a prompt needs something not listed (a bespoke interaction, a custom layout), say so in the plan ("this needs a template extension") rather than promising it and silently dropping it during the build.
 
 **Example plan:**
 
@@ -113,7 +97,7 @@ Confirm to build, or tell me what to change:
 
 ### intent.json schema (write to disk in Phase 4 after confirmation)
 
-`intent.json` is **pure metadata** — no `fnBody`, no `detailFnBody`. Data-fetch code lives in `metrics/<name>.ts` modules (sibling folder to `intent.json`).
+`intent.json` is pure metadata: no `fnBody` or `detailFnBody`; fetch code belongs in sibling `metrics/<name>.ts` modules.
 
 ```json
 {
@@ -136,16 +120,9 @@ Confirm to build, or tell me what to change:
 }
 ```
 
-Routing name: `<kebab-name>-<4-char-random>`. Set once at plan time. Never changes.
+Set routing name once at planning: `<kebab-name>-<4-char-random>`; never change it. `projectDir` is always `"."`, never absolute. `intent.json` is inside pre-warmed relative `<ROUTING_NAME>` and the build runs there. Never reconstruct a `/tmp/…` or other absolute path; an incorrect `_`/`-` creates an invisible sibling. See `primitives/incremental-editor.md` § Path safety.
 
-> **Path safety — `projectDir` is `"."`, never an absolute path.** `intent.json` lives INSIDE the pre-warmed
-> `<ROUTING_NAME>` folder and the build runs from there, so `projectDir` is always `"."`. Never reconstruct
-> the session's absolute working directory (e.g. a `/tmp/…` sandbox path) — a retyped path that is off by one
-> character (`_` vs `-`) makes `mkdir`/the build silently create a sibling project that neither the user nor
-> any grader can see. Reference the project only by its relative `<ROUTING_NAME>`. (Same rule as
-> `primitives/incremental-editor.md` § Path safety.)
-
-Optional `"template": true` — build straight into the **ejected** regime (full-source, agent-edited; no compiler regen). Use only when authoring a distributable template from scratch; a normal dashboard omits it and stays `compiler-managed`. Pair with the deploy plugin's `--pack-template` step (Step 6b) to ship source + `dist` as one artifact. See [primitives/customization.md](../../primitives/customization.md#regimes-compiler-managed-vs-ejected).
+Optional `"template": true` builds directly into the **ejected** regime (full-source, agent-edited, no compiler regeneration). Use only for a distributable template from scratch; normal dashboards omit it and remain `compiler-managed`. Pair it with deploy plugin `--pack-template` step (Step 6b). See [primitives/customization.md](../../primitives/customization.md#regimes-compiler-managed-vs-ejected).
 
 ### Presentation fields — make widgets read like a real dashboard
 
@@ -209,33 +186,22 @@ export const fetchDetail: MetricFn = async (sdk) => {
 }
 ```
 
----
-
 ## Phase 3 — Approval gate, then setup details
 
-**HALT** after the plan (the Phase 2 response is pure text). Handle the user's reply in two stages:
+**HALT** after the pure-text plan. Handle replies as follows:
 
-**Stage 1 — plan approval (free text):**
-- Change request / feedback → update the plan, re-present it (pure text again), HALT
-- User cancels → discard
-- Confirmation → Stage 2
+**Stage 1 — free-text plan approval:** change request/feedback → revise and re-present the plan, then HALT; cancellation → discard; confirmation → Stage 2.
 
-**Stage 2 — setup details (only what the confirmation didn't already answer):**
-- Confirmation already contains a client ID → carry it as the plan's `clientId`, run **Existing client** (below), continue to Phase 4
-- Confirmation already says to create one (e.g. "build it, create the app") → create the OAuth app (below), continue to Phase 4
-- `clientId` already known (provided earlier, or in an existing project's `intent.json`) → run **Existing client** (below), continue to Phase 4; ask only if it finds scopes to change
-- Otherwise → ask ONE short structured-choice question (SKILL.md Rule 18 — this is a short turn, safe for the question tool):
+**Stage 2 — ask only what confirmation did not answer:**
 
-  *"How should I set up the OAuth app this dashboard signs in with?"*
+- Confirmation includes a client ID → carry it as `clientId`, run **Existing client** (below), continue to Phase 4.
+- It says to create one ("build it, create the app") → create the OAuth app below, then Phase 4.
+- A client ID is already known (earlier or existing `intent.json`) → run **Existing client** (below), continue to Phase 4; ask only if it finds scopes to change.
+- Otherwise ask one short structured-choice question (SKILL.md Rule 18): "How should I set up the OAuth app this dashboard signs in with?"
+  - **Create one for me (Recommended):** run the external-app create command, then build.
+  - **I'll paste an existing client ID:** wait for it, run **Existing client** (below), write it into `intent.json`, then build.
 
-  | Option | Meaning |
-  |--------|---------|
-  | **Create one for me (Recommended)** | Run the external-app create command, then build |
-  | **I'll paste an existing client ID** | Wait for the ID, run **Existing client** (below), write it into intent.json, then build |
-
-  A free-text reply (including a pasted ID, or a late change request) always remains valid and takes precedence.
-
-Never re-ask for anything the user already provided. The same pattern applies to deploy (see `plugins/deploy/impl.md`): present the deploy plan as text → free-text confirm → then the pin question only if the confirmation didn't already settle it.
+Free-text replies, including pasted IDs and late changes, remain valid and take precedence. Never re-ask known information. For deploy, use the same pattern: text deploy plan → free-text confirm → pin question only if unsettled (see `plugins/deploy/impl.md`).
 
 **Creating the OAuth app:** Run this single command. Register only the local dev server as redirect URI (`http://localhost:25173`). Deploy registers the deployed app's URL on the client.
 
@@ -249,9 +215,9 @@ uip admin external-apps create "UiPath Dashboard - <DASHBOARD_NAME>" \
   --output json
 ```
 
-The runtime-governance metrics (`AgentTraces.getGovernanceDecisions`/`getGovernanceSummary`) need only the Insights scopes; `Traces.Api` stays registered for span-level drill-downs (`Traces.getById` in fetchDetail recipes). Read `ClientId` from the JSON response and carry it as the plan's `clientId` (the build subagent writes it into intent.json). Tell the user: "OAuth app created — building now."
+Runtime governance needs only Insights scopes; retain `Traces.Api` for span drill-downs (`Traces.getById` in fetchDetail recipes). Read `ClientId`, carry it as `clientId`, and tell the user: "OAuth app created — building now."
 
-**If the command fails** (invalid scopes for this environment): retry with the minimal set:
+If it fails due to invalid scopes, retry exactly with:
 
 ```bash
 uip admin external-apps create "UiPath Dashboard - <DASHBOARD_NAME>" \
@@ -261,9 +227,7 @@ uip admin external-apps create "UiPath Dashboard - <DASHBOARD_NAME>" \
   --output json
 ```
 
-> **Insights metrics need the Insights scopes.** The minimal fallback drops `Insights,Insights.RealTimeData` — every agent **and** Maestro Insights/SLA metric (`agent-*`, `trace-*`, `case-sla-*`, `top-*`, `*-status-timeline`, `element-latency-stats`) returns 403 under it. `PIMS` is kept in the minimal set so plain Maestro `getAll` metrics (e.g. `cases-running-above`) still work. Use the minimal set only when the environment rejects the Insights scopes; the Insights-based metrics will be unavailable.
-
-If both fail: direct the user to `<CLOUD_URL>/<ORG>/portal_/adminui/#/externalApps` to create a non-confidential app manually, with the user scopes from the first command above and redirect URI `http://localhost:25173`, and paste back the client ID. Do not proceed without `clientId`.
+The fallback drops `Insights,Insights.RealTimeData`; all agent and Maestro Insights/SLA metrics (`agent-*`, `trace-*`, `case-sla-*`, `top-*`, `*-status-timeline`, `element-latency-stats`) return 403 under it. `PIMS` remains for plain Maestro `getAll` metrics such as `cases-running-above`. Use it only when the environment rejects Insights scopes. If both commands fail, direct the user to `<CLOUD_URL>/<ORG>/portal_/adminui/#/externalApps` to create a non-confidential app manually, with the user scopes from the first command above and redirect URI `http://localhost:25173`, and paste its client ID. Do not proceed without `clientId`.
 
 **Existing client:** Identity grants only scope names registered on the client, by exact name: a client registered with `OR.Jobs` rejects a request for `OR.Jobs.Read` with `invalid_scope`. Read the client:
 
@@ -271,7 +235,7 @@ If both fail: direct the user to `<CLOUD_URL>/<ORG>/portal_/adminui/#/externalAp
 uip admin external-apps get <CLIENT_ID> --output json
 ```
 
-Compare its user scopes with the `--user-scope` list of the first create command above. If they already match, continue. Otherwise tell the user which scopes would be added and removed, and ask before changing the client. With a yes, replace its scopes with that list (`--user-scope` replaces the whole list):
+Compare its user scopes with the `--user-scope` list of the first create command above. If they match, continue. Otherwise tell the user which scopes would be added and removed, and ask before changing the client. With a yes, replace its scopes with that list (`--user-scope` replaces the whole list):
 
 ```bash
 uip admin external-apps update <CLIENT_ID> \
@@ -279,22 +243,16 @@ uip admin external-apps update <CLIENT_ID> \
   --output json
 ```
 
-Replacing removes the client's other scopes, which breaks any other app that signs in with it. If the user says the client is shared, offer to create a dedicated dashboard client instead. If the user declines both or the update fails (it needs org admin rights), stop and report: the dashboard cannot sign in with this client.
-
----
+Replacing removes the client's other scopes, breaking any other app that signs in with it. If the user says the client is shared, offer to create a dedicated dashboard client instead. If the user declines both or the update fails (it needs org admin rights), stop and report: the dashboard cannot sign in with this client.
 
 ## Phase 3.5 — Cross-check each metric module against the documented response
 
-`tsc` validates the *shape* of a query (do the fields exist?) but never its *meaning* (does this filter actually match the rows the user wants?). A query can compile green and return zero rows — the most common way a dashboard ships empty, because the agent filtered on a plausible-but-wrong field.
+The Phase 4 build subagent performs this read-only, deterministic check — no live calls — while authoring each module; the main thread does not. `tsc` checks shape, not meaning. Against the relevant `references/sdk/*.md` Example response and semantics notes, verify:
 
-**The build subagent (Phase 4) authors these modules and applies this check — it is NOT done in the main thread.** When the subagent writes each `metrics/<name>.ts` from the SDK references, it cross-checks every one against the **Example response** and **semantics notes** in the relevant `references/sdk/*.md` file (already loaded in the parallel blast). For each metric, confirm:
-
-1. **The field you filter or read on appears in the example response** — with the value you expect. Not just "the field exists in the type" (both `sourceType` and `packageType` exist) — the example shows the real *value*. SDK field names work in `$filter`/`orderby` (the SDK rewrites them to API names — see `orchestrator.md § OData filter field names`); `folderId` is header-scoped, never a `$filter` field, and there is no server-side name filter — match `processName` client-side.
-2. **No semantics note warns against your choice.** The references flag the traps types can't express.
-3. **Your return shape matches the example** — `.items` vs `.data` vs a top-level array, and the exact field names you map to `xKey`/`yKey`/columns.
-4. **Table column keys match the return shape.** For a `data-table`/`ranked-table`, every `columns`/`columnDefs` key must be a field your module actually returns per row — a key with no matching field renders an empty `—` column. Tables use `columns`/`columnDefs` (NOT `detailColumns`, which only feeds chart drill-down views); a T3 table with no columns is rejected by the build.
-
-This is a read-only, deterministic check — no live calls. The references encode the domain semantics that types alone don't.
+1. Every filtered/read field appears in the example with the expected value; SDK names work in `$filter`/`orderby` because the SDK rewrites them (see `orchestrator.md § OData filter field names`). `folderId` is header-scoped, never a `$filter` field; there is no server-side name filter, so match `processName` client-side.
+2. No semantics note warns against the choice.
+3. Return shape matches the example: `.items` vs `.data` vs top-level array, with exact mapped `xKey`/`yKey`/column fields.
+4. Every `data-table`/`ranked-table` `columns`/`columnDefs` key exists in each returned row. Tables use `columns`/`columnDefs`, not `detailColumns`; a T3 table without columns is rejected.
 
 ### The canonical trap — agent jobs vs trigger source
 
@@ -313,31 +271,21 @@ If a metric's correctness depends on data you genuinely can't determine from the
 
 **After cross-checking:** the build subagent writes the verified `metrics/<name>.ts` modules and `intent.json` itself (Phase 4). No metric files or `intent.json` are written in the main thread — so none of those file edits surface to the user.
 
----
-
 ## Offer-on-detect upgrade
 
-If a build or edit against an existing project emits `UPGRADE_AVAILABLE:{from,to}`, the dashboard was built on an older scaffold than the one now shipped. Tell the user a newer dashboard scaffold is available and offer to upgrade — same plan→confirm ethos, **never automatic**. On confirm, run a lone `UPGRADE` edit-intent (`{ projectDir, op: "UPGRADE" }`) — it preserves their metrics (`intent.json` + `src/metrics`) and regenerates the app against the current scaffold. See `primitives/incremental-editor.md`.
-
----
+If a build/edit against an existing project emits `UPGRADE_AVAILABLE:{from,to}`, tell the user a newer scaffold exists and offer, never automatically, to upgrade under the same plan→confirm ethos. On confirmation, run one `UPGRADE` edit-intent (`{ projectDir, op: "UPGRADE" }`), preserving `intent.json` and `src/metrics` while regenerating against the current scaffold. See `primitives/incremental-editor.md`.
 
 ## The starter-kit archive
 
-The skill ships ONE artifact — `assets/fixtures/governance-dashboard-starter-kit.tar.gz` — and no scaffold source. The archive bundles the React scaffold (at its root) plus the widget generator templates under `_gen/widgets/` and a version pointer `_gen/starter-kit.json`. The build reads templates from `_gen/widgets` and never ships them into the final app.
+The sole artifact is `assets/fixtures/governance-dashboard-starter-kit.tar.gz`; it contains the React scaffold at root, `_gen/widgets/` templates, and `_gen/starter-kit.json`. The build reads templates from `_gen/widgets` and does not ship them into the final app. Source of truth is `apps-dev-tools/uipath-dashboard-starter-kit/`; maintainers run `node publish.mjs` to repack and copy the archive. Version is inside `_gen/starter-kit.json`.
 
-> **Extracting the kit (the agent does this).** Before building, extract the archive into the project dir with the OS `tar` — built into Windows 10+, macOS, and Linux (one command, no per-OS variants). `<ROUTING_NAME>` is the project folder **relative to the session working directory** — never an absolute path. **Pass the archive on stdin (`-f -`), not as a path argument:**
-> ```
-> mkdir -p "<ROUTING_NAME>" && tar --no-same-owner --no-same-permissions -xz -C "<ROUTING_NAME>" -f - < "<ARCHIVE>"
-> ```
-> `build-dashboard.mjs` verifies the kit landed and fails loud with the exact command if not. `<ARCHIVE>` is `<SKILL_BASE_DIR>/assets/fixtures/governance-dashboard-starter-kit.tar.gz`.
->
-> **Why stdin, not `tar -xzf "<ARCHIVE>"`:** GNU tar (the `tar` on PATH in Git Bash / MSYS on Windows) reads an archive path containing a drive colon — `C:\…` — as a remote `host:path` and dies with `tar: Cannot connect to C: resolve failed`. `--force-local` fixes GNU tar but is rejected by bsdtar (Windows `System32\tar.exe`, macOS), so it isn't portable. Feeding the archive on stdin sidesteps the colon entirely and works on GNU tar **and** bsdtar. Do not "simplify" this back to `-f "<ARCHIVE>"`.
+Before building, extract with OS `tar` into relative `<ROUTING_NAME>` using stdin, never an archive path:
 
-> **Why `--no-same-owner --no-same-permissions`:** entries in the kit carry whatever uid/gid and modes the packer's machine had. The archive shipped in #1591 was normalized (`0:0`, dirs `0777`); the #2323 repack was made on macOS and shipped `501:0` with dirs `0755`. Where `tar` runs with an effective uid of 0 but without full capabilities — rootless, user-namespaced CI sandboxes, which is what the eval runners use — GNU tar's default `--same-owner` chowns each directory to that foreign uid as it goes. Under `0777` the next write still succeeded; under `0755` it fails `Permission denied`. The result is a **partial** extract: top-level files and `src/lib/` land, `src/hooks/`, `src/components/`, `src/dashboard/` do not, and `tar` exits non-zero having left a half-built project behind — which the agent then abandons for a fresh `<ROUTING_NAME>`, stranding a husk that later graders cannot tell apart from the real project. Both flags work on GNU tar **and** bsdtar (macOS, Windows `System32\tar.exe`), so this stays portable. Do not drop them because a local extract works without them: an unprivileged desktop `tar` already behaves this way by default, so the failure is invisible outside CI. The durable complement is to normalize ownership at pack time in `apps-dev-tools` (`--numeric-owner --owner=0 --group=0`); these flags keep the consumer safe regardless of how the kit was packed.
+```bash
+mkdir -p "<ROUTING_NAME>" && tar --no-same-owner --no-same-permissions -xz -C "<ROUTING_NAME>" -f - < "<ARCHIVE>"
+```
 
-**Source of truth:** the scaffold + widget templates + packer live in the `apps-dev-tools` repo (`uipath-dashboard-starter-kit/`). Maintainers edit there and run `node publish.mjs` to re-pack and copy the refreshed `.tar.gz` into this skill (the version ships inside the archive at `_gen/starter-kit.json` — no separate version file). The skill is a pure consumer.
-
----
+`<ARCHIVE>` is `<SKILL_BASE_DIR>/assets/fixtures/governance-dashboard-starter-kit.tar.gz`. `build-dashboard.mjs` verifies extraction and fails loudly with the exact command if missing. Stdin avoids GNU tar interpreting Windows drive-colon paths as `host:path`; `--force-local` is not portable to bsdtar. Keep both `--no-same-owner` and `--no-same-permissions`: foreign archive ownership/modes can cause partial extraction and permission failures in rootless/user-namespaced CI. They work on GNU tar and bsdtar.
 
 ## Phase 4 — Build (subagent if available, else inline)
 
@@ -392,8 +340,6 @@ cd "<ROUTING_NAME>" && npm run dev -- --port 25173
 
 If the subagent reports `AUTH_MISSING` or a failure it couldn't recover, surface its message and stop (no server start).
 
----
-
 ## Build subagent — execution
 
 > Everything in this section and the next is what the **build subagent** does. The main thread never runs these steps; it only spawns the subagent and relays its result.
@@ -422,9 +368,9 @@ Never put raw JSON, event names, bash/tsc/npm output in the return block.
 
 ## Build subagent — returns
 
-On success, return exactly this block (nothing before or after):
+On success return exactly this block and nothing else:
 
-```
+```text
   ✓ [Widget 1]
   ✓ [Widget 2]
   ✓ [Widget 3]
@@ -436,9 +382,7 @@ The dashboard has [N] widgets: [comma-separated names].
 Tell me what to change — I can add widgets, adjust time ranges, swap chart types, or deploy it to your team.
 ```
 
-If some widgets were dropped after retries, add one line before the success line:
+If widgets were dropped after retries, insert before the success line:
 `  ⚠ Couldn't compile [names] — built the rest; re-add once we refine the query.`
 
-On unrecoverable failure, return a one-line reason (e.g. `Dependency install failed — run npm ci in [projectDir]`) and nothing else.
-
-The main thread relays this block verbatim, then opens the dashboard as Phase 4 says after Step 2. Keep it warm — the user just got something real.
+On unrecoverable failure return one line only, such as `Dependency install failed — run npm ci in [projectDir]`. The main thread relays the block verbatim, then opens the dashboard as Phase 4 says.

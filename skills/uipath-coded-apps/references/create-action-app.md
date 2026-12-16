@@ -1,6 +1,6 @@
 # Create a UiPath Coded Action App
 
-Scaffold a production-ready UiPath Coded Action App — a React form component rendered inside UiPath Action Center as part of a Maestro or Agent automation workflow.
+Scaffold a production-ready React form rendered in UiPath Action Center for a Maestro or Agent workflow.
 
 <!--skill-flavor:host-scope:start-->
 <!--skill-flavor:host-scope:end-->
@@ -13,30 +13,22 @@ When an automation creates a human task (via `CreateAppTask` RPA activity/Maestr
 
 The data contract is defined in `action-schema.json`.
 
-> **Document Understanding validation app?** If the user wants a human-review form for DU extraction results (correct fields, edit tables, approve a document), embed the **Validation Station widget** instead of generating a custom form. Follow [widgets/validation-station.md](widgets/validation-station.md) — it replaces the `src/components/Form.tsx` produced by Q4 below. It adds one pre-flight question: the widget's **Report as exception** button cannot work in an action app, so ask the user what to do with it before writing the component.
-
-> **DU split & classify review?** Build it as a web app with the **Classification Station widget** — no action-schema type carries a classification payload. See [widgets/classification-station.md](widgets/classification-station.md).
-
-> **Reviewer needs to see a PDF beside the form** (display-only — not DU validation)? Embed the **PDF Viewer widget** in the document pane instead of hand-rolling pdf.js — see [widgets/pdf-viewer.md](widgets/pdf-viewer.md).
-
----
+For Document Understanding review forms, use [widgets/validation-station.md](widgets/validation-station.md) instead of generated `src/components/Form.tsx`; ask what to do with its nonfunctional **Report as exception** button before writing it. For DU split & classify review, build a web app with the **Classification Station widget** — no action-schema type carries a classification payload; see [widgets/classification-station.md](widgets/classification-station.md). For display-only PDFs beside the form, use [widgets/pdf-viewer.md](widgets/pdf-viewer.md).
 
 ## Pre-flight: Collect Required Information
 
-Ask these questions **one at a time, in order**. Q1 is worked out, not asked, and skip Q2 when the request already answers it. Do not start writing files until all answers are collected.
+Ask questions one at a time, in order; write no files until all answers are collected. Q1 is derived, not asked; skip Q2 when already answered.
 
 ### Q1 — App name
 
-Do not ask. Use the name the request gives; otherwise derive a short one from the request (`loan-review-app` for a loan review form). It becomes the project folder name and the app URL.
-
-The name must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` (lowercase kebab-case): convert one that does not. If a folder of that name already exists where the app will go, and the user did not ask you to build the app in that folder, use another name. Before its first publish, the name must also be free across the org ([pack-publish-deploy.md § New App or Update](pack-publish-deploy.md#new-app-or-update)). Store as `<app-name>`.
+Use the request's name; otherwise derive a short one (for example, `loan-review-app`). The name must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` (lowercase kebab-case): convert one that does not. It is the folder and app URL name; if a folder of that name already exists where the app will go, and the user did not ask you to build the app in that folder, choose another. Before first publish it must also be free across the org ([pack-publish-deploy.md § New App or Update](pack-publish-deploy.md#new-app-or-update)). Store as `<app-name>`.
 
 ### Q2 — Use case
 
 Ask:
 > "What do you want this action app to do? Describe the use case — what the reviewer sees, what data it works with, and where that data comes from."
 
-Store the description. **Do not deduce services yet** — that happens in Q4, after the action schema is defined. The schema (especially how documents/files are modelled) determines which services the app needs, so define the contract first.
+Store the answer. Do not deduce services until Q4, after confirming the schema; the contract, especially document/file modeling, determines services.
 
 ### Q3 — Action schema
 
@@ -72,23 +64,22 @@ If the use case (Q2) involves **any** file, document, or attachment — displayi
 > **Critical — "from a storage bucket" is NOT a decision.** A request like *"load a PDF from a storage bucket"* does **not** mean the user chose the bucket-reference path. **Both** options below use storage buckets internally — a direct **file input** uses an *internal* storage bucket that is hidden from the user (the SDK manages it via Attachments), while a **filePath input** points at an *existing* file in a bucket the user manages. Because the phrasing is ambiguous, you MUST clarify every time; never let the words "storage bucket" short-circuit the question.
 
 Ask:
-
 > "How does the file reach this app — both use storage buckets under the hood, so I need to know which:
 > 1. **Direct file input** — the automation hands the file input to the task.
 > 2. **File path (string) input** — you pass the path/name of a file that already lives in a Storage Bucket you manage, and the app reads it from there.
 > 3. **Data Fabric attachment** — the file is an attachment on a Data Fabric entity record."
 
-Construct the schema field according to the answer:
+Record:
 
-| Answer | Schema field(s) | Services implied (feed Q4) | How the file is fetched |
-|--------|-----------------|----------------------------|-------------------------|
-| Direct file input | one `type: "file"` field — a file reference from the automation (has an ID in task data) | Attachments | `AttachmentsService.getById()` (TypeScript SDK) |
-| File path (string) input | one `type: "string"` field for the file path (plus a `string` for bucket name if not fixed) | Buckets | `bucketService.getReadUri()` — see the PDF viewer step |
-| Data Fabric attachment | a `type: "file"` field, or a `string` attachment id per the entity field | Entities (Data Fabric) + Attachments | Data Fabric entity record → attachment |
-
-Record the implied services — they are inputs to the Q4 deduction.
+| Answer | Schema | Services | Fetch |
+|---|---|---|---|
+| Direct file input | One `type: "file"` field with task-data ID | Attachments | `AttachmentsService.getById()` (TypeScript SDK) |
+| File path | `type: "string"` path, plus bucket-name `string` if not fixed | Buckets | `bucketService.getReadUri()`; see the PDF viewer step |
+| Data Fabric attachment | `type: "file"`, or entity-defined string attachment ID | Entities (Data Fabric) + Attachments | Entity record, then attachment |
 
 #### Q3a — Input fields
+
+Ask:
 > "How many INPUT fields does this form have? (Read-only data passed in from the automation — e.g., applicant name, loan amount.) Enter 0 if none."
 
 For each input field ask:
@@ -102,37 +93,45 @@ For each input field ask:
 > - *(if type=`object`)* Define nested properties now? (describe them one by one):"
 
 #### Q3b — Output fields
+
+Ask:
 > "How many OUTPUT fields does this form have? (Fields the reviewer fills in — e.g., review notes, risk rating.) Enter 0 if none."
 
 Same sub-questions as Q3a.
 
 #### Q3c — InOut fields
+
+Ask:
 > "How many INOUT fields does this form have? (Pre-populated but editable by the reviewer.) Enter 0 if none."
 
 Same sub-questions as Q3a.
 
 #### Q3d — Outcomes
+
+Ask:
 > "What are the outcome buttons for this task? Enter comma-separated names (e.g., `Approve, Reject, Escalate`)."
 
-Each outcome becomes a `string`-typed property in the `outcomes` section.
+Each outcome is a `string` property in `outcomes`.
 
 #### Q3e — Hidden fields
+
+Ask:
 > "Are there any fields that should NOT be shown as form inputs (e.g., internal IDs passed silently)? If yes, list names comma-separated. Press Enter to skip."
 
-Hidden fields are included in `action-schema.json` and in the `FormData` interface but omitted from the JSX which is rendered.
+Include hidden fields in `action-schema.json` and `FormData`, but omit them entirely from JSX.
 
 #### Validate the schema (required before proposing it)
 
-**Validate every `action-schema.json` you write or edit** — before proposing it, and again after writing it to disk. Applies in every mode: interactive, non-interactive, "write it directly, no questions", edits to an existing app. Skipping the confirmation step never skips validation. Validator is the single source of truth for what is and isn't supported:
+Validate every `action-schema.json` written or edited—before proposing and again after writing—in interactive, non-interactive, direct-write, and existing-app modes. Run for at most 3 rounds, fixing every `path: message`:
 
 ```bash
 node <skill-dir>/scripts/validate-action-schema.js <path-to-action-schema.json>
 # or pipe it:  echo '<schema-json>' | node <skill-dir>/scripts/validate-action-schema.js -
 ```
 
-Exit `0` = valid. On exit `1`, fix every reported `path: message` (it flags unsupported types, `format` on non-`string`, missing `items` on arrays, nested arrays, missing/malformed sections, root field names shared across sections) and re-run, for at most 3 rounds; if errors remain, show them to the user and ask how to proceed (usually a field type the schema cannot express). Never propose, write, or report done on an `action-schema.json` that has not passed the validator in this session.
+Exit `0` is valid. Exit `1` reports unsupported types, non-`string` `format`, missing array `items`, nested arrays, missing/malformed sections, or shared root names. If errors remain after 3 rounds, show them and ask how to proceed. Never propose, write, or report completion for an `action-schema.json` that has not passed the validator in this session.
 
-**Existing published action app only:** if the schema already shipped with a root name shared across sections, do NOT rename it — renaming breaks tasks created against the published schema. Run the validator with `--upgrade`: shared names become warnings (exit `0`), matching the service, which skips the check when publishing a new version of an existing action app or upgrading its solution. Never use `--upgrade` for a new app, a first publish, a Web app being republished as an Action app, or a fresh solution install — those still fail with the 400.
+For an existing published app whose shipped schema has shared root names, do not rename them. Run with `--upgrade`: shared names become warnings (exit `0`), matching service behavior when publishing a new version or upgrading its solution. Never use `--upgrade` for a new app, first publish, Web app republished as Action app, or fresh solution install; those still fail with HTTP 400.
 
 #### Confirm the schema
 Once it validates, show the complete `action-schema.json` and explain the structure:
@@ -170,14 +169,7 @@ If the deduction surfaces **Storage Buckets** and Q3-doc was not already asked f
 Ask:
 > "Which UiPath environment are you targeting? `cloud` (`cloud.uipath.com`), or paste your portal URL if you use a different host."
 
-Map the answer to the cloud host:
-
-| Environment | Cloud Host |
-|---|---|
-| cloud | `https://cloud.uipath.com` |
-| Custom | The portal URL the user gave, verbatim (origin only, no path) |
-
-Store the cloud host as `<cloud-host>`. It tells the External-App creation step (Q4b) which org/environment portal to target — **do not** skip it and default to `https://cloud.uipath.com`, or users on a non-default host will create the External App in the wrong environment. It is also passed as the redirect URI in Q4b to satisfy the create form's mandatory field. Note that this is **not** the URI the deployed app authenticates with — see Q4b below for the `.../actions_` form that has to be registered separately.
+Map `cloud` to `https://cloud.uipath.com`; map Custom to the supplied portal URL verbatim, origin only and without a path. Store as `<cloud-host>`. Do not default it: it selects the External-App org/environment and is passed as Q4b's required redirect URI. It is not the deployed authentication URI, which is the `.../actions_` URI below.
 
 #### Q4b — Client ID (only if SDK needed)
 
@@ -186,9 +178,9 @@ Ask:
 > It needs these scopes: `<deduced-scopes>`
 >
 > - If yes, paste it
-> - If no, say **"create one"** and I'll create it via the `uip admin` CLI"
+> - If no, say **\"create one\"** and I'll create it via the `uip admin` CLI"
 
-**If the user says "create one":** Create it with the `uip admin external-apps` CLI — read [oauth-client-setup.md](oauth-client-setup.md) for prerequisites and full flags. Confirm `uip` is authenticated, then create with the scopes above, passing `<cloud-host>` as the redirect URI:
+For **create one**, read [oauth-client-setup.md](oauth-client-setup.md), confirm `uip` authentication, and run:
 
 ```bash
 uip admin external-apps create "<app name>" \
@@ -203,11 +195,11 @@ uip admin external-apps create "<app name>" \
 Store the resulting client ID as `<client-id>`.
 
 ### Q5 — Form layout
+
+Ask:
 > "Describe any layout or style preferences — visual arrangement, colour/brand, copy. Press Enter to use the polished default layout (gradient header, sectioned cards, sticky action footer, light/dark theme)."
 
-Whatever the user provides here is layered **on top of** the default template layout and overrides it. If they press Enter, use the template as-is (adapted to the schema).
-
----
+Layer the answer over the default; Enter uses it adapted to the schema.
 
 ## Project Scaffolding
 
@@ -223,38 +215,39 @@ After collecting all answers, scaffold the project. **[assets/templates/action-a
 The sections below describe the schema-driven adaptations; copy the CSS files verbatim (per rules 4–5) and copy the small TS scaffolding (`main.tsx`, `vite.config.ts`, `App.tsx`) from the template for the parts they don't override.
 
 <!--skill-flavor:scaffold-commands:start-->
-The app is part of a solution when the working folder, or a folder above it, holds a `.uipx` file. Follow the matching block, never both.
+The app is in a solution when the working folder or an ancestor contains `.uipx`; follow exactly one block.
 
-**Standalone** (no `.uipx`):
+**Standalone** (no `.uipx`): run this as one command:
 
 ```bash
 npx --yes create-vite@latest <app-name> --no-interactive --template react-ts && node -e "require('fs').existsSync('<app-name>/src/main.tsx')||(console.error('SCAFFOLD_NOT_REACT'),process.exit(1))" && echo SCAFFOLD_OK
 ```
 
-Run that as one command — `SCAFFOLD_OK` is the scaffold gate (Critical Rule 20). Do not install anything until it prints `SCAFFOLD_OK`; on failure follow the recovery in [create-web-app.md](create-web-app.md) Step 3.2. The install below `cd`s into `<app-name>`; every step after it runs from inside that directory.
+Do not install until `SCAFFOLD_OK` prints (Critical Rule 20); on failure follow [create-web-app.md](create-web-app.md) Step 3.2. The install below `cd`s into `<app-name>`; every step after it runs from inside that directory.
 
 ```bash
 cd <app-name> && npm install @uipath/coded-action-app --@uipath:registry=https://registry.npmjs.org
 ```
 
 If SDK services are needed (solution app: also declare resources and reach them by handle per [solution-resources-guide.md](solution-resources-guide.md)):
+
 ```bash
 npm install @uipath/uipath-typescript --@uipath:registry=https://registry.npmjs.org
 ```
 
-**In a solution** (a `.uipx` in the working folder or above): register the project, which also writes its React starter into its `source/` folder, for the reasons in [create-web-app.md](create-web-app.md) Step 3.2, *In a solution*. From the solution folder:
+In a solution, from the solution folder run:
 
 ```bash
 uip codedapp init ./<app-name> --type Action --output json
 ```
 
-Check the result and confirm the scaffold as create-web-app.md Step 3.2 describes: with `source/src/main.tsx` in `Data.Files`, run only its `SCAFFOLD_OK` check; when `Data.Files` lists `source/dist/index.html` instead, replace that static placeholder page with:
+Check `Data.Files` as in create-web-app.md Step 3.2. If it has `source/src/main.tsx`, run only its `SCAFFOLD_OK` check. If it has `source/dist/index.html`, replace the placeholder with:
 
 ```bash
 npx --yes create-vite@latest <app-name>/source --no-interactive --overwrite --template react-ts && node -e "require('fs').existsSync('<app-name>/source/src/main.tsx')||(console.error('SCAFFOLD_NOT_REACT'),process.exit(1))" && echo SCAFFOLD_OK
 ```
 
-Do not install anything until the check prints `SCAFFOLD_OK`; on failure follow the *In a solution* recovery in [create-web-app.md](create-web-app.md) Step 3.2. Then name the package after the app and install, from `<app-name>/source`; every step after it runs from inside that directory:
+Do not install before the check prints `SCAFFOLD_OK`; on failure follow the *In a solution* recovery in [create-web-app.md](create-web-app.md) Step 3.2. From `<app-name>/source`, run:
 
 ```bash
 cd <app-name>/source && npm pkg set name=<app-name> && npm install @uipath/coded-action-app --@uipath:registry=https://registry.npmjs.org
@@ -264,11 +257,8 @@ If SDK services are needed, also run the `@uipath/uipath-typescript` install abo
 
 On init's starter, first remove the starter files § Generated Files replaces, so each is written fresh rather than read first (as create-web-app.md Step 3.4 does): `rm -f vite.config.ts src/main.tsx src/App.tsx src/uipath.ts`, plus `uipath.json` when SDK services are needed.
 
-- **The project root in § Generated Files is `<app-name>/source/`**, for every file except `action-schema.json`.
-- **`action-schema.json` goes in `<app-name>/`, next to `project.uiproj`.** Write the confirmed schema there, over init's starter schema: `uip solution pack` ships that copy, and the starter schema is not this app's (it also fails the validator). Validate it there. If you will run `uip codedapp push` from `source/`, which reads it from there, also copy it to `<app-name>/source/action-schema.json` and edit both together.
-- **Deploy with the solution** (`uip solution pack`, then `publish` and `deploy`, per [/uipath:uipath-solution](/uipath:uipath-solution)), not with § Deploy Action App. Init's `--type Action` already makes the project a Coded Action app.
+For a solution, the § Generated Files root is `<app-name>/source/` except `action-schema.json`, which belongs at `<app-name>/` beside `project.uiproj`; write and validate the confirmed schema there over init's starter. `uip solution pack` ships that copy. If running `uip codedapp push` from `source/`, also copy it to `<app-name>/source/action-schema.json` and edit both together. Deploy with the solution (`uip solution pack`, then `publish` and `deploy`, per [/uipath:uipath-solution](/uipath:uipath-solution)), not § Deploy Action App; init `--type Action` already makes it a Coded Action app.
 <!--skill-flavor:scaffold-commands:end-->
----
 
 ## Generated Files
 
@@ -315,19 +305,14 @@ Write the confirmed schema (the one that passed [scripts/validate-action-schema.
   }
 }
 ```
----
 
 ### `src/uipath.ts`
 
-Copy the without-/with-SDK setup verbatim from the `src/uipath.ts` section of [../assets/templates/action-app-template.md](../assets/templates/action-app-template.md). For the "with SDK services" variant, uncomment only the service exports the app uses (e.g. `Entities`, `Attachments`).
-
-> **NEVER call `sdk.initialize()` in an action app** (Critical Rule 17). Construct `new UiPath()` (no args, no `.env`) and use it directly — the SDK authenticates silently from the config Action Center injects into the page. `sdk.initialize()` starts an *interactive* PKCE redirect, which only works in a standalone web app and cannot complete inside the iframe.
-
----
+Copy the without-/with-SDK setup verbatim from the `src/uipath.ts` section of [../assets/templates/action-app-template.md](../assets/templates/action-app-template.md), uncommenting only used service exports such as `Entities` or `Attachments`. **NEVER call `sdk.initialize()` in an action app** (Critical Rule 17): construct `new UiPath()` with no args and no `.env`, use it directly, and let Action Center inject authentication; `sdk.initialize()` starts interactive PKCE and cannot complete in the iframe.
 
 ### `uipath.json` (only if SDK services are needed)
 
-Write to the project root **only when SDK services are needed** (Q4 deduced one or more services). Project-root config consumed by the `uip codedapp` CLI for deployment. Substitute `<scopes>` (confirmed in Q4) and `<client-id>` (from Q4b). Keep it in sync if scopes or client ID change later.
+Write it only at the project root when Q4 deduces services, keeping it synchronized:
 
 ```json
 {
@@ -336,9 +321,7 @@ Write to the project root **only when SDK services are needed** (Q4 deduced one 
 }
 ```
 
-Without SDK services there is no OAuth client, so **do not** write `uipath.json` — the app uses only `@uipath/coded-action-app` and needs no scopes or client ID.
-
----
+Without services, do not write it; use only `@uipath/coded-action-app`.
 
 ### `src/index.css`, `src/App.css`, `src/main.tsx`
 
@@ -348,55 +331,28 @@ Without SDK services there is no OAuth client, so **do not** write `uipath.json`
 
 ### `src/App.tsx`
 
-Copy verbatim from the template's [`src/App.tsx` section](../assets/templates/action-app-template.md) — no schema-driven changes. It owns dark/light theme state and the `app-shell` wrapper: the task theme seeds it once via `onInitTheme`, the user flips it with the header toggle via `onToggleTheme`, and a single effect keeps `<body>` in sync for both paths.
-
----
+Copy verbatim from the template's [`src/App.tsx` section](../assets/templates/action-app-template.md). It owns theme state and `app-shell`: task theme calls `onInitTheme`, the header calls `onToggleTheme`, and one effect syncs `<body>`.
 
 ### `src/components/Form.tsx`
 
-Start from the template's `Form.tsx` (gradient header, sectioned cards, sticky footer, form-only by default) and adapt it to the schema using these rules:
+Start from the template Form and adapt it to the schema using these rules. `FormData` has one property per input/output/inout. Defaults: `string`→`string`/`''`; `number` and `integer`→`number`/`0`; `boolean`→`boolean`/`false`; `array`→`<itemsType>[]`/`[]`; `object`→named nested interface or `Record<string, unknown>`/`{}`; `file`→`{ ID: string }`/`{ ID: '' }`. File IDs are `formData.<field>.ID`, passed to `AttachmentsService.getById()`; never treat file values as strings or URLs. Use `const defaultFormData: FormData = { ... }`.
 
-**TypeScript `FormData` interface** — one property per field across all inputs, outputs, and inouts. Map schema types to TypeScript as follows:
+Without SDK import `codedActionAppService` from `../uipath`; with SDK add named used service instances; always import `Theme` from `@uipath/coded-action-app` (`MessageSeverity` is also exported). Call `codedActionAppService.getTask()`, `.completeTask()`, `.setTaskData()`, and `.showMessage()` directly; call SDK services through named imports. Always include:
 
-| Schema type | TypeScript type | Initial value |
-|-------------|-----------------|---------------|
-| `string` | `string` | `''` |
-| `number` | `number` | `0` |
-| `integer` | `number` | `0` |
-| `boolean` | `boolean` | `false` |
-| `array` | `<itemsType>[]` (e.g. `string[]`) | `[]` |
-| `object` | a named nested interface, or `Record<string, unknown>` | `{}` |
-| `file` | `{ ID: string }` (the root `ID` member is the attachment id) | `{ ID: '' }` |
-
-> For a `file` field, read the attachment id from the root `ID` member — `formData.<field>.ID` — and pass it to `AttachmentsService.getById()` to fetch the bytes. Do not treat the field value as a plain string or URL.
-
-Collect these initial values into a `const defaultFormData: FormData = { ... }` (as in the template) — the task-initialisation merge below reuses it.
-
-**Imports:**
-- Without SDK services: `import { codedActionAppService } from '../uipath';`
-- With SDK services: `import { codedActionAppService, <serviceInstance> } from '../uipath';` (add the named service exports the component uses, e.g. `entities`, `buckets`)
-- Always: `import { Theme } from '@uipath/coded-action-app';` (`MessageSeverity` is also exported from this package)
-
-**Service accessor:** call `codedActionAppService.getTask()`, `.completeTask()`, `.setTaskData()`, `.showMessage()` directly. Call any SDK services via their named imports (e.g. `bucketService.getAll(...)`).
-
-**Theme helper** (always include):
 ```typescript
 const isDarkTheme = (theme: Theme): boolean =>
   theme === Theme.Dark || theme === Theme.DarkHighContrast;
 ```
 
-**Theme toggle (always include).** `Form` takes `darkTheme: boolean` and `onToggleTheme: () => void` props from `App`. Render a `.theme-toggle` button in the header's top-right (inside `.review-header__actions`, alongside the read-only badge) that calls `onToggleTheme` and swaps a sun/moon icon based on `darkTheme`. The task theme seeds the initial mode via `onInitTheme(isDarkTheme(task.theme))`; the toggle lets the reviewer override it. Copy the button + CSS from the template.
+`Form` receives `darkTheme: boolean` and `onToggleTheme: () => void`; render the template's `.theme-toggle` in the header's `.review-header__actions`, beside the read-only badge, calling `onToggleTheme` and swapping sun/moon icons. Initialize with `onInitTheme(isDarkTheme(task.theme))`.
 
-**Task initialisation** (always include):
-
-> **`getTask().data` only contains `inputs` and `inOuts` the first time — NOT `outputs`.** Outputs are blank until the reviewer fills them in, so they are absent from the initial payload. Do **not** assume every schema field is present. **Merge `task.data` over the fully-initialized `FormData` defaults** (`{ ...defaultFormData, ...task.data }`) so output fields keep their initial values instead of becoming `undefined` — binding an input to an `undefined` value triggers React's controlled/uncontrolled warning and can crash on `.length`/`.ID` access.
+Always initialize by merging task data over defaults because first `getTask().data` contains inputs and inOuts, never outputs:
 
 ```typescript
 const [isReadOnly, setIsReadOnly] = useState(false);
 
 useEffect(() => {
   codedActionAppService.getTask().then((task) => {
-    // Merge over defaults — task.data has inputs + inOuts only, never outputs on first load.
     const merged = task.data
       ? { ...defaultFormData, ...(task.data as Partial<FormData>) }
       : defaultFormData;
@@ -407,54 +363,31 @@ useEffect(() => {
 }, [onInitTheme]);
 ```
 
-Merge over the explicit `defaultFormData` object (not over `prev`) so output fields keep their initial values and the merge never depends on stale batched state. This matches the template's `Form.tsx`.
-
-> **`folderId` — capture only when an SDK service needs it.** Folder-scoped Orchestrator services (Buckets, Assets, Queues, Processes, Jobs) and Data Fabric/Entities (optionally) require the task's `folderId` passed in the call. **Only if** the app calls one of those, add `const [folderId, setFolderId] = useState<number | null>(null);` and `setFolderId(task.folderId);` inside the `.then()`. Attachments are not folder-scoped — omit `folderId` entirely when the app uses only those or no SDK services (the form-only template omits it). In a solution app, reach those services through declared resource handles instead ([solution-resources-guide.md](solution-resources-guide.md)).
+Merge over explicit `defaultFormData`, not `prev`. Capture `folderId` only for folder-scoped Orchestrator services (Buckets, Assets, Queues, Processes, Jobs) or optionally Data Fabric/Entities: add `const [folderId, setFolderId] = useState<number | null>(null);` and `setFolderId(task.folderId)` in `.then()`. Attachments are not folder-scoped; omit it for Attachments-only/no SDK. In solutions, use declared resource handles per [solution-resources-guide.md](solution-resources-guide.md).
 
 **Change handlers** — see the template's `Form.tsx` for the implementation. Two non-obvious rules:
 1. **Every edit must call `codedActionAppService.setTaskData(updated)`** after `setFormData` so Action Center persists in-progress data — not a generic React pattern.
 2. **Parse `number`/`integer` fields to a number** (`Number(value)`, guarding `''`/`NaN`); never bind them to a string-only handler, or the value stays a string and breaks `Number.isFinite`/numeric validation and any arithmetic.
 
 **Outcome handlers** — one `async` function per outcome:
+
 ```typescript
 const handle<OutcomeName> = async () => {
   await codedActionAppService.completeTask('<OutcomeName>', formData);
 };
 ```
 
-> **The 2nd argument replaces the task's data — always pass the full current task data.** `{}` or a
-> partial object wipes the record. Pass `formData`, which starts as the payload from `getTask()` and
-> carries the reviewer's edits; fields the app never edits must still be in there, unchanged.
-
-**JSX rendering rules:**
-| Field type | Renders as |
-|------------|------------|
-| `inputs` field | `<input readOnly value={formData.<name>} />` — never editable |
-| `inOuts` / `outputs` field (`string`) | `<input value={formData.<name>} onChange={handleTextChange} readOnly={isReadOnly} />` |
-| `inOuts` / `outputs` field (`number` / `integer`) | `<input type="number" value={formData.<name>} onChange={handleNumberChange} readOnly={isReadOnly} />` |
-| Outcome button | `<button onClick={handle<Name>} disabled={!isFormValid}>` |
-
-**Hidden fields** — any field whose name appears in the hidden-fields list (Q3e) must be **omitted entirely from the JSX**. Do not render a label or input element for it. The field must still be present in the `FormData` interface, the initial state object, and submitted via `setTaskData`/`completeTask` — it is only invisible in the UI.
-
-`isFormValid` must be `false` when `isReadOnly` is `true` or when any required output/inout field (that is **not** hidden) is empty.
-
----
+The second argument replaces all task data: always pass full `formData`, never `{}` or a partial object; preserve unedited fields. Render read-only inputs as `<input readOnly value={formData.<name>} />`; editable string inouts/outputs as `<input value={formData.<name>} onChange={handleTextChange} readOnly={isReadOnly} />`; editable numeric inouts/outputs as `<input type="number" value={formData.<name>} onChange={handleNumberChange} readOnly={isReadOnly} />`; outcomes as `<button onClick={handle<Name>} disabled={!isFormValid}>`. Omit hidden fields from JSX while retaining them in interface, defaults, and submissions. `isFormValid` must be `false` when `isReadOnly` or any required visible output/inout is empty.
 
 ### `src/components/Form.css`
 
-Copy [assets/templates/action-app/form-template.css](../assets/templates/action-app/form-template.css) byte-for-byte to `src/components/Form.css`. It styles the gradient header (`.review-header`), section cards (`.form-section`, `.form-title`), the responsive `.form-grid`, inputs (incl. read-only/dashed treatment), the sticky `.form-buttons` footer with primary/secondary `.outcome-btn`, and the entrance/header animations, all on the `index.css` design-system tokens.
-
-Edit `Form.css` only for **structural** Q5 changes the tokens can't express — drop classes for sections you removed, add classes for new ones, apply a two-column grid or a top summary card. Colour/brand/font changes go in the `index.css` tokens (token-first rule), **not** here. Customer styling instructions override the baseline.
-
----
+Copy [assets/templates/action-app/form-template.css](../assets/templates/action-app/form-template.css) byte-for-byte. It supplies `.review-header`, `.form-section`, `.form-title`, `.form-grid`, inputs, `.form-buttons`, `.outcome-btn`, and animations. Edit only for structural Q5 changes; put color/brand/font changes in `index.css` tokens.
 
 ### PDF viewer (when displaying PDF documents)
 
-**When to use this step:** Any time the app needs to display a PDF — whether from a Storage Bucket, a blob, a direct URL, or a file reference. This applies both when building from scratch and when reviewing existing code.
+Use this section whenever displaying a PDF from a Storage Bucket, blob, direct URL, or file reference, in new or existing code. The source must already be settled by Q3-doc: direct file→Attachments, path→Buckets, Data Fabric→Entities + Attachments. If not, return to Q3-doc; "storage bucket" does not choose a path. Fetch bytes from the selected service, create `URL.createObjectURL(blob)`, and pass `fileUrl`.
 
-The document source was already settled in **Q3-doc** (direct file input → Attachments, file path (string) input → Buckets, Data Fabric attachment → Entities + Attachments). If it was not — e.g. the user only said "load a PDF from a storage bucket" — go back and ask Q3-doc first; that phrasing does not pick a path. Fetching the bytes for any of those is straightforward — get the file from the service, build a blob URL (`URL.createObjectURL(blob)`), and pass it to the viewer below as `fileUrl`. The part agents get wrong is the **rendering** inside Action Center's sandboxed iframe — that is what the example below exists to get right.
-
-> **Prefer the PDF Viewer widget.** `@uipath/ui-widgets-pdf-viewer` replaces this hand-rolled DocumentTab — packaged pdf.js worker (no CDN fetch to be blocked by CSP), bucket/Data Fabric/URL/blob sources without manual byte-fetching, toolbar, password prompts. Follow [widgets/pdf-viewer.md](widgets/pdf-viewer.md). Use the DocumentTab pattern below only when the app cannot take the dependency.
+Prefer [widgets/pdf-viewer.md](widgets/pdf-viewer.md), which supplies packaged pdf.js, no CDN fetch, bucket/Data Fabric/URL/blob sources, toolbar, and password prompts. Use the hand-rolled pattern only if the dependency cannot be used.
 
 #### Anti-pattern warning — ALWAYS enforce
 
@@ -476,20 +409,14 @@ npm install react-pdf
 
 #### Component & styles — copy from the template
 
-Copy `src/components/DocumentTab.tsx` verbatim from the template's [DocumentTab section](../assets/templates/action-app-template.md), and copy [assets/templates/action-app/document-tab-template.css](../assets/templates/action-app/document-tab-template.css) byte-for-byte to `src/components/DocumentTab.css`. The component is a generic PDF viewer: it takes a ready-to-render `fileUrl` (a `blob:` URL or direct URL) and owns paging, zoom, download, and the pdf.js worker setup. **The parent fetches the bytes** from whatever source Q3-doc settled on (Attachments / Buckets / Data Fabric), builds the URL with `URL.createObjectURL(blob)`, and passes it in as `fileUrl`. No schema-driven changes are needed inside the component.
-
----
+Copy `src/components/DocumentTab.tsx` verbatim from the template's [DocumentTab section](../assets/templates/action-app-template.md), and copy [assets/templates/action-app/document-tab-template.css](../assets/templates/action-app/document-tab-template.css) byte-for-byte to `src/components/DocumentTab.css`. The generic component owns paging, zoom, download, and worker setup and accepts a ready `blob:` or direct `fileUrl`; the parent fetches bytes and creates the URL.
 
 ### `vite.config.ts`
 
-`base: './'` is **always required** — the platform handles URL routing at runtime. Copy verbatim from the template's `vite.config.ts` section; no changes needed.
-
----
+`base: './'` is always required. Copy verbatim from the template's `vite.config.ts` section.
 
 ## Deploy Action App
 
-If the app uses SDK services, confirm `uipath.json` exists at the project root with `scope` and `clientId` populated before packing — the `uip codedapp` CLI reads it during pack.
+When SDK services are used, verify project-root `uipath.json` has populated `scope` and `clientId` before packing; `uip codedapp` reads it during pack. Follow [pack-publish-deploy.md](pack-publish-deploy.md) for pack/publish/deploy, folder-key resolution, options, and troubleshooting.
 
-Full pack/publish/deploy pipeline, options, folder-key resolution, and troubleshooting live in **[pack-publish-deploy.md](pack-publish-deploy.md)**. Follow it for deployment — with one mandatory override below.
-
-> **Critical — always publish action apps with `--type Action`.** `uip codedapp publish` defaults to `--type Web`. An action app published without `--type Action` registers as a Web app and will **not** bind to Action Center tasks. Pass `--type Action` on **every** publish of this app — first deploy and every version update. Never omit it, never rely on the default.
+> **Critical — always publish action apps with `--type Action`.** `uip codedapp publish` defaults to `--type Web`; without `--type Action` the app is a Web app and will not bind to Action Center tasks. Pass `--type Action` on every first publish and update; never rely on the default.

@@ -1,8 +1,8 @@
 # Debug: UiPath Coded App Issues
 
-Diagnoses and fixes failures in UiPath coded apps and coded action apps — auth, OAuth callback, scopes, API calls, OData queries, CORS, deploy/routing, and related config.
+Diagnose and fix UiPath coded apps and coded action apps: auth, OAuth callbacks, scopes, API calls, OData, CORS, deploy/routing, and related configuration.
 
-**AUTONOMY PRINCIPLE**: Do everything you can with your tools. Only ask the user for things the agent physically cannot do: entering passwords or 2FA codes during login, confirming a destructive portal action. Never ask the user to "let you know" when something is done if you can detect it yourself.
+**AUTONOMY PRINCIPLE**: Do everything possible with tools. Ask the user only for actions the agent physically cannot do: entering passwords or 2FA codes during login, or confirming a destructive portal action. Never ask the user to report completion if it can be detected.
 
 **Specifically, External Application configuration changes (adding scopes, adding redirect URIs) are one `uip admin external-apps update` CLI call — see [oauth-client-setup.md](oauth-client-setup.md).** When a fix requires an app change, run the CLI. For an External Application not created for this app in this session, say what you would add and wait for a yes first, unless the user already asked for that exact change: it may be shared with other apps. Do not:
 - Say *"I can't make that change from here"* (you can — the CLI updates the app directly)
@@ -12,34 +12,31 @@ Diagnoses and fixes failures in UiPath coded apps and coded action apps — auth
 
 The only time to fall back to the [manual portal steps](oauth-client-setup.md#manual-portal-fallback) is when the CLI can't run — not authenticated, or the identity lacks external-app admin permission (`403`; one attempt is the diagnosis — see [When the CLI can't be used](oauth-client-setup.md#when-the-cli-cant-be-used)).
 
-**SDK-FIRST PRINCIPLE**: When fixing code, always check what methods `@uipath/uipath-typescript` already provides before writing custom code.
+**SDK-FIRST PRINCIPLE**: Before writing custom code, check methods already provided by `@uipath/uipath-typescript`.
 
-**HARD RULE**: Do not edit any file, env var, or external config until **Step 0** has produced a concrete observation — a specific URL, console error, HTTP status, or on-page error text. Guessing at fixes when you don't know the failing layer wastes tool calls and introduces regressions.
+**HARD RULE**: Do not edit any file, environment variable, or external config until **Step 0** produces a concrete observation: specific URL, console error, HTTP status, or on-page error text.
 
-**No sign-in by design**: an app whose `uipath.json` has a blank `clientId` and whose `src/App.tsx` has no sign-in screen calls no UiPath service. Its missing login is not a failure: skip the auth steps here. To give it sign-in, follow [create-web-app.md § Adding Sign-In Later](create-web-app.md#adding-sign-in-later).
-
----
+**No sign-in by design**: If `uipath.json` has blank `clientId` and `src/App.tsx` has no sign-in screen, the app calls no UiPath service; missing login is not a failure, so skip auth steps. To add sign-in, follow [create-web-app.md § Adding Sign-In Later](create-web-app.md#adding-sign-in-later).
 
 ## Step 0: Reproduce the Failure
 
-Vague reports like *"login doesn't work"*, *"fails after login"*, or *"the app is broken"* can have many root causes across very different layers: SDK init, OAuth redirect, token scope, API call, OData query, CORS, routing, or a plain component bug. **Reproduce the failure yourself and observe before doing anything else.** Do not ask the user for details you can collect by running the app.
+Reproduce and observe first; do not ask for details obtainable by running the app.
 
 ### 0a — Start the dev server
 
-Check if already running, else start in the background:
+Check whether it is running; otherwise run in the background:
 
 ```bash
 lsof -i :5173 2>/dev/null || (npm run dev &)
 ```
 
-Adjust the port if `vite.config.ts` uses a non-default `server.port`.
+Use `vite.config.ts`'s `server.port` when non-default.
 
 ### 0b — Check for Chrome and Playwright
 
-The reproduction script uses the system's real Chrome via Playwright CLI (same pattern as `oauth-client-setup.md`). Verify both are available:
+Verify system Chrome and Playwright:
 
 ```bash
-# Chrome
 (ls "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" 2>/dev/null \
  || command -v google-chrome 2>/dev/null \
  || command -v google-chrome-stable 2>/dev/null \
@@ -47,28 +44,30 @@ The reproduction script uses the system's real Chrome via Playwright CLI (same p
  || ls "/c/Program Files (x86)/Google/Chrome/Application/chrome.exe" 2>/dev/null) \
  && echo "chrome-found" || echo "chrome-missing"
 
-# Playwright — used only for the browser-based reproduction below.
-# If missing, install into a dedicated dir (not the user's app):
-#   mkdir -p ~/.uipath-skills/playwright && cd ~/.uipath-skills/playwright \
-#     && (test -f package.json || npm init -y >/dev/null) \
-#     && (test -e node_modules/playwright || npm install playwright)
 npx playwright --version 2>/dev/null || echo "playwright-missing"
 ```
 
-If Chrome is missing, skip to Step 0d — ask the user to describe the failure (URL in the address bar, on-screen error text, or devtools console/network output) since the agent can't drive a browser itself.
+If Playwright is missing, install into a dedicated directory, not the app:
+
+```bash
+mkdir -p ~/.uipath-skills/playwright && cd ~/.uipath-skills/playwright \
+  && (test -f package.json || npm init -y >/dev/null) \
+  && (test -e node_modules/playwright || npm install playwright)
+```
+
+If Chrome is missing, skip to Step 0d and ask for the address-bar URL, on-screen error text, or devtools console/network output.
 
 ### 0c — Run the reproduction script
 
-Write the following to `~/.uipath-skills/playwright/reproduce.mjs` (or your project root if Playwright is installed there — see the install snippet in Step 0b). Substitute `APP_URL` if the port isn't 5173. Run from the directory the script lives in:
+Write this to `~/.uipath-skills/playwright/reproduce.mjs`, or the project root when Playwright is installed there, substitute `APP_URL` for a non-5173 port, and run it from its directory:
 
 ```bash
 cd ~/.uipath-skills/playwright && node ./reproduce.mjs
 ```
 
-> **Do not write to `/tmp/`** — ESM `import 'playwright'` fails because `/tmp/` has no parent `node_modules`. The script must live alongside (or under a directory tree containing) a `node_modules/playwright`.
+Do not write to `/tmp/`: ESM `import 'playwright'` needs a parent tree containing `node_modules/playwright`.
 
 ```js
-// ~/.uipath-skills/playwright/reproduce.mjs
 import { chromium } from 'playwright';
 import { homedir } from 'os';
 import { join } from 'path';
@@ -76,17 +75,7 @@ import { join } from 'path';
 const APP_URL = 'http://localhost:5173';
 const USER_DATA_DIR = join(homedir(), '.uipath-playwright-profile');
 const SCRIPT_NAME = 'reproduce';
-
-// Regex used to locate the login trigger on an app that renders an explicit
-// login screen. Scaffolded apps sign in automatically on load and show no
-// button; older ones use "Sign in with UiPath". Adjust if your app uses
-// different text (e.g., "Continue", "Authenticate").
 const LOGIN_BUTTON_REGEX = /sign in|log in|login|continue|authenticate/i;
-
-// Hoisted so the unhandledRejection handler can snapshot page state and close
-// the persistent-profile context on failure. Without closing, Chrome stays
-// alive after the Node process dies and blocks the next run against the same
-// profile until the user manually kills Chrome.
 let __page = null;
 let __context = null;
 process.on('unhandledRejection', async (err) => {
@@ -99,47 +88,30 @@ process.on('unhandledRejection', async (err) => {
     let title = '';
     try { title = await __page.title(); } catch {}
     console.error(JSON.stringify({
-      status: 'error',
-      message: err?.message || String(err),
-      url: __page.url(), title,
-      screenshot: shotPath,
-      htmlPreview,
+      status: 'error', message: err?.message || String(err), url: __page.url(), title,
+      screenshot: shotPath, htmlPreview,
     }, null, 2));
-  } else {
-    console.error(JSON.stringify({ status: 'error', message: err?.message || String(err) }));
-  }
+  } else console.error(JSON.stringify({ status: 'error', message: err?.message || String(err) }));
   try { await __context?.close(); } catch {}
   process.exit(1);
 });
 
-// Pre-flight: confirm the dev server is reachable before launching Chrome.
-// Catches the common failure where the user Ctrl-C'd `npm run dev` between
-// runs, so we exit with a clear message instead of an opaque Playwright stack.
 async function checkDevServer() {
   try {
     const res = await fetch(APP_URL, { method: 'GET', signal: AbortSignal.timeout(3000) });
     if (!res.ok && res.status >= 500) throw new Error(`HTTP ${res.status}`);
   } catch (err) {
-    console.error(JSON.stringify({
-      status: 'error',
-      message: `Dev server not reachable at ${APP_URL} (${err?.message || err}). Start it with \`npm run dev\` (see Step 0a) and retry.`,
-    }));
+    console.error(JSON.stringify({ status: 'error', message: `Dev server not reachable at ${APP_URL} (${err?.message || err}). Start it with \`npm run dev\` (see Step 0a) and retry.` }));
     process.exit(1);
   }
 }
 
 (async () => {
   await checkDevServer();
-  const context = await chromium.launchPersistentContext(USER_DATA_DIR, {
-    headless: false,
-    channel: 'chrome',
-  });
+  const context = await chromium.launchPersistentContext(USER_DATA_DIR, { headless: false, channel: 'chrome' });
   __context = context;
   const page = context.pages()[0] || await context.newPage();
   __page = page;
-
-  // Capture ALL console messages (capped to last 50) plus errors separately.
-  // Apps often log useful diagnostics via console.log/warn — don't drop them.
   const consoleAll = [];
   const consoleErrors = [];
   page.on('console', (msg) => {
@@ -148,7 +120,6 @@ async function checkDevServer() {
     if (consoleAll.length > 50) consoleAll.shift();
     if (msg.type() === 'error') consoleErrors.push(msg.text());
   });
-
   const failedRequests = [];
   page.on('response', async (res) => {
     if (res.status() >= 400) {
@@ -157,58 +128,27 @@ async function checkDevServer() {
       failedRequests.push({ url: res.url(), status: res.status(), body });
     }
   });
-
   await page.goto(APP_URL);
-
-  // If the app renders a landing page with a login button (older scaffolds
-  // and custom apps do), click it to trigger the OAuth flow. If no button is
-  // visible within 2s, assume auto-redirect (current scaffold) and continue.
   try {
     const btn = page.getByRole('button', { name: LOGIN_BUTTON_REGEX });
     if (await btn.isVisible({ timeout: 2000 })) await btn.click();
   } catch {}
-
-  const isLocalhost = () => {
-    const h = new URL(page.url()).hostname;
-    return h === 'localhost' || h === '127.0.0.1';
-  };
+  const isLocalhost = () => { const h = new URL(page.url()).hostname; return h === 'localhost' || h === '127.0.0.1'; };
   const hasOAuthError = () => /[?&](error|errorCode)=/i.test(page.url());
-
-  // Phase 1: wait up to 30s for the browser to leave localhost (OAuth
-  // redirect kicked off). Fast-fail if it never leaves — captures state
-  // for apps stuck on a login screen, missing client ID, SDK init error, etc.
   const phase1Deadline = Date.now() + 30 * 1000;
-  while (Date.now() < phase1Deadline && isLocalhost()) {
-    await page.waitForTimeout(1000);
-  }
-
-  // Phase 2: if we left localhost, give the user up to 3 minutes to
-  // complete login and return (or UiPath to show an OAuth error page).
+  while (Date.now() < phase1Deadline && isLocalhost()) await page.waitForTimeout(1000);
   if (!isLocalhost()) {
     const phase2Deadline = Date.now() + 3 * 60 * 1000;
     while (Date.now() < phase2Deadline) {
-      if (isLocalhost()) break;
-      if (hasOAuthError()) break; // UiPath error page (e.g. redirect_uri_mismatch) — bail fast
+      if (isLocalhost() || hasOAuthError()) break;
       await page.waitForTimeout(2000);
     }
   }
-
-  // Settle 5s so client-side PKCE exchange, routing, and first API calls
-  // have time to run (and fail, if they're going to).
   await page.waitForTimeout(5000);
-
   const finalUrl = page.url();
   const errorText = await page.evaluate(() => document.body.innerText.slice(0, 1000));
-
   await context.close();
-
-  console.log(JSON.stringify({
-    finalUrl,
-    consoleAll,
-    consoleErrors,
-    failedRequests,
-    errorText,
-  }, null, 2));
+  console.log(JSON.stringify({ finalUrl, consoleAll, consoleErrors, failedRequests, errorText }, null, 2));
 })();
 ```
 
@@ -220,9 +160,11 @@ Parse the JSON output — it contains everything needed to classify the failure:
 - `errorText` — first 1000 chars of visible page text (catches on-screen error banners)
 
 **On unhandled failure** (script crashes mid-run — e.g. the login selector throws, the page navigates to an unreachable host, or Playwright hits a protocol error) the handler emits a different payload on **stderr**:
+
 ```json
 { "status": "error", "message": "...", "url": "...", "title": "...", "screenshot": "./reproduce-FAIL-<stamp>.png", "htmlPreview": "..." }
 ```
+
 Read the `screenshot` path with the `Read` tool — it often diagnoses the failure by itself (e.g. a stuck login screen, an OAuth error page, a blank canvas). Fall back to `htmlPreview` if the screenshot is inconclusive. The cleanup step below removes these PNGs once you're done.
 
 **When to customize the script:**
@@ -230,7 +172,7 @@ Read the `screenshot` path with the `Read` tool — it often diagnoses the failu
 - **Auto-redirect apps (current scaffold).** If the app calls `sdk.initialize()` in a top-level `useEffect` and there's no login button, leave the click block in place — `isVisible` times out in 2s and the script continues.
 - **Interaction-driven failure.** If the bug only reproduces after a specific UI action (*"fails when I click Approve on a task"*), add `await page.click(...)` / `await page.fill(...)` steps **after** Phase 2 and **before** the final 5s settle.
 
-**Clean up (mandatory).** Once you've captured enough evidence to classify the failure (Step 0d below), delete the script and any failure screenshots immediately:
+**Clean up (mandatory)** after Step 0d classification:
 
 ```bash
 rm ~/.uipath-skills/playwright/reproduce.mjs ~/.uipath-skills/playwright/reproduce-FAIL-*.png 2>/dev/null
@@ -240,60 +182,53 @@ Do not leave the `.mjs` file in the user's workspace.
 
 ### 0d — Classify the failure
 
-Match the observation to the correct fix section. **Jump directly to the matching section below — do not work through Steps 1–3 first unless no row matches.**
+Jump directly to the matching section; do not work through Steps 1–3 first unless no row matches.
 
 | Observation | Failing layer | Go to |
 |---|---|---|
-| URL never leaves `localhost` — browser doesn't redirect to UiPath | SDK init / config | Step 1 + Step 2 |
-| Stuck on UiPath side; page shows `redirect_uri_mismatch` | Redirect URI not registered | *redirect_uri_mismatch / Login Loop* |
-| Returned to app with `?error=invalid_scope` in URL | OAuth scopes | *`invalid_scope` Error in Auth URL* |
-| Returned with `?code=...` but console shows a PKCE / callback error | Callback processing | *`sdk.isAuthenticated()` Returns `false` After Callback* |
-| App stuck on "Loading..." indefinitely | Callback never completes | *App Shows "Loading..." / Init Hangs* |
-| App renders, first API call returns **401** | Token / scope | *API Calls Fail with 401 After Login* |
-| App renders, API returns **403** | Folder key or missing admin privileges | Check `UIPATH_FOLDER_KEY`; re-check scopes |
-| App renders, API returns **400** with OData error | Query shape | Verify OData field names / filter syntax against the relevant SDK reference in `references/sdk/` |
-| App renders, API returns **404** | Wrong endpoint, wrong folder, or resource doesn't exist | Verify base URL, folder, and resource id |
-| Network / CORS error in console | Wrong base URL | *API Calls Fail with CORS Error* |
-| Deployed app URL returns `404` | Vite base path / routing | *`404` After Deploy / App Not Found* |
+| URL never leaves `localhost` | SDK init / config | Step 1 + Step 2 |
+| UiPath page shows `redirect_uri_mismatch` | Redirect URI | *redirect_uri_mismatch / Login Loop* |
+| `?error=invalid_scope` | OAuth scopes | *`invalid_scope` Error in Auth URL* |
+| `?code=...` plus PKCE/callback console error | Callback processing | *`sdk.isAuthenticated()` Returns `false` After Callback* |
+| App stuck on "Loading..." | Callback never completes | *App Shows "Loading..." / Init Hangs* |
+| First API call returns **401** | Token / scope | *API Calls Fail with 401 After Login* |
+| API returns **403** | Folder key or missing admin privileges | Check `UIPATH_FOLDER_KEY`; re-check scopes |
+| API returns **400** with OData error | Query shape | Verify OData fields/filter syntax against the relevant `references/sdk/` reference |
+| API returns **404** | Endpoint, folder, or resource id | Verify base URL, folder, resource id |
+| Network/CORS console error | Wrong base URL | *API Calls Fail with CORS Error* |
+| Deployed URL returns `404` | Vite base path / routing | *`404` After Deploy / App Not Found* |
 
-**If no row matches or the observation is inconclusive**, continue to Step 1 for config-level diagnosis.
-
----
+If no row matches or evidence is inconclusive, continue to Step 1.
 
 ## Step 1: Gather Project Context
 
-Read the app's current configuration:
-
-1. **Find SDK config.** The app initializes the SDK with `new UiPath()` (no config) and reads everything from `<meta name="uipath:*">` tags injected at runtime. During local dev those tags come from **`uipath.json`** (committed, project root) — the single config source, holding `clientId`, `scope`, `orgName`, `tenantName`, `baseUrl`, and `redirectUri` (the local dev URL). To change any of these, edit `uipath.json`. The remediation steps below operate on that file (and register matching redirect URIs / scopes on the External App via `uip admin external-apps update`).
-
-2. **Identify SDK services in use** — grep for `new Assets(`, `new Entities(`, `new Buckets(`, `new Processes(`, `new Tasks(`, `new Queues(`, `new MaestroProcesses(`, `new Cases(`, `new ConversationalAgent(` in `**/*.ts` and `**/*.tsx`.
-
-3. **Find the app URL** — check `vite.config.ts` for a custom port, check `package.json` scripts for `--port`. Default Vite: `http://localhost:5173`.
-
----
+1. **SDK config:** `new UiPath()` reads runtime `<meta name="uipath:*">` tags. Local tags come from committed root `uipath.json`, the single source for `clientId`, `scope`, `orgName`, `tenantName`, `baseUrl`, and `redirectUri`. Edit that file; register matching URI/scope changes with `uip admin external-apps update`.
+2. **SDK services:** grep `**/*.ts` and `**/*.tsx` for `new Assets(`, `new Entities(`, `new Buckets(`, `new Processes(`, `new Tasks(`, `new Queues(`, `new MaestroProcesses(`, `new Cases(`, `new ConversationalAgent(`.
+3. **App URL:** inspect `vite.config.ts` and `package.json` scripts for custom port; default is `http://localhost:5173`.
 
 ## Step 2: Proactive Validation
 
-Fix these immediately — they are common config-level issues that Step 0 might not surface directly but frequently cause auth failures.
-
 ### 2a — Scope mismatch
 
-Map each SDK service found in Step 1 to its required scopes using [oauth-scopes.md](oauth-scopes.md). Compare against the `scope` field in `uipath.json`.
+Map discovered services to required scopes using [oauth-scopes.md](oauth-scopes.md), compare with `uipath.json`'s `scope`, and fix missing scopes immediately:
 
-If scopes are missing:
-1. Update the `scope` field in `uipath.json` to add the missing scopes.
-2. Register the scopes on the External App via CLI — see [Add scopes to an existing app](oauth-client-setup.md#add-scopes-to-an-existing-app). `update` replaces scopes, so read current scopes with `uip admin external-apps get <clientId> --output json` first, then pass the full union to `--user-scope`. Do not ask the user to click through the portal. Fall back to [manual steps](oauth-client-setup.md#add-scopes-to-an-existing-app-1) only if the CLI can't run (not authenticated / `403`).
+1. Add missing scopes to `scope`.
+2. Read current scopes because `update` replaces them:
+   ```bash
+   uip admin external-apps get <clientId> --output json
+   ```
+3. Pass the full existing-plus-new union to `--user-scope` via `uip admin external-apps update`; see [Add scopes to an existing app](oauth-client-setup.md#add-scopes-to-an-existing-app). Use [manual steps](oauth-client-setup.md#add-scopes-to-an-existing-app-1) only when CLI execution fails (not authenticated / `403`). Never ask for portal clicks.
 
 ### 2b — Base URL
 
-The `baseUrl` in `uipath.json` **must** use the API subdomain — not the portal domain:
+`baseUrl` must use the API subdomain, not the portal:
 
 | Environment | Correct | Wrong |
 |---|---|---|
 | cloud | `https://api.uipath.com` | `https://cloud.uipath.com` |
 | Other UiPath-hosted portal | `https://<PREFIX>.api.uipath.com` | `https://<PREFIX>.uipath.com` |
 
-Fix by setting `baseUrl` in `uipath.json` to the correct API-subdomain URL, then restart the dev server so the plugin re-injects the `<meta name="uipath:base-url">` tag.
+Set `baseUrl` in `uipath.json`, then restart the dev server so the plugin re-injects `uipath:base-url`.
 
 ### 2c — Redirect URI
 
@@ -302,73 +237,62 @@ The SDK reads the redirect URI from the `uipath:redirect-uri` meta tag — local
 - CRA default: `http://localhost:3000` (and `http://localhost:3000/`)
 - Custom port: check `vite.config.ts` for `server.port`, and set `redirectUri` in `uipath.json` to match
 
-If you see a `redirect_uri_mismatch` error, identify the actual URL the browser is on, then register it on the External App via CLI — see [Add redirect URIs to an existing app](oauth-client-setup.md#add-redirect-uris-to-an-existing-app). `update` replaces the redirect list, so read current URIs with `uip admin external-apps get <clientId> --output json` first, then pass existing + the failing URL + its trailing-slash variant to `--redirect-uri`. Do not ask the user to click through the portal.
+For `redirect_uri_mismatch`, identify the actual browser URL and use [Add redirect URIs to an existing app](oauth-client-setup.md#add-redirect-uris-to-an-existing-app). Since `update` replaces the list, first run:
 
----
+```bash
+uip admin external-apps get <clientId> --output json
+```
+
+Then pass existing URIs, the failing URL, and its trailing-slash variant to `--redirect-uri`; never ask for portal clicks.
 
 ## Step 3: Clear Browser State
 
-Stale OAuth tokens and PKCE state cause most auth-callback failures. Clear before re-testing if Step 0 showed a suspicious callback state (e.g. `?code=` still in the URL, or `completeOAuth` errors in the console).
+If Step 0 shows suspicious callback state (e.g. `?code=` remains or `completeOAuth` errors), clear before retesting.
 
-**Option A — run a clear-state Playwright script** before re-running Step 0c:
+**Option A — run this clear-state script:**
 
 ```js
-// ~/.uipath-skills/playwright/clear-state.mjs
 import { chromium } from 'playwright';
 import { homedir } from 'os';
 import { join } from 'path';
-
 const APP_URL = 'http://localhost:5173';
 const USER_DATA_DIR = join(homedir(), '.uipath-playwright-profile');
-
 (async () => {
-  const context = await chromium.launchPersistentContext(USER_DATA_DIR, {
-    headless: true,
-    channel: 'chrome',
-  });
+  const context = await chromium.launchPersistentContext(USER_DATA_DIR, { headless: true, channel: 'chrome' });
   const page = await context.newPage();
   await page.goto(APP_URL);
   await page.evaluate(() => {
     localStorage.clear();
     sessionStorage.clear();
-    document.cookie.split(';').forEach((c) => {
-      document.cookie = c.replace(/^ +/, '').replace(/=.*/, '=;expires=' + new Date().toUTCString() + ';path=/');
-    });
+    document.cookie.split(';').forEach((c) => { document.cookie = c.replace(/^ +/, '').replace(/=.*/, '=;expires=' + new Date().toUTCString() + ';path=/'); });
   });
   await context.close();
   console.log('cleared');
 })();
 ```
 
-Write to `~/.uipath-skills/playwright/clear-state.mjs` (same location as the reproduction script — see Step 0c) and run:
+Write it to `~/.uipath-skills/playwright/clear-state.mjs` beside the reproduction script and run:
 
 ```bash
 cd ~/.uipath-skills/playwright && node ./clear-state.mjs
 ```
 
-Then immediately clean up (mandatory, not optional):
+Then immediately run:
 
 ```bash
 rm ~/.uipath-skills/playwright/clear-state.mjs 2>/dev/null
 ```
 
-**Option B — tell the user:**
-> Open DevTools (F12) → Application tab → Storage → Clear site data.
-> Or use an Incognito/Private browser window.
-
----
+**Option B — tell the user:** Open DevTools (F12) → Application → Storage → Clear site data, or use an Incognito/Private window.
 
 ## Common Issues and Fixes
 
 ### `redirect_uri_mismatch` / Login Loop
 
-**Cause:** The redirect URI the SDK sends (from the `uipath:redirect-uri` meta tag — locally the `redirectUri` in `uipath.json`) is not registered in the UiPath External Application, or does not match the URL the app is actually served from.
+**Cause:** SDK URI (`uipath:redirect-uri`, locally `redirectUri`) is not registered or differs from the served URL. Fix with CLI, never `open <portal URL>` or portal instructions:
 
-> **You fix this yourself with the CLI.** Do not tell the user *"register the URI in UiPath Cloud"* and stop there. Do not run `open <portal URL>`. Do not present a bullet list of admin-portal clicks. `uip admin external-apps update` registers the redirect URI directly.
-
-**Fix (autonomous) — execute these steps yourself without deferring to the user:**
-1. Identify the URL the browser was sent to when login was triggered (e.g. `http://localhost:5173` or `http://localhost:5173/`). Step 0c's `finalUrl` usually shows it.
-2. Read the current redirect URIs (`update` replaces, not merges):
+1. Identify the login-trigger URL; Step 0c's `finalUrl` usually shows it.
+2. Read current URIs because `update` replaces them:
    ```bash
    uip admin external-apps get <clientId> --output json
    ```
@@ -378,11 +302,9 @@ rm ~/.uipath-skills/playwright/clear-state.mjs 2>/dev/null
      --redirect-uri "<existing_uris>,http://localhost:5173,http://localhost:5173/" \
      --output json
    ```
-4. Verify with `uip admin external-apps get <clientId> --output json`. Clear browser state (Step 3), re-run Step 0c to confirm the fix. On the app side, confirm the `redirectUri` in `uipath.json` matches the URL you just registered (and the URL the dev server serves).
+4. Verify with `uip admin external-apps get <clientId> --output json`, clear state (Step 3), rerun Step 0c, and confirm `uipath.json`'s `redirectUri` matches the registered and served URL.
 
-Fall back to [manual steps](oauth-client-setup.md#add-redirect-uris-to-an-existing-app-1) only if the CLI can't run (not authenticated / `403`).
-
-> Production redirect URIs are registered automatically by `uip codedapp deploy` or a solution deploy. If they're missing on the External Application after a deploy, the same CLI update can add them.
+Use [manual steps](oauth-client-setup.md#add-redirect-uris-to-an-existing-app-1) only when CLI execution fails (not authenticated / `403`). Production URIs are automatically registered by `uip codedapp deploy` or solution deploy; if missing, use the same CLI update.
 
 ### `invalid_scope` Error in Auth URL
 
@@ -410,22 +332,16 @@ Fall back to the [manual steps](oauth-client-setup.md#add-scopes-to-an-existing-
 
 ### API Calls Fail with 401 After Login
 
-**Cause 1:** Token has the wrong scopes for the API being called.
-**Fix:** Update the `scope` field in `uipath.json` with the missing scope (see [oauth-scopes.md](oauth-scopes.md)), then [add the scope to the External App](oauth-client-setup.md#add-scopes-to-an-existing-app) via `uip admin external-apps update`. Clear browser storage (Step 3) and re-authenticate so the new token includes the added scope.
-
-**Cause 2:** Token expired.
-**Fix:** Clear browser storage (Step 3) and re-authenticate.
+Cause 1 is wrong API scopes: add the missing scope to `uipath.json` using [oauth-scopes.md](oauth-scopes.md), [add it to the External App](oauth-client-setup.md#add-scopes-to-an-existing-app) with `uip admin external-apps update`, clear browser storage (Step 3), and re-authenticate. Cause 2 is an expired token: clear browser storage and re-authenticate.
 
 ### API Calls Fail with CORS Error
 
-**Cause:** App is calling `cloud.uipath.com` directly. The portal domain does not allow browser CORS requests.
-**Fix:** Set `baseUrl` in `uipath.json` to `https://api.uipath.com` (the API subdomain allows CORS), then restart the dev server so the plugin re-injects the `<meta name="uipath:base-url">` tag.
+The app is calling `cloud.uipath.com`, whose portal domain disallows browser CORS. Set `baseUrl` to `https://api.uipath.com` in `uipath.json`, restart the dev server, and let the plugin re-inject `uipath:base-url`.
 
 ### `sdk.isAuthenticated()` Returns `false` After Callback
 
-**Cause:** The app doesn't call `sdk.completeOAuth()` before checking `isAuthenticated()`.
+The app must call `sdk.completeOAuth()` before checking authentication; do not custom-parse and reinitialize:
 
-**Wrong code (custom URL parsing):**
 ```typescript
 const params = new URLSearchParams(window.location.search);
 if (params.has('code')) {
@@ -434,28 +350,24 @@ if (params.has('code')) {
 }
 ```
 
-**Correct code** (what the scaffold's `useAuth.tsx` does — see [web-app-template.md](../assets/templates/web-app-template.md#srchooksuseauthtsx)):
+Use:
+
 ```typescript
-// isInOAuthCallback() checks for ?code= in the URL
 if (sdk.isInOAuthCallback()) {
-  const completed = await sdk.completeOAuth();  // exchange code for tokens
+  const completed = await sdk.completeOAuth();
   if (!completed || !sdk.isAuthenticated()) {
-    throw new Error('Sign-in did not complete');  // surface it — never re-initialize() here
+    throw new Error('Sign-in did not complete');
   }
 }
-await sdk.initialize();  // no-op when authenticated; otherwise redirects to UiPath
+await sdk.initialize();
 // Now safe to use SDK services
 ```
 
+This matches [web-app-template.md](../assets/templates/web-app-template.md#srchooksuseauthtsx); `initialize()` is a no-op when authenticated and otherwise redirects.
+
 ### Sign-in Screen on Every Visit / Redirect Loop
 
-**Symptom A:** app shows its own "Sign in" screen every time it opens, though the user is already signed in to UiPath.
-**Cause:** app calls `sdk.initialize()` only from a button. The SDK keeps the token in the tab's `sessionStorage`, so a new tab or visit starts unauthenticated.
-**Fix:** call `sdk.initialize()` on load when not authenticated, as the scaffold's `useAuth.tsx` does. The redirect returns without a prompt when the UiPath session is live.
-
-**Symptom B:** browser bounces between the app and UiPath endlessly.
-**Cause:** app calls `sdk.initialize()` again after `completeOAuth()` failed — `initialize()` itself retries the flow when the callback exchange fails.
-**Fix:** on a failed callback — including a return with `?error=` (e.g. `invalid_scope`, `access_denied`) instead of `?code=`, which the SDK ignores — show the error and stop; only a user click may retry. Before showing it, strip `?code=` from the URL and call `sdk.logout()` — the SDK keeps the stale PKCE state after a failed exchange, and without both the retry reuses the dead code and fails again. Then fix the underlying callback error (usually [redirect_uri_mismatch](#redirect_uri_mismatch--login-loop)).
+If a sign-in screen appears every visit, call `sdk.initialize()` on load when unauthenticated; tokens are in tab `sessionStorage`, and a new tab starts unauthenticated. If the browser loops between app and UiPath, do not call `initialize()` after failed `completeOAuth()`. On any failed callback, including a return with `?error=` such as `invalid_scope` or `access_denied` (the SDK ignores it): show the error and permit retry only by user click; first strip `?code=` and call `sdk.logout()` to remove stale PKCE state, then fix the underlying error, usually [redirect_uri_mismatch](#redirect_uri_mismatch--login-loop).
 
 ### App Shows "Loading..." / Init Hangs
 
@@ -468,9 +380,7 @@ await sdk.initialize();  // no-op when authenticated; otherwise redirects to UiP
 
 ### `npm install` fails with 401 Unauthorized from `npm.pkg.github.com`
 
-**Cause:** The user's `.npmrc` has `@uipath` scoped to GitHub Packages registry, which requires authentication. Public UiPath packages are on the public npm registry, not GitHub Packages.
-
-**Fix:** Install `@uipath` packages with an explicit registry override:
+If `.npmrc` maps `@uipath` to GitHub Packages, install public packages with an explicit registry override:
 
 ```bash
 npm install @uipath/uipath-typescript --@uipath:registry=https://registry.npmjs.org
@@ -478,15 +388,12 @@ npm install @uipath/coded-action-app --@uipath:registry=https://registry.npmjs.o
 npm install
 ```
 
-The `--@uipath:registry` flag overrides the scoped registry for this install only, without modifying `.npmrc`.
-
----
+The flag overrides the scoped registry only for that install and does not modify `.npmrc`.
 
 ### Action App: Form Data Not Loading
 
-**Cause:** `codedActionAppService.getTask()` failed silently.
+`codedActionAppService.getTask()` failed silently. Add handling/logging:
 
-**Fix:** Add error handling and logging:
 ```typescript
 codedActionAppService.getTask()
   .then((task) => {
@@ -496,7 +403,7 @@ codedActionAppService.getTask()
   .catch((err) => console.error('getTask failed:', err));
 ```
 
-Check the browser console for the error. Common causes: missing `@uipath/coded-action-app` package, or app not being opened from within Action Center (the service requires an Action Center context).
+Check the browser console. Common causes are missing `@uipath/coded-action-app` or opening outside Action Center, which the service requires.
 
 ### `404` After Deploy / App Not Found
 
@@ -511,7 +418,7 @@ After fixing, rebuild (`npm run build`) and re-deploy (`uip codedapp deploy`). I
 
 ### `publish` / `deploy` Fails Under a Client-Credentials Login
 
-These are **CLI session** scope failures — distinct from the app's own runtime scopes in `uipath.json` (see [`invalid_scope` Error in Auth URL](#invalid_scope-error-in-auth-url) for that). The session scope comes from `--scope` on `uip login`; the fix is always to re-login requesting `OR.Default` (Orchestrator) **and** `Apps.Read Apps.Write` (Apps service) together:
+These are CLI session scopes, distinct from runtime `uipath.json` scopes (see [`invalid_scope` Error in Auth URL](#invalid_scope-error-in-auth-url)). Re-login with both `OR.Default` and `Apps.Read Apps.Write`:
 
 ```bash
 uip login --client-id env.UIPATH_CLIENT_ID --client-secret env.UIPATH_CLIENT_SECRET \
@@ -520,23 +427,18 @@ uip login --client-id env.UIPATH_CLIENT_ID --client-secret env.UIPATH_CLIENT_SEC
 ```
 
 | Symptom | Cause |
-|---------|-------|
+|---|---|
 | Package upload succeeds, then `publish`'s "Registering coded app" step fails with `401` | Session scope is missing `Apps.Read Apps.Write` — registration hits the Apps service, not Orchestrator |
-| `uip or folders list` returns zero rows with `Result: Success`, and `--folder-path` then reports a correct path as not found | Session scope is missing `OR.Default`, which the account's own folder listing needs. (Run `uip or users current --output json` to see which case it is. A failure (`404 User not found`, or `403` without an `OR.Users` scope): Orchestrator runs the token as the tenant's shared service account and lists that account's folders. That happens on `uip` 1.207.x and older whenever the token lacks `OR.Default`, and on any version for an `OR.Default` app that is not an Orchestrator user; a folder role does not help, and from `uip` 1.208.0 a token without `OR.Default` lists every folder its scopes reach. The app's own user: the `OR.Default` app has no folder role, so the list really is empty; assign it a role in the folder. `--folder-path` still needs `OR.Default` for a Personal Workspace.) Granular Orchestrator scopes (`OR.Folders`/`OR.Execution`/`OR.Administration`) authenticate and publish, but a Personal Workspace target cannot be resolved without `OR.Default` — the error names the scope. A path in a **shared** folder needs only `Folders.View` (`OR.Folders`/`OR.Folders.Read`), and `--folder-key` needs neither |
-| `uip login` itself fails with `invalid_scope` | A requested name is not granted on the External Application. Matching is exact, not hierarchical — requesting `OR.Folders` against an `OR.Folders.Read` grant is rejected. `OR.Default` is auto-granted, so the app itself needs only `Apps.Read` + `Apps.Write` |
-
----
+| `uip or folders list` returns zero rows with `Result: Success`, and `--folder-path` says a correct path is not found | Missing `OR.Default`; run `uip or users current --output json` to see which case it is. A `404 User not found`, or `403` without `OR.Users`, means the token runs as the tenant shared service account and lists its folders (on `uip` 1.207.x and older without `OR.Default`; any version for an `OR.Default` app that is not an Orchestrator user); a folder role does not help, and from `uip` 1.208.0 a token without `OR.Default` lists every folder its scopes reach. If it returns the app's own user: it has no folder role, so an `OR.Default` app's list is genuinely empty; assign a folder role. `--folder-path` still needs `OR.Default` for a Personal Workspace. Granular scopes (`OR.Folders`/`OR.Execution`/`OR.Administration`) authenticate and publish, but cannot resolve a Personal Workspace without `OR.Default`; the error names the scope. A shared-folder path needs only `Folders.View` (`OR.Folders`/`OR.Folders.Read`), and `--folder-key` needs neither |
+| `uip login` fails with `invalid_scope` | Names must exactly match External Application grants, not hierarchically: `OR.Folders` is rejected against `OR.Folders.Read`. `OR.Default` is auto-granted; the app needs only `Apps.Read` + `Apps.Write` |
 
 ## External Application Setup
 
-For any create or update of an External Application (adding redirect URIs, adding scopes, creating a new app), use the `uip admin external-apps` CLI — see [oauth-client-setup.md](oauth-client-setup.md). The file covers:
+For creating or updating an External Application, including redirect URIs or scopes, use `uip admin external-apps` CLI; see [oauth-client-setup.md](oauth-client-setup.md):
 
 - [Create an External Application](oauth-client-setup.md#create-an-external-application)
 - [Add redirect URIs to an existing app](oauth-client-setup.md#add-redirect-uris-to-an-existing-app)
 - [Add scopes to an existing app](oauth-client-setup.md#add-scopes-to-an-existing-app)
-- Manual portal fallback for each operation, when the CLI can't run
+- Manual portal fallback for each operation when CLI cannot run
 
-Key constants to remember:
-- Dev redirect URIs: `http://localhost:5173` and `http://localhost:5173/` (register both)
-- Action apps redirect URI: `https://cloud.uipath.com/<orgName>/<tenantName>/actions_`
-- Production web-app URIs are registered automatically by `uip codedapp deploy` — do not add them manually.
+Constants: dev URIs are `http://localhost:5173` and `http://localhost:5173/` (register both); action-app URI is `https://cloud.uipath.com/<orgName>/<tenantName>/actions_`; production web-app URIs are registered automatically by `uip codedapp deploy`, so do not add them manually.
