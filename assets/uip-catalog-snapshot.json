@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-15T04:07:39Z",
-  "cli_version": "1.210.0-dev.10627",
+  "generated_at": "2026-12-16T04:08:18Z",
+  "cli_version": "1.210.0-dev.10667",
   "verbs": [
     "admin",
     "admin audit",
@@ -745,6 +745,7 @@
     "is connectors builder auth system",
     "is connectors builder auth system create",
     "is connectors builder auth system list",
+    "is connectors builder dry-run",
     "is connectors builder init",
     "is connectors builder init header",
     "is connectors builder init header delete",
@@ -1691,6 +1692,7 @@
     "rules get",
     "rules init",
     "rules inputs",
+    "rules inputs extract",
     "rules inputs list",
     "rules list",
     "rules refresh",
