@@ -113,13 +113,14 @@ customer-escalation-live/
 tests/tasks/**/_setup/gh-calls.log
 
 # Private working material. This repository is public, and every derived case must pass the provenance
-# scrub in skills/uipath-planner/references/document-strategy/case-template.md § Publishing constraints
+# scrub in docs/guides/document-strategy/case-template.md § Publishing constraints
 # before it lands.
 #
 # Ignoring these is necessary but not sufficient: npm's `files` allowlist
 # overrides .gitignore, so a file kept out of git can still be published. They
-# are therefore also kept out of every packaged path, stripped by the composer,
-# and asserted on in tests/scripts/compose-skill-flavor.test.mjs.
+# are therefore also kept out of every packaged path: the composer strips them
+# from skills/ and fails any pack that would carry them, asserted on in
+# tests/scripts/compose-skill-flavor.test.mjs.
 #
 # .local/       — working copies of the above, kept outside every packaged root
 # assets/memos/ — source meeting memos the case library was derived from

@@ -1987,6 +1987,9 @@ test("working documents never reach a plan, a built tree, or a packaged path", (
   mkdirSync(join(skill, "references"), { recursive: true });
   writeFileSync(join(skill, "references", "CS-LOCATIONS.md"), "# Reinstating CS\n");
   writeFileSync(join(skill, "references", "guide.md"), "Shipped guidance.\n");
+  // A memo source dropped beside a skill is private by path, not by name.
+  mkdirSync(join(skill, "memos"), { recursive: true });
+  writeFileSync(join(skill, "memos", "notes.md"), "Acme Corp · TICKET-4821\n");
   const studio = writeOverride(
     repo,
     "studioweb",
@@ -2011,6 +2014,10 @@ test("working documents never reach a plan, a built tree, or a packaged path", (
         `${label} plan leaked ${name}`,
       );
     }
+    assert.ok(
+      !paths.some((relativePath) => /(^|\/)memos\//.test(relativePath)),
+      `${label} plan leaked a memos/ source`,
+    );
   }
 
   const output = join(repo, "build", "default");
@@ -2048,12 +2055,13 @@ test("this repository packages no memo and composes away every working document"
   assert.deepEqual(leaked, [], "the default plan must compose away every working document");
 });
 
-test("a pack on a machine that still holds memo sources ships none of them", (t) => {
+test("a pack on a machine that still holds memo sources fails instead of shipping them", (t) => {
   // `assets` is a whole-root `files` entry copied wholesale, so memo sources
   // under it are invisible to the skill plan: .gitignore does not stop a pack,
   // and nothing else looked at them. Keeping them out of the repository is the
   // first line; this is the second, and it has to fail closed on a machine that
-  // still has a copy.
+  // still has a copy — silently dropping them from staging would let the root
+  // `npm pack`, which reads `files` from disk, ship them anyway.
   const repo = fixtureRepo(t);
   addSkill(repo, "uipath-example");
   addPackageManifest(repo);
@@ -2061,19 +2069,40 @@ test("a pack on a machine that still holds memo sources ships none of them", (t)
   writeFileSync(join(repo, "assets", "memos", "2026-04-engagement.pdf"), "%PDF-1.4 fixture\n");
   writeFileSync(join(repo, "assets", "memos", "notes.md"), "Acme Corp · TICKET-4821\n");
 
-  const packages = withNpmCache(repo, () => packAllVariants(repo));
-  for (const { variant, tarball } of packages) {
-    const names = [...readTarballEntries(tarball).keys()];
-    assert.ok(
-      names.includes("package/assets/shared.txt") || variant !== DEFAULT_VARIANT,
-      `${variant} must still carry its ordinary assets`,
-    );
-    assert.deepEqual(
-      names.filter((name) => /(^|\/)memos\//.test(name)),
-      [],
-      `${variant} tarball shipped memo sources`,
-    );
-  }
+  assert.throws(
+    () => withNpmCache(repo, () => packAllVariants(repo)),
+    /private working material.*assets\/memos/,
+  );
+});
+
+test("root npm pack fails before npm reads files when memo sources are on disk", (t) => {
+  // The real publish path: `npm pack` / `npm publish` at the repository root,
+  // whose prepack hook is prepareRootDefaultPackage. npm reads the root `files`
+  // list straight from disk after prepack, so prepack has to refuse.
+  const repo = fixtureRepo(t);
+  addSkill(repo, "uipath-example");
+  addPackageManifest(repo);
+  mkdirSync(join(repo, "assets", "memos"), { recursive: true });
+  writeFileSync(join(repo, "assets", "memos", "notes.md"), "Acme Corp · TICKET-4821\n");
+  const canonicalBefore = treeFileBytes(join(repo, "skills"));
+
+  let packed = false;
+  assert.throws(
+    () =>
+      prepareRootDefaultPackage(repo, {
+        runNpmPack: () => {
+          packed = true;
+          throw new Error("npm pack must not run");
+        },
+      }),
+    /private working material.*assets\/memos/,
+  );
+  assert.equal(packed, false, "staging must refuse before any pack runs");
+  assert.deepEqual(
+    treeFileBytes(join(repo, "skills")),
+    canonicalBefore,
+    "a refused root pack must leave canonical skills in place",
+  );
 });
 
 test("verifyTarball throws when a tarball carries private working material", (t) => {

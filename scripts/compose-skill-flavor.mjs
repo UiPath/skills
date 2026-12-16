@@ -406,7 +406,7 @@ function collectCanonicalFiles(repoRoot, skills, findings, sourceRoots = new Map
         continue;
       }
       if (!entry.stats.isFile()) continue;
-      if (isWorkingDocument(path.basename(entry.path))) continue;
+      if (isPrivateWorkingPath(posixRelative(skillRoot, entry.path))) continue;
       const relative = `skills/${skill}/${posixRelative(skillRoot, entry.path)}`;
       canonicalFiles.set(relative, entry.path);
       if (path.extname(entry.path).toLowerCase() !== ".md") continue;
@@ -721,7 +721,9 @@ function copyFilePreservingTimes(source, destination) {
  * not ship.
  *
  * Excluded at the canonical walk, which is the only entry point into a plan, so
- * one predicate covers every built tree, staged package and tarball.
+ * one predicate covers every built tree, staged package and tarball. The walk
+ * applies isPrivateWorkingPath, so a `memos/` directory under a skill is
+ * excluded the same way.
  */
 export function isWorkingDocument(basename) {
   return basename === "CASE-MEMO-MAP.md" || basename.endsWith("-LOCATIONS.md");
@@ -735,7 +737,10 @@ export function isWorkingDocument(basename) {
  * `files` entry copied wholesale, so nothing in the skill plan ever sees them.
  * They are kept out of the repository entirely, and this predicate is the
  * second line — a pack run on a machine that still has a copy fails instead of
- * publishing it.
+ * publishing it. copyPayload throws on a match, and every package is staged
+ * through it, the root `npm pack` / `npm publish` included: its `prepack` hook
+ * (prepareRootDefaultPackage) stages the default package before npm reads the
+ * root `files` list, so the throw aborts the real pack too.
  */
 export function isPrivateWorkingPath(relativePath) {
   const parts = relativePath.split("/").filter((part) => part && part !== ".");
@@ -933,7 +938,9 @@ function copyPayload(source, destination, label) {
   const stats = safeLstat(source);
   if (!stats) throw new Error(`${label} is neither a file nor directory: ${source}`);
   if (stats.isFile()) {
-    if (isPrivateWorkingPath(path.basename(source))) return;
+    if (isPrivateWorkingPath(path.basename(source))) {
+      throw new Error(`${label} is private working material and must not be packaged: ${source}`);
+    }
     mkdirSync(path.dirname(destination), { recursive: true });
     copyFilePreservingTimes(source, destination);
     return;
@@ -943,7 +950,11 @@ function copyPayload(source, destination, label) {
   chmodSync(destination, stats.mode);
   for (const entry of walkTree(source)) {
     const relative = path.relative(source, entry.path);
-    if (isPrivateWorkingPath(posixRelative(source, entry.path))) continue;
+    if (isPrivateWorkingPath(posixRelative(source, entry.path))) {
+      throw new Error(
+        `${label} contains private working material that must not be packaged: ${posixRelative(path.dirname(source), entry.path)}`,
+      );
+    }
     const target = path.join(destination, relative);
     if (entry.stats.isDirectory()) {
       mkdirSync(target, { recursive: true });
