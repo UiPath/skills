@@ -306,9 +306,13 @@ to apply. Use this to swap an existing connector's auth type.
 `description`, `hintText`, `required`, `configScreenType`, `groupBy` and `displayOrder` unless a
 flag sets that field (`--key-config-display-name` or a jwt `label=` for `name`, `--key-hint`,
 `--key-description`, `--key-optional` / `--no-key-optional`). So `auth set ... --key-hint x --force`
-adds the hint and leaves a hand-set label or screen type alone — no `state patch` needed. One
-exception: a `required` entry with `configScreenType: "none"` is moved to `pre`, because the user
-could not fill it otherwise.
+adds the hint and leaves a hand-set label or screen type alone — no `state patch` needed.
+Exceptions: a `required` entry with `configScreenType: "none"` is moved to `pre`, because the user
+could not fill it otherwise; the customApiKey key entry always gets `groupBy: "customApiKey"`
+(`auth get` and an auth-type swap find it by that); and `--force` renumbers the `--auth-header`
+entries in flag order. Renaming an `--auth-header` (`app.id=API-AppID` → `app.id=API-AppId`)
+needs `--force` and drops the old header mapping; if another config already sends the new
+header, its mapping is taken over and reported in `ConfigChanges.Updated`.
 
 ## See also
 - [configuration.md](configuration.md) — config keys per auth type, widget/screen types
