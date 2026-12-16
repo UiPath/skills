@@ -181,7 +181,10 @@ fields.
   subscript is a literal number: a computed index, `.length` and `.map` on a
   rows table fail at run time. Compile rewrites the read to the stored Data
   Fabric expression: never write the `datafabric[...]` form by hand. A read
-  inside a `=jsonString:` value is refused. A read of a field the table
+  inside a `=jsonString:` value is refused. Put reads in task inputs and
+  conditions only: not in an `.entityWrite` value and not in a task output
+  `assign` (plain or `=js:`), where the read is null at run time (seen on
+  alpha); read it into a task input first. A read of a field the table
   lacks compiles but reads nothing; only `check` reports it
   (`ENTITY_FIELD_UNKNOWN`), so run `check` before every compile.
 
@@ -197,7 +200,7 @@ fields.
   field value, or an input of a task that takes inputs. A script task takes
   none (only `vars` and `metadata`). At run time a read is evaluated only in
   task inputs and conditions: in an `.entityWrite` value it is written as
-  text (writes rule).
+  text (writes rule), and in a task output `assign` it is null.
 
 <!-- RULE:case.entity.gate -->
 - To gate a stage on a field, put the read as an `expression` on the rule the
