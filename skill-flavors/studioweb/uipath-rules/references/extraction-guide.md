@@ -1,7 +1,7 @@
 <!--skill-flavor:extraction-working-dir:start-->
 Working files (the digitized text and DOM, `quotes.json`, `notes.md`) go in `/tmp/rules-extraction`: run
 `mkdir -p /tmp/rules-extraction` first, and use it as `<WORK_DIR>`. Not beside the project: `/solution` takes only project
-folders at its root, so a file there is rejected. A page reload clears `/tmp`; if it was cleared, digitize again.
+folders at its root, so a file there is rejected. A page reload clears `/tmp`; if it was cleared, fetch the text and DOM again with `digitize get "<RUN_ID>"` on the run ID from the `digitize start` result, and start no new run. Digitize again only when the run ID is no longer in the conversation.
 Never inside the project directory, which `solution upload` and `pack` ship; only `documents/<DOC_NAME>.pdf`
 (Cite each row) belongs there.
 <!--skill-flavor:extraction-working-dir:end-->
