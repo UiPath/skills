@@ -237,16 +237,15 @@ export const fetchDetail: MetricFn = async (sdk) => {
 
 Never re-ask for anything the user already provided. The same pattern applies to deploy (see `plugins/deploy/impl.md`): present the deploy plan as text → free-text confirm → then the pin question only if the confirmation didn't already settle it.
 
-**Creating the OAuth app:** Run this single command. `--redirect-uri` takes **comma-separated** values — register BOTH the local dev server and the org portal base, so login works in dev and after deploy:
+**Creating the OAuth app:** Run this single command. Register only the local dev server as redirect URI (`http://localhost:25173`). `uip codedapp deploy` registers the deployed app's URL on the client.
 
-- `http://localhost:25173` — local dev server
-- `<CLOUD_URL>/<ORG>/portal_` — deployed app base; `<CLOUD_URL>` and `<ORG>` are the `cloudUrl` (`Data.BaseUrl`) and `orgName` (`Data.Organization`) extracted in Phase 1, so they track the logged-in environment (e.g. `https://cloud.uipath.com/acme/portal_`)
+Dashboards only read: use the `.Read` variant of every scope that has one.
 
 ```bash
 uip admin external-apps create "UiPath Dashboard - <DASHBOARD_NAME>" \
   --non-confidential \
-  --redirect-uri "http://localhost:25173,<CLOUD_URL>/<ORG>/portal_" \
-  --user-scope "OR.Assets,OR.Jobs,OR.Folders,OR.Buckets,OR.Execution,OR.Tasks,OR.Queues,OR.Users,Insights,Insights.RealTimeData,Traces.Api,PIMS" \
+  --redirect-uri "http://localhost:25173" \
+  --user-scope "OR.Assets.Read,OR.Jobs.Read,OR.Folders.Read,OR.Buckets.Read,OR.Execution.Read,OR.Tasks.Read,OR.Queues.Read,Insights,Insights.RealTimeData,Traces.Api,PIMS" \
   --output json
 ```
 
@@ -257,8 +256,8 @@ The runtime-governance metrics (`AgentTraces.getGovernanceDecisions`/`getGoverna
 ```bash
 uip admin external-apps create "UiPath Dashboard - <DASHBOARD_NAME>" \
   --non-confidential \
-  --redirect-uri "http://localhost:25173,<CLOUD_URL>/<ORG>/portal_" \
-  --user-scope "OR.Assets,OR.Jobs,OR.Folders,OR.Buckets,OR.Execution,OR.Tasks,OR.Queues,OR.Users,PIMS" \
+  --redirect-uri "http://localhost:25173" \
+  --user-scope "OR.Assets.Read,OR.Jobs.Read,OR.Folders.Read,OR.Buckets.Read,OR.Execution.Read,OR.Tasks.Read,OR.Queues.Read,PIMS" \
   --output json
 ```
 

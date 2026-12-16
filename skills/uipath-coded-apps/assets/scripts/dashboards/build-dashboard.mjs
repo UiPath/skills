@@ -332,11 +332,10 @@ function timeRangeLabel(timeRange) {
 }
 
 /**
- * OAuth scopes required for the dashboard.
- * These MUST match what is registered on the external OAuth app.
- * Use parent scopes only — .Read sub-scopes are not reliably registered.
+ * OAuth scopes the dashboard requests. Read-only: dashboards never write.
+ * Each name must be registered on the external OAuth app (exact match).
  */
-export const DASHBOARD_SCOPES = 'OR.Assets OR.Jobs OR.Folders OR.Buckets OR.Execution OR.Tasks OR.Queues OR.Users Insights Insights.RealTimeData Traces.Api PIMS'
+export const DASHBOARD_SCOPES = 'OR.Assets.Read OR.Jobs.Read OR.Folders.Read OR.Buckets.Read OR.Execution.Read OR.Tasks.Read OR.Queues.Read Insights Insights.RealTimeData Traces.Api PIMS'
 
 // ── Low-level utilities ────────────────────────────────────────────────────────
 
