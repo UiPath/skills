@@ -46,7 +46,7 @@ def resource_files(solution: Path) -> list[tuple[Path, dict]]:
         if "package" in path.relative_to(base).parts[:1]:
             continue
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
         except (OSError, json.JSONDecodeError):
             continue
         resource = data.get("resource") if isinstance(data, dict) else None
@@ -59,7 +59,7 @@ def member_names(solution: Path) -> set[str]:
     names: set[str] = set()
     for uipx in solution.glob("*.uipx"):
         try:
-            doc = json.loads(uipx.read_text(encoding="utf-8"))
+            doc = json.loads(uipx.read_text(encoding="utf-8-sig"))
         except (OSError, json.JSONDecodeError):
             continue
         for project in doc.get("Projects") or []:
@@ -73,7 +73,7 @@ def member_names(solution: Path) -> set[str]:
                 names.add(rel.parent.name or rel.stem)
                 # The entry can also carry the project's own Name.
                 try:
-                    uiproj = json.loads((solution / rel).read_text(encoding="utf-8"))
+                    uiproj = json.loads((solution / rel).read_text(encoding="utf-8-sig"))
                 except (OSError, json.JSONDecodeError):
                     uiproj = {}
                 if isinstance(uiproj, dict) and isinstance(uiproj.get("Name"), str) and uiproj["Name"]:

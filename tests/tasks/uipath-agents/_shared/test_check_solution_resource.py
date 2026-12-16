@@ -132,3 +132,26 @@ def test_members_only_fails_on_an_extra_resource(solution, rel, kind, name):
 def test_kind_and_members_only_are_exclusive(solution):
     with pytest.raises(SystemExit):
         _run("--kind", "process", "--members-only")
+
+
+def _bom(path: Path) -> None:
+    """Rewrite a file with a UTF-8 byte-order mark, as some Windows tools save JSON."""
+    path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes())
+
+
+def test_bom_uipx_still_names_the_members(solution):
+    _bom(solution / "FibonacciSol.uipx")
+    assert _run("--members-only") == 0
+
+
+def test_bom_resource_file_is_read(solution):
+    _resource(solution, "process/process/FibonacciRPA.json", "process", "FibonacciRPA")
+    _bom(solution / "resources" / "solution_folder" / "process" / "process" / "FibonacciRPA.json")
+    assert _run("--kind", "process", "--name", "FibonacciRPA") == 0
+
+
+def test_bom_uiproj_name_is_read(solution):
+    _write(solution / "FibonacciAgent" / "project.uiproj", {"Name": "Fibonacci Agent", "ProjectType": "Agent"})
+    _bom(solution / "FibonacciAgent" / "project.uiproj")
+    _resource(solution, "process/agent/Fibonacci_Agent.json", "process", "Fibonacci Agent")
+    assert _run("--members-only") == 0
