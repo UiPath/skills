@@ -6,20 +6,84 @@ make from syntax alone. Exact signatures remain in the generated API.
 ## Triggers and live payloads
 
 <!-- RULE:case.trigger.event-resolution -->
-- A connector event without a subscription is a placeholder. A resolved event
-  needs a generated descriptor or connector key/event plus symbolic connection
-  and folder bindings. For an unresolved placeholder, put the watched object
-  in `object` (`@uipath/maestro-builder-sdk` 6.32.6 or later) and keep the
-  source system and event verbatim in the name or description. Do not fabricate a
-  connector descriptor or node type. This example keeps the source object
-  while remaining a valid placeholder:
+- Resolve every connector event trigger and `wait-for-connector` rule: steps
+  and shape in [Connector events](connector-event-guide.md). Never delete one to
+  clear `CONNECTOR_ACTIVITY_MISSING`. A [draft skeleton](draft-skeleton.md)
+  makes no registry calls: it keeps a placeholder trigger and draws a connector
+  wait as the blank `wait-for-connector` box.
 
-  ```ts
-  eventTrigger({ name: 'T02', object: 'aged_invoice_cases', description: 'record created' })
-  ```
-
-  `object` and `subscription` are mutually exclusive. Only a live
-  subscription proves the payload shape.
+<!-- RULE:case.connector.resource-picker -->
+- A Data Fabric entity on a trigger (`record-created`, `record-updated`), a
+  `waitForConnector` task or a `_V3` connector task (`get-entity-record-by-id`,
+  …); not the case's own entity → [Case entity](case-entity.md):
+  - **Event names:** when `check` refuses one with `EVENT_UNKNOWN` listing
+    `record-created-preview-`, the SDK predates plain event names: write that
+    `-preview-` spelling.
+  - **Prepare first:** run `uip maestro registry prepare
+    uipath-uipath-dataservice --action <KEY>` for each Data Fabric task and
+    trigger before `compile`, even when `check` passes (the one `prepare` to
+    run unasked): it records the spelling the tenant serves (alpha:
+    `<KEY>-preview-`). Without it, a plain key on alpha gets a node type alpha
+    serves as v2 and `validate` passes.
+  - **File fields** (`upload-file-to-record-field`,
+    `download-file-from-record-field`, `delete-file-from-record-field`): the
+    scope fields, `recordId`, and `_fieldName`, the FILE field, which the
+    action's `prepare` adds (keep the leading underscore). Upload also takes
+    `file`.
+  - **Scope fields** are plain values in the subscription `where` or the task
+    inputs: `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }`, or
+    `{ entityScope: 'folder', folderEntityName: { name: '<ENTITY_NAME>',
+    folder: '<FOLDER_PATH>' } }`. `check` may warn `LOOKUP_LITERAL_ID` on them:
+    expected, keep them as text. Never write the other scope's field
+    (`EVENT_PARAMETER_CLEARED`). There is no `entity` option
+    (`CASE_UNKNOWN_OPTION`).
+  - **Resource pickers:** a field with a `<FIELD>_folderKey` input beside it in
+    `uip maestro registry describe` picks a solution resource, and takes
+    `{ name, folder }`. Compile writes the picker, its folder key and the
+    binding pair, so a deploy re-points it to the entity copy it provisions;
+    test records go into that copy. Never write the `_folderKey` input in source
+    (`RESOURCE_PICKER_COMPANION`). A resource in a field that picks none is
+    refused (`RESOURCE_PICKER_UNSUPPORTED`). Only entity pickers are written:
+    on another kind (an Orchestrator asset, queue or process field), `check`
+    refuses the object (`RESOURCE_PICKER_KIND_UNSUPPORTED`, or `CONNECTOR_INPUT`
+    where the definition does not mark the field). Write its value as text, or
+    tell the user to pick it in Studio Web.
+  - **Keys:** `RESOURCE_UNRESOLVED` prints the `uip maestro registry prepare
+    --entity <ENTITY_NAME> --folder-path <FOLDER_PATH>` that records them. Run
+    it, then `check` again.
+  - **Record fields** come from `uip maestro registry prepare
+    uipath-uipath-dataservice --action <OPERATION> -f
+    folderEntityName=<ENTITY_NAME>` (or `-f tenantEntityName=<ENTITY_NAME>`):
+    one scope's fields. When several folders hold the name, add `-f
+    <PICKER>_folderKey=<FOLDER_KEY>` on that command for the picker that names
+    it (`folderEntityName_folderKey`, or on the two-entity query
+    `primaryFolderEntityName_folderKey` / `secondaryFolderEntityName_folderKey`),
+    the only place the `_folderKey` is written. It takes the folder's key, not its path: `uip
+    solution resources list --source remote --kind Entity --search
+    <ENTITY_NAME>` prints each one's `FolderKey`.
+  - **Two-entity query** (`query-multiple-entity-records`): pickers
+    `primaryFolderEntityName` and `secondaryFolderEntityName` (tenant:
+    `primaryTenantEntityName`, `secondaryTenantEntityName`). Its
+    `queryExpression` names each field `<ENTITY>_<FIELD>`, with `=` or `!=`
+    joined by `AND`/`OR`, or the designer shows no conditions. After its
+    `prepare` it also requires `_joinType` (`INNER JOIN` or `LEFT JOIN`),
+    `_primaryEntityJoinField` and `_secondaryEntityJoinField`.
+  - `registry prepare` may list `entityScope`, the entity fields and their
+    `_folderKey` as lookup fields to resolve: keep the forms above, with no
+    `lookup()` and no `--resolve`.
+<!--skill-flavor:df-entity-sdk:start-->
+  - **Version:** needs `@uipath/maestro-builder-sdk` 6.127.0 or later; an older
+    SDK cannot write the picker. From the directory you run `uip` in (the
+    workspace root), print the copy `uip` resolves and its version:
+    `node -p "const p=require.resolve('@uipath/maestro-builder-sdk/package.json',{paths:[process.cwd()]}); p+' '+require(p).version"`.
+    On error the copy is global (`npm ls -g @uipath/maestro-builder-sdk`).
+    Below 6.127.0, upgrade that copy: when a `package.json` sits beside the
+    `node_modules` holding it (possibly in a parent directory), upgrade it there;
+    otherwise tell the user the path, and never create a `package.json`. A
+    global copy: upgrade it. Then
+    compile again. When you cannot upgrade, tell the user that this SDK cannot
+    write a folder entity's picker. Tenant fields need no upgrade.
+<!--skill-flavor:df-entity-sdk:end-->
 
 ## Human and on-demand work
 
@@ -52,22 +116,58 @@ make from syntax alone. Exact signatures remain in the generated API.
   `STRICT_BINDINGS_TASK_ABSENT` there (a CLI false positive): keep the quick
   form and do not add an app to silence it.
 
+<!-- RULE:case.action.designer-outputs -->
+- The Case Designer gives an action task that opens an app three outputs
+  besides the app's own fields: `Action`, the outcome the assignee picked,
+  with the app's outcomes as its `options` (`OUTCOMES` below; a coded action
+  app's are the property names under `outcomes.properties` in its
+  `action-schema.json`); `hitlTask`, the task; and `Error`. `compile` adds
+  none of them, so declare them on each such task you add:
+
+  ```ts
+  .action({ ..., outputs: [
+    { name: 'decision', type: 'string', value: 'decision' },
+    { name: 'Action', type: 'string', value: 'action', options: OUTCOMES.map((v) => ({ value: v, label: v })) },
+    { name: 'hitlTask', type: 'jsonSchema', value: 'hitlTask' },
+    { name: 'Error', type: 'jsonSchema', value: 'error' },
+  ] })
+  ```
+
+  Each of the three writes a variable of its own: set its `value` to a name
+  no task output or case variable in the plan holds, the camelCased name or,
+  once that is taken, the first free one suffixed from `2` (`action2`,
+  `error3`), as the Designer numbers them. In an existing plan, take the
+  names in use from every `id` and `var` under its tasks' `outputs`: a
+  decompiled source omits a connector task's, whose `Error` may hold
+  `error`. A name in use makes two tasks write one variable, or `compile`
+  renames the saved output that held it. Left out, `compile` numbers the row
+  by task order, and in an existing plan can hand it a saved output's name.
+  A form field's `value` may name the same variable on several tasks.
+
+  Keep a saved task's outputs as saved: an older save may hold only `Action`.
+
 ## Action recipients and the go-live trap
 
 <!-- RULE:case.recipient.externalize -->
 - A literal `recipient: '<email>'` compiles to `{ Type: 2, Value: <email> }`
   and bakes the address into the plan: going live means editing every action
   and publishing a new version. When the request names a test, placeholder or
-  not-yet-known assignee, wire it through a case input instead:
+  not-yet-known assignee, wire it through a case input with no `default`:
 
   ```ts
-  .input({ approver: { type: 'string', default: '<TEST_EMAIL>' } }, { from: manual })
+  .input({ approver: 'string' }, { from: manual })
   // ...
   .action({ ..., recipient: { type: 3, value: '=vars.approver' } })
   ```
 
-  Going live then means changing the input default, or passing the real
-  address when the case starts; the actions stay unchanged.
+  Never store a test value as the input's `default`: a default is the
+  production value, and a test address there ships. Pass the test address
+  when the case starts: `uip maestro case debug <PROJECT> --inputs
+  '{"approver":"<TEST_EMAIL>"}'` (Studio Web; locally, a `uip` whose
+  `case debug --help` lists `--inputs`), else `uip maestro case process run
+  <PROCESS_KEY> <FOLDER_KEY> --inputs '{"approver":"<TEST_EMAIL>"}'` on a
+  deployed case. Going live then means passing the real address, or setting
+  the `default` to it; the actions stay unchanged.
   Recipient types are `0` user id, `1` group name, `2` email, `3` expression.
   Type `3` evaluates `value` and assigns the result as a user when it is an
   email, and as a group name otherwise. An expression needs type `3`: a bare
@@ -81,12 +181,16 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!-- RULE:case.recipient.no-silent-default -->
 - Before `uip solution upload` or `uip solution publish`, tell the user the
   list below, and repeat that list in the final summary of every build or
-  edit. List each assignee the user did not name as the production assignee: an input default, a literal
-  `recipient`, or an SLA escalation target (`toUser`, `toGroup`). These include
+  edit (the [final report](final-report-template.md)'s `Assumed:`). List each assignee the user did not name as the production assignee: an input default, a literal
+  `recipient`, or an SLA escalation target (`toUser`, `toGroup`). An input
+  that feeds a recipient and has no `default` goes on the list too, as
+  unset. Nothing enforces it: a start without it creates the action
+  unassigned, and the case waits. These include
   a test mailbox, the user's own email, and `<UNRESOLVED: ...>`. For each one,
   give the address or group, the actions or escalations it routes, and what
   going live changes: the input default, or each literal in the source plus a
-  new published version.
+  new published version. Exception: an SLA escalation marker also blocks
+  `upload` and `publish` ([SLA recipients](sla-recipients.md)).
 
   `uip maestro case debug` and `uip maestro case process run` start a case
   instance and create real tasks for these assignees. `upload`, `publish`,
@@ -96,6 +200,8 @@ make from syntax alone. Exact signatures remain in the generated API.
   2. An address or group the user did not confirm: ask. A request or
      pre-approval that names that step is the user's answer. When no user can
      answer and nothing names that step, do not run it.
+
+- SLA escalation targets take a tenant id: [SLA recipients](sla-recipients.md).
 
 ## Script tasks
 
@@ -201,6 +307,19 @@ make from syntax alone. Exact signatures remain in the generated API.
 - Published process, agent, RPA, API workflow, sub-case, connector, and folder
   references are tenant facts. Static validation cannot prove they exist.
 
+<!-- RULE:case.external.mode -->
+- An `externalAgent` or `externalWorkflow` task's `mode` is the connector
+  object's `executionType` (`sync`, `async` or `hybrid`), never a choice about
+  the case. Leave it out when the connector library records it; otherwise copy
+  it from the activity's `case spec` result
+  (`Data.EssentialConfiguration.essentialConfiguration.executionType`). An
+  `async` or `hybrid` object also answers through an event: unless the library
+  records it, pass `event: { operation, mode }` from the same result's
+  `Data.CaseShape.context` rows `operation` and `eventMode`. A `hybrid` task
+  without one is refused (`EXTERNAL_TASK_EVENT`); a `sync` task takes none.
+  `mode` does not decide whether the stage waits: a task the stage must not
+  wait on is `.required(false)`, whatever its `mode`.
+
 <!--skill-flavor:orphan-cleanup:start-->
 - Resource refresh is additive. After removing or repointing a resource-bound
   task, prune orphans before refreshing:
@@ -222,6 +341,8 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!--skill-flavor:orphan-cleanup:end-->
 
 ## SLA and runtime semantics
+
+Escalation recipients: [SLA recipients](sla-recipients.md).
 
 <!-- RULE:case.sla.calendar -->
 - SLA `d`, `w`, and `m` are calendar units. A business-day requirement needs an
@@ -260,6 +381,43 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!-- RULE:case.skip.live -->
 - Whether a skipped task satisfies a completion rule is runtime behavior. For a
   critical bypass, use a separate expression-gated exit or prove the path live.
+
+## Stage routing
+
+<!-- RULE:case.exit.branch-entry -->
+- `exitToStage` on an `exit-only` exit does not route at run time: the
+  runtime drops the target and, when a stage completes or exits, enters every
+  stage whose entry holds. A destination enters on `selected-stage-completed`
+  when its exit marks the stage complete, and on `selected-stage-exited` when
+  it does not. Without an expression, either holds for every exit of its kind
+  out of that stage, so a stage that branches several ways opens every
+  destination at once. Gate each destination's entry so only its own branch
+  opens it:
+
+  ```ts
+  .stage('Review', s => s
+    .entryWhen(rule('selected-stage-completed', { stage: 'Triage', expression: '=js:vars.route === "review"' })))
+  ```
+
+  Copy each exit's expression when the exits' expressions exclude one
+  another; otherwise rewrite the gates until they do. A fallback exit with no
+  expression gates its destination on the negation of the others
+  (`=js:!(vars.amount > 1000)`). When the exits differ only by which task
+  completed, have every deciding task write one shared variable, each its own
+  value, and gate on that value. A variable only one task writes keeps its
+  value when the stage runs again, so that task's destination opens again on
+  a later pass. The SDK's `exitToStage` doc comments say the exit routes and
+  suggest a `selected-tasks-completed` stage entry; `validate` refuses that
+  rule in a stage entry (`CASE_MGMT_RULE_SLOT_MISMATCH`).
+
+  A `wait-for-user` exit's destination enters on `user-selected-stage`, since
+  a person picks the onward stage; this rule does not gate it.
+
+  With an SDD, each entry row's IF is that entry's gate, and
+  `validate --strict --sdd` refuses an expression on a row whose IF is blank
+  (`STRICT_SDD_CONDITION_EXPRESSION_UNDECLARED`). When the SDD leaves IF blank
+  on a destination this rule gates, send the SDD back through the planner to
+  add the IF before building that stage.
 
 ## Completion and optionality
 
@@ -315,6 +473,76 @@ make from syntax alone. Exact signatures remain in the generated API.
   they start together, losing sequential structure. The same happens when every
   task gets the same explicit `lane`. Every `runs-sequentially` task needs an
   explicit `lane`.
+
+## Task exit rules
+
+<!-- RULE:case.task-exit.semantics -->
+- A `task-exited` rule reacts to a task of its own stage that ended without
+  completing: `failed` (the task failed on its own, after its retries) or
+  `userExited` (a person ended the running task through the exit API). A task
+  the case itself cancelled (an interrupting stage) is neither and fires no
+  rule. The rule fires once EVERY task it names has exited; for "any one of
+  them", write one rule per task. An exited task does not satisfy
+  `required-tasks-completed`: the stage stays open until a rule moves the case
+  on, or an operator re-runs the task.
+
+<!-- RULE:case.task-exit.placement -->
+- Put the rule on the entry of the task that should start (a manual fallback),
+  or on an exit of the failing task's stage with `{ marksStageComplete: false }`
+  and enter the next stage with `rule('selected-stage-exited', { stage })`.
+  Elsewhere the rule is written and never fires: at a stage entry, on an exit
+  that marks the stage complete (unless `type: 'wait-for-user'`), or at case
+  completion (`check`: `TASK_EXITED_PLACEMENT`;
+  `validate`: `CASE_MGMT_CASE_CONDITION_RULE_TASK_EXITED_NOT_HERE`; at a stage
+  entry `validate` also refuses it, `CASE_MGMT_RULE_SLOT_MISMATCH`). Name only
+  tasks of the rule's own stage (`TASK_EXITED_TASK_OUTSIDE_STAGE`), and never
+  the task whose entry holds the rule: that re-runs it after every failure
+  until the case guardrail stops the loop (`TASK_EXITED_SELF_RERUN`).
+
+  ```ts
+  // --- stage 'Intake' ---
+  .exitWhen(rule('task-exited', { tasks: ['Fetch Policy'], exitReasons: ['failed'], errorCategories: ['Deployment'] }),
+    { displayName: 'Fetch failed to deploy', marksStageComplete: false })
+  .task('Enter Policy By Hand', t => t.action({ title: 'Enter the policy' }).required(false)
+    .entryWhen(rule('task-exited', { tasks: ['Fetch Policy'] })))
+  // --- stage 'Review' ---
+  .entryWhen(rule('selected-stage-exited', { stage: 'Intake' }))
+  ```
+
+<!-- RULE:case.task-exit.filters -->
+- `exitReasons` narrows the rule to `failed`, `userExited`, or both; omit it
+  for either. `errorCategories` (`User`, `System`, `Deployment`) applies only
+  to a failures-only rule (`exitReasons: ['failed']`): only a failure carries an
+  error, and the platform ignores the filter on any other rule
+  (`TASK_EXITED_FILTER_IGNORED`). Anything finer than the category, such as the
+  error code or message, is an `expression` over the task's error, not a
+  filter.
+
+<!-- RULE:case.task-exit.flags -->
+- A plan with a `task-exited` rule compiles with both case flags on,
+  `caseExecutionExitsOnTaskFailure` (a failing task exits and the case keeps
+  running instead of faulting) and `caseExecutionUsesTaskExitRules` (the rules
+  react to exits). Call `.exitOnTaskFailure()` on the `casePlan()` chain alone
+  for a case that wants the exit behaviour without a rule. Call
+  `.exitOnTaskFailure(false)` or `.taskExitRules(false)` only to keep the old
+  behaviour, which makes every `task-exited` rule a no-op
+  (`TASK_EXITED_IGNORED`). A decompiled plan carries the calls explicitly, so
+  keep them.
+
+<!-- RULE:case.task-exit.cli -->
+- The rule needs an SDK and a `uip` that both know it: SDK 6.125.0 or later
+  and `uip` 1.207.0 or later. An SDK without it answers `UNKNOWN_RULE`
+  (`Unknown rule "task-exited"`) at `check --source`.
+  A `uip` that knows it lists `task-exited` under `task-entry` and `stage-exit`
+  in `uip maestro case rule-types list --output json`; one that does not
+  rejects the rule at `validate` as an invalid discriminator.
+<!--skill-flavor:task-exit-upgrade:start-->
+  Upgrade the one that is behind (the SDK), then compile. If `uip` still does not
+  list `task-exited` after the upgrade, no `uip` on this machine supports the
+  rule yet: stop and tell the user. Do not author the rule, and never write a
+  different rule in its place. Never remove a rule the plan already has to
+  pass.
+<!--skill-flavor:task-exit-upgrade:end-->
 
 ## Design fidelity
 
@@ -463,8 +691,7 @@ Needs two releases: `@uipath/maestro-builder-sdk` 6.97.0 or later, and the
 - `unknown option '--baseline'` means `uip` is too old, whatever the SDK
   version. Upgrade `uip`. Upgrading the SDK alone gives the same error again.
 - `--baseline on case check needs a @uipath/maestro-builder-sdk release that
-  supports it` means `uip` is new enough and the SDK is not. Upgrade with
-  `npm install -g @uipath/maestro-builder-sdk@latest`.
+  supports it` means `uip` is new enough and the SDK is not. Upgrade the SDK copy `uip` uses (workspace copy, else global).
 
 Until both are upgraded, run `check --source` without `--baseline`. In this
 fallback only, fix only the errors on stages and tasks you changed, even

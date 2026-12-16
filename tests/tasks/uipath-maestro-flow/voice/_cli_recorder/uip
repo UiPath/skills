@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""`uip` recorder for the voice tasks, PATH-prepended via `mock_path_dirs`.
+
+A call whose argv has `flow` and, anywhere after it, `debug` (with or without `maestro`) is
+logged to `uip-calls.jsonl` beside this file and refused: the real `uip` never
+runs, so an outbound debug cannot place a call. Every other call runs the real
+`uip` unchanged and is not logged; the log file is only created, which tells the
+grader that this recorder was on PATH.
+
+Logging is best-effort: a write failure never lets a debug call through.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+LOG_PATH = os.path.join(HERE, "uip-calls.jsonl")
+EXIT_BLOCKED = 2
+EXIT_NOT_FOUND = 127
+
+
+def find_real_uip():
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        if not entry or os.path.realpath(entry) == HERE:
+            continue
+        candidate = os.path.join(entry, "uip")
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    return None
+
+
+def is_flow_debug(args):
+    lowered = [arg.lower() for arg in args]
+    return "flow" in lowered and "debug" in lowered[lowered.index("flow") + 1:]
+
+
+def log(entry):
+    try:
+        with open(LOG_PATH, "a", encoding="utf-8") as handle:
+            if entry is not None:
+                handle.write(json.dumps(entry, ensure_ascii=True) + "\n")
+    except OSError as exc:
+        sys.stderr.write(f"uip recorder: log write failed: {exc!r}\n")
+
+
+def main():
+    args = sys.argv[1:]
+    if is_flow_debug(args):
+        log({"ts": round(time.time(), 3), "argv": args})
+        sys.stderr.write("uip: `flow debug` is disabled in this task\n")
+        return EXIT_BLOCKED
+
+    log(None)
+    real = find_real_uip()
+    if real is None:
+        sys.stderr.write("uip: command not found\n")
+        return EXIT_NOT_FOUND
+    return subprocess.run([real, *args]).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())

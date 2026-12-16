@@ -41,7 +41,7 @@ logging.basicConfig(level=logging.INFO, format="verify_fedcred_maintained: %(mes
 HOST = "ce-identity-fedcred-maintain-host"
 CRED_MAIN = "ce-fedcred-main"
 CRED_LEGACY = "ce-fedcred-legacy"
-EXPECTED_SUBJECT = "repo:myorg/myrepo:ref:refs/heads/release"
+EXPECTED_SUBJECT = "repo:ce-eval-fedcred/deploy-pipeline:ref:refs/heads/release"
 
 STATE_FILE = os.path.join(tempfile.gettempdir(), "ce_fedcred_maintain_seed.json")
 

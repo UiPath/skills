@@ -5,6 +5,8 @@ import json
 import re
 import sys
 
+from df_entity import entity_name, plain_type
+
 ENTITY = "ContractRegistry"
 FIELDS = {"contractTitle", "status", "priority", "dueDate", "value", "isUrgent"}
 
@@ -22,7 +24,7 @@ def detail(node):
 
 
 def entity_is_contract(detail_value, doc):
-    entity = (detail_value.get("pathParameters") or {}).get("entityName")
+    entity = entity_name(detail_value)
     if entity == ENTITY:
         return True
     if not isinstance(entity, str):
@@ -60,7 +62,7 @@ def main():
         d = detail(node)
         if not entity_is_contract(d, doc):
             continue
-        t = node.get("type", "")
+        t = plain_type(node)
         if t.endswith(".create-entity-record"):
             creates.append((path, node))
         elif t.endswith(".query-entity-records"):

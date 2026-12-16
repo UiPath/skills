@@ -101,3 +101,4 @@
 {"id": "uipath-rpa-101", "prompt": "Fix the dependencies in project.json so packages resolve for a Windows-Legacy target", "expected_skill": "uipath-rpa"}
 {"id": "uipath-rpa-102", "prompt": "I want to add a Persistence (Wait For) pattern in my legacy workflow \u2014 is that possible? show how", "expected_skill": "uipath-rpa"}
 {"id": "uipath-rpa-103", "prompt": "Build a UiPath Studio Desktop project targeting .NET Framework 4.6.1 with a Main.xaml that prints Hello", "expected_skill": "uipath-rpa"}
+{"id": "uipath-rpa-104", "prompt": "Use the EvaluateBusinessRule activity in my XAML workflow to get the discount tier from the PricingRules rule", "expected_skill": "uipath-rpa"}

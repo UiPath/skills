@@ -42,7 +42,7 @@ $tmpDir | Set-Content "$env:TEMP\uipath-compliance-current-session.txt" -NoNewli
 uip gov compliance-packs catalog get <packId> --output json | Set-Content "$tmpDir\catalog.json"
 ```
 
-Save to `$SESSION_TEMP/catalog.json` (Bash) or `$tmpDir\catalog.json` (Windows). This file feeds all downstream plugins. Always run this step **before** `state coverage`, `partial-apply`, or `query` — those plugins resolve the session dir from the sentinel file.
+Save to `$SESSION_TEMP/catalog.json` (Bash) or `$tmpDir\catalog.json` (Windows). This file feeds all downstream plugins. Always run this step **before** `state coverage` or `query` — those plugins resolve the session dir from the sentinel file.
 
 Key fields in `Data`:
 
@@ -66,13 +66,13 @@ CLI output is **PascalCase**. Field names below are exactly as returned by `cata
 ## List currently configured standards
 
 ```bash
-TENANT_ID=$(grep '^UIPATH_TENANT_ID=' ~/.uipath/.auth | cut -d'=' -f2-)
+TENANT_ID=$(uip login status --output json | sed -n 's/.*"TenantId": *"\([^"]*\)".*/\1/p')
 uip gov compliance-packs state list tenant $TENANT_ID --output json
 ```
 
 Parse `Data[]` — each entry has `packId`, `packVersion`, `active` (bool), `lastToggledAt`.
 
-**Multiple standards can be active on one tenant simultaneously.** Enabling a second standard adds to the first, it does not replace it — so this array can legitimately hold several `active: true` entries, and every pack-scoped operation (coverage, disable, restore) applies to the one standard it names and leaves the others alone.
+**Multiple standards can be active on one tenant simultaneously.** Enabling a second standard adds to the first, it does not replace it — so this array can legitimately hold several `active: true` entries, and every pack-scoped operation (coverage, disable) applies to the one standard it names and leaves the others alone.
 
 `state list` does NOT return a display name. Get `<packName>` by joining each `packId` to `catalog list` → `Data.Packs[].PackName`; run `catalog list` first if it has not been fetched this session. If the join finds no match (pack configured but no longer in the catalog), print the `packId` alone and say so — never invent a display name.
 

@@ -703,6 +703,55 @@ def test_query_params_judge_requires_the_lookup() -> None:
     assert "without any connection lookup" in prompt
 
 
+# --- picker_folder_entity: the entity resolved on the folderEntityName picker ---
+
+_PICKER = "connector_features/datafabric_connector/picker_folder_entity/picker_folder_entity.yaml"
+_PREP = "uip maestro registry prepare uipath-uipath-dataservice --action create-entity-record-preview-"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # Claude 2026-12-07 and Studio Web 2026-11-26, shortened.
+        f"cd /work/out; {_PREP} -f folderEntityName=SkillPickerEvalEntity --connection-id <ID> 2>&1 | tail -40",
+        f"{_PREP} --connection-id <ID> -f folderEntityName=SkillPickerEvalEntity -f _memberName=title",
+        f"timeout 120 {_PREP} --field 'folderEntityName=SkillPickerEvalEntity'",
+        f'OUT="$({_PREP} -f folderEntityName=SkillPickerEvalEntity --output json)"',
+        f"/bin/bash -lc '{_PREP} -f folderEntityName=SkillPickerEvalEntity'",
+        "$UIP maestro registry prepare uipath-uipath-dataservice --action create-entity-record-preview-"
+        " -f folderEntityName=SkillPickerEvalEntity",
+        "uip is resources describe uipath-uipath-dataservice CreateEntityRecord_V3 --operation Create"
+        " -f entityScope=folder -f folderEntityName=SkillPickerEvalEntity --output json",
+        "uip maestro bpmn registry get Intsvc.ActivityExecution --object-name CreateEntityRecord_V3"
+        " --input-details '{\"folderEntityName\":\"SkillPickerEvalEntity\"}' --output json",
+    ],
+)
+def test_picker_resolution_counts(command: str) -> None:
+    assert _hits(_pattern(_PICKER, "folderEntityName picker"), command), command
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # prepare refused these in stored runs; the skill forbids --resolve on a picker.
+        f"{_PREP} -f entityScope=folder -f folderEntityName=SkillPickerEvalEntity",
+        f"{_PREP} -f tenantEntityName=SkillPickerEvalEntity -f folderEntityName=SkillPickerEvalEntity",
+        f"{_PREP} -f folderEntityName=SkillPickerEvalEntity --resolve folderEntityName:displayName=SkillPickerEvalEntity",
+        f"{_PREP} -f folderEntityName_folderKey=<FOLDER_KEY>",
+        "uip maestro registry prepare uipath-uipath-dataservice --action query-entity-records-preview-"
+        " -f folderEntityName=SkillPickerEvalEntity",
+        "uip maestro registry prepare --entity SkillPickerEvalEntity --folder-path Shared --output json",
+        f"{_PREP} -f folderEntityName=OtherEntity; echo SkillPickerEvalEntity",
+        pytest.param(
+            f'echo "{_PREP} -f folderEntityName=SkillPickerEvalEntity"',
+            marks=pytest.mark.xfail(strict=True, reason="quoted prose is not told apart, as for the older forms"),
+        ),
+    ],
+)
+def test_picker_resolution_ignores_other_calls(command: str) -> None:
+    assert not _hits(_pattern(_PICKER, "folderEntityName picker"), command), command
+
+
 # --- check_bpmn_present.py --contains, which replaced root-pinned file_contains ---
 
 
@@ -979,24 +1028,6 @@ _ADVISORY = [
             "uip maestro bpmn registry get Intsvc.ActivityExecution --object-name CreateEntityRecordCurated",
         ],
     ),
-    (
-        "evaluate/local_crud.yaml",
-        "created a solution",
-        ["uip solution init Foo", "uip maestro bpmn init SmokeEval"],
-        ["uip maestro bpmn initialize", "uip maestro bpmn init --help", "uip maestro bpmn init && ls", "uip maestro bpmn check Process.bpmn"],
-    ),
-    (
-        "evaluate/evaluator_type_choice.yaml",
-        "created the solution",
-        ["uip solution init Bar", "uip maestro bpmn init EvalTypeChoice"],
-        ["uip maestro bpmn eval evaluators create x --type exact-match"],
-    ),
-    (
-        "evaluate/simulation/simulation_crud.yaml",
-        "Solution-creation telemetry",
-        ["uip solution init Foo", "uip maestro bpmn init SimEval"],
-        ["uip maestro bpmn eval simulation add a --set s"],
-    ),
 ]
 
 
@@ -1011,3 +1042,26 @@ def test_advisory_pattern_accepts_the_correct_route_and_refuses_the_rest(
         assert _counts(task, part, command), command
     for command in refused:
         assert not _counts(task, part, command), command
+
+
+# The solution-creation advisory grades what every route leaves behind (a
+# .uipx), not a typed `solution init` / `bpmn init`: `solution-sdk apply`
+# runs those as child processes. No project.uiproj alternative: `bpmn init`
+# always writes one, so it would pass without a solution.
+_SOLUTION_CREATED = [
+    "evaluate/local_crud.yaml",
+    "evaluate/evaluator_type_choice.yaml",
+    "evaluate/no_auto_upload.yaml",
+    "evaluate/simulation/simulation_crud.yaml",
+]
+
+
+@pytest.mark.parametrize("task", _SOLUTION_CREATED)
+def test_solution_created_is_graded_on_the_folder_not_the_command(task: str) -> None:
+    crits = _criteria(task)
+    assert not [
+        c for c in crits if re.search(r"solution\\s\+\(new\|init\)", c.get("command_pattern") or "")
+    ], task
+    (advisory,) = [c for c in crits if c["type"] == "run_command" and "solution manifest (.uipx)" in c["description"]]
+    assert advisory["pass_threshold"] == 0.0
+    assert "*.uipx" in advisory["command"] and "project.uiproj" not in advisory["command"]

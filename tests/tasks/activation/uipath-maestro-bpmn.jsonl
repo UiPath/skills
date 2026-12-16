@@ -48,3 +48,4 @@
 {"id": "uipath-maestro-bpmn-048", "prompt": "Configure error retry metadata on this service task — 3 attempts with exponential backoff", "expected_skill": "uipath-maestro-bpmn"}
 {"id": "uipath-maestro-bpmn-049", "prompt": "What's the supported list of BPMN elements I can author in a Maestro BPMN project?", "expected_skill": "uipath-maestro-bpmn"}
 {"id": "uipath-maestro-bpmn-050", "prompt": "Show me what files a Maestro BPMN project contains — what's source vs generated?", "expected_skill": "uipath-maestro-bpmn"}
+{"id": "uipath-maestro-bpmn-051", "prompt": "Route the exclusive gateway in my BPMN process on the team returned by the ClaimRouting business rule", "expected_skill": "uipath-maestro-bpmn"}

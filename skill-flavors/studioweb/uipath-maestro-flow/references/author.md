@@ -19,6 +19,9 @@ at a valid artifact; publishing, running and debugging are
    re-emitted by decompile and merge ([`brownfield.md`](brownfield.md)).
 <!--skill-flavor:source-not-artifact:end-->
 
+<!--skill-flavor:draft-upload-consent:start-->
+<!--skill-flavor:draft-upload-consent:end-->
+
 <!--skill-flavor:solution-lookup:start-->
 10. **Work in the open solution and the open flow.** Studio Web has exactly
     one solution open at `/solution`; never create another. Edit the `.flow`
@@ -28,7 +31,9 @@ at a valid artifact; publishing, running and debugging are
 
 <!--skill-flavor:completion-next:start-->
 7. **What's next** — when the request did not already say, ask with rule 9:
-   debug the flow, publish the solution, or "Something else". Each hands off
+   run and test the flow with `flow debug`, publish the solution, or
+   "Something else". `flow debug` runs the flow server-side. A flow has no
+   local run, and Local workspace runs only RPA projects. Each hands off
    to [`operate.md`](operate.md). A request that already named the next step
    ("publish it", "debug it") is the selection; act on it. When you wrote a
    new `<Name>.flow` that is not the open file, tell the user to open it in

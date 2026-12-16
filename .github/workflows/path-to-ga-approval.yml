@@ -2,11 +2,10 @@ name: Path-to-GA Approval
 
 # Content-sensitive gate for the high-signal `path-to-ga` tag. This check passes
 # for ordinary PRs, and only blocks when a PR adds the tag to task/test YAML.
-# Keep this on pull_request_target and do not checkout PR code: the job only
-# reads GitHub API metadata from the trusted base-repo workflow.
+# Not pull_request_target: GitHub blocks it on public repositories. Do not checkout PR code.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   pull_request_review:
     types: [submitted, edited, dismissed]

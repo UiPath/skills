@@ -24,14 +24,20 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
 ## Pre-flight, before any cloud action
 
 <!--skill-flavor:preflight-target:start-->
-1. Confirm the target: package only, Studio Web upload, or Orchestrator
-   deployment. **"Publish" means Studio Web upload** unless the user names
-   Orchestrator.
+1. Confirm the target: package only, Studio Web upload, Orchestrator publish,
+   or Orchestrator deployment. **"Publish" means Orchestrator**: pack the
+   solution and publish the package to a feed
+   ([Orchestrator publish and deploy](#orchestrator-publish-and-deploy)); deploy into a folder
+   only when asked. Upload to Studio Web only when the user says upload or sync,
+   or names Studio Web as the destination ("publish it to Studio Web"); never
+   report an upload as publishing.
 <!--skill-flavor:preflight-target:end-->
 2. Confirm the `.bpmn` passes `uip maestro bpmn validate` (no `MISSING_DI_SHAPE` or `MISSING_DI_EDGE`),
    and that every connector node has been through the
    CLI's Integration Service enrichment — a draft with unresolved enrichment is
-   not executable.
+   not executable. For each event trigger and wait, the `target="body"` input's
+   `filters.expression` must contain every `filters` and `filter` value from
+   the source; an event node without it fires on every event.
 3. Regenerate the package metadata from the compiled BPMN:
 
    ```bash
@@ -41,9 +47,9 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
    `refresh` needs the project's `project.uiproj` (`bpmn init` wrote it) and
    rewrites the four derived files — `bindings_v2.json`, `entry-points.json`,
    `operate.json`, `package-descriptor.json`; `Data.WrittenFiles` names the ones
-   that were stale, which is the drift report. Never hand-edit those files and
-   never use the deprecated `update-metadata`: it does not materialize `Intsvc.*`
-   connection bindings, so a package it wrote validates and faults at run time.
+   that were stale, which is the drift report. Never hand-edit those files;
+   `init` creates them and `refresh` rewrites them, including the `Intsvc.*`
+   connection bindings in `bindings_v2.json`.
 
    When the process calls other Orchestrator processes, queues, agents or
    connections, `bindings_v2.json` must be the versioned object
@@ -92,7 +98,7 @@ uip maestro bpmn pack <project-path> <OutputDir> --output json
 
 Pass `--name` and `--version` only for a public-safe identity the user gives.
 Report the package path and identity the CLI returns. `pack` consumes the
-refreshed files; if they changed, that was the `refresh`, not the pack.
+refreshed files; if they changed, that was the `refresh`, not the pack. `solution publish` refuses this `.nupkg`; to publish, see [Orchestrator publish and deploy](#orchestrator-publish-and-deploy).
 
 ## Studio Web upload
 
@@ -140,17 +146,19 @@ When they differ, ask which copy to keep, unless the user is answering a draft g
 To build on the Studio Web copy, treat it as the original of a [brownfield edit](bpmn-runtime.md#brownfield-editing): copy its `.bpmn` from the download directory over `<Project>/<Name>.bpmn`, decompile that file to `<Name>.bpmn.ts` with `uip maestro bpmn decompile <Project>/<Name>.bpmn -o <Name>.bpmn.ts --style nested`, make the edit in the source, and merge it back with `uip maestro bpmn merge <Name>.bpmn.ts --original <Project>/<Name>.bpmn`, so the user's layout and the elements you did not touch stay as they drew them.
 Decompile after the copy, not before: the source's first line records the file it came from, and `merge` refuses a source decompiled from the local copy the download replaced.
 
-## Orchestrator deployment
+## Orchestrator publish and deploy
 
-Only when the user explicitly asks for a deployed process.
-Confirm the package identity, the target folder and the feed first.
+Run this when the user says publish or asks for a deployed process.
+Confirm the package identity and the feed first: the tenant feed unless the user names one (`--feed <name-or-key>` or `--personal-workspace` on `uip solution publish`).
+Publishing does not deploy; confirm the target folder only when the user asks for a deployed process.
 A project with no solution needs one first; see [Studio Web upload](#studio-web-upload).
 
 ```bash
-uip maestro bpmn pack <project-path> <OutputDir> --output json
 uip solution pack <SolutionDir> <OutputDir> --output json
-uip solution publish <PackageZip> --output json
+uip solution publish <PACKAGE_ZIP> --output json
 ```
+
+`<PACKAGE_ZIP>` is the `.zip` path pack returns in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro bpmn pack`. A version already in the feed fails with HTTP 400 (`3005`): pack again with `--version <NEW_VERSION>` and publish that `.zip`.
 
 Activation and the `uip solution deploy` steps that follow are the platform
 skill's; this skill stops at the BPMN project and package boundary, except the
@@ -234,6 +242,41 @@ output mapping (it reports a mapped output as undefined), and plain `=` expressi
 as JavaScript).
 <!--skill-flavor:offline-checks:end-->
 
+### Debug with mock data
+
+Mock data for a debug run lives in `mocks.json` in the project root, beside `project.uiproj`, never in the `.bpmn` and never in an eval set. The designer writes it when the user turns on **Enable mock**: select the step, then the switch at the right end of the **Element-defined** header under **Outputs** in the Properties panel. When Debug starts in the Studio Web designer, each enabled mock is that step's result and its service is not called.
+
+```json
+{
+  "version": 1,
+  "canvases": {
+    "<BPMN_FILE_ID>": {
+      "<ELEMENT_ID>": {
+        "output": { "enabled": true, "mode": "fields", "value": { "<OUTPUT_NAME>": "<VALUE>" } }
+      }
+    }
+  }
+}
+```
+
+- `<BPMN_FILE_ID>` is the `.bpmn` file's Studio Web file id, never its name. The designer silently ignores a canvas under any other key.
+- `<ELEMENT_ID>` is the element id in the `.bpmn`.
+- In `fields` mode, the designer default and the mode of an entry with no `mode`, `value` has one key per output, spelled exactly like the output's `name`, as the **Element-defined** list shows it (`code`, `headers`, `body`, `Error` for an HTTP step).
+- `enabled: false` keeps a value but calls the service.
+
+To set mocks up:
+
+1. Get `<BPMN_FILE_ID>`. Use the first of these that exists, and never make one up:
+   1. A canvas key already in `mocks.json`, when the project has one `.bpmn`.
+   2. The `fileId` in `evals/*/owner-*.json` whose `filePath` names the `.bpmn`. Use the `fileId` value, not the folder name, which can be stale.
+   3. Neither: write no `mocks.json`. Ask the user to turn on **Enable mock** on one step, at the location above, and say you will fill in the rest from the file it writes.
+2. Add an enabled mock for each step that calls something outside the process: connectors and HTTP, agents, RPA and API workflows, called processes, and human tasks. A human task's mock names the outcome its output reads, for example `{"decision": "Approve"}` for an output `decision` that reads `=Action`. Script and variable tasks run locally and need none.
+3. Keep every other canvas and element entry as it is, and confirm the file parses as JSON.
+
+<!--skill-flavor:debug-mocks:start-->
+`uip maestro bpmn debug` from this CLI sends no mocks: it calls the real services even when `mocks.json` exists. Mocks apply only when the user starts Debug in the Studio Web designer, so say that in the reply.
+<!--skill-flavor:debug-mocks:end-->
+
 ## Run a deployed process
 
 ```bash
@@ -303,8 +346,9 @@ When the action reveals a modeling or binding problem, the fix is in the
 
 - **Never debug or run without the user's explicit consent for that run.**
 - **Never reuse a previous run's inputs silently.** Confirm the input set for each run, and redact secrets from the summary.
+- **Never fake mock data in the process**, for example with a `useMockData` input and mock branches: that logic ships with the process. Never answer a request for debug mock data with eval simulations, which apply only to `eval run`, or with JSON for the user to paste. [Mocks go in `mocks.json`](#debug-with-mock-data).
 <!--skill-flavor:publish-default:start-->
-- **Never deploy to Orchestrator because the user said "publish".** Studio Web upload is the default.
+- **Never upload to Studio Web because the user said "publish".** Publish packs the solution and puts the package in a feed; it does not deploy into a folder unless asked.
 <!--skill-flavor:publish-default:end-->
 - **Never upload an executable process with unresolved Integration Service enrichment.**
 - **Never fix a packaging error by editing the generated JSON.** Fix the source, rebuild it through the validation loop, `refresh`.

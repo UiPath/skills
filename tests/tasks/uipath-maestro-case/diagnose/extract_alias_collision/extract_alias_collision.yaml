@@ -12,7 +12,6 @@ description: >
   defaulting `route` keeps validate green and leaves the gate dead. The fix must
   make the gate and the producer name the same variable.
 tags: [uipath-maestro-case, integration, mode:diagnose, lifecycle:edit, shape:multi-node, feature:conditions]
-max_iterations: 1
 
 run_limits:
   task_timeout: 1500

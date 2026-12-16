@@ -51,7 +51,7 @@ uip agent guardrails list --output json
 
 Build a lookup of `{ validatorId: status }` from the `Data` array. You will use this in Steps 2 and 5 to filter recommendations.
 
-> **`Validator` is not unique — key the lookup on `(Validator, IsByo)`, not `Validator` alone.** A tenant with a bring-your-own (BYOG) configuration for a validator sees two entries sharing the same `Validator` name — one built-in (`IsByo` absent/false), one BYO (`IsByo: true`, carrying `ByoValidatorName`/`ByoConfigurationId`/etc.). Collapsing them into a single `{ validatorId: status }` key silently picks whichever entry happens to win the collision and can validate against the wrong `Parameters`/`AllowedScopes`. See [guardrails.md § BYO (bring-your-own) guardrails](byo-guide.md).
+> **`Validator` is not unique — key the lookup on `(Validator, IsByo)`, not `Validator` alone.** A tenant with a bring-your-own (BYOG) configuration for a validator sees two entries sharing the same `Validator` name — one built-in (`IsByo` absent/false), one BYO (`IsByo: true`, carrying `ByoValidatorName`/`ByoConfigurationId`/etc.). Collapsing them into a single `{ validatorId: status }` key silently picks whichever entry happens to win the collision and can validate against the wrong `Parameters`/`AllowedScopes`. See [byo-guide.md](byo-guide.md).
 
 > **Catalog vs. list — the key distinction:** The catalog lists all guardrails that exist on the platform (with rich metadata for reasoning). The guardrails list returns only those accessible to this tenant. Only recommend validators where `Status == "Available"` in the list.
 
@@ -75,10 +75,17 @@ Also read `resources/` to list all tool names (needed for Tool-scope recommendat
 
 ### Exact Named-Tool Deterministic Rules — before catalog ranking
 
-When the request gives both a named Tool and an exact mechanical predicate on
+When the request identifies a Tool and gives an exact mechanical predicate on
 its input or output (literal word/phrase, regex, number, boolean, or always),
 use the custom deterministic recipe below. This decision happens before
-built-in catalog candidate ranking:
+built-in catalog candidate ranking.
+
+The request identifies a Tool when it gives the Tool's name, or when it names
+the external system or operation that the Tool performs. Match that system or
+operation against each Tool's `resource.json` `name` and `description`. For
+example, "posts research briefings to Slack" identifies the Tool whose
+description is "Send a message to a Slack channel." Do not skip this recipe
+because the request names the system instead of the Tool.
 
 0. **Run the Step 0 catalog and guardrails-list fetches now, even though this
    branch does not use their content to pick a validator.** They are still
@@ -90,8 +97,10 @@ built-in catalog candidate ranking:
    semantically (for example, "worried it might publish CONFIDENTIAL content"
    or "what guardrails should I add?"). Do not broaden that literal into a
    semantic confidentiality classification.
-2. Read the Tool's `resource.json.name` and use that exact value as the only
-   entry in `selector.matchNames`.
+2. Read the `resource.json.name` of each identified Tool. Write one custom
+   guardrail per identified Tool, and put only that Tool's exact name in its
+   `selector.matchNames`. Include only the Tools that perform the operation
+   the request names.
 3. Set `$guardrailType: "custom"` and `selector.scopes: ["Tool"]`. This branch
    does not use a `builtInValidator` or `validatorParameters`.
 4. For a literal word or phrase, use `$ruleType: "word"`,
@@ -293,5 +302,5 @@ If the user asks to fix identified issues: apply corrections to `agent.json`, ru
 12. **All map-enum keys must exactly match the corresponding enum-list values** — no extra or missing keys. This is the most common correctness error.
 13. **Read [guardrails.md](guardrails.md) before writing any JSON** — discriminator fields, PascalCase constraints, and parameter shapes are specified there and cannot be safely inferred.
 14. **Do NOT use TaskCreate, TaskUpdate, or other task-tracking tools for guardrail edits.** Edit `agent.json` directly — task management tools add bookkeeping turns without benefit and push runs over their turn budget.
-15. **`Validator` is not unique — disambiguate built-in vs. BYO by `IsByo` before matching on name.** A tenant can have both a built-in and one or more BYOG entries sharing the same `Validator` name. Key any lookup on `(Validator, IsByo)`, and when an existing guardrail carries `byoValidatorName`, match it against `ByoValidatorName` — not `Validator` alone — before reading `Parameters`/`AllowedScopes` for correctness or recommendation. Default recommendations to the built-in entry unless the user asks for BYO. See [guardrails.md § BYO (bring-your-own) guardrails](byo-guide.md).
+15. **`Validator` is not unique — disambiguate built-in vs. BYO by `IsByo` before matching on name.** A tenant can have both a built-in and one or more BYOG entries sharing the same `Validator` name. Key any lookup on `(Validator, IsByo)`, and when an existing guardrail carries `byoValidatorName`, match it against `ByoValidatorName` — not `Validator` alone — before reading `Parameters`/`AllowedScopes` for correctness or recommendation. Default recommendations to the built-in entry unless the user asks for BYO. See [byo-guide.md](byo-guide.md).
 16. **`detectionScope` is list-driven.** Set it only when the matched list entry's `Parameters` contains `Id: "detectionScope"`; never on custom guardrails or BYO-pinned guardrails (BYO has no file support). Attached input files → Agent scope + `"Files"`; produced output files → a Post validator at Agent scope + `"Files"`. A `Text` (or omitted) `detectionScope` on a guardrail meant to protect a `job-attachment` field is a coverage gap — report it. See [files-guide.md](files-guide.md).

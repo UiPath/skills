@@ -2,6 +2,73 @@
 //
 // usergroups.users.update REPLACES the whole member list, so this is a
 // read-merge-write and both halves belong in this ONE script.
+// A vendor failure is returned, not thrown. `message` says what failed for THIS activity (the user group,
+// never another object) as `<problem> (<code>). <fix>.` (then ` Details: …` from Slack's response_metadata.messages), since Slack sends
+// a bare code; the full body goes in `providerMessage`. A 2xx with { ok: false } is a 400, as v3 answered it; any other status keeps
+// Slack's own, with its Retry-After.
+// A script cannot import: keep only the codes its own calls can return that need a fix sentence, plus the global ones.
+// `what` ({ doing, channel, user }) says what the call works on, so one code reads right per activity;
+// `what.say` replaces one code's text.
+const slackRows = [
+  [['invalid_auth'], 'Slack rejected the token for this connection', 'Re-authenticate the connection to get a new token'],
+  [['not_authed'], 'Slack did not receive an access token for this connection', 'Create the connection again and try once more'],
+  [['account_inactive'], 'The Slack user or workspace this connection belongs to is deactivated or deleted', 'Re-authenticate the connection with an active user and workspace'],
+  [['token_revoked'], 'The Slack token for this connection was revoked', 'Re-authenticate the connection to get a new token'],
+  [['token_expired'], 'The Slack token for this connection has expired', 'Re-authenticate the connection to get a new token'],
+  [['team_access_not_granted'], 'The token for this connection has no access to this Slack workspace', 'Create the connection again and approve access to the workspace'],
+  [['not_allowed_token_type'], 'Slack does not allow this type of token to {doing}', 'Try the other token type (bot or user), or create a new connection'],
+  [['no_permission', 'permission_denied', 'access_denied'], 'The Slack account behind this connection is not allowed to {doing}', 'Use a connection for a user or bot that has permission, or ask a workspace admin to allow it'],
+  [['restricted_action', 'no_channel_permission'], 'A Slack workspace setting does not allow this connection to {doing}', 'Ask a workspace admin to allow it'],
+  [['user_is_restricted', 'user_is_ultra_restricted'], 'Slack does not allow this action for a restricted guest account', 'Use a full workspace member instead'],
+  [['ratelimited', 'rate_limited'], 'Slack is rate limiting this connection', 'Wait {retry} and try again'],
+  [['internal_error', 'fatal_error', 'service_unavailable', 'request_timeout'], 'Slack had a temporary problem while trying to {doing}', 'Try again in a moment'],
+  [['no_users_provided'], 'Not enough users were given', 'Provide at least one user'],
+  [['invalid_users'], 'Slack rejected the list of users', 'Check that every user ID is valid and belongs to this workspace'],
+  [['invalid_arguments'], 'Slack rejected one of the values while trying to {doing}', 'Check the inputs and try again'],
+  [['no_such_subteam'], 'Slack could not find that user group', 'Check the user group ID'],
+  [['subteam_max_users_exceeded'], 'That user group would have more users than Slack allows', 'Remove some users'],
+  [['paid_teams_only'], 'User groups are only available on paid Slack plans', 'Use a workspace on a paid plan'],
+  [['plan_upgrade_required'], 'User groups need a paid Slack plan, so this workspace cannot {doing}', 'Upgrade the workspace plan'],
+];
+
+const slackMessage = (res, what = {}) => {
+  const body = res?.body;
+  const text = typeof body === 'string' ? body.trim() : '';
+  const code = typeof body?.error === 'string' ? body.error : /^[a-z_]{3,40}$/.test(text) ? text : '';
+  const retry = res?.headers?.['retry-after'];
+  const w = { doing: 'complete this action', channel: 'that channel', user: 'that user', ...what, retry: retry ? `${retry} seconds` : 'a moment' };
+  const fill = (s) => s.replace(/\{(\w+)\}/g, (_, k) => (k === 'Channel' ? w.channel[0].toUpperCase() + w.channel.slice(1) : w[k]));
+  const detail = Array.isArray(body?.response_metadata?.messages) ? ` Details: ${body.response_metadata.messages.join(' ')}` : '';
+  if (!code) {
+    return `Slack did not answer as expected when asked to ${w.doing}${res?.status ? ` (HTTP ${res.status})` : ''}.${detail}`;
+  }
+  if (code === 'missing_scope') {
+    const needed = typeof body.needed === 'string' ? body.needed.split(',').map((s) => s.trim()).filter(Boolean) : [];
+    const lacks = needed.length === 1 ? `the Slack scope "${needed[0]}"` : needed.length ? `a Slack scope it needs: ${needed.join(', ')}` : 'a Slack scope this action needs';
+    return `The Slack token for this connection cannot ${w.doing} because it lacks ${lacks} (missing_scope). Create a new connection that includes it in "Bot scope" or "User scope" and try again.${detail}`;
+  }
+  const find = (c) => slackRows.find(([codes]) => codes.includes(c));
+  const row = w.say?.[code] ? [null, ...w.say[code]] : find(code) ?? (code.startsWith('invalid_name') ? find('invalid_name') : undefined);
+  if (!row) return `Slack returned an error (${code}).${detail}`;
+  const [, problem, fix] = row;
+  return `${fill(problem)} (${code}).${fix ? ` ${fill(fix)}.` : ''}${detail}`;
+};
+
+// HTTP 2xx with { ok: false } is answered as v3 did, a 400. Any other status keeps Slack's own (429
+// with its Retry-After, 5xx), so a caller can tell throttling and outages from a bad request.
+const slackFailure = (slack, what) => {
+  const retry = slack?.headers?.['retry-after'];
+  return {
+    ok: false,
+    status: slack?.ok ? 400 : slack?.status || 502,
+    headers: { 'content-type': 'application/json', ...(retry ? { 'retry-after': String(retry) } : {}) },
+    body: { message: slackMessage(slack, what), providerMessage: JSON.stringify(slack?.body ?? null) },
+  };
+};
+
+// The answer to return for a failed call, undefined when Slack said ok.
+const slackCheck = (slack, what) => (slack?.body?.ok === true ? undefined : slackFailure(slack, what));
+
 async function execute(context) {
   const { usergroup, users, include_count, team_id } = context.request.body;
   const toAdd = users ?? [];
@@ -13,33 +80,27 @@ async function execute(context) {
     method: 'GET',
     url: '/usergroups.users.list',
     query: { usergroup, team_id },
-    headers: context.request.headers,
   });
 
-  // FAILURE CHECK — vendor-specific, and this one is SLACK's. Slack signals
-  // failure in-band with HTTP 200 + { ok: false }, so a status check alone would
-  // miss it. `intsvc.http` does NOT throw on a vendor 4xx/5xx either — it returns
-  // that status — so an unguarded script treats failure as success.
-  //
-  // DO NOT copy this line for another vendor. An API with no `ok` field (Jira,
-  // most REST APIs) would throw here on every SUCCESSFUL call. Use that vendor's
-  // own signal instead: `if (resp.status >= 400)` for REST-conventional,
-  // `if (resp?.body?.error)` for Graph-style. Checking both is always safe.
-  if (!listed?.body?.ok) {
-    throw new Error('Failed to retrieve users list' + JSON.stringify(listed?.body ?? listed?.raw));
-  }
+  // Slack's success condition: body.ok === true (a 429 or a 200 `{}` fails it). DO NOT copy
+  // it for a vendor with no `ok` field: use `resp.status >= 400` for REST-conventional,
+  // `resp?.body?.error` for Graph-style.
+  const readFailed = slackCheck(listed, { doing: 'read the members of a user group' });
+  if (readFailed) return readFailed;
 
   // 2. Merge with new members.
   const current = listed.body.users ?? [];
   const merged = Array.from(new Set([...current, ...toAdd]));
 
-  // 3. Write back the full list. Returning the `intsvc.http` result UNTOUCHED
-  //    relays the vendor's bytes verbatim — status, ordered
-  //    headers, body. Building a new object instead re-encodes it.
-  return await intsvc.http({
+  // 3. Write back the full list. A failed write is returned the same way. Returning
+  //    the `intsvc.http` result UNTOUCHED relays the vendor's bytes verbatim —
+  //    status, ordered headers, body — and keeps its `ok`.
+  const updated = await intsvc.http({
     method: 'POST',
     url: '/usergroups.users.update',
     body: { usergroup, users: merged, include_count, team_id },
-    headers: context.request.headers,
   });
+  const writeFailed = slackCheck(updated, { doing: 'add users to a user group' });
+  if (writeFailed) return writeFailed;
+  return updated;
 }

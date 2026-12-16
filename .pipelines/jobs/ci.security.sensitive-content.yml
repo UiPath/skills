@@ -10,7 +10,7 @@ stages:
   # number, SSN, `--expiration` date, phone number, street address, token).
   # This stage scans the packed tarball -- the composed, marker-free tree --
   # with scripts/check-sensitive-content.py, the same scanner the PR check
-  # (validate-sensitive-content.yml) and the publish job run. No baseline:
+  # (fast-checks.yml) and the publish job run. No baseline:
   # every block-tier finding blocks the release, on every channel.
   - stage: Security_SensitiveContent
     displayName: Sensitive content

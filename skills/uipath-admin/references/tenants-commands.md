@@ -22,7 +22,7 @@ Organization is resolved from the active login session. Run:
 uip login status --output json
 ```
 
-If not logged in, run `uip login`.
+If not logged in, stop and ask the user to run `uip login`.
 
 ## Concepts and Safety Rules
 
@@ -33,7 +33,7 @@ If not logged in, run `uip login`.
 - Before `services add`, `enable`, `disable`, or `remove`, run `tenants get <ID> --output json`, resolve `<TENANT_ID>`, and echo the tenant name, especially for `remove`. These commands silently default `--tenant-id` to the login tenant.
 - Disable is not honored for Integration Service (`connections`), Data Fabric (`dataservice`), or Insights (`insights`). Remove is rejected or not honored for Orchestrator (`orchestrator`), Maestro (`maestro`), Integration Service (`connections`), Data Fabric (`dataservice`), Insights (`insights`), or Test Manager (`testmanager`).
 - Before submitting an unsupported disable/remove, warn: *"Service `<X>` cannot be {disabled|removed} via the CLI — it's pinned by the platform. The call will return Success but the service will stay {Enabled|provisioned}. To deprovision, revoke the org entitlement via the UiPath Portal. Continue anyway, or skip `<X>`?"* Skip it or continue only with the user's choice. If continuing, warn again in the post-state summary.
-- After every `services disable` or `services remove`, run `tenants get <TENANT_ID> --output-filter "tenantServiceInstances[?serviceType=='<SVC>']"` and inspect the instance `status`; HTTP 200 or `Success` does not prove a state change.
+- After every `services disable` or `services remove`, run `tenants get <TENANT_ID> --output-filter "TenantServiceInstances[?ServiceType=='<SVC>']"` and inspect the instance `Status`; HTTP 200 or `Success` does not prove a state change.
 
 ## Tenant Lifecycle — `uip admin tenants`
 
@@ -196,7 +196,7 @@ Run this default-provision filter for the target region. The root is the `Data` 
 
 ```bash
 uip admin tenants services list-available --region "<REGION>" --output json \
-  --output-filter "[?provisioningMode=='Implicit' && isVisible==\`true\` && isAlwaysProvision==\`false\`].name"
+  --output-filter "[?ProvisioningMode=='Implicit' && IsVisible==\`true\` && IsAlwaysProvision==\`false\`].Name"
 ```
 
 Render results as create defaults, let the user remove unwanted entries or explicitly add services, and pass confirmed catalog `name` values—not `id` values—as the create body's string-array `services` field. Output code: `OmsTenantServicesAvailable`.
@@ -285,4 +285,4 @@ All file entries must be `false`. Orchestrator (`orchestrator`), Maestro (`maest
 | Destructive op targeted login tenant unintentionally | `<TENANT_ID>` omitted | Always pass an explicit tenant id to `delete`, `disable`, and `services remove` |
 | `services disable` returned `Success` but `status` still `Enabled` | Service does not support disable: Integration Service, Data Fabric, or Insights | Expected service-side limitation; inform the user it cannot be disabled |
 | `services remove` returned `Success` but instance still present | Service does not support remove: Orchestrator, Maestro, Integration Service, Data Fabric, Insights, or Test Manager | Expected service-side limitation; inform the user it cannot be soft-removed |
-| Auth error | Login expired | Run `uip login status`, then `uip login` |
+| Auth error | Login expired | Run `uip login status`, then ask the user to run `uip login` |

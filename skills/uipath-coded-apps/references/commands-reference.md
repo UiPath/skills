@@ -1,6 +1,6 @@
 # Coded App CLI Command Reference
 
-Complete reference for all `uip codedapp` subcommands.
+Reference for the `uip codedapp` app lifecycle subcommands. The `resources add|list|sync` subcommands, which declare solution resources, are in [solution-resources-guide.md](solution-resources-guide.md).
 
 <!--skill-flavor:host-scope:start-->
 <!--skill-flavor:host-scope:end-->
@@ -52,6 +52,8 @@ uip codedapp push --ignore-resources
 # First push: create a named solution and project without prompts
 uip codedapp push --solution-name "Product Announcements" --project-name "Announcements Portal"
 ```
+
+When the project has a `.env.example` (or `.env.template`), push also adds its `UIPATH_APPS_*` names and values to the app resource's environment variables in the solution, so the deploy wizard shows what can be configured. It only adds names the solution does not list yet; values set in Studio Web are kept. Plain `.env` is never read or pushed. See [environment-variables.md](environment-variables.md).
 
 **Auto-create project flow:**
 ```
@@ -156,7 +158,7 @@ Package Details:
 
 **Generated metadata files** (inside `.nupkg`):
 - `operate.json` — Runtime configuration
-- `bindings.json` / `bindings_v2.json` — Resource bindings
+- `bindings.json` / `bindings_v2.json` — Resource bindings (`bindings_v2.json` derived from `uipath_resources.ts` from CLI 1.207 on)
 - `entry-points.json` — API entry point definitions
 - `package-descriptor.json` — Package file mapping
 
@@ -245,6 +247,8 @@ uip codedapp deploy [options]
 | `--folder-path <path>` | Folder path (`Shared`, `Finance/Invoicing`) or a unique folder display name, resolved to the folder key by the CLI. Mutually exclusive with `--folder-key` | none |
 | `--folder-key <key>` | UiPath folder key | From `UIPATH_FOLDER_KEY` env var |
 | `--access-token <token>` | Access token | From `uip login` session |
+| `--env-vars-file <path>` | Publish the `UIPATH_APPS_*` variables in this `.env` file to the app; other names in it are skipped. Omit to keep the deployed values; an empty file clears them | Keep deployed values |
+| `--env <NAME=value>` | One `UIPATH_APPS_<NAME>=<value>` to publish, applied over `--env-vars-file`. Repeatable | - |
 
 **Examples:**
 
@@ -263,7 +267,12 @@ uip codedapp deploy -n my-webapp --folder-key my-folder-key
 
 # Same deploy, key via env var
 UIPATH_FOLDER_KEY=my-folder-key uip codedapp deploy -n my-webapp
+
+# Publish the app's UIPATH_APPS_* environment variables from a .env file, overriding one value
+uip codedapp deploy -n my-webapp --folder-key my-folder-key --env-vars-file .env.production --env UIPATH_APPS_REGION=EU
 ```
+
+The environment variables are public configuration the app reads with `env` from the SDK; see [environment-variables.md](environment-variables.md) for the rules and the in-solution path.
 
 > On `uip` older than 1.204.0 only, `--folder-key` pre-checked the key against an incomplete copy of the account's folder list and could report an existing folder as `not found among folders accessible to your account`. Current CLIs do not — see [pack-publish-deploy.md](pack-publish-deploy.md#deploy-rejects-a-valid-folder-key-as-not-found-among-folders-accessible).
 
@@ -284,6 +293,25 @@ UIPATH_FOLDER_KEY=my-folder-key uip codedapp deploy -n my-webapp
 **API endpoints:**
 - New deploy: `POST /{org}/apps_/default/api/v1/default/models/{systemName}/publish/versions/1/deploy`
 - Upgrade: `POST /{org}/apps_/default/api/v1/default/models/deployed/apps/updateToLatestAppVersionBulk`
+
+---
+
+## `uip codedapp delete`
+
+Delete a **deployed** coded app from one folder. Published package and deployments in other folders are not affected.
+
+```bash
+uip codedapp delete --display-name "<DISPLAY_NAME>" --folder-path "<FOLDER_PATH>" --yes --output json
+```
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--display-name <name>` | Display name of the deployed app. Exact, case-sensitive match (required) | none |
+| `--folder-path <path>` | Folder path (`Shared`, `Finance/Invoicing`) or a unique folder display name, resolved to the folder key by the CLI. Mutually exclusive with `--folder-key` | none |
+| `--folder-key <key>` | Folder holding the deployment | From `UIPATH_FOLDER_KEY` env var |
+| `-y, --yes` | Confirm deletion (required — CLI never prompts) | none |
+
+To delete the **published package**, see [pack-publish-deploy.md](pack-publish-deploy.md#deleting-an-app).
 
 ---
 

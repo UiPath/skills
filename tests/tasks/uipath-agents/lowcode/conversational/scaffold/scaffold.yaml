@@ -7,7 +7,6 @@ description: >
   (anthropic.claude-sonnet-4-5, empty inputSchema, empty outputSchema,
   static user-message placeholder).
 tags: [uipath-agents, smoke, mode:build, lifecycle:generate, low-code, feature:conversational]
-max_iterations: 1
 
 agent:
   type: claude-code

@@ -1,7 +1,7 @@
-# HITL QuickForm Node — Direct JSON Reference
+# HITL QuickForm Node — Compiled JSON Reference
 
 <!--skill-flavor:flow-sdk-quickform:start-->
-In a builder-SDK (`.flow.ts`) project, author the quick form with `hitl({ variant: 'quick-form', ... })` through the `uipath-maestro-flow` skill — see [hitl.md](../../uipath-maestro-flow/references/hitl.md). `compile` emits the node; never write it into the compiled `.flow`, because the next `compile` overwrites the file. The JSON below describes that compiled node, and is how a JSON-authored `.flow` is built.
+In a builder-SDK (`.flow.ts`) project, author the quick form with `hitl({ variant: 'quick-form', ... })` through the `uipath-maestro-flow` skill — see [hitl.md](../../uipath-maestro-flow/references/hitl.md). `compile` emits the node; never write it into the compiled `.flow`, because the next `compile` overwrites the file. Edit every `.flow` that way, including one with no `.flow.ts`: that skill decompiles it first. The JSON below describes the compiled node; read it, never write it.
 <!--skill-flavor:flow-sdk-quickform:end-->
 
 ---

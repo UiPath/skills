@@ -77,7 +77,7 @@
       "connectorKey": "uipath-microsoft-dynamicscrm",
       "docsUrl": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/about?view=dataverse-latest",
       "dynamic": true,
-      "notes": "Dataverse Web API, OData v4. Base path /api/data/v9.2/. Tenant-specific custom entities + custom columns; custom logical names carry publisher prefix (new_, cr123_), entity set pluralized in URL. $filter/$select/$expand. No $skip -> page via Prefer: odata.maxpagesize header + @odata.nextLink/$skiptoken; default cap 5000 rows. Lookups set via @odata.bind. Auth: Azure AD OAuth2, resource = org URL."
+      "notes": "Dataverse Web API, OData v4. Base path /api/data/v9.2/. Tenant-specific custom entities + custom columns; custom logical names carry publisher prefix (new_, cr123_), entity set pluralized in URL. $filter/$select/$expand. No $skip -> page via Prefer: odata.maxpagesize header, then follow @odata.nextLink; default cap 5000 rows. Lookups set via @odata.bind. Auth: Azure AD OAuth2, resource = org URL."
     },
     "datadog": {
       "connectorKey": "uipath-datadog-datadog",

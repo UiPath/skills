@@ -1,0 +1,15 @@
+Usage: uip mobile contexts [options] [command]
+
+The contexts of a device session: its native screen, and the page of each web
+view or browser
+
+Options:
+  -h, --help                       display help for command
+
+Commands:
+  list [options]                   List the contexts of a session and mark the
+                                   one it is in, as the server knows it
+  switch [options] <context-name>  Switch a session to another context: later
+                                   commands read and act on the page of a web
+                                   context, or on the native screen
+  help [command]                   display help for command

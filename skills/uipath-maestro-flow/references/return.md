@@ -39,6 +39,11 @@ maps the output from it. You still write the output's own name:
   `OUTPUT_BACKING_COLLISION`; rename yours.
 - An End that does not name an output, and has no such Variable behind it,
   returns `null` for it.
+- Do not spread a step output into an object in the End expression, for
+  example ``js`({ ...${out('step')}, extra: 'x' })` ``: `validate` passes but
+  the output returns `null` at run time. Build the object in a `script()` step
+  and bind the output to it: `.return({ summary: out('<that step>') })`.
+  A literal with no spread, such as ``js`({ a: 1 })` `` or ``js`[]` ``, is fine.
 
 ## Ending another path at the same End
 
@@ -49,7 +54,7 @@ Needs `@uipath/maestro-builder-sdk`
 6.32.0 or later; an older SDK refuses the ref with `REF_UNKNOWN_TARGET`,
 <!--skill-flavor:named-end-sdk-upgrade:start-->
 so
-upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:named-end-sdk-upgrade:end-->
 
 ```ts
@@ -68,8 +73,7 @@ upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
   6.32.1 or later; an older SDK refuses the ref (`REF_INTO_PORT_LIST`) and
   renames a differing duplicate End `failed2`,
 <!--skill-flavor:port-end-sdk-upgrade:start-->
-  so upgrade with
-  `npm install -g @uipath/maestro-builder-sdk@latest`:
+  so upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:port-end-sdk-upgrade:end-->
 
   ```ts
@@ -89,8 +93,7 @@ upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
   Needs `@uipath/maestro-builder-sdk` 6.32.3 or later; an older SDK renames the End
   `x2` with no error,
 <!--skill-flavor:end-name-sdk-upgrade:start-->
-  so upgrade with
-  `npm install -g @uipath/maestro-builder-sdk@latest`.
+  so upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:end-name-sdk-upgrade:end-->
 - A decompiled brownfield flow uses this form when a path (an HTTP `branch-*`,
   a human-task `outcome-*`, a `.stepSwitch` arm, an error handler, an

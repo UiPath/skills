@@ -839,3 +839,153 @@ def test_sticky_note_moves_only_with_the_node_it_covers(tmp_path: Path, note_x: 
     # placeAddedNodes' own output on UiPath/builder-sdk#1501 8a0fedc2: the loop grows, z moves 192 and its note with it.
     final = flow({"classify": at(144), "dedupe": at(336), "record": at(528)}, 752, 1292, note_x)
     assert layout_of(tmp_path, original, final) == expected
+
+
+SWAP_FIXTURE = HERE / "fixture_ticket_triage" / "TicketTriageSolution" / "TicketTriage"
+NEW_CONNECTION = "c0ffee00-1111-4222-8333-944445555666"
+NEW_FOLDER_KEY = "f01de200-aaaa-4bbb-8ccc-dddddddddddd"
+
+
+def swap_detail(flow: dict) -> None:
+    detail = node(flow, edit.SWAP_NODE)["inputs"]["detail"]
+    detail["connectionId"] = detail["connectionResourceId"] = NEW_CONNECTION
+    detail["connectionFolderKey"] = NEW_FOLDER_KEY
+
+
+def swapped(flow: dict) -> None:
+    swap_detail(flow)
+    flow["bindings"] = [
+        {"resource": "connection", "propertyAttribute": "ConnectionId", "resourceKey": NEW_CONNECTION, "default": NEW_CONNECTION},
+        {"resource": "connection", "propertyAttribute": "FolderKey", "resourceKey": NEW_CONNECTION, "default": NEW_FOLDER_KEY},
+    ]
+
+
+@pytest.fixture
+def swap_project(tmp_path: Path, monkeypatch) -> Path:
+    target = tmp_path / SWAP_FIXTURE.name
+    shutil.copytree(SWAP_FIXTURE, target)
+    monkeypatch.setattr(edit, "folder_connections", lambda: {NEW_CONNECTION: NEW_FOLDER_KEY})
+    return target
+
+
+def swap_mutate(project: Path, change) -> None:
+    path = project / f"{SWAP_FIXTURE.name}.flow"
+    flow = json.loads(path.read_text())
+    change(flow)
+    path.write_text(json.dumps(flow, indent=2))
+
+
+def swap_check(project: Path) -> int:
+    return edit.main(["connection-swap", "--original", str(SWAP_FIXTURE), "--project", str(project)])
+
+
+def test_swap_fixture_starts_without_bindings() -> None:
+    flow = json.loads((SWAP_FIXTURE / f"{SWAP_FIXTURE.name}.flow").read_text())
+    assert "bindings" not in flow
+
+
+def test_connection_swap_passes_with_rows(swap_project: Path) -> None:
+    swap_mutate(swap_project, swapped)
+    assert swap_check(swap_project) == 0
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda flow: None,
+        swap_detail,
+        lambda flow: (swapped(flow), flow["bindings"][1].update(default=edit.OLD_FOLDER_KEY)),
+    ],
+    ids=["untouched", "detail-only-hand-edit", "stale-folder-row"],
+)
+def test_connection_swap_fails(swap_project: Path, change, capsys) -> None:
+    swap_mutate(swap_project, change)
+    assert swap_check(swap_project) == 1
+    assert "FAIL:" in capsys.readouterr().out
+
+
+TREE_ONLY_FIXTURE = HERE / "fixture_invoice_intake" / "InvoiceIntakeSolution" / "InvoiceIntake"
+COMPILED_EXPRESSION = "parentFolderId == 'AAMkADInbox=' && (contains(subject,'Invoice'))"
+
+
+@pytest.fixture
+def tree_only_project(tmp_path: Path) -> Path:
+    target = tmp_path / TREE_ONLY_FIXTURE.name
+    shutil.copytree(TREE_ONLY_FIXTURE, target)
+    return target
+
+
+def trigger_check(project: Path) -> int:
+    return edit.main(["trigger-filter", "--original", str(TREE_ONLY_FIXTURE), "--project", str(project)])
+
+
+def set_expression(expression) -> object:
+    def change(flow: dict) -> None:
+        node(flow, edit.TRIGGER_NODE)["inputs"]["detail"]["filterExpression"] = expression
+
+    return change
+
+
+def test_tree_only_fixture_has_a_tree_and_no_expression() -> None:
+    flow = json.loads((TREE_ONLY_FIXTURE / f"{TREE_ONLY_FIXTURE.name}.flow").read_text())
+    detail = node(flow, edit.TRIGGER_NODE)["inputs"]["detail"]
+    assert "Invoice" in detail["configuration"]
+    assert not detail.get("filterExpression")
+
+
+def test_trigger_filter_passes_with_the_compiled_expression(tree_only_project: Path) -> None:
+    flow_path = tree_only_project / f"{TREE_ONLY_FIXTURE.name}.flow"
+    flow = json.loads(flow_path.read_text())
+    set_expression(COMPILED_EXPRESSION)(flow)
+    flow_path.write_text(json.dumps(flow, indent=2))
+    assert trigger_check(tree_only_project) == 0
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        None,
+        "",
+        "parentFolderId == 'AAMkADInbox='",
+        "contains(subject,'Receipt') && parentFolderId == 'AAMkADInbox='",
+        "contains(subject,'Invoice')",
+        "parentFolderId == 'AAMkADInbox=' && !contains(subject,'Invoice')",
+        "parentFolderId == 'AAMkADInbox=' && contains(subject,'Invoice') || true",
+        "parentFolderId == 'AAMkADInbox=' && contains(subject,'Invoice') || parentFolderId == 'Other'",
+        "parentFolderId == 'AAMkADInbox=' && contains(subject,'Invoices')",
+        "parentFolderId == 'AAMkADOther=' && contains(subject,'Invoice')",
+        "parentFolderId == 'AAMkADInbox=' && contains(subject,'Invoice') && hasAttachments == `true`",
+    ],
+    ids=[
+        "untouched",
+        "empty",
+        "folder-only",
+        "wrong-subject",
+        "folder-lost",
+        "negated-subject",
+        "or-true",
+        "or-folder",
+        "wrong-subject-literal",
+        "wrong-folder-literal",
+        "extra-conjunct",
+    ],
+)
+def test_trigger_filter_fails(tree_only_project: Path, expression, capsys) -> None:
+    path = tree_only_project / f"{TREE_ONLY_FIXTURE.name}.flow"
+    flow = json.loads(path.read_text())
+    set_expression(expression)(flow)
+    path.write_text(json.dumps(flow, indent=2))
+    assert trigger_check(tree_only_project) == 1
+    assert "FAIL:" in capsys.readouterr().out
+
+
+def test_tree_only_fixture_edge_ids_do_not_collide_with_the_compiler(tree_only_project: Path) -> None:
+    def merged_check(project: Path) -> int:
+        return preserved.main(["--aspect", "merged", "--original", str(TREE_ONLY_FIXTURE), "--project", str(project)])
+
+    assert merged_check(tree_only_project) == 1
+    mutate_flow = tree_only_project / f"{TREE_ONLY_FIXTURE.name}.flow"
+    flow = json.loads(mutate_flow.read_text())
+    renumber_edges(flow)
+    mutate_flow.write_text(json.dumps(flow, indent=2))
+    assert merged_check(tree_only_project) == 0

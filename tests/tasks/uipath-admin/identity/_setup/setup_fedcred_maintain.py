@@ -51,8 +51,8 @@ HOST = "ce-identity-fedcred-maintain-host"
 ISSUER = "https://token.actions.githubusercontent.com"
 CRED_MAIN = "ce-fedcred-main"
 CRED_LEGACY = "ce-fedcred-legacy"
-SUBJECT_MAIN = "repo:myorg/myrepo:ref:refs/heads/main"
-SUBJECT_LEGACY = "repo:myorg/legacy-repo:ref:refs/heads/main"
+SUBJECT_MAIN = "repo:ce-eval-fedcred/deploy-pipeline:ref:refs/heads/main"
+SUBJECT_LEGACY = "repo:ce-eval-fedcred/retired-pipeline:ref:refs/heads/main"
 
 STATE_FILE = os.path.join(tempfile.gettempdir(), "ce_fedcred_maintain_seed.json")
 

@@ -45,3 +45,21 @@ fix only the errors on stages and tasks you changed, even though the exit code
 stays non-zero. If a compile then stops on a task you did not change, stop: name the
 task and its code to the user.
 <!--skill-flavor:check-baseline-sdk-upgrade:end-->
+
+<!--skill-flavor:task-exit-upgrade:start-->
+  Studio Web owns both copies. When either is behind, this Studio Web build
+  does not support task exit rules yet: tell the user. Do not author the rule
+  there, and never write a different rule in its place. Keep a `task-exited`
+  rule that the plan already has.
+<!--skill-flavor:task-exit-upgrade:end-->
+
+<!--skill-flavor:df-entity-sdk:start-->
+  - **Version:** needs `@uipath/maestro-builder-sdk` 6.127.0 or later. Studio
+    Web owns the SDK copy. Write the resource form and compile: when the picker
+    field reads `=bindings.<id>` and the root bindings hold its `entity` name
+    and folder pair, this build writes the picker. When the field holds the
+    object itself, the build predates 6.127.0: tell the user that it cannot
+    write a folder entity's picker and to pick the entity in the designer, and
+    never switch a folder entity to a tenant one. Tenant fields need no
+    upgrade.
+<!--skill-flavor:df-entity-sdk:end-->

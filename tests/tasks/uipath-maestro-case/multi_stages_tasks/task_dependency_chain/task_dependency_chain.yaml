@@ -17,7 +17,6 @@ description: >
   selected-tasks-completed, root string AND number Variables,
   and a non-timer (process) skeleton task in a multi-stage flow.
 tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:multi-node, feature:trigger, feature:registry]
-max_iterations: 1
 sandbox:
   template_sources:
     - type: template_dir

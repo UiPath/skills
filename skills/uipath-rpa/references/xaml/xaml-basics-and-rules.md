@@ -7,7 +7,7 @@ UiPath workflow XAML concepts and the Discovery → Generate/Edit → Validate &
 
 **Read contract (Rule 22):** read this file in full, with no prior lookup, in the same assistant turn as the other T1 reads (card and pitfalls heading lists). For per-operation/activity catalogs (§ Common Editing Operations, § XAML Reference Examples), Grep `^###` in [xaml-editing-catalog.md](xaml-editing-catalog.md) and Read only matching entries; if unsure, read it.
 
-## Critical Rules — XAML (Rules 16–21a, 24, 25, 25a)
+## Critical Rules — XAML (Rules 16–21a, 24, 25, 25a, 25b)
 
 Mandatory for all XAML authoring and editing. Cited as "Rule N" across this skill. Rule 22 and Rule 23 (`expressionLanguage`/`targetFramework` immutability) are in SKILL.md § XAML-Specific Rules; Common Rules 1–12 are also in SKILL.md.
 
@@ -31,6 +31,7 @@ Mandatory for all XAML authoring and editing. Cited as "Rule N" across this skil
     - Apply to root `<Activity>` (`ActivityBuilder_1`), every activity including `Sequence`, `FlowStep`/`FlowDecision`/`FlowSwitch`, `State`, `Transition`, `Catch`1`, `AssignOperation`, `CSharpValue`1`, and `CSharpReference`1`. Do not apply to `Variable`, `InArgument`/`OutArgument`/`InOutArgument`, `ActivityAction`, `DelegateInArgument`, or `x:Reference`.
     - Format is only `<TypeName>_<N>`; descriptive suffixes such as `Assign_OutputDir` are wrong (`DisplayName` supplies descriptions). The root must declare `xmlns:sap2010` and list `sap2010` in `mc:Ignorable` (§ XAML File Anatomy). Card snippets and `get-default-xaml` output have no IdRefs; add them when inserting.
 25a. **[XAML] Name every activity by what it does, uniquely inside its workflow** — `Set invoice total`, not `Assign`; `Copy statement to archive`, not `Copy File`. The analyzer warns on a repeated display name (ST-NMG-004: `X display name is defined many times`) and on an activity's default one (ST-MRD-002: `Activity X has a default name`). The body Sequences named in § Container Activity Bodies keep those names; neither rule flags them. Names the user dictates, or a source's names kept by request, stay as given, and both warnings are expected there.
+25b. **[XAML] In a Windows project, put two or more consecutive assignments in one `Multiple Assign`**, named for what the values set together (`Set invoice totals`), so a run of assignments reads as one step. Its assignments carry no display names: Rule 25a names the `Multiple Assign`, never each value. Portable projects have no `Multiple Assign` ([common-activity-card.md § Multiple Assign](../common-activity-card.md#multiple-assign)).
 
 ## XAML Task Navigation & Quick Reference
 
@@ -403,7 +404,6 @@ Use child elements for complex objects (`BackupSlot`, `MailboxArgument`, `Activi
   </ui:SomeActivity.Result>
 </ui:SomeActivity>
 ```
-Literal `[`/`]` strings, including `[k(enter)]`, `[d(ctrl)]`, and `[u(ctrl)]`, require child-element syntax. Attribute form such as `Foo="[&quot;…[k(enter)]&quot;]"` runs correctly because the runtime VB compiler reads quoted string literals correctly, but does not render in Studio because inner brackets collide with outer VB markers; see [common-pitfalls.md § NTypeInto `Text` with literal `[k(...)]` special-key tokens](common-pitfalls.md#ntypeinto-text-with-literal-k-special-key-tokens).
 
 ### Version-Sensitive Properties
 

@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Seed Test Manager state for the run-package tasks.
 
-Shared by `run_package_ci_smoke` and `run_package_failing_smoke`. Each task
-passes its own EVFX- prefix and package on the command line, so the names stay
-in the task YAML where fixtures/check-collisions.py sees them.
+Shared by `run_package_ci_smoke`, `run_package_failing_smoke` and
+`run_project_path_library_smoke`. Each task passes its own EVFX- prefix and
+package on the command line, so the names stay in the task YAML where
+fixtures/check-collisions.py sees them.
 
     seed — check the tenant can run the package (folder, runtime,
            unattended account), upload the
-           package from packages/ when the folder feed lacks it, sweep this
-           task's stale projects, and create a throwaway project whose key is
-           written to project-key.txt.
+           package from packages/ when the folder feed lacks it (--package),
+           delete versions of a package each run packs once they are older
+           than 6 hours (--sweep-package), sweep this task's stale projects,
+           and create a throwaway project whose key is written to
+           project-key.txt.
 
 A tenant that cannot run the package (no folder, no machine with a runtime in
 it, no folder member that may run unattended, or no right to upload) exits with TENANT NOT READY on stderr. The pass-rate
@@ -109,6 +112,22 @@ def ensure_package(folder, key, package, nupkg):
     log(f"uploaded {nupkg} to '{folder}'")
 
 
+def sweep_package(key, package):
+    # `tm run --project-path` packs a new version per run, patch = seconds
+    # since 2019-01-01 UTC, so a version's age is read off its patch. A version
+    # Orchestrator still holds (a process points at it) refuses the delete;
+    # the next sweep tries again.
+    epoch = datetime.datetime(2019, 1, 1, tzinfo=datetime.timezone.utc)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    rows = call("or", "packages", "versions", package, "--folder-key", key).get("Data") or []
+    for version in [r.get("Version") or "" for r in rows]:
+        parts = version.split(".")
+        if len(parts) != 3 or not parts[2].isdigit():
+            continue
+        if now - (epoch + datetime.timedelta(seconds=int(parts[2]))) > SWEEP_AFTER:
+            call("or", "packages", "delete", f"{package}:{version}", "--folder-key", key, "--yes")
+
+
 def seed_project(prefix, key_prefix):
     now = datetime.datetime.now(datetime.timezone.utc)
     # A run that died before post_run strands its project. Sweep only projects
@@ -139,14 +158,20 @@ def main():
     sub = parser.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("seed")
     s.add_argument("--folder", required=True)
-    s.add_argument("--package", required=True, help="package id, e.g. TestCase_CrossPlatform_VB_Tests")
-    s.add_argument("--nupkg", required=True, help="file under _setup/packages/ to upload when missing")
+    s.add_argument("--package", help="package id to make sure of, e.g. TestCase_CrossPlatform_VB_Tests")
+    s.add_argument("--nupkg", help="file under _setup/packages/ to upload when --package is missing")
+    s.add_argument("--sweep-package", help="package id each run packs; versions older than 6 hours are deleted")
     s.add_argument("--prefix", required=True, help="EVFX- project name prefix this task owns")
     s.add_argument("--key-prefix", required=True, help="4-letter project key prefix")
     a = parser.parse_args()
     key = folder_key(a.folder)
     require_robot(a.folder, key)
-    ensure_package(a.folder, key, a.package, a.nupkg)
+    if bool(a.package) != bool(a.nupkg):
+        parser.error("--package and --nupkg go together")
+    if a.package:
+        ensure_package(a.folder, key, a.package, a.nupkg)
+    if a.sweep_package:
+        sweep_package(key, a.sweep_package)
     seed_project(a.prefix, a.key_prefix)
 
 

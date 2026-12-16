@@ -124,26 +124,7 @@ Some properties are only required when another property has a specific value:
 **Wrong:** `ShortcutsArgument="[d(hk)][d(ctrl)]a[u(ctrl)][u(hk)]"` → VB parser error
 **Correct:** `Shortcuts="[d(hk)][d(ctrl)]a[u(ctrl)][u(hk)]"` → literal string, works fine
 
-See `ui-automation.md` NKeyboardShortcuts section for the full hotkey encoding reference.
-
-## NTypeInto `Text` with literal `[k(...)]` special-key tokens
-
-When `Text` contains literal `[k(...)]`, `[d(...)]`, or `[u(...)]` special-key tokens, use the long-form element — never the attribute form. The attribute form runs correctly but the value does not render in Studio, so the workflow looks empty even though it works.
-
-**Wrong:** `Text="[&quot;13700132[k(enter)]&quot;]"` → runs, but `Text` shows blank in Studio.
-
-**Correct:**
-```xml
-<uix:NTypeInto ...>
-  <uix:NTypeInto.Text>
-    <InArgument x:TypeArguments="x:String">["13700132[k(enter)]"]</InArgument>
-  </uix:NTypeInto.Text>
-</uix:NTypeInto>
-```
-
-Alternatives:
-- Build the bracket characters with `ChrW(91)` / `ChrW(93)` so the string carries no literal `[` / `]`: `Text="[&quot;13700132&quot; &amp; ChrW(91) &amp; &quot;k(enter)&quot; &amp; ChrW(93)]"`.
-- Split the input: one `NTypeInto` for the digits, one `NKeyboardShortcuts` (or a second `NTypeInto`) for `[k(enter)]`.
+Full hotkey encoding: the Keyboard Shortcuts activity doc, routed from `ui-automation-guide.md` § Documentation.
 
 ## UIA `N*` Activities Carry a `Version` — Never Strip It
 
@@ -658,7 +639,7 @@ Every XAML file must use the same expression language as the project (`expressio
 
 ## Assembly References Studio Requires and the CLI Does Not Check
 
-Studio compiles expressions against `TextExpression.ReferencesForImplementation`; `validate`, `build` and `run` resolve against all project dependencies. A missing entry therefore passes every CLI gate and fails only in Studio (`BC30451 '<Name>' is not declared`, `BC30652 Reference required to assembly '<Assembly>'`, C# `The type '<Type>' is defined in an assembly that is not referenced`). Add these in the same edit as the expression that needs them:
+Studio compiles expressions against `TextExpression.ReferencesForImplementation`; `validate`, `build` and `run` resolve against all project dependencies. A missing entry therefore passes every CLI gate and fails only in Studio (`BC30451 '<Name>' is not declared`, `BC30002 Type '<Name>' is not defined`, `BC30652 Reference required to assembly '<Assembly>'`, C# `The type '<Type>' is defined in an assembly that is not referenced`). Add these in the same edit as the expression that needs them:
 
 - **`<ProjectName>.Core`** — expressions use a type from the project's coded files ([§ Coded Source File Types in XAML Expressions Need a Namespace Import and Assembly Reference](#coded-source-file-types-in-xaml-expressions-need-a-namespace-import-and-assembly-reference)).
 - **`System.Collections`** — every XAML file of a project with coded files. Studio then compiles expressions against `<ProjectName>.Core`, built on the .NET reference assemblies that place `List<T>`, `Dictionary<TKey,TValue>` and `HashSet<T>` in `System.Collections`. Scaffolded files omit it, so the first coded file turns existing workflows red.
@@ -667,7 +648,7 @@ Studio compiles expressions against `TextExpression.ReferencesForImplementation`
 <AssemblyReference>System.Collections</AssemblyReference>
 ```
 
-Other assemblies Studio reports missing: `System.Data`, `System.Data.Common`, `System.ComponentModel.TypeConverter`, `System.Net.Mail`, `netstandard` (fallback). A type from a package the project lacks needs `uip rpa packages install` first.
+Other assemblies Studio reports missing: `System.Data`, `System.Data.Common`, `System.ComponentModel.TypeConverter`, `netstandard` (fallback). By the type an expression uses: an image (`System.Drawing.Image`, an OCR activity's input or output) needs `System.Drawing`, `System.Drawing.Common` and `System.Drawing.Primitives`; an OCR activity's result types need `UiPath.UiAutomation.Activities`; `Process` (`Process.GetProcessesByName`, `Process.Start`) needs `System.Diagnostics.Process`; a mail message's members (an `Office365Message`'s `From.Address`) need `System.Net.Mail` and `System.Net.Primitives`; `Uri` (`New Uri(address)`, `UriBuilder`) needs `System.Private.Uri`; a `SecureString` (a variable of that type, a `NetworkCredential`'s `SecurePassword` bound to Type Into `SecureText` or to a mail activity's secret) needs `System.Runtime.InteropServices`; `NetworkCredential` (`New NetworkCredential(String.Empty, password)`) needs `System.Net.Primitives`. A type from a package the project lacks needs `uip rpa packages install` first.
 
 ## Workflow Argument Declarations Use `<x:Members>`, Not `<Activity.Properties>`
 

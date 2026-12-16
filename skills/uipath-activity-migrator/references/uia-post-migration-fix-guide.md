@@ -27,7 +27,7 @@ The marker is a no-op: at runtime the target's own resolution detects it in the 
 - A **migrated Attach Window**: a *real* card whose selector carries the marker (`IsDisplayNameAuto` false/absent, kept its classic display name; its children's selectors do not mirror the card selector). The variable holds a window selector there; attaching with the raw value is correct, at any nesting depth.
 - Any target with a bound `InUiElement`: element-relative search; the scope constraint is waived.
 
-Detection is structural (marker text + card discriminators). A `[PostMigration Action Required]` annotation is a useful hint when present, it sits on the wrapped child and points straight at a finding, but never the filter: some defect shapes carry none.
+Detection is structural (marker text + card discriminators). A `[PostMigration Action Required]` annotation is a useful hint when present, it sits on the wrapped child, sometimes on its generated card too, and points straight at a finding, but never the filter: some defect shapes carry none.
 
 ## Scan (structural)
 
@@ -53,7 +53,7 @@ With a single-file scope, grep only that file. No hit anywhere, and no `[PostMig
 
 Generated-vs-real card discriminators, required pair: the `IsDisplayNameAuto="True"` attribute is **present** **and** the card selector expression **equals** the wrapped child's `ScopeSelectorArgument`. On a migrated container the attribute is **absent** (the migrator sets false, the serialization default, so nothing is written). `OpenMode="Never"` + `CloseMode="Never"` + `AttachMode="SingleWindow"` corroborates only that the card *came from migration*; both card kinds carry it, so it says nothing about generated-vs-Attach-Window. The default "Use Application/Browser" display name is weak corroboration, localized under a non-English Studio; never require it.
 
-Record per finding: file, activity type + `DisplayName`/`IdRef`, variable name(s) in the expression, annotation present (`[PostMigration Action Required]: `) yes/no, and its **report key**: the file plus the `DisplayName` of the activity the migrator reported, which is the wrapped child for a generated card (the card itself has no SARIF result) and the check itself for a loose check or a standalone target. SKILL.md Step 6 matches this key against the summarizer's needs-attention items. Annotation is corroboration only: top-level generated cards and loose checks from package 25.10.31 onwards carry none.
+Record per finding: file, activity type + `DisplayName`/`IdRef`, variable name(s) in the expression, which of its activities carry a `[PostMigration Action Required]: ` annotation (for a generated card: the card, its wrapped child, both or neither), and its **report key**: the file plus the `DisplayName` of the activity the migrator reported, which is the wrapped child for a generated card (the card itself has no SARIF result) and the check itself for a loose check or a standalone target. SKILL.md Step 6 matches this key against the summarizer's needs-attention items. Annotation is corroboration only: top-level generated cards and loose checks from package 25.10.31 onwards carry none.
 
 `IsLoose="True"` with a **literal** (non-marker) scope selector is a valid cross-window probe, never a finding.
 
@@ -97,7 +97,11 @@ Open with one line stating how many marker constructions were scanned, how many 
 
 ## Fix
 
-**Apply every change with the `Edit` tool**: targeted find/replace on the exact attribute or element (drop `IsLoose="True"`, move/delete a specific `NApplicationCard`, rewrite one annotation line). Each fix is a handful of precise edits. **Do NOT** rewrite the file with a script (Bash/Python string surgery, XML re-serialization, whole-file `Write`): that reflows formatting, risks encoding/whitespace/BOM changes across untouched activities, and can corrupt the XAML. Read the surrounding XAML, edit the minimal snippet, move on. Annotation texts differ slightly between package versions; copy the exact line from the file into the edit, never from memory.
+This procedure decides the changes; Fix 1, Fix 2 and Annotation rewrite below define each one. Hand all confirmed changes over in one brief, as SKILL.md Rule 15 says. Next to that rule's lines, the brief carries:
+
+1. Per file, each change: the activity's `DisplayName` and `IdRef`, the change in this section's words, the migrator's own `[PostMigration Action Required]` line to replace, copied from the file since texts differ between package versions, never the `[Existing annotation]` text, and the line that replaces it.
+2. No selector value is authored or rewritten; Fix 1's OCR branch is the one exception.
+3. Validate only: this procedure builds.
 
 ### Fix 1 — unwrap generated card (S1-nested, element-only value)
 
@@ -124,17 +128,17 @@ Migrator annotations are **one line per message**: each line is `[PostMigration 
 
 Where a fixed activity (the wrapped child or the card for Fix 1; the check for Fix 2) carries `sap2010:Annotation.AnnotationText`, replace **only the line whose message is the fixed defect** with `Remediated by uipath-activity-migrator on <YYYY-MM-DD>: <one line — what was done>`. Every other line, including the `[Existing annotation]: ` tail, stays verbatim. No line matches the fixed defect, or the activity carries no annotation at all → add the `Remediated by uipath-activity-migrator on <YYYY-MM-DD>: <one line — what was done>` line, as a new `sap2010:Annotation.AnnotationText` attribute when none exists: SKILL.md Rule 12 requires the mark on every edit.
 
-A **healthy** construction whose annotation carries a migrator line about its expression selector (a redundant full-value generated card, its wrapped child, a migrated Attach Window) gets the same treatment: replace only that line with `Verified healthy by uipath-activity-migrator on <YYYY-MM-DD>: <value class and why it works>`, for example "full-value selector; the card attaches to its window part". This removes the action request from Studio and from the analyzer warnings, so the report need not mention the construction. Rewrite only when the value class came from an authoritative source (XAML default, `Assign`, config read locally); leave the annotation untouched for `unresolved` values or values supplied from memory.
+A **healthy** construction (a redundant full-value generated card with its wrapped child, a migrated Attach Window) gets the same treatment on each of its activities whose annotation carries a migrator line about the expression selector: replace only that line with `Verified healthy by uipath-activity-migrator on <YYYY-MM-DD>: <value class and why it works>`. This removes the action request from Studio and from the analyzer warnings, so the report need not mention the construction. Rewrite only when the value class came from an authoritative source (XAML default, `Assign`, config read locally); leave the annotation untouched for `unresolved` values or values supplied from memory.
 
 ## Validate
 
-After each edited file:
+Each edited file comes back validated with:
 
 ```bash
 env -u UIPATH_STUDIO_PID uip rpa validate --project-dir "<MIGRATED_DIR>" --file-path "<project-relative.xaml>" --min-severity error --output json
 ```
 
-Must report 0 errors. `<MIGRATED_DIR>` must be absolute; `--file-path` is relative to the project directory; `--min-severity error` matters, migrated projects routinely carry pre-existing warnings. Validation is also the safety net that catches a structurally wrong edit (e.g. an action left without a required scope). Rebuild the project afterwards with the build and fix loop in the build verification guide.
+Must report no new error. `<MIGRATED_DIR>` must be absolute; `--file-path` is relative to the project directory; `--min-severity error` matters, migrated projects routinely carry pre-existing warnings. Validation is also the safety net that catches a structurally wrong edit (e.g. an action left without a required scope). A change that comes back not applied is `manual-review`, its fix as the recipe. Rebuild the project afterwards with the build and fix loop in the build verification guide.
 
 ## Not auto-fixable (pre-existing)
 

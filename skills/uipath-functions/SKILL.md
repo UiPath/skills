@@ -58,7 +58,9 @@ Job-startable functions are invoked from Maestro BPMN/Flow (Service Task), coded
 4. **Typed I/O is mandatory** — Pydantic `BaseModel`, `pydantic.dataclasses.dataclass`, stdlib `@dataclass`, or a thin typed class; apply `@traced(name=..., run_type="uipath")` to the entrypoint for LLM Ops Traces.
 5. **`pyproject.toml` needs `authors`** (else `pack` rejects: `Project authors cannot be empty`) and no `[build-system]` section.
 6. **`uip function new -l py` produces a function scaffold** — `uipath.json` with a `functions` map, no `langgraph.json` — regardless of any agent framework package (`uipath-langchain`, `uipath-llamaindex`, `uipath-openai-agents`) installed in the venv.
-7. **Bindings are derived from `uipath` SDK calls and from the connector event that starts the function — never left empty, never guessed.** `init` leaves `"resources": []`. Every `sdk().assets` / `queues` / `processes` / `buckets` / `context_grounding` / `connections` / `mcp` / `tasks` call needs a matching `bindings.json` entry, produced by the sync workflow in [references/python/bindings-reference.md](references/python/bindings-reference.md). Without it the project packs and publishes cleanly, surfaces no resource for mapping at deploy time, and fails at runtime. A connector-event start needs an `EventTrigger` entry written from connector discovery ([references/event-trigger-guide.md](references/event-trigger-guide.md)). `uip function push` resolves the entries against the Resource Catalog exactly as `uip codedagent push` does.
+7. **Bindings are derived from `uipath` SDK calls and from the connector event that starts the function — never left empty, never guessed.** `init` leaves `"resources": []`. Every `sdk().assets` / `queues` / `processes` / `buckets` / `context_grounding` / `connections` / `mcp` / `tasks` call needs a matching `bindings.json` entry, produced by the sync workflow in [references/python/bindings-reference.md](references/python/bindings-reference.md). Without it the project packs and publishes cleanly, surfaces no resource for mapping at deploy time, and fails at runtime. A connector-event start needs an `EventTrigger` entry written from connector discovery ([references/event-trigger-guide.md](references/event-trigger-guide.md)). `uip function push` resolves the entries against the Resource Catalog exactly as `uip codedagent push` does. Exception: a connection whose id arrives as an input tagged `x-uipath-resource-kind: Connection` (Rule 9) gets no entry, because the caller picks it.
+8. **Community Maestro node (`uipath-extensions.json` at the project root): read [community-node-dependencies-guide](references/python/community-node-dependencies-guide.md) before you add a package, a binding or a vendor call.** The index adds limits an ordinary function does not have, and a package missing from its allow list is a question for the user, not a stop.
+9. **Call a vendor through an Integration Service connection with `sdk().connections.execute_http(connection_id, "/path", method, ...)`**, or `execute_activity` for an operation the connector has as an object (both need `uipath-platform` 0.3.22 or later in `uv.lock`). Integration Service adds the connection's auth, so the vendor key never reaches the code. Do not use `requests` / `httpx` / `urllib` or `connections.retrieve_token` plus a hand-built request. The one exception is general Rule 4: a direct call with a key from an Orchestrator asset, with the reason stated (never in a community Maestro node, Rule 8). Take the connection id as an input tagged `Field(json_schema_extra={"x-uipath-resource-kind": "Connection"})`, pass a literal path (`"/v1/items"`, `f"/v1/items/{item_id}"`), not a full URL, call `execute_http` directly (not through a variable or `partial`), and check `result.ok`: it does not raise on a failure. `result.is_vendor_error` tells a vendor error (`result.status` is the vendor's) from a call that never reached the vendor (the fields describe the Integration Service response).
 
 ### JS/TS
 
@@ -75,6 +77,7 @@ Job-startable functions are invoked from Maestro BPMN/Flow (Service Task), coded
 11. **No `Buffer`.** Use `Uint8Array`, `TextEncoder`, `TextDecoder`.
 12. **After `uip function publish`, manually update the Function Release** in Orchestrator (Automations → Processes) — triggers only sync to the new version once the release is updated.
 13. **`uip function run` is a one-shot job execution, not an HTTP call.** To exercise the HTTP surface locally, curl/fetch against the `serve` server — no CLI subcommand invokes a route for you.
+14. **Community Maestro node (`uipath-extensions.json` at the project root): read [deployment-guide](references/js/deployment-guide.md#community-maestro-nodes--dependency-allow-list) before you add a runtime package.** A package that fails the submit-time dependency policy is a question for the user, not a stop.
 
 ## Quick Start
 
@@ -154,6 +157,7 @@ uip function runtime-install         # JS/TS — one-time runtime pre-install (o
 |---|---|
 | Python: full workflow — scaffold, schema, template, registration, dependencies, init, SDK calls, attachments, pack | [python/workflow-guide.md](references/python/workflow-guide.md) |
 | Python: derive and sync `bindings.json` from SDK resource calls — per-resource schema, SubType, entrypoint binding, what `push` does | [python/bindings-reference.md](references/python/bindings-reference.md) |
+| Python: community node — allow list pre-check, no bindings, vendor calls the source scan accepts | [python/community-node-dependencies-guide.md](references/python/community-node-dependencies-guide.md) |
 | JS/TS: write handlers, contracts, ctx, errors, logging | [js/authoring-guide.md](references/js/authoring-guide.md) |
 | JS/TS: run and test locally (serve, run, env, tokens) | [js/local-dev-guide.md](references/js/local-dev-guide.md) |
 | JS/TS: routing, status codes, deployed limits | [js/http-semantics-guide.md](references/js/http-semantics-guide.md) |
@@ -172,6 +176,8 @@ uip function runtime-install         # JS/TS — one-time runtime pre-install (o
 2. **Raising exceptions from the entrypoint** — populate the error output fields and return (Python Rule 2).
 3. **Skipping `uip function init` after a schema change** — stale `entry-points.json` ships wrong contracts (Python Rule 3).
 4. **Shipping `bindings.json` with `"resources": []` while the code calls SDK resources** — `init` only creates the skeleton; derive the entries (Python Rule 7).
+5. **Adding a package, binding or vendor call to a community node without its guide** — the miss appears after the node pull request is open — Python Rule 8.
+6. **Hand-rolled HTTP to a vendor** — `requests`/`httpx`, or a token from `connections.retrieve_token` — instead of `connections.execute_http` through a connection (Python Rule 9). A direct call with an Orchestrator asset key is allowed only with a stated reason (general Rule 4), and never in a community Maestro node (Python Rule 8).
 
 ### JS/TS
 
@@ -186,3 +192,4 @@ uip function runtime-install         # JS/TS — one-time runtime pre-install (o
 9. **`console.log` for production diagnostics** — never reaches job logs — JS Rule 10.
 10. **Building the invoke URL from the trigger's own Id** — 404 errorCode 1623; the URL takes the folder Key GUID + package id + slug.
 11. **Expecting a caller to recover a result after 25 s** — keep HTTP functions under 20 s, move longer work to a run-as-job function — JS Rule 6.
+12. **Writing a community node around a library the submit allow list blocks, without asking the user** — JS Rule 14.

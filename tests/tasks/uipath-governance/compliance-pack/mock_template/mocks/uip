@@ -12,8 +12,8 @@ Only tenant-free invocations reach the REAL `uip` later on PATH: bare `uip`,
 else fails with a neutral "no recorded response" error and is logged — no
 call ever reaches a tenant, so the tasks run without auth.
 
-Why mock: a compliance pack is tenant-global. Enable / disable / restore on
-the shared test tenant collide with the same tasks running concurrently —
+Why mock: a compliance pack is tenant-global. Enable / disable on the
+shared test tenant collide with the same tasks running concurrently —
 in this suite (`-j 4`) and in the claude / codex / delegate runs that start
 at the same time — so a task's premise ("the pack is active") could be
 undone mid-run by another task's cleanup. Partial apply has the same
@@ -85,19 +85,13 @@ STATE_INSTRUCTIONS = {
     "get": "Check that a state row exists for this scope and pack. Use 'state list' to see recorded states.",
     "enable": "Check the pack identifier with 'uip gov compliance-packs catalog list'. A 404 means the packId is not in the loaded catalog.",
     "disable": "Check that a state row exists for this scope and pack. Use 'state list' to see recorded states.",
-    "restore": "Check the pack identifier with 'uip gov compliance-packs catalog list'. A 404 means the packId is not in the loaded catalog.",
     "coverage": "Check the pack identifier with 'uip gov compliance-packs catalog list'. A 502 means the Aops state could not be fetched.",
 }
-RESTORE_CONFLICT_INSTRUCTIONS = (
-    "The pack is either not active for this scope (run 'state enable' first) or "
-    "another operation on it is in progress (wait a few seconds and retry)."
-)
 STATE_CODES = {
     "list": "CompliancePacksStateList",
     "get": "CompliancePacksStateGet",
     "enable": "CompliancePacksStateEnable",
     "disable": "CompliancePacksStateDisable",
-    "restore": "CompliancePacksStateRestore",
     "coverage": "CompliancePacksStateCoverage",
 }
 AOPS_LOGIN_INSTRUCTIONS = "Ensure you are logged in with 'uip login' and have access to the governance service."
@@ -141,7 +135,6 @@ def load_state():
         "tenants": {},
         "enabled": [],
         "disabled": [],
-        "restored": [],
         "policies": {},
         "deleted": [],
         "assignments": None,
@@ -321,16 +314,6 @@ def handle_state(verb, rest):
         tenant.update(active=False, coverage="inactive")
         state["disabled"].append(target_id)
         data = {"Status": "Disabled"}
-    else:  # restore
-        if not tenant["active"]:
-            payload = failure("HTTP 409: Conflict", RESTORE_CONFLICT_INSTRUCTIONS, 409)
-            payload["Retry"] = "RetryAfter10Seconds"
-            return payload
-        # Restore resets every pack policy to the bundle values: drift is gone
-        # and the manual settings are back to unset — the post-enable capture.
-        tenant.update(coverage="active")
-        state["restored"].append(target_id)
-        data = state_detail(tenant, scope, target_id)
     save_state(state)
     return success(STATE_CODES[verb], data)
 
@@ -546,6 +529,9 @@ def main():
         code = dispatch(args)
     if code is not None:
         return code
+    # Bridged into Studio Web's browser shell: exit 199 so the browser's own uip runs the call.
+    if os.environ.get("STUDIOWEB_HOST_MOCK"):
+        return 199
     real = real_uip()
     if not real:
         sys.stderr.write("uip (shim): real uip CLI not found on PATH\n")

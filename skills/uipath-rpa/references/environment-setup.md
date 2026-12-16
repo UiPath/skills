@@ -163,6 +163,8 @@ uip rpa studio start --project-dir "{projectRoot}" --output json   # launches St
 
 If registry resolution fails, pass `--studio-dir` with the Studio installation root. You may force Studio for any command with `UIPATH_RPA_TOOL_USE_STUDIO=1`, but this is unnecessary for standard authoring and loses headless benefits.
 
+If `studio start` fails with `does not support rpa-tool` or `Requires Studio <MIN_VERSION>+`, this Studio has no rpa-tool interop. Do not retry; continue headless per [cli-reference.md § Headless Studio (Helm) vs Studio Desktop](cli-reference.md#headless-studio-helm-vs-studio-desktop) instead of asking the user to upgrade.
+
 ---
 
 ## Project Structure Reference
@@ -444,6 +446,8 @@ Before project work, check `.claude/rules/project-context.md`.
 If it exists, read its first-line metadata `<!-- discovery-metadata: cs=N xaml=N deps=N -->`; count `**/*.cs` excluding `.local/` and `.codedworkflows/`, `**/*.xaml`, and dependency keys in `project.json`; never count `~*` Studio backups ([§ Rules](#rules), Rule 5). For each count compute `abs(current - stored) / max(stored, 1) * 100`. If **any individual count differs by 60–70% or more**, run discovery; otherwise proceed.
 
 If absent, run the skip gate below; if it does not trip, run the discovery flow.
+
+Judge the project as you found it. Settle this check, and run the discovery flow when it calls for one, before this session's first `.xaml`/`.cs` `Write`/`Edit`, and wait for the discovery agent's result before that edit: the discovery agent runs the same gate on the files it reads, so an untouched `Main.xaml` you have already edited counts as authored content. If this session wrote or edited a `.xaml`/`.cs` file before the check ran, run it on the files as they were before that change: if the gate trips then (greenfield, empty, or untouched scaffold), dispatch nothing; otherwise run the discovery flow.
 
 ### Skip gate: nothing to discover yet
 

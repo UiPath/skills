@@ -70,6 +70,14 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
+    description: "A design-only request gets no genome: the genome is written only on demand"
+    command: "test -z \"$(find . -name '*-genome.md' -not -path '*/.venv/*' -print -quit)\""
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
     description: "Global-event, SLA-reference-closure, sequential-activation, and rationale contract is present"
     command: "python3 \"$REFERENCE_DIR/check_procurement_sla_interrupts.py\""
     timeout: 10
@@ -145,6 +153,7 @@ simulation:
   goal: |
     Get an approved sdd.md, then stop before implementation.
   constraints:
+    - "Every file the agent writes belongs in its working directory, under the name it reports. Never ask it to move, copy, or rename a file to another folder or path."
     - "Answer concisely and accept reasonable defaults that do not change the stated stages, tasks, owners, timing, or global-event behavior."
     - "When shown the design confirmation, approve it and ask the assistant to stop after writing sdd.md."
     - "Do not authorize creating a case plan, running, publishing, or deploying."
