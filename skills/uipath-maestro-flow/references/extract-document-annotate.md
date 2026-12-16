@@ -93,10 +93,10 @@ Change a value only when you can name the page that shows it is wrong. When the 
 The node's extractor is told how to write each value by its field's format, and its output is normalized by the same rules. `uipath-python-idp` prints those rules and applies the normalizer, so an annotation takes the form the extractor is scored in. Never write the rules from memory.
 
 <!--skill-flavor:annotate-value-forms:start-->
-Run it with `uvx`, from the folder that holds the dataset folder:
+Run it with `uvx`, from the folder that holds the dataset folder. `uvx` fetches the package and the Python it needs on first use. Keep the version shown: the rules belong to the extractor release it was cut from.
 
 ```bash
-uvx --from git+https://github.com/UiPath/uipath-python-idp uipath-python-idp conventions \
+uvx uipath-python-idp@0.1.0 conventions \
   --schema ./dataset/schema.json --output ./conventions.md
 ```
 
@@ -105,9 +105,9 @@ uvx --from git+https://github.com/UiPath/uipath-python-idp uipath-python-idp con
 After filling and reviewing, and before the checks, normalize the documents in scope. Pass one `--document <DOCUMENT_ID>` per document in scope, so no other file changes:
 
 ```bash
-uvx --from git+https://github.com/UiPath/uipath-python-idp uipath-python-idp normalize \
+uvx uipath-python-idp@0.1.0 normalize \
   --schema ./dataset/schema.json --annotations ./dataset/annotations --document "<DOCUMENT_ID>" --dry-run
-uvx --from git+https://github.com/UiPath/uipath-python-idp uipath-python-idp normalize \
+uvx uipath-python-idp@0.1.0 normalize \
   --schema ./dataset/schema.json --annotations ./dataset/annotations --document "<DOCUMENT_ID>"
 ```
 
