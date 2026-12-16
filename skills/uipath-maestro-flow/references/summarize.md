@@ -56,7 +56,9 @@ Pin the version in the step's options. 2.0 takes `fileRef`, not `attachment`, an
 
 - Read the summary at `out('<step>', 'result.output')` and the citations at `out('<step>', 'result.attribution')`. 1.x's `content.Text` and `content.Citations` do not exist on 2.0.
 - 2.0 leaves on `success` and supports `.onError()`.
-- Do not write `processorKey` or `processorName`. Compile mints the key and keeps it on every recompile; inside a solution it also writes the processor's file (`resources/solution_folder/idpProcessor/summarization/<Name>.json`) and its `bindings_v2.json` row. Outside a solution, `uip solution pack` writes them.
+- Never hand-write `processorKey` or `processorName` on a new step: compile mints them. Keep any that decompile prints; removing one makes compile mint a new processor next to the old one.
+- Compile and merge mint the key, the same on every recompile; inside a solution they also write the processor's file (`resources/solution_folder/idpProcessor/summarization/<Name>.json`) and its `bindings_v2.json` row. When compile runs outside a solution, `uip solution pack` writes them once the project is in one, and it regenerates them from the node on every pack.
+- A 2.0 node that `validate` reports at `inputs.processorKey` is repaired by decompile, then merge, with no edit.
 - Mixing 1.x and 2.0 inputs on one step stops compile with `SUMMARIZE_VERSION_INPUT`. To move a 1.x step to 2.0, rename `attachment` to `fileRef`, drop `returnCitations`, pin `{ version: '2.0' }`, and update every read of its output.
 - `check` also reports `SUMMARIZE_NO_FILE`, `SUMMARIZE_OUTPUT_FORMAT`, `SUMMARIZE_CITATIONS`, and the warning `SUMMARIZE_SCHEMA_FORMAT`.
 
