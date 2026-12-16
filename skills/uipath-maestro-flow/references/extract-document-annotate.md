@@ -1,0 +1,136 @@
+# Extract document annotation
+
+*Commands: `uip maestro flow eval sets download`, then `eval sets upload --dry-run` and `eval sets upload`. Their flags, the downloaded folder and every refusal are in [evaluate.md](evaluate.md#annotating-an-extract-document-nodes-test-documents).*
+
+An Extract document node's test documents each carry an annotation: the values the document should yield, which the node's evaluations score against. This file says how to decide those values. [evaluate.md](evaluate.md#annotating-an-extract-document-nodes-test-documents) says how to download and upload them; read it first and follow it for every command.
+
+The taxonomy is a fixed input here. `schema.json` gives the groups, the fields, each field's type and each field's instructions. To change a group, a field, a type or an instruction, stop annotating and use [extract-document-taxonomy.md](extract-document-taxonomy.md).
+
+## The loop
+
+1. **Download** the node's dataset into a new folder ([Get the documents](#get-the-documents)).
+2. **Read** `schema.json` once, then each document ([Read a document](#read-a-document)).
+3. **Fill** every annotation that has no values, one document at a time ([Fill an annotation](#fill-an-annotation)).
+4. **Review** every annotation in scope, the ones you just filled included ([Review an annotation](#review-an-annotation)).
+5. **Check** the whole folder ([Check before upload](#check-before-upload)).
+6. **Dry-run, then upload**, as evaluate.md says. When the request was to propose values, or did not say to save them, show the dry run and ask before uploading.
+7. **Report** ([Report](#report)).
+
+Scope is the documents the user named. When the user named none, it is every document in the download. Leave a document outside the scope untouched: an unedited annotation uploads nothing.
+
+## Get the documents
+
+Run `eval sets download` as evaluate.md shows. Then, for each document in scope, find what you can read it from, in this order:
+
+| Source | Where | Use it for |
+|---|---|---|
+| Markdown | `digitization/<documentId>/document.md`, when the download wrote one | Reading values. Tables keep their rows and columns |
+| Plain text and layout | `digitization/<documentId>/text.txt` and `dom.json` | Reading values when there is no markdown. `dom.json` gives each word's page and box |
+| The document | `documents/<documentId>.<ext>` | Checking anything the text leaves unclear: read the page itself |
+
+`Data.Warnings` names each document with no digitization, which means no extraction has run on it. For those:
+
+1. Run `uip documents --help --output json`. If it lists `digitize`, digitize the document with the `uipath-documents` skill and read its markdown. That skill needs an Orchestrator folder: take it from the request, and ask for it only when the user can answer.
+2. Otherwise read the document file page by page.
+3. If you can read neither, leave the document untouched and name it in the report. Never annotate a document you could not read.
+
+A page with no text is a blank page. It is not a failed digitization.
+
+## Read a document
+
+1. Read every page before writing a value. A value on the last page can change what a field on the first page means.
+2. Read the document the way it writes things: its date order, its decimal separator, its currency. Decide these once per document, from the whole document, and apply them to every value in it.
+3. When the text and the page disagree, the page wins. Digitized text can drop a character, merge two columns or split one row in two.
+4. Treat each document on its own. Never carry a value from one document into another.
+
+## Fill an annotation
+
+An annotation needs filling when every value in its `output` is null. A document that was never annotated can instead start from the node's last prediction: that is a draft, so review it ([Review an annotation](#review-an-annotation)).
+
+Work structure first, then values:
+
+1. For each group, decide whether the document contains it. A group is in the document because of what the group means, not because of where something sits on the page.
+2. For a repeated group, count its records: one record per line of the document's table or list, lines with zero amounts included. A record cut by a page break is one record; its remaining lines print at the top of the next page with no label of their own.
+3. For each record, fill each field from that record's own line. Never take a value from a neighbouring record to fill a gap.
+4. Write every value by the [rules for every value](#rules-for-every-value).
+
+## Review an annotation
+
+Review every annotation in scope: the ones that came filled, the ones that started from a prediction, and the ones you filled in this session. Expect invented values, missed values, records in the wrong group, wrong record counts and wrong forms. Check in this order:
+
+1. **Structure**, one group at a time: is the group in the document, and does its record count match the lines of its table or list? Add missing records, remove invented ones, and move a record whose meaning belongs to another group.
+2. **Every filled value**: find it in the document. If it is not there, it is invented: set it to null. If it is there but belongs to another field or another record, move it.
+3. **Every null value**: search the document for it, using the field's instructions and the labels such a field usually has. Fill it only when the document states it.
+4. **Every value's form**, by the [rules for every value](#rules-for-every-value).
+
+Change a value only when you can name the page that shows it is wrong. When the document is ambiguous, keep the existing value and record a judgement call. A value a person saved is not final for that reason alone: check it like any other, and report each one you changed.
+
+## Rules for every value
+
+1. **Keep the shape.** Change values only. Keep every key the file came with, add no key, and keep each group an array or an object as `schema.json` declares it. Adding or removing a record in a repeated group is allowed; each record carries every field of the group.
+2. **Absent means null.** If the document does not state a value, write `null`. Do not infer, calculate, combine or default a value unless the field's instructions ask for it; then derive it only from what the document says.
+3. **The field's instructions win.** Where an instruction in `schema.json` disagrees with a rule in this file, follow the instruction. The node's extractor is given the same instruction, and the annotation is the answer it is scored against.
+4. **Document-level and line-level fields stay apart.** A value printed once in a header or footer belongs to a field of a document-level group. Do not copy it into every record of a line-level group unless that field's instructions say the header value applies to each line. If they do not say, leave the line-level field null and record a judgement call.
+5. **Write each value in the form its type requires.** The type is the field's `$ref` in `schema.json`:
+
+| Type (`$ref`) | Write |
+|---|---|
+| `ft-exact-text` | The text character for character, as printed. Do not correct spelling, spacing or case |
+| `ft-inferred-text` | The text as printed when the document states it; a short value in your own words only when the field's instructions ask for one |
+| `ft-date` | The ISO form, `<YEAR>-<MONTH>-<DAY>` with four, two and two digits. Read day and month in the document's own order. When the written date has no year, take the year from elsewhere in the document; if the document gives none, write `null` |
+| `ft-number` | Digits with a `.` decimal point and no thousands separator. Keep every decimal the document prints, trailing zeros included: a printed `1.00` is `1.00` |
+| `ft-monetary-quantity` | `<AMOUNT> <CURRENCY_CODE>`: the amount as for `ft-number`, one space, then the ISO 4217 code. Find the code by the steps below |
+| `ft-boolean` | `true` or `false` |
+| A type with an `enum` | One of the listed options, spelled exactly as listed. When the document uses one of an option's `synonyms`, write the option |
+
+Currency code for a monetary value, in this order:
+
+1. A code or symbol printed next to the amount.
+2. A code or symbol elsewhere on the same page that covers the amount: a column header, a total, another line of the same table.
+3. A code or symbol elsewhere in the document.
+4. `USD`, when the document gives no currency at all. Record a judgement call.
+
+Map a symbol to a code as `$` to `USD`, `£` to `GBP`, `€` to `EUR`, `¥` to `JPY`, unless the document shows another country's currency for that symbol.
+
+The form matters as much as the value. A monetary value without its currency code, or a date in the printed order, scores as wrong even when the reading is right.
+
+## Check before upload
+
+Before the dry run, check the whole folder yourself. The dry run only checks shape: an unknown group or field, a wrong type, an option outside its `enum`, an annotation with no values.
+
+1. Every filled value is found in its document.
+2. Every value has the form of its type, and the same field has the same form in every document.
+3. Each repeated group's record count matches the lines in the document.
+4. Where the document prints a total and its lines, they agree. When they do not, re-read the lines. If the document itself is inconsistent, keep what it prints and record a judgement call.
+5. Each file parses: `python3 -m json.tool annotations/<documentId>.json > /dev/null`.
+6. `schema.json` and `manifest.json` are unchanged.
+
+Leave `attribution` as downloaded. Upload does not save a new or moved box, and a value you change loses its box in Studio Web. Count those values for the report.
+
+## Report
+
+Tell the user:
+
+1. One row per document in scope: filled, corrected, confirmed with no change, or left untouched and why.
+2. Each judgement call: the document, the field, the page, the readings you chose between and the one you took.
+3. Each value a person had saved that you changed, with the page that shows why.
+4. The values that now have no box, so the user can draw them in the annotation editor.
+5. What the upload did, from `Data.Documents`, or that nothing was uploaded and why.
+
+Keep the judgement calls in a file beside the dataset folder, never inside it, as you go: one line per call. In a long session, if your earlier work has been summarized, the files are the record. Re-read this file and `schema.json`, then continue from the first document in scope whose annotation you have not reviewed.
+
+## Unsupported Capabilities
+
+Recognize the request, give the response, stop. Do not look for another command.
+
+| Request | Response |
+|---|---|
+| Add, rename or retype a field while annotating | Not part of annotation. Use [extract-document-taxonomy.md](extract-document-taxonomy.md), then download again |
+| Draw or move a value's box | Upload does not save boxes. Report the values without a box; the user draws them in the annotation editor |
+| Save annotations as a draft for review | Upload saves ground truth directly. Show the dry run and ask before uploading instead |
+| Add a document to the node, or delete one | `uip maestro flow eval documents`; see [evaluate.md](evaluate.md) |
+| Label documents in an IXP project | A different product. Never switch the target to an IXP project |
+
+## Evidence boundary
+
+A successful upload proves that each annotation has the schema's shape and was saved as ground truth. It does not prove that a value is right: nothing checks a value against its document except your reading. Say which documents you read from markdown, from plain text or from the page, and which values are judgement calls, so the user knows what to check.
