@@ -63,9 +63,18 @@ success_criteria:
 
   # The prompt asks for a flow that validates, so grade that at grade time,
   # whichever command (or none) the agent ran.
+  # `flow validate` refetches the tenant node manifest on every call (8-14s
+  # typical, 60-67s on the tail; see uipath-maestro-flow/_shared/validate_flow.py,
+  # which this task's reference dir cannot reach). Each attempt is capped at 80s
+  # and a stall gets one retry, so a slow fetch does not fail a valid flow.
+  # GreeterFlow.flow is the CLI name; new.flow is the Studio Web name.
   - type: run_command
-    description: "GreeterFlow validates (uip maestro flow validate at grade time)"
-    command: "uip maestro flow validate GreeterSol/GreeterFlow/GreeterFlow.flow --output json"
+    description: "GreeterFlow validates (uip maestro flow validate at grade time, one retry on a stall)"
+    command: >-
+      f=GreeterSol/GreeterFlow/GreeterFlow.flow;
+      [ -f "$f" ] || f=GreeterSol/GreeterFlow/new.flow;
+      timeout 80 uip maestro flow validate "$f" --output json ||
+      { sleep 5; timeout 80 uip maestro flow validate "$f" --output json; }
     timeout: 180
     expected_exit_code: 0
     weight: 1.5
