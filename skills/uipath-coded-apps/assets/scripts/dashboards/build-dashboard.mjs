@@ -21,7 +21,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, unlinkSync } from 'fs'
 import { join, dirname, resolve } from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
-import { execSync } from 'child_process'
+import { execFileSync } from 'child_process'
 import { createHash } from 'crypto'
 // Project-lifecycle utilities (versioning, prewarm, sdk-check, dev-server teardown)
 // live in a sibling module. Imported for internal use here; the test-facing ones are
@@ -360,11 +360,13 @@ export function assertScaffoldExtracted(projectPath) {
   const hasScaffold = existsSync(join(projectPath, 'package.json'))
   const hasTemplates = existsSync(join(projectPath, '_gen', 'widgets'))
   if (hasScaffold && hasTemplates) return
+  // Single-quoted so a pasted path containing $(...) or backticks is not run by the shell.
+  const q = s => `'${s.replace(/'/g, `'\\''`)}'`
   fail([
     `Starter kit not extracted into: ${projectPath}`,
     `Extract it first with tar (built into Windows 10+, macOS, Linux).`,
     `Feed the archive on stdin (-f -) so GNU tar doesn't misread the C:\\ drive colon as a remote host:`,
-    `  mkdir -p "${projectPath}" && tar --no-same-owner --no-same-permissions -xz -C "${projectPath}" -f - < "${FIXTURE_ARCHIVE_PATH}"`,
+    `  mkdir -p ${q(projectPath)} && tar --no-same-owner --no-same-permissions -xz -C ${q(projectPath)} -f - < ${q(FIXTURE_ARCHIVE_PATH)}`,
     `Then re-run the build.`,
   ].join('\n'))
 }
@@ -417,6 +419,18 @@ export function toPascalCase(str) {
 // ── Pre-warm ───────────────────────────────────────────────────────────────────
 
 /**
+ * Run the project's own TypeScript compiler with node — no npx (which can resolve a
+ * cached look-alike package) and no shell. Throws like execFileSync on tsc errors.
+ * @param {string} projectPath
+ * @param {string[]} args
+ */
+export function runTsc(projectPath, args) {
+  const tsc = join(projectPath, 'node_modules', 'typescript', 'bin', 'tsc')
+  if (!existsSync(tsc)) fail(`typescript is not installed in the project (${tsc} is missing). Run npm install in ${projectPath} and re-run.`)
+  return execFileSync(process.execPath, [tsc, ...args], { cwd: projectPath, stdio: 'pipe' })
+}
+
+/**
  * Stage A — isolated type-check of the agent-written metric modules, before any
  * widget is generated. Fast (no React graph) and maps errors directly to the
  * offending src/metrics/<name>.ts file.
@@ -425,7 +439,7 @@ export function toPascalCase(str) {
  */
 export function runMetricsTypecheck(projectPath) {
   try {
-    execSync('npx tsc -p tsconfig.metrics.json', { cwd: projectPath, stdio: 'pipe' })
+    runTsc(projectPath, ['-p', 'tsconfig.metrics.json'])
     return { ok: true }
   } catch (e) {
     const out = (e.stdout?.toString() ?? '') + (e.stderr?.toString() ?? '')
