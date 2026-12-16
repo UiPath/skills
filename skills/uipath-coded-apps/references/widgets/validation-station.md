@@ -38,18 +38,18 @@ npm install -D @uipath/du-validation-station-wc@1.0.0 --save-exact --@uipath:reg
 
 Registry flag forces the public npm registry (skill default — users may have `@uipath` scoped to GitHub Packages).
 
-Pinned exactly on purpose: this package has changed its API in a minor before (1.0.1 → 1.1.0, and again in 1.3.0), so a `^` range is not safe. This file documents 1.4 (`latest` dist-tag), which keeps the 1.3 API on the first stable web component. The web component is already a dependency of the widget; it is declared again because the staging script resolves it from the app root, which hoisting does not guarantee. Pin it to the version the widget's own `dependencies` name (1.4.0 → `1.0.0`): the staged copy is what runs, and nothing checks it against the widget's types, so keep the two in step on every upgrade.
+Pinned exactly on purpose: this package has changed its API in a minor before (1.0.1 → 1.1.0, and again in 1.3.0), so a `^` range is not safe. This file documents 1.4 (`latest`), which keeps the 1.3 API. The web component, already a widget dependency, is declared again because the staging script resolves it from the app root and hoisting is not guaranteed. Pin it to the version the widget's own `dependencies` name (1.4.0 → `1.0.0`): the staged copy is what runs, and nothing checks it against the widget's types, so keep the two in step on every upgrade.
 
 **Upgrading an app from 1.3.** Bump both pins together. Nothing stops compiling, but three compact-mode defaults changed:
 
-- **Frozen table columns are on** in `TableEditor` and the station's table editor.
+- **Frozen table columns are on** in every table editor.
 - **`FeatureCustomization.EnableFieldGroupTableView` defaults to `true`**: a group of simple fields gets a table toggle. Set it to `false` in `customizationInfo` to keep the 1.3 look.
 - **`HideConfirmationCheckboxes` also hides** the "X of Y confirmed" counter and the confirmed filter.
 
 **Upgrading an app from 1.2.** Do the 1.3 steps above, then:
 
 - **Rename the subcomponents** — no alias is kept, so 1.2 imports no longer compile: `CompactFieldsForm` → `FieldsForm`, `CompactTableEditor` → `TableEditor`, `CompactBusinessRules` → `BusinessRulesPanel`, `CompactDocTypeField` → `DocumentTypeField` (and their `…Props` types). CSS that selects the element tags follows: `ui-du-fields-form-standalone-wc-element`, `ui-du-table-editor-…`, `ui-du-business-rules-panel-…`, `ui-du-document-type-field-…`.
-- **`taxonomy-field-focus-request` carries `fieldIds`** (the path from the outermost field group or table down to the field) instead of `fieldId` — read the last one.
+- **`taxonomy-field-focus-request` carries the `fieldIds` path** instead of `fieldId` — read the last one.
 - **`onExtractionResultChanged` on `FieldsForm` / `TableEditor` is typed for either representation** (DU or IXP), so a handler typed for `ExtractionResult` alone no longer compiles there.
 
 The text fonts (Poppins, Noto Sans) are not in the bundle, so the widget's text inherits the app's font stack. For UiPath typography, install `@uipath/apollo-fonts` and import its `font.css`.
@@ -184,7 +184,7 @@ Full table in the package README. Inside a coded app you usually only touch:
 | `theme` | No | `'light' \| 'dark' \| 'light-hc' \| 'dark-hc'`, or the Apollo Modern `'future-light' \| 'future-dark'`. Keep in sync with body class. |
 | `language` | No | `ValidationStationLanguage` enum exported from the package (e.g. `English`, `German`, `Japanese`, `ChineseSimplified`). |
 | `isReadonly` | No | `true` to render in read-only mode (e.g., audit view). |
-| `options` | No | `IValidationStationOptions` — fine-grained WC feature flags. Set `emitDtoStateChanges: true` to enable save-as-draft. Also hides built-in buttons (`hideSubmitButton`, `hideDiscardButton`, `hideReportAsExceptionButton`), trims the field-filter toolbar (`fieldFilterOptions`), sizes the fields panel (`defaultFieldsAreaPercentage` / `defaultFieldsAreaWidth`) and configures the embedded viewer (`documentViewerOptions`; its `documentName`, e.g. `invoice.pdf`, names the downloaded file). |
+| `options` | No | `IValidationStationOptions` — fine-grained WC feature flags. Set `emitDtoStateChanges: true` to enable save-as-draft. Also hides built-in buttons (`hideSubmitButton`, `hideDiscardButton`, `hideReportAsExceptionButton`), trims the field-filter toolbar (`fieldFilterOptions`), sizes the fields panel (`defaultFieldsAreaPercentage` / `defaultFieldsAreaWidth`) and configures the embedded viewer (`documentViewerOptions`, see [Download document](#download-document-opt-in)). |
 | `save` | No | Controlled trigger from a button. `{ validate: true }` = **submit** (validate, then save). `{ validate: false }` = **save as draft** (requires `options.emitDtoStateChanges: true`, else no-op). |
 | `discardChanges` | No | Controlled trigger: `{ value: true }` to discard pending edits. Pass a fresh object each time — the widget watches for the new reference, so repeated `{ value: true }` calls all fire. |
 | `onSubmit` | No | Fires after **submit** (`save={{ validate: true }}`): ProcessExtractedData + bucket upload. `(request, result?)` — `result` only when the widget owned the write-back. Complete the task here. |
@@ -193,6 +193,16 @@ Full table in the package README. Inside a coded app you usually only touch:
 | `onWcMessage` | No | Messages from the element's bus, typed `IVsWcMessage` and discriminated on `type`. Today: `indicator-overlay-show` / `indicator-overlay-hide`, for replacing the confidence-indicator popover with your own, and `taxonomy-field-focus-request`, for opening a field in your own taxonomy editor — its `fieldIds` is the path down to the field, so open `fieldIds.at(-1)`. See the package README. |
 
 The widget surfaces three flows. **Submit** and **save as draft** are owned end-to-end by the widget and hand the host `(request, result?)`; `result` is a `SaveValidatedDataResult` — `{ success: true }` or `{ success: false, error: string }` — and is present only when the widget did the write-back itself. **Report as exception** is forwarded as a request object with no API call, and in an action app cannot be persisted at all (see [Report as exception in an action app](#report-as-exception-in-an-action-app)). The widget renders no failure UI for any flow — handle it in the callback yourself (toast, retry, log).
+
+### Download document (opt-in)
+
+Adds **Download document** to the viewer's ☰ menu; off by default:
+
+```tsx
+options={{ documentViewerOptions: { floatingButtonsOptions: { showDownloadButton: true }, documentName: 'invoice.pdf' } }}
+```
+
+Needs the pinned widget `1.4.0` **and** web component `1.0.0`: the staged bundle comes from the web component, so a widget-only bump never shows the entry. Without `documentName` the file saves as `document.<ext>`.
 
 ## Getting the validated result
 
@@ -275,7 +285,7 @@ const withDiff = useMemo(() => {
 
 ## Flow documents (IXP)
 
-A Flow IDP node emits a `ProcessedDocument` (an IXP taxonomy and result inline, `metadata` naming the run) instead of a `ContentValidationData`. Pass it as `processedDocument`:
+A Flow IDP node emits a `ProcessedDocument` (IXP taxonomy and result inline, `metadata` naming the run) instead of a `ContentValidationData`:
 
 ```typescript
 <ValidationStation
@@ -286,12 +296,12 @@ A Flow IDP node emits a `ProcessedDocument` (an IXP taxonomy and result inline, 
 ```
 
 1. **Scopes:** `Traces.Api` (the run's spans and the review record), `OR.Buckets.Read` (the document, DOM and OCR text, via ECS) and `OR.Users.Read` (ECS checks the reviewer's folder permissions). No `OR.Buckets` write. Add `OR.Tasks` to complete the task.
-2. **Saves go to the producing span, not a bucket.** Submit, draft **and** report-as-exception are recorded against the span, and every callback gets `result`. The next load opens on the saved draft. `request.validatedData` is an IXP extraction, not an `ExtractionResult`.
+2. **Saves go to the producing span, not a bucket.** Submit, draft **and** report-as-exception are recorded there; every callback gets `result`, and the next load opens on the saved draft. `request.validatedData` is an IXP extraction.
 3. **Complete the task with `result.processedDocument`**, verbatim, even when `result.success` is `false` — a failed record write must not block the review.
 4. **`FieldsForm`, `TableEditor` and `DocumentViewer`** take `processedDocument` too; pre-fetch for them with `useProcessedDocumentArtifacts(sdk, processedDocument)`. `BusinessRulesPanel` and `DocumentTypeField` are Document Understanding-only.
 5. **A Flow document carries no prediction**, so the prediction diff stays off. It opens in the compact display mode; set `DisplayMode: 'modern'` in `customizationInfo` for modern. If `data` and `processedDocument` are both passed, `data` wins.
 
-Persisting yourself (`fetchProcessedDocumentArtifacts`, `submitProcessedDocument`, …) and the record format: package README § IXP.
+Persisting yourself (`submitProcessedDocument`, …) and the record format: package README § IXP.
 
 ## Report as exception in an action app
 
