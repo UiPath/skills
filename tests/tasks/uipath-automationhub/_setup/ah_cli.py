@@ -152,7 +152,8 @@ def _retry_delays(raw: str | None) -> tuple[float, ...]:
         return (5.0, 10.0, 20.0)
 
 
-TRANSIENT_RETRY_DELAYS = _retry_delays(os.environ.get("AH_EVAL_RETRY_DELAYS"))
+_ENV_RETRY_DELAYS = os.environ.get("AH_EVAL_RETRY_DELAYS")
+TRANSIENT_RETRY_DELAYS = _retry_delays(_ENV_RETRY_DELAYS)
 # A retry starts only when its wait plus a whole attempt still fits inside both this
 # per-call budget and the script's deadline (set_deadline). A retry attempt gets at most
 # RETRY_ATTEMPT_TIMEOUT s: a fast 5xx needs ~2 s, and a hang is not worth 50 s twice.
@@ -163,15 +164,25 @@ RETRY_ATTEMPT_TIMEOUT = 20
 _deadline: float | None = None
 
 
-def set_deadline(seconds: float) -> None:
+def set_deadline(seconds: float, *, retry_delays: tuple[float, ...] | None = None,
+                 retry_attempt_timeout: float | None = None) -> None:
     """Bound every later uip_json call of this script to `seconds` from now in total.
 
     Each script passes a little less than its own `timeout:` in the task YAML, so a
     tenant blip ends in the script's own TENANT NOT READY / FAIL message instead of
     the harness killing it mid-retry.
+
+    A short deadline needs short retries too, or none ever fits: under 26 s a 5 s wait
+    plus a 20 s attempt only starts if the first call failed within a second. Such a
+    script passes its own `retry_delays` and `retry_attempt_timeout`. AH_EVAL_RETRY_DELAYS
+    still wins over `retry_delays`, so the unit tests keep running without the waits.
     """
-    global _deadline
+    global _deadline, TRANSIENT_RETRY_DELAYS, RETRY_ATTEMPT_TIMEOUT
     _deadline = time.monotonic() + seconds
+    if retry_delays is not None and not _ENV_RETRY_DELAYS:
+        TRANSIENT_RETRY_DELAYS = tuple(retry_delays)
+    if retry_attempt_timeout is not None:
+        RETRY_ATTEMPT_TIMEOUT = retry_attempt_timeout
 
 
 def is_transient(envelope: dict) -> bool:

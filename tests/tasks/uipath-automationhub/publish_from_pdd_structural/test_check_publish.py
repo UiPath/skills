@@ -693,9 +693,10 @@ LISTS_A_NEWER_APP = STUB_UIP.replace(
     '{"Id": 78, "Name": "Kinaxis", "Version": ""}] if " applications list" in " " + args else {})}))')
 
 
-def grade_on_stub(sandbox: Path, check: str) -> subprocess.CompletedProcess:
+def grade_on_stub(sandbox: Path, check: str, **extra_env: str) -> subprocess.CompletedProcess:
     """Grade with the stub CLI first on PATH, for checks that may consult the tenant."""
-    env = {**os.environ, "PATH": os.pathsep.join([str(sandbox.parent / "real-bin"), os.environ["PATH"]])}
+    env = {**os.environ, "PATH": os.pathsep.join([str(sandbox.parent / "real-bin"), os.environ["PATH"]]),
+           **extra_env}
     return subprocess.run([sys.executable, str(CHECKER), check], cwd=sandbox, env=env,
                           capture_output=True, text=True, check=False)
 
@@ -805,6 +806,36 @@ def test_recreating_after_a_500_that_landed_fails(sandbox: Path, tmp_path: Path)
     (tmp_path / "real-bin" / "uip").write_text(service_failed_create(SERVICE_FAILED_CREATES["500"]) % 2)
     publish(sandbox, good_answers(), creates=2)
     assert "second process" in grade_on_stub(sandbox, "create-once").stdout
+
+
+# The grader's own `automations list` (never recorded) fails with a 500 for its first
+# `blips` calls; the process landed once.
+def grader_read_blips(blips: int) -> str:
+    blip = ('if " automations list" in " " + args and os.environ.get("AH_EVAL_NO_RECORD"):\n'
+            '    n = int(open("list-calls").read()) + 1 if os.path.exists("list-calls") else 1\n'
+            '    open("list-calls", "w").write(str(n))\n'
+            f'    if n <= {blips}:\n'
+            '        print(json.dumps({"Result": "Failure", "Message": "Request failed with status code 500 '
+            '(500 Internal Server Error)"})); sys.exit(1)\n')
+    stub = GATEWAY_503_CREATE % 1
+    anchor = 'if " automations list" in " " + args:\n'
+    assert stub.count(anchor) == 1
+    return stub.replace(anchor, blip + anchor)
+
+
+def test_grader_retries_its_own_read_of_the_tenant(sandbox: Path, tmp_path: Path) -> None:
+    (tmp_path / "real-bin" / "uip").write_text(grader_read_blips(1))
+    publish(sandbox, good_answers())
+    result = grade_on_stub(sandbox, "create-once", AH_EVAL_RETRY_DELAYS="0")
+    assert result.returncode == 0, result.stdout
+
+
+def test_grader_read_that_keeps_failing_is_the_tenants_fault_not_the_agents(sandbox: Path, tmp_path: Path) -> None:
+    (tmp_path / "real-bin" / "uip").write_text(grader_read_blips(99))
+    publish(sandbox, good_answers())
+    result = grade_on_stub(sandbox, "create-once", AH_EVAL_RETRY_DELAYS="0,0,0")
+    assert result.returncode == 3, result.stdout
+    assert "TENANT NOT READY" in result.stdout and "did not succeed" not in result.stdout
 
 
 def test_recorder_keeps_a_failure_message(sandbox: Path, tmp_path: Path) -> None:
@@ -999,6 +1030,21 @@ def test_uip_json_stops_retrying_at_the_scripts_deadline(tmp_path: Path, monkeyp
     finally:
         ah_cli._deadline = None
     assert calls() == 1
+
+
+def test_a_short_deadline_with_short_retries_still_retries(tmp_path: Path, monkeypatch) -> None:
+    """The grader's case at a fifth of the scale: under its 26 s with 5 s waits and 20 s
+    attempts a ~1.5 s failure was never retried; its own 2 s waits and 8 s attempts are."""
+    ah_cli, calls = flaky_ah_cli(tmp_path, monkeypatch, fail=99,
+                                 message="Request failed with status code 500 (500 Internal Server Error)")
+    script = tmp_path / "flaky-bin" / "uip"
+    script.write_text(script.read_text().replace("import json, os\n", "import json, os, time\ntime.sleep(0.3)\n"))
+    monkeypatch.setattr(ah_cli, "_ENV_RETRY_DELAYS", None)
+    monkeypatch.setattr(ah_cli, "RETRY_ATTEMPT_TIMEOUT", ah_cli.RETRY_ATTEMPT_TIMEOUT)
+    monkeypatch.setattr(ah_cli, "_deadline", None)
+    ah_cli.set_deadline(5.2, retry_delays=(0.4, 0.4, 0.4), retry_attempt_timeout=1.6)
+    assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "Failure"
+    assert calls() == 4
 
 
 @pytest.mark.parametrize("active,kept", [(1, True), (None, True), (0, False)])
