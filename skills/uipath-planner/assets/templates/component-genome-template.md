@@ -133,10 +133,10 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 ## Business Rules
 
 ### Step {N}: {Step name}
-- {A decision about the work — what routes the item, decides its outcome or who acts on it — in plain language with specific fields, thresholds, and conditions; how it is decided after it}
+- {A decision about the work — what routes the item, decides its outcome or who acts on it — in plain language with specific fields, thresholds, and conditions; how it is decided after it} ({BR-NN})
 
 ### General
-- {Rule that applies across steps; the item's statuses, when several steps set or read them}
+- {Rule that applies across steps; the item's statuses, when several steps set or read them} ({BR-NN})
 
 {Business rule component (Build With `uipath-rules`): under the step that evaluates each decision, carry the decision block the SDD's Business Rules section wrote — hit policy, typed inputs and output, the rows with their `Rule` cells, or the formula — not a prose paraphrase of it (genome format guide § Business Rules).}
 

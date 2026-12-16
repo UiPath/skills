@@ -12,8 +12,9 @@
 // SFTP) is on some SDD line outside Action Required (rule 13). A source with no rule IDs checks the section and the
 // standards only. Exit 1 with one FAIL line per defect.
 import { existsSync, readFileSync } from "node:fs";
+import { RULE_ID_SHAPE } from "./rule-id.mjs";
 
-const RULE_ID = /\b[A-Z]{0,3}BR-[A-Z]?\d+[a-z]?\b/g;
+const RULE_ID = new RegExp(String.raw`\b${RULE_ID_SHAPE.source}\b`, "g");
 const RULES_HEADING = /^#{2,4}\s+(?:\d+\.\s+)?(?:[\w ,]+,\s*)?(?:Steps and )?Business Rules(?: and Decisions)?\s*$/m;
 // words beside the IDs: a rule written as its ID alone ("BR-04") or a bare list of IDs carries no rule
 const MIN_WORDS = 4;

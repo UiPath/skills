@@ -135,7 +135,7 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 {Cross-cutting rules of the work only (genome format guide § Two Levels rule 3), the item's statuses when several components set or read them included (§ Business Rules). Rules scoped to one component stay in that component's genome.}
 
-- {Rule}
+- {Rule} ({BR-NN})
 
 ## Error Handling and Recovery
 
