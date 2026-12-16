@@ -54,7 +54,7 @@ Scopes required by `@uipath/ui-widgets-*` React components. The widget's own run
 | `OR.Buckets` | Widget reads the document and extraction artifacts from a storage bucket and uploads the validated payload during save. Read-only `OR.Buckets.Read` is insufficient — the upload step requires write. |
 | `OR.Tasks` or `OR.Tasks.Write` | Required when the host app completes the task from `onSubmit` (action apps, and web apps that complete the task on submit). |
 
-A Flow `ProcessedDocument` (`processedDocument` prop, IXP) needs `Traces.Api OR.Buckets.Read` instead of `OR.Buckets`: the widget reads the run's spans and the document through ECS, and records the review on the span. Add `OR.Tasks` to complete the task.
+A Flow `ProcessedDocument` (`processedDocument` prop, IXP) needs `Traces.Api OR.Buckets.Read OR.Users.Read` instead of `OR.Buckets`: the widget reads the run's spans and the document through ECS, and records the review on the span. Add `OR.Tasks` to complete the task.
 
 See [widgets/validation-station.md](widgets/validation-station.md) for the full integration guide.
 
