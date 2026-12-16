@@ -392,17 +392,19 @@ make from syntax alone. Exact signatures remain in the generated API.
   suggest a `selected-tasks-completed` stage entry. Its routing at run time
   is unproven (when it opens relative to the origin stage's exit, and
   whether an earlier pass still satisfies it), so do not choose one: gate on
-  the shared variable or the exits' expressions as above. An SDD stage-entry
-  or case-exit row that states it, or a decompiled plan that has it, is built
+  the shared variable or the exits' expressions as above. A request, SDD
+  stage-entry or case-exit row that states it, or a decompiled plan that has
+  it, is built
   and kept as written; report its routing under `Unverified:` and name the
   gate as the proven alternative. When `validate` refuses such a row, do not
   rewrite it; report the finding under `Unverified:` (the first line reads
   `not runnable yet`):
   - `CASE_MGMT_RULE_SLOT_MISMATCH` with a task list that names existing
-    tasks: this `uip` predates that slot. Include the `uip --version` output
+    tasks: most likely an older `uip`. Include the `uip --version` output
     and name the gate as the user's alternative.
-  - Any other code, or a task list naming tasks the plan lacks: the row is
-    wrong as written. Say which tasks are missing.
+  - A task list naming tasks the plan lacks: say which tasks are missing.
+  - Any other code: report the code and its message as `validate` gave
+    them.
 
   A `wait-for-user` exit's destination enters on `user-selected-stage`, since
   a person picks the onward stage; this rule does not gate it.
