@@ -98,9 +98,10 @@ other than main, or several entry points of one RPA project:
 2. **In-solution sibling:** the solution holds one process per project, and its
    entry-point fields are read-only:
    `uip solution resources edit` skips them and still reports success. Give
-   each entry point the flow calls its own project, as that project's main and
-   only entry point, and write one step per project: a package with one entry
-   point has no other to run.
+   each entry point the flow calls its own project, and write one step per
+   project. In each project's `project.json`, set `main` to that workflow and
+   make it the only `entryPoints` entry; a project from `uip rpa init` starts
+   with `Main.xaml` in both.
 
 ## Where the job runs
 
