@@ -2,6 +2,7 @@
 """LinearThreeStages: 3 regular stages chained linearly behind a manual trigger."""
 
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -20,6 +21,39 @@ from _shared.case_check import (  # noqa: E402
     read_caseplan,
     start_debug,
 )
+
+# The SDD's Skip Condition (=vars.skipReview) is a gate on every entry rule of the
+# task, negated. A task `skipCondition` compiles to nothing at run time, and
+# `uip` refuses it (CASE_MGMT_TASK_SKIP_CONDITION_IGNORED, UiPath/cli#7288).
+_NEGATED_SKIP = re.compile(
+    r"!\s*\(?\s*vars\.skipReview\b|\bvars\.skipReview\s*={2,3}\s*false\b"
+)
+
+
+def hold_skip_error(hold: dict) -> str | None:
+    """Why 'Hold For 1 Hour' does not skip on skipReview, or None when it does."""
+    if "skipCondition" in hold:
+        return (
+            "'Hold For 1 Hour' carries skipCondition, which the runtime never reads "
+            "(CASE_MGMT_TASK_SKIP_CONDITION_IGNORED); put !(vars.skipReview) on each "
+            "of its entry rules instead"
+        )
+    rules = [
+        r
+        for c in hold.get("entryConditions") or []
+        for group in c.get("rules") or []
+        for r in group or []
+    ]
+    if not rules:
+        return "'Hold For 1 Hour' has no entry rule to carry the skipReview gate"
+    for r in rules:
+        expr = (r or {}).get("conditionExpression")
+        if not isinstance(expr, str) or not _NEGATED_SKIP.search(expr):
+            return (
+                f"'Hold For 1 Hour' entry rule {(r or {}).get('rule')!r} does not gate "
+                f"on a negated skipReview; conditionExpression={expr!r}"
+            )
+    return None
 
 
 def main():
@@ -114,12 +148,9 @@ def main():
             f"FAIL: 'Hold For 1 Hour' should have shouldRunOnlyOnce=true; "
             f"got {hold.get('shouldRunOnlyOnce')!r}"
         )
-    skip = hold.get("skipCondition")
-    if not isinstance(skip, str) or "skipReview" not in skip:
-        sys.exit(
-            f"FAIL: 'Hold For 1 Hour' skipCondition should reference skipReview; "
-            f"got {skip!r}"
-        )
+    skip_error = hold_skip_error(hold)
+    if skip_error:
+        sys.exit(f"FAIL: {skip_error}")
     if not is_non_required(notify):
         sys.exit(
             f"FAIL: 'Notify Reviewer' should have isRequired=false (task-level "
@@ -275,7 +306,7 @@ def main():
         "transitions (Review←Intake, Decision←Review via selected-stage-completed); "
         "case-entered on Intake; "
         "TWO parallel wait-for-timer tasks on Review (current-stage-entered only) — "
-        "'Hold For 1 Hour' (shouldRunOnlyOnce + skipCondition =vars.skipReview) "
+        "'Hold For 1 Hour' (shouldRunOnlyOnce, entry gated on !(vars.skipReview)) "
         "and 'Notify Reviewer' (isRequired=false) — both carrying "
         "current-stage-entered task-entry; root has all 7 variables "
         "(boolean skipReview, string caseRef In + finalDecision Out, date "
