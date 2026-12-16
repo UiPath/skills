@@ -28,7 +28,6 @@ Run `eval sets download` as evaluate.md shows. Each document in scope then has:
 | Layout | `digitization/<documentId>/dom.json` | Each word's page and box, for [attribution](#attribution) |
 | The document | `documents/<documentId>.<ext>` | The pages themselves. Read them, not only the markdown ([Read a document](#read-a-document)) |
 
-<!--skill-flavor:annotate-digitize:start-->
 `Data.Warnings` names each document the download gave no digitization for, which means no extraction has run on it. Digitize those before annotating, then read the markdown it returns:
 
 ```bash
@@ -38,7 +37,6 @@ uip documents digitize get "<RUN_ID>" --format markdown --folder-path "<FOLDER_P
 ```
 
 Write the output beside the dataset folder, never inside it. Each `digitize start` is a new billed run: start one per document, and read its result again with `digitize get`, never with a second start. Take `<FOLDER_PATH>` from the request, and ask for it when it is not there; in a headless run, do not digitize, annotate from the pages, and mark digitizing **[REQUIRED]** in the report. If digitizing fails, annotate from the document's pages alone and say so in the report.
-<!--skill-flavor:annotate-digitize:end-->
 
 A page with no text is a blank page. It is not a failed digitization.
 
@@ -92,7 +90,6 @@ Change a value only when you can name the page that shows it is wrong. When the 
 
 The node's extractor is told how to write each value by its field's format, and its output is normalized by the same rules. `uipath-python-idp` prints those rules and applies the normalizer, so an annotation takes the form the extractor is scored in. Never write the rules from memory.
 
-<!--skill-flavor:annotate-value-forms:start-->
 Run it with `uvx`, from the folder that holds the dataset folder. `uvx` fetches the package and the Python it needs on first use. Keep the version shown: the rules belong to the extractor release it was cut from.
 
 ```bash
@@ -121,7 +118,6 @@ It prints a JSON report: `changedCount` and `unnormalizedCount` for the run, the
 It never adds or removes keys, records or nulls, and never touches `attribution`, so every pointer stays valid. Verbatim text is left as written.
 
 If `uvx` or the command is not available, tell the user and stop. Do not format values by hand instead.
-<!--skill-flavor:annotate-value-forms:end-->
 
 ## Check before upload
 
