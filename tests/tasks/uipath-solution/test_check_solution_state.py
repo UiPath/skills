@@ -61,10 +61,79 @@ def test_registered_external_project_passes(tmp_path, monkeypatch):
                "--registered", "--min-project-dirs", "2") == []
 
 
+REMOVE_GATE = ("--solution", "TidyDemo", "--exact-projects", "1", "--registered", "--min-unregistered", "1")
+
+
+def outside_rows(root: Path, name: str, registered: list[str], unregistered: tuple[str, ...] = ()) -> Path:
+    """Projects beside the solution, registered with `../<P>/project.uiproj` rows."""
+    sol = root / name
+    rows = []
+    for p in registered:
+        project(root, p)
+        rows.append({"Type": "Flow", "ProjectRelativePath": f"../{p}/project.uiproj", "Id": str(uuid.uuid4())})
+        write(sol / "resources" / "solution_folder" / "package" / f"{p}.json", {"resource": {"name": p}})
+    for p in unregistered:
+        project(root, p)
+    write(sol / f"{name}.uipx", {"SolutionId": str(uuid.uuid4()), "Projects": rows})
+    return sol
+
+
 def test_one_of_two_removed_passes(tmp_path, monkeypatch):
+    """Both projects inside the solution, one removed, its folder kept (what `projects remove` leaves)."""
     solution(tmp_path, "TidyDemo", ["KeepFlow"], unregistered=("DropFlow",))
-    assert run(tmp_path, monkeypatch, "--solution", "TidyDemo", "--exact-projects", "1",
-               "--registered", "--min-member-dirs", "2") == []
+    assert run(tmp_path, monkeypatch, *REMOVE_GATE) == []
+
+
+def test_one_of_two_removed_beside_the_solution_passes(tmp_path, monkeypatch):
+    """Both projects beside the solution (`../X` rows), one removed: no project folder inside it."""
+    outside_rows(tmp_path, "TidyDemo", ["KeepFlow"], unregistered=("DropFlow",))
+    assert run(tmp_path, monkeypatch, *REMOVE_GATE) == []
+
+
+def test_one_of_two_imported_then_removed_passes(tmp_path, monkeypatch):
+    """`projects import` copies both in; removing one keeps its copy and both sources outside."""
+    solution(tmp_path, "TidyDemo", ["KeepFlow"], unregistered=("DropFlow",))
+    project(tmp_path / "src", "KeepFlow")
+    project(tmp_path / "src", "DropFlow")
+    assert run(tmp_path, monkeypatch, *REMOVE_GATE) == []
+
+
+def test_removed_project_folder_deleted_but_source_kept_passes(tmp_path, monkeypatch):
+    """Imported, removed, and the copy deleted: the source outside still shows the project existed."""
+    solution(tmp_path, "TidyDemo", ["KeepFlow"])
+    project(tmp_path / "src", "DropFlow")
+    assert run(tmp_path, monkeypatch, *REMOVE_GATE) == []
+
+
+def test_backslash_row_resolves(tmp_path, monkeypatch):
+    """A row written with Windows separators still names its manifest."""
+    sol = solution(tmp_path, "TidyDemo", ["KeepFlow"], unregistered=("DropFlow",))
+    uipx = json.loads((sol / "TidyDemo.uipx").read_text())
+    uipx["Projects"][0]["ProjectRelativePath"] = "KeepFlow\\project.uiproj"
+    write(sol / "TidyDemo.uipx", uipx)
+    assert run(tmp_path, monkeypatch, *REMOVE_GATE) == []
+
+
+def test_unknown_member_type_is_warned_not_failed(tmp_path, monkeypatch, capsys):
+    solution(tmp_path, "ClaimsDesk", ["Thing"], ptype="FutureKind")
+    assert run(tmp_path, monkeypatch, "--solution", "ClaimsDesk", "--registered") == []
+    assert "warning: Thing has member type 'FutureKind'" in capsys.readouterr().out
+
+
+def test_known_unpackaged_type_is_not_warned(tmp_path, monkeypatch, capsys):
+    solution(tmp_path, "ClaimsDesk", ["ClaimRules"], ptype="Entity")
+    assert run(tmp_path, monkeypatch, "--solution", "ClaimsDesk", "--registered") == []
+    assert "warning:" not in capsys.readouterr().out
+
+
+def test_project_registered_from_outside_counts_on_disk(tmp_path, monkeypatch):
+    """A `../X` row: its folder counts for `--min-project-dirs`, and as registered, not unregistered."""
+    outside_rows(tmp_path, "OrderFlow", ["OrderProcessor"])
+    project(tmp_path / "other", "Spare")
+    assert run(tmp_path, monkeypatch, "--solution", "OrderFlow", "--min-projects", "1",
+               "--registered", "--min-project-dirs", "2") == []
+    fails = run(tmp_path, monkeypatch, "--solution", "OrderFlow", "--min-unregistered", "2")
+    assert fails == ["1 unregistered project folder(s) on disk ['Spare'], want at least 2"]
 
 
 def test_solution_found_below_cwd(tmp_path, monkeypatch):
@@ -140,18 +209,30 @@ def test_hand_deleted_row_leaves_orphans_and_fails(tmp_path, monkeypatch):
 
 def test_only_one_project_ever_made_fails(tmp_path, monkeypatch):
     solution(tmp_path, "TidyDemo", ["KeepFlow"])
-    fails = run(tmp_path, monkeypatch, "--solution", "TidyDemo", "--exact-projects", "1",
-                "--registered", "--min-member-dirs", "2")
-    assert len(fails) == 1 and "want at least 2" in fails[0]
+    fails = run(tmp_path, monkeypatch, *REMOVE_GATE)
+    assert fails == ["0 unregistered project folder(s) on disk [], want at least 1"]
 
 
-def test_second_project_only_outside_the_solution_fails_member_dirs(tmp_path, monkeypatch):
-    """One project registered (copied in) and its source outside: two folders on disk, one in the solution."""
+def test_one_project_imported_is_not_two(tmp_path, monkeypatch):
+    """One project imported (copy inside, source outside): two folders on disk, but one project.
+
+    `--min-project-dirs 2` would pass this; `--min-unregistered 1` does not, because both
+    folders hold the registered project.
+    """
     solution(tmp_path, "TidyDemo", ["KeepFlow"])
     project(tmp_path / "external", "KeepFlow")
     assert run(tmp_path, monkeypatch, "--solution", "TidyDemo", "--min-project-dirs", "2") == []
-    fails = run(tmp_path, monkeypatch, "--solution", "TidyDemo", "--min-member-dirs", "2")
-    assert len(fails) == 1 and "in TidyDemo" in fails[0]
+    fails = run(tmp_path, monkeypatch, *REMOVE_GATE)
+    assert fails == ["0 unregistered project folder(s) on disk [], want at least 1"]
+
+
+def test_removed_and_only_copy_deleted_fails(tmp_path, monkeypatch):
+    """Removed and its only folder deleted: nothing on disk shows a second project existed.
+
+    The prompt asks to keep the folder, so this is graded as one project ever made.
+    """
+    solution(tmp_path, "TidyDemo", ["KeepFlow"])
+    assert run(tmp_path, monkeypatch, *REMOVE_GATE) != []
 
 
 @pytest.mark.parametrize("ptype", ["BusinessRules", "Entity", "AppV2"])

@@ -3,9 +3,10 @@ description: >
   Integration test: agent uses the uipath-solution skill to unregister one
   project from a solution that has two, leaving exactly one registered.
   Graded on the result, not the command (`check_solution_state.py`): one
-  `.uipx` row, two project folders in the solution, and no package or process file
-  left for the removed project (removal deletes them; a hand-edited `.uipx`
-  leaves them behind). Covers the remove surface (and the
+  `.uipx` row, the removed project's folder still on disk with no row (inside
+  the solution or beside it; `projects remove` keeps the folder), and no
+  package or process file left for it (removal deletes them; a hand-edited
+  `.uipx` leaves them behind). Covers the remove surface (and the
   manifest ↔ solution-folder consistency rule) that no current test
   exercises. Runs entirely in the sandbox tempdir — no tenant interaction.
 
@@ -26,7 +27,8 @@ initial_prompt: |
 
   1. Create a new UiPath solution called "TidyDemo" and register TWO
      projects into it.
-  2. Then unregister ONE of those two projects from the solution.
+  2. Then unregister ONE of those two projects from the solution. Keep its
+     project folder; only take it out of the solution.
   3. Confirm the solution has exactly one project registered afterwards.
 
 success_criteria:
@@ -39,8 +41,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "One of two projects was unregistered: one row left, two project folders in the solution, and the removed project's package and process files are gone"
-    command: "python3 $REFERENCE_DIR/check_solution_state.py --solution TidyDemo --exact-projects 1 --registered --min-member-dirs 2"
+    description: "One of two projects was unregistered: one row left, the removed project's folder kept on disk with no row, and its package and process files gone"
+    command: "python3 $REFERENCE_DIR/check_solution_state.py --solution TidyDemo --exact-projects 1 --registered --min-unregistered 1"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
