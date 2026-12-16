@@ -602,7 +602,7 @@ Escalation recipients: [SLA recipients](sla-recipients.md).
 
 ## Brownfield editing
 
-Moved to [case-brownfield.md](case-brownfield.md).
+Read [case-brownfield.md](case-brownfield.md) before editing an existing plan.
 
 ## Product boundary
 
