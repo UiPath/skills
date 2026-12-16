@@ -44,7 +44,7 @@ First **enumerate the tenant's actual required set from the schema file**: every
 |---|---|
 | Process **name** | Ask. Non-empty; duplicates fail with a 409-style error. |
 | **Description** | Ask, or derive from the material and confirm. |
-| **Category id** | Run the filtered call in [Categories in one call](#categories-in-one-call) → `Data.Categories` holds only active, non-"Other" nodes. Pick the most specific node that fits the material; a broadly related node beats "Other". **"Other" only when no node fits at all**: then use the matching branch's "Other" from the unfiltered tree (see below). Several plausible → ask with names. Never the template's `1`. |
+| **Category id** | Run the filtered call in [Categories in one call](#categories-in-one-call) → `Data.Categories` holds only active, non-"Other" nodes. Take the id from that output, **never from the category list in `ah-schema.json`** (`OVR-OVERVIEW_CATEGORY`'s `oneOf`): that list carries every "Other" node too, so a keyword search of it lands on one. Pick the most specific node that fits the material; a broadly related node beats "Other". **"Other" only when no node fits at all**: then use the matching branch's "Other" from the unfiltered tree (see below). Several plausible → ask with names. Never the template's `1`. |
 | **Documentation** answer code | The `PROCESS_DOCUMENTS` question's own `enum` in the schema — match by label, send its `answer_option` code. |
 | **Owner email** | **`uip ah auth-info get`** → `Data.User.Email` is the signed-in identity and the default owner. That call is the authority; do not substitute an address from any list. |
 | **Submitter email** | Same as owner; usually the same person. |
