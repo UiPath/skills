@@ -8,7 +8,7 @@ Passes if any single .flow under CWD has >=1 node of every requested op-type
 on that entity."""
 import glob, json, sys
 
-from df_entity import entity_name
+from df_entity import entity_name, plain_type
 
 if len(sys.argv) < 3:
     print("usage: check_ops_present.py <entity> <op-suffix>...", file=sys.stderr); sys.exit(2)
@@ -21,7 +21,7 @@ for path in glob.glob("**/*.flow", recursive=True):
     with open(path) as f: doc = json.load(f)
     seen = set()
     for n in doc.get("nodes", []):
-        t = n.get("type", "").removesuffix("-preview-")
+        t = plain_type(n)
         if entity_name(n.get("inputs", {}).get("detail", {}) or {}) != entity: continue
         for suffix in required:
             if t.endswith(suffix): seen.add(suffix)

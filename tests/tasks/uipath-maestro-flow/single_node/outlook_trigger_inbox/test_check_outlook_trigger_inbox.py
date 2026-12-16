@@ -1,9 +1,8 @@
 """Tests for the Outlook trigger checker.
 
-Exercises the verb-tolerant `_uip_resources_run` helper that backs
-``check_folder_id_fresh`` so the checker keeps working across both the
-post-rename CLI (``uip is resources run``) and any sandbox that still
-ships the legacy CLI (``uip is resources execute``). See MST-9674.
+The live MailFolder lookup itself (verbs, paging, key casing) is covered by
+``_shared/test_outlook_inbox.py``; these tests cover what the checker does with
+the Inbox ids it gets back.
 """
 
 from __future__ import annotations
@@ -14,8 +13,10 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import pytest
 
 CHECKER = Path(__file__).with_name("check_outlook_trigger_inbox.py")
+INBOX_ID = "AAMkInbox="
 
 
 def _load_checker():
@@ -28,9 +29,9 @@ def _load_checker():
 
 
 def _patch_static(
-    monkeypatch, checker, folder_id: str = "mail-folder-1", bound_connection: str | None = None
+    monkeypatch, checker, folder_id: str = INBOX_ID, bound_connection: str | None = None
 ) -> None:
-    """Stub the non-CLI dependencies so we can focus on the verb path."""
+    """Stub the flow file and the folder-default connection lookup."""
     detail: dict[str, Any] = {"eventParameters": {"parentFolderId": folder_id}}
     if bound_connection is not None:
         detail["connectionId"] = bound_connection
@@ -43,92 +44,69 @@ def _patch_static(
     )
 
 
+def _patch_lookup(monkeypatch, checker) -> list[tuple[str, float]]:
+    calls: list[tuple[str, float]] = []
+
+    def lookup(connection_id: str, env=None, *, deadline: float) -> list[str]:
+        calls.append((connection_id, deadline))
+        return [INBOX_ID]
+
+    monkeypatch.setattr(checker, "start_deadline", lambda: 123.0)
+    monkeypatch.setattr(checker, "inbox_folder_ids", lookup)
+    return calls
+
+
 def _fake_proc(returncode: int, stdout: str = "", stderr: str = "") -> subprocess.CompletedProcess[str]:
     return subprocess.CompletedProcess(args=[], returncode=returncode, stdout=stdout, stderr=stderr)
 
 
-def _success_payload(folder_id: str = "mail-folder-1") -> str:
-    return json.dumps({"Data": [{"id": folder_id}]})
-
-
-def test_uses_run_verb_when_cli_supports_it(monkeypatch) -> None:
-    """Happy path: post-rename CLI accepts `run`; no fallback issued."""
-    checker = _load_checker()
-    _patch_static(monkeypatch, checker)
-    calls: list[list[str]] = []
-
-    def fake_run(args, **_kwargs):
-        calls.append(args)
-        return _fake_proc(0, stdout=_success_payload())
-
-    monkeypatch.setattr(checker.subprocess, "run", fake_run)
-    checker.check_folder_id_fresh()
-
-    assert len(calls) == 1, calls
-    assert calls[0][:5] == ["uip", "is", "resources", "run", "list"]
-
-
-def test_falls_back_to_execute_on_unknown_command_run(monkeypatch) -> None:
-    """Legacy CLI: rejects `run` with 'unknown command' — retry with `execute`."""
-    checker = _load_checker()
-    _patch_static(monkeypatch, checker)
-    calls: list[list[str]] = []
-
-    def fake_run(args, **_kwargs):
-        calls.append(args)
-        if args[3] == "run":
-            return _fake_proc(
-                1,
-                stdout=json.dumps(
-                    {"Result": "ValidationError", "Message": "error: unknown command 'run'"}
-                ),
-            )
-        return _fake_proc(0, stdout=_success_payload())
-
-    monkeypatch.setattr(checker.subprocess, "run", fake_run)
-    checker.check_folder_id_fresh()
-
-    assert len(calls) == 2, calls
-    assert calls[0][:5] == ["uip", "is", "resources", "run", "list"]
-    assert calls[1][:5] == ["uip", "is", "resources", "execute", "list"]
-
-
-def test_does_not_fall_back_on_unrelated_failure(monkeypatch) -> None:
-    """A genuine CLI error (auth, network) must not be retried — fail fast."""
-    checker = _load_checker()
-    _patch_static(monkeypatch, checker)
-    calls: list[list[str]] = []
-
-    def fake_run(args, **_kwargs):
-        calls.append(args)
-        return _fake_proc(1, stdout="", stderr="403 Forbidden")
-
-    monkeypatch.setattr(checker.subprocess, "run", fake_run)
-    try:
+def _fail_message(checker) -> str:
+    with pytest.raises(SystemExit) as exc:
         checker.check_folder_id_fresh()
-    except SystemExit:
-        pass
-    else:
-        raise AssertionError("expected SystemExit on a 403")
-
-    assert len(calls) == 1, calls
-    assert calls[0][3] == "run"
+    return str(exc.value.code)
 
 
-def test_handles_pascalcase_item_id(monkeypatch) -> None:
-    """A CLI that PascalCases --output json keys (PR #2266) emits item key `Id`.
-    The checker must read it (else the live set collapses to {None} and falsely
-    fails with the PR #348 signature). Locks the `f.get("id") or f.get("Id")` fix.
-    """
+def test_inbox_id_passes(monkeypatch, capsys) -> None:
     checker = _load_checker()
-    _patch_static(monkeypatch, checker, folder_id="mail-folder-1")
+    _patch_static(monkeypatch, checker)
+    calls = _patch_lookup(monkeypatch, checker)
 
-    def fake_run(_args, **_kwargs):
-        # PascalCase item key, as #2266 emits it
-        return _fake_proc(0, stdout=json.dumps({"Data": [{"Id": "mail-folder-1"}]}))
+    checker.check_folder_id_fresh()
+
+    assert calls == [("connection-1", 123.0)]
+    assert "Inbox id on the bound connection" in capsys.readouterr().out
+
+
+def test_passes_an_inbox_the_mailbox_displays_in_another_language(monkeypatch) -> None:
+    checker = _load_checker()
+    _patch_static(monkeypatch, checker)
+    calls: list[list[str]] = []
+
+    def fake_run(args, **_kwargs):
+        calls.append(args)
+        return _fake_proc(0, stdout=json.dumps({"Data": {"id": INBOX_ID, "displayName": "Posteingang"}}))
 
     monkeypatch.setattr(checker.subprocess, "run", fake_run)
-    checker.check_folder_id_fresh()  # must NOT raise (id resolves on the connection)
+    checker.check_folder_id_fresh()
+
+    assert [c[4] for c in calls] == ["get"]
+    assert calls[0][-2:] == ["--query", "id=inbox"]
+
+
+def test_a_connector_that_cannot_retrieve_the_inbox_is_an_environment_failure(monkeypatch) -> None:
+    """Matching the English name instead could accept a user-created "Inbox" and reject the real one."""
+    checker = _load_checker()
+    _patch_static(monkeypatch, checker)
+    monkeypatch.setattr(
+        checker.subprocess,
+        "run",
+        lambda _a, **_k: _fake_proc(1, stdout=json.dumps({"ErrorCode": "not_found", "Instructions": "No API found at that URL"})),
+    )
+
+    message = _fail_message(checker)
+
+    assert "ENVIRONMENT" in message
+    assert "is not the Inbox id" not in message
 
 
 def test_folder_binding_requires_connection_and_reference(monkeypatch) -> None:
@@ -157,23 +135,16 @@ def test_folder_binding_requires_connection_and_reference(monkeypatch) -> None:
     checker.check_folder_binding()
 
 
-def test_folder_id_mismatch_fails_with_pr348_signature(monkeypatch) -> None:
-    """If the flow's parentFolderId is not in the live ID set, the checker
-    fails with the PR #348 regression marker (independent of the verb)."""
+@pytest.mark.parametrize("folder_id", ["stale-id-from-old-connection", "AAMkDrafts=", "Posteingang"])
+def test_a_value_other_than_the_inbox_id_fails_without_naming_a_cause(monkeypatch, folder_id) -> None:
     checker = _load_checker()
-    _patch_static(monkeypatch, checker, folder_id="stale-id-from-old-connection")
+    _patch_static(monkeypatch, checker, folder_id=folder_id)
+    _patch_lookup(monkeypatch, checker)
 
-    def fake_run(_args, **_kwargs):
-        return _fake_proc(0, stdout=_success_payload(folder_id="fresh-id"))
+    message = _fail_message(checker)
 
-    monkeypatch.setattr(checker.subprocess, "run", fake_run)
-    try:
-        checker.check_folder_id_fresh()
-    except SystemExit as exc:
-        message: Any = exc.code
-        assert "PR #348 regression" in str(message)
-    else:
-        raise AssertionError("expected SystemExit on a stale folder id")
+    assert "is not the Inbox id on the bound connection" in message
+    assert "PR #348" not in message
 
 
 # ── failure classification ──────────────────────────────────────────────────
@@ -204,93 +175,23 @@ def test_dead_connection_is_reported_as_environment(monkeypatch) -> None:
     _patch_static(monkeypatch, checker)
     monkeypatch.setattr(checker.subprocess, "run", lambda _a, **_k: _fake_proc(1, stdout=_aadsts_403()))
 
-    try:
-        checker.check_folder_id_fresh()
-    except SystemExit as exc:
-        message = str(exc.code)
-        assert "ENVIRONMENT, not a skill regression" in message
-        assert "Reauthorize the connection" in message
-        assert "PR #348" not in message
-    else:
-        raise AssertionError("expected SystemExit on a dead connection")
+    message = _fail_message(checker)
+
+    assert "ENVIRONMENT" in message
+    assert "PR #348" not in message
 
 
-def test_unrelated_cli_failure_is_not_labelled_environment(monkeypatch) -> None:
-    """Only credential markers earn the label, so it keeps its meaning."""
+@pytest.mark.parametrize("folder_id", ["Inbox", "inbox"])
+def test_display_name_is_not_reported_as_the_pr348_regression(monkeypatch, folder_id) -> None:
+    """The 2026-09-03 shape: a skipped resolve, not a stale reference. Graph well-known names arrive lowercased."""
     checker = _load_checker()
-    _patch_static(monkeypatch, checker)
-    monkeypatch.setattr(
-        checker.subprocess, "run", lambda _a, **_k: _fake_proc(1, stdout="", stderr="403 Forbidden")
-    )
+    _patch_static(monkeypatch, checker, folder_id=folder_id)
+    _patch_lookup(monkeypatch, checker)
 
-    try:
-        checker.check_folder_id_fresh()
-    except SystemExit as exc:
-        assert "ENVIRONMENT" not in str(exc.code)
-    else:
-        raise AssertionError("expected SystemExit on a 403")
+    message = _fail_message(checker)
 
-
-def test_display_name_is_not_reported_as_the_pr348_regression(monkeypatch) -> None:
-    """The 2026-09-03 shape: a skipped resolve, not a stale reference."""
-    checker = _load_checker()
-    _patch_static(monkeypatch, checker, folder_id="Inbox")
-
-    def fake_run(_args, **_kwargs):
-        return _fake_proc(
-            0, stdout=json.dumps({"Data": [{"id": "AAMkAGI2...", "displayName": "Inbox"}]})
-        )
-
-    monkeypatch.setattr(checker.subprocess, "run", fake_run)
-    try:
-        checker.check_folder_id_fresh()
-    except SystemExit as exc:
-        message = str(exc.code)
-        assert "displayName, not its id" in message
-        assert "PR #348 regression" not in message
-    else:
-        raise AssertionError("expected SystemExit on a display name in an id field")
-
-
-def test_display_name_match_is_case_insensitive(monkeypatch) -> None:
-    """Graph well-known names arrive lowercased; same mistake."""
-    checker = _load_checker()
-    _patch_static(monkeypatch, checker, folder_id="inbox")
-
-    def fake_run(_args, **_kwargs):
-        return _fake_proc(
-            0, stdout=json.dumps({"Data": [{"Id": "AAMkAGI2...", "DisplayName": "Inbox"}]})
-        )
-
-    monkeypatch.setattr(checker.subprocess, "run", fake_run)
-    try:
-        checker.check_folder_id_fresh()
-    except SystemExit as exc:
-        assert "displayName, not its id" in str(exc.code)
-    else:
-        raise AssertionError("expected SystemExit on a lowercased display name")
-
-
-def test_error_never_echoes_a_folder_display_name(monkeypatch) -> None:
-    """Privacy (module docstring): this branch reads real folder names."""
-    checker = _load_checker()
-    _patch_static(monkeypatch, checker, folder_id="Quarterly Board Minutes")
-
-    def fake_run(_args, **_kwargs):
-        return _fake_proc(
-            0,
-            stdout=json.dumps(
-                {"Data": [{"id": "AAMkAGI2...", "displayName": "Quarterly Board Minutes"}]}
-            ),
-        )
-
-    monkeypatch.setattr(checker.subprocess, "run", fake_run)
-    try:
-        checker.check_folder_id_fresh()
-    except SystemExit as exc:
-        assert "Quarterly Board Minutes" not in str(exc.code)
-    else:
-        raise AssertionError("expected SystemExit on a display name in an id field")
+    assert "displayName, not its id" in message
+    assert "PR #348 regression" not in message
 
 
 # ── connection binding ──────────────────────────────────────────────────────
@@ -306,32 +207,22 @@ def test_resolves_against_the_triggers_bound_connection(monkeypatch) -> None:
         "_find_default_outlook_connection",
         lambda: (_ for _ in ()).throw(AssertionError("must not fall back to the folder default")),
     )
-    calls: list[list[str]] = []
+    calls = _patch_lookup(monkeypatch, checker)
 
-    def fake_run(args, **_kwargs):
-        calls.append(args)
-        return _fake_proc(0, stdout=_success_payload())
-
-    monkeypatch.setattr(checker.subprocess, "run", fake_run)
     checker.check_folder_id_fresh()
 
-    assert "connection-bound" in calls[0]
+    assert calls[0][0] == "connection-bound"
 
 
 def test_falls_back_to_default_connection_when_unbound(monkeypatch) -> None:
     """A flow that never persisted a connectionId still gets checked."""
     checker = _load_checker()
     _patch_static(monkeypatch, checker)
-    calls: list[list[str]] = []
+    calls = _patch_lookup(monkeypatch, checker)
 
-    def fake_run(args, **_kwargs):
-        calls.append(args)
-        return _fake_proc(0, stdout=_success_payload())
-
-    monkeypatch.setattr(checker.subprocess, "run", fake_run)
     checker.check_folder_id_fresh()
 
-    assert "connection-1" in calls[0]
+    assert calls[0][0] == "connection-1"
 
 
 def test_dead_cli_session_does_not_blame_the_outlook_connection() -> None:
@@ -340,38 +231,25 @@ def test_dead_cli_session_does_not_blame_the_outlook_connection() -> None:
     reauthorizing the Outlook connection would not fix it."""
     checker = _load_checker()
 
-    try:
+    with pytest.raises(SystemExit) as exc:
         checker._parse_uip_stdout(
             ["uip", "or", "folders", "get", "Shared/uipath-maestro-flow", "--output", "json"],
             _fake_proc(1, stdout=_aadsts_403()),
         )
-    except SystemExit as exc:
-        message = str(exc.code)
-        assert "ENVIRONMENT, not a skill regression" in message
-        assert "uip login" in message
-        assert "Reauthorize the connection" not in message
-    else:
-        raise AssertionError("expected SystemExit on a dead CLI session")
+
+    message = str(exc.value.code)
+    assert "ENVIRONMENT, not a skill regression" in message
+    assert "uip login" in message
+    assert "Reauthorize the connection" not in message
 
 
 def test_stale_id_error_never_echoes_the_configured_value(monkeypatch) -> None:
-    """The PR #348 branch is reached when the value matched no id AND no name,
-    so the value can still BE a name (renamed/deleted folder, or off-page)."""
+    """The value can be another folder's name, so it is never printed, not even truncated."""
     checker = _load_checker()
     _patch_static(monkeypatch, checker, folder_id="Quarterly Board Minutes")
+    _patch_lookup(monkeypatch, checker)
 
-    def fake_run(_args, **_kwargs):
-        return _fake_proc(
-            0, stdout=json.dumps({"Data": [{"id": "AAMkAGI2...", "displayName": "Inbox"}]})
-        )
+    message = _fail_message(checker)
 
-    monkeypatch.setattr(checker.subprocess, "run", fake_run)
-    try:
-        checker.check_folder_id_fresh()
-    except SystemExit as exc:
-        message = str(exc.code)
-        assert "PR #348 regression" in message
-        assert "Quarterly" not in message
-        assert "Quarterly Board Minutes"[:12] not in message
-    else:
-        raise AssertionError("expected SystemExit on an unmatched parentFolderId")
+    assert "is not the Inbox id" in message
+    assert "Quarterly" not in message

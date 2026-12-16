@@ -1,0 +1,38 @@
+task_id: skill-planner-check-sdd-source-values
+description: >
+  The planner's business rules coverage check finds what an SDD dropped from
+  its source: a time limit deferred to "payer configuration" and an interface
+  standard (X12 278, HL7 FHIR) the integrations no longer name. The agent runs
+  the check on an SDD written from a short PDD and repairs what it reports.
+  Guards MW-383 and MW-384, and the timer half of MW-318: on a skill without
+  the check the coverage check passes and the deferrals stay.
+tags: [uipath-planner, smoke, lifecycle:generate]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+
+run_limits:
+  expected_turns: 14
+  task_timeout: 1500
+  turn_timeout: 1200
+
+reference:
+  directory: .
+
+initial_prompt: |
+  `prior-auth-sdd.md` was written from `prior-auth-pdd.md` with the
+  uipath-planner skill. Load the skill. Run its business rules coverage check
+  on the SDD against the PDD, repair in the SDD everything the check reports,
+  and run it again until it passes. Change nothing the check does not report.
+  Do not ask questions, do not run `uip` commands, do not create a project.
+
+success_criteria:
+  - type: run_command
+    description: "The SDD carries the PDD's time limits and interface standards, and defers none to configuration"
+    command: "python3 $REFERENCE_DIR/check_source_values.py prior-auth-sdd.md"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0

@@ -315,6 +315,8 @@ Open `http://localhost:5173`. An app with sign-in signs in automatically: it red
 
 If login fails, see [debug.md](debug.md).
 
+Per-deployment values the app reads with `env` (`env.UIPATH_APPS_REGION ?? 'EU'`) come from `.env.local` during local dev, injected by `@uipath/coded-apps-dev`; list the names the app uses in a committed `.env.example`. See [environment-variables.md](environment-variables.md).
+
 ---
 
 ## SDK Setup
@@ -362,8 +364,12 @@ More prebuilt `@uipath/ui-widgets-*` components — prefer these over hand-rolle
 | Conversational Agent chat | Chat UI over a conversational agent (streaming, attachments, history) | [widgets/conversational-agent-chat.md](widgets/conversational-agent-chat.md) |
 | DataTable | CRUD grid over a Data Fabric entity | [widgets/datatable.md](widgets/datatable.md) |
 | Multi-file upload | Upload files to a storage bucket | [widgets/multi-file-upload.md](widgets/multi-file-upload.md) |
+| Classification Station | Review how a DU file was split into documents and their types (`TaskType.DocumentClassification` tasks) | [widgets/classification-station.md](widgets/classification-station.md) |
+| DU document viewer | Show a DU document's pages and text, highlight references, let the user select values | [widgets/document-viewer.md](widgets/document-viewer.md) |
 | PDF viewer | Display PDFs from buckets, entity attachments, or URLs | [widgets/pdf-viewer.md](widgets/pdf-viewer.md) |
 | External auth | Sign-in buttons for external IdPs (Google/SAML) — NOT UiPath login | [widgets/external-auth.md](widgets/external-auth.md) |
+
+**Widget theme class.** Every `@uipath/ui-widgets-*` stylesheet reads `light` or `dark` on `<body>`, not `<html>`. Q6 = yes: `BodyThemeClass` in `src/components/Theme.tsx` sets it — never add a second body-class effect. Q6 = no: set it yourself, once, before the first widget renders — `document.body.classList.add('light')` in `src/main.tsx`, or an effect that swaps `light` / `dark` when the app has its own theme switch.
 
 When implementing specific SDK services, read the corresponding reference:
 

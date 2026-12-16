@@ -76,11 +76,11 @@ No open decisions.
 ## Business Rules
 
 ### Step 4: Check the invoice
-- If Amount is above the second-approver amount, the approval route names two approvers; otherwise one.
-- An invoice with an empty Supplier, a non-positive Amount or an unreadable DueDate is rejected with the reason.
+- If Amount is above the second-approver amount, the approval route names two approvers; otherwise one. (BR-01)
+- An invoice with an empty Supplier, a non-positive Amount or an unreadable DueDate is rejected with the reason. (BR-02)
 
 ### Step 7: Register the invoice
-- Every invoice taken in step 3 gets exactly one register row, filed or rejected.
+- Every invoice taken in step 3 gets exactly one register row, filed or rejected. (BR-03)
 
 ## Error Handling
 
