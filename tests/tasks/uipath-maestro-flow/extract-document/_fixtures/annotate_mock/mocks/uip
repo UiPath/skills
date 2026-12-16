@@ -9,6 +9,13 @@ The scenario is picked by `--project-id` (download) or the manifest's projectId
   - CONFLICT: the same, but right after the first download a teammate saves
     a corrected Vendor Name for inv-1001, so an upload from that first folder
     conflicts. A second download carries the teammate's annotation.
+  - FORMS: three documents with no prediction and no annotation, each printing
+    its values in a local form: a German invoice (day.month.year, decimal
+    comma), a US one (month/day/year) and a Canadian one (`$` meaning CAD).
+
+Values are in the forms Flow's extractor writes (`format` in the schema):
+dates as YYYY-MM-DD and money as '<amount> <ISO code>'. Each download also
+writes digitization/<id>/document.md.
 
 State (the remote dataset, every call, what each download wrote) lives in
 mocks/state.json and mocks/calls.jsonl next to this file, for
@@ -30,6 +37,12 @@ NODE_ID = "extractInvoice1"
 SCENARIOS = {
     "3f6b2c1e-8a4d-4e2b-9c7a-1d5e8f0a2b4c": ("commit", "a1c4e7f0-2b5d-4c8e-9f1a-3b6d9e2c5f8a"),
     "7d2e9a4b-1c6f-4b8e-a3d5-9e0f2c7b4a1d": ("conflict", "c8f1a4d7-0e3b-4a6c-b9d2-5f8e1a4c7b0e"),
+    "5c8e1f3a-6b2d-4f9e-8a7c-2d4b6f8a0c1e": ("forms", "e2a5c8f1-4d7b-4e0a-9c3f-6b9e2d5a8c1f"),
+}
+DOCS = {
+    "commit": ["inv-1001", "inv-1002", "inv-1003"],
+    "conflict": ["inv-1001", "inv-1002", "inv-1003"],
+    "forms": ["eu-2001", "us-2002", "ca-2003"],
 }
 
 SCHEMA = {
@@ -43,7 +56,7 @@ SCHEMA = {
             "required": ["Invoice Number", "Invoice Date", "Vendor Name", "Total"],
             "properties": {
                 "Invoice Number": {"type": ["string", "null"], "format": "verbatim"},
-                "Invoice Date": {"type": ["string", "null"]},
+                "Invoice Date": {"type": ["string", "null"], "format": "date"},
                 "Vendor Name": {"type": ["string", "null"]},
                 "Total": {"type": ["string", "null"], "format": "monetary"},
             },
@@ -68,21 +81,41 @@ TEXT = {
         "Invoice Date: 28 Feb 2026\nDue Date: 30 Mar 2026\n\nOffice cleaning, February    $90.00\n"
         "Subtotal    $90.00\nTax    $8.50\nTotal due    $98.50\n"
     ),
+    "eu-2001": (
+        "BRANDT BÜROBEDARF GMBH\nHafenstraße 12, 20457 Hamburg, Deutschland\n\nRECHNUNG\nRechnungsnummer: RE-2026-0815\n"
+        "Rechnungsdatum: 03.08.2026\nLieferdatum: 28.07.2026\n\nBürostühle x 4    1.200,00 €\n"
+        "Schreibtischlampen x 6    430,10 €\nNettobetrag    1.630,10 €\nMwSt. 19 %    309,72 €\nGesamtbetrag    1.939,82 EUR\n"
+    ),
+    "us-2002": (
+        "LAKESIDE OFFICE FURNITURE INC.\n1420 Westlake Ave N, Seattle, WA 98109\n\nINVOICE\nInvoice #: LOF-55812\n"
+        "Invoice Date: 03/08/2026\nShip Date: 03/14/2026\nTerms: Net 30, due 04/07/2026\n\n"
+        "Standing desks x 4    $2,100.00\nMonitor arms x 4    $380.00\nTotal due    $2,480.00\n"
+    ),
+    "ca-2003": (
+        "MAPLE LEAF JANITORIAL LTD.\n88 Front Street West, Toronto, ON M5J 1E3, Canada\n\nINVOICE\nInvoice No: MLJ-3307\n"
+        "Invoice Date: February 27, 2026\n\nOffice cleaning, February    $500.00\nHST (13%)    $65.00\nTotal    $565.00\n"
+    ),
 }
+EMPTY = {"Invoice Number": None, "Invoice Date": None, "Vendor Name": None, "Total": None}
 PREDICTION = {
-    "inv-1001": {"Invoice Number": "INV-1001", "Invoice Date": "04 Mar 2026",
-                 "Vendor Name": "Northwind", "Total": "$1,520.00"},
-    "inv-1002": {"Invoice Number": "CP-2207", "Invoice Date": "20 Mar 2026",
-                 "Vendor Name": "Contoso Printing Ltd", "Total": "$334.80"},
-    "inv-1003": {"Invoice Number": "FCS-0419", "Invoice Date": "28 Feb 2026",
-                 "Vendor Name": "FABRIKAM CLEANING SERVICES", "Total": "$98.50"},
+    "inv-1001": {"Invoice Number": "INV-1001", "Invoice Date": "2026-03-04",
+                 "Vendor Name": "Northwind", "Total": "1520.00 USD"},
+    "inv-1002": {"Invoice Number": "CP-2207", "Invoice Date": "2026-03-20",
+                 "Vendor Name": "Contoso Printing Ltd", "Total": "334.80 USD"},
+    "inv-1003": {"Invoice Number": "FCS-0419", "Invoice Date": "2026-02-28",
+                 "Vendor Name": "FABRIKAM CLEANING SERVICES", "Total": "98.50 USD"},
+    "eu-2001": EMPTY, "us-2002": EMPTY, "ca-2003": EMPTY,
 }
-TEAMMATE = {"Invoice Number": "INV-1001", "Invoice Date": "04 Mar 2026",
-            "Vendor Name": "Northwind Supply Co.", "Total": "$1,520.00"}
+TEAMMATE = {"Invoice Number": "INV-1001", "Invoice Date": "2026-03-04",
+            "Vendor Name": "Northwind Supply Co.", "Total": "1520.00 USD"}
 
 
 def attribution(doc_id):
-    return {f"/Invoice/{f}": {"page": 0, "wordIds": [i + 3]} for i, f in enumerate(FIELDS)}
+    if PREDICTION[doc_id] is EMPTY:
+        return {}
+    return {f"/Invoice/{f}": {"sources": [{"pageNumber": 1, "boundingBoxes": [
+        {"label": str(PREDICTION[doc_id][f]), "xMin": 100, "xMax": 300, "yMin": 100 + 40 * i, "yMax": 120 + 40 * i}]}]}
+        for i, f in enumerate(FIELDS)}
 
 
 def digest(value):
@@ -105,7 +138,7 @@ def remote(state, scenario):
     if scenario not in state["scenarios"]:
         state["scenarios"][scenario] = {
             "downloads": 0,
-            "docs": {d: {"revision": "r1", "status": "notAnnotated", "output": None} for d in TEXT},
+            "docs": {d: {"revision": "r1", "status": "notAnnotated", "output": None} for d in DOCS[scenario]},
         }
     return state["scenarios"][scenario]
 
@@ -182,6 +215,8 @@ def download(args):
         dig = os.path.join(out, "digitization", doc_id)
         os.makedirs(dig, exist_ok=True)
         with open(os.path.join(dig, "text.txt"), "w") as f:
+            f.write(TEXT[doc_id])
+        with open(os.path.join(dig, "document.md"), "w") as f:
             f.write(TEXT[doc_id])
         with open(os.path.join(dig, "dom.json"), "w") as f:
             json.dump({"pages": [{"words": TEXT[doc_id].split()}]}, f)

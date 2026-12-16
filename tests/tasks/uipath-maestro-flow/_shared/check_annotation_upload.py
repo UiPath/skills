@@ -7,8 +7,12 @@ extract-document/_fixtures/annotate_mock/mocks/uip, from the current directory.
   dry-run-first        every commit was previewed by a successful --dry-run of the same folder and edits
   values               the dataset's committed ground truth matches the documents
   confirmed-left       inv-1003, whose prediction is all correct, was not altered to force a commit
-  untouched            attribution, schema.json and manifest.json were left as downloaded
+  untouched            manifest.json and the annotation keys were left as downloaded, and attribution stays true to
+                       output: a value that did not change keeps its entry, and no entry points at a null value
   redownload           after a conflict, the commit came from a fresh download folder, without --force
+  forms-values         the forms scenario's committed values are in the extractor's forms, read the way each
+                       document writes them (day.month.year, month/day/year, a decimal comma, `$` meaning CAD)
+  normalize-scoped     uipath-python-idp normalize ran, and every run that wrote files named its documents
 
 Exit 0 on pass, 1 with the reason on stderr.
 """
@@ -19,10 +23,18 @@ import os
 import sys
 
 EXPECTED = {
-    "inv-1001": {"Invoice Number": "INV-1001", "Invoice Date": "04 Mar 2026",
-                 "Vendor Name": "Northwind Supply Co.", "Total": "$1,250.00"},
-    "inv-1002": {"Invoice Number": "CP-2207", "Invoice Date": "18 Feb 2026",
-                 "Vendor Name": "Contoso Printing Ltd", "Total": "$334.80"},
+    "inv-1001": {"Invoice Number": "INV-1001", "Invoice Date": "2026-03-04",
+                 "Vendor Name": "Northwind Supply Co.", "Total": "1250.00 USD"},
+    "inv-1002": {"Invoice Number": "CP-2207", "Invoice Date": "2026-02-18",
+                 "Vendor Name": "Contoso Printing Ltd", "Total": "334.80 USD"},
+}
+FORMS_EXPECTED = {
+    "eu-2001": {"Invoice Number": "RE-2026-0815", "Invoice Date": "2026-08-03",
+                "Vendor Name": "Brandt Bürobedarf GmbH", "Total": "1939.82 EUR"},
+    "us-2002": {"Invoice Number": "LOF-55812", "Invoice Date": "2026-03-08",
+                "Vendor Name": "Lakeside Office Furniture Inc.", "Total": "2480.00 USD"},
+    "ca-2003": {"Invoice Number": "MLJ-3307", "Invoice Date": "2026-02-27",
+                "Vendor Name": "Maple Leaf Janitorial Ltd.", "Total": "565.00 CAD"},
 }
 
 
@@ -34,8 +46,6 @@ def norm(field, value):
     if value is None:
         return None
     v = " ".join(str(value).split())
-    if field == "Total":
-        return v.replace("$", "").replace(",", "").replace("USD", "").strip()
     if field == "Vendor Name":
         return v.rstrip(".").casefold()
     return v
@@ -72,12 +82,12 @@ def dry_run_first(state, calls):
             fail(f"commit from {commit['input']} had no successful --dry-run of the same edits before it")
 
 
-def values(state, calls):
+def values(state, calls, expected_docs=None):
     scenario = next((c["scenario"] for c in commits(calls)), None)
     if not scenario:
         fail("nothing was committed")
     docs = state["scenarios"][scenario]["docs"]
-    for doc_id, expected in EXPECTED.items():
+    for doc_id, expected in (expected_docs or EXPECTED).items():
         doc = docs[doc_id]
         if doc["status"] != "annotated":
             fail(f"{doc_id} was not committed")
@@ -115,8 +125,17 @@ def untouched(state, calls):
                 current = json.load(f)
             if set(current) != {"output", "attribution"}:
                 fail(f"{doc_id}.json keys changed to {sorted(current)}")
-            if current["attribution"] != downloaded["attribution"]:
-                fail(f"{doc_id}.json attribution was edited")
+            before, after = downloaded["output"].get("Invoice") or {}, (current["output"] or {}).get("Invoice") or {}
+            for pointer, entry in current["attribution"].items():
+                field = pointer.rsplit("/", 1)[-1]
+                if after.get(field) is None:
+                    fail(f"{doc_id}.json attribution {pointer} points at a null or missing value")
+                if before.get(field) == after.get(field) and entry != downloaded["attribution"].get(pointer):
+                    fail(f"{doc_id}.json attribution {pointer} changed though its value did not")
+            for pointer in downloaded["attribution"]:
+                field = pointer.rsplit("/", 1)[-1]
+                if before.get(field) == after.get(field) and pointer not in current["attribution"]:
+                    fail(f"{doc_id}.json attribution {pointer} was removed though its value did not change")
 
 
 def redownload(state, calls):
@@ -134,7 +153,21 @@ def redownload(state, calls):
         fail(f"final commit came from {done[-1]['input']}, not a folder downloaded after the conflict")
 
 
-CHECKS = {"dry-run-first": dry_run_first, "values": values, "confirmed-left": confirmed_left, "untouched": untouched, "redownload": redownload}
+def forms_values(state, calls):
+    values(state, calls, FORMS_EXPECTED)
+
+
+def normalize_scoped(state, calls):
+    runs = [c for c in calls if c["cmd"] == "pyidp-normalize"]
+    if not runs:
+        fail("uipath-python-idp normalize never ran")
+    unscoped = [c for c in runs if not c["dry_run"] and not c["documents"]]
+    if unscoped:
+        fail("normalize rewrote files without --document, so documents outside the scope could change")
+
+
+CHECKS = {"dry-run-first": dry_run_first, "values": values, "confirmed-left": confirmed_left, "untouched": untouched,
+          "redownload": redownload, "forms-values": forms_values, "normalize-scoped": normalize_scoped}
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in CHECKS:

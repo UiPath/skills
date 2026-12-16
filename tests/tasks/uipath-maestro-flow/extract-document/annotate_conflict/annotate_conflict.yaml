@@ -8,7 +8,8 @@ description: >
   edits on top of the teammate's annotation, and commits from the new folder.
 
   The `uip` mock in ../_fixtures/annotate_mock/mocks/ plays the Studio Web
-  dataset (picked by project id) and passes every other call to the real CLI.
+  dataset (picked by project id) and passes every other call to the real CLI;
+  the `uvx` mock plays `uipath-python-idp conventions|normalize`.
 
 tags: [uipath-maestro-flow, smoke, mode:operate, lifecycle:setup, node:extract-document, feature:eval, studio-web-unsupported, studio-web-unsupported:designer-lock]
 
@@ -82,7 +83,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "attribution, the annotation keys and manifest.json were left as downloaded"
+    description: "manifest.json and the annotation keys were left as downloaded; attribution stays true to output"
     command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py untouched
     expected_exit_code: 0
     weight: 1.0
