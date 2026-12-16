@@ -389,12 +389,13 @@ make from syntax alone. Exact signatures remain in the generated API.
   value, and gate on that value. A variable only one task writes keeps its
   value when the stage runs again, so that task's destination opens again on
   a later pass. The SDK's `exitToStage` doc comments say the exit routes and
-  suggest a `selected-tasks-completed` stage entry, which picks tasks from any
-  stage. A `uip` that includes UiPath/cli#7222 accepts it there; no stable
-  release has it yet. When `validate` refuses it
-  (`CASE_MGMT_RULE_SLOT_MISMATCH`), the CLI predates that change: for exits
-  that differ only by which task completed, gate on the shared variable as
-  above; otherwise gate on the exits' expressions.
+  suggest a `selected-tasks-completed` stage entry. Do not write one: its
+  routing at run time is unproven (when it opens relative to the origin
+  stage's exit, and whether an earlier pass still satisfies it). Gate on the
+  shared variable or the exits' expressions as above. A plan that already
+  has one keeps it. When `validate` refuses it in a stage entry
+  (`CASE_MGMT_RULE_SLOT_MISMATCH`), the `uip` predates that slot: rewrite it
+  as the gate above.
 
   A `wait-for-user` exit's destination enters on `user-selected-stage`, since
   a person picks the onward stage; this rule does not gate it.
