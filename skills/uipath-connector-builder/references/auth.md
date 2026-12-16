@@ -230,7 +230,8 @@ uip is connectors builder auth set --auth-type customApiKey \
   `--no-key-optional` makes it required again (`pre`).
 - `init --auth customApiKey` takes the same `--key-*` flags, so set the hint and optional state
   at create time instead of a second `auth set`. The `--key-*` flags apply to customApiKey only;
-  with another `--auth-type` the command fails with `invalidArguments` and writes nothing.
+  with another type, `auth set --auth-type` fails with `invalidArguments` and `init --auth` with
+  `invalidArg`; both write nothing.
 
 What it writes (the PASSWORD secret entry + the `type:"value"` parameter mapping
 `${configuration.<name>}` into the vendor header/query): [configuration.md](configuration.md) §"Auth as configuration".
