@@ -73,7 +73,7 @@ The derived names are `Fields[].Name`, under `Data` in the command's JSON envelo
 
 ## Block shape
 
-One block per (class, entity) pair:
+One block per (class, entity) pair, except that a class with an entity of its own takes one block, over that entity (§ A class with an entity of its own):
 
 ```yaml
 prefixes:
@@ -207,15 +207,16 @@ The explicit-`condition:` form is no better here: anti-pattern 2 below forbids a
 
 What is true: the relationship is faithfully representable only from an entity where **one of the two is the fact** — an `Asset` entity whose star reaches `Account`, or the reverse — because there the row witnesses the relationship rather than a shared parent. Whether that entity is worth creating is a partition question with process context behind it, not a mapping question.
 
-**What the run does.** On meeting an object property whose domain and range are both non-primary cells of one entity, **raise a ledger exception** against that property, naming both spokes, the columns each reached the primary on, and both forms with the reason each is wrong. Do not emit either block. The exception blocks that `po:` entry and nothing else; every other block of both classes is written. Its `subject` names the `op:` and both `cls:` ids, its `blocks` names the `blk:` the entry would have sat in, and its `needs` names the entry — because what is blocked is narrower than the whole block ([data-model-pipeline-guide.md § The ledger](data-model-pipeline-guide.md)). Its `recommends` is **not** one of the two forms: it is an entity where one of the two spokes is the fact, so the row witnesses the relationship rather than a shared parent. Naming either form there would be recommending a block the run is forbidden to emit.
+**What the run does.** On meeting an object property whose domain and range are both non-primary cells of one entity, and whose range class has no entity of its own (§ A class with an entity of its own rule 4 is the other case), **raise a ledger exception** against that property, naming both spokes, the columns each reached the primary on, and both forms with the reason each is wrong. Do not emit either block. The exception blocks that `po:` entry and nothing else; every other block of both classes is written. Its `subject` names the `op:` and both `cls:` ids, its `blocks` names the `blk:` the entry would have sat in, and its `needs` names the entry — because what is blocked is narrower than the whole block ([data-model-pipeline-guide.md § The ledger](data-model-pipeline-guide.md)). Its `recommends` is **not** one of the two forms: it is an entity where one of the two spokes is the fact, so the row witnesses the relationship rather than a shared parent. Naming either form there would be recommending a block the run is forbidden to emit.
 
-## A class in two entities
+## A class with an entity of its own
 
-A class with an access-path group (partition guide phase 4 § What the usage profile overrides) sits in two entities: its own, and the star that folds it. It takes one block per entity, keyed `<Class>__<Entity>` (§ Conventions that carry over rule 2). Both mint the same subject from the class's key column, read back on each entity (§ Column names), and both carry the class's data properties.
+A class whose table is the primary of one entity and a joined source of another, as an access-path group leaves it (partition guide phase 4 § What the usage profile overrides), is mapped from the entity its table is the primary of, and only there. In the other entity its `realizes` role is `view`.
 
-1. **Both blocks are written.** The class's own block carries the records the fact never links to. The star's block keeps the fact's link same-row, with no join at query time.
-2. **The star's same-row link names the star's block:** `mapping: <Class>__<StarEntity>`, no `condition:` (§ An intra-entity join is not represented).
-3. **The repeats assert nothing new.** A record both entities carry yields the same subject, predicate and value from each block.
+1. **One block, keyed by the class name, over its own entity.** The key does not move when the access-path group is added or removed; the block's `table:` and columns do.
+2. **No block of the class sits over the other entity.** That entity's columns for the class stay traced in the manifest, because a consumer of the entity reads them; the target YARRRML does not map them.
+3. **A link to the class from a class of the other entity, the fact or another spoke, is an object-property join** to the class's block (§ Object-property joins): `str1` the column of that entity holding the referencing field, `str2` the key column on the class's own entity. The field pair is the one phase 3 checked.
+4. **A link between two spokes gets a faithful form this way** (§ Open case — an object property between two spokes of one star): the referencing spoke's own column is compared with the other class's key on that class's entity, so the row witnesses the link and not a shared parent.
 
 ## A federated junction
 
