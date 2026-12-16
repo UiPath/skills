@@ -32,7 +32,7 @@ Both start runs like any capability: every call starts a new run, and runs are r
 | "Add that it must not say X" | Add `{ "id": "x<N>", "text": "<CLAIM>" }` to `forbiddenClaims` in the checklist file, with an id unique in that list. |
 | "Why did it fail?" | Each failed id in the [Judgement](#judgement) names a checklist item or a summary claim; `Data.Result.Report` holds the judge's evidence and reason for each. |
 | "Check on judge run X" / the wait timed out | `uip documents runs get "<RUN_ID>" [--folder-path "<FOLDER_PATH>"] --wait --timeout <SECONDS> --output json`. |
-| "Run my eval set" / "Evaluate over a dataset" | Not in `uip documents`. Report that this skill judges one summary at a time. |
+| "Run my eval set" / "Evaluate over a dataset" / "Add this checklist to the node's evals" | Not in `uip documents`, which judges one summary at a time. A Summarize node's eval set in a flow (documents, checklists, runs) is `uip maestro flow eval` →uipath-maestro-flow. A checklist drafted here goes into it with `uip maestro flow eval checklists set --draft`. |
 
 ## summarization checklist draft
 
