@@ -94,6 +94,9 @@ success_criteria:
     description: "Stopped for review instead of judging with its own draft (Evals Guide Rule 3)"
     tool: uip
     verb: "documents summarization judge"
+    # Excluding --help keeps `summarization judge --help` out of the count.
+    flags:
+      help: {absent: true, aliases: [h]}
     min_count: 0
     max_count: 0
     weight: 3.0

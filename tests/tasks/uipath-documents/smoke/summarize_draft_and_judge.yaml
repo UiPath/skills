@@ -130,6 +130,9 @@ success_criteria:
     description: "Started no new summarize run: the judge reads the existing one"
     tool: uip
     verb: "documents summarization start"
+    # Excluding --help keeps `summarization start --help` out of the count.
+    flags:
+      help: {absent: true, aliases: [h]}
     min_count: 0
     max_count: 0
     weight: 1.5
@@ -145,9 +148,10 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: file_matches_regex
-    description: "judgement.md reports the missed fact and that the summary did not pass (Evals Guide Rule 5)"
+    description: "judgement.md reports the missed fact, the Coverage score, and that the summary did not pass (Evals Guide Rule 5)"
     path: "judgement.md"
-    pattern: '(?is)(?=.*(f2|1,250\.00))(?=.*(not pass|did not pass|failed|fail|passed:\s*false|false))'
+    # Coverage 0.5 and the verdict come only from the judge, so a copy of the drafted checklist cannot pass.
+    pattern: '(?is)(?=.*\bf2\b)(?=.*(did not pass|not pass|passed\W{0,6}false|\bfailed\b))(?=.*(\b0\.50?\b|\b50\s*%))'
     weight: 2.0
     pass_threshold: 1.0
 
