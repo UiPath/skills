@@ -13,7 +13,7 @@ When an automation creates a human task (via `CreateAppTask` RPA activity/Maestr
 
 The data contract is defined in `action-schema.json`.
 
-For Document Understanding review forms, use [widgets/validation-station.md](widgets/validation-station.md) instead of generated `src/components/Form.tsx`; ask what to do with its nonfunctional **Report as exception** button before writing it. For display-only PDFs beside the form, use [widgets/pdf-viewer.md](widgets/pdf-viewer.md).
+For Document Understanding review forms, use [widgets/validation-station.md](widgets/validation-station.md) instead of generated `src/components/Form.tsx`; ask what to do with its nonfunctional **Report as exception** button before writing it. For DU split & classify review, build a web app with the **Classification Station widget** — no action-schema type carries a classification payload; see [widgets/classification-station.md](widgets/classification-station.md). For display-only PDFs beside the form, use [widgets/pdf-viewer.md](widgets/pdf-viewer.md).
 
 ## Pre-flight: Collect Required Information
 

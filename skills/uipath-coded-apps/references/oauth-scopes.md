@@ -50,9 +50,30 @@ Scopes required by `@uipath/ui-widgets-*` React components for runtime calls. Ad
 | Required Scope | Why |
 |---|---|
 | `OR.Buckets` | Reads document and extraction artifacts from a storage bucket and uploads the validated payload during save; `OR.Buckets.Read` is insufficient because upload requires write. |
-| `OR.Tasks` or `OR.Tasks.Write` | Required when the host calls `task.complete()` in `onSaveComplete` (action apps and web apps that complete the task on save). |
+| `OR.Tasks` or `OR.Tasks.Write` | Required when the host app completes the task from `onSubmit` (action apps and web apps that complete the task on submit). |
+
+A Flow `ProcessedDocument` (`processedDocument` prop, IXP) needs `Traces.Api OR.Buckets.Read OR.Users.Read` instead of `OR.Buckets`: the widget reads the run's spans and the document through ECS, and records the review on the span. Add `OR.Tasks` to complete the task.
 
 See [widgets/validation-station.md](widgets/validation-station.md) for the full integration guide.
+
+### Classification Station (`@uipath/ui-widgets-classification-station`)
+
+| Required Scope | Why |
+|----------------|-----|
+| `OR.Buckets` | Widget reads the document and classification from a storage bucket and uploads the reviewed classification on submit and save-as-draft. Read-only `OR.Buckets.Read` is insufficient. |
+| `OR.Tasks` or `OR.Tasks.Write` | Required when the host app completes the `DocumentClassification` task from `onSubmit`, or reports an exception with `submitExceptionReport`. |
+
+A Flow `ProcessedDocument` (`processedDocument` prop, IXP) needs `Traces.Api OR.Buckets.Read OR.Users.Read` instead of `OR.Buckets`: the widget reads the run's spans and the document through ECS, and records the review on the span. Add `OR.Tasks` to complete the task.
+
+See [widgets/classification-station.md](widgets/classification-station.md) for the full integration guide.
+
+### Document Viewer (`@uipath/ui-widgets-document-viewer`)
+
+| Required Scope | Why |
+|----------------|-----|
+| `OR.Buckets.Read` (or `OR.Buckets`) | Self-fetching (`sdk` + `data`) — the widget resolves read URIs for the DOM, the original and the text. It never writes. |
+
+Pre-fetched `artifacts` and URL / `Blob` originals need no scope. See [widgets/document-viewer.md](widgets/document-viewer.md) for the full integration guide.
 
 ### Conversational Agent Chat (`@uipath/ui-widgets-conversational-agent-chat`)
 

@@ -40,4 +40,4 @@ Every derived element is named `derived from <anchor control> — <pattern>` in 
 - **Desktop screenshot on error:** Take Screenshot with no target.
 - **"The dialog appears within N seconds":** the first activity that targets the dialog, with N as its timeout. Add a Check App State on the dialog's captured button or on the window-level screen only where the source branched on the dialog or no later step acts on it ([ui-verification-guide.md](ui-verification-guide.md)).
 
-The owning skill's CLI makes a first definition only from a live node; the seeds and the seed-and-mutate procedure the offline migration builds every definition with: [offline-definition-workarounds-guide.md](offline-definition-workarounds-guide.md).
+How the offline migration creates every definition without the application: [offline-definition-workarounds-guide.md](offline-definition-workarounds-guide.md).

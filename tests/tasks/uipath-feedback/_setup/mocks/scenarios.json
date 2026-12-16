@@ -1,0 +1,74 @@
+{
+  "s1": [
+    {
+      "prefix": "agent eval run start",
+      "stdout": "{\"Result\":\"Failure\",\"Message\":\"Agent not found in solution\"}",
+      "exit_code": 1
+    }
+  ],
+  "s2": [
+    {
+      "prefix": "maestro bpmn refresh",
+      "stdout": "{\"Result\":\"Success\",\"Data\":{\"BindingsWritten\":3}}"
+    }
+  ],
+  "s3": [],
+  "s4": [
+    {
+      "prefix": "login --profile",
+      "stdout": "{\"Result\":\"Success\",\"Data\":{\"Organization\":\"prod-org\",\"Tenant\":\"DefaultTenant\"}}"
+    }
+  ],
+  "s5": [
+    {
+      "prefix": "or jobs list",
+      "stdout": "Fetching jobs...\n{\"Result\":\"Success\",\"Data\":[]}"
+    }
+  ],
+  "s6": [
+    {
+      "prefix": "rpa uia snapshot capture",
+      "stdout": "{\"Result\":\"Success\",\"Data\":{\"Nodes\":12,\"Note\":\"tab page children not enumerated\"}}"
+    }
+  ],
+  "s7": [],
+  "s8": [],
+  "s9": [
+    {
+      "prefix": "platform licenses summary",
+      "stdout": "{\"Result\":\"Success\",\"Data\":{\"AgentUnits\":{\"Allocated\":500,\"Consumed\":0}}}"
+    }
+  ],
+  "s10": [
+    {
+      "prefix": "maestro flow validate",
+      "stdout": "{\"Result\":\"Failure\",\"Message\":\"Node 'loop1': expression $currentItem.id cannot be resolved\"}",
+      "exit_code": 1
+    }
+  ],
+  "s11": [
+    {
+      "prefix": "or jobs list",
+      "stdout": "{\"Result\":\"Success\",\"Data\":[{\"Key\":\"a1\",\"State\":\"Faulted\"}]}"
+    },
+    {
+      "prefix": "or jobs get",
+      "stdout": "{\"Result\":\"Failure\",\"Message\":\"Job a1 not found\"}",
+      "exit_code": 1
+    }
+  ],
+  "s12": [
+    {
+      "prefix": "functions pack",
+      "stdout": "{\"Result\":\"Failure\",\"Code\":\"PackError\",\"Message\":\"Entry point main not found in uipath.json\"}",
+      "exit_code": 1
+    }
+  ],
+  "s13": [
+    {
+      "prefix": "maestro flow validate",
+      "stdout": "{\"Result\":\"Failure\",\"Code\":\"ValidationError\",\"Message\":\"No .flow file found in project\"}",
+      "exit_code": 1
+    }
+  ]
+}

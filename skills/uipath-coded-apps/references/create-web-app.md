@@ -156,7 +156,7 @@ An app calling no UiPath service skips this step: it has no scopes/client and St
 ### 4.1 — Determine required scopes
 
 1. Identify requested UiPath services (Entities, Tasks, Processes, Maestro, Conversational Agent, Buckets, etc.).
-2. Start with Common Scope Bundles in [oauth-scopes.md](oauth-scopes.md); bundles cover the service family.
+2. Start with Common Scope Bundles in [oauth-scopes.md](oauth-scopes.md). Take only rows for what the app does, and the `.Read` variant whenever the app does not write. Never add scopes for features the app does not have yet: the browser token carries every scope, and any script on the page can use it. Add scopes when the feature ships (see oauth-scopes.md).
 3. For outside-bundle services/methods and write/action verification, read `node_modules/@uipath/uipath-typescript/docs/oauth-scopes.md`; if absent, use [oauth-scopes.md](oauth-scopes.md).
 4. Add scopes for embedded `@uipath/ui-widgets-*` from [oauth-scopes.md](oauth-scopes.md) § Widgets.
 5. Deduplicate into a space-separated `<scopes>` string for `uipath.json`.
@@ -336,6 +336,8 @@ For Document Understanding validation/correction, embed the Validation Station w
 | Conversational Agent chat | Chat UI over an agent (streaming, attachments, history) | [widgets/conversational-agent-chat.md](widgets/conversational-agent-chat.md) |
 | DataTable | CRUD grid over a Data Fabric entity | [widgets/datatable.md](widgets/datatable.md) |
 | Multi-file upload | Upload to a storage bucket | [widgets/multi-file-upload.md](widgets/multi-file-upload.md) |
+| Classification Station | Review how a DU file was split into documents and their types (`TaskType.DocumentClassification` tasks) | [widgets/classification-station.md](widgets/classification-station.md) |
+| DU document viewer | Show a DU document's pages and text, highlight references, let user select values | [widgets/document-viewer.md](widgets/document-viewer.md) |
 | PDF viewer | PDFs from buckets, entity attachments, or URLs | [widgets/pdf-viewer.md](widgets/pdf-viewer.md) |
 | External auth | External IdP buttons (Google/SAML), not UiPath login | [widgets/external-auth.md](widgets/external-auth.md) |
 
