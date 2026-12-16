@@ -9,14 +9,14 @@ A function has exactly one calling mode, selected by its declaration:
 - **Run-as-job** — `method` + `path` omitted. Started by anything that can start an Orchestrator job on the function's release: the job-start API, a schedule or trigger, a Maestro process, an RPA process, an agent, or another coded function. This guide's subject.
 - **HTTP** — `method` + `path` declared: called synchronously through the Orchestrator HTTP trigger ([http-semantics-guide.md](http-semantics-guide.md)). Under the hood the trigger executes each call as a job (which is why the fault semantics below also apply), but the function's one caller surface is its trigger.
 
-**The project's runtime decides which surfaces its package allows** — `targetRuntime` in `uipath.json`:
+**The project's kind decides which functions it holds:**
 
-| `targetRuntime` | Scaffold | Started as a job | Called through its HTTP trigger |
-|---|---|---|---|
-| `javascript` (a project without the field counts as it) | `--kind job`, the default | every function | each function with `method` + `path` |
-| `javascript-server` | `--kind http` | refused: `1015` "Functions with the javascript-server runtime run only from their API triggers and cannot be started as jobs." | every function; pack refuses one without `method` + `path` |
+- `--kind job`, the default: run-as-job functions, and HTTP functions invoked through their triggers. Every function that Maestro, an agent, another function or the job-start API starts lives in this kind of project.
+- `--kind http`: HTTP functions only, each invoked only through its HTTP trigger. Pack refuses a function without `method` + `path`.
 
-A project any caller starts as a job — Maestro, an agent, another function, the job-start API — is `javascript`. Do not design a function for both modes, even in a `javascript` package. Logic needed on both surfaces: two thin `defineFunction` entries sharing a `_`-prefixed helper module in one `javascript` project — the `bindings_v2.json` HttpTrigger row exists only for the HTTP one ([bindings-guide.md](bindings-guide.md)).
+An existing project's kind is `targetRuntime` in `uipath.json`: `javascript` is `--kind job`, `javascript-server` is `--kind http`. A job start against a `--kind http` project fails with `1015`.
+
+Do not design a function for both modes. Logic needed on both surfaces: two thin `defineFunction` entries sharing a `_`-prefixed helper module in one `--kind job` project — the `bindings_v2.json` HttpTrigger row exists only for the HTTP one ([bindings-guide.md](bindings-guide.md)).
 
 ### Picking the mode (a design-time choice)
 

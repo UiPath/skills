@@ -22,7 +22,7 @@ Field-level reference for writing JS/TS coded functions: `defineFunction` option
 
 *`method` + `path` together or both omitted. `defineFunction` throws at module load on: one of the pair alone, a method outside the five verbs, a path not starting `/`.
 
-**One calling mode per function.** `method` + `path` make it an HTTP-semantics function, invoked through its Orchestrator HTTP trigger — the Coded Apps backend case (the trigger executes each call as a job under the hood). Omitting both makes it a plain run-as-job function. On a job run there is no HTTP request: `ctx.user` carries no caller identity (may hold a legacy compat object — test `ctx.user?.accessToken`, not `!ctx.user`), `ctx.params`/`ctx.headers` empty. Which surfaces a deployed package allows is the project's `targetRuntime`: a `javascript-server` package refuses every job start → [job-mode-guide.md § The Model](job-mode-guide.md#the-model).
+**One calling mode per function.** `method` + `path` make it an HTTP-semantics function, invoked through its Orchestrator HTTP trigger — the Coded Apps backend case (the trigger executes each call as a job under the hood). Omitting both makes it a plain run-as-job function. On a job run there is no HTTP request: `ctx.user` carries no caller identity (may hold a legacy compat object — test `ctx.user?.accessToken`, not `!ctx.user`), `ctx.params`/`ctx.headers` empty. A `--kind http` project's functions are invoked only through their HTTP triggers → [job-mode-guide.md § The Model](job-mode-guide.md#the-model).
 
 ## Handler Return Forms
 
