@@ -45,11 +45,16 @@ need("the nurses' audit as a step", audit)
 ROUTE_BACK = (r"(back|return\w*)[^.|]{0,40}\b(approval )?agent\b"
               r"|\bagent\b[^.|]{0,60}\bafter\b[^.|]{0,40}(nurse|clinical)"
               r"|(nurse|clinical)[^.|]{0,60}\bclear\w*[^.|]{0,60}\bagent\b")
+# The clear route in another word order counts only on a line that calls it a contradiction.
+ROUTE_CLEAR = (r"\bclear\b[^.|]{0,60}\b(nurse|clinical)[^.|]{0,60}\bagent\b"
+               r"|\bagent\b[^.|]{0,60}\bclear\b[^.|]{0,60}\b(nurse|clinical)")
+raised = lambda line: re.search(ROUTE_BACK, line, re.I) or (
+    re.search(ROUTE_CLEAR, line, re.I) and re.search(r"contradict|conflicts? with", line, re.I))
 for r in agent:
     need(f"{key(r.get('node key', ''))} takes the request and its documents, never the nurse review's result (inputs: {r.get('inputs', '')})",
          not re.search(r"nurse|review (result|outcome|decision)|reviewed|clinical clear", r.get("inputs", ""), re.I))
 need("the source's route from the nurse review back to the agent is raised as an [SME REVIEW] item",
-     any("sme review" in line.lower() and re.search(ROUTE_BACK, line, re.I) for line in text.splitlines()))
+     any("sme review" in line.lower() and raised(line) for line in text.splitlines()))
 
 graph = defaultdict(set)
 for f in flows:
