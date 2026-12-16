@@ -1,17 +1,18 @@
 # SDK setup
 
-**Short version:** `@uipath/maestro-solution-sdk` is **not published yet**. Preview users build it from the UiPath/builder-sdk repository and install the tarball globally. That gives the `solution-sdk` command. It also needs Node 22.18 (or 23.6) or newer and a `uip` CLI whose solution tool runs.
+**Short version:** first check `command -v solution-sdk`. A path means it is installed: use it, and skip the install below. Only when it prints nothing: `@uipath/maestro-solution-sdk` is **not published yet**, so preview users build it from the UiPath/builder-sdk repository and install the tarball globally. That gives the `solution-sdk` command. It also needs Node 22.18 (or 23.6) or newer and a `uip` CLI whose solution tool runs.
 
 ## Check what is installed
 
 ```bash
-solution-sdk --help        # the verbs; "command not found" means it is not installed
+command -v solution-sdk    # its path when installed, nothing when not (its own command, not a subcommand of the CLI)
+solution-sdk --help        # the verbs
 node --version             # 22.18+ or 23.6+ (older 22.x: NODE_OPTIONS=--experimental-strip-types)
 uip --version              # apply was verified on @uipath/cli 1.207.0
 uip login status --output json
 ```
 
-When `solution-sdk` is missing and the task is to create a solution or change its members or resources, a step a project skill hands off included, stop and tell the user how to install it (below). Do not do the step with `uip solution init` / `projects add` / `resources add` instead: on the SDK route the solution file is the only way in ([SDK route § Tool Check](sdk-route.md#tool-check)). Packing, publishing, deploying and uploading need only `uip`.
+When `command -v solution-sdk` prints nothing and the task is to create a solution or change its members or resources, a step a project skill hands off included, stop and tell the user how to install it (below). Do not do the step with `uip solution init` / `projects add` / `resources add` instead: on the SDK route the solution file is the only way in ([SDK route § Tool Check](sdk-route.md#tool-check)). Packing, publishing, deploying and uploading need only `uip`.
 
 ## Install for preview users
 
