@@ -7,7 +7,7 @@ No CLI command writes these entries or links them to the function, and a solutio
 ## Rules
 
 1. **Take every value from connector discovery** ([Where values come from](#where-values-come-from)), never from another trigger. Operation and object names are connector-specific (`EMAIL_RECEIVED`, `UPDATED_V3`): never write a generic `CREATED` unless discovery returns it.
-2. **Bind the trigger to the function it starts**: set `value.EntryPointUniqueId.defaultValue` to the function's `uniqueId` in `entry-points.json`, and `displayName` to its `filePath`. Python `init` gives every entry point a new `uniqueId`: copy the new one into the field after every `init`.
+2. **Bind the trigger to the function it starts**: set `value.EntryPointUniqueId.defaultValue` to the function's `uniqueId` in `entry-points.json`, and `displayName` to its `filePath`. Python `init` gives every entry point a new `uniqueId`: copy the new one into the field after every `init`. JS/TS: the function lives in a `--kind job` project ([js/job-mode-guide.md § The Model](js/job-mode-guide.md#the-model)).
 3. **Declare the event inputs.** Event starts the function with eight string inputs: `UiPathEventConnector`, `UiPathEvent`, `UiPathEventObjectType`, `UiPathEventObjectId` (the record's or item's id), `UiPathTime`, `UiPathCorrelationId`, `UiPathAdditionalEventData`, `UiPathTriggerActionId`. JS/TS: declare all eight as optional strings. Python: declare the ones the code reads, as `str` defaulting to `""`.
 4. **Deploy through a solution and confirm a real event starts the function.** Pack, publish and deploy pass even with a wrong trigger.
    - Deploy through a solution: it is the only path that creates the trigger.
