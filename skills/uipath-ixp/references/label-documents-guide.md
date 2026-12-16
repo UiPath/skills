@@ -6,15 +6,14 @@ Act as a **reviewer**: IXP generates predictions; validate every field against t
 
 ## Step 1 — Get Documents and Taxonomy
 
-Run:
+Create `<work-dir>` first if this session has none (SKILL.md Critical Rule 4).
 
 ```bash
-mkdir -p /tmp/ixp/<project-name>/{docs,taxonomies,payloads}
 uip ixp documents list <project-name> --output json
 uip ixp projects get-taxonomy <project-name> --output json
 ```
 
-Save the taxonomy as `/tmp/ixp/<project-name>/taxonomies/v1.json`, incrementing the version on each re-fetch. Review raw snake_case groups/fields under `Data.dataset.label_groups` and types under `Data.dataset.entity_defs`.
+Save the taxonomy as `<work-dir>/taxonomies/v1.json`, incrementing the version on each re-fetch. Review raw snake_case groups/fields under `Data.dataset.label_groups` and types under `Data.dataset.entity_defs`.
 
 ## Step 2 — Process Each Document
 
@@ -34,13 +33,13 @@ Record `ModelVersion` and pass it to `confirm --model-version` in step 2d so ret
 
 ### 2b. Download the document file
 
-Reuse an existing file in `/tmp/ixp/<project-name>/docs/`; do **not** re-download it. Otherwise run:
+Reuse a file this session already downloaded to `<work-dir>/docs/`. Otherwise run:
 
 ```bash
-uip ixp documents download <project-name> <document-id> -o /tmp/ixp/<project-name>/docs/<document-id> --output json
+uip ixp documents download <project-name> <document-id> -o <work-dir>/docs/<document-id> --output json
 ```
 
-Pass `-o` without an extension; the CLI appends the server content-type extension (PDF, PNG, JPG, …). Read the response `Path` and use it. No extension means unknown content type (see [CLI Reference § Documents](cli-reference.md#documents)). Files persist across sessions.
+Pass `-o` without an extension; the CLI appends the server content-type extension (PDF, PNG, JPG, …). Read the response `Path` and use it. No extension means unknown content type (see [CLI Reference § Documents](cli-reference.md#documents)). Always pass `-o` into `<work-dir>/docs/`; never download to a shared or pre-existing folder (Critical Rule 4).
 
 ### 2c. Review predictions field-by-field
 
@@ -117,12 +116,12 @@ uip ixp labellings confirm <project-name> <document-id> \
 Untargeted occurrences retain existing annotations, so wrong untouched predictions remain unannotated. Confirm correct rows in one `--updates-file` call, not sequential `--occurrence` calls ([Occurrence numbers are read-scoped](#occurrence-numbers-are-read-scoped)):
 
 ```bash
-cat > /tmp/ixp/<project-name>/payloads/confirm_updates.json << 'EOF'
+cat > <work-dir>/payloads/confirm_updates.json << 'EOF'
 [{"occurrence":0},{"occurrence":2,"fields":["c4e1907a3b8f25d6"]}]
 EOF
 
 uip ixp labellings confirm <project-name> <document-id> \
-  --group "Line Items" --updates-file /tmp/ixp/<project-name>/payloads/confirm_updates.json \
+  --group "Line Items" --updates-file <work-dir>/payloads/confirm_updates.json \
   -m <model_version> \
   --output json
 ```

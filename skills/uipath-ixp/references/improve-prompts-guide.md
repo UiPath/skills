@@ -49,8 +49,9 @@ A failed read consumes a check and does not restart the budget.
 
 If recent labelling, upload, or taxonomy edits triggered retraining, apply [Waiting for retrain](#waiting-for-retrain) first.
 
+Create `<work-dir>` first if this session has none (SKILL.md Critical Rule 4).
+
 ```bash
-mkdir -p /tmp/ixp/<project-name>/{docs,taxonomies,payloads}
 uip ixp projects get-metrics <project-name> --model-version latest --output json
 ```
 
@@ -77,7 +78,7 @@ See [Project Setup Guide](project-setup-guide.md) Step 2 for the decision table.
 uip ixp projects get-taxonomy <project-name> --output json
 ```
 
-Save the raw snake_case response (`{ status, dataset: { entity_defs, label_groups } }`) to `/tmp/ixp/<project-name>/taxonomies/v1.json`; increment the version after each prompt update. `dataset.label_groups[]` contains `label_defs`, their fields, and current `instructions`. Pass the parent `label_def` name as `group` and field `name` as `name` to `fields update-prompts`.
+Save the raw snake_case response (`{ status, dataset: { entity_defs, label_groups } }`) to `<work-dir>/taxonomies/v1.json`; increment the version after each prompt update. `dataset.label_groups[]` contains `label_defs`, their fields, and current `instructions`. Pass the parent `label_def` name as `group` and field `name` as `name` to `fields update-prompts`.
 
 ### 1d. Read sample documents (2-3 documents)
 
@@ -85,10 +86,10 @@ Save the raw snake_case response (`{ status, dataset: { entity_defs, label_group
 uip ixp documents list <project-name> --output json
 
 # For each sample document:
-uip ixp documents download <project-name> <document-id> -o /tmp/ixp/<project-name>/docs/<document-id> --output json
+uip ixp documents download <project-name> <document-id> -o <work-dir>/docs/<document-id> --output json
 ```
 
-`download` appends the server content-type extension; read the resolved `Path`. Use the **Read tool**, one full Read per document, with **no `pages` parameter** (PDF/PNG/JPG returns text + image natively). Check existing files before downloading; they persist across sessions.
+`download` appends the server content-type extension; read the resolved `Path`. Use the **Read tool**, one full Read per document, with **no `pages` parameter** (PDF/PNG/JPG returns text + image natively). Reuse files this session already downloaded to `<work-dir>/docs/`; never a file from an earlier session or another folder (Critical Rule 4).
 
 ### 1e. Check for unlabelled documents
 
@@ -138,7 +139,7 @@ For visible fields include location and a real document example. Never reference
 Use the exact parent field-group name and field name in field objects, and label_def/group name in group objects:
 
 ```bash
-cat > /tmp/ixp/<project-name>/payloads/field_updates.json << 'FIELDS_EOF'
+cat > <work-dir>/payloads/field_updates.json << 'FIELDS_EOF'
 [
   {"group": "Invoice", "name": "Invoice Number", "instructions": "The unique document identifier, found in the header area top-right. Example: 2106732, QC006."},
   {"group": "Invoice", "name": "Invoice Date", "instructions": "The date the invoice was issued. Found near the invoice number."}
@@ -146,18 +147,18 @@ cat > /tmp/ixp/<project-name>/payloads/field_updates.json << 'FIELDS_EOF'
 FIELDS_EOF
 
 uip ixp fields update-prompts <project-name> \
-  --updates-file /tmp/ixp/<project-name>/payloads/field_updates.json \
+  --updates-file <work-dir>/payloads/field_updates.json \
   --output json
 
 # If group instructions also need updating, run a second command.
-cat > /tmp/ixp/<project-name>/payloads/group_updates.json << 'GROUPS_EOF'
+cat > <work-dir>/payloads/group_updates.json << 'GROUPS_EOF'
 [
   {"name": "Invoice", "instructions": "General invoice header fields including number, dates, payment terms, and totals."}
 ]
 GROUPS_EOF
 
 uip ixp groups update-prompts <project-name> \
-  --updates-file /tmp/ixp/<project-name>/payloads/group_updates.json \
+  --updates-file <work-dir>/payloads/group_updates.json \
   --output json
 
 # Only if the project prompt needs changing
@@ -169,7 +170,7 @@ Group and project commands are optional; skip each level needing no change. Save
 After updating, refetch and save taxonomy, then verify unchanged field counts per label_def:
 
 ```bash
-uip ixp projects get-taxonomy <project-name> --output json > /tmp/ixp/<project-name>/taxonomies/v<N>.json
+uip ixp projects get-taxonomy <project-name> --output json > <work-dir>/taxonomies/v<N>.json
 ```
 
 If any updated label_def loses fields, **STOP immediately** and report taxonomy corruption for manual restoration; the previous taxonomy version preserves old instructions for rollback.
@@ -213,12 +214,12 @@ For each field updated this iteration, compare its F1 drop with its own threshol
 
 ```bash
 # Only include the regressed fields, not the whole iteration
-cat > /tmp/ixp/<project-name>/payloads/rollback.json << 'FIELDS_EOF'
+cat > <work-dir>/payloads/rollback.json << 'FIELDS_EOF'
 [{"group": "Invoice", "name": "Vendor Address", "instructions": "previous instruction for this field only"}]
 FIELDS_EOF
 
 uip ixp fields update-prompts <project-name> \
-  --updates-file /tmp/ixp/<project-name>/payloads/rollback.json \
+  --updates-file <work-dir>/payloads/rollback.json \
   --output json
 ```
 
