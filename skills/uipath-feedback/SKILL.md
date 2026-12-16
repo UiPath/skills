@@ -319,7 +319,7 @@ Send this to UiPath? (yes/no)
 
 The user can adjust type, priority, or title (the title carries the area tag, the route tag and the optional CLI-or-Skill tag, in that order) before confirming. If they edit the title:
 
-1. Apply the title rules (Step 3 § Title format) to their text, including the shell-safe rewording. Users often type `%`, `&` or quotes: rewrite them even though the user typed them, e.g. `CPU at 90% e.g. `100% complete` becomes `100 percent complete`. rising` becomes `CPU at 90 percent and rising`.
+1. Apply the title rules (Step 3 § Title format) to their text, including the shell-safe rewording. Users often type `%`, `&` or quotes: rewrite them even though the user typed them, e.g. `CPU at 90% & rising` becomes `CPU at 90 percent and rising`.
 2. If that changed anything, show the revised title and ask again. A yes given with the edit does not cover the revised text. If they put a removed character back, explain once that the title cannot contain it, and ask them to confirm the revised title.
 3. If the route tag changed, update `## Routing` to match.
 
