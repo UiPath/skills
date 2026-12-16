@@ -1,0 +1,120 @@
+{
+  "case": {
+    "completionConditions": [
+      {
+        "completionConditionType": "StagesCompleted",
+        "parameters": {
+          "stageNames": [
+            "Intake",
+            "Review"
+          ]
+        },
+        "ruleName": "Case complete",
+        "ruleId": "Condition_XhGs8y"
+      }
+    ]
+  },
+  "stages": [
+    {
+      "name": "Intake",
+      "entryConditions": [
+        {
+          "entryConditionType": "CaseEntered",
+          "parameters": {},
+          "ruleName": "Intake entry",
+          "ruleId": "Condition_zgJ2q1"
+        }
+      ],
+      "exitConditions": [],
+      "completionConditions": [
+        {
+          "completionConditionType": "TasksCompleted",
+          "parameters": {
+            "taskNames": [
+              "Set Claim Fields"
+            ]
+          },
+          "ruleName": "Intake complete",
+          "ruleId": "Condition_fRfDv1"
+        }
+      ],
+      "tasks": [
+        {
+          "name": "Set Claim Fields",
+          "runOnlyOnce": false,
+          "entryConditions": [
+            {
+              "entryConditionType": "StageEntered",
+              "parameters": {
+                "stageNames": [
+                  "Intake"
+                ]
+              },
+              "ruleName": "Set Claim Fields entry",
+              "ruleId": "Condition_1uZKQt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Review",
+      "entryConditions": [
+        {
+          "operator": "AND",
+          "conditions": [
+            {
+              "entryConditionType": "StagesCompleted",
+              "parameters": {
+                "stageNames": [
+                  "Intake"
+                ]
+              }
+            },
+            {
+              "entryConditionType": "Expression",
+              "parameters": {
+                "expression": "=js:!!datafabric[bindings.b1fb1a43f?folderPath=bindings.b1ad242e5][\"qes:{\"filterGroup\":{\"logicalOperator\":0,\"queryFilters\":[{\"fieldName\":\"CaseId\",\"operator\":\"=\",\"value\":\"metadata.ExternalId\"}]}}\"].CaseId",
+                "expressionString": "!!datafabric[bindings.b1fb1a43f?folderPath=bindings.b1ad242e5][\"qes:{\"filterGroup\":{\"logicalOperator\":0,\"queryFilters\":[{\"fieldName\":\"CaseId\",\"operator\":\"=\",\"value\":\"metadata.ExternalId\"}]}}\"].CaseId"
+              }
+            }
+          ],
+          "ruleName": "Review entry",
+          "ruleId": "Condition_P4vT3V"
+        }
+      ],
+      "exitConditions": [],
+      "completionConditions": [
+        {
+          "completionConditionType": "TasksCompleted",
+          "parameters": {
+            "taskNames": [
+              "Review Claim"
+            ]
+          },
+          "ruleName": "Review complete",
+          "ruleId": "Condition_pEPaZG"
+        }
+      ],
+      "tasks": [
+        {
+          "name": "Review Claim",
+          "runOnlyOnce": false,
+          "entryConditions": [
+            {
+              "entryConditionType": "StageEntered",
+              "parameters": {
+                "stageNames": [
+                  "Review"
+                ]
+              },
+              "ruleName": "Review Claim entry",
+              "ruleId": "Condition_iVaC0t"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "version": 1
+}
