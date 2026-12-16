@@ -146,7 +146,7 @@ Run `uip login` first. Take `<project-id>` and `<solution-id>` from the Studio W
 
 | Path | What it is |
 |---|---|
-| `annotations/<documentId>.json` | `{output, attribution}`: edit `output`, the values the document should yield. A document not annotated yet starts from its last prediction. `attribution` (where each value sits in the document) is context only; upload ignores it |
+| `annotations/<documentId>.json` | `{output, attribution}`: edit `output`, the values the document should yield. A document not annotated yet starts from its last prediction. `attribution` says where each value sits in the document; keep it true to `output` as [extract-document-annotate.md](extract-document-annotate.md#attribution) says |
 | `schema.json` | The node's schema; every `output` must follow it |
 | `documents/<documentId>.<ext>` | The document itself |
 | `digitization/<documentId>/` | `text.txt` and `dom.json` from its last extraction run, to read values from |

@@ -20,19 +20,23 @@ Scope is the documents the user named. When the user named none, it is every doc
 
 ## Get the documents
 
-Run `eval sets download` as evaluate.md shows. Then, for each document in scope, find what you can read it from, in this order:
+Run `eval sets download` as evaluate.md shows. Each document in scope then has:
 
 | Source | Where | Use it for |
 |---|---|---|
-| Markdown | `digitization/<documentId>/document.md`, when the download wrote one | Reading values. Tables keep their rows and columns |
-| Plain text and layout | `digitization/<documentId>/text.txt` and `dom.json` | Reading values when there is no markdown. `dom.json` gives each word's page and box |
-| The document | `documents/<documentId>.<ext>` | Checking anything the text leaves unclear: read the page itself |
+| Markdown | `digitization/<documentId>/document.md` | Reading values. Tables keep their rows and columns |
+| Layout | `digitization/<documentId>/dom.json` | Each word's page and box, for [attribution](#attribution) |
+| The document | `documents/<documentId>.<ext>` | The pages themselves. Read them, not only the markdown ([Read a document](#read-a-document)) |
 
-`Data.Warnings` names each document with no digitization, which means no extraction has run on it. For those:
+`Data.Warnings` names each document the download gave no digitization for, which means no extraction has run on it. Digitize those before annotating, then read the markdown it returns:
 
-1. Run `uip documents --help --output json`. If it lists `digitize`, digitize the document with the `uipath-documents` skill and read its markdown. That skill needs an Orchestrator folder: take it from the request, and ask for it only when the user can answer.
-2. Otherwise read the document file page by page.
-3. If you can read neither, leave the document untouched and name it in the report. Never annotate a document you could not read.
+```bash
+uip documents uploads create "<FILE_PATH>" --folder-path "<FOLDER_PATH>" --output json
+uip documents digitize start --document-id "<DOCUMENT_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json
+uip documents digitize get "<RUN_ID>" --format markdown --folder-path "<FOLDER_PATH>" --output-file "<OUTPUT_PATH>" --output json
+```
+
+Write the output beside the dataset folder, never inside it. Each `digitize start` is a new billed run: start one per document, and read its result again with `digitize get`, never with a second start. Take `<FOLDER_PATH>` from the request, and ask for it when it is not there. If digitizing fails, annotate from the document's pages alone and say so in the report.
 
 A page with no text is a blank page. It is not a failed digitization.
 
@@ -40,7 +44,7 @@ A page with no text is a blank page. It is not a failed digitization.
 
 1. Read every page before writing a value. A value on the last page can change what a field on the first page means.
 2. Read the document the way it writes things: its date order, its decimal separator, its currency. Decide these once per document, from the whole document, and apply them to every value in it.
-3. When the text and the page disagree, the page wins. Digitized text can drop a character, merge two columns or split one row in two.
+3. Read the document's pages as well as its markdown: always for a scan, a photo, a table, a form with checkboxes or handwriting, and for any value you are unsure of. When the markdown and the page disagree, the page wins. Markdown can drop a character, merge two columns, split one row in two or miss a ticked box.
 4. Treat each document on its own. Never carry a value from one document into another.
 
 ## Fill an annotation
@@ -78,7 +82,7 @@ Change a value only when you can name the page that shows it is wrong. When the 
 | `ft-exact-text` | The text character for character, as printed. Do not correct spelling, spacing or case |
 | `ft-inferred-text` | The text as printed when the document states it; a short value in your own words only when the field's instructions ask for one |
 | `ft-date` | The ISO form, `<YEAR>-<MONTH>-<DAY>` with four, two and two digits. Read day and month in the document's own order. When the written date has no year, take the year from elsewhere in the document; if the document gives none, write `null` |
-| `ft-number` | Digits with a `.` decimal point and no thousands separator. Keep every decimal the document prints, trailing zeros included: a printed `1.00` is `1.00` |
+| `ft-number` | Digits with a `.` decimal point and no thousands separator, whatever separators the document uses. Keep every decimal the document prints, trailing zeros included: a printed `1.00` is `1.00` |
 | `ft-monetary-quantity` | `<AMOUNT> <CURRENCY_CODE>`: the amount as for `ft-number`, one space, then the ISO 4217 code. Find the code by the steps below |
 | `ft-boolean` | `true` or `false` |
 | A type with an `enum` | One of the listed options, spelled exactly as listed. When the document uses one of an option's `synonyms`, write the option |
@@ -102,10 +106,40 @@ Before the dry run, check the whole folder yourself. The dry run only checks sha
 2. Every value has the form of its type, and the same field has the same form in every document.
 3. Each repeated group's record count matches the lines in the document.
 4. Where the document prints a total and its lines, they agree. When they do not, re-read the lines. If the document itself is inconsistent, keep what it prints and record a judgement call.
-5. Each file parses: `python3 -m json.tool annotations/<documentId>.json > /dev/null`.
-6. `schema.json` and `manifest.json` are unchanged.
+5. Every filled value that the document prints has an attribution entry on the right page, and no entry points at a null value or a removed record.
+6. Each file parses: `python3 -m json.tool annotations/<documentId>.json > /dev/null`.
+7. `schema.json` and `manifest.json` are unchanged.
 
-Leave `attribution` as downloaded. Upload does not save a new or moved box, and a value you change loses its box in Studio Web. Count those values for the report.
+## Attribution
+
+`attribution` in each annotation file says where each value sits in the document. It is keyed by the value's JSON pointer in `output`, such as `/<GROUP>/0/<FIELD>`. Keep it true to `output`:
+
+1. **A value you filled or changed** gets an entry for the words you read it from.
+2. **A value you kept** keeps its entry, unless its box sits on other words than the value: then replace the entry.
+3. **A value you set to null** loses its entry. A record you removed loses the entries of all its fields, and the records after it take new pointers: move their entries with them.
+4. **A value the document does not print**, such as one a field's instructions told you to derive, gets no entry.
+
+Build an entry from `dom.json`. Find the value's words on its page and take the smallest box that covers those words and nothing else: not the label, not the neighbouring column. A value printed over two lines takes one box per line.
+
+```json
+{
+  "sources": [
+    {
+      "pageNumber": <PAGE_NUMBER>,
+      "boundingBoxes": [
+        { "label": "<TEXT_AS_PRINTED>", "xMin": <X_MIN>, "xMax": <X_MAX>, "yMin": <Y_MIN>, "yMax": <Y_MAX> }
+      ]
+    }
+  ]
+}
+```
+
+- `pageNumber` counts from 1.
+- `label` is the text as the document prints it, which can differ from the value: a date in the printed order, an amount with its thousands separators.
+- The four numbers are on a 0 to 1000 scale of the page, whole numbers. A word's box in `dom.json` is `[top, left, width, height]` in the units of its page's size, so `xMin` is `left / pageWidth * 1000`, `xMax` is `(left + width) / pageWidth * 1000`, `yMin` is `top / pageHeight * 1000`, and `yMax` is `(top + height) / pageHeight * 1000`.
+- Keep the other keys an existing entry carries; write only these for a new one.
+
+When you cannot find a value's words in `dom.json`, as with handwriting or a stamp, write the value without an entry and list it in the report.
 
 ## Report
 
@@ -114,7 +148,7 @@ Tell the user:
 1. One row per document in scope: filled, corrected, confirmed with no change, or left untouched and why.
 2. Each judgement call: the document, the field, the page, the readings you chose between and the one you took.
 3. Each value a person had saved that you changed, with the page that shows why.
-4. The values that now have no box, so the user can draw them in the annotation editor.
+4. The values with no box, and why, so the user can draw them in the annotation editor.
 5. What the upload did, from `Data.Documents`, or that nothing was uploaded and why.
 
 Keep the judgement calls in a file beside the dataset folder, never inside it, as you go: one line per call. In a long session, if your earlier work has been summarized, the files are the record. Re-read this file and `schema.json`, then continue from the first document in scope whose annotation you have not reviewed.
@@ -126,11 +160,10 @@ Recognize the request, give the response, stop. Do not look for another command.
 | Request | Response |
 |---|---|
 | Add, rename or retype a field while annotating | Not part of annotation. Use [extract-document-taxonomy.md](extract-document-taxonomy.md), then download again |
-| Draw or move a value's box | Upload does not save boxes. Report the values without a box; the user draws them in the annotation editor |
 | Save annotations as a draft for review | Upload saves ground truth directly. Show the dry run and ask before uploading instead |
 | Add a document to the node, or delete one | `uip maestro flow eval documents`; see [evaluate.md](evaluate.md) |
 | Label documents in an IXP project | A different product. Never switch the target to an IXP project |
 
 ## Evidence boundary
 
-A successful upload proves that each annotation has the schema's shape and was saved as ground truth. It does not prove that a value is right: nothing checks a value against its document except your reading. Say which documents you read from markdown, from plain text or from the page, and which values are judgement calls, so the user knows what to check.
+A successful upload proves that each annotation has the schema's shape and was saved as ground truth. It does not prove that a value is right: nothing checks a value against its document except your reading. Say which documents you digitized yourself or read from the page alone, and which values are judgement calls, so the user knows what to check.
