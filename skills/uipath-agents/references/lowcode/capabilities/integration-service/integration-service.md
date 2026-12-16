@@ -210,7 +210,9 @@ The activity metadata's `fields.<name>.enum` already has this exact shape — co
 | `location` | `folderPath` | Meaning |
 |------------|-------------|---------|
 | `"solution"` | `"solution_folder"` | Resource is another project within this same solution. Creating this agent-level resource.json is sufficient. |
+<!--skill-flavor:external-resource-row:start-->
 | `"external"` | `"solution_folder"` | Resource is already deployed in Orchestrator, outside this solution. Write the agent-level resource.json, then run `uip agent refresh` → `uip agent validate` → the solution's resource refresh (`uipath-solution` skill) — refresh auto-generates the solution-level process declaration, package declaration, and `debug_overwrites.json` entry. |
+<!--skill-flavor:external-resource-row:end-->
 
 ### Connection Definition (refresh fallback)
 

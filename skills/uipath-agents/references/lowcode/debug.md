@@ -10,7 +10,9 @@ Run a low-code autonomous agent end-to-end on Studio Web and stream the result â
 2. **Solution resources refreshed â€” only if the agent has solution-level bindings.** If it uses external process/IS tools, index contexts, memory spaces, or escalations, refresh first so those declarations stay in sync with its bindings. Agents with only built-in tools (or no resources) don't need this (see [critical-rules/critical-rules.md](critical-rules/critical-rules.md) Rule 20):
 
    ```bash
+<!--skill-flavor:debug-refresh-command:start-->
    # refresh <SOLUTION_DIR>'s resources with the uipath-solution skill
+<!--skill-flavor:debug-refresh-command:end-->
    ```
 
 ## Consent gate

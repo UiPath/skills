@@ -206,7 +206,9 @@ Each schema is `{ "type": "object", "properties": { … } }` with no top-level `
 
 1. Run `uip agent refresh` — regenerates `entry-points.json` and `bindings_v2.json` with a `resource: "process"` binding.
 2. Run `uip agent validate` — read-only check. Fails with `AgentValidationOutdated` if refresh is needed.
+<!--skill-flavor:process-refresh-step:start-->
 3. Refresh the solution's resources with the `uipath-solution` skill — for each Process binding, looks up the matching resource (in RCS for remote, in the solution for local) and writes:
+<!--skill-flavor:process-refresh-step:end-->
    - `resources/solution_folder/process/<type_dir>/<ToolName>.json` (declaration)
    - `resources/solution_folder/package/<PackageName>.json` (package declaration)
    - an entry in `userProfile/<userId>/debug_overwrites.json` with real `folderKey`, `folderFullyQualifiedName`, and `folderPath` so Studio Web can resolve the process at runtime. An entry missing `folderFullyQualifiedName` or `folderPath` will cause "Could not find process for tool '<name>'" — refresh from current uipcli populates both correctly.
@@ -266,7 +268,9 @@ uip agent validate "<AGENT_NAME>" --output json
 #    `resources/solution_folder/process/<type>/<Name>.json`,
 #    `resources/solution_folder/package/<PackageName>.json`, and an entry in
 #    `userProfile/<userId>/debug_overwrites.json`. No hand-authoring needed.
+<!--skill-flavor:process-refresh-command:start-->
 # refresh the solution's resources with the uipath-solution skill
+<!--skill-flavor:process-refresh-command:end-->
 # 8. Upload (bundles the solution directory itself)
 uip solution upload . --output json
 ```
@@ -280,11 +284,13 @@ When two agent projects in the same solution call each other (parent-tool topolo
 # 2. Add a second agent. When run from inside the solution directory,
 #    `uip agent init` auto-registers the project with the parent `.uipx`
 #    (confirm via `Data.SolutionRegistration.Status` in the response).
+<!--skill-flavor:process-register-tool-agent:start-->
 #    Then register the agent project with the uipath-solution skill, even when
 #    init already registered it, so the solution skill can record it; skip it
 #    for `OptedOut` (`--skip-solution-registration` was passed on purpose).
 uip agent init "ToolAgent" --output json
 # register the agent project ToolAgent with the uipath-solution skill
+<!--skill-flavor:process-register-tool-agent:end-->
 # Registration creates resources/solution_folder/package/ToolAgent.json and
 # resources/solution_folder/process/agent/ToolAgent.json automatically.
 

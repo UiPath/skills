@@ -221,7 +221,9 @@ Run from the solution root:
 ```bash
 uip agent refresh   <AgentName> --output json
 uip agent validate  <AgentName> --output json
+<!--skill-flavor:escalation-guide-refresh-command:start-->
 # refresh the solution's resources with the uipath-solution skill
+<!--skill-flavor:escalation-guide-refresh-command:end-->
 ```
 
 - `refresh` regenerates `entry-points.json` and `bindings_v2.json` with a `resource: "app"` binding for the escalation app. The binding carries both `name` (from `app.name`) and `folderPath` (translated from `app.folderName`).

@@ -62,6 +62,52 @@ test("the default flavor keeps `uip solution init` (the guard is not vacuous)", 
   assert.ok(filesMentioning(output, FORBIDDEN).length > 0);
 });
 
+// The member skills hand solution setup (create, register, import, refresh,
+// remove) to the `uipath-solution` skill. Studio Web has one open solution and
+// no local `.uipx`: the host registers projects, and `resources refresh` and
+// `remove` are Node-CLI-only there. So every such hand-off sits in a marker
+// block whose studioweb override says what the host does instead (#5689).
+const HANDOFF_SKILLS = ["uipath-agents", "uipath-maestro-flow", "uipath-maestro-case", "uipath-maestro-bpmn"];
+const HANDOFF_RE = /\b(?:create|register|import|refresh|remove)\b[^.\n]{0,120}with the `?uipath-solution`? skill/i;
+
+function handoffLines(root) {
+  const hits = [];
+  for (const skill of HANDOFF_SKILLS) {
+    const skillRoot = join(root, skill);
+    for (const file of markdownFiles(skillRoot)) {
+      readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, index) => {
+          if (HANDOFF_RE.test(line)) hits.push(`${relative(root, file)}:${index + 1}`);
+        });
+    }
+  }
+  return hits;
+}
+
+test("the built studioweb member skills hand no solution step to the `uipath-solution` skill", (t) => {
+  const output = mkdtempSync(join(tmpdir(), "studioweb-handoff-contract-"));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  materializeComposition(createCompositionPlan(REPO_ROOT, STUDIOWEB_ROOT), output);
+
+  assert.deepEqual(
+    handoffLines(output),
+    [],
+    "a member skill's `uipath-solution` hand-off reaches Studio Web: wrap it in a marker block and add a studioweb override that says what the host does",
+  );
+});
+
+test("the default member skills keep their `uipath-solution` hand-offs (the guard is not vacuous)", (t) => {
+  const output = mkdtempSync(join(tmpdir(), "default-handoff-contract-"));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  materializeComposition(createDefaultPlan(REPO_ROOT), output);
+
+  const hits = handoffLines(output);
+  for (const skill of HANDOFF_SKILLS) {
+    assert.ok(hits.some((hit) => hit.startsWith(`${skill}/`)), `${skill} lost its \`uipath-solution\` hand-offs`);
+  }
+});
+
 // Three Studio Web project types have a bundled skill whose CLI family the
 // browser bundle does not ship: Rpa (`uip rpa` — only the host-intercepted
 // `init` and `run` work), Function (`uip function`) and AppV2

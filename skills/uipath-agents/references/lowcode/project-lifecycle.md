@@ -23,7 +23,11 @@ uip agent init "<AGENT_NAME>" --output json
 
 The `<path>` argument is relative or absolute; the command can run from any directory. Creates agent.json, entry-points.json, project.uiproj, and default eval directories inside the target path. Run `uip agent refresh` after editing to regenerate `entry-points.json` and `bindings_v2.json`.
 
-**Solution placement** (standalone mode): inside a solution directory the project auto-registers with the parent `.uipx`; **outside any solution it auto-scaffolds one** — creates `<Name>Solution/<Name>Solution.uipx` and nests the project at `<Name>Solution/<Name>/` (response adds `Data.AutoCreatedSolution`). Pass `--skip-solution-registration` to opt out of both — the project then lands at the bare path with `SolutionRegistration.Status: OptedOut`. For every other status, register the agent project with the `uipath-solution` skill right after `agent init`, even when init already registered it (for `NotInSolution`, only when a solution should hold it); see [§ Register Project with Solution](#register-project-with-solution).
+**Solution placement** (standalone mode): inside a solution directory the project auto-registers with the parent `.uipx`; **outside any solution it auto-scaffolds one** — creates `<Name>Solution/<Name>Solution.uipx` and nests the project at `<Name>Solution/<Name>/` (response adds `Data.AutoCreatedSolution`). Pass `--skip-solution-registration` to opt out of both — the project then lands at the bare path with `SolutionRegistration.Status: OptedOut`.
+<!--skill-flavor:placement-register-handoff:start-->
+For every other status, register the agent project with the `uipath-solution` skill right after `agent init`, even when init already registered it (for `NotInSolution`, only when a solution should hold it).
+<!--skill-flavor:placement-register-handoff:end-->
+See [§ Register Project with Solution](#register-project-with-solution).
 
 **Options:**
 - `--conversational` - Pass to initialize a conversational agent. When not passed, an autonomous agent is initialized.
@@ -455,7 +459,9 @@ All solution lifecycle operations go through `uip solution` CLI or the `uipath-s
 | Scaffold agent | `uip agent init "<NAME>" --output json` | Any directory (auto-scaffolds `<NAME>Solution/` if outside a solution) | — |
 | Scaffold inline agent | `uip agent init "<FLOW_PROJECT_DIR>" --inline-in-flow --output json` | Any directory | — |
 | Verify project registration | Check `Data.SolutionRegistration.Status` from `agent init` response (`Registered` / `AlreadyRegistered` = in the `.uipx`; `OptedOut` = `--skip-solution-registration` passed) | Solution directory | — |
+<!--skill-flavor:register-project-row:start-->
 | Register project | register the agent project `<PATH>` with the `uipath-solution` skill — right after `agent init`, for every status except `OptedOut` (`NotInSolution`: only when a solution should hold it) | Solution directory | — |
+<!--skill-flavor:register-project-row:end-->
 | Refresh + regenerate derived files | `uip agent refresh [path] --output json` | Agent dir or any with path | — |
 | Validate (strict read-only) | `uip agent validate [path] --output json` | Agent dir or any with path | — |
 | Debug / run end-to-end on Studio Web | `uip agent debug <AgentDir> --inputs '{...}' [--attachment <FIELD>=<FILE_PATH>] --output json` | Agent dir | `Successful`, `Faulted`, `Stopped`; `--attachment` binds a local file to a `job-attachment` input |
@@ -463,7 +469,9 @@ All solution lifecycle operations go through `uip solution` CLI or the `uipath-s
 | Seed memory item | `uip agent memory item add <FeatureName> <key> <value> --memory-type episodic --feedback-id <FEEDBACK_ID> --path <AgentDir> --output json` | Any directory | Updates existing item with same key |
 | List guardrail validators | `uip agent guardrails list --output json` | Any directory | — |
 | Discover resources | `uip solution resources list --kind <Kind> --source remote [--search <term>] --output json` | Solution directory | — |
+<!--skill-flavor:solution-resources-row:start-->
 | Refresh, add, remove or edit solution resources; pull a changed cloud definition | `uipath-solution` skill | Solution directory | — |
+<!--skill-flavor:solution-resources-row:end-->
 | Upload to Studio Web | `uip solution upload . --output json` | Solution directory | — |
 | Pack | `uip solution pack . ./dist -v "1.0.0" --output json` | Solution directory | — |
 | Publish | `uip solution publish ./dist/<PKG>.zip --output json` | Any directory | — |

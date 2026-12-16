@@ -346,7 +346,9 @@ uip agent refresh "<FlowProjectDir>/<projectId>" --inline-in-flow \
 uip agent validate "<FlowProjectDir>/<projectId>" --inline-in-flow --output json
 
 # 8. Refresh solution resources and upload
+<!--skill-flavor:inline-refresh-command:start-->
 # refresh the solution's resources with the uipath-solution skill
+<!--skill-flavor:inline-refresh-command:end-->
 ```
 
 ## What Happens at Pack Time

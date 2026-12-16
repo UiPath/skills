@@ -59,7 +59,9 @@ Standard workflow for any low-code agent task:
 3. **Add capabilities** — pick from the Capability Registry below. Most add `resources/{Name}/resource.json`; memory uses `uip agent memory` and writes `features/{Name}/feature.json`.
 4. **Refresh** — `uip agent refresh --output json`. Applies pending migrations and regenerates `entry-points.json` and `bindings_v2.json`. Confirm `MigrationApplied`, `StorageVersion`.
 5. **Validate** — `uip agent validate --output json`. Strict read-only. Confirm `Status: "Valid"`, `Validated` counts.
+<!--skill-flavor:quickstart-refresh-step:start-->
 6. **Refresh solution resources** — with the `uipath-solution` skill, if any capability needs solution-level files (external tools, IS tools, index contexts, memory spaces, escalations).
+<!--skill-flavor:quickstart-refresh-step:end-->
 7. **Upload** — `uip solution upload . --output json` (bundles and uploads in one pass; with user consent per Rule 6).
 
 To **run the agent end-to-end** (test it live, not just upload), use `uip agent debug <AGENT_PROJECT_DIR> --inputs '<json>' --output json` — it uploads the enclosing solution and runs it on Studio Web in one step, so it's an alternative to the Upload step, not an addition. Bind a local file to a `job-attachment` input with `--attachment <FIELD>=<FILE_PATH>` (repeatable). Executes the agent for real — confirm with the user first (Rule 6). See [debug.md](debug.md).
