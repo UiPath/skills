@@ -11,7 +11,7 @@ The taxonomy is a fixed input here. `schema.json` gives the groups, the fields, 
 1. **Download** the node's dataset into a new folder ([Get the documents](#get-the-documents)).
 2. **Read** `schema.json` once, then each document ([Read a document](#read-a-document)).
 3. **Fill** every annotation that has no values, one document at a time ([Fill an annotation](#fill-an-annotation)).
-4. **Review** every annotation in scope, the ones you just filled included ([Review an annotation](#review-an-annotation)).
+4. **Review** every annotation in scope that you did not fill yourself ([Review an annotation](#review-an-annotation)).
 5. **Check** the whole folder ([Check before upload](#check-before-upload)).
 6. **Dry-run, then upload**, as evaluate.md says. When the request was to propose values, or did not say to save them, show the dry run and ask before uploading.
 7. **Report** ([Report](#report)).
