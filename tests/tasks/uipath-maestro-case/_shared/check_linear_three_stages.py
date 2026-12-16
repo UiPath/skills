@@ -2,6 +2,7 @@
 """LinearThreeStages: 3 regular stages chained linearly behind a manual trigger."""
 
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -114,11 +115,22 @@ def main():
             f"FAIL: 'Hold For 1 Hour' should have shouldRunOnlyOnce=true; "
             f"got {hold.get('shouldRunOnlyOnce')!r}"
         )
+    # Legacy skipCondition, or the CLI's form: `!(vars.skipReview)` on every entry rule.
     skip = hold.get("skipCondition")
-    if not isinstance(skip, str) or "skipReview" not in skip:
+    rules = [
+        r or {}
+        for cond in (hold.get("entryConditions") or [])
+        for group in (cond.get("rules") or [])
+        for r in (group or [])
+    ]
+    gated = bool(rules) and all(
+        re.search(r"!\s*\(?\s*vars\.skipReview\b", str(r.get("conditionExpression") or ""))
+        for r in rules
+    )
+    if not gated and (not isinstance(skip, str) or "skipReview" not in skip):
         sys.exit(
-            f"FAIL: 'Hold For 1 Hour' skipCondition should reference skipReview; "
-            f"got {skip!r}"
+            f"FAIL: 'Hold For 1 Hour' needs skipCondition or a negated skipReview "
+            f"conditionExpression on every entry rule; got {skip!r}, {rules!r}"
         )
     if not is_non_required(notify):
         sys.exit(
@@ -275,7 +287,7 @@ def main():
         "transitions (Review←Intake, Decision←Review via selected-stage-completed); "
         "case-entered on Intake; "
         "TWO parallel wait-for-timer tasks on Review (current-stage-entered only) — "
-        "'Hold For 1 Hour' (shouldRunOnlyOnce + skipCondition =vars.skipReview) "
+        "'Hold For 1 Hour' (shouldRunOnlyOnce + skipReview gate) "
         "and 'Notify Reviewer' (isRequired=false) — both carrying "
         "current-stage-entered task-entry; root has all 7 variables "
         "(boolean skipReview, string caseRef In + finalDecision Out, date "
