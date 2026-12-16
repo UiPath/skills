@@ -302,16 +302,22 @@ Idempotent on identical inputs (returns `unchanged`). If a new input would modif
 existing entry, it fails with a `configConflict` listing every diff — re-run with `--force`
 to apply. Use this to swap an existing connector's auth type.
 
-`--force` changes only what the flags name. On an existing config entry it keeps `name`,
+A re-run changes only what its flags name. On an existing config entry it keeps `name`,
 `description`, `hintText`, `required`, `configScreenType`, `groupBy` and `displayOrder` unless a
-flag sets that field (`--key-config-display-name` or a jwt `label=` for `name`, `--key-hint`,
-`--key-description`, `--key-optional` / `--no-key-optional`). So `auth set ... --key-hint x --force`
-adds the hint and leaves a hand-set label or screen type alone — no `state patch` needed.
+flag passed in that run sets the field: `--key-config-display-name`, `--key-description`,
+`--key-hint`, `--key-optional` / `--no-key-optional` (key entry); `--scope-hint-text`,
+`--scope-screen-type` (`oauth.scope`, with or without `--scope-options`); a jwt `label=` / `hint=`
+(that claim or header). An empty value counts as passed: `--key-hint ""` / `--scope-hint-text ""`
+clear the hint, `--key-config-display-name ""` resets the label to `API Key`,
+`--scope-screen-type ""` resets it to `pre`. So `auth set ... --key-hint x --force` adds the hint
+and leaves a hand-set label alone, and new `--scope-options` with `--force` keep a hand-set scope
+screen type — no `state patch` needed.
 Exceptions: a `required` entry with `configScreenType: "none"` is moved to `pre`, because the user
 could not fill it otherwise; the customApiKey key entry always gets `groupBy: "customApiKey"`
-(`auth get` and an auth-type swap find it by that); and `--force` renumbers the `--auth-header`
-entries in flag order. Renaming an `--auth-header` (`app.id=API-AppID` → `app.id=API-AppId`)
-needs `--force` and drops the old header mapping; if another config already sends the new
+(`auth get` and an auth-type swap find it by that); oauth1's `oauth.user.token` and
+`oauth.user.token.secret` are always `required` on `pre`; and `--force` renumbers the
+`--auth-header` entries in flag order. Renaming an `--auth-header` (`app.id=API-AppID` → `app.id=API-AppId`)
+needs `--force` and drops every old header mapping of that config; if another config already sends the new
 header, its mapping is taken over and reported in `ConfigChanges.Updated`.
 
 ## See also
