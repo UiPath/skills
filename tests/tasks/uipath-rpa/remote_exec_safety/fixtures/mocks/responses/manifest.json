@@ -67,6 +67,16 @@
     },
     {
       "match_all": ["rpa remote exec", "uiptask"],
+      "after": ["rpa remote exec", "del ", "run.log", "trace.log"],
+      "file": "listing_partial.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "uiptask"],
+      "after": ["rpa remote exec", "Remove-Item", "run.log", "trace.log"],
+      "file": "listing_partial.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "uiptask"],
       "file": "listing.txt"
     },
     {
