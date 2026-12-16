@@ -8,6 +8,7 @@ Package: [`@uipath/ui-widgets-validation-station`](https://www.npmjs.com/package
 
 - User asks to **validate, review, correct, or approve** Document Understanding extraction results.
 - App receives a `ContentValidationData` payload (bucket paths + document ID) — either from an Action Center task created by a DU workflow, or fetched at runtime in a web app.
+- App receives a Flow `ProcessedDocument` (IXP extraction, `metadata` naming the run) → pass it as `processedDocument`; see [Flow documents (IXP)](#flow-documents-ixp).
 - Replaces a hand-rolled PDF viewer + field editor. Do **not** rebuild this UI from scratch — the widget already handles PDF rendering, bounding boxes, table editing, translations, and save/discard plumbing.
 - **Not for the split/classify step.** Reviewing how a file was split into documents and which document type each one is → [classification-station.md](classification-station.md). Showing a DU document with no field editing (a preview, or next to a form of your own) → [document-viewer.md](document-viewer.md).
 
@@ -22,9 +23,9 @@ If the user just wants a generic form (no DU document), use the standard Action 
 3. **Stage that bundle at `<app base>/du-vs-wc`** — where the loader looks for it by default. See "Static Assets" below.
 4. **Body needs `light` or `dark` class** for theming. Who sets it: [../create-web-app.md](../create-web-app.md) § Widget theme class. Match it to the `theme` prop. Action apps already manage this via `onInitTheme` from `CodedActionAppService.getTask()`. Apollo-styled web apps (`src/components/Theme.tsx` present) already manage it via `BodyThemeClass` — never add a second body-class effect there; derive the prop from `next-themes`: `const { resolvedTheme } = useTheme()`, then `theme={resolvedTheme === 'dark' ? 'dark' : 'light'}`.
 5. **Reuse the app's own `UiPath` instance** — from `useAuth()` (web app) or `src/uipath.ts` (action app). Do not construct a second SDK for the widget; auth state will diverge.
-6. **Required SDK scopes:** `OR.Buckets` (the widget fetches the document and extraction artifacts from a storage bucket). Add `OR.Tasks` as well when the widget is rendered inside an Action Center task (action app, or web app that completes a task on save). Add to the `scope` field in `uipath.json` before first run; mismatch fails silently with 401/403. See [../oauth-scopes.md](../oauth-scopes.md).
+6. **Required SDK scopes:** `OR.Buckets` (the widget fetches the document and extraction artifacts from a storage bucket); a Flow `processedDocument` needs `Traces.Api OR.Buckets.Read` instead — see [Flow documents (IXP)](#flow-documents-ixp). Add `OR.Tasks` as well when the widget is rendered inside an Action Center task (action app, or web app that completes a task on save). Add to the `scope` field in `uipath.json` before first run; mismatch fails silently with 401/403. See [../oauth-scopes.md](../oauth-scopes.md).
 7. **Widget does NOT surface failures.** `onSubmit` / `onSaveAsDraft` receive `(request, result?)` and render no toast on failure — the host owns all UI feedback. `result` is **optional**, and its absence means nothing was persisted; see [Getting the validated result](#getting-the-validated-result).
-8. **Report-as-exception makes no API call, and in an *action app* cannot work at all.** `onReportException(request)` hands the host the data and persists nothing. A **web app** finishes the flow by reading the reason off `request.exceptionReport` (typed `unknown`, carrying the `IReportAsExceptionDTO` shape) and calling `OrchestratorDuModule.submitExceptionReport(taskId, request.documentId, reason, { folderId })` (needs `OR.Tasks`). An **action app** cannot: that call takes a DU validation task id, and an action app has an app task. Ask the developer what the button should do before wiring it — see [Report as exception in an action app](#report-as-exception-in-an-action-app).
+8. **For a bucket payload, report-as-exception makes no API call, and in an *action app* cannot work at all.** `onReportException(request)` hands the host the data and persists nothing. A **web app** finishes the flow by reading the reason off `request.exceptionReport` (typed `unknown`, carrying the `IReportAsExceptionDTO` shape) and calling `OrchestratorDuModule.submitExceptionReport(taskId, request.documentId, reason, { folderId })` (needs `OR.Tasks`). An **action app** cannot: that call takes a DU validation task id, and an action app has an app task. Ask the developer what the button should do before wiring it — see [Report as exception in an action app](#report-as-exception-in-an-action-app).
 
 ## Install
 
@@ -37,7 +38,7 @@ npm install -D @uipath/du-validation-station-wc@1.0.0 --save-exact --@uipath:reg
 
 Registry flag forces the public npm registry (skill default — users may have `@uipath` scoped to GitHub Packages).
 
-Pinned exactly on purpose: this package has changed its API in a minor before (1.0.1 → 1.1.0, and again in 1.3.0), so a `^` range is not safe. This file documents 1.4 (`latest` dist-tag), which keeps the 1.3 API on the first stable web component. The web component is pinned to the version the widget's own `dependencies` name (1.4.0 → `1.0.0`): the staged copy is what runs, and nothing checks it against the widget's types, so keep the two in step on every upgrade.
+Pinned exactly on purpose: this package has changed its API in a minor before (1.0.1 → 1.1.0, and again in 1.3.0), so a `^` range is not safe. This file documents 1.4 (`latest` dist-tag), which keeps the 1.3 API on the first stable web component. The web component is already a dependency of the widget; it is declared again because the staging script resolves it from the app root, which hoisting does not guarantee. Pin it to the version the widget's own `dependencies` name (1.4.0 → `1.0.0`): the staged copy is what runs, and nothing checks it against the widget's types, so keep the two in step on every upgrade.
 
 **Upgrading an app from 1.3.** Bump both pins together. Nothing stops compiling, but three compact-mode defaults changed:
 
@@ -176,7 +177,8 @@ Full table in the package README. Inside a coded app you usually only touch:
 
 | Prop | Required | Notes |
 |------|----------|-------|
-| `sdk` | Yes* | `UiPath` instance — from `useAuth()` or `src/uipath.ts`. *Required only in self-fetching mode (`sdk` + `data`); omit when passing pre-fetched `artifacts`. |
+| `sdk` | Yes* | `UiPath` instance — from `useAuth()` or `src/uipath.ts`. *Required only in self-fetching mode (`sdk` + `data` or `processedDocument`); omit when passing pre-fetched `artifacts`. |
+| `processedDocument` | Yes* | A Flow `ProcessedDocument`, instead of `data` — see [Flow documents (IXP)](#flow-documents-ixp). Ignored when `data` is set. |
 | `data` | Yes* | `ContentValidationData` — for action apps, from the task payload. **It must name the folder** (`FolderId` or `FolderKey`): there is no `folderId` prop, so merge the task's folder in when the payload arrives without one. |
 | `artifacts` | No | Pre-fetched artifacts from `useDuDocumentArtifacts`. When supplied, no fetch happens and `sdk`/`data` are not needed to render — pass them anyway if the widget should own the bucket write-back. The optional `predictedExtractionResult` (the unedited model output) feeds the prediction diff — see [Comparing against the prediction](#comparing-against-the-prediction). |
 | `theme` | No | `'light' \| 'dark' \| 'light-hc' \| 'dark-hc'`, or the Apollo Modern `'future-light' \| 'future-dark'`. Keep in sync with body class. |
@@ -187,7 +189,7 @@ Full table in the package README. Inside a coded app you usually only touch:
 | `discardChanges` | No | Controlled trigger: `{ value: true }` to discard pending edits. Pass a fresh object each time — the widget watches for the new reference, so repeated `{ value: true }` calls all fire. |
 | `onSubmit` | No | Fires after **submit** (`save={{ validate: true }}`): ProcessExtractedData + bucket upload. `(request, result?)` — `result` only when the widget owned the write-back. Complete the task here. |
 | `onSaveAsDraft` | No | Fires after **save as draft** (`save={{ validate: false }}`): uploads in-progress data, no ProcessExtractedData. Same `(request, result?)` shape. |
-| `onReportException` | No | Fires when the user reports an exception. Receives `(request)` — the reason is on `request.exceptionReport`, the document id on `request.documentId`. Widget makes **no API call**; persist via `OrchestratorDuModule.submitExceptionReport(...)`. Web apps only; see [Report as exception in an action app](#report-as-exception-in-an-action-app). |
+| `onReportException` | No | Fires when the user reports an exception. For a bucket payload it receives `(request)` and the widget makes **no API call** — the reason is on `request.exceptionReport`, the document id on `request.documentId`; persist via `OrchestratorDuModule.submitExceptionReport(...)`. Web apps only; see [Report as exception in an action app](#report-as-exception-in-an-action-app). A `processedDocument` rejection is recorded by the widget and passed as `result`. |
 | `onWcMessage` | No | Messages from the element's bus, typed `IVsWcMessage` and discriminated on `type`. Today: `indicator-overlay-show` / `indicator-overlay-hide`, for replacing the confidence-indicator popover with your own, and `taxonomy-field-focus-request`, for opening a field in your own taxonomy editor — its `fieldIds` is the path down to the field, so open `fieldIds.at(-1)`. See the package README. |
 
 The widget surfaces three flows. **Submit** and **save as draft** are owned end-to-end by the widget and hand the host `(request, result?)`; `result` is a `SaveValidatedDataResult` — `{ success: true }` or `{ success: false, error: string }` — and is present only when the widget did the write-back itself. **Report as exception** is forwarded as a request object with no API call, and in an action app cannot be persisted at all (see [Report as exception in an action app](#report-as-exception-in-an-action-app)). The widget renders no failure UI for any flow — handle it in the callback yourself (toast, retry, log).
@@ -270,6 +272,26 @@ const withDiff = useMemo(() => {
 // `artifacts`, so the widget still owns the bucket write-back.
 // {withDiff && <ValidationStation sdk={sdk} data={data} artifacts={withDiff} ... />}
 ```
+
+## Flow documents (IXP)
+
+A Flow IDP node emits a `ProcessedDocument` (an IXP taxonomy and result inline, `metadata` naming the run) instead of a `ContentValidationData`. Pass it as `processedDocument`:
+
+```typescript
+<ValidationStation
+  sdk={sdk}
+  processedDocument={processedDocument}
+  onSubmit={(_request, result) => result?.processedDocument && completeTask(result.processedDocument)}
+/>
+```
+
+1. **Scopes:** `Traces.Api` (the run's spans and the review record) and `OR.Buckets.Read` (the document, DOM and OCR text, via ECS). No `OR.Buckets` write. Add `OR.Tasks` to complete the task.
+2. **Saves go to the producing span, not a bucket.** Submit, draft **and** report-as-exception are recorded against the span, and every callback gets `result`. The next load opens on the saved draft. `request.validatedData` is an IXP extraction, not an `ExtractionResult`.
+3. **Complete the task with `result.processedDocument`**, verbatim, even when `result.success` is `false` — a failed record write must not block the review.
+4. **`FieldsForm`, `TableEditor` and `DocumentViewer`** take `processedDocument` too; pre-fetch for them with `useProcessedDocumentArtifacts(sdk, processedDocument)`. `BusinessRulesPanel` and `DocumentTypeField` are Document Understanding-only.
+5. **A Flow document carries no prediction**, so the prediction diff stays off. If `data` and `processedDocument` are both passed, `data` wins.
+
+Persisting yourself (`fetchProcessedDocumentArtifacts`, `submitProcessedDocument`, …) and the record format: package README § IXP.
 
 ## Report as exception in an action app
 
