@@ -66,6 +66,8 @@ def test_query_params_connection_mode_relative_url_passes(overrides: dict) -> No
         {"url": "https://tasks.example.com/tasks/v1/lists/@default/tasks"},  # absolute foreign host
         {"url": "/tasks/v1/lists/@default"},  # tasklists.get, not tasks.list
         {"url": "/lists/@default/tasks/abc"},  # tasks.get, not tasks.list
+        {"url": "/lists/@default/tasks-x"},  # look-alike suffix
+        {"url": "/lists/@default/tasks.json"},
         {"url": "/users/@me/lists"},  # tasklists.list
         {"url": "/v1/lists/@default/tasks"},  # partial prefix
         {"url": "/v1/other", "extra": {"url": "/tasks/v1/lists/@default/tasks"}},  # nested decoy url

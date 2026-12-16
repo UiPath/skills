@@ -15,7 +15,7 @@ from _shared.flow_check import find_flow_file  # noqa: E402
 
 # tasks.list, as `url` relative to the connection's base URL (which may already end in `/tasks/v1`):
 # `/tasks/v1/lists/@default/tasks` or `/lists/@default/tasks`, or `=js:` + a template.
-TASKS_LIST_PATH = re.compile(r"^(=js:[`'\"])?(/tasks/v1)?/lists/[^/?`'\"]+/tasks(?![\w/])")
+TASKS_LIST_PATH = re.compile(r"^(=js:[`'\"])?(/tasks/v1)?/lists/[^/?`'\"]+/tasks(?=$|[?`'\"])")
 
 
 def _fail(message: str) -> NoReturn:
