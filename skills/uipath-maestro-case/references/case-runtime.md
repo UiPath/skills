@@ -396,14 +396,13 @@ make from syntax alone. Exact signatures remain in the generated API.
   written any request, SDD row (stage entry, or case exit: not a stage exit)
   or decompiled plan that has one; report its routing under `Unverified:` and
   name the gate as the proven alternative. The rule on a stage exit or a task
-  entry is unaffected. When `validate` refuses such a row, do not rewrite it.
-  Finish the rest of the plan, then report the finding under `Unverified:`:
-  - `CASE_MGMT_RULE_SLOT_MISMATCH` with a row whose `tasks` names existing
-    tasks: most likely an older `uip`. Include the `uip --version` output
-    and name the gate as the user's alternative.
-  - A task list naming tasks the plan lacks: say which tasks are missing.
-  - Any other code: report the code and its message as `validate` gave
-    them.
+  entry is unaffected. When `validate` refuses such a row, leave it in the
+  source, fix every other finding, and never upload or run the plan. Report
+  it under `Unverified:` with its code:
+  - `CASE_MGMT_RULE_SLOT_MISMATCH` and every task the row names exists: most
+    likely an older `uip`. Give the `uip --version` output, when the command
+    runs, and the gate as the alternative.
+  - Any other code: the code, its message, and any named task the plan lacks.
 
   A `wait-for-user` exit's destination enters on `user-selected-stage`, since
   a person picks the onward stage; this rule does not gate it.

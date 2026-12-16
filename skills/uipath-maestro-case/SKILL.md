@@ -164,7 +164,8 @@ Without an SDD, run `--strict` alone. A default-profile `Valid` whose
 `Instructions` names. Fix each finding in the TypeScript source and recompile.
 If a finding persists after a source fix and recompile, stop and report it as
 unfinished under `Unverified:`; never patch emitted JSON. A refused
-`selected-tasks-completed` stage entry is reported, never rewritten
+`selected-tasks-completed` stage-entry or case-exit row is reported, never
+rewritten, and does not stop the loop for the other findings
 ([Stage routing](references/case-runtime.md#stage-routing)).
 
 `check` also reads the connector library, the same one `compile` resolves
