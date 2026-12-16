@@ -70,7 +70,7 @@ The viewer shows each class with the icon of the system its values come from. It
 
 ### Subject template (`s:`)
 - Pattern: `ont:{ClassName}/$(Id)`. `$(Id)` is the subject key.
-- A federated entity over a **connector source** is keyed by the connector object's primary-key field, not by `$(Id)`: `ont:Invoice/$(invoiceId)`. Use the same column its joins target as `str2`. A federated entity over local native sources only keeps `$(Id)`.
+- A federated entity over a **connector source** is keyed by the column that maps the connector object's primary key, never by `$(Id)`: its records carry no Data Fabric `Id`, and a write names its record by that key. The column is the one `Data.WriteFields.Added` names with reason `key` (`ont:Opportunity/$(OpportunityId)`), or your own name for the key field. Use the same column as `str2` of joins that target it. `uip ont validate` reports a wrong or missing key as `XF-020`, and `$(Id)` on such an entity as `XF-021`. A federated entity over local native sources only keeps `$(Id)`.
 - Field names are case-sensitive.
 
 ### Property-object pairs (`po:`)
