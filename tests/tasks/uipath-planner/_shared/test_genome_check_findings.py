@@ -438,22 +438,35 @@ def test_generic_acceptance_criterion_fails_core(check):
     assert "generic acceptance criterion: 17. The automation completes successfully." in out
 
 
-@pytest.mark.parametrize("renumber", [
-    {"4": "7", "7": "4"},   # 1, 2, 3, 7, 5, 6, 4, …: out of order
-    {"5": "4"},             # 1, 2, 3, 4, 4, 6, …: a number twice
-])
-def test_acceptance_criteria_out_of_order_or_repeated_fail_strict_only(check, renumber):
+def renumbered_criteria(text, renumber):
     def swap(match):
         return f"{renumber.get(match.group(1), match.group(1))}. Given"
 
-    start = COMPONENT.index("## Acceptance Criteria")
-    end = COMPONENT.index("\n## ", start + 1)
-    text = COMPONENT[:start] + re.sub(r"^(\d+)\. Given", swap, COMPONENT[start:end], flags=re.M) + COMPONENT[end:]
+    start = text.index("## Acceptance Criteria")
+    end = text.index("\n## ", start + 1)
+    return text[:start] + re.sub(r"^(\d+)\. Given", swap, text[start:end], flags=re.M) + text[end:]
+
+
+def test_acceptance_criteria_out_of_order_fail_strict_only(check):
+    text = renumbered_criteria(COMPONENT, {"4": "7", "7": "4"})   # 1, 2, 3, 7, 5, 6, 4, …
     assert check(text)[0] == 0
     rc, out = check(text, profile="strict")
     assert rc == 1
-    assert "acceptance criteria are numbered 1, 2, 3, " in out
-    assert "in order, each number once" in out
+    assert "acceptance criteria are numbered 1, 2, 3, 7…; they run 1, 2, 3 … in order" in out
+
+
+def test_acceptance_criterion_number_twice_is_reported_once(check):
+    text = renumbered_criteria(COMPONENT, {"5": "4"})             # 1, 2, 3, 4, 4, 6, …
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "acceptance criteria: number 4 is written twice" in out
+    assert "acceptance criteria are numbered" not in out
+
+
+def test_withdrawn_acceptance_criterion_keeps_its_place_in_the_order(check):
+    text = re.sub(r"^3\. Given.*$", "3. Withdrawn: the portal no longer sends a receipt.", COMPONENT, count=1, flags=re.M)
+    assert "3. Withdrawn:" in text
+    assert "acceptance criteria are numbered" not in check(text, profile="strict")[1]
 
 
 def test_acceptance_criteria_in_order_pass_strict(check):

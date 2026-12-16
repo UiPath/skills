@@ -106,7 +106,7 @@ An element the source found by an image the export does not carry or by fixed co
 
 The file opens with a short paragraph for the engineer, in the voice of the open-items files ([open-items-guide.md](open-items-guide.md) rule 1): what the rows are, that the read-only rows come first, that the `run` rows run only on a test instance or on data that can be restored, and how a row is closed.
 
-The offline migration reads its definitions back against [selector-translation-guide.md § Checking a definition](selector-translation-guide.md), fixes what fails, and labels every element `offline-unverified` until a live check confirms it. A structural pass proves shape, not that anything matches the screen.
+The offline migration reads its definitions back against [selector-translation-checks-guide.md § Checking a definition](selector-translation-checks-guide.md), fixes what fails, and labels every element `offline-unverified` until a live check confirms it. A structural pass proves shape, not that anything matches the screen.
 
 ## Anti-patterns
 
