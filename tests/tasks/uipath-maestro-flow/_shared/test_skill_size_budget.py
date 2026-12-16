@@ -72,7 +72,7 @@ MAX_SECTION_BYTES = 1300
 # Each is the #3718 size plus ~5%.
 SECTION_BUDGETS = {
     # scaffold + node choice + connector loop (7,725); re-set for the Extract document routing and its init exception (8,474);
-    # 8,500 -> 8,750 in #5689 (8,703 bytes, +~203 / ~80 tok): the uipath-solution hand-off rule (create, register after
+    # 8,500 -> 8,750 in #5689 (8,723 bytes, +~223 / ~87 tok): the uipath-solution hand-off rule (create, register after
     # `flow init`) plus #5845's "a new automation is a new solution" rule. Both are needed on every new build.
     "Project layout": 8_750,
     "Lifecycle": 2_500,  # loop choice + the emit-only command block (2,374)
