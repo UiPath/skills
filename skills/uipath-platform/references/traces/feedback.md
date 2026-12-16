@@ -134,6 +134,9 @@ Omitting `--span-id` selects the trace root. In any orchestrating layer (RPA rob
 ```bash
 SPAN_ID=$(uip traces spans get --job-key <JOB_KEY> --output json \
   | jq -r '.Data[] | select(try (.Attributes | fromjson | .type == "agentRun") catch false) | .Id')
+# No agentRun span (e.g. a coded agent whose trace also has a separate "Serverless execution" root span): use the root span whose Attributes carry agentId
+[ -z "$SPAN_ID" ] && SPAN_ID=$(uip traces spans get --job-key <JOB_KEY> --output json \
+  | jq -r '.Data[] | select(.ParentId == null and (try (.Attributes | fromjson | has("agentId")) catch false)) | .Id')
 uip traces feedback create \
   --trace-id <TRACE_ID> \
   --span-id "$SPAN_ID" \
@@ -142,7 +145,7 @@ uip traces feedback create \
   --output json
 ```
 
-> **Directly-invoked agents only.** When the agent is the top-level span (no parent orchestrator), the root is the agent execution and omitting `--span-id` is safe.
+> **Omit `--span-id` only when the trace has a single root span and it is the agent execution.** A trace with more than one root span (for example a `Serverless execution` wrapper beside the agent's root) needs `--span-id`.
 
 ## Mutual exclusion rules
 
