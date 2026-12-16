@@ -63,3 +63,9 @@ task and its code to the user.
     never switch a folder entity to a tenant one. Tenant fields need no
     upgrade.
 <!--skill-flavor:df-entity-sdk:end-->
+
+<!--skill-flavor:docextraction-declare:start-->
+  After discovery, add the deployment to the solution:
+  `uip solution resources add --source remote --kind IxpDeployment
+  --name "<DeploymentTitle>" --folder-path "<Folder>" --output json`
+<!--skill-flavor:docextraction-declare:end-->

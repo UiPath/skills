@@ -48,8 +48,10 @@ Do not give `inlineAgent` a `memory`; `check` refuses it (`AGENT_MEMORY_NOT_AUTH
 
 ```bash
 uip solution resources list --source remote --kind MemorySpace --search "<MEMORY_SPACE_NAME>" --output json
+<!--skill-flavor:memory-space-declare:start-->
 # declare it in "<Solution>": a remote MemorySpace "<MEMORY_SPACE_NAME>" in folder
 # "<MEMORY_SPACE_FOLDER>", with the uipath-solution skill
+<!--skill-flavor:memory-space-declare:end-->
 uip agent memory add <FeatureName> --memory-space "<MEMORY_SPACE_NAME>" \
   --folder-path "<MEMORY_SPACE_FOLDER>" --field <inputSchema-key>=1 \
   --path "<Solution>/<Name>/<source>" --output json

@@ -264,9 +264,11 @@ make from syntax alone. Exact signatures remain in the generated API.
   --output json` and take the row whose `Name` equals `DeploymentTitle` and
   whose `FolderKey` matches — its `Key` is `deploymentKey`, its `Folder` is
   `folder`. Ask the user if no match. `sdd resolve` does not resolve them.
+<!--skill-flavor:docextraction-declare:start-->
   After discovery, declare the deployment in the solution with the
   `uipath-solution` skill: a remote `IxpDeployment` named `<DeploymentTitle>`
   in the discovered `Folder` path.
+<!--skill-flavor:docextraction-declare:end-->
 <!--skill-flavor:docextraction-refresh:start-->
   Then refresh `<SOLUTION_DIR>`'s resources with the `uipath-solution`
   skill.

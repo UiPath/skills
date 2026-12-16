@@ -27,8 +27,10 @@ Use the row's `Name` as `--memory-space` and `Folder` as `--folder-path`. If dis
 If the space is external to the solution and should be tracked as a solution resource:
 
 ```bash
+<!--skill-flavor:memory-space-declare:start-->
 # declare it in the solution with the uipath-solution skill: a remote
 # MemorySpace resource named "<MEMORY_SPACE_NAME>" in folder "<FOLDER_PATH>"
+<!--skill-flavor:memory-space-declare:end-->
 ```
 
 If no memory space exists, stop and ask the user to create or provide one. Do not invent a memory space name and continue silently.
