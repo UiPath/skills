@@ -1001,6 +1001,14 @@ def test_uip_json_stops_retrying_at_the_scripts_deadline(tmp_path: Path, monkeyp
     assert calls() == 1
 
 
+@pytest.mark.parametrize("active,kept", [(1, True), (None, True), (0, False)])
+def test_only_an_explicit_zero_is_archived(active, kept: bool) -> None:
+    sys.path.insert(0, str(SETUP))
+    import ah_cli
+    node = {"CategoryId": 7, "CategoryIsActive": active, "CategoryIsOther": 0, "Subcategories": []}
+    assert bool(ah_cli.active_categories([node])) is kept
+
+
 def test_uip_json_retries_a_gateway_page_that_does_not_parse(tmp_path: Path, monkeypatch) -> None:
     sys.path.insert(0, str(SETUP))
     import ah_cli

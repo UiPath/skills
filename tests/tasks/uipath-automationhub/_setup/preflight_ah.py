@@ -82,7 +82,7 @@ def other_category_ids(categories: list[dict]) -> list[int]:
     """The active "Other" nodes: the tenant's own catch-all, at any level."""
     found: list[int] = []
     for category in categories or []:
-        if category.get("CategoryIsActive") == 1 and category.get("CategoryIsOther"):
+        if category.get("CategoryIsActive") != 0 and category.get("CategoryIsOther"):
             found.append(category["CategoryId"])
         found.extend(other_category_ids(category.get("Subcategories") or []))
     return found

@@ -260,10 +260,14 @@ def archive_target(flow: dict) -> tuple[str, str] | None:
 
 
 def active_categories(categories: list[dict]) -> list[dict]:
-    """Flatten the tree to the active, non-"Other" nodes."""
+    """Flatten the tree to the active, non-"Other" nodes.
+
+    Archived is exactly 0, as Automation Hub checks it: the column is nullable and a
+    null is active, so `== 1` would grade a valid pick as archived.
+    """
     found: list[dict] = []
     for category in categories or []:
-        if category.get("CategoryIsActive") == 1 and not category.get("CategoryIsOther"):
+        if category.get("CategoryIsActive") != 0 and not category.get("CategoryIsOther"):
             found.append(category)
         found.extend(active_categories(category.get("Subcategories") or []))
     return found
