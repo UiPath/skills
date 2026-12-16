@@ -446,20 +446,20 @@ Never run these to get past a refusal, even when the `Instructions` name them: a
 ## Troubleshooting
 
 | Problem | Cause | Solution |
-|---------|-------|----------|
+|---|---|---|
 | `No packages found` | Missing `.nupkg` | Run `uip codedapp pack` first |
-| `Published app with package name '<name>' and version '<version>' already exists` (HTTP 400 on publish) | That name+version is already published — the upload step succeeds (`Package already exists … proceeding`), then **registration** rejects the duplicate | The same app: bump `--version` and re-publish. A new app: the name is another app's; see [New App or Update](#new-app-or-update), never bump |
-| `App not found` on deploy | App genuinely not published | Run `uip codedapp publish` first |
-| `has not been published yet` / `still being indexed` right after a successful publish | Catalog **indexing lag** — not a missing package | CLI auto-retries ~15s (1/2/4/8s backoff). If it still fails, **wait a few seconds and rerun `deploy`**. If you passed `-v <version>`, drop it — deploy defaults to Latest. |
-| `Folder key required` / deploy hangs on prompt | No folder named on the deploy call | Re-run with `--folder-path "<FOLDER_PATH>"`, or `--folder-key <key>` when you hold the GUID (or the `UIPATH_FOLDER_KEY=<key>` env-var prefix). |
-| `No folder named '<PATH>' in this tenant.` | No folder the account can reach carries that path or name | Run `uip or folders list --output json` (the error says so) and pass a path it lists, or `--folder-key`. |
-| `Folder name '<NAME>' matches N folders: <paths>.` | A display name several folders share | Pass one of the fully qualified paths the error lists, or `--folder-key <key>`. |
-| `--folder-path and --folder-key both name the folder to deploy into. Pass only one of them.` | Both folder flags on one call | Keep one. |
-| `Not allowed to look up the folder named '<NAME>'.` | Session cannot read the tenant's folders | Grant `Folders.View` (`OR.Folders` or `OR.Folders.Read`), or pass `--folder-key`, which needs no lookup. |
-| `'<NAME>' is not in the tenant's folders, and reading your account's own folders was refused` | The name is not shared, and the Personal Workspace check was refused | Grant `OR.Default`, or pass `--folder-key`. |
-| `--folder-path has to look the folder up in Orchestrator, which needs a session.` | `--folder-path` with no login and no credential flags | Log in first (see [SKILL.md § CLI Setup](../SKILL.md#cli-setup)), or pass the credential flags the error names. `--folder-key` needs no lookup. |
-| `Folder key '<GUID>' was not found among folders accessible to your account` | `uip` older than 1.204.0 only — a client-side pre-check that current CLIs no longer run | Upgrade the CLI; until then re-run once as `UIPATH_FOLDER_KEY=<GUID> uip codedapp deploy …` without `--folder-key` ([details](#deploy-rejects-a-valid-folder-key-as-not-found-among-folders-accessible)). |
-| `Missing tenant name` on publish | `UIPATH_TENANT_NAME` not set | Set in `.env` or pass `--tenant-name` |
-| `The clientId '<GUID>' provided in the package is not valid` on deploy | `uipath.json` shipped a placeholder or unknown `clientId` — the server validates it against External Applications you can access | Put a real client ID in `uipath.json` (an existing non-confidential app with the needed scopes — see [oauth-client-setup.md](oauth-client-setup.md#when-the-cli-cant-be-used)), rebuild, re-`pack`, re-`publish` with a bumped `--version`, then deploy. Retrying deploy alone cannot fix it. |
-| `dist/ not found` | App not built | Run `npm run build` |
-| Pack shows wrong clientId | Stale `uipath.json` | `pack` copies `uipath.json` verbatim — fix `clientId` there. |
+| `Published app with package name '<name>' and version '<version>' already exists` (HTTP 400 on publish) | Upload succeeds (`Package already exists … proceeding`), registration rejects duplicate | Same app: bump `--version` and republish. New app: see [New App or Update](#new-app-or-update); never bump |
+| `App not found` on deploy | Not published | Run `uip codedapp publish` first |
+| `has not been published yet` / `still being indexed` after publish | Catalog indexing lag | CLI retries ~15s with 1/2/4/8s backoff; then wait a few seconds and rerun `deploy`. Drop `-v <version>` and use Latest |
+| `Folder key required` / deploy prompt | No folder specified | Rerun with `--folder-path "<FOLDER_PATH>"`, `--folder-key <key>`, or `UIPATH_FOLDER_KEY=<key>` |
+| `No folder named '<PATH>' in this tenant.` | Account cannot reach path/name | Run `uip or folders list --output json` and pass a listed path or `--folder-key` |
+| `Folder name '<NAME>' matches N folders: <paths>.` | Ambiguous display name | Pass a listed full path or `--folder-key <key>` |
+| `--folder-path and --folder-key both name the folder to deploy into. Pass only one of them.` | Both flags supplied | Keep one |
+| `Not allowed to look up the folder named '<NAME>'.` | Missing folder-read scope | Grant `Folders.View` (`OR.Folders` or `OR.Folders.Read`), or pass `--folder-key` |
+| `'<NAME>' is not in the tenant's folders, and reading your account's own folders was refused` | Personal Workspace check refused | Grant `OR.Default`, or pass `--folder-key` |
+| `--folder-path has to look the folder up in Orchestrator, which needs a session.` | No login/credential flags | Log in (see [SKILL.md § CLI Setup](../SKILL.md#cli-setup)), or pass named credential flags; `--folder-key` needs no lookup |
+| `Folder key '<GUID>' was not found among folders accessible to your account` | Old `uip` pre-check, before 1.204.0 | Upgrade; until then rerun as `UIPATH_FOLDER_KEY=<GUID> uip codedapp deploy …` without `--folder-key` ([details](#deploy-rejects-a-valid-folder-key-as-not-found-among-folders-accessible)) |
+| `Missing tenant name` on publish | `UIPATH_TENANT_NAME` unset | Set it in `.env` or pass `--tenant-name` |
+| `The clientId '<GUID>' provided in the package is not valid` on deploy | Placeholder/unknown client in shipped `uipath.json` | Set a real client ID (existing non-confidential app with needed scopes; see [oauth-client-setup.md](oauth-client-setup.md#when-the-cli-cant-be-used)), rebuild, repack, republish with bumped `--version`, then deploy; retrying deploy cannot fix it |
+| `dist/ not found` | Not built | Run `npm run build` |
+| Pack shows wrong clientId | Stale `uipath.json` | Fix `clientId`; `pack` copies it verbatim |

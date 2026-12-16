@@ -1,27 +1,17 @@
 # Layout Patterns
 
-Ten rules for dashboard layout. Follow them every time. Do not improvise.
-
----
+Follow these 10 dashboard-layout rules every time.
 
 ## The 10 Rules
 
 ### Rule 1 — Dashboard header is mandatory
 
-Every dashboard starts with a `<Header>` component:
-```tsx
-<Header
-  title="Agent Health Dashboard"
-  description="Agent invocation volume, error rates, and performance across your fleet."
-/>
-```
-
-The description must answer "what does this dashboard help you do?" in one sentence.
-Never leave it empty.
+Every dashboard starts with `<Header>` and a nonempty one-sentence `description` answering "what does this dashboard help you do?"
 
 ### Rule 2 — KPI tiles come first
 
-KPI tiles (1–4 tiles) occupy the first row, always. Use a responsive grid:
+Put 1–4 KPI tiles in the first row in a responsive grid; never put a chart there:
+
 ```tsx
 <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
   {/* KPI widgets */}
@@ -33,23 +23,22 @@ KPI tiles (1–4 tiles) occupy the first row, always. Use a responsive grid:
 - 3 KPIs → `lg:grid-cols-3`
 - 4 KPIs → `lg:grid-cols-4`
 
-Never put a chart in the KPI row.
-
 ### Rule 3 — Charts come second, in a 2-up grid
 
-Charts (area, line, bar, donut, multi-line, rate) go in a 2-column grid:
+Put area, line, bar, donut, multi-line, and rate charts in:
+
 ```tsx
 <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
   {/* Chart widgets */}
 </div>
 ```
 
-If there are 3+ charts, they wrap to a second row — still `grid-cols-2`.
-If there is only 1 chart, it takes full width: `grid-cols-1`.
+Use `grid-cols-2` for 3+ charts so they wrap; a single chart uses `grid-cols-1` and full width.
 
 ### Rule 4 — Tables come last, full width
 
-Tables (data-table, ranked-table) always go at the bottom:
+Put data-table and ranked-table widgets at the bottom in a full-width row, never a 2-up grid:
+
 ```tsx
 <div className="mt-6">
   <WidgetBoundary label="Top Agents">
@@ -58,7 +47,7 @@ Tables (data-table, ranked-table) always go at the bottom:
 </div>
 ```
 
-Tables are `col-span-full` by default. Never put a table in a 2-up grid.
+Tables are `col-span-full` by default.
 
 ### Rule 5 — Every widget is wrapped in WidgetBoundary
 
@@ -68,14 +57,15 @@ Tables are `col-span-full` by default. Never put a table in a 2-up grid.
 </WidgetBoundary>
 ```
 
-The `label` is the human name of the widget — it shows in the error card if the widget throws.
-Never render a widget without WidgetBoundary.
+Wrap every widget. Its human-name `label` appears in the error card if the widget throws.
 
 ### Rule 6 — Gaps are always gap-4
 
-Use `gap-4` (16px) between ALL widgets on ALL rows. No exceptions, no per-widget overrides.
+Use `gap-4` (16px) between all widgets on all rows; no exceptions or per-widget overrides.
 
 ### Rule 7 — Page padding is responsive
+
+Use:
 
 ```tsx
 <div className="min-h-screen bg-background text-foreground p-4 lg:p-8">
@@ -86,22 +76,21 @@ Use `gap-4` (16px) between ALL widgets on ALL rows. No exceptions, no per-widget
 
 ### Rule 8 — Rows are separated with mt-6
 
-Each row has `mt-6` (24px) top margin. The header has no margin below it.
+Give every row `mt-6` (24px) top margin; the header has no margin below it.
 
 ### Rule 9 — Never more than 4 widgets in the KPI row
 
-If the user requests 5+ KPIs, split into two rows. Never shrink tiles to fit more than 4.
+For 5+ requested KPIs, split them into two rows; never shrink tiles to fit more than 4.
 
 ### Rule 10 — Card-level `cursor-pointer` only when the card navigates
 
-A card is `cursor-pointer` only when clicking the whole card opens a detail view:
-- **Chart cards** are clickable (unless the metric is a registry `noDetail` chart, which renders inert).
-- **KPI cards** are clickable only with `detail: true` (a record-grain drill-down); a plain KPI is not.
-- **Tables** are NOT `cursor-pointer` — individual rows can be clickable via `rowLink`, but the card wrapper is not.
+Add `cursor-pointer` to a whole card only when it opens a detail view:
 
-The build wires this automatically (empty detail route → non-clickable). Never hand-add `cursor-pointer` to a card that has no detail view.
+- Chart cards are clickable unless the metric is a registry `noDetail` chart, which is inert.
+- KPI cards are clickable only with `detail: true` (a record-grain drill-down); plain KPIs are not.
+- Table cards are not `cursor-pointer`; individual rows may use `rowLink`.
 
----
+The build wires this automatically (empty detail route → non-clickable). Never hand-add `cursor-pointer` to a card without a detail view.
 
 ## Dashboard.tsx Skeleton
 
@@ -138,8 +127,6 @@ export function Dashboard() {
   )
 }
 ```
-
----
 
 ## Anti-patterns
 
