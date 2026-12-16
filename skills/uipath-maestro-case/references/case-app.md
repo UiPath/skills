@@ -16,20 +16,27 @@ existing case. Exact signatures: `CaseAppConfig` in the SDK API index
 3. Case App stated off or disabled → `.caseApp(false)`, in place of the seed's
    call (`.caseApp(false)` after a configured call leaves its settings in the
    plan). Settings stated alongside it are not built: say so in the final report.
-4. Case App stated on with no settings → `.caseApp()`.
-5. Settings stated → `.caseApp({ summary, sections, aiSummary })`. When the
-   seed's call already has settings, start from that object and change only
-   what is stated: keep an unstated summary, AI summary and section as they
-   are, and add a new section after the existing ones. Otherwise build it from
-   the stated settings:
-   - The case summary → `summary`. None stated → `summary: ''`.
+4. Case App stated on with no settings → `.caseApp()`. A seed call that already
+   has settings is already on: leave it as is.
+5. Settings stated → `.caseApp({ summary, sections, aiSummary })`.
+   - Seed call already has settings: start from that object and change only
+     what is stated. An unstated summary, AI summary or section stays as it
+     is. A stated section whose title matches an existing one edits that
+     section, changing only the stated details; any other stated section is
+     added after the existing ones. A stated removal, or AI summary stated
+     off, drops exactly that item.
+   - No settings in the seed: build the call from the stated settings, as
+     below.
+   - The case summary → `summary`. None stated, and no seed settings →
+     `summary: ''`.
    - Each named group of fields → one `{ title, details: { <Label>: <Value> } }`.
      Keep sections and details in the stated order and labels as written.
    - A value that names a case variable → `'=js:vars.<id>'`, with `<id>` the
      variable's `inputOutputs` id (as for [timers](case-timers.md)). Any other
      value is a literal: `true`, `false` and numbers unquoted, text quoted. An
      SDD cell's Markdown backticks are not part of the value.
-   - AI summary stated on → `aiSummary: true`. Off or not stated → omit it.
+   - AI summary stated on → `aiSummary: true`. Stated off, or not stated with
+     no seed settings → omit it.
    ```ts
    .caseApp({
      summary: '=js:vars.claimRef',
