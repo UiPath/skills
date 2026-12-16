@@ -392,13 +392,11 @@ make from syntax alone. Exact signatures remain in the generated API.
   suggest a `selected-tasks-completed` stage entry. Its routing at run time
   is unproven (when it opens relative to the origin stage's exit, and
   whether an earlier pass still satisfies it), so do not choose one: gate on
-  the shared variable or the exits' expressions as above. A request, SDD
-  stage-entry or case-exit row that states it, or a decompiled plan that has
-  it, is built
-  and kept as written; report its routing under `Unverified:` and name the
-  gate as the proven alternative. When `validate` refuses such a row, do not
-  rewrite it; report the finding under `Unverified:` (the first line reads
-  `not runnable yet`):
+  the shared variable or the exits' expressions as above. Build and keep as
+  written any request, SDD stage-entry or case-exit row, or decompiled plan
+  that has one; report its routing under `Unverified:` and name the gate as
+  the proven alternative. When `validate` refuses such a row, do not rewrite
+  it; report the finding under `Unverified:`:
   - `CASE_MGMT_RULE_SLOT_MISMATCH` with a task list that names existing
     tasks: most likely an older `uip`. Include the `uip --version` output
     and name the gate as the user's alternative.
