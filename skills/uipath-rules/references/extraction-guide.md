@@ -17,24 +17,24 @@ even to look. The file reader returns text with no page numbers and no layout DO
 cut a long table short. A text, markdown or pasted policy is read as it is (the digitizer refuses it): skip this
 section and Cite each row.
 
-`uip documents` runs in an Orchestrator folder. When the request names one, use it. When it names none, the first thing
-you do is ask which folder to digitize in, in a question of its own, before any question about outcomes or a catalog.
-Ask it with the host's question tool (`AskUserQuestion`) when it has one, as a choice, and in a chat message otherwise.
-Offer the user's Personal Workspace (find it with `uip or folders list --all --type personal`), a folder they name, or
-skipping the digitize. When nobody can answer questions (a headless run), digitize in the folder the request names.
-Use the same folder on every `uip documents` call. Skipping takes the fallback below.
+`uip documents` runs in the signed-in user's Personal Workspace unless a folder is given. When the request names a
+folder, add `--folder-path "<FOLDER_PATH>"` to every `uip documents` call below, the same folder on each. When it names
+none, pass no folder flag and do not ask for one.
 
-Then digitize it yourself, with these commands in the folder you chose. Run them one after another in this conversation,
-not in a subagent:
+A caller with no Personal Workspace (a robot or an app) gets `settings-invalid`. Then ask which folder to digitize in, in a
+question of its own, with the host's question tool (`AskUserQuestion`) when it has one, as a choice, and in a chat message
+otherwise. When nobody can answer questions (a headless run), take the fallback below. Use the answer on every call.
+
+Digitize it yourself, with these commands. Run them one after another in this conversation, not in a subagent:
 
 ```bash
-uip documents uploads create "<PDF_FILE>" --folder-path "<FOLDER_PATH>" --output json
-uip documents digitize start --document-id "<DOCUMENT_ID>" --folder-path "<FOLDER_PATH>" --wait --output json
-uip documents digitize get "<RUN_ID>" --format markdown --folder-path "<FOLDER_PATH>" --output-file "<WORK_DIR>/<DOC_NAME>.md" --output json
-uip documents digitize get "<RUN_ID>" --format dom --folder-path "<FOLDER_PATH>" --output-file "<WORK_DIR>/<DOC_NAME>.dom.json" --output json
+uip documents uploads create "<PDF_FILE>" --output json
+uip documents digitize start --document-id "<DOCUMENT_ID>" --wait --output json
+uip documents digitize get "<RUN_ID>" --format markdown --output-file "<WORK_DIR>/<DOC_NAME>.md" --output json
+uip documents digitize get "<RUN_ID>" --format dom --output-file "<WORK_DIR>/<DOC_NAME>.dom.json" --output json
 ```
 
-These commands are complete: run them as written, without `--output-filter` or `--idempotency-key` (the platform does not
+These commands are complete: run them as written, plus the folder flag when one applies, without `--output-filter` or `--idempotency-key` (the platform does not
 relay that header), and do not load `uipath-documents` before them.
 
 `<DOCUMENT_ID>` is `Data.DocumentId` of the upload and `<RUN_ID>` is `Data.RunId` of the start; `<WORK_DIR>` is the
