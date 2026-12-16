@@ -81,8 +81,8 @@ scriptless way to handle dynamic hosts — do NOT reach for a hook.
   `TEXTFIELD_1000` entry, which is keyed by the placeholder name (e.g. `host`): `state query
   element.json/configuration/<placeholder>`, set `defaultValue` to the most common host and
   `hintText` to the known hosts (e.g. `"api.vendor.com (US), api.eu.vendor.com (EU), or your dedicated host"`),
-  then `state patch` the full object back. `state patch` replaces the whole node, so patching only
-  the two keys drops `required` and `configScreenType`.
+  then `state patch` the full object back. `state patch` replaces the whole node: a patch with only
+  the two keys is refused (`Configuration entry requires 'type' field`) and writes nothing.
   Do NOT add an "Other" option that reveals a second free-text field for a `base.url` placeholder —
   that pattern is unverified.
 - `${configuration.x}` (dollar-brace) is a value-REFERENCE into an existing config (e.g. an API-key
