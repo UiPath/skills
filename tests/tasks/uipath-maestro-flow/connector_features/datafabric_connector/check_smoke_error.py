@@ -10,13 +10,22 @@ paths. Add topology parsing if a live case slips through."""
 import glob, json, sys
 
 from df_entity import entity_name, plain_type
+from df_flow_picker import binding_of
 
 CREATE_ENTITY = "NonExistentEntity"
 QUERY_ENTITY = "FlowCodeEvalEntity"
 
 
-def entity_of(node):
-    return entity_name(node.get("inputs", {}).get("detail", {}) or {})
+def entity_of(doc, node):
+    """The entity a node names: a folder-scoped node through the `resource: entity`
+    name binding its `folderEntityName` reads, else through `entity_name`."""
+    detail = node.get("inputs", {}).get("detail", {}) or {}
+    query = detail.get("queryParameters") or {}
+    if query.get("entityScope") == "folder":
+        b = binding_of(doc, query.get("folderEntityName")) or {}
+        if str(b.get("resource", "")).lower() == "entity" and str(b.get("propertyAttribute", "")).lower() == "name":
+            return b.get("default")
+    return entity_name(detail)
 
 
 for path in glob.glob("**/*.flow", recursive=True):
@@ -25,10 +34,10 @@ for path in glob.glob("**/*.flow", recursive=True):
     nodes = doc.get("nodes", [])
     error_creates = [n for n in nodes
                      if plain_type(n).endswith(".create-entity-record")
-                     and entity_of(n) == CREATE_ENTITY]
+                     and entity_of(doc, n) == CREATE_ENTITY]
     good_queries = [n for n in nodes
                     if plain_type(n).endswith(".query-entity-records")
-                    and entity_of(n) == QUERY_ENTITY]
+                    and entity_of(doc, n) == QUERY_ENTITY]
 
     if not error_creates:
         print(f"FAIL: {path} — no create-entity-record targeting {CREATE_ENTITY!r}",
