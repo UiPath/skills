@@ -85,11 +85,8 @@ No `rpaWorkflow()` field passes another. When the flow calls an entry point
 other than main, or several entry points of one RPA project:
 
 1. **Published process:** create one Orchestrator process per entry point and
-   write each step with its own process's `name` and `folderPath`, leaving
-   `key` out as for any published process
-   ([Orchestrator Processes](or-processes.md#getting-the-inputs-and-outputs)).
-   Take `<ENTRY_POINT_PATH>` from the `Path` of each entry point the package
-   lists:
+   write each step with its own process's `name` and `folderPath`. Take
+   `<ENTRY_POINT_PATH>` from the `Path` of each entry point the package lists:
 
    ```bash
    uip or packages entry-points "<PACKAGE_ID>:<VERSION>" --output json
@@ -98,13 +95,12 @@ other than main, or several entry points of one RPA project:
      --entry-point "<ENTRY_POINT_PATH>" --output json
    ```
 
-2. **In-solution sibling:** the solution holds one process per project. Its
-   entry-point fields are read-only and come from the project's entry points,
-   naming one only when the project has exactly one; `uip solution resources
-   edit` skips them and still reports success. Give each entry point the flow
-   calls its own project, where it is the only entry point and so main, and
-   write one step per project. Each step keeps the typed `returns` that `check`
-   verifies.
+2. **In-solution sibling:** the solution holds one process per project, and its
+   entry-point fields are read-only:
+   `uip solution resources edit` skips them and still reports success. Give
+   each entry point the flow calls its own project, as that project's main and
+   only entry point, and write one step per project: a package with one entry
+   point has no other to run.
 
 ## Where the job runs
 
