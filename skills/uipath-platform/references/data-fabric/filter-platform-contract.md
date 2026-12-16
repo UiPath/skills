@@ -32,10 +32,8 @@ Example:
 
 - `value` is a JSON **string** (`"18"`, `"true"`, ISO-8601 dates), except `null` for empty checks.
 - `in` / `not in` use `valueList`; everything else uses `value`.
-- `null` value = is-empty (`=`) / is-not-empty (`!=`).
-- On native entities, text comparisons ignore letter case, whatever the operator: `"wi"` and `"WI"` match the same records. A federated entity's data lives in its source, whose case rules may differ, so assume neither behaviour there. When the task needs case-sensitive matching:
-  1. Send a looser filter that keeps every wanted record. Keep `=` `in` `contains` `startswith` `endswith` text clauses as written. Drop `!=` `not in` `not contains` text clauses: the server would also remove values that differ only in case, and the client cannot get them back. A dropped clause matches every record, so an `OR` group holding one, or an `AND` group left empty, matches every record too: drop that group from its parent the same way, and send no filter when the top group drops. Keep `null` empty checks and non-text clauses.
-  2. Read every page, then apply the full case-sensitive filter client-side. A record whose field is `null` fails every `!=` and `not contains` text clause, though a plain client-side `!=` keeps it. `TotalCount` and `aggregates` cover the looser filter, not the result: count and aggregate client-side. When step 1 leaves no filter, tell the user the server ignores case and ask before reading every record.
+- `null` value = is-empty (`=`) / is-not-empty (`!=`). On native entities, `!=` `not in` `not contains` text clauses skip records whose field is `null`; to include them, put the clause in an `OR` group with `=` `null`.
+- On native entities, text filters and `groupBy` ignore letter case: `"wi"` and `"WI"` match the same records and form one group. Only filters on `isEncrypted` fields match exact case. When the task needs case-sensitive matching on any other text field, tell the user before acting on the result that the server cannot do it: `=` `in` `contains` `startswith` `endswith` also return case variants, `!=` `not in` `not contains` also exclude them, and `TotalCount` and `aggregates` count accordingly. A federated entity's data lives in its source, whose case rules may differ, so assume neither behaviour there.
 - Response data: `Data: { Items, TotalCount, HasNextPage, NextCursor: { Value }, CurrentPage, TotalPages, SupportsPageJump }`. Records live in `Data.Items`. Page with `--limit` / `--cursor` flags (pass `NextCursor.Value`), never body keys.
 
 ## Operator support by field type
