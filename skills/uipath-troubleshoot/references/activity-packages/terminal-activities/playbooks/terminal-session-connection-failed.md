@@ -36,7 +36,7 @@ What can cause it:
 > **Different cause — do not apply this playbook:**
 > - `System.NullReferenceException` from `TerminalSession` → use [terminal-session-null-reference.md](./terminal-session-null-reference.md) (it is usually a *masked* connect failure, but it is investigated differently). When that NRE hides one of the connect messages above, the connect message is the real cause.
 > - Design-time/validation errors raised from the activity configuration, not the host — `Invalid connection string`, `Cannot use the ExistingConnection property with the ConnectionString or the OutputConnection property`, `The UiPath Internal Provider is now deprecated. Please use Direct Connection.` — fix the activity configuration; they are not host-connectivity failures.
-> - A fault from a child activity that runs *after* the session is connected (screen read/write/wait) is not a connection failure.
+> - A fault from a child activity that runs *after* the session is connected (screen read/write/wait) is not a connection failure, even though its stack ends in `TerminalSession.HandleException` / `OnFaultedCallback`: `KeyboardLocked`, a bare `Timeout` or `ErrorWaitReady` → [terminal-keyboard-locked.md](./terminal-keyboard-locked.md); `Timeout waiting for '<text>'` → [terminal-wait-text-timeout.md](./terminal-wait-text-timeout.md); `FieldNotFound` / `FieldTooMany` → [terminal-field-not-found.md](./terminal-field-not-found.md).
 
 ## Investigation
 

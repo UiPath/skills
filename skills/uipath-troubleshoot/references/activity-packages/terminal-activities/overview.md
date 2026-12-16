@@ -10,7 +10,19 @@ Activities from the `UiPath.Terminal.Activities` package for automating terminal
 2. Opens it on a background task: `provider.CreateConnection(...)` → `connection.Start(...)` → `connection.WaitConnected(timeout)`. The provider launches/attaches the emulator host process and negotiates the session.
 3. Runs the child `Body` against the connected session, then closes the connection (unless it is kept alive via `OutputConnection` or an un-checked `CloseConnection`).
 
-The connection step is where almost all faults originate — the emulator host is external (a separate process / DLL / remote host), so an unreachable host, wrong provider/port, missing provider DLL, or a slow negotiation all surface here, before any screen interaction runs.
+Faults come from two places:
+
+- **The connection step.** The emulator host is external (a separate process, DLL or remote host), so an unreachable host, a wrong provider or port, a missing provider DLL, or a slow negotiation surface here, before any screen interaction runs.
+- **The child activities, after the session is connected.** These are more common in telemetry than connect faults, about 4 to 1 among faults that carry a message. A child activity's exception is caught by the session, which closes the connection and rethrows it. The stack therefore ends in `TerminalSession.HandleException` / `TerminalSession.OnFaultedCallback` even though the session itself did not fail. The faulted activity is the one in the workflow stack line (`at TerminalSetFieldAtPosition "..."`).
+
+## How Child Activities Interact With the Screen
+
+- The robot works against the screen the host last sent. Sending an **AID key** (Transmit/Enter, F1–F24, Clear, PA1–PA3) on a 3270/5250 host locks the keyboard until the host sends its answer.
+- **Send Control Key does not wait for that answer.** Its `DelayMS` (default 1000) is a fixed sleep.
+- **Write activities wait briefly for the unlock, then fail** with `KeyboardLocked` or `Timeout`: Set Field, Set Field at Position, Send Keys, Move Cursor. The default `TimeoutMS` is 5000.
+- **Read activities do not fail on a locked keyboard.** Get Text and Get Text at Position read the old screen.
+- **Wait Screen Text, Wait Field Text, Wait Text at Position and Wait Screen Ready** are how a workflow synchronizes with the host. Their default `TimeoutMS` is 30000.
+- **Messages.** Child errors read `Terminal error: <code>`, with the prefix localized and the code in English. Wait activities add ` | ResultCode=<code> | ConnectionStatus=<status>` from package 2.8.2 on.
 
 ## Key Properties
 
@@ -24,6 +36,9 @@ The connection step is where almost all faults originate — the emulator host i
 
 - **Connection failed** — the session cannot open or attach the terminal: unreachable host / wrong port, invalid connection string, the provider host process/DLL is missing, the terminal service is unavailable, or the connect/wait times out. Surfaces as a `TerminalConnectionException` (a `System.Exception`) carrying `... | ResultCode=<code> | ConnectionStatus=<status>`, or its async-wrapped `System.AggregateException` form. See [terminal-session-connection-failed.md](./playbooks/terminal-session-connection-failed.md).
 - **NullReferenceException on a never-opened session** — a `System.NullReferenceException` raised while the scope cleans up a connection that was never established (the real connect error is masked by the cleanup NRE), or because a passed `ExistingConnection` is null/disposed. See [terminal-session-null-reference.md](./playbooks/terminal-session-null-reference.md).
+- **Host has not answered yet** — `Terminal error: KeyboardLocked`, a bare `Terminal error: Timeout`, `ErrorWaitReady` or `ScreenNotReady` on an input or read activity. Usually an AID key not followed by a wait for the result screen. See [terminal-keyboard-locked.md](./playbooks/terminal-keyboard-locked.md).
+- **Wait activity timed out** — `Terminal error: Timeout waiting for '<text>'` (older packages: `Timout waiting for`). The expected text never appeared. See [terminal-wait-text-timeout.md](./playbooks/terminal-wait-text-timeout.md).
+- **Field not found** — `Terminal error: FieldNotFound` / `FieldTooMany` / `InvalidCoordinates`. No input field at that position or with that label on the displayed screen. See [terminal-field-not-found.md](./playbooks/terminal-field-not-found.md).
 
 ## Package
 
