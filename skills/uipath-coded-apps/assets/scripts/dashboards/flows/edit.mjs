@@ -2,7 +2,6 @@
 // UPGRADE ops to an existing project in one validated pass. Delegates project-wide
 // UPGRADE to ./upgrade.mjs. Extracted from build-dashboard.mjs.
 
-import { execSync } from 'child_process'
 import { join, resolve, dirname, basename } from 'path'
 import { existsSync, readFileSync, mkdirSync, copyFileSync, unlinkSync } from 'fs'
 import { scaffoldDrift, readScaffoldVersion, buildVersions, checkSdkVersion } from '../lifecycle.mjs'
@@ -11,7 +10,7 @@ import {
   log, fail, emit, writeAtomic, setWidgetsDir, assertScaffoldExtracted,
   classifyEditIntent, resolveChangeMetric, resolveMetric, buildWidgetFile, buildViewSpec,
   generateViewFile, generateDashboardFiles, injectAppRoutes, collectKeyedViews,
-  writeKeyedViewIfRowLink, rebuildAllWidgets, runMetricsTypecheck,
+  writeKeyedViewIfRowLink, rebuildAllWidgets, runMetricsTypecheck, runTsc,
   widgetGetsDetailView, toPascalCase, hashContent, STATE_SCHEMA_VERSION,
 } from '../build-dashboard.mjs'
 
@@ -233,7 +232,7 @@ export async function runIncrementalEdit(editIntent, intentPath) {
 
   // tsc validate
   try {
-    execSync('npx tsc --noEmit', { cwd: P, stdio: 'pipe' })
+    runTsc(P, ['--noEmit'])
     emit('TSC_PASS')
   } catch (e) {
     const err = e.stdout?.toString() || ''

@@ -1044,11 +1044,23 @@ test('scope: Insights RTM + PIMS present in all scope lists', () => {
   const build = readFileSync(resolve(__dirname, '../build-dashboard.mjs'), 'utf8')
   const scopesLine = build.match(/DASHBOARD_SCOPES\s*=\s*'([^']*)'/)?.[1] ?? ''
   const granted = scopesLine.split(/\s+/)
-  for (const s of ['Insights', 'Insights.RealTimeData', 'OR.Folders', 'PIMS']) {
+  for (const s of ['Insights', 'Insights.RealTimeData', 'OR.Folders.Read', 'PIMS']) {
     assert.ok(granted.includes(s), `DASHBOARD_SCOPES missing ${s}`)
   }
   const impl = readFileSync(resolve(__dirname, '../../../../references/dashboards/plugins/build/impl.md'), 'utf8')
   assert.ok(/--user-scope "[^"]*Insights,Insights\.RealTimeData[^"]*PIMS/.test(impl), 'full create command missing Insights RTM + PIMS')
+})
+
+test('scope: dashboards request read-only Orchestrator scopes and no org-wide redirect', () => {
+  const build = readFileSync(resolve(__dirname, '../build-dashboard.mjs'), 'utf8')
+  const granted = (build.match(/DASHBOARD_SCOPES\s*=\s*'([^']*)'/)?.[1] ?? '').split(/\s+/)
+  const impl = readFileSync(resolve(__dirname, '../../../../references/dashboards/plugins/build/impl.md'), 'utf8')
+  const implScopes = [...impl.matchAll(/--user-scope "([^"<]*)"/g)].flatMap(m => m[1].split(','))
+  assert.ok(implScopes.length > 0, 'no --user-scope lists found in build impl.md')
+  for (const s of [...granted, ...implScopes]) {
+    assert.ok(!s.startsWith('OR.') || s.endsWith('.Read'), `write-capable scope ${s}`)
+  }
+  assert.ok(!/--redirect-uri "[^"]*portal_/.test(impl), 'redirect list must not contain a portal_ base')
 })
 
 // ── Robustness fixes (Agent-Ops postmortem: KPI delta, row-click, columns, OData lint) ──

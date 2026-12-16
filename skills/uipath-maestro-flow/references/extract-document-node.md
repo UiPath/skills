@@ -27,6 +27,8 @@ Read the installed version before blaming the SDK (`npm ls -g @uipath/maestro-bu
 
 ## Which extraction node the user wants
 
+A verb such as "extract", a list of invoice, receipt, or contract fields, and "no trained model yet" are not opt-in. Before adding `dynamicExtract()`, identify the user's explicit request for this node; without it, do not add one, even headless. `extraction check: Available` proves capability, not consent. If no suitable published model exists, follow the IXP project route below.
+
 In a new flow, document extraction is a published IXP model, covered in [ixp.md](ixp.md): the IXP project is built and deployed first, and the flow then runs against it. That holds when no model exists yet ([ixp.md](ixp.md#resource-identity)). Add the Extract document node to a new flow only when the user asks for it by name, or offer it when `uipath-ixp` reports IXP not enabled. In an existing flow, keep the extraction node it has (each node's `type` in the `.flow`; decompile writes this one as `dynamicExtract()`); a builder node or its inline taxonomy stays on this guide. A published-model taxonomy belongs to `uipath-ixp`.
 
 | Node | Node type | Where covered |
@@ -75,7 +77,7 @@ The check answers, for the signed-in tenant, whether extraction is on and whethe
 | `ServiceUnavailable` | no document-extraction service is available |
 | `Unknown` | the service answered without settling either gate |
 
-Continue on `Available`; use [When Extract document is not available](#when-extract-document-is-not-available) for the other three settled failures. `Unknown`, non-zero exit, expired login, and old CLI do not establish unavailability: report the command result and ask whether to try adding the node; if nobody can answer, add it and report that the check settled nothing.
+Only after the user has opted into this node, continue on `Available`; use [When Extract document is not available](#when-extract-document-is-not-available) for the other three settled failures. `Unknown`, non-zero exit, expired login, and old CLI do not establish unavailability: report the command result and ask whether to try adding the node; if nobody can answer, add it and report that the check settled nothing.
 
 This gates only adding a new node. Edits to an existing node, its taxonomy, the repair of a missing processor, and validation go ahead whatever the status says; report the status alongside them.
 
@@ -152,7 +154,7 @@ At runtime, the service resolves `inputs.processorKey` to a solution resource co
 <!--skill-flavor:extract-processor-sync:end-->
 
 <!--skill-flavor:extract-keyless-repair:start-->
-A node from before processors were provisioned, or written by hand, arrives without a processor; `validate` reports an error at `inputs.processorKey`. Repair it with the brownfield loop and no edit: decompile, then `merge`. Merge gives every Extract document node that authors a processor but names none the key compile minted for it, and writes its resource file, printing `named no IDP processor … gave it <key>` and `wrote …/<Label>.json (IDP processor)`. Run it on SDK 6.124.17 or later, the merge floor above. A merged node that stays keyless means an SDK older than 6.124.15, which has no repair: upgrade the SDK. If `validate`'s message suggests another command, do not run it: the round trip is the repair.
+A node from before processors were provisioned, or written by hand, arrives without a processor; `validate` reports an error at `inputs.processorKey`. Repair it with the brownfield loop and no edit: decompile, then `merge`. Merge gives every Extract document node that authors a processor but names none the key compile minted for it, and writes its resource file, printing `named no IDP processor … gave it <key>` and `wrote …/<Label>.json (IDP processor)`. Run it on SDK 6.124.17 or later, the merge floor above. A merged node that stays keyless means an SDK older than 6.124.15, which has no repair: upgrade the SDK copy `uip` uses (workspace copy, else global). If `validate`'s message suggests another command, do not run it: the round trip is the repair.
 <!--skill-flavor:extract-keyless-repair:end-->
 
 Never hand-write `processorKey` or give a node another node's key as its own. Each processor holds one node's definition; duplicate authorship makes pack or publish refuse. Deliberate sharing requires the reader to take the author's `processorKey` and set `inputs.processorReadOnly: true`; neither half works alone and validation rejects a read-only node without a key.

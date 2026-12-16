@@ -1,0 +1,8 @@
+{
+  "Result": "Failure",
+  "Code": "__CODE__",
+  "ErrorCode": "not_found",
+  "Message": "No open session named '__OPT:--session__'.",
+  "Instructions": "Create one with 'uip mobile sessions create __OPT:--session__ --server-url <url> --input <path>', or list sessions with 'uip mobile sessions list'.",
+  "Retry": "RetryWillNotFix"
+}

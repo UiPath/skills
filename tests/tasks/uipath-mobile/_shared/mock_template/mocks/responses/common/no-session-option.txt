@@ -1,0 +1,1 @@
+error: required option '--session <name>' not specified

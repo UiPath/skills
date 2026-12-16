@@ -23,7 +23,7 @@ In every reference, `<Project>` is the target's folder, `<Name>` its file name w
 
 **The target `.flow` is the single source of truth.** The user can change it on the canvas between turns, so never reuse an earlier turn's `.flow.ts`: decompile a fresh one.
 
-**The source lives in `.flow-sdk/`.** `/solution/<Project>/.flow-sdk/` keeps `<Name>.flow.ts` and the `prepare` output; each turn decompiles `<Name>.flow.ts` fresh. Merge carries an inline agent's `agent.json` ([`references/brownfield.md`](references/brownfield.md#inline-agents-merge-carries-agentjson)).
+**The source lives in `.flow-sdk/`.** `/solution/<Project>/.flow-sdk/` keeps `<Name>.flow.ts` and the `prepare` output; each turn decompiles `<Name>.flow.ts` fresh. Edit inline agents in `.flow.ts` and merge ([inline agent edits](references/brownfield.md#edit-inline-agents-in-the-flow-source)).
 
 **Never delete or rename a file under `/solution`:** the file system refuses both; overwrite it instead.
 

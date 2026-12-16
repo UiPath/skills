@@ -42,7 +42,7 @@ Author UiPath Integration Service connectors on disk with `uip is connectors bui
 Decide how each per-connection value reaches the request BEFORE scaffolding — getting this wrong is the most common rework:
 
 - **One config drives the host — not three URLs.** When the base, token, and authorize hosts share a per-connection part (an instance name, region, datacenter, or workspace), surface ONE config and template it into every URL: `init --base-url 'https://{instance}.../api'` + `auth set --token-url 'https://{instance}.../token' --authorization-url 'https://{instance}.../authorize'`. The CLI auto-seeds a single fillable `{instance}` field that resolves all three ([references/configuration.md](references/configuration.md) §Templated hosts). Do NOT expose `base.url`/`oauth.token.url`/`oauth.authorization.url` as separate connection fields.
-- **Open value → TEXTFIELD; fixed set → COMBO.** A free-form instance/workspace/account name is the auto-seeded templated TEXTFIELD — that is a legitimate, common shape, not a smell. Only a genuinely fixed datacenter/environment list becomes a COMBO (`state patch` the seeded entry to `type:COMBO` with `options`, whose `value` can be the host fragment itself).
+- **Open value → TEXTFIELD; fixed set → COMBO.** A free-form instance/workspace/account name is the auto-seeded templated TEXTFIELD — that is a legitimate, common shape, not a smell. Only a genuinely fixed datacenter/environment list becomes a COMBO (`state patch` the seeded entry to `type:COMBO` with `options`, whose `value` can be the host fragment itself). A COMBO is a closed select — it cannot accept a typed value — so a vendor with fixed hosts PLUS a customer-specific host stays ONE TEXTFIELD: common host as `defaultValue`, known hosts listed in `hintText` ([references/configuration.md](references/configuration.md) §Templated hosts).
 - **Derive or discover before you ask.** If a per-connection value (the API host, an org/account id) is returned in the token response or is discoverable via an authenticated call, capture it instead of adding a manual field — but ONLY when it is genuinely needed AND obtainable; a single templated config is the simpler default, so don't over-engineer discovery where a plain field suffices. Token-response host → a `postRequest` hook that validates (https + allowlisted host, never log the token) and persists via `done({configuration})` — recipe: [references/hooks.md](references/hooks.md) §"Pattern: base URL …". Discoverable id → an `onProvision` system resource that calls the lookup at connection time ([references/system-resources.md](references/system-resources.md)).
 - **User-facing configs need guidance.** Every `configScreenType:"pre"` or `"pre-optional"` field should have `hintText` with an example or where to find the value. give every visible connection-form field a hint (`validate` does not currently check this) for instance/workspace IDs, tenant hosts, and token-type-specific credentials.
 - **Multi-datacenter OAuth:** the accounts/token host itself varies by region — template the region config into `--token-url`/`--authorization-url` too, not just the base URL.
@@ -127,7 +127,7 @@ uip is connectors publish --wait        # blocks until SUCCESS; live in Studio W
 ```
 Before `import` or `publish`, on either route, ask the user (`AskUserQuestion`). Use these option labels as written. `<KEY>` is the published key (`custom-<ORG>-<SLUG>`). The tenant name (`Data.Tenant` in the login status output, step 0, with `--output json`) goes in the option's description, not in a long question:
 - **Publish `<KEY>` `<VERSION>` to your private tenant**
-- **Publish `<KEY>` `<VERSION>` to your private tenant, and Test** — community route only, leave this option out on the legacy route: publish, then run the activities on a real connection ([references/v4-flow.md](references/v4-flow.md), "Publish and test")
+- **Publish and Test `<KEY>` `<VERSION>` in your private tenant** — community route only, leave this option out on the legacy route: publish, then run the activities on a real connection ([references/v4-flow.md](references/v4-flow.md), "Publish and test")
 
 The connector cannot be used in a flow until it is published. When it is built for use in a flow, list the first publish option first and add ` (Recommended)` to its label. Offer no build-only option.
 
@@ -140,7 +140,7 @@ Publishing a NEW connector needs no `--version` (init seeded `1.0.0`). **Re-publ
 ### Share with the community catalog
 Community-route connectors only (`flags.v4Compatible: true`). A legacy connector is not submitted: stop and say so.
 
-After `publish --wait` succeeds on a community-route connector (and after the test, when the user picked the **and Test** option), ask the user once (`AskUserQuestion`), with exactly this question and these options: **Do you want to share the extension to Community?** — **Yes** or **No**. Never submit without a yes.
+After `publish --wait` succeeds on a community-route connector (and after the test, when the user picked the **Publish and Test** option), ask the user once (`AskUserQuestion`), with exactly this question and these options: **Do you want to share the extension to Community?** — **Yes** or **No**. Never submit without a yes.
 
 | Option | Description |
 |---|---|
@@ -254,7 +254,7 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 2. Hand-rolling auth via `state patch` instead of `auth set` (Rule 3) — leaves the auth block inconsistent.
 3. Editing a config entry with a partial value (Rule 5) — `state patch` REPLACES the node, dropping omitted fields. Query the whole entry and patch the complete object back.
 4. Re-running `activity create` with a name that already exists when you meant a SEPARATE activity — it's an idempotent upsert that MERGES into the same-named activity (appends methods, preserves existing field definitions unless `--overwrite-fields`); it does not error, so a wrong name silently merges instead of warning.
-5. Modeling `GETBYID` for a search/list endpoint (Rule 4) — by-id verbs auto-add the `/{id}` param; reserve them for true single-record reads.
+5. Modeling `GETBYID` for a search/list endpoint (Rule 4) — by-id verbs auto-add the `/{id}` param; reserve them for true single-record reads. A read that takes no id (a singleton such as `/key`) is `GET`: `GETBYID` would add a required id input.
 6. Putting a real secret in an example or expecting the connector to store one (Rule 9) — secrets are encrypted fields (usually PASSWORD) supplied at connection time.
 7. Re-publishing without bumping the version — the server rejects an equal version; bump `latestVersion` or pass `--version`.
 8. Invented `--categories` values — they must come from the approved enum; `validate` reports the list.

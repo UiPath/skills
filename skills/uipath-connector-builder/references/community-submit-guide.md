@@ -29,7 +29,8 @@ Ask the user which node id to use. Do not guess the publisher.
 ## Workflow
 
 ```bash
-# 1. Once per connector: write uipath-extensions.json and assets/icon.png.
+# 1. Once per connector: write uipath-extensions.json.
+#    The catalog icon is app/element/image.svg (icon.md). A connector has no assets/ folder and no PNG.
 #    The connector's key and version are not changed.
 uip extension init <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> --yes
 
@@ -48,6 +49,8 @@ uip extension submit <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> \
 # Pick the level with "Choosing the bump" below, and confirm it with the user.
 uip extension submit <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> --bump <LEVEL> --output json
 ```
+
+If `init` writes `<CONNECTOR_DIR>/assets/icon.png`, the CLI is too old to check a connector. Stop and tell the user to update `uip` to a build with gate library 0.1.32 or later, such as `1.209.0-dev.10414`. `init` on the new CLI leaves what the old one wrote, so the user also deletes `<CONNECTOR_DIR>/assets/` and `display.icon` in `uipath-extensions.json`, then runs `init` again.
 
 `--security-contact` by node id:
 
@@ -90,7 +93,7 @@ Nothing checks the level today: `submit` accepts any of the three. A wrong `patc
 1. **The folder keeps its own key.** `validate` and `submit` set the catalog key in the copy they check and send. `element.json` and `element-metadata.json` in the folder still hold `design-<ORG>-<NAME>`, so `uip is connectors import` and `publish` keep working.
 2. **Never write a `custom-community-` or `design-community-` key by hand.** `builder validate`, `import` and `publish` refuse it. If a folder already holds one, set `key` in `element.json` and `element-metadata.json` back to `design-<ORG>-<NAME>`.
 3. **Two version counters.** The tenant version is set at publish: `--version` one patch above the latest version the tenant has ([v4-flow.md](v4-flow.md), "Workflow"). The folder's `latestVersion` is not changed. The catalog version is set by `submit`: `1.0.0` for the first one, then the highest approved version plus `--bump patch|minor|major`. They do not have to match.
-4. **Fix findings in the folder.** A gate message may quote the catalog key. The file paths are the folder's own. Change the folder, test in your tenant if the change affects behavior, then run the same command again.
+4. **Fix findings in the folder.** A gate message may quote the catalog key. The file paths are the folder's own. Change the folder, test in your tenant if the change affects behavior, then run the same command again. One exception: on a V4 connector, `validate` reports CB-021 (`connector-rules`) and the unused `auth.js` (`connector-format`, "no scriptRef names this script") as review findings. Leave them ([v4-flow.md](v4-flow.md) rule 6).
 5. **A failed or pending pull request is updated, not replaced.** Run the same `submit` command again. It updates the open pull request and keeps the same version, because an open pull request adds no approved version. Never edit the index branch by hand.
 6. **After a merge, the next submit needs `--bump`** and opens a new pull request. Choose the level as in [Choosing the bump](#choosing-the-bump).
 

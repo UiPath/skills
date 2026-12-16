@@ -20,7 +20,7 @@ The build's own questions are `uipath-genome`'s: the split, the libraries, the t
    - every item is its id and the question in bold, then labelled lines as the template lays them out, each label in bold;
    - at most one `Context:` line per item;
    - every line in short sentences;
-   - a pointer to the step on a `See:` line of its own, as `step <N>, <step name>`, or the SDD section for a point no step holds;
+   - a pointer to the step on a `See:` line of its own, as `step <N>, <step name>` (`genome step <N>, <step name>` in an SDD written from a genome, whose § 3 numbers business activities), or the SDD section for a point no step holds;
    - components by their Components names, and source objects by the names their author wrote, in plain text, never by an id or a line;
    - backticks only for a name a person types or searches for (a queue, an asset, a file, a package).
 3. **Every item says what a blank costs**, in one of three forms:

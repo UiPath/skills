@@ -7,6 +7,10 @@
     A `.bpmn` file name, working directory or "local" project in the request changes none of this, however firmly it says "main file": never add a `.bpmn` of that name or repoint `entry-points.json` at one. Nor does a nested path (`A/B`, `A/B/B.bpmn`): `/solution` projects are flat, so `uip maestro bpmn init A/B` fails. Never `mkdir`/`cp` the nested layout by hand: a `.bpmn` in a folder under `/solution/B` is not its main file, so the template `Process.bpmn` stays the entry point and fails `validate` (`MISSING_DI_SHAPE`). `init B` answering `already exists` means that project exists: apply step 2 to it, never copy it. Name the project and file used on the final report's `Assumed:` line. An existing `.bpmn` outside `/solution` is edited through a copy ([Studio Web](#studio-web)).
 <!--skill-flavor:critical-rules-extra:end-->
 
+<!--skill-flavor:variable-owner-extra:start-->
+    Studio Web ships its own SDK: when `validate` refuses a node's `updates` with `BPMN.Variables cannot be attached to bpmn:<type>`, write the variable the way the older-SDK note in [Variable owners](references/bpmn-runtime.md#variables-and-the-process-contract) says.
+<!--skill-flavor:variable-owner-extra:end-->
+
 <!--skill-flavor:host-setup:start-->
 ## Studio Web
 
@@ -25,7 +29,7 @@ The target is the `.bpmn` the user names, else the one at `CurrentFile.AbsoluteP
 
 **The target `.bpmn` is the single source of truth.** The user can change it on the canvas between turns, so never reuse a `.bpmn.ts` from an earlier turn: decompile a fresh one every turn.
 
-**Drafts live in two places.** `/solution/<Project>/.flow-sdk/` keeps `<Name>.bpmn.ts`, the undo copy `original/<Name>.bpmn` and the `registry prepare` output. `<Draft>/baseline/` and `<Draft>/edited/` hold throw-away copies, rebuilt each turn; a page reload clears `/tmp`.
+**Where drafts live.** `/solution/<Project>/.flow-sdk/` keeps `<Name>.bpmn.ts`, the undo copy `original/<Name>.bpmn` and the `registry prepare` output. `<Draft>/baseline/`, `<Draft>/edited/` and, for a business rule added in an edit, `<Draft>/scratch/` hold throw-away copies, rebuilt each turn; a page reload clears `/tmp`.
 
 **An existing `.bpmn` outside a `/solution` project** (mounted, for example under `/sandbox`, or loose in `/tmp`) has no `project.uiproj`. Outside `/solution` and `/tmp`, file tools, `cp` and `validate` reach it; `decompile`, `compile`, `merge` and `node` answer `ENOENT`, `the builder SDK works only on files under /solution and /tmp` or `path is outside /solution and /tmp`. Ignore the hint to pass a copy under `/solution`: copying it into a project fails (`binary writes are not supported`). Edit a copy:
 
@@ -104,7 +108,8 @@ For an unavailable command a reference gives, use this guide's Studio Web route;
 
 <!--skill-flavor:workflow-merge:start-->
 8. Every change is a targeted edit of the target, so every change goes through
-   the merge pipeline of the [Validation loop](#validation-loop).
+   the merge pipeline of the [Validation loop](#validation-loop). A request that asks
+   only for a tidy-up has no edit to merge: the Validation loop gives its steps.
 <!--skill-flavor:workflow-merge:end-->
 
 <!--skill-flavor:api-index-location:start-->
@@ -137,7 +142,7 @@ uip maestro bpmn merge <Draft>/edited/<Name>.bpmn --original <Name>.bpmn --basel
 # 4. The package files, then the product's own check on the file the canvas shows
 uip maestro bpmn refresh . --output json
 uip maestro bpmn validate <Name>.bpmn --output json
-# 5a. Only when step 1 seeded a template, the target was empty, or the user chose *replace*: lay out the whole diagram, then run step 4 again
+# 5a. Only when step 1 seeded a template, the target was empty, the user chose *replace*, or the user asks for a tidy-up: lay out the whole diagram, then run step 4 again
 uip maestro bpmn format <Name>.bpmn --relayout
 # 5b. Only when step 4 reports BPMN_PARSE_ERROR with No diagrams found, MISSING_DI_SHAPE or MISSING_DI_EDGE: add the missing shapes, then run step 4 again
 uip maestro bpmn format <Name>.bpmn
@@ -164,8 +169,15 @@ uip maestro bpmn format <Name>.bpmn
   diagram), then step 4, after the merge: step 1's source has no node besides one start
   event and at most one end event (as Studio Web or `init` writes it), or the user chose
   *replace* (Critical Rule 13 step 2), so no user layout exists and step 5b changes nothing.
-  If `format` rejects `--relayout` (`unknown option`), run it with no flag. Never pass
-  `--relayout` on any other process: it moves every shape the user placed.
+  A tidy-up request also takes step 5a (Critical Rule 5). When the request asks only for a
+  tidy-up, there is no source edit: `merge` would write the target back unchanged and the
+  `diff -q` check would stop the turn, so run only the `mkdir` line and step 1's `cp` line
+  (the undo copy), then step 5a, then step 4. A tidy-up asked for with an edit runs step 5a
+  after the edit's step 4. If `format` rejects
+  `--relayout` (`unknown option`), run it with no flag: that CLI lays out the whole diagram
+  again, so on a tidy-up request tell the user it dropped pools, lanes and colors. Never set
+  coordinates by hand, and never pass `--relayout` on any other process: it moves every shape
+  the user placed.
 - **An empty target** gives `decompile` nothing to read. Write
   `.flow-sdk/<Name>.bpmn.ts` from [Minimal shape](references/minimal-shape.md), run step 2,
   compile it straight to `<Name>.bpmn`, then run step 5a and step 4.

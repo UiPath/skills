@@ -29,7 +29,7 @@
 
 | # | Component | Type | Skill | Genome | Summary |
 |---|-----------|------|-------|--------|---------|
-| 1 | {Component name} | {BPMN process / Flow / RPA process / Agent / API workflow / Coded app / Function / Case plan} | `{uipath-skill}` | `{process-slug}-genome/{slug}-genome.md` (as a markdown link) | {one line} |
+| 1 | {Component name} | {BPMN process / Flow / RPA process / Agent / API workflow / Coded app / Function / Business rule / Case plan} | `{uipath-skill}` | `{process-slug}-genome/{slug}-genome.md` (as a markdown link) | {one line} |
 
 Build order follows the table unless **Handoffs** requires otherwise.
 
@@ -135,7 +135,7 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 {Cross-cutting rules of the work only (genome format guide § Two Levels rule 3), the item's statuses when several components set or read them included (§ Business Rules). Rules scoped to one component stay in that component's genome.}
 
-- {Rule}
+- {Rule} ({BR-NN})
 
 ## Error Handling and Recovery
 

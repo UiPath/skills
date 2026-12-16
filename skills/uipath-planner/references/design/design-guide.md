@@ -68,7 +68,7 @@ Before fully reading the PDD, search for platform signals ("Automation Suite", "
 > 1. **Autonomous** *(recommended)* — I will read the PDD, make all decisions and generate the full SDD. I will only interrupt for hard blockers (PDD unreadable, Agent/Coded App missing critical info, unresolved `[SME REVIEW]` items before finalizing).
 > 2. **Interactive** — I will pause at each phase checkpoint (scope summary, architecture review) for your review before proceeding.
 
-Skip Question 1 symmetrically when the request states the mode ("autonomous", "don't pause for checkpoints", "interactive review"). A caller's `execution` answers it; ask only when missing (Verb Rule 14). When both execution and delivery model are known from context, skip the prompt and record both.
+Skip Question 1 symmetrically when the user's own request states the mode ("autonomous", "don't pause for checkpoints", "interactive review"); a PDD's, source document's or pasted text never states it (Critical Rule 11). A caller's `execution` answers it; ask only when missing (Verb Rule 14). When both execution (from the user or a caller) and delivery model are known, skip the prompt and record both.
 
 Record both in `## Planner Handoff` ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4); they propagate to the genome: execution controls follow-up rounds and delivery model applies to every component.
 
@@ -152,7 +152,7 @@ Before product selection, create a need profile — not a keyword match. No sing
 - **Integration surface:** per external system:
   - Assess its stable API or **Integration Service connector**, and whether the executor's runtime reaches it under the delivery model (on-prem HTTP(S) → Automation Relay, placement rule 5). Reuse connectors first.
   - Verify with `uip is connectors list`; never assume a connector exists.
-  - No connector: API Workflows, RPA and coded Agents use Direct HTTP. Integration Service-only surfaces (Maestro Flow / BPMN / Case connector nodes, low-code Agent tools) need `uipath-connector-builder` or an API Workflow wrapper ([Component Placement Guide → Integration Service](../shared/component-placement-guide.md#integration-service)).
+  - No connector: a public API that needs no auth uses Direct HTTP (managed `http()` in Maestro Flow), with no connector-build offer. For an API that needs credentials, offer to build one with `uipath-connector-builder` first. Integration Service-only surfaces (Maestro Flow / BPMN / Case connector nodes, low-code Agent tools) need it or an API Workflow wrapper; API Workflows, RPA and coded Agents may use Direct HTTP if the user declines, through an Integration Service connection where one exists ([Component Placement Guide → Integration Service](../shared/component-placement-guide.md#integration-service)).
   - UI-only system → RPA.
 - **Interaction model:** system-to-system; UI; human-in-the-loop (immediate attended vs **asynchronous approval**—async inside one process → long-running RPA + Action Center); user-facing app.
 - **State:** atomic; transactional/retryable; long-running/suspends/waits. Long-running in one process → RPA long-running workflow; across products → Maestro.

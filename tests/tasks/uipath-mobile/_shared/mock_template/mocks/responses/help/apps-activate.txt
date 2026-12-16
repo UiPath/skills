@@ -1,0 +1,15 @@
+Usage: uip mobile apps activate [options] [app-id]
+
+Bring an app to the foreground, starting it when it does not run, then return
+the new screen
+
+Arguments:
+  app-id                Android package or iOS bundle id (default: the app of
+                        the session)
+
+Options:
+  --session <name>      Session name: up to 64 letters, digits, '-' and '_'
+  --description <text>  What the action does for the test step
+  --state-dir <path>    Folder that holds the session folders (default:
+                        ~/.uipath/mobile)
+  -h, --help            display help for command
