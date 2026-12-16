@@ -33,9 +33,13 @@ optionally, the compiled plan the agent left, and checks what each flag asks for
 - ``--source-field Table.Field``, ``--source-table Key``, ``--source-table-field Key.Field``: the
   case's ``.case.ts`` source declares, inside its ``.caseEntity(`` call, the field under
   ``fields.<Table>``, the custom table under ``tables``, or the field in ``tables.<Key>``: the entity
-  file must come from a declaration compile merged, never from a hand edit. The source is
-  ``--source``, else the one ``*.case.ts`` with a ``.caseEntity(`` call in the plan's project folder
-  or its parent (the solution folder); one named after the project wins.
+  file must come from a declaration compile merged, never from a hand edit. The sources are
+  ``--source``, else every ``*.case.ts`` under ``--source-root`` (default: the working directory;
+  ``node_modules``, ``.git``, ``dist`` and ``.venv`` skipped) with a ``.caseEntity(`` call, outside
+  strings and comments, naming the entity file's entity; one of them declaring the item is enough.
+  Identifier values are looked up once among the file's top-level declarations. A declaration this
+  reader cannot read (an unresolved spread or computed member) fails as "could not read the
+  declaration", never as a hand edit.
 
 With a plan, no string of it may still read ``vars.<table>`` for a table variable id: such a read has
 no value at run time. Exit status is 1 with a ``FAIL:`` line; 0 prints ``PASS:``.
@@ -307,8 +311,20 @@ def check_field_attr(definition: dict, spec: str) -> str:
 
 
 # --- the .case.ts source ------------------------------------------------------------------------
+#
+# A small reader for the `.caseEntity(` call of a TypeScript source, not a parser: brackets are
+# balanced with strings and comments skipped, object literals are read one level at a time, and an
+# identifier value (`fields: caseFields`, shorthand `{ fields }`, `[...base]`) is looked up once
+# among the file's top-level `const` / `let` / `var` declarations. What it cannot read (a spread or
+# computed member it cannot resolve) is reported as unreadable, never as a hand edit.
 
 OPEN, CLOSE = "([{", ")]}"
+SKIP_DIRS = frozenset({"node_modules", ".git", "dist", ".venv", "venv", "__pycache__"})
+IDENT = re.compile(r"[A-Za-z_$][\w$]*")
+
+
+class Unreadable(Exception):
+    """A part of the declaration this reader cannot resolve."""
 
 
 def skip_literal(text: str, i: int) -> int:
@@ -319,12 +335,28 @@ def skip_literal(text: str, i: int) -> int:
     if text.startswith("/*", i):
         end = text.find("*/", i + 2)
         return len(text) if end < 0 else end + 2
-    if text[i] in "'\"`":
+    if i < len(text) and text[i] in "'\"`":
         quote, j = text[i], i + 1
         while j < len(text) and text[j] != quote:
             j += 2 if text[j] == "\\" else 1
         return j + 1
     return i
+
+
+def mask(text: str) -> str:
+    """``text`` with comments blanked and string contents blanked (quotes kept), same length."""
+    out, i = list(text), 0
+    while i < len(text):
+        j = skip_literal(text, i)
+        if j == i:
+            i += 1
+            continue
+        keep_quotes = text[i] in "'\"`"
+        for k in range(i, min(j, len(text))):
+            if text[k] != "\n" and not (keep_quotes and k in (i, j - 1)):
+                out[k] = " "
+        i = j
+    return "".join(out)
 
 
 def balanced(text: str, start: int) -> str:
@@ -342,108 +374,189 @@ def balanced(text: str, start: int) -> str:
             if depth == 0:
                 return text[start:i + 1]
         i += 1
-    fail("the .caseEntity( call in the source is not closed")
+    raise Unreadable("an unclosed bracket")
 
 
-def object_entries(obj: str) -> dict[str, str]:
-    """The top-level ``key: value`` texts of an object literal ``{ ... }``."""
-    entries: dict[str, str] = {}
-    i = 1
-    key_re = re.compile(r"\s*(?:([A-Za-z_$][\w$]*)|'([^']*)'|\"([^\"]*)\")\s*:")
-    while i < len(obj) - 1:
-        j = skip_literal(obj, i) if obj[i] in "/" else i
+def top_level_items(bracketed: str) -> list[str]:
+    """The comma-separated items of ``{...}`` or ``[...]`` at its top level, comments removed."""
+    inner, items, depth, start, i = bracketed[1:-1], [], 0, 0, 0
+    while i < len(inner):
+        j = skip_literal(inner, i)
         if j != i:
             i = j
             continue
-        match = key_re.match(obj, i)
-        if not match:
+        if inner[i] in OPEN:
+            depth += 1
+        elif inner[i] in CLOSE:
+            depth -= 1
+        elif inner[i] == "," and depth == 0:
+            items.append(inner[start:i])
+            start = i + 1
+        i += 1
+    items.append(inner[start:])
+    return [text for text in (strip_comments(item).strip() for item in items) if text]
+
+
+def strip_comments(text: str) -> str:
+    """``text`` without its ``//`` and ``/* */`` comments; strings are kept as written."""
+    out, i = [], 0
+    while i < len(text):
+        j = skip_literal(text, i)
+        if j == i:
+            out.append(text[i])
             i += 1
             continue
-        key = next(g for g in match.groups() if g is not None)
-        k = match.end()
-        while k < len(obj) and obj[k].isspace():
-            k += 1
-        if obj[k] in OPEN:
-            value = balanced(obj, k)
-            k += len(value)
+        if text[i] in "'\"`":
+            out.append(text[i:j])
         else:
-            end = k
-            while end < len(obj) - 1 and obj[end] not in ",}":
-                end = skip_literal(obj, end) if obj[end] in "'\"`/" else end + 1
-            value = obj[k:end].strip()
-            k = end
-        entries[key] = value
-        while k < len(obj) and obj[k] not in ",}":
-            k += 1
-        i = k + 1
-    return entries
+            out.append(" ")
+        i = j
+    return "".join(out)
 
 
-def declared_names(array: str) -> set[str]:
-    return {m.group(2) for m in re.finditer(r"\bname\s*:\s*(['\"`])([A-Za-z0-9_]+)\1", array)}
+TYPE_SUFFIX = re.compile(r"\s+(?:as|satisfies)\s+[^,;]*$")
 
 
-def find_source(args: argparse.Namespace) -> str:
-    if args.source:
-        return args.source
-    if not args.plan:
-        fail("--source-* needs --source or --plan to find the .case.ts source")
-    project = os.path.dirname(os.path.abspath(args.plan))
-    folders = [os.path.dirname(project), project]
-    candidates = []
-    for folder in folders:
-        for name in sorted(os.listdir(folder)):
+class Source:
+    def __init__(self, path: str, text: str) -> None:
+        self.path, self.text, self.masked = path, text, mask(text)
+        self.consts: dict[str, str] = {}
+        decl = re.compile(r"^[ \t]*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]*)?=\s*", re.M)
+        for m in decl.finditer(self.masked):
+            k = m.end()
+            if k < len(text) and text[k] in OPEN:
+                self.consts.setdefault(m.group(1), balanced(text, k))
+            else:
+                end = min([p for p in (self.masked.find(";", k), self.masked.find("\n", k)) if p >= 0] or [len(text)])
+                self.consts.setdefault(m.group(1), text[k:end].strip())
+
+    def calls(self) -> list[str]:
+        """The argument text, parentheses included, of every `.caseEntity(` call outside strings and comments."""
+        out = []
+        for m in re.finditer(r"\.caseEntity\s*\(", self.masked):
+            out.append(balanced(self.text, m.end() - 1))
+        return out
+
+    def resolve(self, value: str, lookups: int = 1) -> str:
+        """``value`` as a bracketed literal: an identifier is looked up once among the top-level declarations."""
+        value = TYPE_SUFFIX.sub("", value.strip()).strip()
+        while value.startswith("(") and value.endswith(")") and balanced(value, 0) == value:
+            value = value[1:-1].strip()
+        if value[:1] in "[{":
+            return balanced(value, 0)
+        if IDENT.fullmatch(value) and lookups > 0 and value in self.consts:
+            return self.resolve(self.consts[value], lookups - 1)
+        raise Unreadable(f"the value {value[:40]!r}")
+
+    def entries(self, obj: str) -> dict[str, str]:
+        """The members of an object literal; a spread or computed member is unreadable."""
+        found: dict[str, str] = {}
+        for item in top_level_items(obj):
+            if item.startswith("..."):
+                raise Unreadable(f"the spread {item[:40]!r}")
+            if IDENT.fullmatch(item):
+                found[item] = item  # shorthand `{ fields }`
+                continue
+            m = re.match(r"(?:([A-Za-z_$][\w$]*)|'([^']*)'|\"([^\"]*)\"|`([^`$]*)`)\s*:", item)
+            if not m:
+                raise Unreadable(f"the member {item[:40]!r}")
+            found[next(g for g in m.groups() if g is not None)] = item[m.end():].strip()
+        return found
+
+    def names(self, array: str) -> set[str]:
+        """The field names an array literal of field specs declares."""
+        out: set[str] = set()
+        for item in top_level_items(array):
+            if item.startswith("..."):
+                out |= self.names(self.resolve(item[3:]))
+                continue
+            spec = self.entries(self.resolve(item))
+            raw = spec.get("name", "")
+            m = re.fullmatch(r"(['\"`])([A-Za-z0-9_]+)\1", raw.strip())
+            if not m:
+                value = self.consts.get(raw.strip(), "") if IDENT.fullmatch(raw.strip()) else ""
+                m = re.fullmatch(r"(['\"`])([A-Za-z0-9_]+)\1", value.strip())
+            if not m:
+                raise Unreadable(f"the field name {raw[:40]!r}")
+            out.add(m.group(2))
+        return out
+
+    def entity_name(self, call: str) -> str | None:
+        first = top_level_items(call)[0] if top_level_items(call) else ""
+        m = re.fullmatch(r"(['\"`])([A-Za-z0-9_]+)\1", first)
+        if not m and IDENT.fullmatch(first):
+            m = re.fullmatch(r"(['\"`])([A-Za-z0-9_]+)\1", self.consts.get(first, ""))
+        return m.group(2) if m else None
+
+    def declares(self, call: str, kind: str, key: str, field: str | None) -> bool:
+        """Whether the call declares the item; Unreadable when the part that would hold it cannot be read."""
+        args = top_level_items(call)
+        if len(args) < 2:
+            return False
+        options = self.entries(self.resolve(args[1]))
+        group = "fields" if kind == "field" else "tables"
+        if group not in options:
+            return False
+        members = self.entries(self.resolve(options[group]))
+        if key not in members:
+            return False
+        return field is None or field in self.names(self.resolve(members[key]))
+
+
+def find_sources(root: str, entity: str) -> list[tuple[Source, str]]:
+    """Every `.caseEntity(` call naming ``entity`` (or a name this reader cannot read) in a .case.ts under ``root``."""
+    found = []
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        for name in sorted(files):
+            if not name.endswith(".case.ts"):
+                continue
             path = os.path.join(folder, name)
-            if name.endswith(".case.ts") and os.path.isfile(path):
+            try:
                 with open(path, encoding="utf-8") as fh:
-                    if ".caseEntity(" in fh.read():
-                        candidates.append(path)
-    named = [c for c in candidates if os.path.basename(c) == f"{os.path.basename(project)}.case.ts"]
-    if named:
-        return named[0]
-    if len(candidates) == 1:
-        return candidates[0]
-    fail(f"expected one .case.ts with a .caseEntity( call beside or in {os.path.basename(project)}/, found {candidates}")
+                    source = Source(path, fh.read())
+                calls = source.calls()
+            except (OSError, UnicodeDecodeError, Unreadable):
+                continue
+            for call in calls:
+                if source.entity_name(call) in (entity, None):
+                    found.append((source, call))
+    return found
 
 
-def entity_declaration(source: str) -> dict[str, str]:
-    try:
-        with open(source, encoding="utf-8") as fh:
-            text = fh.read()
-    except OSError as exc:
-        fail(f"cannot read the source {source!r}: {exc}")
-    at = text.find(".caseEntity(")
-    if at < 0:
-        fail(f"the source {source!r} has no .caseEntity( call")
-    call = balanced(text, at + len(".caseEntity"))
-    brace = call.find("{")
-    if brace < 0:
-        return {}
-    return object_entries(balanced(call, brace))
-
-
-def check_source(args: argparse.Namespace) -> list[str]:
-    source = find_source(args)
-    declaration = entity_declaration(source)
-    fields = object_entries(declaration["fields"]) if declaration.get("fields", "").startswith("{") else {}
-    tables = object_entries(declaration["tables"]) if declaration.get("tables", "").startswith("{") else {}
-    where = os.path.basename(source)
+def check_source(args: argparse.Namespace, entity: str) -> list[str]:
+    if args.source:
+        with open(args.source, encoding="utf-8") as fh:
+            source = Source(args.source, fh.read())
+        sources = [(source, call) for call in source.calls()]
+    else:
+        sources = find_sources(args.source_root or os.getcwd(), entity)
+    if not sources:
+        fail(f"no .case.ts under {args.source or args.source_root or os.getcwd()!r} has a .caseEntity({entity!r}) call; "
+             f"the entity file must come from a declaration compile merged, never from a hand edit")
+    wanted = ([("field", *s.split(".", 1)) for s in args.source_field]
+              + [("table", key, None) for key in args.source_table]
+              + [("table", *s.split(".", 1)) for s in args.source_table_field])
     passed = []
-    for spec in args.source_field:
-        table, _, field = spec.partition(".")
-        if field not in declared_names(fields.get(table, "")):
-            fail(f"{where} does not declare {field!r} under fields.{table} of its .caseEntity( call; "
-                 f"the entity file must come from a declaration, never a hand edit")
-        passed.append(f"{where} declares fields.{table} {field}")
-    for key in args.source_table:
-        if key not in tables:
-            fail(f"{where} does not declare table {key!r} under tables of its .caseEntity( call (it has {sorted(tables)})")
-        passed.append(f"{where} declares table {key}")
-    for spec in args.source_table_field:
-        key, _, field = spec.partition(".")
-        if field not in declared_names(tables.get(key, "")):
-            fail(f"{where} does not declare {field!r} in tables.{key} of its .caseEntity( call")
-        passed.append(f"{where} declares tables.{key} {field}")
+    for kind, key, field in wanted:
+        what = (f"fields.{key} {field}" if kind == "field" else f"tables.{key}" + (f" {field}" if field else ""))
+        unreadable = []
+        hit = None
+        for source, call in sources:
+            try:
+                if source.declares(call, kind, key, field):
+                    hit = source
+                    break
+            except Unreadable as exc:
+                unreadable.append(f"{os.path.relpath(source.path)} ({exc})")
+        if hit:
+            passed.append(f"{os.path.basename(hit.path)} declares {what}")
+        elif unreadable:
+            fail(f"could not read the declaration of {what}: {'; '.join(unreadable)}")
+        else:
+            fail(f"no .caseEntity({entity!r}) call declares {what} "
+                 f"(read {[os.path.relpath(s.path) for s, _ in sources]}); the entity file must come from a "
+                 f"declaration compile merged, never from a hand edit")
     return passed
 
 
@@ -462,7 +575,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--write-field", action="append", default=[], metavar="Name=value")
     ap.add_argument("--write-stage")
     ap.add_argument("--field-attr", action="append", default=[], metavar="Member.Field.Key=value")
-    ap.add_argument("--source", help="the .case.ts source; default: found from --plan")
+    ap.add_argument("--source", help="the .case.ts source; default: searched for under --source-root")
+    ap.add_argument("--source-root", help="where to search for the .case.ts source; default: the working directory")
     ap.add_argument("--source-field", action="append", default=[], metavar="Table.Field")
     ap.add_argument("--source-table", action="append", default=[], metavar="Key")
     ap.add_argument("--source-table-field", action="append", default=[], metavar="Key.Field")
@@ -484,7 +598,7 @@ def main(argv: list[str] | None = None) -> None:
     passed += [check_table(definition, name) for name in args.table]
     passed += [check_field_attr(definition, spec) for spec in args.field_attr]
     if args.source_field or args.source_table or args.source_table_field:
-        passed += check_source(args)
+        passed += check_source(args, str(definition.get("Name")))
     if args.plan:
         plan = load(args.plan, "plan")
         check_no_raw_reads(plan)

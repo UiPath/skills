@@ -331,6 +331,14 @@ def source_run(tmp_path, text, *flags, name="intake.case.ts"):
     return run(tmp_path, "--entity-file", ENTITY, "--source", tmp_path / name, *flags)
 
 
+def tree_run(root, *flags):
+    return subprocess.run([sys.executable, str(CHECKER), "--entity-file", str(ENTITY), "--source-root", str(root),
+                           *map(str, flags)], capture_output=True, text=True)
+
+
+HAND_EDIT = "never from a hand edit"
+
+
 def test_sdk_declared_source_passes(tmp_path):
     ok(source_run(tmp_path, SDK_SOURCE, "--source-field", "Case.Priority", "--source-field", "Case.Status",
                   "--source-table", "Payment", "--source-table-field", "Payment.Amount",
@@ -338,23 +346,22 @@ def test_sdk_declared_source_passes(tmp_path):
 
 
 def test_hand_edit_source_fails_for_the_field(tmp_path):
-    bad(source_run(tmp_path, HAND_EDIT_SOURCE, "--source-field", "Case.Priority"),
-        "does not declare 'Priority' under fields.Case")
+    bad(source_run(tmp_path, HAND_EDIT_SOURCE, "--source-field", "Case.Priority"), "declares fields.Case Priority")
 
 
 def test_hand_edit_source_fails_for_the_table(tmp_path):
-    bad(source_run(tmp_path, HAND_EDIT_SOURCE, "--source-table", "Payment"), "does not declare table 'Payment'")
+    bad(source_run(tmp_path, HAND_EDIT_SOURCE, "--source-table", "Payment"), "declares tables.Payment")
 
 
 def test_field_declared_on_another_table_fails(tmp_path):
     text = SDK_SOURCE.replace('{ name: "Priority", type: "text" },\n', "").replace(
         '{ name: "Payee", type: "text" },', '{ name: "Payee", type: "text" }, { name: "Priority", type: "text" },')
-    bad(source_run(tmp_path, text, "--source-field", "Case.Priority"), "does not declare 'Priority'")
+    bad(source_run(tmp_path, text, "--source-field", "Case.Priority"), HAND_EDIT)
 
 
 def test_designer_table_dropped_from_source_fails(tmp_path):
     text = SDK_SOURCE.replace("Payment:", "Refund:")
-    bad(source_run(tmp_path, text, "--source-table", "Payment"), "it has ['Refund']")
+    bad(source_run(tmp_path, text, "--source-table", "Payment"), HAND_EDIT)
 
 
 def test_source_formatting_is_tolerated(tmp_path):
@@ -367,21 +374,122 @@ def test_source_formatting_is_tolerated(tmp_path):
                   "--source-table-field", "Payment.Amount"))
 
 
-def test_source_found_from_the_plan(tmp_path):
-    project = tmp_path / "sol" / "intake"
-    project.mkdir(parents=True)
-    (project / "caseplan.case").write_text(PLAN.read_text())
-    (tmp_path / "sol" / "other.case.ts").write_text("export default casePlan('x').build();")
-    (tmp_path / "sol" / "intake.case.ts").write_text(SDK_SOURCE)
-    ok(run(tmp_path, "--entity-file", ENTITY, "--plan", project / "caseplan.case", "--source-field", "Case.Priority"))
+# Hoisted and shorthand declarations (one identifier lookup at each level, type suffixes stripped).
+
+def test_hoisted_fields_object_passes(tmp_path):
+    text = """const myFields = { Case: [{ name: 'Priority', type: 'text' }] } as const;
+export default casePlan('c').caseEntity('Intake', { fields: myFields }).build();"""
+    ok(source_run(tmp_path, text, "--source-field", "Case.Priority"))
 
 
-def test_no_source_with_case_entity_fails(tmp_path):
-    project = tmp_path / "sol" / "intake"
-    project.mkdir(parents=True)
-    (project / "caseplan.case").write_text(PLAN.read_text())
-    bad(run(tmp_path, "--entity-file", ENTITY, "--plan", project / "caseplan.case", "--source-field", "Case.Priority"),
-        "expected one .case.ts")
+def test_shorthand_fields_passes(tmp_path):
+    text = """const fields: CaseEntityFields = { Case: [{ name: "Priority", type: "text" }] };
+const tables = { Payment: [{ name: "Amount", type: "decimal" }] } satisfies Record<string, unknown>;
+export default casePlan('c').caseEntity('Intake', { fields, tables }).build();"""
+    ok(source_run(tmp_path, text, "--source-field", "Case.Priority", "--source-table-field", "Payment.Amount"))
+
+
+def test_hoisted_member_arrays_pass(tmp_path):
+    text = """const caseFields = [{ name: 'Priority', type: 'text' }];
+export const paymentFields: CaseEntityFieldSpec[] = [
+  { name: 'Amount', type: 'decimal' },
+  { name: 'Payee', type: 'text' },
+] as const;
+export default casePlan('c').caseEntity('Intake', {
+  fields: { Case: caseFields },
+  tables: { Payment: paymentFields },
+}).build();"""
+    ok(source_run(tmp_path, text, "--source-field", "Case.Priority", "--source-table", "Payment",
+                  "--source-table-field", "Payment.Payee"))
+
+
+def test_hoisted_field_spec_and_array_spread_pass(tmp_path):
+    text = """const priority = { name: 'Priority', type: 'text' };
+const base = [{ name: 'Status', type: 'text', length: 256 }];
+export default casePlan('c').caseEntity('Intake', { fields: { Case: [...base, priority] } }).build();"""
+    ok(source_run(tmp_path, text, "--source-field", "Case.Priority", "--source-field", "Case.Status"))
+
+
+def test_hoisted_declaration_without_the_item_is_a_hand_edit(tmp_path):
+    text = """const myFields = { Case: [{ name: 'Status', type: 'text' }] };
+export default casePlan('c').caseEntity('Intake', { fields: myFields }).build();"""
+    bad(source_run(tmp_path, text, "--source-field", "Case.Priority"), HAND_EDIT)
+
+
+def test_unresolvable_spread_is_unreadable_not_a_hand_edit(tmp_path):
+    text = """import { shared } from './shared';
+export default casePlan('c').caseEntity('Intake', { fields: { ...shared } }).build();"""
+    res = source_run(tmp_path, text, "--source-field", "Case.Priority")
+    bad(res, "could not read the declaration")
+    assert "hand edit" not in res.stderr
+
+
+def test_computed_member_is_unreadable(tmp_path):
+    text = """const k = 'Case';
+export default casePlan('c').caseEntity('Intake', { fields: { [k]: [{ name: 'Priority' }] } }).build();"""
+    bad(source_run(tmp_path, text, "--source-field", "Case.Priority"), "could not read the declaration")
+
+
+def test_imported_identifier_is_unreadable(tmp_path):
+    text = """import { caseFields } from './fields';
+export default casePlan('c').caseEntity('Intake', { fields: { Case: caseFields } }).build();"""
+    bad(source_run(tmp_path, text, "--source-field", "Case.Priority"), "could not read the declaration")
+
+
+# Comments and strings never hold the call.
+
+def test_call_in_a_comment_or_string_is_ignored(tmp_path):
+    text = """// .caseEntity('Intake', { fields: { Case: [{ name: 'Priority' }] } })
+/* .caseEntity('Intake', { fields: { Case: [{ name: 'Priority' }] } }) */
+const note = ".caseEntity('Intake', { fields: { Case: [{ name: 'Priority' }] } })";
+export default casePlan('c').caseEntity('Intake', { fields: { Case: [{ name: 'Status' }] } }).build();"""
+    bad(source_run(tmp_path, text, "--source-field", "Case.Priority"), HAND_EDIT)
+
+
+def test_only_a_commented_call_means_no_source(tmp_path):
+    (tmp_path / "x.case.ts").write_text("// casePlan('c').caseEntity('Intake', { fields: { Case: [{ name: 'Priority' }] } })\n")
+    bad(tree_run(tmp_path, "--source-field", "Case.Priority"), "has a .caseEntity('Intake') call")
+
+
+# Discovery under the run directory.
+
+def test_source_at_the_sandbox_root(tmp_path):
+    (tmp_path / "Intake.case.ts").write_text(SDK_SOURCE)
+    ok(tree_run(tmp_path, "--source-field", "Case.Priority"))
+
+
+def test_source_in_a_nested_project(tmp_path):
+    nested = tmp_path / "entityFixture" / "intake" / "src"
+    nested.mkdir(parents=True)
+    (nested / "whatever.case.ts").write_text(SDK_SOURCE)
+    skipped = tmp_path / "node_modules" / "pkg"
+    skipped.mkdir(parents=True)
+    (skipped / "decoy.case.ts").write_text(HAND_EDIT_SOURCE)
+    ok(tree_run(tmp_path, "--source-table", "Payment"))
+
+
+def test_two_copies_one_declaring_passes(tmp_path):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    (tmp_path / "a" / "intake.case.ts").write_text(HAND_EDIT_SOURCE)
+    (tmp_path / "b" / "intake.case.ts").write_text(SDK_SOURCE)
+    ok(tree_run(tmp_path, "--source-field", "Case.Priority"))
+
+
+def test_two_copies_neither_declaring_fails(tmp_path):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "intake.case.ts").write_text(HAND_EDIT_SOURCE)
+    (tmp_path / "b.case.ts").write_text(HAND_EDIT_SOURCE)
+    bad(tree_run(tmp_path, "--source-field", "Case.Priority"), HAND_EDIT)
+
+
+def test_a_source_of_another_entity_is_not_read(tmp_path):
+    (tmp_path / "other.case.ts").write_text(SDK_SOURCE.replace('caseEntity("Intake"', 'caseEntity("Claim"'))
+    bad(tree_run(tmp_path, "--source-field", "Case.Priority"), "has a .caseEntity('Intake') call")
+
+
+def test_no_source_fails(tmp_path):
+    bad(tree_run(tmp_path, "--source-field", "Case.Priority"), "has a .caseEntity('Intake') call")
 
 
 def test_field_attr_passes_and_fails(tmp_path):
