@@ -232,7 +232,9 @@ test("the catalog refresh re-keys and stages the ratchet, and auto-merge waits o
   const rekey = refresh.indexOf("--rekey");
   assert.ok(rekey > 0 && rekey < refresh.indexOf("name: Open PR with updated catalog"));
   assert.match(refresh, /--previous-catalog "\$RUNNER_TEMP\/previous-uip-catalog\.json"/);
-  assert.match(refresh, /git add assets\/uip-catalog-snapshot\.json tests\/scripts\/studioweb-browser-commands\.json/);
+  // `build` collects the ratchet with the snapshot; `publish` takes it only through the allowlist [CA-188].
+  assert.match(refresh, /cp --parents assets\/uip-catalog-snapshot\.json tests\/scripts\/studioweb-browser-commands\.json/);
+  assert.match(refresh, /--allow tests\/scripts\/studioweb-browser-commands\.json/);
   assert.match(workflow("refresh-uip-browser-catalog.yml"), /studioweb-browser-commands\.mjs --lower-ceiling/);
   assert.match(workflow("automerge-catalog-refresh.yml"), /\["Build and inspect every skill package"\]/);
 });
