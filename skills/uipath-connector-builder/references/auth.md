@@ -228,6 +228,9 @@ uip is connectors builder auth set --auth-type customApiKey \
   user finds the key. `--key-description <text>`: the field's description.
 - `--key-optional`: the key may be left empty (`required: false`, `configScreenType: "pre-optional"`).
   `--no-key-optional` makes it required again (`pre`).
+- On an existing connector the key entry is already there, so `auth set` with any `--key-*` flag needs
+  `--force`; without it the command fails with `configConflict` and writes nothing. `init` refuses the
+  `--key-*` flags on an existing connector (`createOnlyFlag`).
 - `init --auth customApiKey` takes the same `--key-*` flags, so set the hint and optional state
   at create time instead of a second `auth set`. The `--key-*` flags apply to customApiKey only;
   with another type, `auth set --auth-type` fails with `invalidArguments` and `init --auth` with
