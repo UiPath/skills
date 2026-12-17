@@ -325,7 +325,8 @@ These cases are the extraction's own check, not tests the user asked for (SKILL.
 
 <!--skill-flavor:extraction-run-cases:start-->
 Run the cases as an evaluation set ([Evaluate Guide](evaluate-guide.md))
-when there are about 8 or more, one `runs start` per round; with fewer, run them with `debug` and skip the set. The set
+when there are about 5 or more (the user accepted the offer of more tests below), one `runs start` per round; with fewer,
+run them with `debug` and skip the set. The set
 run replaces SKILL.md Verify's single `debug`. `runs start` uploads the solution and overwrites the project's Studio Web
 solution as `debug` does (the first `debug` creates it), so it needs no consent beyond `debug`'s. With no login or
 tenant, say the cases were not run, and skip the set run. Once the table validates, create
@@ -357,7 +358,7 @@ uip rules debug <PROJECT_DIR> --inputs '<INPUTS_JSON>' --output json
 `actual` is the decision's value in `Data.result.decisions[].outputs`
 (SKILL.md, Verify).
 
-Once that run works, add the other cases: with up to about 15, `eval create` each; with more, in one script. Append to
+Once that run works, add the other cases: with up to about 10, `eval create` each; with more, in one script. Append to
 the set's file under `evals/rule/eval-sets/` one data point per case, copying the fields of the first (new id, name,
 inputs, expected output, also under each evaluator's id in `evaluationCriterias`, timestamps). `eval list --set
 <SET_NAME>` only lists them: the run is the first check against the `.dmn`. A point whose result is `workloadFailed` or
@@ -368,9 +369,11 @@ the project; later edits treat it like any other set (delete and create through 
 case read `actual` from one `debug` of it, then its trace (`traces spans get <TRACE_ID>`) rather than a second run. Show
 the results in the summary as a table of case, expected and actual (a passing case's `actual` is its `expected`: the run
 returns no actual output, so this records the match, not an observation); write no results file. A case that was not
-run is not a pass. After each fix, re-run only the failing cases with `debug` (more than 5 failing: the set instead);
+run is not a pass. After each fix, re-run only the failing cases with `debug` (more than 3 failing: the set instead);
 after the last fix run every case once before you report. After 3 rounds of fixes with failures left, stop and list
 the failing cases (SKILL.md rule 7).
 <!--skill-flavor:extraction-run-cases:end-->
 
-Report how many cases ran, how many failed at first, how many still fail, and the ledger count.
+Report how many cases ran, how many failed at first, how many still fail, and the ledger count. End the reply with one line
+offering more tests: a flip of each criterion, one case with each required input missing, the boundaries, and each
+exception both ways.

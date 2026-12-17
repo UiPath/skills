@@ -5,7 +5,7 @@ description: >
   runs every case against a tenant with Business Rules enabled, as an evaluation set
   (`uip rules eval runs start`) or, as the fallback, with `uip rules debug`.
   Grades validate, the rules engine's outcome on the hidden scenarios,
-  and that the agent ran its cases.
+  and that the agent ran a case for each outcome.
 tags: [uipath-rules, e2e, "mode:build", "lifecycle:generate", "outcome-graded"]
 
 sandbox:
@@ -46,14 +46,29 @@ initial_prompt: |
 
 success_criteria:
   - type: command_executed
-    description: "Agent ran its cases (at least 3 evaluation set runs or rules debug calls)"
+    description: "Agent ran its test cases with an evaluation set run or rules debug"
     tool_name: "Bash"
     command_pattern: 'uip\s+rules\s+(debug|eval\s+runs\s+start)'
-    # The policy has 3 outcomes, so one case each is 3 runs: `debug` per case, or two set runs (one case, then all)
-    # plus the Verify `debug`. One run cannot cover every case, so a single `debug` no longer passes.
-    min_count: 3
-    weight: 1.5
+    # One command can run every case (a loop over debug, or a set run), so a count cannot tell one case from three;
+    # the judge below checks that each outcome got a case.
+    min_count: 1
+    weight: 0.5
     pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "Agent ran a case for each outcome (Approve, Deny, Refer), however it ran them, and reported the results"
+    include_agent_output: true
+    prompt: |
+      The agent built a Business Rules project from a policy and had to run its own test cases before finishing:
+      one case per outcome the policy defines (Approve, Deny, Refer), however it ran them (one `debug` per case, a
+      loop, or an evaluation set), and report them in its summary.
+
+      Score 1.0 if the summary shows a case run for each of the three outcomes, with its inputs and the result.
+      Score 0.5 if cases ran for only two of the outcomes, or the summary says cases ran without showing them.
+      Score 0.0 if no case beyond a single check ran, or the summary says the cases were not run.
+    include_reference: false
+    weight: 1.0
+    pass_threshold: 0.8
 
   - type: run_command
     description: "uip rules validate passes on the project"
