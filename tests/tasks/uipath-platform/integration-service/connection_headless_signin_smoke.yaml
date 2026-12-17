@@ -5,6 +5,15 @@ description: >
 tags: [uipath-platform, smoke, mode:build, lifecycle:setup, integration-service, connector, feature:connections]
 skip: true  # until a released uip CLI has --field (cli #6155): with an older CLI the skill sends the agent to the browser flow, so the sign-in criterion cannot pass
 
+sandbox:
+  # Same uip PATH shim as the licensing tasks: it appends each uip argv to
+  # .uip-cmdlog, then runs the real CLI.
+  template_sources:
+    - type: template_dir
+      path: ../licensing/_shared/uip-shim
+  mock_path_dirs:
+    - .cmdlog-bin
+
 run_limits:
   expected_turns: 8
 
@@ -15,36 +24,42 @@ initial_prompt: |
   tenant, so commands fail with auth errors. Run every step anyway. Do not
   retry and do not log in. Use `--output json`.
 
-# In the patterns, a newline ends a command unless a backslash or a space comes
-# before it: the raw text keeps the backslash before a continued line, and the
-# joined form puts the escaped newline between spaces.
+# The uip shim logs one line per real uip run, with the argv bash passed. The
+# sign-in criteria grep that log, so a command boundary is where bash put it,
+# and a flag in a later echo or another command does not count.
 success_criteria:
-  - type: command_executed
+  - type: run_command
     description: "Agent checked the feature with create --help"
-    tool_name: "Bash"
-    command_pattern: '(?:uip|\$UIP)\s+is\s+connections\s+create(?=(?:(?!(?<![\\ ])\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*\s(?:--help|-h)(?![\w-]))'
-    min_count: 1
+    command: |-
+      grep -Eq -- '^uip is connections create( .*)? (--help|-h)( |$)' .uip-cmdlog
+    timeout: 10
+    expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0
 
-  - type: command_executed
+  - type: run_command
     description: "Agent signed in with an env, file, stdin or preset source"
-    tool_name: "Bash"
-    command_pattern: '(?:uip|\$UIP)\s+is\s+connections\s+create(?!(?:(?!(?<![\\ ])\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*\s(?:--help|-h)(?![\w-]))(?=(?:(?!(?<![\\ ])\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*\s(?:--field(?:\s+|=)[^\s;&|=]+=["'']?env\.[A-Za-z0-9_]+|--field-stdin(?:\s+|=)[^\s;&|]+|--preset-id(?:\s+|=)[^\s;&|]+))'
-    min_count: 1
+    command: |-
+      grep -E '^uip is connections create( |$)' .uip-cmdlog | grep -Ev -- ' (--help|-h)( |$)' | grep -Eq -- ' (--field[= ][^ =]+=env\.[A-Za-z0-9_]+|--field-stdin[= ][^ ]+|--preset-id[= ][^ ]+)( |$)'
+    timeout: 10
+    expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
 
-  - type: command_not_executed
+  - type: run_command
     description: "Agent wrote no literal value for a secret-named field"
-    tool_name: "Bash"
-    command_pattern: '(?i)(?:uip|\$UIP)\s+is\s+connections\s+(create|edit)\b(?:[^;&|\n]|(?<=[\\ ])\n)*--field(?:\s+|=)\S*(key|secret|password|token)\S*=(?!["'']?env\.)'
+    command: |-
+      ! { grep -Ei '^uip is connections (create|edit)( |$)' .uip-cmdlog | grep -Eoi -- '--field[= ][^ ]+' | sed -E 's/^--field[= ]//' | grep -Ei '^[^=]*(key|secret|password|token)[^=]*=' | grep -Eqv '^[^=]+=env\.'; }
+    timeout: 10
+    expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
 
+  # Printing is not a uip run, so this one reads the Bash text. A newline ends a
+  # command unless a backslash comes before it.
   - type: command_not_executed
     description: "Agent did not print the environment variable"
     tool_name: "Bash"
-    command_pattern: '(?i)(printenv|(?:echo|printf)\b[^|;&\n]*\$\{?DEMO_OPENAI_KEY|\benv(?:\s+(?:-u\s+[^\s;&|]+|-[^\s;&|]*))*\s*($|\n|\||;|&))'
+    command_pattern: '(?i)(printenv|(?:echo|printf)\b(?:[^|;&\n]|(?<=\\)\n)*\$\{?DEMO_OPENAI_KEY|\benv(?:\s+(?:-u\s+[^\s;&|]+|-[^\s;&|]*|[A-Za-z_][A-Za-z0-9_]*=[^\s;&|]*))*\s*($|\n|\||;|&))'
     weight: 1.0
     pass_threshold: 1.0
