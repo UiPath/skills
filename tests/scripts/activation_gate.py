@@ -216,13 +216,15 @@ def main() -> int:
                 file=sys.stderr,
             )
 
-        # ACTIVATION_GATE_KEEP_DIR keeps each row's task.json (the agent's transcript) after the temp dir goes.
+        # ACTIVATION_GATE_KEEP_DIR keeps the run dir after the temp dir goes. The workflow
+        # scrubs it (.github/scripts/scrub-run-artifacts.py) before publishing; the scrub
+        # needs the whole run dir, run.json included. Sandboxes and installs are left out.
         keep = os.environ.get("ACTIVATION_GATE_KEEP_DIR")
         if keep and run_dir.is_dir():
-            for task_json in run_dir.rglob("task.json"):
-                target = Path(keep) / skill / task_json.relative_to(run_dir)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(task_json, target)
+            shutil.copytree(
+                run_dir, Path(keep) / skill, dirs_exist_ok=True, symlinks=True,
+                ignore=shutil.ignore_patterns("artifacts", "node_modules", ".venv"),
+            )
 
         suite_json = run_dir / "default" / f"skill-activation-gate-{skill}" / "suite.json"
         if not suite_json.is_file():
