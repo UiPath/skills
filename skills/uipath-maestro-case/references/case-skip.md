@@ -10,11 +10,13 @@ the task's entry rules: the task starts only while the gate holds.
    (`CASE_MGMT_TASK_SKIP_CONDITION_IGNORED`); an older one passes it silently.
    Decompiled source that has `.skipWhen('<x>')`: delete the call and gate on
    `<x>` as below. A task `conditions` entry (Case Designer, legacy) is the
-   same no-op: remove it and name the removal in the final report. An
-   `actionType: "skip"` entry becomes the gate below on its condition; a
-   `"run"` entry becomes `(<x>)` with no negation, since it runs the task when
-   `<x>` holds. An entry whose rules have no expression form (a stage-complete
-   or timer rule) is reported under `Needs:`, not rebuilt.
+   same no-op: remove it and name the removal in the final report.
+   - `actionType: "skip"`: gate on its condition as below.
+   - `actionType: "run"`: the task runs when `<x>` holds, so add `(<x>)` with no
+     negation, the same way: `'=js:(<existing>) && (<x>)'`, or `'=js:<x>'` on a
+     rule with no expression, on every rule in every call.
+   - Rules with no expression form (a stage-complete or timer rule): report
+     them under `Needs:`; do not rebuild them.
 2. Take the condition without its leading `=` or `=js:`
    (`=vars.skipReview` → `vars.skipReview`). Call it `<skip>`.
 3. Put the negated condition on every rule of the task's `entryWhen`, in every
@@ -47,7 +49,7 @@ the task's entry rules: the task starts only while the gate holds.
   [case-runtime.md](case-runtime.md#sla-and-runtime-semantics)). When the SDD
   marks the task Required, keep it required, build the gate, and report under
   `Unverified:` that the stage may not complete while `<skip>` is true. Where
-  the stage must still finish on that path, `RULE:case.skip.live` applies: a
-  separate exit gated on the `<skip>` expression alone (not on
-  `required-tasks-completed`, which the unstarted task holds open), or a live
-  proof.
+  the stage must still finish on that path, report it under `Needs:` as well:
+  `RULE:case.skip.live` asks for a separate expression-gated exit or a live
+  proof, and `required-tasks-completed` may stay open while the task is
+  skipped (unproven).
