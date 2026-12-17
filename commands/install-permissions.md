@@ -12,7 +12,7 @@ Help the user add a curated allowlist of safe `uip` subcommands to their Claude 
 ## Steps
 
 1. **Ask which variant to install** using `AskUserQuestion`:
-   - **Full — with safety rails** (default, recommended) — writes both `allow` and `ask`. Cloud-side-effect commands (`debug` / `upload` / `publish` / `pack` / `eval` / `projects resync` / `login`) still prompt, even under `defaultMode: bypassPermissions` or `--dangerously-skip-permissions`. Prevents accidental prod publishes in YOLO mode.
+   - **Full — with safety rails** (default, recommended) — writes both `allow` and `ask`. Commands that change the tenant, reach a robot or run code still prompt, even under `defaultMode: bypassPermissions` or `--dangerously-skip-permissions`: every `publish` / `deploy` / `push` / `upload`, `rpa remote`, `rpa packages install`, `is resources run` with a request body or a script, connection and folder writes, `admin`, flow `debug` / `pack` / `eval`, `projects resync` and `login`. Prevents accidental prod publishes, and commands injected through a job log or a ticket, in YOLO mode.
    - **Allow-only — no safety rails** — writes only the `allow` block. Power users who explicitly want zero prompts under `--dangerously-skip-permissions` pick this. Accept that a stray `uip solution publish` will execute without confirmation.
 
 2. **Ask where to install the allowlist** using a second `AskUserQuestion`:
@@ -38,6 +38,8 @@ Help the user add a curated allowlist of safe `uip` subcommands to their Claude 
 
 Split by risk. `allow` = read-only or local-only commands; `ask` = commands with cloud or filesystem side effects (keep the prompt even if a future `defaultMode` tries to auto-allow).
 
+Every `allow` rule names one verb. A wildcard after a command group, such as `Bash(uip rpa *)`, would also allow the group's writes, and every verb that a later CLI adds to the group. `tests/scripts/test_install_permissions_allowlist.py` checks the block below against the CLI catalog (`assets/uip-catalog-snapshot.json`): no group wildcard and no mutating verb in `allow`, no unknown verb in `ask`, and an `ask` rule for every publish, deploy, push and upload verb.
+
 ```jsonc
 {
   "permissions": {
@@ -48,11 +50,57 @@ Split by risk. `allow` = read-only or local-only commands; `ask` = commands with
       "Bash(uip login status *)",
       "Bash(which uip)",
 
-      // discovery — registry + Integration Service + Orchestrator list ops (all read-only)
-      "Bash(uip maestro flow registry *)",
-      "Bash(uip maestro registry *)",  // connector library shared by Flow, Case and BPMN; reads the tenant, writes only project-local files
-      "Bash(uip is *)",               // Integration Service (connections, connectors, resources, triggers)
-      "Bash(uip or folders *)",       // Orchestrator folders
+      // discovery — registry, Integration Service and Orchestrator reads. Scoped PER VERB:
+      // a group wildcard such as `uip is *` would also allow the group's writes, and every
+      // verb a later CLI adds to the group.
+      "Bash(uip maestro flow registry get *)",
+      "Bash(uip maestro flow registry list)",
+      "Bash(uip maestro flow registry list *)",
+      "Bash(uip maestro flow registry pull)",
+      "Bash(uip maestro flow registry pull *)",
+      "Bash(uip maestro flow registry search *)",
+      // connector library shared by Flow, Case and BPMN; reads the tenant, writes only project-local files
+      "Bash(uip maestro registry describe *)",
+      "Bash(uip maestro registry path)",
+      "Bash(uip maestro registry path *)",
+      "Bash(uip maestro registry prepare *)",
+      "Bash(uip maestro registry pull *)",
+      "Bash(uip maestro registry search *)",
+      // Integration Service reads. The HTTP connector takes its target URL in `--body`, so the
+      // `run` verbs with a body (create/update/replace) and `run script` are in `ask`.
+      "Bash(uip is activities list *)",
+      "Bash(uip is activities metadata generate *)",  // local: builds metadata from a file
+      "Bash(uip is connections base-url *)",
+      "Bash(uip is connections list)",
+      "Bash(uip is connections list *)",
+      "Bash(uip is connections ping *)",
+      "Bash(uip is connectors event-operations *)",
+      "Bash(uip is connectors get *)",
+      "Bash(uip is connectors list)",
+      "Bash(uip is connectors list *)",
+      "Bash(uip is connectors metadata *)",
+      "Bash(uip is connectors publish-status *)",
+      "Bash(uip is connectors swagger *)",
+      "Bash(uip is connectors versions *)",
+      "Bash(uip is connectors builder activity get *)",  // connector builder reads; builder writes keep the prompt
+      "Bash(uip is connectors builder activity list *)",
+      "Bash(uip is connectors builder auth get *)",
+      "Bash(uip is connectors builder inspect *)",
+      "Bash(uip is connectors builder state query *)",
+      "Bash(uip is connectors builder validate *)",
+      "Bash(uip is resources describe *)",
+      "Bash(uip is resources list *)",
+      "Bash(uip is resources run get *)",   // reads from the connection's vendor; no --body, so no URL to choose
+      "Bash(uip is resources run list *)",
+      "Bash(uip is triggers describe *)",
+      "Bash(uip is triggers objects *)",
+      "Bash(uip is typecache activities *)",
+      "Bash(uip is typecache packages *)",
+      // Orchestrator folder reads; create/delete/move/update are in `ask`
+      "Bash(uip or folders get *)",
+      "Bash(uip or folders list)",
+      "Bash(uip or folders list *)",
+      "Bash(uip or folders runtimes *)",
 
       // local-only flow / solution / agent scaffolding
       "Bash(uip maestro flow init *)",
@@ -78,14 +126,82 @@ Split by risk. `allow` = read-only or local-only commands; `ask` = commands with
       "Bash(uip solution project list)",
       "Bash(uip solution project list *)",
       "Bash(uip solution project remove *)",
-      "Bash(uip solution resources *)",
+      // local solution resource JSONs; `list` and `add` read Orchestrator, nothing writes to it
+      "Bash(uip solution resources add *)",
+      "Bash(uip solution resources edit *)",
+      "Bash(uip solution resources get *)",
+      "Bash(uip solution resources list)",
+      "Bash(uip solution resources list *)",
+      "Bash(uip solution resources refresh)",
+      "Bash(uip solution resources refresh *)",
+      "Bash(uip solution resources remove *)",
       "Bash(uip agent init)",
       "Bash(uip agent init *)",
       "Bash(uip agent validate *)",
 
-      // RPA skill — build, get-errors, find-activities, create-project, inspect-package, etc.
-      // All local; no cloud side effects (publish goes through `uip solution upload/publish`).
-      "Bash(uip rpa *)",
+      // RPA skill — local project work. Scoped PER VERB: `rpa *` would also allow `publish`,
+      // `packages install` and `remote exec` (a shell on the robot); those are in `ask`.
+      // `run`, `debug start` and `uia` run code or drive the desktop: they keep the default
+      // prompt, like any script. So do `cleanup`, `rename`, `settings set`, `tm` writes,
+      // `test-data` and `data-fabric-entities install`.
+      "Bash(uip rpa activities find *)",
+      "Bash(uip rpa activities get-default-xaml *)",
+      "Bash(uip rpa analyze)",
+      "Bash(uip rpa analyze *)",
+      "Bash(uip rpa analyzer-rules list)",
+      "Bash(uip rpa analyzer-rules list *)",
+      "Bash(uip rpa build)",
+      "Bash(uip rpa build *)",
+      "Bash(uip rpa data-fabric-entities list *)",
+      "Bash(uip rpa execution cancel)",
+      "Bash(uip rpa execution cancel *)",
+      "Bash(uip rpa files diff *)",
+      "Bash(uip rpa get-library-object-repository *)",
+      "Bash(uip rpa get-object-repository *)",
+      "Bash(uip rpa init *)",
+      "Bash(uip rpa instances list)",
+      "Bash(uip rpa instances list *)",
+      "Bash(uip rpa pack)",
+      "Bash(uip rpa pack *)",
+      "Bash(uip rpa packages inspect *)",
+      "Bash(uip rpa packages versions *)",
+      "Bash(uip rpa project migrate analyze *)",
+      "Bash(uip rpa restore)",
+      "Bash(uip rpa restore *)",
+      "Bash(uip rpa settings get *)",
+      "Bash(uip rpa studio start)",
+      "Bash(uip rpa studio start *)",
+      "Bash(uip rpa templates search *)",
+      "Bash(uip rpa tm status)",
+      "Bash(uip rpa tm status *)",
+      "Bash(uip rpa validate)",
+      "Bash(uip rpa validate *)",
+      "Bash(uip rpa workflow-examples get *)",
+      "Bash(uip rpa workflow-examples list)",
+      "Bash(uip rpa workflow-examples list *)",
+      // debug verbs that act on a run the user already approved with `uip rpa debug start`
+      "Bash(uip rpa debug break)",
+      "Bash(uip rpa debug break *)",
+      "Bash(uip rpa debug continue)",
+      "Bash(uip rpa debug continue *)",
+      "Bash(uip rpa debug continue-ignore)",
+      "Bash(uip rpa debug continue-ignore *)",
+      "Bash(uip rpa debug continue-retry)",
+      "Bash(uip rpa debug continue-retry *)",
+      "Bash(uip rpa debug resume)",
+      "Bash(uip rpa debug resume *)",
+      "Bash(uip rpa debug set-breakpoints)",
+      "Bash(uip rpa debug set-breakpoints *)",
+      "Bash(uip rpa debug state)",
+      "Bash(uip rpa debug state *)",
+      "Bash(uip rpa debug step-into)",
+      "Bash(uip rpa debug step-into *)",
+      "Bash(uip rpa debug step-out)",
+      "Bash(uip rpa debug step-out *)",
+      "Bash(uip rpa debug step-over)",
+      "Bash(uip rpa debug step-over *)",
+      "Bash(uip rpa debug toggle-breakpoint)",
+      "Bash(uip rpa debug toggle-breakpoint *)",
 
       // uipath-troubleshoot — read-only diagnostics. Scoped PER VERB on purpose:
       // a bare `uip or jobs *` would also allow stop/start/restart/resume;
@@ -115,6 +231,10 @@ Split by risk. `allow` = read-only or local-only commands; `ask` = commands with
       "Bash(uip maestro bpmn instance list *)",
       "Bash(uip maestro bpmn instance incidents *)",
       "Bash(uip maestro bpmn instance element-executions *)",
+      "Bash(uip maestro bpmn instances get *)",  // the CLI catalog lists the group as `instances`
+      "Bash(uip maestro bpmn instances list *)",
+      "Bash(uip maestro bpmn instances incidents *)",
+      "Bash(uip maestro bpmn instances element-executions *)",
 
       // uipath-troubleshoot — investigation workspace (local, throwaway) + bundled playbooks.
       // Write/Edit prompt by default; the Read rules are insurance (file reads are not gated
@@ -142,7 +262,62 @@ Split by risk. `allow` = read-only or local-only commands; `ask` = commands with
       "Bash(uip solution upload)",
       "Bash(uip solution upload *)",
       "Bash(uip solution publish)",
-      "Bash(uip solution publish *)"
+      "Bash(uip solution publish *)",
+      // reaches a robot: `remote exec` runs a shell as the robot account; or adds a dependency from a feed
+      "Bash(uip rpa remote *)",
+      "Bash(uip rpa packages install *)",
+      // Integration Service writes, vendor calls with a body (the HTTP connector reaches any URL), scripts
+      "Bash(uip is resources run create *)",
+      "Bash(uip is resources run delete *)",
+      "Bash(uip is resources run replace *)",
+      "Bash(uip is resources run script *)",
+      "Bash(uip is resources run update *)",
+      "Bash(uip is connections create *)",
+      "Bash(uip is connections delete *)",
+      "Bash(uip is connections edit *)",
+      "Bash(uip is connectors import *)",
+      "Bash(uip is connectors publish *)",
+      // Orchestrator folder writes
+      "Bash(uip or folders create *)",
+      "Bash(uip or folders delete *)",
+      "Bash(uip or folders move *)",
+      "Bash(uip or folders update *)",
+      // organization administration: tokens, roles, external-app secrets, IP restrictions
+      "Bash(uip admin *)",
+      // publish, deploy, push and upload send data to the tenant
+      "Bash(uip codedagent deploy)",
+      "Bash(uip codedagent deploy *)",
+      "Bash(uip codedagent publish)",
+      "Bash(uip codedagent publish *)",
+      "Bash(uip codedagent push)",
+      "Bash(uip codedagent push *)",
+      "Bash(uip codedapp deploy)",
+      "Bash(uip codedapp deploy *)",
+      "Bash(uip codedapp publish)",
+      "Bash(uip codedapp publish *)",
+      "Bash(uip codedapp push)",
+      "Bash(uip codedapp push *)",
+      "Bash(uip conversational conversations attachments upload *)",
+      "Bash(uip df files upload *)",
+      "Bash(uip extension upload *)",
+      "Bash(uip function publish)",
+      "Bash(uip function publish *)",
+      "Bash(uip function push)",
+      "Bash(uip function push *)",
+      "Bash(uip ixp documents upload *)",
+      "Bash(uip ixp projects publish *)",
+      "Bash(uip maestro bpmn process publish *)",
+      "Bash(uip or bucket-files upload *)",
+      "Bash(uip or kb publish *)",
+      "Bash(uip or libraries upload *)",
+      "Bash(uip or packages upload *)",
+      "Bash(uip or skill-bundles publish *)",
+      "Bash(uip pm apps publish *)",
+      "Bash(uip pm files upload *)",
+      "Bash(uip rpa publish)",
+      "Bash(uip rpa publish *)",
+      "Bash(uip tm attachment upload *)",
+      "Bash(uip vss publish *)"
     ]
   }
 }
@@ -155,9 +330,10 @@ Split by risk. `allow` = read-only or local-only commands; `ask` = commands with
 - Rule precedence in Claude Code is `deny > ask > allow`, and rules are evaluated **before** `defaultMode` / `--dangerously-skip-permissions`. So the `ask` list in the full variant still forces a prompt under YOLO mode — that is the point of it, and it is the difference between the two variants offered in step 1.
 - If the user has existing `permissions.deny` rules mentioning `uip`, do not remove them — respect explicit denials even if they conflict with the recommended allowlist. Surface the conflict in chat and ask.
 - Never modify `~/.claude/settings.json` without explicit consent — that file often contains secrets (tokens, env vars) and should not be edited casually. If the user picks the global option, re-confirm before writing.
-- The full variant's `ask` block intentionally guards `uip solution upload`, `uip maestro flow debug`, `uip maestro flow pack`, `uip maestro flow publish`, `uip maestro flow eval`, `uip solution publish`, `uip solution projects publish`, `uip solution projects resync`, and `uip login` — these produce real cloud side effects (publishing, executing flows, tenant auth). `uip solution projects` is therefore allowlisted per verb rather than as a group, so its two tenant verbs keep prompting. The `uipath-maestro-flow` skill's rules explicitly require user consent before cloud-executing a flow.
+- The full variant's `ask` block intentionally guards `uip solution upload`, `uip maestro flow debug`, `uip maestro flow pack`, `uip maestro flow publish`, `uip maestro flow eval`, `uip solution publish`, `uip solution projects publish`, `uip solution projects resync`, and `uip login` — these produce real cloud side effects (publishing, executing flows, tenant auth). It also guards every other `publish` / `deploy` / `push` / `upload` verb in the CLI catalog (each one sends data to the tenant, so each one is also a way out for a stolen token), and the `admin` group. `uip solution projects` is therefore allowlisted per verb rather than as a group, so its two tenant verbs keep prompting. The `uipath-maestro-flow` skill's rules explicitly require user consent before cloud-executing a flow.
 - `uip agent init` is in `allow` (scaffolding — same as `uip maestro flow init`). It does not publish to the cloud; it creates local agent project files.
-- `uip rpa *` covers the full RPA subcommand tree (`build`, `get-errors`, `create-project`, `find-activities`, `inspect-package`, `focus-activity`, etc.). None of these publish to the cloud — RPA deployment flows through `uip solution upload` / `publish` (already guarded in `ask`).
+- RPA verbs are allowlisted **per verb**, never as `uip rpa *`. The RPA tree holds `rpa publish` (to Orchestrator), `rpa packages install` (adds a dependency from a feed) and `rpa remote exec` (runs `cmd.exe /c` or `/bin/sh -c` on an unattended robot as the robot account). Those are in `ask`. `rpa run` and `rpa debug start` run the workflow, and a workflow can hold Invoke Code or Invoke PowerShell, so they are in neither list: they prompt in the default mode, like any script, and run under bypass mode. In `allow` they would let injected text write a workflow and run it with no prompt. The debug verbs that only step through a run (`continue`, `step-over`, `state`, ...) are in `allow`, because the user already approved the run when it started. `rpa uia` drives the local desktop and keeps the default prompt.
+- Integration Service verbs are allowlisted **per read verb**, never as `uip is *`. `uip is resources run` calls the vendor API through a connection. The HTTP connector takes its target URL and payload in `--body`, so `run create`, `update`, `replace` and `delete`, and `run script` (which takes an inline script), are in `ask`. `run get` and `run list` have no `--body`: they read from the endpoint that the connection already points at, so they are in `allow`. Connection writes (`create`, `delete`, `edit`) and connector `import` / `publish` are in `ask` too.
 - The `uipath-troubleshoot` skill is read-only — it inspects jobs, assets, queue-items, traces, and Maestro instances but never mutates them. Its verbs are allowlisted **per read verb** (e.g. `uip or jobs get *`, not `uip or jobs *`) so mutating siblings keep prompting: `or jobs stop/start/restart/resume`, `or assets create/delete/update/share`, `or licenses toggle`, `or queues create/delete/update/share/unshare`, `or queue-items add/bulk-add/update/delete/delete-bulk/set-reviewer/unset-reviewer/set-review-status`, and `maestro bpmn instance cancel/retry/goto/pause/resume/migrate/message send/variables-set`. This fails closed — a newly shipped CLI verb is never auto-allowed.
 - The troubleshoot rules cover the canonical short form `uip or …`. If the agent uses the long-form alias `uip orchestrator …`, it will still prompt; the fix is to keep the skill on the short form, not to widen the allowlist.
 - `Read/Write/Edit(.local/investigations/**)` cover the throwaway investigation workspace the troubleshoot sub-agents write to (`state.json`, `hypotheses.json`, `evidence/`, `raw/`, `depth-check.json`, etc.). Without the `Write`/`Edit` rules every investigation step prompts.
