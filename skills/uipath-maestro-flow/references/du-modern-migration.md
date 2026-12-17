@@ -57,7 +57,7 @@ Values are the DU service's own: `Section` is `headers`, `items` or `special_fie
 
 | DU modern | Extract document taxonomy |
 |---|---|
-| Project | No taxonomy object. Its `Name` and `Description` go to the `prompt` and the report. |
+| Project | No taxonomy object. Its `Description` goes to the `prompt` (Overall instructions, below); its `Name` goes to the report. |
 | Document type | One Extract document node ([Names in the flow](#names-in-the-flow)), and in its taxonomy one top-level group keyed `<DOC_TYPE>`, `"type": ["object", "null"]`. |
 | Document type `Description` | That group's `description`, as written. Empty: `The <DOC_TYPE> fields, found once per document.` |
 | `headers` field, `MultiValued: false` | Field in the document-type group. |
@@ -83,12 +83,14 @@ Values are the DU service's own: `Section` is `headers`, `items` or `special_fie
 | DU property | Value | Sentence added to the instructions |
 |---|---|---|
 | `MultiLine` (`string`) | `true` | `The value can span several lines.` |
+| `MultiLine` (any other `Type`) | `true` | none; the report lists the field under Not migrated, and it is not an open question |
+| `MultiLine` | `false`, `null` | none |
 | `DmyParsing` (`date`) | `dmy` | `Dates are written day-month-year.` |
 | `DmyParsing` (`date`) | `mdy` | `Dates are written month-day-year.` |
 | `DmyParsing` | `auto`, `null` | none |
-| `PostProcessing` | `first_span` | `If the value appears more than once, take the first one.` |
-| `PostProcessing` | `longest_value` | `If the value appears more than once, take the longest one.` |
-| `PostProcessing` | `largest_value` | `If several values qualify, take the largest one.` |
+| `PostProcessing` (any `Type`) | `first_span` | `If the value appears more than once, take the first one.` |
+| `PostProcessing` (any `Type`) | `longest_value` | `If the value appears more than once, take the longest one.` |
+| `PostProcessing` (any `Type`) | `largest_value` | `If several values qualify, take the largest one.` |
 | `PostProcessing` | `highest_confidence`, `null` | none |
 
 Two fixed choices:
@@ -222,7 +224,7 @@ Tell the user to sign in to the tenant that holds the project, `uip login tenant
 <!--skill-flavor:du-modern-target-flow:start-->
 - **The user names an existing flow:** build in it; decompile it and merge ([SKILL.md, Editing an existing flow](../SKILL.md#editing-an-existing-flow)).
 - **The user names a new flow:** create it with that name.
-- **Otherwise:** create a new flow named after the project.
+- **Otherwise,** also when the user asks for a new flow without naming it: create a new flow named after the project.
 
 A new flow's name is normalized, and its solution chosen or created, as [SKILL.md, Project layout](../SKILL.md#project-layout) says.
 <!--skill-flavor:du-modern-target-flow:end-->
@@ -232,14 +234,14 @@ A new flow's name is normalized, and its solution chosen or created, as [SKILL.m
 1. **Find the project.** Run `list`, then `get "<PROJECT>"` with the name or id the user gave ([Read the project](#read-the-project)). Apply [Stop conditions](#stop-conditions).
 2. **Check the node is available,** before any conversion work: `uip maestro flow extraction check --output json`. Apply [Stop conditions](#stop-conditions).
 3. **Read the definition** with `get-taxonomy` ([Read the project](#read-the-project)) and read it whole.
-4. **Choose document types.** Several: ask which to migrate, list them all, and suggest starting with one. Make the `ft-monetary-quantity` offer ([Field types](#field-types)) in the same question, or on its own for one type, when a field qualifies. Headless: migrate every type, list that choice under Open questions as **[REQUIRED]**, and keep `ft-number`.
+4. **Choose document types.** One type: migrate it, with nothing to ask or list. Several: ask which to migrate, list them all, and suggest starting with one; headless, migrate every type and list that choice under Open questions as **[REQUIRED]**. Make the `ft-monetary-quantity` offer ([Field types](#field-types)) in the same question, or on its own for one type, when a field qualifies; headless, keep `ft-number`.
 5. **Convert** each chosen type by [Conversion rules](#conversion-rules) into a complete `schema`: `prompt`, every group, and `$defs` with the six built-in types plus each Choice ([The document](extract-document-taxonomy.md#the-document)).
 6. **Write the nodes** in the [target flow](#target-flow) through [The loop](extract-document-node.md#the-loop), steps 2 to 7 (its step 1, the tenant check, is step 2 here): the input, steps and outputs of [Names in the flow](#names-in-the-flow); one `dynamicExtract()` step per type, chained one after another; each node's result returned as its own flow output ([Returning the result](extract-document-node.md#returning-the-result)). `check`, then `compile` or `merge`, then `validate` must return `Valid`.
 7. **Report** as [Final report](#final-report) says.
 
 ## Final report
 
-End with [author.md](author.md#completion-output)'s completion output, in its order, with the block below right after its item 2, **What was built**. Its item 6, **Open questions**, also lists each choice the request left open: document types migrated headless, the solution, the flow name, and the `ft-monetary-quantity` offer. Report each node's processor as [The loop](extract-document-node.md#the-loop), step 8, says. Drop the lines marked as conditional when they do not apply.
+End with [author.md](author.md#completion-output)'s completion output, in its order, with the block below right after its item 2, **What was built**. Its item 6, **Open questions**, also lists each choice you made because the request left it open and nobody could answer: every document type migrated, when the project has several (**[REQUIRED]**); the solution, the flow name, and the `ft-monetary-quantity` offer (**[OPTIONAL]**). What a rule in this guide settles is not an open question. Report each node's processor as [The loop](extract-document-node.md#the-loop), step 8, says. Drop the lines marked as conditional when they do not apply.
 
 ```markdown
 DU modern migration of <PROJECT_NAME>: <N> of <T> document types migrated.
@@ -258,6 +260,7 @@ Not migrated:
 - Trained models and labelled documents: the node does not train.
 - Status, languages and layouts counts, scoring: DU-only settings.
 - `<DU_NAME>` (<SECTION>), for each field outside headers and items.   <- only when there are any
+- Multi-line setting on <FIELD_LIST>: it applies to `string` fields only.   <- only when a field of another type has it
 - Base model <BASE_MODEL_ID> <BASE_MODEL_VERSION>: no equivalent.      <- only when the id is not null; the id alone when the version is null
 - Document types not chosen: <DOC_TYPE_LIST>.                           <- only when some were left out
 - Document types skipped, no fields to migrate: <DOC_TYPE_LIST>.        <- only when some were skipped
@@ -269,7 +272,7 @@ Still to do:
 - Every document passes through every node: add a Document classify step to route documents by type.   <- only with several nodes
 ```
 
-`<DU_TYPE>` is the field's `Type`, plus `, multi-valued` or `, items` when it applies; a classification field's is `classification, <K> classes`. `<SENTENCES>` names the sentences added (type, multi-line, date order, post-processing, class list) or says `none`.
+`<F>` counts the rows, which follow the taxonomy's order: regular fields, classification fields, multi-valued fields, then `items` columns. `<DU_TYPE>` is the field's `Type`, plus `, multi-valued` or `, items` when it applies; a classification field's is `classification, <K> classes`. `<SENTENCES>` names the sentences added (type, multi-line, date order, post-processing, class list) or says `none`.
 
 When the migration stops before a flow is written, send only this form. `<PROJECT>` is the project as the user named it, or `(none named)`.
 
