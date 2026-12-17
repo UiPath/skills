@@ -42,6 +42,7 @@ def test_gate_that_skips_passes(expr):
     "=js:vars.skipReview && true",
     "=js:(() => { require('fs'); return !vars.skipReview; })()",
     "=js:!(vars.skipReview) && process.exit(0)",
+    "=js:!(vars.skipReview) && (this.constructor.constructor('return process')(), true)",
     None,
 ])
 def test_gate_that_does_not_skip_fails(expr):
@@ -63,3 +64,10 @@ def test_every_entry_rule_needs_the_gate():
 
 def test_no_entry_rule_fails():
     assert hold_skip_error({"displayName": "Hold For 1 Hour"}) is not None
+
+
+def test_main_calls_the_skip_check():
+    """main() must run hold_skip_error on the Hold task; the unit tests above call it directly."""
+    import inspect
+    from _shared import check_linear_three_stages as c
+    assert "hold_skip_error(hold)" in inspect.getsource(c.main)

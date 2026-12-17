@@ -93,7 +93,7 @@ three entry points; each file's header spells the paths its rows resolve against
 | Existing Case plans | `case decompile --no-pipeline`, then `compile -o <plan>` | [Brownfield](references/case-runtime.md#brownfield-editing) | `examples/ClaimReviewSLA.case.ts` |
 | Draft skeleton | `.task('<Action> [<Kind>]', t => t.unresolved('<kind>'))` | [draft-skeleton.md](references/draft-skeleton.md) | — |
 | Task activation modes (parallel, parallel-after-predecessor, sequential) | `rule('runs-sequentially')`, `.task(name, fn, { lane })`; chain: [one `lane` per task](#minimal-shape) | [Activation modes](references/case-runtime.md#activation-modes) | `examples/PermitIssuance.case.ts` |
-| Skip a task on a condition (an SDD Skip Condition) | `expression: '=js:!(<skip>)'` on every rule of the task's `entryWhen`; never `.skipWhen()` (the runtime ignores it) | [Skipping a task](references/case-skip.md) | — |
+| Skip a task on a condition (an SDD Skip Condition) | `expression: '=js:!(<skip>)'` on every rule of the task's `entryWhen`; never `.skipWhen()` (it compiles to no rule) | [Skipping a task](references/case-skip.md) | — |
 | Sequential Case Manager (events decided one at a time; not task activation) | `engineVersion('v2')`, `caseManagerMode('sequential')`; reading and clearing its queue | [Sequential Case Manager](references/sequential-manager.md) | — |
 
 ## Minimal shape

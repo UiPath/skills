@@ -4,14 +4,18 @@ A task skip (an SDD Skip Condition, or "skip X when …" in a request) is a gate
 the task's entry rules: the task starts only while the gate holds.
 
 <!-- RULE:case.skip.entry-gate -->
-1. Never `.skipWhen()`, even where an SDK doc comment shows it. It writes
-   `skipCondition`, which the runtime never reads: the task runs anyway. A
-   current `validate` refuses it (`CASE_MGMT_TASK_SKIP_CONDITION_IGNORED`).
+1. Never write `.skipWhen()`, even where an SDK doc comment shows it. It writes
+   `skipCondition`, which compiles to no rule (UiPath/cli#7288, read from the
+   compiled output): the task is not skipped. A current `validate` refuses it
+   (`CASE_MGMT_TASK_SKIP_CONDITION_IGNORED`); an older one passes it silently.
+   Decompiled source that has `.skipWhen('<x>')`: delete the call and gate on
+   `<x>` as below.
 2. Take the condition without its leading `=` or `=js:`
    (`=vars.skipReview` → `vars.skipReview`). Call it `<skip>`.
 3. Put the negated condition on every rule of the task's `entryWhen`, in every
    call (each call is another OR condition, and an ungated one still starts
-   the task):
+   the task). A rule that already has `!(<skip>)`, as `sdd convert` writes it,
+   stays as it is:
    - a rule with no `expression` gets `expression: '=js:!(<skip>)'`;
    - a rule with an `expression` gets `'=js:(<existing>) && !(<skip>)'`, with
      the leading `=` or `=js:` of `<existing>` dropped. Keep the parentheses:
@@ -27,8 +31,12 @@ the task's entry rules: the task starts only while the gate holds.
 ```
 
 <!-- RULE:case.skip.never-starts -->
-- A gated-out task never starts, so it never completes. Do not make a later
-  task wait on it with `selected-tasks-completed`, and do not leave it in a
-  stage's required set: either one waits forever. On a `runs-sequentially`
-  rule the next task in the lane still starts (UiPath/cli#7288, read from the
-  compiled rules, not from a live run).
+- A gated-out task never starts. A later task that waits for it with
+  `selected-tasks-completed` never starts either; on a `runs-sequentially`
+  rule the next task in the lane still starts (UiPath/cli#7288). Do not add a
+  `selected-tasks-completed` waiter on a task that can be skipped.
+- Whether a gated-out required task lets `required-tasks-completed` hold is
+  unproven ([case-runtime.md](case-runtime.md#completion-and-optionality)).
+  When the SDD marks the task Required, keep it required, build the gate, and
+  report under `Unverified:` that the stage may not complete while `<skip>`
+  is true.

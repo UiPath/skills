@@ -2,6 +2,7 @@
 """LinearThreeStages: 3 regular stages chained linearly behind a manual trigger."""
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -40,9 +41,17 @@ try {
 """
 
 
+# A node `vm` context is not a security boundary (`this.constructor.constructor` reaches the
+# host). The plan is agent-written, so refuse any gate that names an escape hatch before
+# evaluating it: a skip gate needs none of these.
+_UNSAFE = re.compile(r"constructor|prototype|__proto__|process|require|import|globalThis|Function|eval|this")
+
+
 def _gate_value(expr: str, skip_review: bool) -> str:
-    """'true' / 'false' for the gate, evaluated in a fresh vm context that holds only `vars`
-    (no require, no process); other variables read as undefined. Or 'error: ...'."""
+    """'true' / 'false' for the gate, evaluated with only `vars` in scope; other variables
+    read as undefined. Or 'error: ...'."""
+    if _UNSAFE.search(expr):
+        return "error: the gate names a host object; a skip gate reads vars only"
     if shutil.which("node") is None:
         sys.exit("FAIL: node is not on PATH, so the skipReview gate cannot be evaluated; install Node.js 20 or later")
     try:
