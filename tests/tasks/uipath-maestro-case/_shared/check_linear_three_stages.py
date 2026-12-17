@@ -29,19 +29,57 @@ from _shared.case_check import (  # noqa: E402
 # nothing at run time (CASE_MGMT_TASK_SKIP_CONDITION_IGNORED, UiPath/cli#7288). Each gate is
 # evaluated (gate_eval.py), not pattern-matched, so `!!vars.skipReview` or
 # `!(vars.skipReview) || true` fail and `vars.skipReview !== true` passes.
-_AUDIT_SHAPE = re.compile(r"=js:(?:\(.+\) && )?!\(.+\)")
+# Mirrors the strict audit's skip-gate matcher (UiPath/cli case-tool
+# strict-sdd-audit/skip-gate.ts, withoutSkipClause): after trimming, the rule is
+# `=js:!(<skip>)` or `=js:(<IF>) && !(<skip>)`, each part one balanced expression,
+# and <skip> equals the declared skip after removing whitespace and reading `?.`
+# as `.` and `'` as `"`. Anything else the audit reports as STRICT_SDD_SKIP_GATE_MISSING.
+_DECLARED_SKIP = "vars.skipReview"
+_ONLY, _JOIN = "=js:!(", ") && !("
+
+
+def _comparable(text: str) -> str:
+    return re.sub(r"\s+", "", text).replace("?.", ".").replace("'", '"')
+
+
+def _self_contained(text: str) -> bool:
+    depth = 0
+    for ch in text:
+        depth += {"(": 1, ")": -1}.get(ch, 0)
+        if depth < 0:
+            return False
+    return depth == 0
+
+
+def _is_skip(body: str) -> bool:
+    return _self_contained(body) and _comparable(body) == _comparable(_DECLARED_SKIP)
+
+
+def _audit_accepts(expr: str) -> bool:
+    text = expr.strip()
+    if not text.endswith(")"):
+        return False
+    if text.startswith(_ONLY) and _is_skip(text[len(_ONLY):-1]):
+        return True
+    if text.startswith("=js:("):
+        at = text.find(_JOIN)
+        while at != -1:
+            if _self_contained(text[len("=js:("):at]) and _is_skip(text[at + len(_JOIN):-1]):
+                return True
+            at = text.find(_JOIN, at + 1)
+    return False
 
 
 def _gate_value(expr: str, skip_review: bool) -> str:
     """'true' / 'false' for the gate with only skipReview set, or 'error: ...'. Parsed by
     gate_eval's whitelist grammar; no JavaScript runs, so agent-written text cannot execute."""
-    if not _AUDIT_SHAPE.fullmatch(expr):
+    if not _audit_accepts(expr):
         return (
             "error: not the shape `validate --strict --sdd` matches "
             "(=js:!(<skip>) or =js:(<existing>) && !(<skip>)); it reports STRICT_SDD_SKIP_GATE_MISSING"
         )
     try:
-        return "true" if evaluate(expr, {"skipReview": skip_review}) else "false"
+        return "true" if evaluate(expr.strip(), {"skipReview": skip_review}) else "false"
     except GateError as e:
         return f"error: {e}"
 
