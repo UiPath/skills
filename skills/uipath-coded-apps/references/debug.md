@@ -447,6 +447,8 @@ await sdk.initialize();  // no-op when authenticated; otherwise redirects to UiP
 // Now safe to use SDK services
 ```
 
+`completeOAuth()` restores the address the user opened and removes `code`/`state` itself. Never follow it with `replaceState(..., window.location.pathname)` — that drops the query and hash of a deep link. Skip the on-load `initialize()` when the user signed out in this tab — see [Signed Back In After Sign Out](#signed-back-in-after-sign-out--deep-link-lost-after-sign-in).
+
 ### Sign-in Screen on Every Visit / Redirect Loop
 
 **Symptom A:** app shows its own "Sign in" screen every time it opens, though the user is already signed in to UiPath.
@@ -455,7 +457,17 @@ await sdk.initialize();  // no-op when authenticated; otherwise redirects to UiP
 
 **Symptom B:** browser bounces between the app and UiPath endlessly.
 **Cause:** app calls `sdk.initialize()` again after `completeOAuth()` failed — `initialize()` itself retries the flow when the callback exchange fails.
-**Fix:** on a failed callback — including a return with `?error=` (e.g. `invalid_scope`, `access_denied`) instead of `?code=`, which the SDK ignores — show the error and stop; only a user click may retry. Before showing it, strip `?code=` from the URL and call `sdk.logout()` — the SDK keeps the stale PKCE state after a failed exchange, and without both the retry reuses the dead code and fails again. Then fix the underlying callback error (usually [redirect_uri_mismatch](#redirect_uri_mismatch--login-loop)).
+**Fix:** on a failed callback — including a return with `?error=` (e.g. `invalid_scope`, `access_denied`) instead of `?code=`, which the SDK ignores — show the error and stop; only a user click may retry. Before showing it, strip only the OAuth params (`code`, `state`, `error`, `error_description`) from the URL and call `sdk.logout()` — the SDK keeps the stale PKCE state after a failed exchange, and without both the retry reuses the dead code and fails again. Then fix the underlying callback error (usually [redirect_uri_mismatch](#redirect_uri_mismatch--login-loop)).
+
+### Signed Back In After Sign Out / Deep Link Lost After Sign-in
+
+**Symptom A:** user clicks Sign out, reloads, and is signed in again.
+**Cause:** `sdk.logout()` signs out of the app only — it clears the tab's tokens and the UiPath session stays active, so `sdk.initialize()` on the next load signs in without a prompt.
+**Fix:** on sign-out set a `sessionStorage` flag; on load skip `sdk.initialize()` while it is set; clear it when the user clicks Sign in — as the scaffold's `useAuth.tsx` does ([web-app-template.md](../assets/templates/web-app-template.md#srchooksuseauthtsx)).
+
+**Symptom B:** opening `<APP_URL>?tab=x#/detail` in a new tab lands on the app root after sign-in.
+**Cause:** app calls `window.history.replaceState({}, document.title, window.location.pathname)` after `completeOAuth()`, wiping the query and hash the SDK restored.
+**Fix:** delete only the OAuth params from `new URL(window.location.href).searchParams`, then `replaceState` with that URL.
 
 ### App Shows "Loading..." / Init Hangs
 

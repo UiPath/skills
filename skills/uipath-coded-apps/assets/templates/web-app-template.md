@@ -58,7 +58,7 @@ The SDK reads `redirectUri` from the `uipath:redirect-uri` meta tag. Locally the
 
 ## `src/hooks/useAuth.tsx`
 
-Shared by both paths. `AuthProvider` + `useAuth` hook. Signs in automatically on load — a user already signed in to UiPath lands in the app with no click. On return from the redirect it completes the PKCE callback; if that fails it surfaces the error and never re-redirects (prevents a login loop). Exposes `login()` (for retry / sign back in after sign-out) and `logout()`, and tracks auth state. The SDK is instantiated with `new UiPath()` (no config) — it reads `clientId`, `scope`, `orgName`, `tenantName`, `baseUrl`, and `redirectUri` at runtime from the `<meta name="uipath:*">` tags injected by `@uipath/coded-apps-dev` (in dev) or by the platform (in production). No substitutions in this file.
+Shared by both paths. `AuthProvider` + `useAuth` hook. Signs in automatically on load — a user already signed in to UiPath lands in the app with no click. On return from the redirect it completes the PKCE callback; if that fails it surfaces the error and never re-redirects (prevents a login loop). Exposes `login()` (for retry / sign back in after sign-out) and `logout()`, and tracks auth state. `sdk.logout()` signs out of the app only — the UiPath session stays active — so `logout()` also sets a per-tab flag that skips automatic sign-in until the user clicks Sign in; without it a reload signs the user straight back in. After the callback the SDK restores the address the user opened (query and hash included), so only the OAuth params are stripped, never the whole query. The SDK is instantiated with `new UiPath()` (no config) — it reads `clientId`, `scope`, `orgName`, `tenantName`, `baseUrl`, and `redirectUri` at runtime from the `<meta name="uipath:*">` tags injected by `@uipath/coded-apps-dev` (in dev) or by the platform (in production). No substitutions in this file.
 
 Create the `src/hooks/` directory if it does not exist before writing.
 
@@ -77,6 +77,39 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+// sdk.logout() ends the app's session only — UiPath stays signed in, so
+// sign-in on the next load would complete without a prompt. This per-tab flag
+// keeps the user signed out until they click Sign in.
+const SIGNED_OUT_KEY = 'uipath:signed-out';
+
+const isSignedOut = () => {
+  try {
+    return sessionStorage.getItem(SIGNED_OUT_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const setSignedOut = (signedOut: boolean) => {
+  try {
+    if (signedOut) sessionStorage.setItem(SIGNED_OUT_KEY, '1');
+    else sessionStorage.removeItem(SIGNED_OUT_KEY);
+  } catch {
+    // Storage blocked — sign-out then lasts only until the next reload.
+  }
+};
+
+// Remove only the OAuth params. completeOAuth() has already restored the
+// address the user opened — replacing it with the bare pathname would drop
+// the query and hash of a deep link.
+const stripOAuthParams = () => {
+  const url = new URL(window.location.href);
+  for (const name of ['code', 'state', 'error', 'error_description', 'error_uri']) {
+    url.searchParams.delete(name);
+  }
+  window.history.replaceState({}, document.title, url.toString());
+};
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -116,7 +149,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         const params = new URLSearchParams(window.location.search);
         const oauthError = params.get('error');
         if (oauthError) {
-          window.history.replaceState({}, document.title, window.location.pathname);
+          stripOAuthParams();
           throw new Error(params.get('error_description') || oauthError);
         }
         if (sdk.isInOAuthCallback()) {
@@ -126,13 +159,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           } finally {
             // Strip OAuth params even when the exchange fails — a leftover
             // single-use code makes every refresh or retry reuse it and fail.
-            window.history.replaceState({}, document.title, window.location.pathname);
+            stripOAuthParams();
           }
           // A failed callback must surface, not re-redirect — redirecting
           // again on failure loops the browser between the app and UiPath.
           if (!completed || !sdk.isAuthenticated()) {
             throw new Error('Sign-in did not complete');
           }
+        } else if (isSignedOut()) {
+          // The user signed out in this tab — wait for a Sign in click.
+          setIsLoading(false);
+          return;
         }
         await signIn();
       } catch (err) {
@@ -148,6 +185,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, [sdk]);
 
   const login = async () => {
+    setSignedOut(false);
     setIsLoading(true);
     setError(null);
     try {
@@ -160,6 +198,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const logout = () => {
     sdk.logout();
+    setSignedOut(true);
     setIsAuthenticated(false);
     setError(null);
   };
@@ -187,11 +226,11 @@ export const useAuth = () => {
 | `sdk.isInOAuthCallback()` | Returns true if URL has OAuth `code` param |
 | `sdk.completeOAuth()` | Exchanges the code for tokens |
 | `sdk.isInitialized()` | Returns true once SDK initialization has completed — use to gate `completeOAuth()` and service calls inside `useEffect` |
-| `sdk.isAuthenticated()` | Returns true if a valid token exists |
-| `sdk.initialize()` | Returns at once if a token is stored; otherwise starts the PKCE OAuth redirect (silent when the user already has a UiPath session). Called on load — never call it again after a failed callback |
+| `sdk.isAuthenticated()` | Returns true if a valid, unexpired access token exists. False for an expired token even when its refresh token can renew it — `sdk.initialize()` does the renewal |
+| `sdk.initialize()` | Returns at once if a token is stored (renewing an expired one with its refresh token); otherwise starts the PKCE OAuth redirect (silent when the user already has a UiPath session). Called on load — never call it again after a failed callback |
 | `sdk.getToken()` | Returns the current access token |
 | `sdk.updateToken(tokenInfo)` | Inject or refresh the access token externally — used for silent-refresh flows |
-| `sdk.logout()` | Clears auth state (requires re-`initialize()` to authenticate again) |
+| `sdk.logout()` | Signs out of the app only: clears this tab's tokens, UiPath session stays active, so the next `initialize()` signs in without a prompt. Template's `logout()` adds the per-tab signed-out flag for that reason |
 
 ---
 
