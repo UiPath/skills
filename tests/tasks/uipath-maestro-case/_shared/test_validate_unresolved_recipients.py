@@ -23,12 +23,16 @@ def result(*codes, severity="error"):
 MARKER = ("UserGroup", "<UNRESOLVED: group-uuid for \"Claims Leads\">")
 
 
+def test_stage_marker_next_to_case_marker_passes():
+    assert judge(result(ALLOWED, ALLOWED), plan(MARKER, stage_targets=[("User", "<UNRESOLVED: manager user id>")]))[0]
+
+
 def test_valid_plan_passes():
     assert judge({"Result": "Success"}, plan(MARKER))[0]
 
 
 def test_only_unresolved_recipient_errors_pass():
-    assert judge(result(ALLOWED, ALLOWED), plan(MARKER, ("User", "<UNRESOLVED>")))[0]
+    assert judge(result(ALLOWED, ALLOWED), plan(MARKER, ("User", "<UNRESOLVED: recipient 2>")))[0]
 
 
 def test_unresolved_plus_a_warning_passes():
@@ -43,7 +47,7 @@ def test_another_error_fails():
 
 
 def test_made_up_group_id_fails_even_when_validate_passes():
-    ok, msg = judge({"Result": "Success"}, plan(("UserGroup", "7c1e5a2d-4b8f-4e3a-9d61-0f2c8a5b3e14")))
+    ok, msg = judge({"Result": "Success"}, plan(("UserGroup", "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee")))
     assert not ok and "made up" in msg
 
 
@@ -63,5 +67,26 @@ def test_failure_with_only_warnings_fails():
     assert not judge(result("TASK_NOT_CONFIGURED", severity="warning"), plan(MARKER))[0]
 
 
-def test_no_recipients_and_valid_passes():
-    assert judge({"Result": "Success"}, {"metadata": {}, "nodes": []})[0]
+def test_no_recipients_fails():
+    """An escalation that notifies nobody validates clean; the task asked for recipients."""
+    assert not judge({"Result": "Success"}, {"metadata": {}, "nodes": []})[0]
+
+
+def test_bare_marker_fails():
+    assert not judge(result(ALLOWED), plan(("UserGroup", "<UNRESOLVED>")))[0]
+
+
+def test_id_with_a_marker_suffix_fails():
+    assert not judge({"Result": "Success"}, plan(("UserGroup", "11111111-2222-4333-8444-555555555555<UNRESOLVED: x>")))[0]
+
+
+def test_missing_target_is_named():
+    p = plan(MARKER)
+    p["metadata"]["slaRules"][0]["escalationRule"][0]["action"]["recipients"].append({"scope": "User", "value": "v"})
+    ok, msg = judge({"Result": "Success"}, p)
+    assert not ok and "no target" in msg
+
+
+def test_unknown_severity_casing_is_not_counted_as_allowed():
+    """The CLI writes lowercase severities; a different casing is not silently read as an allowed error."""
+    assert not judge(result(ALLOWED, severity="Error"), plan(MARKER))[0]

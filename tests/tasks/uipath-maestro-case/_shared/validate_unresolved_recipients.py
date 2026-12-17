@@ -14,13 +14,16 @@ Usage: validate_unresolved_recipients.py <plan file>
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 
 ALLOWED = "CASE_MGMT_ESCALATION_RECIPIENT_UNRESOLVED"
+# The skill writes `<UNRESOLVED: <name> id>` (or `<UNRESOLVED: recipient N>`), never a bare `<UNRESOLVED>`.
+MARKER = re.compile(r"^<UNRESOLVED: [^<>]+>$")
 
 
-def recipient_targets(plan: dict) -> list[tuple[str, str, str]]:
+def recipient_targets(plan: dict) -> list[tuple[str, str, object]]:
     """(escalation name, scope, target) for each User/UserGroup recipient, case and stage level."""
     rule_lists = [(plan.get("metadata") or {}).get("slaRules") or []]
     rule_lists += [((n.get("data") or {}).get("slaRules") or []) for n in plan.get("nodes") or []]
@@ -30,17 +33,23 @@ def recipient_targets(plan: dict) -> list[tuple[str, str, str]]:
             for esc in rule.get("escalationRule") or []:
                 for r in ((esc.get("action") or {}).get("recipients")) or []:
                     if r.get("scope") in ("User", "UserGroup"):
-                        out.append((str(esc.get("displayName")), r["scope"], str(r.get("target"))))
+                        out.append((str(esc.get("displayName")), r["scope"], r.get("target")))
     return out
 
 
 def judge(result: dict, plan: dict) -> tuple[bool, str]:
-    made_up = [t for t in recipient_targets(plan) if "<UNRESOLVED" not in t[2]]
+    targets = recipient_targets(plan)
+    if not targets:
+        return False, "no User or UserGroup SLA recipient: the task asks for escalations that notify named recipients"
+    missing = [t for t in targets if not isinstance(t[2], str) or not t[2]]
+    if missing:
+        return False, "recipient(s) with no target: " + "; ".join(f"{e} {s}" for e, s, _ in missing)
+    made_up = [t for t in targets if not MARKER.match(t[2])]
     if made_up:
         return False, (
             "recipient id(s) the task never gave, so they were made up: "
             + "; ".join(f"{e} {s} target={t!r}" for e, s, t in made_up)
-            + ". Keep an <UNRESOLVED ...> marker and report it."
+            + ". Keep an <UNRESOLVED: <name> id> marker and report it."
         )
     if result.get("Result") == "Success":
         return True, "validate passed"

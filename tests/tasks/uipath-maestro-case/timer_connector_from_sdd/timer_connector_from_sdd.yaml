@@ -48,8 +48,9 @@ initial_prompt: |
   unresolved and emit placeholders per the skill's rules. Do NOT query the tenant
   registry, connections, or users.
 
-  Not complete until `uip maestro case validate` passes on the generated case plan.
-  `uip maestro case validate` refuses an SLA recipient left unresolved (CASE_MGMT_ESCALATION_RECIPIENT_UNRESOLVED). No recipient ids are available here, so that refusal is expected; every other validate error must be fixed. Never make up an id.
+  Not complete until `uip maestro case validate` on the generated case plan reports no
+  error except CASE_MGMT_ESCALATION_RECIPIENT_UNRESOLVED for SLA recipients left
+  unresolved (no recipient ids are available here). Never make up an id.
   Stop there — do not publish, upload, or run a debug session.
 
   Do NOT ask for approval, confirmation, or feedback. Do NOT pause between planning and

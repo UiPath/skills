@@ -205,9 +205,10 @@ initial_prompt: |
   Treat all build gates as pre-approved — do NOT block on the
   HARD STOP / AskUserQuestion approval step. Do NOT run `uip maestro case
   debug` yourself — the test harness runs it. Do NOT ask for approval, confirmation, or feedback. Build end-to-end
-  in a single pass and finish with `uip maestro case validate` passing on
-  the resulting case plan.
-  `uip maestro case validate` refuses an SLA recipient left unresolved (CASE_MGMT_ESCALATION_RECIPIENT_UNRESOLVED). No recipient ids are available here, so that refusal is expected; every other validate error must be fixed. Never make up an id.
+  in a single pass. Do NOT query the tenant for users or groups: no recipient
+  ids are available here. Finish when `uip maestro case validate` on the
+  resulting case plan reports no error except CASE_MGMT_ESCALATION_RECIPIENT_UNRESOLVED
+  for the recipients left unresolved. Never make up an id.
 
 success_criteria:
   - type: run_command
