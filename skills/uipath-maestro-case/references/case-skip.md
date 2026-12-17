@@ -10,7 +10,10 @@ the task's entry rules: the task starts only while the gate holds.
    (`CASE_MGMT_TASK_SKIP_CONDITION_IGNORED`); an older one passes it silently.
    Decompiled source that has `.skipWhen('<x>')`: delete the call and gate on
    `<x>` as below. A task `conditions` entry (Case Designer, legacy) is the
-   same no-op: remove it and name the removal in the final report.
+   same no-op, but a decompile keeps it inside `preserveCaseJson(...)`, which is
+   never hand-edited: leave it, build the gate below with the typed API, and
+   report the leftover entry under `Needs:` for the user to clear in the
+   Designer.
    - `actionType: "skip"`: gate on its condition as below.
    - `actionType: "run"`: the task runs when `<x>` holds, so add `(<x>)` with no
      negation, the same way: `'=js:(<existing>) && (<x>)'`, or `'=js:<x>'` on a
@@ -52,5 +55,4 @@ the task's entry rules: the task starts only while the gate holds.
   `Unverified:` that the stage may not complete while `<skip>` is true. Where
   the stage must still finish on that path, report it under `Needs:` as well:
   `RULE:case.skip.live` asks for a separate expression-gated exit or a live
-  proof, and `required-tasks-completed` may stay open while the task is
-  skipped (unproven).
+  proof.
