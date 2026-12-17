@@ -77,10 +77,10 @@ Data-model mode's rules. A Resource-mode run follows its guide's Critical Rules 
    ```bash
    jq '.model as $m | (.run|tostring|startswith("run:"+$m+"/")) and ((.inputs // [])|length>0 and all(has("path") and has("sha256"))) and (.artifacts|type=="object")' "<MODEL_NAME>-pack.json"
    jq '.version==2 and (.entities|type=="object") and (.choiceSets|type=="object")' "<MODEL_NAME>-entities.json"
-   jq '(.rows|type=="array") and ([.rows[]|select(.kind=="exception")|((.blocks // [])|length>0) and has("recommends")]|all)' "<MODEL_NAME>-ledger.json"
+   jq '(.rows|type=="array") and ([.rows[]|select(.kind=="exception")|((.blocks // [])|length>0) and has("recommends")]|all) and ([.rows[]|select(.kind=="decision")|((.over // [])|length>0) or ((.why // "")|length>0)]|all)' "<MODEL_NAME>-ledger.json"
    ```
 
-   The checks cover the fields a run most often gets wrong, not the whole shape. An exception that blocks nothing is a decision: write it as one. Without `jq`, read each file back against its section.
+   The checks cover the fields a run most often gets wrong, not the whole shape. An exception that blocks nothing is a decision: write it as one. A decision names what it was chosen over, or carries its `why`. Without `jq`, read each file back against its section.
 
 ## Workflow — Data-model mode
 

@@ -581,6 +581,8 @@ def test_data_model_artifacts_are_written_from_their_shapes():
     for f in ('"<MODEL_NAME>-pack.json"', '"<MODEL_NAME>-entities.json"', '"<MODEL_NAME>-ledger.json"'):
         assert f in rules, f
     assert 'startswith("run:"+$m+"/")' in rules and ".version==2" in rules and 'has("recommends")' in rules
+    # a passing local sample still scored 0.945: two decisions named nothing they were chosen over
+    assert 'select(.kind=="decision")' in rules and "A decision names what it was chosen over" in rules
 
 
 def test_entities_are_built_before_any_artifact_is_proposed():
