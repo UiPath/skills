@@ -64,6 +64,14 @@ pre_run:
           # Every racer deletes the same extras, so they all end on one survivor.
           time.sleep(8)
           rows = cases(name)
+          for _ in range(6):  # the list can lag a create: wait for it rather than index an empty list
+              if rows:
+                  break
+              time.sleep(5)
+              rows = cases(name)
+          if not rows:
+              print(f"SEED FAILED: {name} not listed after create")
+              sys.exit(1)
           for extra in rows[1:]:
               delete(extra)
           return rows[0]
