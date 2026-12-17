@@ -41,13 +41,13 @@ user-invocable: true
 | Step | Does | Guide |
 |---|---|---|
 | Rerun check | A `<MODEL_NAME>-ledger.json` beside the `.ofn`, or a run that stopped partway | [data-model-rerun-guide.md](references/data-model/data-model-rerun-guide.md) |
-| Bootstrap | The solution; the first pack manifest; the usage profile when one is handed over | [data-model-pipeline-guide.md](references/data-model/data-model-pipeline-guide.md) § Bootstrap |
+| Bootstrap | The solution; the first pack manifest; the usage profile when one is handed over | [data-model-pipeline-guide.md](references/data-model/data-model-pipeline-guide.md) § Bootstrap; [data-model-usage-profile-guide.md](references/data-model/data-model-usage-profile-guide.md) for the usage profile |
 | 1 Ingest, 2 Physical layer | The typed model; native fields derived, federated sources discovered through Integration Service | [data-model-ingest-guide.md](references/data-model/data-model-ingest-guide.md) |
 | 3 Correspondence | Classes bound to discovered objects; joins tested on data | [data-model-correspondence-guide.md](references/data-model/data-model-correspondence-guide.md), [federated-source-mapping-guide.md](references/data-model/federated-source-mapping-guide.md) |
-| 4 Partition and review | Lanes, entity groups, links, names, the manifest; the one Developer review | [data-model-partition-guide.md](references/data-model/data-model-partition-guide.md) |
+| 4 Partition and review | Lanes, entity groups, links, names, the manifest; the one Developer review | [data-model-partition-guide.md](references/data-model/data-model-partition-guide.md), [data-model-usage-profile-guide.md](references/data-model/data-model-usage-profile-guide.md) |
 | 5 Create | Compile and apply the approved manifest in the tenant folder through `uipath-platform`, import it into the solution; diff what was built | [data-model-emission-guide.md](references/data-model/data-model-emission-guide.md) |
 | 6 Target mapping | The YARRRML over every created entity, from read-back column names | [data-model-mapping-guide.md](references/data-model/data-model-mapping-guide.md) |
-| 7 Check | Cross-file checks, every class realized or listed, declared against observed; then the access contract | [data-model-check-guide.md](references/data-model/data-model-check-guide.md) |
+| 7 Check | Cross-file checks, every class realized or listed, declared against observed; then the access contract | [data-model-check-guide.md](references/data-model/data-model-check-guide.md), [data-model-access-contract-guide.md](references/data-model/data-model-access-contract-guide.md) |
 
 ## Legacy modes
 
@@ -57,7 +57,8 @@ Document, Standalone, Files and Artifacts only build an ontology resource under 
 
 | Need | Read |
 |---|---|
-| The pipeline: principles, artifacts, ids, ledger, bootstrap, phases, constraints, anti-patterns | [data-model-pipeline-guide.md](references/data-model/data-model-pipeline-guide.md) |
+| The pipeline: principles, artifacts, ids, bootstrap, phases, constraints, anti-patterns | [data-model-pipeline-guide.md](references/data-model/data-model-pipeline-guide.md) |
+| The ledger: row kinds and the seven rules every phase writes it by | [data-model-ledger-guide.md](references/data-model/data-model-ledger-guide.md) |
 | Each phase | the guide in § Workflow |
 | A JSON artifact's fields, as it is written | [data-model-artifact-shapes-guide.md](references/data-model/data-model-artifact-shapes-guide.md) (inputs), [data-model-output-shapes-guide.md](references/data-model/data-model-output-shapes-guide.md) (outputs) |
 | Legacy ontology-resource modes, only when invoked by name | [ontology-modes-guide.md](references/legacy/ontology-modes-guide.md) |

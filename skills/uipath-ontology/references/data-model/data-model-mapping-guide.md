@@ -1,6 +1,6 @@
 # Data Model Mapping Guide — the target YARRRML over created entities
 
-Phase 6 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): write the target YARRRML over every entity phase 5 created — native blocks from the trace, federated blocks rewritten from the source YARRRML. This guide is the syntax of that rewrite and nothing else — the phase contracts, stop conditions and the ledger stay in the pipeline guide.
+Phase 6 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): write the target YARRRML over every entity phase 5 created — native blocks from the trace, federated blocks rewritten from the source YARRRML. This guide is the syntax of that rewrite and nothing else — the phase contracts and stop conditions stay in the pipeline guide, and the ledger in [data-model-ledger-guide.md](data-model-ledger-guide.md).
 
 **YARRRML** is what is authored here; **R2RML** names what it compiles to. Never "YAML", never bare "RML".
 
@@ -8,7 +8,13 @@ Read this when the entities exist and their column names can be read back, not b
 
 **One file.** The target YARRRML is a single file holding every block of both lanes, named `<MODEL_NAME>.yarrrml.yml`. It is the trace from every created column back to an IRI of `schema.ofn`.
 
-**It stays YARRRML** ([data-model-pipeline-guide.md § Why the two YARRRML files stay YARRRML](data-model-pipeline-guide.md)).
+**It stays YARRRML** (§ Why the two YARRRML files stay YARRRML).
+
+## Why the two YARRRML files stay YARRRML
+
+**Never converted to JSON.** Both are machine-parseable, which is all the pack requires; YARRRML is the language Data Fabric-side mappings are written in; and one language over two sources makes their diff the account of what changed when the model met the platform.
+
+Neither file carries an `id` key and neither needs one (pipeline guide § Ids).
 
 ## Conventions that carry over
 
@@ -207,11 +213,11 @@ The explicit-`condition:` form is no better here: anti-pattern 2 below forbids a
 
 What is true: the relationship is faithfully representable only from an entity where **one of the two is the fact** — an `Asset` entity whose star reaches `Account`, or the reverse — because there the row witnesses the relationship rather than a shared parent. Whether that entity is worth creating is a partition question with process context behind it, not a mapping question.
 
-**What the run does.** On meeting an object property whose domain and range are both non-primary cells of one entity, and neither class is in an access-path group (§ A class with an entity of its own is the other case), **raise a ledger exception** against that property, naming both spokes, the columns each reached the primary on, and both forms with the reason each is wrong. Do not emit either block. The exception blocks that `po:` entry and nothing else; every other block of both classes is written. Its `subject` names the `op:` and both `cls:` ids, its `blocks` names the `blk:` the entry would have sat in, and its `needs` names the entry — because what is blocked is narrower than the whole block ([data-model-pipeline-guide.md § The ledger](data-model-pipeline-guide.md)). Its `recommends` is **not** one of the two forms: it is an entity where one of the two spokes is the fact, so the row witnesses the relationship rather than a shared parent. Naming either form there would be recommending a block the run is forbidden to emit.
+**What the run does.** On meeting an object property whose domain and range are both non-primary cells of one entity, and neither class is in an access-path group (§ A class with an entity of its own is the other case), **raise a ledger exception** against that property, naming both spokes, the columns each reached the primary on, and both forms with the reason each is wrong. Do not emit either block. The exception blocks that `po:` entry and nothing else; every other block of both classes is written. Its `subject` names the `op:` and both `cls:` ids, its `blocks` names the `blk:` the entry would have sat in, and its `needs` names the entry — because what is blocked is narrower than the whole block ([data-model-ledger-guide.md § The ledger](data-model-ledger-guide.md)). Its `recommends` is **not** one of the two forms: it is an entity where one of the two spokes is the fact, so the row witnesses the relationship rather than a shared parent. Naming either form there would be recommending a block the run is forbidden to emit.
 
 ## A class with an entity of its own
 
-A class in the `classes` of an access-path group (a partition-manifest group whose `forcingSignal.signal` is `independent consumption`: partition guide phase 4 § What the usage profile overrides) is mapped from that group's entity, and only there. In each entity of the default cover that holds the class's cell, its `realizes` role is `view`. Nothing else triggers this section: a federated junction and a native extension keep their own rules (§ A federated junction, § Native blocks).
+A class in the `classes` of an access-path group (a partition-manifest group whose `forcingSignal.signal` is `independent consumption`: usage-profile guide § What the usage profile overrides) is mapped from that group's entity, and only there. In each entity of the default cover that holds the class's cell, its `realizes` role is `view`. Nothing else triggers this section: a federated junction and a native extension keep their own rules (§ A federated junction, § Native blocks).
 
 1. **One block over the access-path entity.** Its key is the one § Conventions that carry over rule 2 gives. For a class with that one block it is the class name, which does not move when the group is added or removed; the block's `table:` and columns do. A class that also has a junction block takes `<Class>__<Entity>` on both blocks, so the key of its access-path block moves with its entity.
 2. **No block of the class sits over an entity where its role is `view`.** That entity's columns for the class stay traced in the manifest, because a consumer of the entity reads them; the target YARRRML does not map them.

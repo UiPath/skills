@@ -2,7 +2,7 @@
 
 The schema reference for the pack of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): every field of every JSON artifact, its type, whether it is required, and a worked example from a real run. **The spine is the procedure a run follows; the shapes are schema reference consulted while writing an artifact.**
 
-Which artifact each phase hands off, the ids they are keyed by, the ledger's rules and every phase contract stay in the pipeline guide. **The guide declares; it does not enforce** ([data-model-pipeline-guide.md § Who enforces a shape](data-model-pipeline-guide.md)): this skill ships no schema file and no checker, and a run that wants the check writes its own throwaway script against this file. The manifest is the exception: the compiler refuses one that breaks its format.
+Which artifact each phase hands off, the ids they are keyed by and every phase contract stay in the pipeline guide, and the ledger's rules in [data-model-ledger-guide.md](data-model-ledger-guide.md). **The guide declares; it does not enforce** ([data-model-pipeline-guide.md § Who enforces a shape](data-model-pipeline-guide.md)): this skill ships no schema file and no checker, and a run that wants the check writes its own throwaway script against this file. The manifest is the exception: the compiler refuses one that breaks its format.
 
 Read it by section — the shape of the artifact being written, not the whole file. The shapes of the join checks, the manifest, the check report, the access contract and a ledger row are [data-model-output-shapes-guide.md](data-model-output-shapes-guide.md).
 
@@ -57,7 +57,7 @@ The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl
 
 ## Shape — the usage profile
 
-`<MODEL_NAME>-usage.json`, written at the bootstrap when a usage profile is handed over, absent otherwise. One profile covers every process of the solution. What it is for is [data-model-pipeline-guide.md § Principles](data-model-pipeline-guide.md) rule 12; what phase 4 does with it is the partition guide phase 4 § What the usage profile overrides. It is in the model's terms throughout: no entity, table or column exists when it is written.
+`<MODEL_NAME>-usage.json`, written at the bootstrap when a usage profile is handed over, absent otherwise. One profile covers every process of the solution. What it is for is [data-model-pipeline-guide.md § Principles](data-model-pipeline-guide.md) rule 12; what phase 4 does with it is the usage-profile guide § What the usage profile overrides. It is in the model's terms throughout: no entity, table or column exists when it is written.
 
 | Field | Type | Required | Is |
 |---|---|---|---|
@@ -67,7 +67,7 @@ The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl
 
 | Row field | Type | Required | Is |
 |---|---|---|---|
-| `id` | id | yes | `use:<COMPONENT_NAME>/<CLASS_LOCAL_NAME>/<N>`, `<N>` the row's 1-based position among its component's rows for that class, in hand-over order. A rerun keeps a committed row's id ([data-model-pipeline-guide.md § Bootstrap](data-model-pipeline-guide.md#bootstrap--the-solution)). No two rows share one |
+| `id` | id | yes | `use:<COMPONENT_NAME>/<CLASS_LOCAL_NAME>/<N>`, `<N>` the row's 1-based position among its component's rows for that class, in hand-over order. A rerun keeps a committed row's id ([data-model-usage-profile-guide.md § The usage profile at the bootstrap](data-model-usage-profile-guide.md#the-usage-profile-at-the-bootstrap)). No two rows share one |
 | `component` | string | yes | the component's name, as the caller names it, unique across the solution |
 | `class` | id | yes | the `cls:` the access starts from: the class the component stands on when the access begins. That is a record of it the component holds from an earlier step, or the class it lists or queries as an entry, is triggered by, or is handed a record of by key. Further records of `class` reached back through another class are read standing on that other class: their row starts at it and has `class` in `with` |
 | `access` | string | yes | what the access does to the records of `class`: `read`, `write` or `read-write` — the whole vocabulary. The classes of `with` are read. A write reads no other class. `read-write` is the one row for a component that both reads `class` alone and writes it |
@@ -85,7 +85,7 @@ The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl
    "access":"read","with":[],"evidence":"stated"}]}
 ```
 
-Illustrative. `DispatchTriage` reads work orders with their account and asset in one step and alone in another: two rows. It reaches an account only from a work order, so the account is in `with` and has no row of its own. `AccountCoverageReview` starts from accounts, including accounts no work order names. The model declares a single to-one link from work order to account and cannot say either, and the second is the one phase 4 acts on. Phase 4 checks every row before it applies any, and the rule it applies fires per source object, not per class (partition guide phase 4 § What the usage profile overrides).
+Illustrative. `DispatchTriage` reads work orders with their account and asset in one step and alone in another: two rows. It reaches an account only from a work order, so the account is in `with` and has no row of its own. `AccountCoverageReview` starts from accounts, including accounts no work order names. The model declares a single to-one link from work order to account and cannot say either, and the second is the one phase 4 acts on. Phase 4 checks every row before it applies any, and the rule it applies fires per source object, not per class (usage-profile guide § What the usage profile overrides).
 
 ## Shape — the typed model
 
@@ -265,7 +265,7 @@ Three readings the example carries. `PARTS_RESERVATION` has a null `primaryKey`:
 | `model` | string | yes | `<MODEL_NAME>` |
 | `toOneSubgraph` | id[] | yes, may be empty | the `op:` ids carrying `sh:maxCount 1` — the subgraph step 1 of the procedure built, and the input every later step ran on. An object property absent from it is to-many and forces its target to stand alone |
 | `classification` | object[] | yes | one record per federated class: `class` (the `cls:`), `role` (`always-fact`, `always-dimension`, `isolated` or `hybrid` — **the whole vocabulary**) and `basis` (string, the edges it was classified on). **Only a hybrid was a choice**; the other three were decided by their edges, so a cover that cannot be re-derived from this table is not reproducible |
-| `federated` | object[] | yes | one record per group. **In the default cover every cell is in exactly one group**; a `federated junction` group is not counted. The two-entity cover of phase 3 splits a class's cells between two groups, both carrying a `forcingSignal`. An access-path group repeats the spoke cells of its table and carries the `forcingSignal` and its `usage` (partition guide phase 4 § What the usage profile overrides) |
+| `federated` | object[] | yes | one record per group. **In the default cover every cell is in exactly one group**; a `federated junction` group is not counted. The two-entity cover of phase 3 splits a class's cells between two groups, both carrying a `forcingSignal`. An access-path group repeats the spoke cells of its table and carries the `forcingSignal` and its `usage` (usage-profile guide § What the usage profile overrides) |
 | `native` | object[] | yes, may be empty | one record per native entity. **Omitting it is how a class disappears** |
 | `reused` | object[] | yes, may be empty | one record per class an existing tenant entity realizes (partition guide § Reused entities): `class` (the `cls:`), `entity` (string, its name), `folder` (string, the folder key; null at tenant level) and `exceptions` (the `E<n>` ids its comparison raised; may be empty) |
 | `dropped` | object[] | yes, may be empty | every class realized in neither lane and not reused |

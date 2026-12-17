@@ -1,6 +1,6 @@
 # Data Model Correspondence Guide — phase 3, bindings and join checks
 
-Phase 3 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): which class draws which properties from which discovered object, and whether each join across external objects holds on the data. Read it at phase 3 when at least one class is federated. The source YARRRML syntax is [federated-source-mapping-guide.md](federated-source-mapping-guide.md); the principles, ledger rules and hard constraints stay in the pipeline guide.
+Phase 3 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): which class draws which properties from which discovered object, and whether each join across external objects holds on the data. Read it at phase 3 when at least one class is federated. The source YARRRML syntax is [federated-source-mapping-guide.md](federated-source-mapping-guide.md); the principles and hard constraints stay in the pipeline guide, and the ledger rules in [data-model-ledger-guide.md](data-model-ledger-guide.md).
 
 ## Phase 3 — Correspondence
 

@@ -1,6 +1,6 @@
 # Federated Source Mapping Guide — the source YARRRML over external objects
 
-Phase 3 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): write the correspondence down. This guide is the syntax of that file and nothing else — the phase contracts, stop conditions and the ledger stay in the pipeline guide, and the target YARRRML written against created entities is [data-model-mapping-guide.md](data-model-mapping-guide.md).
+Phase 3 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): write the correspondence down. This guide is the syntax of that file and nothing else — the phase contracts and stop conditions stay in the pipeline guide, the ledger in [data-model-ledger-guide.md](data-model-ledger-guide.md), and the target YARRRML written against created entities is [data-model-mapping-guide.md](data-model-mapping-guide.md).
 
 **YARRRML** is what is authored here; **R2RML** names what it compiles to. Never "YAML", never bare "RML".
 
@@ -8,7 +8,7 @@ Phase 3 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): write t
 
 Nothing in the platform reads it. Its shape is therefore a design choice, settled here, and its only hard requirements are that it parse as YARRRML and that it carry every binding fact exactly once.
 
-**It stays YARRRML** ([data-model-pipeline-guide.md § Why the two YARRRML files stay YARRRML](data-model-pipeline-guide.md)).
+**It stays YARRRML** ([data-model-mapping-guide.md § Why the two YARRRML files stay YARRRML](data-model-mapping-guide.md#why-the-two-yarrrml-files-stay-yarrrml)).
 
 **What it is authoritative for.** The bindings, the subject keys, the field names and the discovered types — everything it carries. It carries no declared constraint and never restates one: `sh:minCount`, `sh:maxLength` and `sh:in` stay in SHACL and are read from the typed model, which phases 6 and 7 read rather than re-parsing the `.ttl`. A hand edit to this file therefore changes a binding, never a declaration, the two files cannot drift, and a declaration changes only in the model, upstream.
 

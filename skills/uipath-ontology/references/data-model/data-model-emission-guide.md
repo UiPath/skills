@@ -1,6 +1,6 @@
 # Data Model Emission Guide — phase 5, creating the entity set
 
-Phase 5 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): create every entity of the approved manifest through `uipath-platform`'s compiler, and diff what the platform built. Read it once the Developer has approved the manifest. The principles, ledger rules and hard constraints stay in the pipeline guide.
+Phase 5 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): create every entity of the approved manifest through `uipath-platform`'s compiler, and diff what the platform built. Read it once the Developer has approved the manifest. The principles and hard constraints stay in the pipeline guide, and the ledger rules in [data-model-ledger-guide.md](data-model-ledger-guide.md).
 
 ## Phase 5 — Create the entity set
 
