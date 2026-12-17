@@ -14,9 +14,8 @@ Define an autonomous agent with optional resources.
 .step('triage', inlineAgent({ model: 'gpt-5.4', systemPrompt: 'Return a result conforming to the output schema. category: billing | technical | account.',
   userPrompt: 'Classify {{input.body}}', inputs: { body: input('body') },
   returns: { category: 'string' },
-  guardrails: [{ id: 'no-pii', $guardrailType: 'custom', name: 'Block PII', selector: { scopes: ['Agent'] },
-    enabledForEvals: true, action: { $actionType: 'block', reason: 'PII detected' },
-    rules: [{ $ruleType: 'always', applyTo: 'inputAndOutput' }] }] }))
+  guardrails: [guardrails.builtin.promptInjection({ name: 'No injection',
+    action: guardrails.action.block('Prompt injection detected') })] }))
 ```
 
 `tools` also accepts `mcp`, `a2a`, `clientside`, `httpRequest`, and `function` kinds ([agent-resources.md](agent-resources.md#tool-kinds)); attach memory with the CLI, not `inlineAgent` ([agent-resources.md](agent-resources.md#memory)); use `escalation` with `variant: 'quick-form'` for an inline form ([agent-resources.md](agent-resources.md#escalation)). Set `mode: 'advanced'` to select the Advanced harness.
@@ -126,10 +125,42 @@ Headless local live mode calls a real model but substitutes a reachable model an
 
 Compile emits the node plus a stable `<source>/agent.json` sidecar. Prompt variables use `{{input.<name>}}`; `inputs` binds those names to flow references and `returns` declares what the agent hands back.
 
-## Guardrails and harness mode
+## Guardrails
 
-`guardrails` is Agent Builder's own array, carried on the node and sidecar. Each rail is `$guardrailType: 'custom'` (with `rules`) or `'builtInValidator'` (with `validatorType` + `validatorParameters`), plus `id`, `name`, `selector: { scopes: ['Agent'|'Llm'|'Tool'] }`, an `action` (`block` with a reason, `filter` over fields, or `log` with a severity), and `enabledForEvals`.
+`guardrails` is Agent Builder's own array, carried on the node and sidecar. Build each rail with the `guardrails` constructors, imported beside `inlineAgent`. Leave `id` out: compile derives a stable one per rail.
 
-Custom rules are `$ruleType: 'word' | 'number' | 'boolean'` over a field selector, or `'always'`. A rail without scopes or with an empty rules array can never fire; `check` rejects both. File-capable built-in validators take an extra `validatorParameters` entry `{ $parameterType: 'enum', id: 'detectionScope', value: 'Text' | 'Files' | 'Both' }`, determining whether the validator reads text, run files, or both. Inline agents inherit standalone low-code behavior unchanged; the sidecar is a projected `agent.json`. Scope coverage, caps, and recipes live in the low-code guardrails files guide of [/uipath:uipath-agents](/uipath:uipath-agents).
+<!--skill-flavor:guardrail-sdk-version:start-->
+**Needs an SDK whose `dist/api-index.md` lists `BuiltinGuardrailBuilders`.** Older SDKs do not export `guardrails`, and their `check` rejects both a rail with no `id` and an `escalate` action. Upgrade the copy in use: run `npm install @uipath/maestro-builder-sdk@latest` in a workspace with its own `node_modules` copy (used before the global one), else run `npm install -g @uipath/maestro-builder-sdk@latest`. If it still does not list `BuiltinGuardrailBuilders`, write each rail as a plain object (below) with an `id`, use no `escalate`, and tell the user the constructors need a newer SDK.
+<!--skill-flavor:guardrail-sdk-version:end-->
+
+- `guardrails.builtin.<validator>({ name, scopes, tools?, action, description?, enabledForEvals?, detectionScope?, …settings })`, one per platform validator: `pii` (`entities: { Email: 0.5 }`), `promptInjection` (`threshold?`), `harmfulContent` (`categories: { Hate: 2 }`), `intellectualProperty` (`entities: ['Text']`), `userPromptAttacks`, `llmAsJudge` (`rule`, `model`), `sentiment` (`sentiments: { Negative: 0.5 }`), `classifier` (`questions` or `customQuestions`, `model`, `modelVendor`). `scopes` is `'Agent' | 'Llm' | 'Tool'`; `promptInjection`, `userPromptAttacks` and `sentiment` run on the LLM only and default to `['Llm']`. `detectionScope: 'Text' | 'Files' | 'Both'` picks whether a file-capable validator reads text, run files, or both. Exact options: the SDK's `BuiltinGuardrailBuilders`.
+- `guardrails.custom({ name, tools, rules, action })`: rules over a tool call's input or output, `$ruleType: 'word' | 'number' | 'boolean'` over a field selector, or `'always'`; it trips when every rule holds. The runtime runs a custom rail on tools only, so it writes `scopes: ['Tool']` itself.
+- Actions: `guardrails.action.block(reason)`, `log('Info' | 'Warning' | 'Error')`, `filter(fields)` (custom rails only), and `escalate({ app: { key, name, folderPath?, version? }, recipient })`.
+
+`tools` names the step's tools by their `name`; a rail at `'Tool'` watches only those. `escalate` opens an Action Center task and holds the run until a person answers. `recipient` is one recipient as an escalation takes it: an email string or a typed `{ kind, … }` ([agent-resources.md](agent-resources.md#escalation)). Leave `folderPath` out for an app in this solution (compile writes `'solution_folder'`); `version` defaults to `0`. Compile binds the app, and an asset recipient's asset, in `bindings_v2.json`.
+
+```ts
+guardrails: [
+  guardrails.builtin.pii({ name: 'No contact details', scopes: ['Agent'], entities: { Email: 0.5, PhoneNumber: 0.5 },
+    action: guardrails.action.escalate({ app: { key: '<APP_KEY>', name: 'ReviewApp', folderPath: 'Shared' },
+      recipient: { kind: 'groupName', name: 'Reviewers' } }) }),
+  guardrails.custom({ name: 'No passwords to the mailer', tools: ['SendEmail'],
+    rules: [{ $ruleType: 'word', fieldSelector: { $selectorType: 'all' }, operator: 'contains', value: 'password' }],
+    action: guardrails.action.block('The email held a password') }),
+],
+```
+
+A plain object is still taken as written, for a validator with no constructor: `$guardrailType: 'custom'` (with `rules`) or `'builtInValidator'` (with `validatorType` + `validatorParameters`), plus `name`, `selector: { scopes, matchNames? }`, `action` and `enabledForEvals`. Decompile prints each rail as the call that rebuilds it exactly, else as the object, and an `id` only where it is not the derived one (a Studio Web id). Keep both as printed.
+
+A constructor throws `GUARDRAIL_CONSTRUCTOR_CALL` when the flow loads only for a call no value could mean: an option it does not have, a wrong type, a non-JSON value. Everything else is `check`'s, for constructed and plain rails alike; each `GUARDRAIL_*` message names the rail and the fix. The ones that need a decision:
+
+- `GUARDRAIL_SCOPE_UNSUPPORTED`: a custom rail at `'Agent'` or `'Llm'` stops the agent from starting. Use `guardrails.custom` with `tools`, or a built-in validator.
+- `GUARDRAIL_TOOL_UNKNOWN`: a `tools` name the step does not attach.
+- `GUARDRAIL_DUP_NAME`: two rails the runtime would name alike. Rename one.
+- `GUARDRAIL_VALIDATOR_UNKNOWN`, `GUARDRAIL_PARAMETER_UNKNOWN`, `GUARDRAIL_VALUE_UNKNOWN`: warnings; the SDK's copy of the platform's validator table lacks the value. Keep a value Studio Web wrote; otherwise use one the table lists.
+
+Inline agents inherit standalone low-code behavior unchanged; the sidecar is a projected `agent.json`. Scope coverage, caps, and recipes live in the low-code guardrails files guide of [/uipath:uipath-agents](/uipath:uipath-agents).
+
+## Harness mode
 
 `mode: 'standard' | 'advanced'` selects the harness; naming it selects the node's 1.3 definition (omitting it keeps 1.2 byte-identically) and sets the sidecar's `settings.mode`. Guardrail/harness behavior is runtime-side; offline rungs prove only emitted shape.
