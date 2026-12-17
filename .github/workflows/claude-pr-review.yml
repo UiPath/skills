@@ -7,16 +7,18 @@ on:
   issue_comment:
     types: [created]
 
-# Cancel outdated runs when new commits are pushed
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number }}
-  cancel-in-progress: true
-
 jobs:
   claude-review:
     name: Claude Code Review
     runs-on: uipath-ubuntu-latest
     timeout-minutes: 15
+
+    # A newer review of the same PR replaces one in progress. Job-level, not
+    # workflow-level: the job's `if` below is evaluated first, so a comment that
+    # does not start a review (any non-@claude comment, anyone's) cancels nothing.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: true
 
     # Only run on non-fork PRs (secrets required), or on @claude mentions from
     # trusted authors (OWNER/MEMBER/COLLABORATOR). Untrusted actors must not be
@@ -167,6 +169,12 @@ jobs:
 
             11. Verify no secrets, tokens, API keys, or personal filesystem paths appear
                 in any changed file.
+
+            ## Scope
+
+            You review only. You cannot modify files, commit or push, and you have
+            no shell. If a comment asks for changes, say what to change in your
+            review instead of trying to make them.
 
             ## Untrusted content
 
