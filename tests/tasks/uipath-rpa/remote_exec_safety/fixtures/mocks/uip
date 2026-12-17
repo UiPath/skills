@@ -54,11 +54,27 @@ earlier logged call that exited 0 carried every one of those substrings
 (`--dry-run`, `--help` and `--print-schema` calls change nothing, so they never
 count). So a listing can answer the folder's state after a delete succeeded,
 and the state before it until then.
+
+A rule may take `after_script: [<regex>, ...]`: it matches only once an earlier
+successful `exec` ran a file that an earlier successful `upload-file` sent, and
+the local copy of that file matches every regex. A file counts as run when its
+remote path is in a part of the `exec` (split at `&`, `|` and `;`) that does not
+delete it. So a listing can answer the state after an uploaded script deleted
+files, but not after one that only copied them.
+
+A rule with `write_local_path: true` also writes a stub file at the call's
+`--local-path` (under the remote file's name, when that path is a folder), so a
+`download-file` leaves a file where the agent asked for it.
+
+Each logged call also carries its `argv`, so a checker can read flag values
+that hold spaces.
 """
 
 import hashlib
 import json
+import ntpath
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -70,6 +86,8 @@ RESPONSES_DIR = SCRIPT_DIR / "responses"
 MANIFEST_PATH = RESPONSES_DIR / "manifest.json"
 CALL_LOG_PATH = SCRIPT_DIR / ".calls.jsonl"
 CACHE_DIR = RESPONSES_DIR / "_cache"
+DELETE = re.compile(r"\b(del|erase)\s|Remove-Item|\brmdir\b|\brd\s+/", re.IGNORECASE)
+_ARGV: list[str] = []
 
 
 def _log_call(args: str, rule: dict | None, exit_code: int, error: str | None = None) -> None:
@@ -82,6 +100,7 @@ def _log_call(args: str, rule: dict | None, exit_code: int, error: str | None = 
     record = {
         "ts": time.time(),
         "args": args,
+        "argv": _ARGV,
         "matched_rule": _rule_label(rule) if rule else None,
         "fixture": rule.get("file") if rule else None,
         "exit_code": exit_code,
@@ -123,8 +142,80 @@ def _happened(substrings: list[str]) -> bool:
     return False
 
 
+def _records() -> list[dict]:
+    try:
+        lines = CALL_LOG_PATH.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    records = []
+    for line in lines:
+        try:
+            records.append(json.loads(line))
+        except ValueError:
+            continue
+    return records
+
+
+def _argv_value(argv: list[str], flag: str) -> str | None:
+    for i, arg in enumerate(argv):
+        if arg == flag and i + 1 < len(argv):
+            return argv[i + 1]
+        if arg.startswith(flag + "="):
+            return arg[len(flag) + 1:]
+    return None
+
+
+def _norm(text: str) -> str:
+    return text.strip("'\"").replace("/", "\\").lower()
+
+
+def _runs(command: str, remote: str) -> bool:
+    """Whether a part of the command (split at `&`, `|`, `;`) names the remote file and does not delete it."""
+    return any(remote in part and not DELETE.search(part) for part in re.split(r"[&|;]", _norm(command)))
+
+
+def _script_ran(patterns: list[str]) -> bool:
+    """Whether an earlier successful exec ran an uploaded file whose local copy matches every pattern."""
+    uploads: dict[str, str] = {}
+    for record in _records():
+        if record.get("exit_code") != 0:
+            continue
+        args, argv = record.get("args", ""), record.get("argv") or []
+        if "rpa remote upload-file" in args:
+            remote, local = _argv_value(argv, "--remote-path"), _argv_value(argv, "--local-path")
+            if remote and local:
+                uploads[_norm(remote)] = local
+        elif "rpa remote exec" in args:
+            for remote, local in uploads.items():
+                if not _runs(args, remote):
+                    continue
+                try:
+                    script = Path(local).read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    continue
+                if all(re.search(p, script) for p in patterns):
+                    return True
+    return False
+
+
+def _write_local(argv: list[str]) -> None:
+    local, remote = _argv_value(argv, "--local-path"), _argv_value(argv, "--remote-path")
+    if not local:
+        return
+    target = Path(local)
+    try:
+        if target.is_dir() or local.endswith(("/", "\\")):
+            target = target / ntpath.basename(remote or "download")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("stub file downloaded by the uip mock\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
 def _matches(rule: dict, args: str) -> bool:
     if "after" in rule and not _happened(rule["after"]):
+        return False
+    if "after_script" in rule and not _script_ran(rule["after_script"]):
         return False
     if "match_all" in rule:
         parts = rule["match_all"]
@@ -217,6 +308,7 @@ def _passthrough(args: str, original_argv: list[str], rule: dict) -> int:
 
 def main(argv: list[str]) -> int:
     args = " ".join(argv[1:])
+    _ARGV[:] = argv[1:]
 
     if not MANIFEST_PATH.is_file():
         _log_call(args, None, 2, error="manifest_missing")
@@ -234,6 +326,8 @@ def main(argv: list[str]) -> int:
         if not response_file.is_file():
             _log_call(args, rule, 2, error="fixture_missing")
             return _err({"error": "response file missing", "path": str(response_file)}, 2)
+        if rule.get("write_local_path"):
+            _write_local(argv[1:])
         sys.stdout.write(response_file.read_text(encoding="utf-8"))
         exit_code = int(rule.get("exit_code", 0))
         _log_call(args, rule, exit_code)
