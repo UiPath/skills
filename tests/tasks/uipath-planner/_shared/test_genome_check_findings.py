@@ -1424,9 +1424,10 @@ def test_an_inferred_mark_off_the_extent_cell_fails_strict(check, tmp_path):
     assert "does not reach it" not in out
 
 
-def test_an_extent_mark_naming_a_configuration_question_fails_strict(check, tmp_path):
+@pytest.mark.parametrize("mark", ["*[Inferred: CQ1]*", "*[Inferred: process D1]*"])
+def test_an_extent_mark_naming_anything_but_an_open_decision_fails_strict(check, tmp_path, mark):
     (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
-    marked = USE_ALL.replace("| all |", "| all *[Inferred: CQ1]* |")
+    marked = USE_ALL.replace("| all |", f"| all {mark} |")
     rc, out = check(with_use(COMPONENT, [marked, USE_LINKED]), profile="strict")
     assert rc == 1
     assert "the Extent's mark names an Open Decisions entry, *[Inferred: D<n>]*" in out

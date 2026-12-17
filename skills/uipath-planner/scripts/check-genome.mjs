@@ -738,7 +738,7 @@ function checkDataModelUse(text, dependencies, level, r) {
     if ([0, 1, 2, 4].some((i) => /\*\[Inferred/.test(c[i]))) {
       r.strict(`Data model use: '${row.component}' on '${row.object}': an *[Inferred]* mark goes on the Extent cell only`);
     }
-    if (/\*\[Inferred/.test(c[3]) && !/\*\[Inferred:\s*(?:process\s+)?D\d+\]\*/.test(c[3])) {
+    if (/\*\[Inferred/.test(c[3]) && !/\*\[Inferred:\s*D\d+\]\*/.test(c[3])) {
       r.strict(`Data model use: '${row.component}' on '${row.object}': the Extent's mark names an Open Decisions entry, *[Inferred: D<n>]*`);
     }
     rows.push(row);
