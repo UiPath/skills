@@ -1,0 +1,22 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "$id": "entry-points.json",
+  "entryPoints": [
+    {
+      "filePath": "/content/caseplan.case.bpmn#trigger_1",
+      "uniqueId": "8d0982d7-d335-41ac-b972-8021a3e39216",
+      "type": "CaseManagement",
+      "input": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "displayName": "trigger_1"
+    }
+  ]
+}

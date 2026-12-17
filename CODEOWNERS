@@ -55,6 +55,8 @@
 
 # Bundles skill (preview — tracks `uip or kb` and `uip or skill-bundles`)
 /skills/uipath-bundles/ @alexenica @UiPath/team-merlot @UiPath/team-orange
+/tests/tasks/uipath-bundles/ @alexenica @UiPath/team-merlot @UiPath/team-orange
+/tests/tasks/activation/uipath-bundles.jsonl @alexenica @UiPath/team-merlot @UiPath/team-orange
 /tests/tasks/uipath-platform/ @gabrielavaduva @alexenica @andreiopr @vlad-voinea-uipath @emanueldejanu @gcoman @puscasu-ion-daniel @razvalex @aeremencu @alinahornet @DinuDanNicolae @florin-munteanu-uipath @StefanPopaUi @razvanpotcoveanu @vladbucur-8 @busesorin94 @dmorosanu @MarinRzv @vladimir-cozma @UiPath/team-merlot @UiPath/team-orange @UiPath/DatafabricCodingAgent @biftime @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
 /tests/tasks/uipath-platform/orchestrator/ @gabrielavaduva @alexenica @andreiopr @vlad-voinea-uipath @emanueldejanu @gcoman @puscasu-ion-daniel @razvalex @aeremencu @alinahornet @DinuDanNicolae @florin-munteanu-uipath @StefanPopaUi @razvanpotcoveanu @vladbucur-8 @busesorin94 @dmorosanu @MarinRzv @vladimir-cozma @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
 /tests/tasks/uipath-platform/resources/ @gabrielavaduva @alexenica @andreiopr @vlad-voinea-uipath @emanueldejanu @gcoman @puscasu-ion-daniel @razvalex @aeremencu @alinahornet @DinuDanNicolae @florin-munteanu-uipath @StefanPopaUi @razvanpotcoveanu @vladbucur-8 @busesorin94 @dmorosanu @MarinRzv @vladimir-cozma @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
@@ -197,8 +199,8 @@
 /tests/tasks/activation/uipath-rules.jsonl @UiPath/maestro-cli-team @UiPath/business-rules
 
 # API Workflow skill
-/skills/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie
-/tests/tasks/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie
+/skills/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie @UiPath/sw-purple
+/tests/tasks/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie @UiPath/sw-purple
 
 # HITL skill
 /skills/uipath-human-in-the-loop/ @dushyant-uipath
