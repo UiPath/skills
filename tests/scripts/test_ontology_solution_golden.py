@@ -121,7 +121,7 @@ def packed_resource(package: zipfile.ZipFile, kind: str, name: str, resource_typ
     names = {entry["resourceKey"]: (entry.get("spec") or {}).get("name") for entry in configuration}
     resources = json.loads(package.read("resources.json"))["resources"]
     matches = [r for r in resources
-               if r["kind"] == kind and r.get("type") == resource_type and names.get(r["key"]) == name]
+               if r["kind"] == kind and (r.get("type") or None) == resource_type and names.get(r["key"]) == name]
     if len(matches) != 1:
         raise AssertionError(f"{len(matches)} {kind} resources named {name!r} in resources.json: "
                              f"{[(r['kind'], r.get('type'), names.get(r['key'])) for r in resources]}")
