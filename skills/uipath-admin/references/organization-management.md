@@ -59,8 +59,8 @@ uip admin organizations operation get <OPERATION_ID> --output json
    ```bash
    uip admin organizations operation get <OPERATION_ID> --output json
    ```
-2. Auto-poll up to 3 times at 5-second intervals (about 15 s total). Sleep 5 s between calls and surface each status, for example *"Poll 2/3: status=`Running`"*. Never loop silently.
-3. Stop on any terminal status. Treat anything other than `Pending`, `Running`, or `InProgress` as terminal (`Succeeded`, `Failed`, `Cancelled`). Report the final state and re-fetch the affected resource with `organizations get` or `tenants get <ID>`.
+2. Auto-poll up to 3 times at 5-second intervals (about 15 s total). Sleep 5 s between calls and surface each `Data.OperationStatus`, for example *"Poll 2/3: status=`Creating`"*. Never loop silently.
+3. Stop on any terminal status, classified with the [Status vocabulary](#status-vocabulary) below. The vocabulary is verb-specific: `tenants create` goes `Creating` → `Created`, not `Running` → `Succeeded`. Report the final state and re-fetch the affected resource with `organizations get` or `tenants get <ID>`.
 4. If still non-terminal after 3 polls, show this numbered menu; `<ROUND>` starts at 1 and increments whenever the user selects `1`:
    ```
    Operation <OP_ID> is still `<STATUS>` after round <ROUND> (3 × 5 s polls). Choose:
@@ -75,15 +75,17 @@ uip admin organizations operation get <OPERATION_ID> --output json
 
 ### Status vocabulary
 
-Match case-insensitively but display the exact response case:
+The status is in `Data.OperationStatus`. Match case-insensitively but display the exact response case:
 
-| Family | Examples | Action |
+| Family | Values | Action |
 |---|---|---|
-| In-progress | `Pending`, `Running`, `InProgress` | Continue within the 3-poll cap |
-| Terminal — success | `Succeeded` | Stop, re-fetch the resource, and report success |
+| In-progress | `Pending`, `Queued`, `Running`, `InProgress`, and the verb's `-ing` form: `Creating`, `Updating`, `Enabling`, `Disabling`, `Deleting` | Continue within the 3-poll cap |
+| Terminal — success | The verb's past form: `Created`, `Updated`, `Enabled`, `Disabled`, `Deleted`; also `Succeeded`, `Done` | Stop, re-fetch the resource, and report success |
 | Terminal — failure | `Failed`, `Cancelled` | Surface `Data.error` / `Data.message`; do not automatically retry the original mutation—ask the user |
 
-If `status` is absent, treat that poll as in-progress and try once more. If it is absent across all 3 polls, surface the raw response and stop.
+Never build a success check from a fixed list such as `Succeeded` alone: `tenants create` ends in `Created`, so a loop waiting for `Succeeded` never stops. For a status in none of these rows, run `tenants get <ID>`: a tenant `Status` of `Updating` means still in progress, and any other value means the operation has ended; report the unknown operation status verbatim.
+
+If `Data.OperationStatus` is absent, treat that poll as in-progress and try once more. If it is absent across all 3 polls, surface the raw response and stop.
 
 ## List Org-Level Services
 

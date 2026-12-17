@@ -6,7 +6,7 @@ Multi-step workflows for managing tenants and their services via `uip admin tena
 
 A tenant lives inside an organization. Each tenant has its own lifecycle status (`Enabled`, `Disabled`, `Updating`, `Deleted`) and its own service provisioning surface.
 
-> **Two `status` fields, don't confuse them.** Tenant *lifecycle* status (`Enabled` / `Disabled` / `Updating` / `Deleted`) lives on the tenant record. Async *operation* status (`Pending` / `Running` / `InProgress` / `Succeeded` / `Failed` / `Cancelled`) lives on the `operationId` response. The poll endpoint reports operation status; the tenant `status` only flips after the operation reaches `Succeeded`.
+> **Two `status` fields, don't confuse them.** Tenant *lifecycle* status (`Enabled` / `Disabled` / `Updating` / `Deleted`) lives on the tenant record. Async *operation* status lives in `Data.OperationStatus` of the `operationId` poll and is verb-specific — `Creating` → `Created` for `create`, `Updating` → `Updated` for `update`, and so on (full list: [Status vocabulary](organization-management.md#status-vocabulary)). The tenant `status` only flips after the operation reaches its terminal success value.
 
 - **Tenant lifecycle is async.** `create`, `update`, `delete`, `enable`, `disable` all return an `operationId`. Auto-poll per the [shared Polling procedure](organization-management.md#polling-procedure-auto-poll-then-hand-off) (3 × 5 s, then ask the user). Every async workflow below assumes this procedure — `(poll)` in a step means "follow the shared procedure".
 - **Service provisioning is synchronous.** `services add`, `enable`, `disable`, `remove` return immediately. No polling required.
@@ -159,7 +159,7 @@ Platform-pinned services (`isAlwaysProvision === true`) are added automatically 
 
 ### Step 6 — Poll the operation
 
-Response includes both the new tenant `id` and an `operationId`. Poll the operation until it reaches a terminal status (`Succeeded` / `Failed` / `Cancelled`):
+Response includes both the new tenant `id` and an `operationId`. Poll the operation until `Data.OperationStatus` reaches a terminal status. For `create` that is `Created` on success (`Creating` while in progress), or `Failed` / `Cancelled`; do not wait for `Succeeded`, which `create` never reports:
 
 ```bash
 uip admin organizations operation get <OPERATION_ID> --output json
