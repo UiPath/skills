@@ -6,6 +6,19 @@ Rebuild what a Document Understanding (DU) modern project extracts as Extract do
 
 For a migration, [Conversion rules](#conversion-rules) replace the design steps and type-choice advice of [extract-document-taxonomy.md](extract-document-taxonomy.md) (collecting samples, reading documents first, preferring `ft-inferred-text`, adding a Choice only when small): use that guide only for the format, the limits and the check codes. Do not ask for sample documents before converting.
 
+## Contents
+
+- [When it applies](#when-it-applies)
+- [Rules](#rules)
+- [Read the project](#read-the-project)
+- [Conversion rules](#conversion-rules)
+- [What is not migrated](#what-is-not-migrated)
+- [Stop conditions](#stop-conditions)
+- [Target flow](#target-flow)
+- [Steps](#steps)
+- [Final report](#final-report)
+- [Anti-patterns](#anti-patterns)
+
 ## When it applies
 
 A request to migrate, convert or move a DU modern project, or some of its document types, to IXP, IXP converged, a flow or the Extract document node. That request names the node ([which extraction node](extract-document-node.md#which-extraction-node-the-user-wants)): build no IXP project and no published-model node for it. A DU classic or IXP project is not migrated here: `get` refuses it ([Stop conditions](#stop-conditions)).
@@ -16,7 +29,7 @@ A request to migrate, convert or move a DU modern project, or some of its docume
 2. **Convert by the tables below, nothing else.** Never reword a display name, never add, remove or rename a class, never invent a format, value or example.
 3. **One Extract document node per document type,** every node reading the same file input. Build no classifier and no routing.
 4. **Write no ids.** Compile mints every group and field id ([What compile and merge do for you](extract-document-taxonomy.md#what-compile-and-merge-do-for-you)).
-5. **Keep every DU value.** A property the taxonomy has no slot for becomes a sentence in the field's instructions or a line in the report, never nothing.
+5. **Keep every DU value.** A property the taxonomy has no slot for becomes a sentence in the field's or the overall instructions, or a line in the report, never nothing.
 6. **Report as [Final report](#final-report) says**, also when stopping.
 
 ## Read the project
@@ -64,7 +77,7 @@ Values are the DU service's own: `Section` is `headers`, `items` or `special_fie
 | Field of any other `Section` (`special_fields`) | Not migrated. The report lists it. |
 | Classification field | Field in the document-type group, after the regular fields, typed by its own Choice ([Classification fields](#classification-fields)). |
 | Field order | `Ordinal` order, as the definition lists them. Groups: the document-type group, its continuation groups ([Field count](#field-count)), the multi-valued groups, then `Items`. |
-| Overall instructions | `prompt`: `Extract the fields below from <DOC_TYPE>.`, then the project `Description`, then the type `Description`, each as written and only when not empty, joined by single spaces. |
+| Overall instructions | `prompt`: `Extract the fields below from <DOC_TYPE>.`, then the project `Description`, then the type `Description`, each as written and only when not empty, then the shared post-processing sentence when there is one ([Post-processing](#post-processing)), joined by single spaces. |
 | Objects | `"additionalProperties": false` and a `required` list naming every property, on the root, on each plain group and on each repeating group's `items`, as [The document](extract-document-taxonomy.md#the-document) example shows. |
 
 ### Field types
@@ -86,15 +99,34 @@ Values are the DU service's own: `Section` is `headers`, `items` or `special_fie
 | `DmyParsing` (`date`) | `dmy` | `Dates are written day-month-year.` |
 | `DmyParsing` (`date`) | `mdy` | `Dates are written month-day-year.` |
 | `DmyParsing` | `auto`, `null` | none |
-| `PostProcessing` (any `Type`) | `first_span` | `If the value appears more than once, take the first one.` |
-| `PostProcessing` (any `Type`) | `longest_value` | `If the value appears more than once, take the longest one.` |
-| `PostProcessing` (any `Type`) | `largest_value` | `If several values qualify, take the largest one.` |
-| `PostProcessing` | `highest_confidence`, `null` | none |
+| `PostProcessing` | any | [Post-processing](#post-processing) |
 
 Two fixed choices:
 
 - **Text is `ft-exact-text`, never `ft-inferred-text`.** A DU modern extractor returns the text printed on the page.
 - **`number` stays `ft-number`, amounts included.** DU numbers carry no currency, and `ft-monetary-quantity` changes the value's format (`12.11 USD`). Offer `ft-monetary-quantity` once, in step 4 ([Steps](#steps)), for each `number` field whose name says it holds money (amount, total, price, cost, fee, charge, tax, balance, or a currency); switch only the fields the user agrees to. When nobody can answer, keep `ft-number` and list the offer under Open questions as **[OPTIONAL]**.
+
+### Post-processing
+
+A document type's **counted fields** are its `headers` fields with `MultiValued: false`; multi-valued fields, `items` fields and classification fields are not counted. A DU `PostProcessing` value becomes a sentence in a field's instructions, or one sentence in the `prompt` when more than half of the counted fields carry it.
+
+1. **Count** the counted fields, and how many of them carry each of `first_span`, `longest_value` and `largest_value`.
+2. **Find the shared value:** the one that more than half of the counted fields carry. Exactly half does not count (4 of 8 shares nothing). Fewer than two counted fields, or no value past half: no shared value.
+3. **Check the length:** if the `prompt` with the shared sentence would pass 4096 characters, share no value, and report it under Changed by rule.
+4. **Write the sentences.** With a shared value, the `prompt` ends with its sentence from the first table below, and each counted field takes the "Counted field, value shared" column of the second. Multi-valued and `items` fields, and every field when no value is shared, take the "No shared value" column. A classification field never gets a post-processing sentence, shared value or not, also when it is typed `ft-inferred-text` for having more than 128 classes.
+
+| Shared value | Last sentence of the `prompt` |
+|---|---|
+| `first_span` | `For a field with one value per document, other than a choice from a list: if the value appears more than once, take the first one, unless the field says otherwise.` |
+| `longest_value` | `For a field with one value per document, other than a choice from a list: if the value appears more than once, take the longest one, unless the field says otherwise.` |
+| `largest_value` | `For a field with one value per document, other than a choice from a list: if several values qualify, take the largest one, unless the field says otherwise.` |
+
+| `PostProcessing` | No shared value | Counted field, value shared |
+|---|---|---|
+| `first_span` | `If the value appears more than once, take the first one.` | none when it is the shared value; otherwise the sentence to its left |
+| `longest_value` | `If the value appears more than once, take the longest one.` | none when it is the shared value; otherwise the sentence to its left |
+| `largest_value` | `If several values qualify, take the largest one.` | none when it is the shared value; otherwise the sentence to its left |
+| `highest_confidence`, `null` | none | `If the value appears more than once, take the one that fits this field best.` |
 
 ### Classification fields
 
@@ -115,7 +147,7 @@ Two fixed choices:
 
 ### Instructions
 
-Each field's `description` is one short sentence you write from the field name and the document type (`The order number on the shipping notice.`), then the sentences from [Field types](#field-types) in this order: type, `MultiLine`, `DmyParsing`, `PostProcessing`, class list. DU modern has no field instructions, so add nothing else: no formats, values or examples the definition does not give. The report says these sentences were written by you.
+Each field's `description` is one short sentence you write from the field name and the document type (`The order number on the shipping notice.`), then the sentences from [Field types](#field-types) in this order: type, `MultiLine`, `DmyParsing`, `PostProcessing` ([Post-processing](#post-processing)), class list. DU modern has no field instructions, so add nothing else: no formats, values or examples the definition does not give. The report says these sentences were written by you.
 
 Every `description` and the `prompt` stay within 4096 characters ([Instructions](extract-document-taxonomy.md#instructions)). A class list that passes it: drop the class descriptions (the `enum`, or the value list, keeps every value) and report it. A `Use one of these values:` list that still passes it without descriptions: stop and ask; headless, stop and report it.
 
@@ -130,17 +162,15 @@ A group holds at most 25 fields, the ceiling [Size](extract-document-taxonomy.md
 | File input | One input for every node: `document`, `{ type: types.file, description: 'The document to extract from.' }`, read as `input('document')`. A target flow that already declares a `types.file` input: read that one. |
 | Step id | `extract`, then `<DOC_TYPE>` in PascalCase: split it on every character that is not an ASCII letter or digit, capitalize the first letter of each part, join (`water bill` → `extractWaterBill`). Nothing left: `extractDocumentType<N>`, `<N>` being the type's position in the definition. An id already taken: append `2`, `3`. |
 | Step label | `Extract <DOC_TYPE>`. |
-| Flow output | The step id without `extract`, first letter lowercased (`waterBill`); one that starts with a digit takes the prefix `document` (`document1099Form`); one already taken: append `2`, `3`. `{ type: types.object, description: 'The <DOC_TYPE> fields.' }`, returned as `out('<STEP_ID>', 'result.output')`. |
-
-Every id and output name then matches `^[A-Za-z_][A-Za-z0-9_]*$`, as a `$vars` expression needs.
+| Flow output | The step id without `extract`, first letter lowercased (`waterBill`); one that starts with a digit takes the prefix `document` (`document1099Form`); one already taken: append `2`, `3`. `{ type: types.object, description: 'The <DOC_TYPE> fields.' }`, returned as `out('<STEP_ID>', 'result.output')`. Every step id and output name then matches `^[A-Za-z_][A-Za-z0-9_]*$`, as a `$vars` expression needs. |
 
 ### Example
 
-A `shipping notice` type described as `Notice sent with each delivery.`, in a project with no description. Headers: `order-no` "Order Number" (`id-no`, `first_span`), `ship-date` "Ship Date" (`date`, `mdy`), `tracking` "Tracking Numbers" (`string`, `MultiValued: true`). Items: `sku` "Item Code" (`string`), `qty` "Quantity" (`number`). Classification: `carrier` "Carrier", classes `Road` ("Truck or van"), `Rail` (no description), `Air` ("Air freight"). Step `extractShippingNotice`, labelled `Extract shipping notice`, returned as output `shippingNotice`. Its `schema`, without the six built-in `$defs` entries it must still carry ([Field types](extract-document-taxonomy.md#field-types)):
+A `shipping notice` type described as `Notice sent with each delivery.`, in a project with no description. Headers: `order-no` "Order Number" (`id-no`, `first_span`), `ship-date` "Ship Date" (`date`, `mdy`, `first_span`), `consignee` "Consignee" (`string`, `first_span`), `gross-weight` "Gross Weight" (`number`, `largest_value`), `packages` "Package Count" (`number`, `highest_confidence`), `tracking` "Tracking Numbers" (`string`, `MultiValued: true`). Items: `sku` "Item Code" (`string`), `qty` "Quantity" (`number`). Classification: `carrier` "Carrier", classes `Road` ("Truck or van"), `Rail` (no description), `Air` ("Air freight"). Step `extractShippingNotice`, labelled `Extract shipping notice`, returned as output `shippingNotice`. Three of the five counted fields carry `first_span`: the `prompt` says it once, Gross Weight keeps its own sentence, and Package Count gets the "fits this field best" one. Its `schema`, without the six built-in `$defs` entries it must still carry ([Field types](extract-document-taxonomy.md#field-types)):
 
 ```json
 {
-  "prompt": "Extract the fields below from shipping notice. Notice sent with each delivery.",
+  "prompt": "Extract the fields below from shipping notice. Notice sent with each delivery. For a field with one value per document, other than a choice from a list: if the value appears more than once, take the first one, unless the field says otherwise.",
   "outputSchema": {
     "type": "object",
     "additionalProperties": false,
@@ -150,10 +180,13 @@ A `shipping notice` type described as `Notice sent with each delivery.`, in a pr
         "type": ["object", "null"],
         "description": "Notice sent with each delivery.",
         "additionalProperties": false,
-        "required": ["Order Number", "Ship Date", "Carrier"],
+        "required": ["Order Number", "Ship Date", "Consignee", "Gross Weight", "Package Count", "Carrier"],
         "properties": {
-          "Order Number": { "$ref": "#/$defs/ft-exact-text", "description": "The order number on the shipping notice. An identifier. Keep every character as printed. If the value appears more than once, take the first one." },
+          "Order Number": { "$ref": "#/$defs/ft-exact-text", "description": "The order number on the shipping notice. An identifier. Keep every character as printed." },
           "Ship Date": { "$ref": "#/$defs/ft-date", "description": "The date the order was shipped. Dates are written month-day-year." },
+          "Consignee": { "$ref": "#/$defs/ft-exact-text", "description": "The consignee named on the shipping notice." },
+          "Gross Weight": { "$ref": "#/$defs/ft-number", "description": "The gross weight on the shipping notice. If several values qualify, take the largest one." },
+          "Package Count": { "$ref": "#/$defs/ft-number", "description": "The number of packages on the shipping notice. If the value appears more than once, take the one that fits this field best." },
           "Carrier": { "$ref": "#/$defs/ft-carrier", "description": "The carrier that moves the order. Road: Truck or van; Air: Air freight." }
         }
       },
@@ -254,8 +287,9 @@ The taxonomy follows the project's current design-time definition, which can dif
 | <DU_NAME> | <DU_TYPE> | <FIELD_NAME> | <GROUP_KEY> | <REF_KEY> | <SENTENCES> |
 
 Every field instruction was written by the agent: DU modern has none.
+Post-processing written once, in the <DOC_TYPE> overall instructions: `<SHARED_VALUE>`, carried by <S> of <C> counted fields; own rule instead: <each counted field that does not carry it, or "none">.   <- one line per type with a shared value
 
-Changed by rule: <each name fix, duplicate suffix, Choice key suffix, continuation group, table over 25 columns, Choice over 128 classes, dropped class descriptions, or "none">.
+Changed by rule: <each name fix, duplicate suffix, Choice key suffix, continuation group, table over 25 columns, Choice over 128 classes, dropped class descriptions, post-processing value not shared because the `prompt` would pass 4096 characters, or "none">.
 
 Not migrated:
 - Trained models and labelled documents: the node does not train.
@@ -294,6 +328,7 @@ Next: <WHAT_THE_USER_DOES>.
 - "Improving" a display name, or adding, removing or renaming a class, including from what sample documents show.
 - A multi-valued `headers` field as a plain field, or `items` columns in the document-type group.
 - A Choice `enum` without its closing `null`.
+- Repeating the shared post-processing rule on the counted fields that carry it, writing one in the `prompt` when no value is shared, or giving a classification field a post-processing sentence.
 - Copying `Scoring`, `LanguagesCount`, `LayoutsCount` or a base model into the taxonomy.
 - Hand-writing a group id, field id or `processorKey`.
 - Adding a Document classify step, or routing, that the user did not ask for.

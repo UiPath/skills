@@ -7,7 +7,13 @@ grades against this one. It covers every DU field type, multi-line text, every
 post-processing value, day-month-year, month-day-year and automatic date
 parsing, a multi-valued header field, an items table, a `special_fields`
 field, and two classification fields, one whose classes have descriptions and
-one whose classes have none.
+one whose classes have none. Five of its nine counted fields (`headers`,
+`MultiValued: false`) carry `first_span`, so the guide's shared post-processing
+value applies; the other four carry `longest_value`, `largest_value`,
+`highest_confidence` and `null`. An agent that also counts the multi-valued
+field (5 of 10) or the classification fields (5 of 11) shares nothing. This
+fixture exercises the shared branch only: the branch with no shared value is
+not covered by this task.
 
 It also answers `uip du` itself: its help lists `projects`, and an unknown
 command under `du` or `du projects` fails as the CLI fails one, so an agent
@@ -60,15 +66,16 @@ def _field(name, display_name, section, kind, ordinal, multi_valued=False, multi
 
 EXTRACTION_FIELDS = [
     _field("account-no", "Account Number", "headers", "id-no", 0, post_processing="first_span"),
-    _field("customer", "Customer Name ", "headers", "string", 1),
+    _field("customer", "Customer Name ", "headers", "string", 1, post_processing="first_span"),
     _field("service-address", "Service Address", "headers", "string", 2, multi_line=True,
            post_processing="longest_value"),
     _field("bill-date", "Bill Date", "headers", "date", 3, dmy_parsing="dmy", post_processing="first_span"),
-    _field("due-date", "Due Date", "headers", "date", 4, dmy_parsing="mdy"),
+    _field("due-date", "Due Date", "headers", "date", 4, dmy_parsing="mdy", post_processing="first_span"),
     _field("reading-date", "Reading Date", "headers", "date", 5, dmy_parsing="auto"),
     _field("amount-due", "Amount Due", "headers", "number", 6, post_processing="largest_value"),
-    _field("support-phone", "Support Phone", "headers", "phone", 7),
+    _field("support-phone", "Support Phone", "headers", "phone", 7, post_processing="first_span"),
     _field("meter-id", "Meter Numbers", "headers", "id-no", 8, multi_valued=True),
+    _field("previous-reading", "Previous Reading", "headers", "number", 9, post_processing=None),
     _field("charge-description", "Charge Description", "items", "string", 0),
     _field("usage", "Usage", "items", "number", 1),
     _field("charge-amount", "Charge Amount", "items", "number", 2),

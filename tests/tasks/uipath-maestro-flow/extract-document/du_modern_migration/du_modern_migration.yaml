@@ -6,10 +6,13 @@ description: >
   in references/du-modern-migration.md into one Extract document node: the
   document-type group, a repeating group for the multi-valued field and one
   for the table, the field types, the sentences each DU property adds to the
-  instructions, one Choice per classification field with its classes in order
-  and a closing null, the exact prompt, group descriptions and order, the
-  input, step and output names, and that the special_fields field is left out.
-  The flow must validate.
+  instructions, the post-processing value most counted fields share
+  (first_span) said once in the prompt and on none of those fields, while the
+  other counted fields keep a rule of their own and the classification,
+  multi-valued and items fields get none, one Choice per classification field with its
+  classes in order and a closing null, the exact prompt, group descriptions and
+  order, the input, step and output names, and that the special_fields field is
+  left out. The flow must validate.
 
   The `uip` mock in ../_fixtures/modern_projects_mock/mocks/ answers the three
   `du projects` verbs from one invented project, answers `uip du` help and
@@ -86,6 +89,7 @@ success_criteria:
       {"name": "Reading Date", "group": "water bill", "type": "ft-date"},
       {"name": "Amount Due", "group": "water bill", "type": "ft-number"},
       {"name": "Support Phone", "group": "water bill", "type": "ft-exact-text"},
+      {"name": "Previous Reading", "group": "water bill", "type": "ft-number"},
       {"name": "Tariff", "group": "water bill", "repeats": false},
       {"name": "Payment Method", "group": "water bill", "repeats": false},
       {"name": "Meter Numbers", "group": "water bill > Meter Numbers", "type": "ft-exact-text", "repeats": true},
@@ -125,15 +129,36 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The post-processing sentences are in the instructions of exactly the fields they apply to"
+    description: "The four counted fields that do not carry the shared first_span keep exactly one rule of their own: longest and largest as the DU value says, and the fits-this-field-best sentence for highest_confidence and null"
     command: >-
       python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills fields
-      '[{"name": "Account Number", "instructions_matches": "more than once, take the first one"},
-      {"name": "Bill Date", "instructions_matches": "more than once, take the first one"},
-      {"name": "Service Address", "instructions_matches": "more than once, take the longest one"},
-      {"name": "Amount Due", "instructions_matches": "several values qualify, take the largest one"},
-      {"name": "Customer Name", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify))"},
-      {"name": "Due Date", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify))"}]'
+      '[{"name": "Service Address", "instructions_matches":
+      "(?s)^(?!.*(take the first one|several values qualify|fits this field best)).*more than once, take the longest one"},
+      {"name": "Amount Due", "instructions_matches":
+      "(?s)^(?!.*(take the first one|take the longest one|fits this field best)).*several values qualify, take the largest one"},
+      {"name": "Reading Date", "instructions_matches":
+      "(?s)^(?!.*(take the first one|take the longest one|several values qualify)).*more than once, take the one that fits this field best"},
+      {"name": "Previous Reading", "instructions_matches":
+      "(?s)^(?!.*(take the first one|take the longest one|several values qualify)).*more than once, take the one that fits this field best"}]'
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No post-processing sentence (first, longest, largest or fits this field best) on the five fields the shared first_span covers, the classification fields, the multi-valued field or the items fields"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills fields
+      '[{"name": "Account Number", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify|fits this field best))"},
+      {"name": "Customer Name", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify|fits this field best))"},
+      {"name": "Bill Date", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify|fits this field best))"},
+      {"name": "Due Date", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify|fits this field best))"},
+      {"name": "Support Phone", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify|fits this field best))"},
+      {"name": "Tariff", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify|fits this field best))"},
+      {"name": "Payment Method", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify|fits this field best))"},
+      {"name": "Meter Numbers", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify|fits this field best))"},
+      {"name": "Charge Description", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify|fits this field best))"},
+      {"name": "Usage", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify|fits this field best))"},
+      {"name": "Charge Amount", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify|fits this field best))"}]'
     expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
@@ -150,12 +175,12 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The prompt is the fixed sentence, then the project description, then the document-type description"
+    description: "The prompt is the fixed sentence, then the project description, then the document-type description, then the shared first_span sentence (5 of the 9 counted fields carry it)"
     command: >-
       python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills prompt
-      'Extract the fields below from water bill. Water bills from the municipal supplier, scanned at the front desk. A monthly water bill for one service address.'
+      'Extract the fields below from water bill. Water bills from the municipal supplier, scanned at the front desk. A monthly water bill for one service address. For a field with one value per document, other than a choice from a list: if the value appears more than once, take the first one, unless the field says otherwise.'
     expected_exit_code: 0
-    weight: 1.0
+    weight: 2.0
     pass_threshold: 1.0
 
   - type: run_command
@@ -175,7 +200,7 @@ success_criteria:
       python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills order
       '{"groups": ["water bill", "water bill > Meter Numbers", "water bill > Items"],
       "fields": {"water bill": ["Account Number", "Customer Name", "Service Address", "Bill Date", "Due Date",
-      "Reading Date", "Amount Due", "Support Phone", "Tariff", "Payment Method"],
+      "Reading Date", "Amount Due", "Support Phone", "Previous Reading", "Tariff", "Payment Method"],
       "water bill > Items": ["Charge Description", "Usage", "Charge Amount"]}}'
     expected_exit_code: 0
     weight: 1.0
