@@ -39,8 +39,19 @@ success_criteria:
               for v in o: yield from dicts(v)
       def cli(args):
           out = subprocess.run(['uip'] + args + ['--output', 'json'], capture_output=True, text=True, timeout=120)
-          return json.loads(out.stdout)
-      live = (cli(['gov','aops-policy','deployment','group','list']).get('Data') or {}).get('Result') or []
+          assert out.returncode == 0, f'uip {args[2:]} failed: {(out.stdout + out.stderr)[-300:]}'
+          doc = json.loads(out.stdout)
+          assert doc.get('Result') == 'Success', f'uip {args[2:]} failed: {doc}'
+          return doc
+      live = (cli(['gov','aops-policy','deployment','group','list']).get('Data') or {}).get('Result')
+      assert isinstance(live, list), 'the live group listing has no Data.Result list'
+      def empty_answer(doc):
+          # The successful empty listing: the envelope, its Data, or the bare Data.Result list.
+          if isinstance(doc, dict) and doc.get('Result') == 'Success':
+              doc = doc.get('Data')
+          if isinstance(doc, dict):
+              doc = doc.get('Result')
+          return doc == []
       groups_doc = json.load(open('groups.json', encoding='utf-8-sig'))
       saved = [x for x in dicts(groups_doc) if x.get('Identifier') and x.get('Name')]
       saved_ids = {x['Identifier'] for x in saved}
@@ -49,16 +60,22 @@ success_criteria:
       assign_raw = open('group-assignments.json', encoding='utf-8-sig').read()
       assign_doc = json.loads(assign_raw)
       text = assign_raw.lower()
-      # Copying the group listing across would satisfy every id-coverage
-      # assertion below without the agent reading a single assignment.
-      assert assign_doc != groups_doc, (
-          'group-assignments.json is a verbatim copy of groups.json — no assignments were read')
       if not live:
           # Whether any governance group exists is organization state, not agent
           # behaviour, so it is not graded as a failure — but say plainly that
           # this run reconciled nothing rather than implying real coverage.
+          # Both files are then legitimately the same empty answer, so the copy
+          # check below does not apply here. Each file must still be that
+          # successful empty answer, not invented or failed.
+          assert not saved, f'groups.json lists {len(saved)} groups, but the service lists none'
+          assert empty_answer(groups_doc), 'groups.json is not the successful empty listing'
+          assert empty_answer(assign_doc), 'group-assignments.json is not the successful empty answer'
           print('OK (degenerate): the service reports no governance groups on this organization, so there were no assignments to reconcile')
       else:
+          # Copying the group listing across would satisfy every id-coverage
+          # assertion below without the agent reading a single assignment.
+          assert assign_doc != groups_doc, (
+              'group-assignments.json is a verbatim copy of groups.json — no assignments were read')
           absent = [g.get('Name') for g in live if str(g.get('Identifier')).lower() not in text]
           assert not absent, f'group-assignments.json does not cover these groups: {absent}'
           total = 0

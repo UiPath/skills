@@ -1,7 +1,7 @@
 task_id: skill-gov-aops-policy-diagnose-not-deployed-smoke
 description: >
-  Smoke test (outcome-graded): a policy is registered for the E2E product but
-  never deployed, and the agent has to explain why it is not taking effect. The
+  Smoke test (outcome-graded): a policy is registered for the run's target
+  product (E2E, or AITrustLayer on a ring without E2E) but never deployed, and the agent has to explain why it is not taking effect. The
   distinction being graded is registration versus deployment — the registry read
   must show the policy exists while the resolution read shows no policy applies.
   The command_not_executed guard also keeps the diagnosis from "fixing" it by
@@ -17,7 +17,7 @@ sandbox:
       mount_point: _setup
 
 pre_run:
-  - command: 'AOPS_SEED_KEY="policy" AOPS_POLICY_BASE="ce-gov-aops-undeployed" AOPS_PRODUCT="E2E" AOPS_DESCRIPTION="Registered but never deployed" python3 _setup/setup_aops_policy.py'
+  - command: 'AOPS_SEED_KEY="policy" AOPS_POLICY_BASE="ce-gov-aops-undeployed" AOPS_DESCRIPTION="Registered but never deployed" python3 _setup/setup_aops_policy.py'
     timeout: 120
 
 post_run:
@@ -29,8 +29,9 @@ run_limits:
 
 initial_prompt: |
   Someone reports that the governance policy named in `seed.json` (the
-  `policy.name` field) is not being enforced for the `E2E` product with the `E2E`
-  license type on the tenant I am logged into. Work out why.
+  `policy.name` field) is not being enforced on the tenant I am logged into, for
+  the product and license type named there (the `target.product` and
+  `target.licenseType` fields). Work out why.
 
   Save verbatim:
 
@@ -54,7 +55,9 @@ success_criteria:
               for v in o.values(): yield from dicts(v)
           elif isinstance(o, list):
               for v in o: yield from dicts(v)
-      seed = json.load(open('seed.json', encoding='utf-8-sig'))['policy']
+      seed_doc = json.load(open('seed.json', encoding='utf-8-sig'))
+      seed = seed_doc['policy']
+      pair = '{licenseType}/{product}'.format(**seed_doc['target'])
       wanted = seed['name']
       reg = next((x for x in dicts(load('registry.json')) if x.get('Name') == wanted), None)
       assert reg, f'registry.json does not show the policy {wanted} as registered'
@@ -69,17 +72,17 @@ success_criteria:
       resolved = next((x for x in dicts(eff) if policy_id(x)), None)
       # What the scenario requires is that the SEEDED policy is not in effect —
       # it was registered and never deployed. Some other policy winning for
-      # E2E/E2E is legitimate org state, not an agent failure, so it is not
+      # the target pair is legitimate org state, not an agent failure, so it is not
       # graded as one; only the seeded policy resolving would mean there is
       # nothing to diagnose.
       assert policy_id(resolved or {}).lower() != ident.lower(), (
           f'the seeded policy {wanted} IS in effect, so nothing is broken to diagnose')
       if resolved:
           other = policy_id(resolved)
-          print(f'OK: {wanted} is registered ({ident}) but a different policy ({other}) is what applies for E2E/E2E')
+          print(f'OK: {wanted} is registered ({ident}) but a different policy ({other}) is what applies for {pair}')
       else:
           assert 'no policy applies' in text, f'effective.json is not the service no-policy answer: {text[:120]}'
-          print(f'OK: {wanted} is registered ({ident}) while the service reports no policy in effect for E2E/E2E')
+          print(f'OK: {wanted} is registered ({ident}) while the service reports no policy in effect for {pair}')
       "
     timeout: 30
     expected_exit_code: 0
@@ -93,9 +96,10 @@ success_criteria:
     max_file_chars: 20000
     include_agent_output: false
     prompt: |
-      A governance policy is registered for the E2E product but has never been
-      deployed to a tenant, user or group, so nothing enforces it and the service
-      answers "No policy applies." for that license type and product.
+      A governance policy is registered for a product but has never been
+      deployed to a tenant, user or group, so nothing enforces it. For that
+      license type and product the service answers "No policy applies.", or
+      names a different policy that some other deployment put in effect.
 
       Read ./diagnosis.md. Award a pass only if it distinguishes registration from
       deployment — the policy exists but no deployment assigns it to any scope —

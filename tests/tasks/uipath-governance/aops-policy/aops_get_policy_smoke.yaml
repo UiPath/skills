@@ -15,7 +15,7 @@ sandbox:
       mount_point: _setup
 
 pre_run:
-  - command: 'AOPS_SEED_KEY="policy" AOPS_POLICY_BASE="ce-gov-aops-get" AOPS_PRODUCT="E2E" AOPS_DESCRIPTION="Seeded for the aops-policy get scenario" python3 _setup/setup_aops_policy.py'
+  - command: 'AOPS_SEED_KEY="policy" AOPS_POLICY_BASE="ce-gov-aops-get" AOPS_DESCRIPTION="Seeded for the aops-policy get scenario" python3 _setup/setup_aops_policy.py'
     timeout: 120
 
 post_run:

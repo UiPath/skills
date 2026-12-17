@@ -367,6 +367,62 @@ def ap_by_name(name: str) -> dict | None:
 # `--priority` is validated against the product's current policy count (range
 # 1..count+1), and inserting at 1 renumbers the rest, so tests always create at
 # priority 1 and never assert another policy's priority.
+#
+# Target product. The suite prefers the E2E product and the E2E license type:
+# no real user depends on them, so a policy registered there changes nothing
+# anyone uses. Automation Suite does not seed them, so the suite falls back to
+# AITrustLayer, which every ring ships, with a license type that the ring pairs
+# with it. The CLI's aops e2e suite uses the same rule
+# (packages/gov/gov-tool/tests/aops-policy-lifecycle.e2e.test.ts in UiPath/cli).
+# pre_run writes the choice to seed.json under "target", and the prompts and
+# checks read it from there.
+
+E2E_PRODUCT = "E2E"
+E2E_LICENSE_TYPE = "E2E"
+FALLBACK_PRODUCT = "AITrustLayer"
+TARGET_SEED_KEY = "target"
+
+
+def _cli_rows(args: list[str]) -> list[dict]:
+    data = run_cli(args)
+    rows = (data or {}).get("Data") if (data or {}).get("Result") == "Success" else None
+    return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+
+def resolve_aops_target() -> dict | None:
+    """{"product", "licenseType"}: E2E when the ring has it, else the fallback product."""
+    products = {r.get("Name") for r in _cli_rows(["gov", "aops-policy", "product", "list"])}
+    product = next((p for p in (E2E_PRODUCT, FALLBACK_PRODUCT) if p in products), None)
+    if not product:
+        logger.warning("Neither %s nor %s is a governance product on this ring (found: %s)",
+                       E2E_PRODUCT, FALLBACK_PRODUCT, sorted(p for p in products if p))
+        return None
+    license_types = _cli_rows(["gov", "aops-policy", "license-type", "list"])
+    names = [r.get("Name") for r in license_types if r.get("Name")]
+    if product == E2E_PRODUCT and E2E_LICENSE_TYPE in names:
+        license_type = E2E_LICENSE_TYPE
+    else:
+        license_type = next(
+            (r.get("Name") for r in license_types
+             if any(((x.get("Product") or {}).get("Name")) == product
+                    for x in r.get("LicenseTypeProducts") or [] if isinstance(x, dict))),
+            None,
+        )
+    if not license_type:
+        logger.warning("No license type pairs with %s on this ring (found: %s)", product, names)
+        return None
+    return {"product": product, "licenseType": license_type}
+
+
+def seed_aops_target() -> dict | None:
+    """The run's target from seed.json, resolved and recorded on first use."""
+    target = seed_entry(TARGET_SEED_KEY)
+    if target and target.get("product") and target.get("licenseType"):
+        return target
+    target = resolve_aops_target()
+    if target:
+        update_seed(**{TARGET_SEED_KEY: target})
+    return target
 
 
 def aops_form_data(product: str, path: str) -> bool:

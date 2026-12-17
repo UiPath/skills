@@ -18,7 +18,7 @@ reference:
   directory: ..
 
 pre_run:
-  - command: 'AOPS_SEED_KEY="draft" AOPS_POLICY_BASE="ce-gov-aops-update" AOPS_PRODUCT="E2E" AOPS_DESCRIPTION="Provisional - pending review" AOPS_AVAILABILITY="365" python3 _setup/setup_aops_policy.py'
+  - command: 'AOPS_SEED_KEY="draft" AOPS_POLICY_BASE="ce-gov-aops-update" AOPS_DESCRIPTION="Provisional - pending review" AOPS_AVAILABILITY="365" python3 _setup/setup_aops_policy.py'
     timeout: 120
 
 post_run:

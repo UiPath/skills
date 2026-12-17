@@ -3,7 +3,9 @@
 
   AOPS_SEED_KEY     key to record this policy under in seed.json (default "policy")
   AOPS_POLICY_BASE  base name; the run's id is appended (required)
-  AOPS_PRODUCT      product to register the policy under (default E2E)
+  AOPS_PRODUCT      product to register the policy under (default: the run's
+                    target in seed.json — E2E, or AITrustLayer on a ring
+                    without E2E; see seed_aops_target in gov_helpers.py)
   AOPS_DESCRIPTION  seeded description (read back by the checks)
   AOPS_AVAILABILITY availability in days (default 365)
   AOPS_PLAN_ONLY    "1" records the intended name WITHOUT creating anything —
@@ -29,7 +31,7 @@ import os
 import sys
 import tempfile
 
-from gov_helpers import aops_create, aops_form_data, run_id, scoped, update_seed
+from gov_helpers import aops_create, aops_form_data, run_id, scoped, seed_aops_target, update_seed
 
 logging.basicConfig(level=logging.INFO, format="setup_aops_policy: %(message)s")
 logger = logging.getLogger(__name__)
@@ -41,7 +43,13 @@ def main():
         logger.warning("AOPS_POLICY_BASE is not set — nothing seeded")
         return
     key = (os.environ.get("AOPS_SEED_KEY") or "policy").strip()
-    product = (os.environ.get("AOPS_PRODUCT") or "E2E").strip()
+    product = (os.environ.get("AOPS_PRODUCT") or "").strip()
+    if not product:
+        target = seed_aops_target()
+        if not target:
+            logger.warning("Could not resolve the target product — nothing seeded")
+            return
+        product = target["product"]
     description = (os.environ.get("AOPS_DESCRIPTION") or "Seeded by the aops-policy suite").strip()
     availability = (os.environ.get("AOPS_AVAILABILITY") or "365").strip()
     plan_only = (os.environ.get("AOPS_PLAN_ONLY") or "").strip() == "1"

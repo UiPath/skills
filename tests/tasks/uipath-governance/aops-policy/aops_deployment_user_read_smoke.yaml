@@ -4,7 +4,11 @@ description: >
   scope. `deployment user get` answers with a bare list of per-product entries
   that also carries inherited group assignments (GroupName / DeploymentLevel), so
   the check asserts that provenance shape against the caller's own identity,
-  resolved live. Read-only: nothing is deployed or removed.
+  resolved live. The user listing is graded against the live listing: governance
+  knows a user only after a policy was assigned to that user or the user was
+  imported, so a new tenant (an Automation Suite ETE) lists nobody. An empty
+  listing is reported as degenerate coverage rather than graded as an agent
+  failure. Read-only: nothing is deployed or removed.
 tags: [uipath-governance, smoke, mode:diagnose, lifecycle:discover, aops-policy, deployment]
 
 run_limits:
@@ -36,15 +40,49 @@ success_criteria:
       uid = me.get('UserId')
       email = (me.get('UserEmail') or me.get('UserName') or '').lower()
       assert uid, 'could not resolve the login user id'
-      listed = [x for x in dicts(load('users.json')) if x.get('Identifier') and x.get('Email')]
-      assert listed, 'users.json holds no governance user rows'
-      assert any(str(x.get('Email') or '').lower() == email for x in listed), 'the login user is not in the user listing'
+      live_out = subprocess.run(['uip', 'gov', 'aops-policy', 'deployment', 'user', 'list', '--limit', '100', '--output', 'json'], capture_output=True, text=True, timeout=60)
+      assert live_out.returncode == 0, f'the live user listing failed: {(live_out.stdout + live_out.stderr)[-300:]}'
+      live_doc = json.loads(live_out.stdout)
+      assert live_doc.get('Result') == 'Success', f'the live user listing failed: {live_doc}'
+      live = (live_doc.get('Data') or {}).get('Result')
+      assert isinstance(live, list), f'the live user listing has no Data.Result list: {live_doc}'
+      def empty_answer(doc):
+          # The successful empty listing: the envelope, its Data, or the bare Data.Result list.
+          if isinstance(doc, dict) and doc.get('Result') == 'Success':
+              doc = doc.get('Data')
+          if isinstance(doc, dict):
+              doc = doc.get('Result')
+          return doc == []
+      def key(x): return (str(x.get('Identifier')).lower(), str(x.get('Email') or '').lower())
+      users_doc = load('users.json')
+      listed = [x for x in dicts(users_doc) if x.get('Identifier') and x.get('Email')]
+      if live:
+          assert listed, 'users.json holds no governance user rows, but the service lists users'
+          saved_ids = {str(x.get('Identifier')).lower() for x in dicts(users_doc) if x.get('Identifier')}
+          missing = [x.get('Email') or x.get('Identifier') for x in live if str(x.get('Identifier')).lower() not in saved_ids]
+          assert not missing, f'users.json is missing users the service reports: {missing}'
+          # Only a complete live page shows that a saved row is invented.
+          if (live_doc.get('Data') or {}).get('TotalCount') == len(live):
+              live_keys = {key(x) for x in live}
+              extra = [x.get('Email') for x in listed if key(x) not in live_keys]
+              assert not extra, f'users.json lists users the service does not report: {extra}'
+          if any(str(x.get('Email') or '').lower() == email for x in live):
+              assert any(str(x.get('Email') or '').lower() == email for x in listed), 'the login user is not in the user listing'
+          roster = f'{len(listed)} governance users listed'
+      else:
+          # Which users governance knows is tenant state, not agent behaviour, so an
+          # empty listing is not graded as a failure; say plainly that nothing was
+          # reconciled rather than implying real coverage. The saved listing must
+          # still be the same successful empty answer, not invented or failed.
+          assert not listed, f'users.json lists {len(listed)} users, but the service lists none'
+          assert empty_answer(users_doc), 'users.json is not the successful empty listing'
+          roster = 'no governance users on this tenant (degenerate listing)'
       entries = [x for x in dicts(load('user.json')) if x.get('ProductIdentifier')]
       assert entries, 'user.json holds no per-product assignment entries'
       with_provenance = [e for e in entries if 'DeploymentLevel' in e or 'GroupName' in e]
       assert with_provenance, f'no entry carries deployment provenance: {entries[:2]}'
       governed = [e for e in entries if e.get('PolicyIdentifier')]
-      print(f'OK: {len(entries)} product entries for the login user, {len(governed)} governed by a policy')
+      print(f'OK: {roster}; {len(entries)} product entries for the login user, {len(governed)} governed by a policy')
       "
     timeout: 90
     expected_exit_code: 0

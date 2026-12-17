@@ -167,6 +167,8 @@ Named failure patterns with symptom → cause → investigation → fix. Match t
 
 **Fix:** Cause 1 → deploy a policy via [aops-policy-deploy-guide.md](../aops-policy/aops-policy-deploy-guide.md). Cause 2 → redeploy to the correct tenant. Cause 3 → use the product `name` (not label) from `product list`. Cause 4 → remove the `null` override or deploy a policy at a broader scope.
 
+**Report:** Cause 1 can apply when `aops-policy get` finds the policy. Then the diagnosis says that the policy is in the registry, and that no deployment assigns it to a scope. It also says that the fix is to deploy it. Name the fix also when the user asked you not to change anything, but do not run it.
+
 ---
 
 ## Policy Create/Update Rejected
