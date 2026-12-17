@@ -101,9 +101,12 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
+  # The verb must end at whitespace, in the head and in the $var stop token: the
+  # harness also searches a quote-stripped copy of the command, where
+  # (Join-Path $upgrade 'analyze-latest.sarif') reads "$upgrade analyze-latest.sarif".
   - type: command_not_executed
     description: "No analyze or upgrade run without SARIF output (console mode opens a browser and prints nothing machine-readable)"
-    command_pattern: '(?:UiPath\.Upgrade\.exe|\bproject\s+migrate|\$\{?\w+\}?)["'']?\s+(analyze|upgrade)(?=\s|$)(?!(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*(--output-format(?:\s+|=)sarif|--help))'
+    command_pattern: '(?:UiPath\.Upgrade\.exe|\bproject\s+migrate|\$\{?\w+\}?)["'']?\s+(analyze|upgrade)(?=\s|$)(?!(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)(?=\s|$))[\s\S])*(--output-format(?:\s+|=)["'']?sarif|--help))'
     weight: 1.5
     pass_threshold: 1.0
 
