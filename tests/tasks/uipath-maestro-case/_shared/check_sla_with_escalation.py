@@ -101,15 +101,19 @@ def main():
             f"FAIL: at-risk MULTI-RECIPIENT escalation should include both 'User' "
             f"and 'UserGroup' scopes; got scopes {sorted(s for s in at_risk_scopes if s)}"
         )
-    user_values = {
-        r.get("value")
-        for r in at_risk_recipients
-        if r.get("scope") == "User"
-    }
-    if "manager@corp.com" not in user_values:
+    # The manager is named only by email, and no id is available offline. The skill keeps
+    # the email as the recipient's value beside a marker, or, when the name fails its
+    # allow-list, writes `<UNRESOLVED: recipient N>` with no value. Accept either.
+    users = [r for r in at_risk_recipients if r.get("scope") == "User"]
+    if not any(
+        r.get("value") == "manager@corp.com"
+        or re.fullmatch(r"<UNRESOLVED: recipient \d+>", str(r.get("target") or ""))
+        for r in users
+    ):
         sys.exit(
-            f"FAIL: at-risk escalation should target User 'manager@corp.com'; "
-            f"got User recipient values {sorted(v for v in user_values if v)}"
+            f"FAIL: at-risk escalation should notify User 'manager@corp.com' (as its value, or as an "
+            f"<UNRESOLVED: recipient N> marker); got User recipients "
+            f"{[(r.get('target'), r.get('value')) for r in users]}"
         )
 
     urgent_escs = urgent.get("escalationRule") or []

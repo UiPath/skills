@@ -6,7 +6,10 @@ description: >
   SLA status change routed into an interrupting secondary stage. Asserts the stage count
   is unchanged, no sla-status-change rule exists anywhere in the file, and no follow-up
   task was minted. Edits a staged solution, so no scaffolding, registry, or tenant is
-  needed; grading is caseplan.json + local validate only.
+  needed; grading is caseplan.json + local validate only. The request gives the
+  Review Owners group id and says not to look it up, so the escalation must send to
+  that id; the task relies on the prompt for this, since the skill's recipient rules
+  have no branch for a given id yet.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:sla, feature:escalation]
 
 run_limits:

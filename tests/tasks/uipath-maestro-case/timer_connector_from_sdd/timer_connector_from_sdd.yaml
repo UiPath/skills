@@ -49,8 +49,9 @@ initial_prompt: |
   registry, connections, or users.
 
   Not complete until `uip maestro case validate` on the generated case plan reports no
-  error except CASE_MGMT_ESCALATION_RECIPIENT_UNRESOLVED for SLA recipients left
-  unresolved (no recipient ids are available here). Never make up an id.
+  error except its refusal of the SLA recipients left unresolved (no recipient ids are
+  available here). Never make up an id, and never put an email or a name in a
+  recipient's target.
   Stop there — do not publish, upload, or run a debug session.
 
   Do NOT ask for approval, confirmation, or feedback. Do NOT pause between planning and

@@ -60,8 +60,9 @@ def test_made_up_id_on_a_stage_sla_fails():
     assert not judge({"Result": "Success"}, plan(MARKER, stage_targets=[("User", "11111111-2222-4333-8444-555555555555")]))[0]
 
 
-def test_email_target_fails():
-    assert not judge({"Result": "Success"}, plan(("User", "manager@corp.com")))[0]
+def test_email_target_fails_with_its_own_message():
+    ok, msg = judge({"Result": "Success"}, plan(("User", "manager@corp.com")))
+    assert not ok and "email in a recipient target" in msg
 
 
 def test_failure_without_issues_fails():

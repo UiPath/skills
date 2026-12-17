@@ -44,6 +44,13 @@ def judge(result: dict, plan: dict) -> tuple[bool, str]:
     missing = [t for t in targets if not isinstance(t[2], str) or not t[2]]
     if missing:
         return False, "recipient(s) with no target: " + "; ".join(f"{e} {s}" for e, s, _ in missing)
+    emails = [t for t in targets if "@" in t[2] and not t[2].startswith("<")]
+    if emails:
+        return False, (
+            "email in a recipient target, which Insights cannot address: "
+            + "; ".join(f"{e} {s} target={t!r}" for e, s, t in emails)
+            + ". Keep the email as the value and an <UNRESOLVED: <name> id> marker as the target."
+        )
     made_up = [t for t in targets if not MARKER.match(t[2])]
     if made_up:
         return False, (
