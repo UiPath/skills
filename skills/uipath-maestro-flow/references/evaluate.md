@@ -85,13 +85,6 @@ uip maestro flow eval simulation remove <component-id> \
 
 Before running a set more than once, simulate every side-effecting component. An unsimulated connector really sends once per eval, every run.
 
-### Run a node that has no connection
-
-A simulated node needs no connection: the eval run never calls it, so an unbound connection does not stop the run, although `compile` and `validate` still warn `CONNECTION_STUB` or `CONNECTION_ID_NOT_GUID`. An eval is the only run that takes simulations; `flow debug` does not. To run a flow before its connections exist, simulate every unbound connector, trigger, wait-for-event and external-agent node in the data point, then start the run. Never delete a node to run the rest.
-
-- Use `--strategy Static` for these nodes. An `Llm` simulation never reaches their output.
-- An event-started flow's payload is its trigger node's output. Simulate the trigger step with `{"response": <event payload>}`; `eval create --inputs` refuses the payload's fields.
-
 **A child simulation (`--parent <agent-id>`) with `--strategy Llm` needs the
 child tool's declared output schema, read from the compiled agent.** Declare the
 agent and its tools on `inlineAgent({ tools })` and compile; pass the compiled
@@ -105,6 +98,13 @@ not found in the flow.` means the id is wrong or the agent is not authored yet.
 `mock()` never has one): change the tool and recompile. Never invent an
 `inputs.source` id or hand-write `agent.json`. `--strategy Static` needs no
 declared outputs.
+
+### Run a node that has no connection
+
+A simulated node needs no connection: the eval run never calls it, so an unbound connection does not stop the run, although `compile` and `validate` still warn `CONNECTION_STUB` or `CONNECTION_ID_NOT_GUID`. An eval is the only run that takes simulations; `flow debug` does not. To run a flow before its connections exist, simulate every unbound connector, trigger, wait-for-event and external-agent node in the data point, then start the run. Never delete a node to run the rest.
+
+- Use `--strategy Static` for these nodes. An `Llm` simulation never reaches their output.
+- An event-started flow's payload is its trigger node's output. Simulate the trigger step with `{"response": <event payload>}`; `eval add --inputs` refuses the payload's fields.
 
 ## Running a set
 
