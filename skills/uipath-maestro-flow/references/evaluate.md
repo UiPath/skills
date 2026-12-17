@@ -83,7 +83,7 @@ uip maestro flow eval simulation remove <component-id> \
 
 `{"status":"Approve","output":{…}}` is wrong for a quick form: both `status` and `output` return null.
 
-Before running a set more than once, simulate every side-effecting component. An unsimulated connector really sends once per eval, every run.
+Before running a set more than once, simulate every side-effecting component. An unsimulated connector really sends once per eval, every run. An HTTP node cannot be simulated, so it really sends on every run: tell the user before running the set more than once.
 
 **A child simulation (`--parent <agent-id>`) with `--strategy Llm` needs the
 child tool's declared output schema, read from the compiled agent.** Declare the
@@ -104,6 +104,8 @@ declared outputs.
 A simulated node needs no connection: the eval run never calls it, so an unbound connection does not stop the run, although `compile` and `validate` still warn `CONNECTION_STUB` or `CONNECTION_ID_NOT_GUID`. A simulation does not clear a `compile` error such as `BINDING_UNDECLARED`: keep the node's connection label declared in `bindings.json` ([bindings.md](bindings.md#where-both-values-come-from)). An eval is the only run that takes simulations; `flow debug` does not. To run a flow before its connections exist, simulate every unbound connector, trigger, wait-for-event and external-agent node in the data point, then start the run. Never delete a node to run the rest.
 
 - Use `--strategy Static` for these nodes. An `Llm` simulation never reaches their output.
+- Pass `--component-type connector`. The value is not checked and does not change the run.
+- An HTTP node cannot be simulated. Report an unbound one as blocking.
 - An event-started flow's payload is its trigger node's output. Simulate the trigger step with `{"response": <event payload>}`; `eval add --inputs` refuses the payload's fields.
 
 ## Running a set
