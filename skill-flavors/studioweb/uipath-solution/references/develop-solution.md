@@ -35,3 +35,7 @@ Add two projects to the open solution, sync resources, and verify:
 <!--skill-flavor:bundle-version-discovery:start-->
 2. Use a selector supplied by the user. Bundle version history is unavailable in the browser CLI; ask the user for a selector if an explicit version is needed and unknown.
 <!--skill-flavor:bundle-version-discovery:end-->
+
+<!--skill-flavor:bundle-local-content:start-->
+Publishing local bundle files is unavailable in the browser CLI. Ask the user to publish them with the full CLI, then import that bundle remotely.
+<!--skill-flavor:bundle-local-content:end-->
