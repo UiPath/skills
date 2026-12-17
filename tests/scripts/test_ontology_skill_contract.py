@@ -671,3 +671,40 @@ def test_artifacts_only_has_no_solution():
 def test_handoff_warns_about_same_name_entities():
     s9 = section(read(LEGACY), "Stage 9")
     assert "check the target folder for same-name entities before deploying" in s9 and "EntityConflict" in s9
+
+
+def test_usage_profile_rows_carry_no_extent_and_are_never_merged():
+    s = section(read(DATA_MODEL / "data-model-artifact-shapes-guide.md"), "Shape — the usage profile")
+    assert "`use:<COMPONENT_NAME>/<CLASS_LOCAL_NAME>/<N>`" in s
+    assert "Rows are never merged" in s and "has no row of its own" in s
+    for field in ("id", "component", "class", "access", "with", "evidence"):
+        assert f"| `{field}` |" in s, field
+    assert [str(p) for p in DATA_MODEL.glob("*.md") if re.search(r"\bextent\b|`linked`", read(p))] == []
+
+
+def test_usage_profile_checks_and_rule_key_on_the_start_class():
+    t = read(DATA_MODEL / "data-model-partition-guide.md")
+    s = section(t, "What the usage profile overrides")
+    assert "Five checks" in s and "No two rows of one component share `class` and the set of `with`" in s
+    assert "has, as its `class`, the class of a spoke cell of T" in s
+
+
+def test_access_contract_is_named_and_shaped():
+    o = read(DATA_MODEL / "data-model-output-shapes-guide.md")
+    s = section(o, "## Shape — the access contract")
+    assert "`<MODEL_NAME>-access-contract.json`" in s
+    for field in ("views", "patterns", "ways", "reach", "recommended", "entities", "sources"):
+        assert f"`{field}`" in s, field
+    assert "`uses`" not in s
+    c = read(DATA_MODEL / "data-model-check-guide.md")
+    contract = section(c, "The access contract")
+    assert "`<MODEL_NAME>-access-contract.json`" in contract and "breadth first" in contract
+    assert "the fewest `entities`, then the fewest `sources`, then the first listed" in contract
+    assert "has at least one way (§ The access contract rules 9–11)" in c
+    pipeline = read(DATA_MODEL / "data-model-pipeline-guide.md")
+    assert "| access contract | `<MODEL_NAME>-access-contract.json` |" in pipeline
+    assert "`<MODEL_NAME>-access-contract.json`" in read(SKILL_DIR / "SKILL.md")
+
+
+def test_access_record_named_nowhere_in_the_skill():
+    assert [str(p) for p in guidance_files() if re.search(r"(?i)access record|-access\.json", read(p))] == []

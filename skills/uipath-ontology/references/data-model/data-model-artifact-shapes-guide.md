@@ -4,7 +4,7 @@ The schema reference for the pack of [data-model-pipeline-guide.md](data-model-p
 
 Which artifact each phase hands off, the ids they are keyed by, the ledger's rules and every phase contract stay in the pipeline guide. **The guide declares; it does not enforce** ([data-model-pipeline-guide.md § Who enforces a shape](data-model-pipeline-guide.md)): this skill ships no schema file and no checker, and a run that wants the check writes its own throwaway script against this file. The manifest is the exception: the compiler refuses one that breaks its format.
 
-Read it by section — the shape of the artifact being written, not the whole file. The shapes of the join checks, the manifest, the check report, the access record and a ledger row are [data-model-output-shapes-guide.md](data-model-output-shapes-guide.md).
+Read it by section — the shape of the artifact being written, not the whole file. The shapes of the join checks, the manifest, the check report, the access contract and a ledger row are [data-model-output-shapes-guide.md](data-model-output-shapes-guide.md).
 
 Neither YARRRML file has a shape here. They are YARRRML, carry no `id` key and need none ([federated-source-mapping-guide.md § Block shape](federated-source-mapping-guide.md), [data-model-mapping-guide.md § Block shape](data-model-mapping-guide.md)).
 
@@ -49,7 +49,7 @@ Neither YARRRML file has a shape here. They are YARRRML, carry no `id` key and n
         {"path":"<CONNECTION_RESOURCE_PATH>","format":"json","sha256":"<SHA256>"}],
    "6":[{"path":"fieldservice.yarrrml.yml","format":"yarrrml","sha256":"<SHA256>"}],
    "7":[{"path":"fieldservice-check.json","format":"json","sha256":"<SHA256>"},
-        {"path":"fieldservice-access.json","format":"json","sha256":"<SHA256>"}],
+        {"path":"fieldservice-access-contract.json","format":"json","sha256":"<SHA256>"}],
    "all":[{"path":"fieldservice-ledger.json","format":"json","sha256":"<SHA256>"}]}}
 ```
 
@@ -63,30 +63,29 @@ The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl
 |---|---|---|---|
 | `model` | string | yes | `<MODEL_NAME>` |
 | `source` | string | yes | who handed it over: `caller` (the skill that invoked this one) or `user` (a file the user named) — the whole vocabulary. Written by the bootstrap, as `model` is |
-| `rows` | object[] | yes | one row per component per class it uses. A component that uses a class in more than one way takes one row with the wider reading: `all` over `linked`, `read-write` over `read` or `write`, and the union of `with` |
+| `rows` | object[] | yes | one row per access pattern per component: the class an access starts from and the classes read with it. Rows are never merged: a component that reads a class alone in one step and with other classes in another has two rows, and two steps with the same `class` and the same `with` set are one row. A class a component only reaches from another is in that row's `with` and has no row of its own. No row names a data property |
 
 | Row field | Type | Required | Is |
 |---|---|---|---|
-| `id` | id | yes | `use:<COMPONENT_NAME>/<CLASS_LOCAL_NAME>`; no two rows share one |
+| `id` | id | yes | `use:<COMPONENT_NAME>/<CLASS_LOCAL_NAME>/<N>`, `<N>` the row's 1-based position among its component's rows for that class, in hand-over order. A rerun keeps a committed row's id ([data-model-pipeline-guide.md § Bootstrap](data-model-pipeline-guide.md#bootstrap--the-solution)). No two rows share one |
 | `component` | string | yes | the component's name, as the caller names it, unique across the solution |
-| `class` | id | yes | the `cls:` it uses |
-| `access` | string | yes | `read`, `write` or `read-write` — the whole vocabulary |
-| `extent` | string | yes | `all`: the component reads records of the class as an entry point, not reached from another class, so any record of the class may be read. `linked`: it reads only records it reaches from another class it reads: following `with` from row to row, from one of the component's `all` rows, reaches this class. The whole vocabulary |
-| `with` | id[] | yes, may be empty | the `cls:` ids the component reaches from this class |
+| `class` | id | yes | the `cls:` the access starts from: the component lists or queries its records, is triggered by one, or is handed one by key |
+| `access` | string | yes | what the access does to the records of `class`: `read`, `write` or `read-write` — the whole vocabulary. The classes of `with` are read |
+| `with` | id[] | yes, may be empty | every other `cls:` read in the same access, reached from `class` through the model's links, directly or through another class of `with`; empty when the access reads `class` alone |
 | `evidence` | string | yes | `stated`: the process's own source says it. `inferred`: the caller derived it. The whole vocabulary |
 
 ```json
 {"model":"fieldservice","source":"caller",
  "rows":[
-  {"id":"use:DispatchTriage/ServiceWorkOrder","component":"DispatchTriage","class":"cls:ServiceWorkOrder",
-   "access":"read","extent":"all","with":["cls:ServiceAccount","cls:InstalledAsset"],"evidence":"stated"},
-  {"id":"use:DispatchTriage/ServiceAccount","component":"DispatchTriage","class":"cls:ServiceAccount",
-   "access":"read","extent":"linked","with":[],"evidence":"stated"},
-  {"id":"use:AccountCoverageReview/ServiceAccount","component":"AccountCoverageReview","class":"cls:ServiceAccount",
-   "access":"read","extent":"all","with":[],"evidence":"stated"}]}
+  {"id":"use:DispatchTriage/ServiceWorkOrder/1","component":"DispatchTriage","class":"cls:ServiceWorkOrder",
+   "access":"read","with":["cls:ServiceAccount","cls:InstalledAsset"],"evidence":"stated"},
+  {"id":"use:DispatchTriage/ServiceWorkOrder/2","component":"DispatchTriage","class":"cls:ServiceWorkOrder",
+   "access":"read","with":[],"evidence":"stated"},
+  {"id":"use:AccountCoverageReview/ServiceAccount/1","component":"AccountCoverageReview","class":"cls:ServiceAccount",
+   "access":"read","with":[],"evidence":"stated"}]}
 ```
 
-Illustrative. `DispatchTriage` only ever reaches an account from a work order; `AccountCoverageReview` reads accounts as an entry point, including accounts no work order names. The model declares a single to-one link from work order to account and cannot say either, and the second is the one phase 4 acts on. Phase 4 checks every row before it applies any, and the rule it applies fires per source object, not per class (partition guide phase 4 § What the usage profile overrides).
+Illustrative. `DispatchTriage` reads work orders with their account and asset in one step and alone in another: two rows. It reaches an account only from a work order, so the account is in `with` and has no row of its own. `AccountCoverageReview` starts from accounts, including accounts no work order names. The model declares a single to-one link from work order to account and cannot say either, and the second is the one phase 4 acts on. Phase 4 checks every row before it applies any, and the rule it applies fires per source object, not per class (partition guide phase 4 § What the usage profile overrides).
 
 ## Shape — the typed model
 
@@ -328,5 +327,5 @@ Three readings the example carries. `PARTS_RESERVATION` has a null `primaryKey`:
 
 Two groups over five classes, which is the entity floor — a star cover — against a ceiling of five, one per class. `ServiceWorkOrder` holds 3 sources and 2 joins, `PartReservation` 2 and 1; both are inside `MAX_SOURCES` 6. `PartReservation` could not be absorbed into the work-order star at all: `hasPartReservation` carries no `sh:maxCount`, which is the forcing signal recorded against it. `native` is empty because every class with a source names an external system; `ServiceContract`, whose source is pending, is `dropped` on its open exception, never put in a lane by default. A model with native classes adds one record per native entity, for example `{"id":"grp:Invoice","entityName":"Invoice","classes":["cls:Invoice"],"pattern":"native","sourceOfRecord":"UiPath","decision":null}`.
 
-That run had no usage profile, so every group's `usage` is empty. With the profile of § Shape — the usage profile, `federated` gains a third record and `grp:ServiceWorkOrder` stays as it is: `{"id":"grp:ServiceAccount","entityName":"ServiceAccount","classes":["cls:ServiceAccount"],"cells":["cell:ServiceAccount__Account"],"primaryCell":"cell:ServiceAccount__Account","pattern":"federated single-source","forcingSignal":{"signal":"independent consumption","property":null},"tieBreak":null,"expectedCollisions":[],"usage":["use:AccountCoverageReview/ServiceAccount"]}`. `cell:ServiceAccount__Account` is then in two groups, and each link with `cls:ServiceAccount` at an end is recorded as a `mapping join` between the two entities.
+That run had no usage profile, so every group's `usage` is empty. With the profile of § Shape — the usage profile, `federated` gains a third record and `grp:ServiceWorkOrder` stays as it is: `{"id":"grp:ServiceAccount","entityName":"ServiceAccount","classes":["cls:ServiceAccount"],"cells":["cell:ServiceAccount__Account"],"primaryCell":"cell:ServiceAccount__Account","pattern":"federated single-source","forcingSignal":{"signal":"independent consumption","property":null},"tieBreak":null,"expectedCollisions":[],"usage":["use:AccountCoverageReview/ServiceAccount/1"]}`. `cell:ServiceAccount__Account` is then in two groups, and each link with `cls:ServiceAccount` at an end is recorded as a `mapping join` between the two entities.
 

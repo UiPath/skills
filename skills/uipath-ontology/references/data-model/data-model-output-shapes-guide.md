@@ -1,6 +1,6 @@
 # Data Model Output Shapes Guide — the join checks, the manifest, the check report and the ledger
 
-The JSON shapes of the pack artifacts written from phase 3 on: the join checks, the manifest the compiler reads, the check report and a ledger row. The inputs' shapes — the pack manifest, the typed model, the discovery record and the partition manifest — are [data-model-artifact-shapes-guide.md](data-model-artifact-shapes-guide.md), with the conventions both files share. **The guide declares; it does not enforce** ([data-model-pipeline-guide.md § Who enforces a shape](data-model-pipeline-guide.md)), except for the manifest, which the compiler refuses when it breaks its format.
+The JSON shapes of the pack artifacts written from phase 3 on: the join checks, the manifest the compiler reads, the check report, the access contract and a ledger row. The inputs' shapes — the pack manifest, the typed model, the discovery record and the partition manifest — are [data-model-artifact-shapes-guide.md](data-model-artifact-shapes-guide.md), with the conventions both files share. **The guide declares; it does not enforce** ([data-model-pipeline-guide.md § Who enforces a shape](data-model-pipeline-guide.md)), except for the manifest, which the compiler refuses when it breaks its format.
 
 Read it by section — the shape of the artifact being written, not the whole file.
 
@@ -145,16 +145,17 @@ An illustrative report, trimmed, for a model with one native and one federated c
 
 Why `coverage.terms` is a list and not three numbers: a model whose properties carry labels and no comments is the common shape. Flat totals would report the same shortfall and say nothing about where it sits, and the shortfall is reported per kind or not usefully at all. The totals are the sum of the rows.
 
-## Shape — the access record
+## Shape — the access contract
 
-`<MODEL_NAME>-access.json`, written at phase 7 ([data-model-check-guide.md § The access record](data-model-check-guide.md#the-access-record)).
+`<MODEL_NAME>-access-contract.json`, written at phase 7 ([data-model-check-guide.md § The access contract](data-model-check-guide.md#the-access-contract)).
 
 | Field | Type | Required | Is |
 |---|---|---|---|
 | `model` | string | yes | `<MODEL_NAME>` |
 | `folderKey` | string \| null | yes, may be null | the tenant folder the entities were created in, as the result has it; null when none were created |
 | `objects` | object[] | yes | one record per block of the target YARRRML |
-| `uses` | object[] | yes, may be empty | one record per row of the usage profile; empty with no profile |
+| `views` | object[] | yes, may be empty | one record per created entity and class whose `realizes` role in that entity is `view` |
+| `patterns` | object[] | yes, may be empty | one record per row of the usage profile; empty with no profile |
 
 | Record | Field | Type | Required | Is |
 |---|---|---|---|---|
@@ -180,14 +181,37 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 | | `warning` | boolean | yes | the pair is not known to match |
 | | `warningReason` | string \| null | yes, may be null | `not measured`, `containment <n>`, `native side` or `key side not unique`; null when `warning` is false |
 | | `exception` | id \| null | yes, may be null | for `blocked`, the `E<n>` that blocks the property |
-| use | `use` | id | yes | the `use:` row |
+| view | `class` | id | yes | the `cls:` the entity carries with role `view` |
+| | `entity` | id | yes | the `ent:` that carries it |
+| | `entityName` | string | yes | that entity's name, as created |
+| | `folderKey` | string | yes | the folder the entity is in: the top-level `folderKey` |
+| | `key` | string | yes | the column carrying the class's key on the entity's row |
+| | `columns` | object | yes | each data property's name after `<Class>.` → the column carrying it on the entity |
+| | `imported` | boolean | yes | true when the result's `imported` lists the entity |
+| pattern | `use` | id | yes | the `use:` row |
 | | `component` | string | yes | the row's component |
-| | `class` | id | yes | the row's `cls:` |
+| | `class` | id | yes | the row's `cls:`: the start class |
+| | `with` | id[] | yes, may be empty | the row's `with` |
 | | `access` | string | yes | the row's access |
-| | `extent` | string | yes | the row's extent |
-| | `objects` | id[] | yes, may be empty | each `blk:` where the class's role is `owner` or `reused`; empty when the class has no record |
 | | `served` | boolean | yes | check 9's result for the row: true for `pass` |
 | | `message` | string | yes | check 9's message for the row |
+| | `ways` | object[] | yes, may be empty | each correct way to serve the row, at most two; empty when none exists |
+| way | `start` | id | yes | the `blk:` the start class is read from; its entity holds every record of the class |
+| | `reach` | object[] | yes, may be empty | one record per class of `with`; empty when `with` is |
+| | `entities` | number | yes | how many distinct entities the way reads |
+| | `sources` | number | yes | how many source objects those entities join, in total |
+| | `recommended` | boolean | yes | true on exactly one way of a served row; false on every way of an unserved row |
+| reach | `class` | id | yes | the `cls:` of `with` it reaches |
+| | `from` | id | yes | the `cls:` it is reached from: the start class or another class of `with` |
+| | `property` | id | yes | the `op:` followed |
+| | `direction` | string | yes | `forward` when `from` is the property's domain, `inverse` otherwise — the whole vocabulary |
+| | `many` | boolean | yes | true when one `from` record can reach several |
+| | `form` | string | yes | `same row`, `join` or `reference` — the whole vocabulary |
+| | `block` | id \| null | yes, may be null | the `blk:` of the `objects` record the class is read from; null when `view` is set |
+| | `view` | id \| null | yes, may be null | the `ent:` of the `views` record for this `class` that the class is read from; null when `block` is set. Exactly one of `block` and `view` is set |
+| | `entity` | id | yes | the `ent:` the class is read from |
+| | `column` | string \| null | yes, may be null | for `join` and `reference`, the column on the entity `from` is read at; null for `same row` |
+| | `toColumn` | string \| null | yes, may be null | for `join` and `reference`, the column on `entity` that `column` equals; null for `same row` |
 
 ```json
 {"model":"fieldservice","folderKey":"<FOLDER_KEY>",
@@ -206,13 +230,37 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
   {"class":"cls:InstalledAsset","block":"blk:InstalledAsset","entity":"ent:ServiceWorkOrder","entityName":"ServiceWorkOrder",
    "kind":"federated","folderKey":"<FOLDER_KEY>","role":"owner","rowKey":"IdField","key":"AssetIdField",
    "columns":{"serialNumber":"SerialNumber"},"imported":true,"importException":null,"links":[]}],
- "uses":[
-  {"use":"use:AccountCoverageReview/ServiceAccount","component":"AccountCoverageReview","class":"cls:ServiceAccount",
-   "access":"read","extent":"all","objects":["blk:ServiceAccount"],"served":true,
-   "message":"grp:ServiceAccount has its primary over Account and its entity is created"}]}
+ "views":[
+  {"class":"cls:ServiceAccount","entity":"ent:ServiceWorkOrder","entityName":"ServiceWorkOrder","folderKey":"<FOLDER_KEY>",
+   "key":"AccountIdField","columns":{"accountName":"AccountName","customerTier":"CustomerTierC"},"imported":true}],
+ "patterns":[
+  {"use":"use:DispatchTriage/ServiceWorkOrder/1","component":"DispatchTriage","class":"cls:ServiceWorkOrder",
+   "with":["cls:ServiceAccount","cls:InstalledAsset"],"access":"read","served":true,
+   "message":"every class of with is reached from blk:ServiceWorkOrder",
+   "ways":[
+    {"start":"blk:ServiceWorkOrder","entities":2,"sources":4,"recommended":false,
+     "reach":[
+      {"class":"cls:ServiceAccount","from":"cls:ServiceWorkOrder","property":"op:servicedAccount","direction":"forward",
+       "many":false,"form":"join","block":"blk:ServiceAccount","view":null,"entity":"ent:ServiceAccount",
+       "column":"AccountId","toColumn":"IdField"},
+      {"class":"cls:InstalledAsset","from":"cls:ServiceWorkOrder","property":"op:concernsAsset","direction":"forward",
+       "many":false,"form":"same row","block":"blk:InstalledAsset","view":null,"entity":"ent:ServiceWorkOrder",
+       "column":null,"toColumn":null}]},
+    {"start":"blk:ServiceWorkOrder","entities":1,"sources":3,"recommended":true,
+     "reach":[
+      {"class":"cls:ServiceAccount","from":"cls:ServiceWorkOrder","property":"op:servicedAccount","direction":"forward",
+       "many":false,"form":"same row","block":null,"view":"ent:ServiceWorkOrder","entity":"ent:ServiceWorkOrder",
+       "column":null,"toColumn":null},
+      {"class":"cls:InstalledAsset","from":"cls:ServiceWorkOrder","property":"op:concernsAsset","direction":"forward",
+       "many":false,"form":"same row","block":"blk:InstalledAsset","view":null,"entity":"ent:ServiceWorkOrder",
+       "column":null,"toColumn":null}]}]},
+  {"use":"use:AccountCoverageReview/ServiceAccount/1","component":"AccountCoverageReview","class":"cls:ServiceAccount",
+   "with":[],"access":"read","served":true,
+   "message":"grp:ServiceAccount has its primary over Account and its entity is created",
+   "ways":[{"start":"blk:ServiceAccount","entities":1,"sources":1,"recommended":true,"reach":[]}]}]}
 ```
 
-Illustrative. The account review reads accounts from `ServiceAccount` and pages on `IdField`. The work-order entity carries the account's columns too, but no record points a reader of accounts at it. From a work order, the account is a join to `ServiceAccount` and the asset is on the same row. Assets are read from the work-order entity: their `key` is `AssetIdField`, which repeats once per work order that names the asset, so a reader pages on the `rowKey`.
+Illustrative, trimmed: the pattern of `use:DispatchTriage/ServiceWorkOrder/2` is left out. The account review starts from accounts, so its one way reads `ServiceAccount` and pages on `IdField`. The work-order entity carries the account's columns too, as a view: it holds only accounts some work order names, so no account review is pointed at it. The dispatch triage starts from work orders. Its first way joins to `ServiceAccount` for the account; its second reads the account off the work-order row through the view, one entity instead of two, and is recommended. In both the asset is on the same row. Assets are read from the work-order entity: their `key` is `AssetIdField`, which repeats once per work order that names the asset, so a reader pages on the `rowKey`.
 
 ## Shape — a ledger row
 
