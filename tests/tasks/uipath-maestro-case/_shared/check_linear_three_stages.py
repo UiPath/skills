@@ -31,6 +31,8 @@ from _shared.case_check import (  # noqa: E402
 def _gate_value(expr: str, skip_review: bool) -> str:
     """'true' / 'false' for the gate with only skipReview set, or 'error: ...'. Parsed by
     gate_eval's whitelist grammar; no JavaScript runs, so agent-written text cannot execute."""
+    if not expr.startswith("="):
+        return "error: no leading '=', so the runtime reads the gate as a literal, not an expression"
     try:
         return "true" if evaluate(expr, {"skipReview": skip_review}) else "false"
     except GateError as e:
