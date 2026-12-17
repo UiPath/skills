@@ -1,10 +1,13 @@
-# Rewrites each line of .uip-cmdlog (one uip run, arguments joined by spaces)
-# as "uip <positionals> :: <options>". Global options before "is" move to the
-# option part, so "uip --output json is connections create --help" becomes
+# Rewrites each line of .uip-cmdlog as "uip <positionals> :: <options>". The
+# task-local shim (../.cmdlog-bin/uip) logs one uip run per line, with each
+# argument after an ASCII unit separator (\037), so a quoted value with a space
+# stays one word. Global options before "is" move to the option part, so
+# "uip --output json is connections create --help" becomes
 # "uip is connections create :: --output json --help". An option takes the next
 # word as its value unless it has "=", is a known flag, or the next word starts
 # with "-". --config takes every following KEY=VALUE word.
 BEGIN {
+  FS = "\037"
   split("--all-folders --byoa --force-refresh --no-browser --no-wait --refresh --help -h --version -v --yes -y", f, " ")
   for (i in f) flag[f[i]] = 1
 }

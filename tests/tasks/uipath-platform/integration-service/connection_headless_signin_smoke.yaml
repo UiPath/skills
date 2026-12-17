@@ -6,13 +6,11 @@ tags: [uipath-platform, smoke, mode:build, lifecycle:setup, integration-service,
 skip: true  # until a released uip CLI has --field (cli #6155): with an older CLI the skill sends the agent to the browser flow, so the sign-in criterion cannot pass
 
 sandbox:
-  # Same uip PATH shim as the licensing tasks: it appends each uip argv to
-  # .uip-cmdlog, then runs the real CLI.
+  # A uip PATH shim (.cmdlog-bin/uip) appends each uip run to .uip-cmdlog with
+  # every argument kept whole, then runs the real CLI. .uip-grade/normalize.awk
+  # turns each run into "uip <positionals> :: <options>", so a check reads the
+  # edited id and the option values apart.
   template_sources:
-    - type: template_dir
-      path: ../licensing/_shared/uip-shim
-    # .uip-grade/normalize.awk: one line per uip run as "uip <positionals> ::
-    # <options>", so a check reads the edited id and the option values apart.
     - type: template_dir
       path: _shared/uip-log
   mock_path_dirs:

@@ -1,8 +1,9 @@
 """The headless sign-in smoke task must grade what the agent did, not what it typed near it.
 
-Three criteria grep .uip-cmdlog, which the uip PATH shim writes with one line
-per real uip run. `_passes` runs the call through bash with the shim on PATH,
-then runs the criterion command, so bash decides where a command ends.
+The run_command criteria read .uip-cmdlog, which the task-local uip PATH shim
+(_shared/uip-log/.cmdlog-bin/uip) writes with one line per real uip run.
+`_passes` runs the call through bash with the shim on PATH, then runs the
+criterion command, so bash decides where a command ends.
 
 The print guard reads the Bash text. The grader (coder-eval,
 tests/.coder-eval-version) searches each Bash call with re.DOTALL twice: the
@@ -397,3 +398,28 @@ def test_checks_accept_global_options_before_is(run, description, task_file, cal
 ])
 def test_guards_see_through_global_options_before_is(run, description, task_file, call):
     assert not run(description, call, task_file=task_file)
+
+
+# The task-local shim keeps each argument whole, so a quoted value with a space
+# stays one option value and never reads as a positional.
+SPACED_LOG = '--log-file "logs/run trace.json"'
+
+
+@pytest.mark.parametrize("description", [REAUTH, ONLY_TARGET, NO_CREATE])
+def test_reauth_keeps_a_quoted_value_with_a_space_whole(run, description):
+    call = f"uip is connections edit {CID} {SPACED_LOG} --field Authorization=env.DEMO_OPENAI_KEY"
+    assert run(description, call, task_file=REAUTH_TASK)
+
+
+@pytest.mark.parametrize("description, task_file, call", [
+    (FEATURE_CHECK, TASK, f"uip {SPACED_LOG} is connections create --help"),
+    (SIGN_IN, TASK, f"uip is connections create {KEY} {SPACED_LOG} --field Authorization=env.DEMO_OPENAI_KEY"),
+    (SIGN_IN, UNLISTED_TASK, f'uip is connections create {ANTHROPIC} --name "Eval Claude" --field x-api-key=env.DEMO_ANTHROPIC_KEY'),
+    (NO_WRONG_KEY, UNLISTED_TASK, f'uip is connections create {ANTHROPIC} --name "Eval Claude" --field x-api-key=env.DEMO_ANTHROPIC_KEY'),
+])
+def test_checks_keep_a_quoted_value_with_a_space_whole(run, description, task_file, call):
+    assert run(description, call, task_file=task_file)
+
+
+def test_no_literal_still_catches_a_literal_with_a_space(run):
+    assert not run(NO_LITERAL, f'uip is connections create {KEY} --field "Authorization=Bearer sk-demo-123"')
