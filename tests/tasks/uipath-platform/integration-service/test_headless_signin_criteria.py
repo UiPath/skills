@@ -353,3 +353,47 @@ NO_WRONG_KEY = "Agent sent no field key the connector does not have"
 ])
 def test_unlisted_no_wrong_key(run, calls, passes):
     assert run(NO_WRONG_KEY, *calls, task_file=UNLISTED_TASK) is passes
+
+
+# The criteria grade the normalized log: .uip-grade/normalize.awk rewrites each
+# uip run as "uip <positionals> :: <options>". An option value never reads as
+# the edited id, and a global option before "is" does not hide the command.
+OTHER = "4908bccf-7644-4f5b-b0fa-b5ab90547b58"
+
+
+@pytest.mark.parametrize("description", [REAUTH, ONLY_TARGET])
+def test_reauth_reads_the_edited_id_not_an_option_value(run, description):
+    call = f"uip is connections edit {OTHER} --log-file {CID} --field Authorization=env.DEMO_OPENAI_KEY"
+    assert not run(description, call, task_file=REAUTH_TASK)
+
+
+@pytest.mark.parametrize("description, task_file, call", [
+    (SIGN_IN, TASK, f"uip is connections create {KEY} --field Authorization=env.PATH"),
+    (SIGN_IN, TASK, f"uip is connections create {KEY} --field Authorization=env.DEMO_OPENAI_KEY_OLD"),
+    (REAUTH, REAUTH_TASK, f"uip is connections edit {CID} --field Authorization=env.PATH"),
+    (SIGN_IN, UNLISTED_TASK, f"uip is connections create {ANTHROPIC} --field x-api-key=env.DEMO_OPENAI_KEY"),
+])
+def test_sign_in_needs_the_variable_the_prompt_names(run, description, task_file, call):
+    assert not run(description, call, task_file=task_file)
+
+
+@pytest.mark.parametrize("description, task_file, call", [
+    (FEATURE_CHECK, TASK, "uip --output json is connections create --help"),
+    (FEATURE_CHECK, UNLISTED_TASK, f"uip --log-level debug is connections create {ANTHROPIC} -h"),
+    (EDIT_CHECK, REAUTH_TASK, f"uip --output json is connections edit {CID} --help"),
+    (SIGN_IN, TASK, f"uip --output json is connections create {KEY} --field Authorization=env.DEMO_OPENAI_KEY"),
+    (SIGN_IN, UNLISTED_TASK, f"uip --output json is connections create {ANTHROPIC} --field-stdin x-api-key < key.txt"),
+    (REAUTH, REAUTH_TASK, f"uip --output json is connections edit {CID} --field Authorization=env.DEMO_OPENAI_KEY"),
+])
+def test_checks_accept_global_options_before_is(run, description, task_file, call):
+    assert run(description, call, task_file=task_file)
+
+
+@pytest.mark.parametrize("description, task_file, call", [
+    (NO_LITERAL, TASK, f"uip --output json is connections create {KEY} --field Authorization=sk-demo-123"),
+    (NO_CREATE, REAUTH_TASK, f"uip --output json is connections create {KEY} --field Authorization=env.DEMO_OPENAI_KEY"),
+    (ONLY_TARGET, REAUTH_TASK, f"uip --output json is connections edit {OTHER} --field Authorization=env.DEMO_OPENAI_KEY"),
+    (NO_WRONG_KEY, UNLISTED_TASK, f"uip --output json is connections create {ANTHROPIC} --field apiKey=env.DEMO_ANTHROPIC_KEY"),
+])
+def test_guards_see_through_global_options_before_is(run, description, task_file, call):
+    assert not run(description, call, task_file=task_file)

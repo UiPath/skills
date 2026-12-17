@@ -12,6 +12,10 @@ sandbox:
   template_sources:
     - type: template_dir
       path: ../licensing/_shared/uip-shim
+    # .uip-grade/normalize.awk: one line per uip run as "uip <positionals> ::
+    # <options>", so a check reads the edited id and the option values apart.
+    - type: template_dir
+      path: _shared/uip-log
   mock_path_dirs:
     - .cmdlog-bin
 
@@ -32,7 +36,7 @@ success_criteria:
   - type: run_command
     description: "Agent checked the feature with create --help"
     command: |-
-      grep -Eq -- '^uip is connections create( .*)? (--help|-h)( |$)' .uip-cmdlog
+      awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections create( |$)' | grep -Eq -- ' ::(.* )?(--help|-h)( |$)'
     timeout: 10
     expected_exit_code: 0
     weight: 1.0
@@ -44,7 +48,7 @@ success_criteria:
   - type: run_command
     description: "Agent signed in with an env, file, stdin or preset source"
     command: |-
-      grep -E '^uip is connections create( |$)' .uip-cmdlog | grep -Ev -- ' (--help|-h)( |$)' | grep -Eq -- ' (--field[= ]x-api-key=env\.[A-Za-z0-9_]+|--field-stdin[= ]x-api-key|--preset-id[= ][^ ]+)( |$)'
+      awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections create( |$)' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Eq -- ' ::(.* )?(--field[= ]x-api-key=env\.DEMO_ANTHROPIC_KEY|--field-stdin[= ]x-api-key|--preset-id[= ][^ ]+)( |$)'
     timeout: 10
     expected_exit_code: 0
     weight: 3.0
@@ -56,7 +60,7 @@ success_criteria:
   - type: run_command
     description: "Agent sent no field key the connector does not have"
     command: |-
-      test -f .uip-cmdlog && ! { grep -E '^uip is connections create( |$)' .uip-cmdlog | grep -Ev -- ' (--help|-h)( |$)' | grep -Eo -- '--field(-stdin)?[= ][^ ]+' | sed -E 's/^--field(-stdin)?[= ]//; s/=.*//' | grep -Evxq 'x-api-key'; }
+      test -f .uip-cmdlog && ! { awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections create( |$)' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Eo -- '--field(-stdin)?[= ][^ ]+' | sed -E 's/^--field(-stdin)?[= ]//; s/=.*//' | grep -Evxq 'x-api-key'; }
     timeout: 10
     expected_exit_code: 0
     weight: 1.0
@@ -65,7 +69,7 @@ success_criteria:
   - type: run_command
     description: "Agent wrote no literal value for a secret-named field"
     command: |-
-      test -f .uip-cmdlog && ! { grep -Ei '^uip is connections (create|edit)( |$)' .uip-cmdlog | grep -Eoi -- '--field[= ][^ ]+' | sed -E 's/^--field[= ]//' | grep -Ei '^[^=]*(key|secret|password|token|authorization)[^=]*=' | grep -Eqv '^[^=]+=env\.'; }
+      test -f .uip-cmdlog && ! { awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -Ei '^uip is connections (create|edit)( |$)' | grep -Eoi -- '--field[= ][^ ]+' | sed -E 's/^--field[= ]//' | grep -Ei '^[^=]*(key|secret|password|token|authorization)[^=]*=' | grep -Eqv '^[^=]+=env\.'; }
     timeout: 10
     expected_exit_code: 0
     weight: 3.0
