@@ -190,3 +190,6 @@ First distinguish bridge rejection from background failure:
 
 <!--skill-flavor:asset-local-run-errors:start-->
 <!--skill-flavor:asset-local-run-errors:end-->
+
+<!--skill-flavor:asset-command-errors:start-->
+<!--skill-flavor:asset-command-errors:end-->

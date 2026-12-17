@@ -342,7 +342,7 @@ See [connector-activity-discovery.md](connector-activity-discovery.md) for the f
 
 Walk a `Workflow.json`, extract IntSvc-kind connector activities **and the `UiPath.IntSvcEvent` trigger**, and emit the canonical `bindings_v2.json` file next to it. Connection bindings are derived locally; **Solution-resource bindings** (process/queue/asset fields like Run Job's `ReleaseName`) are derived by querying IS metadata for each activity's object — when IS is unreachable, generation is skipped and any pre-existing entries of those kinds are preserved rather than dropped. This mirrors what StudioWeb computes in-memory via `computeBindings$` when a workflow is opened in the designer, and what `solution pack` writes at pack time. The output is the **required input** to `uip solution resources refresh`, which is what actually writes the Solution catalogue file AND per-user debug overwrites (the two artefacts StudioWeb's properties panel reads to resolve `connectionId` on activity click).
 
-**When to run.** After every `registry stub --connection-id <uuid>` that adds an IntSvc activity to a workflow inside a `Solution/` tree, and after every change to `document.metadata.assets`. Always paired with `uip solution resources refresh` (the next step in the typical sequence).
+**When to run.** After every `registry stub --connection-id <uuid>` that adds an IntSvc activity to a workflow inside a `Solution/` tree, and after every hand edit of `document.metadata.assets` (`assets create` and `assets delete` write the binding themselves; see [solution-assets.md](solution-assets.md)). Always paired with `uip solution resources refresh` (the next step in the typical sequence).
 
 **A `UiPath.IntSvcEvent` trigger makes this mandatory in every mode** — the `EventTrigger` entry (plus a `Property` companion for path/query event parameters) is what registers the subscription; omitting it fails silently (rule 16a). Both are regenerated on every sync, so re-run after changing the trigger's object, event, filter or connection.
 
@@ -410,45 +410,9 @@ Requires `uip login`. The SDK resolves folder keys via Resource Catalog Service;
 Lives in `solution-tool`, not `api-workflow-tool`. Full details in the uipath-solution skill.
 <!--skill-flavor:local-solution-metadata:end-->
 
-<!--skill-flavor:solution-asset-setup:start-->
-## Add a solution asset
+## Solution assets
 
-Steps for a Text, Integer, Bool or JSON asset the workflow reads as `$assets.<alias>`. Run from the solution root, in this order:
-
-1. Create the asset with its type, or import an existing Orchestrator asset:
-
-   ```bash
-   uip solution resources add --source local --kind Asset --name <ASSET_NAME> --type <Json|Text|Integer|Bool> --output json
-   uip solution resources add --source remote --kind Asset --name <ASSET_NAME> --folder-path <FOLDER_PATH> --output json
-   ```
-
-2. Set the value of a local asset. `<RESOURCE_KEY>` is `Data.Key` from step 1. A new local Text or JSON asset starts empty (Integer at `0`, Bool at `false`), and deploy refuses an empty value. For JSON the value is a JSON string:
-
-   ```bash
-   uip solution resources edit <RESOURCE_KEY> --patch '{"value":"<VALUE>"}' --output json
-   uip solution resources edit <RESOURCE_KEY> --patch '{"value":"{\"retries\":3}"}' --output json
-   ```
-
-3. Declare the asset in `document.metadata.assets` ([workflow-file-format.md § Solution Assets](workflow-file-format.md#solution-assets)), then write its `asset` binding:
-
-   ```bash
-   uip api-workflow bindings sync --workflow <WORKFLOW_PATH> --output json
-   ```
-
-4. Sync the solution:
-
-   ```bash
-   uip solution resources refresh --solution-folder <SOLUTION_DIR> --output json
-   ```
-
-> **Order matters for a binding without `metadata.SubType`** (hand-written, or from Studio Web). A `refresh` that runs before step 1 then creates the asset as Text, and a JSON, Integer or Bool declaration fails the run with a type mismatch ([troubleshooting.md § `error.assets.type_mismatch`](troubleshooting.md#errorassetstype_mismatch-400)). A binding written by `bindings sync` carries the type, so `refresh` creates a missing asset with the right type.
-
-Run locally with the folder that holds the assets; there is no default folder, and `--no-auth` is refused:
-
-```bash
-uip api-workflow run <WORKFLOW_PATH> --folder-key <FOLDER_KEY> --output json
-```
-<!--skill-flavor:solution-asset-setup:end-->
+Setting up an asset the workflow reads as `$assets.<alias>`: [solution-assets.md](solution-assets.md).
 
 ## `uip is resources describe`
 
