@@ -27,6 +27,8 @@ permissions:
 jobs:
   refresh:
     runs-on: uipath-ubuntu-latest
+    # Holds the repo-bot App key; deploys only from main [CA-188].
+    environment: repo-bot
     env:
       UIPATH_CLI_DISABLE_VERSION_SYNC: "1"
       # Tool plugins that carry a registered declaration, installed at the
@@ -70,12 +72,12 @@ jobs:
       - name: Install uip CLI and declaration tools (GitHub Packages @dev)
         if: steps.check.outputs.exists != 'true'
         env:
-          # Feed read only, never the repo-write PAT: npm runs the CLI package's
-          # install scripts here, so no fallback to GH_PAT (GH_PACKAGES_TOKEN is set).
+          # Feed read only, never the repo-write token: npm runs the CLI package's
+          # install scripts here.
           NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
         run: |
           if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::error::GH_PACKAGES_TOKEN is empty or unset: set it in the repo secrets with read:packages scope (there is no GH_PAT fallback)."
+            echo "::error::GH_PACKAGES_TOKEN is empty or unset: set it in the repo secrets with read:packages scope."
             exit 1
           fi
           npm config set @uipath:registry https://npm.pkg.github.com/
@@ -94,15 +96,28 @@ jobs:
         # either needs a person, not a snapshot edit.
         run: python3 scripts/refresh-cli-declarations.py --report "$RUNNER_TEMP/declarations-report.md" --paths "$RUNNER_TEMP/declarations-paths.txt"
 
+      # Minted only after the steps that install and run the CLI, so the token
+      # does not exist while npm install scripts run (see refresh-uip-catalog.yml).
+      - name: Mint repo-bot token
+        id: bot-token
+        if: steps.check.outputs.exists != 'true' && steps.refresh.outputs.changed == 'true'
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
+        with:
+          app-id: ${{ vars.REPO_BOT_APP_ID }}
+          private-key: ${{ secrets.REPO_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
       - name: Open PR with refreshed snapshots
         if: steps.check.outputs.exists != 'true' && steps.refresh.outputs.changed == 'true'
-        # PAT, not GITHUB_TOKEN, so the PR triggers the `pull_request:` checks
-        # that show which copies fail (see refresh-uip-catalog.yml).
-        # No `uip` call here, and the PAT is in no earlier step's env. Earlier steps
+        # App token, not GITHUB_TOKEN, so the PR triggers the `pull_request:`
+        # checks that show which copies fail (see refresh-uip-catalog.yml).
+        # No `uip` call here, and the token is in no earlier step's env. Earlier steps
         # share this runner and checkout, so git hooks are disabled before staging
         # and both commit and push skip them. A two-job split would close the rest.
         env:
-          GH_TOKEN: ${{ secrets.GH_PAT }}
+          GH_TOKEN: ${{ steps.bot-token.outputs.token }}
           RAW_VERSION: ${{ steps.refresh.outputs.cli_version }}
         run: |
           set -euo pipefail
@@ -112,7 +127,7 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Hooks an earlier step could have written into .git must not run with the PAT.
+          # Hooks an earlier step could have written into .git must not run with the repo-bot token.
           git config --local core.hooksPath /dev/null
 
           git checkout -b "$BRANCH"
