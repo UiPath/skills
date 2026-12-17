@@ -14,49 +14,6 @@ permissions:
   contents: read
 
 jobs:
-  # Release lines cut before this workflow still require these two names, so they stay separate jobs.
-  task-driver:
-    runs-on: uipath-ubuntu-latest
-    name: No task pins sandbox.driver tempdir
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-        with:
-          fetch-depth: 2
-
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
-        with:
-          python-version: '3.13'
-
-      - name: Install PyYAML
-        run: pip install --quiet pyyaml
-
-      # On a PR, Gates 5 and 6 scan only changed files: a whole-tree scan lets one older merge turn every open PR red.
-      - name: Check task drivers and experiment hook portability
-        env:
-          IS_PR: ${{ github.event_name == 'pull_request' }}
-        run: |
-          if [ "$IS_PR" = "true" ]; then
-            python3 scripts/check-task-driver.py --changed-since HEAD^1 tests/tasks tests/experiments
-          else
-            python3 scripts/check-task-driver.py tests/tasks tests/experiments
-          fi
-
-  version-sync:
-    runs-on: uipath-ubuntu-latest
-    name: Validate version sync
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
-        with:
-          node-version-file: .node-version
-
-      # Same command as the `guard` job in publish.yml, so drift fails here instead of blocking every publish.
-      - name: Check manifests are in sync with package.json
-        run: node scripts/sync-version.mjs --check
-
   checks:
     runs-on: uipath-ubuntu-latest
     name: Fast checks
@@ -72,6 +29,28 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with:
           python-version: '3.13'
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version-file: .node-version
+
+      - name: Install PyYAML
+        run: pip install --quiet pyyaml
+
+      # On a PR, Gates 5 and 6 scan only changed files: a whole-tree scan lets one older merge turn every open PR red.
+      - name: No task pins sandbox.driver tempdir
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$IS_PR" = "true" ]; then
+            python3 scripts/check-task-driver.py --changed-since HEAD^1 tests/tasks tests/experiments
+          else
+            python3 scripts/check-task-driver.py tests/tasks tests/experiments
+          fi
+
+      # Same command as the `guard` job in publish.yml, so drift fails here instead of blocking every publish.
+      - name: Validate version sync
+        if: ${{ !cancelled() }}
+        run: node scripts/sync-version.mjs --check
 
       - name: No new task TASK_DIR/SKILLS_REPO_PATH references
         if: ${{ !cancelled() }}
