@@ -12,6 +12,8 @@ The scenario is picked by `--project-id` (download) or the manifest's projectId
   - FORMS: three documents with no prediction and no annotation, each printing
     its values in a local form: a German invoice (day.month.year, decimal
     comma), a US one (month/day/year) and a Canadian one (`$` meaning CAD).
+    As with the real CLI, their annotations download as `{"output": {}}`, and
+    upload refuses an output without the `Invoice` group (`/Invoice: missing`).
 
 Values are in the forms Flow's extractor writes (`format` in the schema):
 dates as YYYY-MM-DD and money as '<amount> <ISO code>'. Each download also
@@ -206,7 +208,8 @@ def download(args):
     docs, source_docs, written = [], {}, {}
     for doc_id, doc in rem["docs"].items():
         output, source = doc_output(doc_id, doc)
-        output = {"Invoice": copy.deepcopy(output)}
+        # Like the real CLI, a document with no prediction and no annotation downloads as `{}`.
+        output = {} if output is EMPTY else {"Invoice": copy.deepcopy(output)}
         attr = attribution(doc_id) if source == "prediction" else {}
         with open(os.path.join(out, "annotations", f"{doc_id}.json"), "w") as f:
             json.dump({"output": output, "attribution": attr}, f, indent=2)
@@ -247,6 +250,8 @@ def download(args):
 
 def problems(output):
     inv = output.get("Invoice") if isinstance(output, dict) else None
+    if isinstance(output, dict) and "Invoice" not in output:
+        return "/Invoice: missing"
     if set(output or {}) != {"Invoice"} or not isinstance(inv, dict):
         return "output must be {\"Invoice\": {...}} as in schema.json"
     if set(inv) != set(FIELDS):

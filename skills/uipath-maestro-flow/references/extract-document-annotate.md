@@ -28,15 +28,19 @@ Run `eval sets download` as evaluate.md shows. Each document in scope then has:
 | Layout | `digitization/<documentId>/dom.json` | Each word's page and box, for [attribution](#attribution) |
 | The document | `documents/<documentId>.<ext>` | The pages themselves. Read them, not only the markdown ([Read a document](#read-a-document)) |
 
-`Data.Warnings` names each document the download gave no digitization for, which means no extraction has run on it. Digitize those before annotating, then read the markdown it returns:
+Digitize each document in scope that has no `document.md`, then fetch its markdown and its layout:
 
 ```bash
-uip documents uploads create "<FILE_PATH>" --folder-path "<FOLDER_PATH>" --output json
-uip documents digitize start --document-id "<DOCUMENT_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json
-uip documents digitize get "<RUN_ID>" --format markdown --folder-path "<FOLDER_PATH>" --output-file "<OUTPUT_PATH>" --output json
+uip documents uploads create "<FILE_PATH>" [--folder-path "<FOLDER_PATH>"] --output json
+uip documents digitize start --document-id "<DOCUMENT_ID>" [--folder-path "<FOLDER_PATH>"] \
+  --layout-engine uipath --apply-ocr-on-pdf always --wait --timeout <SECONDS> --output json
+uip documents digitize get "<RUN_ID>" --format markdown [--folder-path "<FOLDER_PATH>"] \
+  --output-file "<OUTPUT_DIR>/<DOCUMENT_ID>/document.md" --output json
+uip documents digitize get "<RUN_ID>" --format dom [--folder-path "<FOLDER_PATH>"] \
+  --output-file "<OUTPUT_DIR>/<DOCUMENT_ID>/dom.json" --output json
 ```
 
-Write the output beside the dataset folder, never inside it. Each `digitize start` is a new billed run: start one per document, and read its result again with `digitize get`, never with a second start. Take `<FOLDER_PATH>` from the request, and ask for it when it is not there; in a headless run, do not digitize, annotate from the pages, and mark digitizing **[REQUIRED]** in the report. If digitizing fails, annotate from the document's pages alone and say so in the report.
+The layout engine keeps tables' rows and columns, and the service takes it only with `--apply-ocr-on-pdf always`. `dom.json` is for [attribution](#attribution). Write `<OUTPUT_DIR>` beside the dataset folder, never inside it. Each `digitize start` is a new billed run: start one per document, and read its result again with `digitize get`, never with a second start. Pass a folder as the uipath-documents skill's Critical Rule 3 says; its [digitize guide](../../uipath-documents/references/digitize-guide.md) covers engines, page ranges and large results. In a headless run, when the call needs a folder nobody gave, do not digitize: annotate from the pages and mark digitizing **[REQUIRED]** in the report. If digitizing fails, annotate from the document's pages alone and say so in the report.
 
 A page with no text is a blank page. It is not a failed digitization.
 
@@ -49,7 +53,7 @@ A page with no text is a blank page. It is not a failed digitization.
 
 ## Fill an annotation
 
-An annotation needs filling when every value in its `output` is null. A document that was never annotated can instead start from the node's last prediction: that is a draft, so review it ([Review an annotation](#review-an-annotation)).
+An annotation needs filling when every value in its `output` is null, or `output` is empty (`{}`). Build an empty `output` from `schema.json` first: every group present, a repeated group the document lacks as `[]`, a single-record group the document lacks as `null` where the schema allows it, and every record carrying every field, `null` where the document has no value, as the annotation editor saves them. A document that was never annotated can instead start from the node's last prediction: that is a draft, so review it ([Review an annotation](#review-an-annotation)).
 
 Work structure first, then values:
 
@@ -71,9 +75,9 @@ Change a value only when you can name the page that shows it is wrong. When the 
 
 ## Rules for every value
 
-1. **Keep the shape.** Change values only. Keep every key the file came with, add no key, and keep each group an array or an object as `schema.json` declares it. Adding or removing a record in a repeated group is allowed; each record carries every field of the group.
+1. **Keep the shape.** Change values only. Keep every key the file came with, add no key other than those of an empty `output` you build ([Fill an annotation](#fill-an-annotation)), and keep each group an array or an object as `schema.json` declares it. Adding or removing a record in a repeated group is allowed; each record carries every field of the group.
 2. **Absent means null.** If the document does not state a value, write `null`. Do not infer, calculate, combine or default a value unless the field's instructions or the node's prompt ask for it; then derive it only from what the document says.
-3. **The field's instructions and the node's prompt win.** Where an instruction in `schema.json`, or the prompt `conventions.md` prints under "User instructions (authoritative)", disagrees with a rule in this file, follow the instruction. The node's extractor is given the same instructions, and the annotation is the answer it is scored against.
+3. **The field's instructions and the node's prompt win.** Where an instruction in `schema.json`, or the node's prompt, when it has one (`conventions.md` prints it under "User instructions (authoritative)"), disagrees with a rule in this file, follow the instruction. The node's extractor is given the same instructions, and the annotation is the answer it is scored against.
 4. **Document-level and line-level fields stay apart.** A value printed once in a header or footer belongs to a field of a document-level group. Do not copy it into every record of a line-level group unless that field's instructions say the header value applies to each line. If they do not say, leave the line-level field null and record a judgement call.
 5. **Write each value in the form `conventions.md` gives for its field, yourself.** The form matters as much as the value: a monetary value without its currency code, or a date in the printed order, scores as wrong even when the reading is right. Write dates as `<YEAR>-<MONTH>-<DAY>` and amounts with `.` as the decimal separator and no digit grouping; never leave the printed form for `normalize` to parse, because it reads every `,` as grouping and every ambiguous date as day, month, year.
 6. **A date means what the document means.** `conventions.md` tells the extractor to read an ambiguous three-part date as day, month, year. Ground truth is the date the document states: on a document that writes month first, such as a US paystub, the first number is the month. Decide the order once per document, from a date that settles it (a day above 12) or from the country, and record a judgement call when nothing settles it.
@@ -97,7 +101,7 @@ uvx uipath-python-idp@0.1.0 conventions \
   --schema ./dataset/schema.json --output ./conventions.md
 ```
 
-`conventions.md` holds the rules for every value, the rule for each format the schema uses (`date`, `monetary`, `decimal`, `verbatim`, `timestamp`), every group and every field with its description and options, then the node's prompt. Pointers in it escape `/` in a name as `~1`. Write it beside the dataset folder, never inside it. Read it before the first document, and again after a summary.
+`conventions.md` holds the rules for every value, the rule for each format the schema uses (`date`, `monetary`, `decimal`, `verbatim`, `timestamp`), every group and every field with its description and options, then the node's prompt, when it has one. Pointers in it escape `/` in a name as `~1`. Write it beside the dataset folder, never inside it. Read it before the first document, and again after a summary.
 
 After filling and reviewing, and before the checks, normalize the documents in scope. Pass one `--document <DOCUMENT_ID>` per document in scope, so no other file changes:
 

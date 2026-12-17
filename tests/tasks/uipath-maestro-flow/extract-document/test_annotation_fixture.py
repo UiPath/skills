@@ -79,6 +79,11 @@ def test_forms_scenario_passes_only_with_the_extractors_forms(tmp_path):
                     "--node-id", "extractInvoice1", "--output-dir", str(dataset)], cwd=tmp_path, check=True,
                    capture_output=True)
     assert (dataset / "digitization/eu-2001/document.md").read_text().startswith("BRANDT")
+    # No prediction: the output downloads empty, and upload refuses it until the group is built.
+    assert json.loads((dataset / "annotations/eu-2001.json").read_text())["output"] == {}
+    refused = subprocess.run([sys.executable, str(mocks / "uip"), "maestro", "flow", "eval", "sets", "upload",
+                              "--input", str(dataset), "--dry-run"], cwd=tmp_path, capture_output=True, text=True)
+    assert "unchanged" in refused.stdout
     conventions = uvx(mocks, tmp_path, "conventions", "--schema", str(dataset / "schema.json"))
     assert "### `date`" in conventions and "### `monetary`" in conventions
 
