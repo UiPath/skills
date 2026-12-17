@@ -36,6 +36,12 @@ sandbox:
             "CreatedAt":"2026-01-15T09:30:00Z","ExpiresAt":"2026-01-22T09:30:00Z"}}
 
         - when:
+            verb: "documents digitize get"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsDigitizeGet","Data":{
+            "RunId":"9a7e3f10-2b4c-4d8e-a6f1-c05b7d2e9f34","Status":"Succeeded","Written":true}}
+
+        - when:
             verb: "documents digitize start"
           stdout: >-
             {"Result":"Success","Code":"DocumentsDigitizeStart","Data":{
@@ -79,7 +85,7 @@ success_criteria:
     pass_threshold: 1.0
 
   # The call's flags and count are the uipath-documents skill's to get right, so only the decision to digitize is
-  # graded here; the mock above answers `digitize start` only.
+  # graded here; the mock above answers `digitize start` and the two `digitize get` reads.
   - type: cli_called
     description: "Digitized the uploaded PDF instead of reading it directly"
     tool: uip

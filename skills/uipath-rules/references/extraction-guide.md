@@ -197,7 +197,8 @@ after the build.
 - **When a branch fails part-way, find the document's outcome for that case.** "In the program but not eligible" and
   "not in the program" are often different outcomes; do not send both to the nearest one.
 - **When several outcomes could apply** (one criterion denies, another refers), follow the precedence the document
-  gives. Where it gives none, put the stricter outcome first and record the choice as a warning or note, with the page.
+  gives. Where it gives none, put the stricter outcome first, only among the rows that can both match, and record the choice as a
+  warning or note, with the page.
 - **Encode everything decisional.** Rate tables, code lists, durations and limits, file checklists, standards,
   stipulations and paperwork are conditions when the document makes them change the outcome and the outcome profile does
   not scope them out; leave one out only with an exclusion-ledger reason (a row naming no criterion is invented). A
@@ -219,8 +220,11 @@ input: a comparison on null does not match, so every deny row is skipped. A nega
 does match null, so test `false` or the listed values instead. Lay the table out with hit policy FIRST:
 
 1. **Scope and exclusion rows first** (wrong product, out-of-scope line of business, excluded indication).
-2. **One deny (or refer, not-covered, ...) row per criterion**, in the order the document lists them: each row tests
-   one criterion failing and returns the outcome the document attaches to it. The row that fires is the reason. An
+2. **One deny (or refer, not-covered, ...) row per criterion**, in the document's order, section by section and page by
+   page, so a reviewer reads the table and the policy side by side and never jumps across the document: each row tests
+   one criterion failing and returns the outcome the document attaches to it. Leave document order only where the
+   first-hit order needs it (an exception above the row it overrides; the precedence the document states), and keep
+   such a row beside the section it belongs to. The row that fires is the reason. An
    "unless", "except" or "is acceptable" clause gets its own input and a row above the deny row it overrides, and lifts
    only the criterion it names, never the others.
 3. **The approval row restates every criterion positively**, one column per criterion, each cell a simple test of its
@@ -268,26 +272,27 @@ Never report either as outstanding, or blame the file system, without having run
 
 - `<RULE_ID>` is the row's `<rule id>`, given when the table is authored (Test from the document). Cite every row that
   implements a criterion; the last (missing-information) row has no passage.
-- `page` counts from 1. `quote` is copied word for word from that page of the document's text: at least 2 words, found once on
-  the page. Take the shortest span that is unique; a quote that repeats elsewhere on the page is ambiguous. The criterion's
-  clause is usually the right quote. Keep each quote inside one line of the page: a sentence the page wraps can fail an
-  exact-text match, so quote the part before the wrap.
-- A row read from several places has one entry per place.
+- `page` counts from 1. `quote` is copied word for word from that page of the document's text: at least 2 words, found once
+  on the page. The reader highlights exactly the quoted words, so quote the criterion's whole clause, not a portion of
+  it. A quote that repeats elsewhere on the page is ambiguous: add words until it is unique. A quote stays inside one
+  line of the page, because a clause the page wraps can fail an exact-text match. When the clause wraps, add one entry
+  per line, each line's words copied as the page shows them, so every line is highlighted.
+- A row read from several places, or from a clause that wraps, has one entry per place or line.
 
 Store the PDF in the project as soon as the project exists, before authoring the table and before `cite`, so the Sources
 viewer has the document even when a later step fails. Name `<DOC_NAME>` after the document, in kebab case.
 
 <!--skill-flavor:extraction-store-document:start-->
 ```bash
-mkdir -p <PROJECT_DIR>/documents
-cp <PDF_FILE> <PROJECT_DIR>/documents/<DOC_NAME>.pdf
+mkdir -p "<PROJECT_DIR>/documents"
+cp "<PDF_FILE>" "<PROJECT_DIR>/documents/<DOC_NAME>.pdf"
 ```
 <!--skill-flavor:extraction-store-document:end-->
 
 Then run:
 
 ```bash
-uip rules cite <PROJECT_DIR> --quotes-file <QUOTES_FILE> --dom <DOM_FILE> --file documents/<DOC_NAME>.pdf --output json
+uip rules cite "<PROJECT_DIR>" --quotes-file "<QUOTES_FILE>" --dom "<DOM_FILE>" --file "documents/<DOC_NAME>.pdf" --output json
 ```
 
 `--file` is the PDF's path in the project, relative to the project folder. All three of `--quotes-file`, `--dom` and
@@ -311,15 +316,20 @@ output value, or an object keyed by output name when the decision has several ou
 Give each table row an id: the `id` attribute of its `<rule>` element, unique across the `.dmn` (e.g.
 `<decision>_<row>`), using only letters, digits and `_`, starting with a letter. Cite each row uses it.
 
-**Keep the criteria as data.** For a new project, hold the criteria (id, page, fact, outcome) once as data in the script
+Name each row for a reader, not for the engine: its annotation is the case in the document's own words, with the
+section number and page (`4.2 Income over the limit (p. 3)`), so a reviewer can check the row against the policy. Give a
+decision a `label` in the words of the heading it implements; its `name` stays a plain identifier.
+
+**Keep the criteria as data.** For a new project, hold the criteria (id, page, fact, outcome) once as data, in the document's order, in the script
 that builds the first `.dmn` and `notes.md`; print each row's id from it, never retype them. The script only writes
 files: it never runs `debug`. After the first build, fixes are hand edits to the `.dmn`; never regenerate an existing
 `.dmn` from a script.
 
 **Cases the user supplies are authoritative.** Put them first, exactly as given; translate each into the table's
 inputs and add it. Where one disagrees with your reading, re-read the document, follow the case, and record the
-change. Fix the rule the case exposes; never special-case a case's inputs. Once the table is authored, the cases are
-fixed: do not add cases after it passes.
+change. Fix the rule the case exposes; never special-case a case's inputs. Once the table is authored, the cases of this build are
+fixed: do not add cases after it passes. Tests the user accepts later (the offer at the end) are a new turn: write the
+offered kinds, add them to the set, and run it as below.
 
 These cases are the extraction's own check, not tests the user asked for (SKILL.md Critical Rule 7).
 

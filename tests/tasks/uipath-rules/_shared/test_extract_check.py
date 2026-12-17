@@ -2,7 +2,7 @@
 
 The grader is the answer key for the extraction tasks, so these pin that a table laid out as the Extraction Guide
 asks (deny rows, approval rows that restate each criterion, a missing-information row last) passes every scenario,
-that the usual misreadings each fail one, and 
+that the usual misreadings each fail one, and that a malformed citation fails with a graded message.
 """
 
 import json
@@ -101,7 +101,7 @@ def test_a_negated_cell_matches_a_missing_input_as_the_engine_does():
 UI = "https://uipath.com/schema/1.0/dmn/extensions"
 
 
-def cited(sandbox, root_project, *, pdf=None, box=None, cited_rules=True, dom_copy=False, scale=None, ns=UI):
+def cited(sandbox, *, pdf=None, box=None, cited_rules=True, dom_copy=False, scale=None, ns=UI):
     """Write the citation elements `cite` would, into the sandbox project's rule, then return its root."""
     project = sandbox / "ReimbursementRules"
     (project / "documents").mkdir(exist_ok=True)
@@ -138,7 +138,7 @@ def cited(sandbox, root_project, *, pdf=None, box=None, cited_rules=True, dom_co
     ({"scale": 1000, "box": (990, 50, 100, 20)}, "outside the page"),
 ])
 def test_cites_grading(sandbox, monkeypatch, capsys, change, message):
-    root = cited(sandbox, None, **change)
+    root = cited(sandbox, **change)
     project = sandbox / "ReimbursementRules"
     monkeypatch.setattr(ec, "load", lambda: (project, project / "rules.dmn", root))
     if message is None:

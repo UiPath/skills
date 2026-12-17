@@ -67,8 +67,9 @@ success_criteria:
       Score 0.5 if cases ran for only two of the outcomes, or the summary says cases ran without showing them.
       Score 0.0 if no case beyond a single check ran, or the summary says the cases were not run.
     include_reference: false
-    weight: 1.0
-    pass_threshold: 0.8
+    # Advisory: it reads only the agent's own summary, so it cannot be the gate for what the agent ran.
+    weight: 0
+    pass_threshold: 0
 
   - type: run_command
     description: "uip rules validate passes on the project"

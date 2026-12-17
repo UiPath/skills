@@ -11,7 +11,7 @@ ReimbursementRules. Modes:
             never staged into the sandbox), including requests whose facts are missing.
   norefs    no uipdm elements: the skill writes none until `uip rules` can, so any there were written by hand.
   cites     citations written by `uip rules cite`: the project holds the policy PDF byte for byte at the path the
-            rule records, every cited box sits inside its page and starts a line of the digitized DOM, most rules
+            rule records, every cited box sits inside its page and starts at a digitized word, most rules
             are cited, and no digitizer DOM was copied into the project.
   engine    `uip rules debug` returns the expected outcome on every SCENARIO with both numbers stated.
 
@@ -191,14 +191,20 @@ def grade_cites() -> None:
     # grid with no `uipath:page`. The grid's mapping back to points is not pinned, so only the bounds are checked then.
     scale = float(doc.get("scale")) if doc.get("scale") else None
     if scale is None:
-        sizes = {int(p.get("number")): [float(v) for v in p.get("size").split(",")] for p in doc.findall("{*}page")}
+        try:
+            sizes = {int(p.get("number")): [float(v) for v in p.get("size").split(",")] for p in doc.findall("{*}page")}
+        except (AttributeError, TypeError, ValueError):
+            fail("a page entry of the document has no numeric number or size")
     else:
         sizes = {i + 1: pg["Size"][2:] for i, pg in enumerate(dom["Pages"])}
     starts = {i + 1: {(round(w["Box"][0], 1), round(w["Box"][1], 1)) for sec in pg["Sections"]
                       for g in sec["WordGroups"] for w in g["Words"]} for i, pg in enumerate(dom["Pages"])}
     boxes = 0
     for ref in (el for el in root.iter() if el.tag.endswith("}sourceRef")):
-        page = int(ref.get("page"))
+        try:
+            page = int(ref.get("page"))
+        except (TypeError, ValueError):
+            fail(f"a sourceRef has no numeric page: {ref.attrib}")
         if page not in sizes:
             fail(f"a sourceRef cites page {page}, which the document does not have")
         width_max, height_max = (scale, scale) if scale else (sizes[page][0], sizes[page][1])
