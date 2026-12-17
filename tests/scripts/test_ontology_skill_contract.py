@@ -714,8 +714,9 @@ def test_way_b_reads_a_view_only_over_the_views_own_link():
     assert "`property` is the `op:`" in views_rule and "<MODEL_NAME>-joins.json" in views_rule
     ways_rule = next(l for l in contract.splitlines() if l.startswith("11. "))
     assert "whose `property` is the `property` of that class's entry in way (a)" in ways_rule
-    reach_rule = next(l for l in contract.splitlines() if l.startswith("10. "))
-    assert "names the property followed and each other one" in reach_rule
+    reach_rule = contract.split("\n10. ", 1)[1].split("\n11. ", 1)[0]
+    assert "to the class it was reached from by another property" in reach_rule
+    assert "names the route followed (its `from` and `property`) and each such other link" in reach_rule
     start_rule = next(l for l in contract.splitlines() if l.startswith("9. "))
     assert "first in `objects` order" not in start_rule and "`primaryCell`" in start_rule
     # a split class whose primary cell no artifact records fails the row; no start is picked by order
@@ -725,6 +726,29 @@ def test_way_b_reads_a_view_only_over_the_views_own_link():
                   if l.startswith("| 9 | `usageServed`"))
     assert "both records rule 9 found and that the start cannot be decided" in check9
     assert "id order" not in check9
+
+
+def test_reach_refuses_repeating_keys_and_split_classes_and_names_every_route():
+    contract = section(read(DATA_MODEL / "data-model-check-guide.md"), "The access contract")
+    reach_rule = contract.split("\n10. ", 1)[1].split("\n11. ", 1)[0]
+    assert "Three kinds of link are not usable" in reach_rule
+    assert "a `join` or `reference` onto a record whose `key` is not its entity's `rowKey`" in reach_rule
+    assert "A `same row` link is unaffected" in reach_rule
+    assert "any link to a class the two-entity cover splits" in reach_rule
+    assert "or to any other class of the row, in either direction" in reach_rule
+    assert "the record a link was refused for" in reach_rule
+    assert "creat" not in reach_rule  # no rule here adds an entity for a class it cannot reach
+    check9 = next(l for l in read(DATA_MODEL / "data-model-check-guide.md").splitlines()
+                  if l.startswith("| 9 | `usageServed`"))
+    assert "for each class of `with` that another usable link joins to a class of the row" in check9
+    assert "the record a link was refused for" in check9
+    example = section(read(DATA_MODEL / "data-model-output-shapes-guide.md"), "Shape — the access contract")
+    doc = json.loads(fenced_block_starting(example, '{"model":"fieldservice","folderKey"'))
+    dispatch = next(p for p in doc["patterns"] if p["use"].endswith("ServiceWorkOrder/1"))
+    # the asset-to-account join is a second route to the account; towards the asset it would land on a
+    # repeating key (AssetIdField on the work-order entity), so it is no route there
+    assert dispatch["message"].count("op:installedAtAccount") == 1
+    assert "also joins it to cls:InstalledAsset" in dispatch["message"]
 
 
 def test_usage_row_class_is_where_the_access_stands():
@@ -756,7 +780,11 @@ def test_access_contract_example_obeys_its_rules():
                     assert v["property"] == r["property"] and r["entity"] == r["view"] == start["entity"]
                     assert r["form"] == "same row" and r["from"] == p["class"]
                 else:
-                    assert blocks[r["block"]]["entity"] == r["entity"]
+                    far = blocks[r["block"]]
+                    assert far["entity"] == r["entity"]
+                    if r["form"] in ("join", "reference"):
+                        # a join never lands on a record whose key repeats on another object's rows
+                        assert far["key"] == far["rowKey"], r
             assert w["entities"] == len({start["entity"]} | {r["entity"] for r in w["reach"]}), p["use"]
         if len(p["ways"]) == 2:
             a, b = p["ways"]
