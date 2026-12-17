@@ -28,4 +28,4 @@ maintainers:
     id: <GITHUB_USER_ID>
 ```
 
-Never delete or force-push `register/<publisher>__<name>` to resolve a conflict. If a branch exists without an open PR, ask the owner to open it. If someone else owns the PR, have that author update it. For the same author's open PR, preview the update and obtain approval as above.
+Never delete or force-push `register/<publisher>__<name>` to resolve a conflict. If a branch exists without an open PR, ask the owner to open it. If someone else owns the PR, have that author update it. For the same author's open PR, preview the update and obtain approval as above. Never tell the user to close a PR to fix a conflict, because closing leaves the `register/<publisher>__<name>` branch in place.
