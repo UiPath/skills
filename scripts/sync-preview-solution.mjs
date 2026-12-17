@@ -628,7 +628,6 @@ export function markResolved({ root = REPO_ROOT, to = "HEAD" } = {}) {
   return { to: target };
 }
 
-/** CI: `null` when in sync (or out of scope), else the failure message. */
 /**
  * Whether any file under either solution tree, the marker, or one of `also`
  * (repo-relative paths) changed between `since` and `to`. CI's scope test, so a
@@ -639,6 +638,7 @@ export function solutionChanged({ root = REPO_ROOT, since, to = "HEAD", also = [
   return changed.some((f) => f.startsWith(`${UPSTREAM}/`) || f.startsWith(`${PREVIEW}/`) || f === MARKER || also.includes(f));
 }
 
+/** CI: `null` when in sync (or out of scope), else the failure message. */
 export function check({ root = REPO_ROOT, to = "HEAD", changedSince } = {}) {
   if (changedSince && !solutionChanged({ root, since: changedSince, to })) return null;
   const marker = readMarker(root);
