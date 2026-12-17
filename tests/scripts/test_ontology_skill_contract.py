@@ -718,6 +718,19 @@ def test_way_b_reads_a_view_only_over_the_views_own_link():
     assert "names the property followed and each other one" in reach_rule
     start_rule = next(l for l in contract.splitlines() if l.startswith("9. "))
     assert "first in `objects` order" not in start_rule and "`primaryCell`" in start_rule
+    # a split class whose primary cell no artifact records fails the row; no start is picked by order
+    assert "sorts first" not in start_rule and "Never pick one by order" in start_rule
+    assert "no start is taken: the row has no way, and check 9 fails it, naming both records" in start_rule
+    check9 = next(l for l in read(DATA_MODEL / "data-model-check-guide.md").splitlines()
+                  if l.startswith("| 9 | `usageServed`"))
+    assert "both records rule 9 found and that the start cannot be decided" in check9
+    assert "id order" not in check9
+
+
+def test_usage_row_class_is_where_the_access_stands():
+    s = section(read(DATA_MODEL / "data-model-artifact-shapes-guide.md"), "Shape — the usage profile")
+    row = next(l for l in s.splitlines() if l.startswith("| `class` |"))
+    assert "already holds one" in row and "are in `with`" in row
 
 
 def test_access_contract_example_obeys_its_rules():
@@ -748,6 +761,13 @@ def test_access_contract_example_obeys_its_rules():
         if len(p["ways"]) == 2:
             a, b = p["ways"]
             assert any(r["view"] for r in b["reach"]) and not any(r["view"] for r in a["reach"])
+            by_class = {r["class"]: r for r in a["reach"]}
+            for r in b["reach"]:
+                if r["view"] is not None:
+                    ra = by_class[r["class"]]
+                    assert ra["direction"] == "forward" and ra["many"] is False
+                    assert ra["property"] == r["property"] and ra["from"] == r["from"]
+                    assert not any(x["from"] == r["class"] for x in b["reach"])
     # reach order is rule 10's: breadth first, properties in op: id order
     dispatch = next(p for p in doc["patterns"] if p["use"].endswith("ServiceWorkOrder/1"))
     for w in dispatch["ways"]:

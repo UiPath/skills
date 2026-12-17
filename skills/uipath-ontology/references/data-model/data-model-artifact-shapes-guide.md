@@ -69,7 +69,7 @@ The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl
 |---|---|---|---|
 | `id` | id | yes | `use:<COMPONENT_NAME>/<CLASS_LOCAL_NAME>/<N>`, `<N>` the row's 1-based position among its component's rows for that class, in hand-over order. A rerun keeps a committed row's id ([data-model-pipeline-guide.md § Bootstrap](data-model-pipeline-guide.md#bootstrap--the-solution)). No two rows share one |
 | `component` | string | yes | the component's name, as the caller names it, unique across the solution |
-| `class` | id | yes | the `cls:` the access starts from: the component lists or queries its records, is triggered by one, or is handed one by key |
+| `class` | id | yes | the `cls:` the access starts from: the class whose record the component stands on when the access begins. It lists or queries that class's records as an entry, is triggered by one, is handed one by key, or already holds one. The classes whose records it reads for that record are in `with` |
 | `access` | string | yes | what the access does to the records of `class`: `read`, `write` or `read-write` — the whole vocabulary. The classes of `with` are read |
 | `with` | id[] | yes, may be empty | every other `cls:` read in the same access, reached from `class` through the model's links, directly or through another class of `with`; empty when the access reads `class` alone |
 | `evidence` | string | yes | `stated`: the process's own source says it. `inferred`: the caller derived it. The whole vocabulary |

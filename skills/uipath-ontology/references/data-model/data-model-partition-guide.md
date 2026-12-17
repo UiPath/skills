@@ -103,7 +103,7 @@ Five of the eight dimensions are computable from the artifacts. The three that a
 | relationship cycles | a cycle cannot be plain native relationships — **does not bind here**: no reference becomes a `RELATIONSHIP` field in the federated lane | the matrix |
 | read vs write | federated is read-only | **process — override** |
 | query shape | which objects are traversed together | **process — override** |
-| entry point | whether an access starts from a class's records, not reached from another class | a usage row's `class` — **override** |
+| entry point | whether an access starts from a class's records rather than reaching them from another class in that access | a usage row's `class` — **override** |
 
 In order:
 
