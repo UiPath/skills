@@ -6,6 +6,10 @@ JSON files conforming to **CNCF Serverless Workflow DSL 1.0.0** with UiPath task
 Runtime inputs come from fields declared by the freshly inspected `RunProject` schema or from the calling workflow. Read them as `$workflow.input.<name>` from any task; `$input.<name>` is the current task input. Interpret outputs from the actual `RunProject` result and the workflow's final `Response`, following the live tool contract.
 <!--skill-flavor:runtime-input-output:end-->
 
+<!--skill-flavor:asset-binding:start-->
+Each distinct asset `name` also needs one `asset` binding, keyed by the asset name, not the alias. Studio Web writes it; treat host-generated bindings and solution resources as authoritative.
+<!--skill-flavor:asset-binding:end-->
+
 <!--skill-flavor:project-structure:start-->
 ## Project Structure in Studio Web
 
