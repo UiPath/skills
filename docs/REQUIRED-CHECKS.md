@@ -16,7 +16,7 @@ A required context is a literal string GitHub waits for. If the check never repo
 | Cause | Effect | Fix |
 |---|---|---|
 | A narrowed PR trigger excludes the PR — `paths:`, `paths-ignore:`, `branches:`, `branches-ignore:`, or a `types:` list missing `synchronize` | Workflow never runs, no check reported | Drop the filter; short-circuit inside the job instead |
-| Job name is an expression (`${{ matrix.skill }}`) | Name changes per PR, so the fixed context never matches | Add a fixed-name aggregator job and require that |
+| Job name is an expression (`${{ matrix.skill }}`) | Name changes per PR, so the fixed context never matches | Loop over the values inside one fixed-name job, as `activation-gate.yml` does |
 
 A job that runs and is **skipped** by an `if:` condition reports `skipped`, which GitHub counts as a pass. That is the supported way to keep a required check cheap — not a `paths:` filter.
 
@@ -40,8 +40,7 @@ So a required job needs one of:
 
 - every job in its `needs:` also required (what `detect` is for in the two smoke
   workflows), or
-- `if: ${{ !cancelled() }}` plus an explicit check of each `needs.<job>.result`
-  (what the `gate-summary` aggregator in `activation-gate.yml` does).
+- `if: ${{ !cancelled() }}` plus an explicit check of each `needs.<job>.result`.
 
 `test_required_job_needs_are_covered` in
 `tests/scripts/test_required_checks_contract.py` enforces this — including that
