@@ -114,6 +114,7 @@ uip traces spans get <TRACE_ID> --output json
 `<TRACE_ID>` is `Data.traceId`, present when tracing is on (the default); the trace shows which rules fired, and without it you compare the inputs against each row by hand. `debug` needs the project directly inside its solution folder and a logged-in user; it uploads the solution's files (`.uipignore` applied) and overwrites its Studio Web solution, so pull Studio Web edits first.
 <!--skill-flavor:verify:end-->
 
+<!-- skill-lint-disable-next-line CONTENT-CRITICAL-LATE reason="matches on the word Rules in a product name; this section documents deployed business rules, not the skill's Critical Rules" -->
 ## Deployed Rules (Preview)
 
 <!--skill-flavor:deployed-rules:start-->
