@@ -50,7 +50,7 @@
 //           its `Ontology:` line when present (a `.ofn` schema, optionally a `.ttl` constraints file, each existing
 //           relative to the genome, the table's rows then the schema's classes and no other, a pending source of record
 //           reading `pending` alone or with its `*[Inferred: Dn]*` mark, a native one `UiPath`), and a process genome's Deployment with its four bullets; a process genome beside
-//           its `<slug>-genome/` component folder, never inside it; no process genome of a dispatcher and a performer alone; a case component (Build With `uipath-maestro-case`) beside a Case
+//           its `<slug>-genome/` component folder, never inside it; no process genome of a dispatcher and a performer alone unless it is extracted; a case component (Build With `uipath-maestro-case`) beside a Case
 //           Management SDD naming that SDD in its Interface or its `Designed in:` line; no H2 heading twice; no
 //           component genome linked twice; a withdrawn Components row (ending `Withdrawn: …`) naming no skill, its genome
 //           withdrawn too, and a withdrawn genome's row withdrawn; no cross-part reference left unfilled (`{{ref:…}}`); the `Source framework`
@@ -1081,9 +1081,10 @@ function checkProcess(path, a) {
   for (const row of tableRows(comp, "| #")) {
     if (row.length > 2 && /\b(dispatcher|performer)\b/i.test(row[2])) r.strict(`Components: role word in the Type cell of '${row[1]}' — it reads the component type only`);
   }
-  // a dispatcher and a performer over one queue are one `uipath-rpa` component, their split its Transactional Shape
+  // from an SDD, a dispatcher and a performer over one queue are one `uipath-rpa` component, their split its Transactional
+  // Shape; an extracted genome's components are the ones its source guide makes
   const rows = tableRows(comp, "| #").filter((row) => row.join("|").includes("uipath-"));
-  if (rows.length === 2 && rows.every((row) => row.join("|").includes("uipath-rpa"))
+  if (!sectionBody(text, "Source Map").trim() && rows.length === 2 && rows.every((row) => row.join("|").includes("uipath-rpa"))
     && rows.some((row) => /dispatch/i.test(row.join("|"))) && rows.some((row) => /perform/i.test(row.join("|")))) {
     r.strict("Components: a dispatcher and a performer alone are ONE uipath-rpa component, its split recorded in the Transactional Shape — write a component genome, not a process genome");
   }

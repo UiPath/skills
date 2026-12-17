@@ -1366,6 +1366,16 @@ def test_process_genome_of_a_dispatcher_and_performer_alone_fails_strict_only(ch
     assert SPLIT_ONLY in out
 
 
+def test_extracted_process_genome_of_a_dispatcher_and_performer_alone_passes(check_process):
+    def extracted_two_rpa_rows(text):
+        rows = re.findall(r"^\| [123] \|.*$", text, flags=re.M)
+        text = text.replace(rows[0], "| 1 | Invoice Dispatcher | RPA process | `uipath-rpa` | [invoice-orchestration-genome.md](invoice-processing-genome/invoice-orchestration-genome.md) | Queues one item per invoice |")
+        text = text.replace(rows[1], "| 2 | Invoice Performer | RPA process | `uipath-rpa` | [invoice-extraction-genome.md](invoice-processing-genome/invoice-extraction-genome.md) | Works one queue item |")
+        return text.replace(rows[2] + "\n", "") + "\n## Source Map\n\n| Row | Value |\n|---|---|\n| Source framework | UiPath |\n"
+
+    assert SPLIT_ONLY not in check_process(profile="strict", transform=extracted_two_rpa_rows)[1]
+
+
 def test_process_example_has_no_dispatcher_performer_finding(check_process):
     assert SPLIT_ONLY not in check_process(profile="strict")[1]
 
