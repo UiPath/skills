@@ -101,6 +101,33 @@ test("the studioweb solution skill creates or opens a solution when none is open
   assert.doesNotMatch(readFileSync(join(output, "uipath-solution", "references", "develop-solution.md"), "utf8"), /never create another/);
 });
 
+// The domain skills forbid a new solution only while one is open. Each names
+// the homepage case once and hands it to uipath-solution, ending the turn there:
+// opening a solution remounts the chat in the designer, which carries on.
+const HOMEPAGE_POINTER =
+  "When none is open (Autopilot's homepage instructions say so), open or create one, then end your turn: `/uipath:uipath-solution` § When No Solution Is Open.";
+
+test("studioweb domain skills forbid a new solution only while one is open, and hand the homepage to uipath-solution", (t) => {
+  const output = mkdtempSync(join(tmpdir(), "studioweb-flavor-contract-"));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  materializeComposition(createCompositionPlan(REPO_ROOT, STUDIOWEB_ROOT), output);
+  const texts = markdownFiles(output).map((file) => [relative(output, file), readFileSync(file, "utf8").replace(/\s+/g, " ")]);
+
+  const unconditional = texts.flatMap(([rel, text]) =>
+    [...text.matchAll(/never create a solution(?! while one is open)/gi)].map(() => rel),
+  );
+  assert.deepEqual(unconditional, []);
+
+  const withPointer = texts.filter(([, text]) => text.includes("When none is open")).map(([rel, text]) => {
+    assert.ok(text.includes(HOMEPAGE_POINTER), `${rel} names the homepage case without the full pointer`);
+    return rel.split(sep)[0];
+  });
+  assert.deepEqual(
+    [...new Set(withPointer)].sort(),
+    ["uipath-agents", "uipath-genome", "uipath-maestro-bpmn", "uipath-maestro-case", "uipath-maestro-flow", "uipath-rules"],
+  );
+});
+
 test("the guard catches `uip solution init` outside the no-solution-open case", (t) => {
   const root = mkdtempSync(join(tmpdir(), "studioweb-init-guard-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
