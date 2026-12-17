@@ -211,8 +211,9 @@ OAuth rules:
 |---|---|
 | `connect` | gets the first token |
 | `refresh` | gets a new token when the old one is due |
+| `test` | checks the connection by getting a token. The platform does not call it for this type yet |
 
-`test` is not called for this type: leave it to `unsupported()`. Both stages make the same token call, so `refresh` returns `connect()`.
+All three make the same token call. `refresh` returns `connect()`; `test` returns a failed `connect()` as it is, else an empty success, so no token leaves it.
 
 ```javascript
 const cfg = intsvc.connectionConfig;
@@ -223,6 +224,8 @@ async function execute(context) {
       return connect();
     case 'refresh':
       return refresh();
+    case 'test':
+      return test();
     default:
       return intsvc.auth.unsupported();
   }
@@ -249,6 +252,14 @@ async function connect() {
 
 async function refresh() {
   return connect();
+}
+
+async function test() {
+  const r = await connect();
+  if (r.status !== 200) {
+    return r;
+  }
+  return { status: 200, headers: { 'content-type': 'application/json' }, body: {} };
 }
 ```
 
