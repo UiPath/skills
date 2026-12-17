@@ -164,7 +164,10 @@ Without an SDD, run `--strict` alone. A default-profile `Valid` whose
 `Data.Suppressed.Errors` is above 0 is not completion; run the command its
 `Instructions` names. Fix each finding in the TypeScript source and recompile.
 If a finding persists after a source fix and recompile, stop and report it as
-unfinished under `Unverified:`; never patch emitted JSON.
+unfinished under `Unverified:`; never patch emitted JSON. A refused
+`selected-tasks-completed` stage-entry or case-exit row is reported, never
+rewritten, and does not stop the loop for the other findings
+([Stage routing](references/case-runtime.md#stage-routing)).
 
 `check` also reads the connector library, the same one `compile` resolves
 against: `$FLOW_SDK_LIBRARY_JSON`, else the `uip maestro registry pull`

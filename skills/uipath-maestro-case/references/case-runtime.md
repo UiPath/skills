@@ -407,8 +407,20 @@ Escalation recipients: [SLA recipients](sla-recipients.md).
   value, and gate on that value. A variable only one task writes keeps its
   value when the stage runs again, so that task's destination opens again on
   a later pass. The SDK's `exitToStage` doc comments say the exit routes and
-  suggest a `selected-tasks-completed` stage entry; `validate` refuses that
-  rule in a stage entry (`CASE_MGMT_RULE_SLOT_MISMATCH`).
+  suggest a `selected-tasks-completed` stage entry. That entry's routing at
+  run time is unproven (when it opens relative to the origin stage's exit, and
+  whether an earlier pass still satisfies it), so do not choose one: gate on
+  the shared variable or the exits' expressions as above. Build and keep as
+  written any request, SDD row (stage entry, or case exit: not a stage exit)
+  or decompiled plan that has one; report its routing under `Unverified:` and
+  name the gate as the proven alternative. The rule on a stage exit or a task
+  entry is unaffected. When `validate` refuses such a row, leave it in the
+  source, fix every other finding, and never upload or run the plan. Report
+  it under `Unverified:` with its code:
+  - `CASE_MGMT_RULE_SLOT_MISMATCH` and every task the row names exists: most
+    likely an older `uip`. Give the `uip --version` output, when the command
+    runs, and the gate as the alternative.
+  - Any other code: the code, its message, and any named task the plan lacks.
 
   A `wait-for-user` exit's destination enters on `user-selected-stage`, since
   a person picks the onward stage; this rule does not gate it.

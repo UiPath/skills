@@ -150,6 +150,8 @@ uip solution resources refresh --solution-folder ./InvoiceAutomation --output js
 
 Refresh pulls in any choice set a Data Fabric `Entity` references automatically as a dependency of the entity — don't add it separately.
 
+Refresh declares only what a binding names. An asset whose name a workflow reads from configuration at run time (a key in a REFramework config file) has no binding, so refresh never declares it; import it with `uip solution resources add --source remote --kind Asset --name <ASSET_NAME> --folder-path <FOLDER_PATH> --output json` ([Step 9](#step-9-add-a-resource-atomically)).
+
 ### What `refresh` actually does
 
 > **`Result: Success` only means the CLI executed — not that the refresh service inside it succeeded.** The underlying service can fail (e.g., schema errors in `bindings_v2.json` logged to stderr as `ERROR [ResourceBuilder:BindingsMetadataSerializer] ...`) while the JSON still returns `Result: Success` with `Created: 0, Imported: 0, Skipped: 0`. Always inspect stderr for `ERROR` lines, and treat `Created==0 && Imported==0 && Skipped==0` while bindings exist on disk as a refresh failure.
@@ -158,7 +160,7 @@ Steps performed during refresh:
 
 1. **Discover bindings** — reads `bindings_v2.json` at each project's root (solution root copy is also read for agent projects).
 
-   An RPA project built with `uip rpa build` has no root copy: the build writes its bindings to `.local/content/bindings_v2.json` and deletes a root `bindings_v2.json`, so refresh declares none of the project's queues, assets or connections. After the project's last build, copy `<project>/.local/content/bindings_v2.json` to `<project>/bindings_v2.json` and run refresh; the resources it creates or imports stay in the solution when a later build deletes the copy. The warning `Project '<name>' (Process) was not checked for resource contributions; update the tool that provides it ('uip tools install rpa')` comes with every RPA project and does not explain the empty result.
+   `uip rpa build` writes an RPA project's root `bindings_v2.json`. Without a build since the last workflow change, refresh reads old bindings or none: build each RPA project, then refresh.
 2. **Discover cloud GUIDs** — for agent projects, supplements bindings with `<project>/resources/<X>/resource.json` files. These carry a `referenceKey` (GUID) for tools/escalations/contexts that the agent depends on; the GUID is the unambiguous cloud identity (binding names alone aren't unique across folders).
 3. **Reconcile in-solution projects (`.uipx`)** — generates project artefact files (`process/<type>/`, `package/`) from SDK templates. Internal to the solution; no debug overwrite written.
 4. **Sync external references** — for each cloud resource the solution depends on, calls Orchestrator/Apps APIs and writes:
@@ -705,7 +707,7 @@ If `.uipx` and `resources/solution_folder/` disagree, follow the recovery proced
 | File | Created by | Read by |
 |---|---|---|
 | `bindings.json` | `uipath init` (coded agent) | the agent at runtime |
-| `bindings_v2.json` | `uip maestro flow new`, Maestro Case scaffold, Studio Web (mirrors agent bindings up to solution root) | `uip solution resources refresh` |
+| `bindings_v2.json` | `uip maestro flow new`, Maestro Case scaffold, `uip rpa build`, Studio Web (mirrors agent bindings up to solution root) | `uip solution resources refresh` |
 
 Copying `bindings.json` → `bindings_v2.json` does **not** work — the schemas differ, and `resources refresh` will silently fail (see "false success" gotcha above). Naive hand-authoring or copy-paste from `bindings.json` produces the opaque error `TypeError: Cannot read properties of undefined (reading 'toLowerCase')`. When a project's tooling already manages `bindings_v2.json` (Flow / Case / agent solutions), edit through that product's commands rather than the file directly, then run `resources refresh` to reconcile.
 
@@ -759,7 +761,7 @@ A project that uses it takes `<RESOURCE_KEY>` as its connection ID and a folder 
 ### `bindings_v2.json` locations
 
 Studio Web writes bindings in two places depending on project type:
-- `<project>/bindings_v2.json` — for flow / RPA projects (an RPA project built with `uip rpa build` keeps it under `.local/content/` — [Step 7](#what-refresh-actually-does))
+- `<project>/bindings_v2.json` — for flow / RPA projects
 - Solution root `bindings_v2.json` — added for agent projects (Studio Web mirrors them up)
 
 Refresh reads both. Don't hand-edit these — they're regenerated whenever Studio Web saves the project.

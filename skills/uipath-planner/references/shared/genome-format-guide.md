@@ -66,7 +66,7 @@ Every Orchestrator, Integration Service and other UiPath service resource the au
 
 | Kind | Columns |
 |---|---|
-| Queues | Queue · One item is · Item fields (name: type) · Unique reference · Retries · Added by · Worked by |
+| Queues | Queue · One item is · Item fields (name: type) · Unique reference · Retries · Retention (completed · uncompleted: deleted or archived to a named storage bucket after n days, or kept; `—` where the design sets none) · Added by · Worked by |
 | Assets | Asset · Type (Text, Integer, Bool, Secret) · Value (the fixed value, or the Configuration Question that asks it; never a secret) · Used by · Purpose |
 | Credentials | Asset · Account or persona · Signs in to · Used by |
 | Storage buckets | Bucket · Holds · Written by · Read by |
@@ -79,7 +79,7 @@ A transactional flow's queues and triggers are its As-is: the split answers can 
 
 **Credentials: one credential asset per login account**, named after the account or persona, with its environment or tenant. Scenarios often sign in as several accounts with different roles on different tenants; never collapse them onto one login. The asset holds the secret; the genome and the data rows name the asset — a password, token or secret value never appears in a genome, a data file or a report, and dropping the account identity along with the secret loses which role each scenario ran as. A secret crosses no component boundary: an Interface argument, a Handoffs row and a start argument carry the asset's name, and the component that uses the secret reads it in the scope that uses it, unless a connection holds the secret (an Integration Service connection). A secret with no account behind it (an API key, a token) is a Secret asset.
 
-**Identifiers are not credentials.** An application registration's client id and tenant id, a service URL or a mailbox address are Text assets (or configuration values), one per value, even when the source stored them in its credential vault. Reason: a credential asset's second half is a secret that a consumer cannot read back as text without a conversion the workflow analyzer rejects at build. The genome names them as Text assets; execution declares them the same way.
+**An identifier alone is not a credential.** A tenant id, service URL, mailbox address or lone client id is a Text asset (or configuration value), one per value, even when the source vaulted it. An identifier its own secret authenticates (a client id and its secret) is one credential asset wherever read: user name the identifier, password the secret; a UiPath source that keeps the identifier in a Text asset and the secret in a Secret asset keeps both assets, under their names. No identifier goes in a password or a Secret asset: a consumer cannot read a secret back as text without a conversion the analyzer rejects.
 
 A value the source platform keeps per environment: [extracted-genome-guide.md § Source Constructs](extracted-genome-guide.md).
 
@@ -167,7 +167,7 @@ Same step-associated layout as Business Rules, plus `### Global`. Behavioural wo
 Whether the automation iterates over units of work — items that succeed, fail, are retried and are tracked independently of one another. When it does, also per flow: how the work is handled today and how it could be divided at build, asserting no split except one a `Decided:` line records. Full rules: [transactional-shape-guide.md](transactional-shape-guide.md). A genome with no unit of work carries the stub line (§ Stub Lines).
 
 ### Acceptance Criteria
-A numbered list (`1. …`), so the build report's verdicts and a comparison of two runs cite a criterion by its number. A criterion keeps its number: a new one goes at the end, and one no longer needed stays as `N. Withdrawn: {why}.` Patterns:
+A numbered list (`1. …`, in order from 1), so the build report's verdicts and a comparison of two runs cite a criterion by its number. A criterion keeps its number: a new one goes at the end, and one no longer needed stays as `N. Withdrawn: {why}.` Patterns:
 - "Given {specific input}, the automation {specific observable outcome}"
 - "When {condition}, the automation {expected behaviour}"
 - "{Specific action} produces {specific result}"
