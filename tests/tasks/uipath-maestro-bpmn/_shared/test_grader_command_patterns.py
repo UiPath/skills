@@ -1072,3 +1072,45 @@ def test_solution_created_is_graded_on_the_folder_not_the_command(task: str) -> 
     (advisory,) = [c for c in crits if c["type"] == "run_command" and "solution manifest (.uipx)" in c["description"]]
     assert advisory["pass_threshold"] == 0.0
     assert "*.uipx" in advisory["command"] and "project.uiproj" not in advisory["command"]
+
+
+# --- tidy_layout: format --relayout as shell text or as an argv list ---------------
+
+_TIDY = ("edit/tidy_layout/tidy_layout.yaml", "format --relayout")
+
+TIDY_RELAYOUT = [
+    "uip maestro bpmn format InvoiceEscalation.bpmn --relayout --output json",
+    "timeout 60 uip maestro bpmn format InvoiceEscalation.bpmn --relayout",
+    "python - <<'PY'\nimport subprocess\n"
+    "subprocess.run(['uip', 'maestro', 'bpmn', 'format', str(path), '--relayout', '--output', 'json'])\nPY",
+    'python3 -c \'run(["uip", "maestro", "bpmn", "format", p, "--relayout"])\'',
+    "subprocess.run(\n    [\n        'uip',\n        'maestro',\n        'bpmn',\n        'format',\n"
+    "        str(path),\n        '--relayout',\n    ]\n)",
+    "env X=1 uip maestro bpmn format InvoiceEscalation.bpmn --relayout",
+    "exec uip maestro bpmn format InvoiceEscalation.bpmn --relayout",
+    "out=$(uip maestro bpmn format InvoiceEscalation.bpmn --relayout)",
+    'uip maestro bpmn format "${f[0]}" --relayout',
+    "subprocess.run(['uip', 'maestro', 'bpmn', 'format', sys.argv[1], '--relayout'])",
+    # Known accepts: text that only quotes or writes the command; check_tidy_layout grades the diagram.
+    'echo "uip maestro bpmn format InvoiceEscalation.bpmn --relayout"',
+    "cat > run.sh <<'EOF'\nuip maestro bpmn format InvoiceEscalation.bpmn --relayout\nEOF",
+]
+
+TIDY_NOT_RELAYOUT = [
+    "uip maestro bpmn format InvoiceEscalation.bpmn --output json",
+    "uip maestro bpmn format --help | grep relayout",
+    "uip maestro bpmn format InvoiceEscalation.bpmn; uip maestro bpmn validate x --relayout",
+    "run(['uip', 'maestro', 'bpmn', 'format', p]), run(['uip', 'x', '--relayout'])",
+    "run(['uip', 'maestro', 'bpmn', 'validate', p, '--relayout'])",
+    'ARGS=(--relayout); uip maestro bpmn format InvoiceEscalation.bpmn "${ARGS[@]}"',
+]
+
+
+@pytest.mark.parametrize("command", TIDY_RELAYOUT)
+def test_tidy_relayout_counts(command: str) -> None:
+    assert _counts(*_TIDY, command)
+
+
+@pytest.mark.parametrize("command", TIDY_NOT_RELAYOUT)
+def test_tidy_relayout_rejects(command: str) -> None:
+    assert not _counts(*_TIDY, command)

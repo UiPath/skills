@@ -1267,6 +1267,11 @@
         "file": "references/remote-session-guide.md",
         "command": "rpa remote configure",
         "reason": "The Studio Web build of this file opens with a host-scope note that remote sessions do not exist in Studio Web and no command in it may run there; remote-target setup and Live Authoring's Remote View run only through the local uip CLI and desktop UiPath Studio."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "rpa remote exec",
+        "reason": "Common Rule 12a is a safety rule: it names `uip rpa remote exec` only to require the user's yes before each call and to keep robot text out of it, and routes to remote-session-guide.md, whose Studio Web build says remote sessions do not exist there. It never tells the agent to run the command."
       }
     ],
     "ceiling": {
