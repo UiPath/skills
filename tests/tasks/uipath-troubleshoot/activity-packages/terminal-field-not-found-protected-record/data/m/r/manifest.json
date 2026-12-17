@@ -65,11 +65,7 @@
     }
   ],
   "unmocked_default": {
-    "response": {
-      "Result": "Success",
-      "Code": "Empty",
-      "Data": []
-    },
+    "response": "{\"Result\": \"Success\", \"Code\": \"Empty\", \"Data\": []}\n",
     "exit_code": 0,
     "_doc": "Empty result for any unmatched read-only uip query."
   }
