@@ -145,6 +145,63 @@ An illustrative report, trimmed, for a model with one native and one federated c
 
 Why `coverage.terms` is a list and not three numbers: a model whose properties carry labels and no comments is the common shape. Flat totals would report the same shortfall and say nothing about where it sits, and the shortfall is reported per kind or not usefully at all. The totals are the sum of the rows.
 
+## Shape — the access record
+
+`<MODEL_NAME>-access.json`, written at phase 7 ([data-model-check-guide.md § The access record](data-model-check-guide.md#the-access-record)).
+
+| Field | Type | Required | Is |
+|---|---|---|---|
+| `model` | string | yes | `<MODEL_NAME>` |
+| `folderKey` | string \| null | yes, may be null | the tenant folder the entities were created in; null when none were created |
+| `objects` | object[] | yes | one record per block of the target YARRRML that carries a class |
+| `uses` | object[] | yes, may be empty | one record per row of the usage profile; empty with no profile |
+
+| Record | Field | Type | Required | Is |
+|---|---|---|---|---|
+| object | `class` | id | yes | the `cls:` |
+| | `block` | id | yes | the `blk:` the record was read from |
+| | `entity` | id | yes | the `ent:` the block sits over |
+| | `entityName` | string | yes | that entity's name, as created |
+| | `kind` | string | yes | `federated` or `native` — the whole vocabulary |
+| | `key` | string | yes | the column the block's subject reads |
+| | `columns` | object | yes | each data property's local name → the column its `po:` entry reads |
+| | `links` | object[] | yes, may be empty | one record per object property the block carries |
+| link | `property` | id | yes | the `op:` |
+| | `to` | id | yes | the `cls:` the link reaches |
+| | `toEntity` | id | yes | the `ent:` that class is read from |
+| | `form` | string | yes | `same row` or `join` — the whole vocabulary |
+| | `column` | string \| null | yes, may be null | for `join`, the column on this entity; null for `same row` |
+| | `toColumn` | string | yes | for `join`, the column on `toEntity` that `column` equals; for `same row`, the far class's key column on this row |
+| | `warning` | boolean | yes | the pair's join check is a warning, or the pair was never measured |
+| use | `use` | id | yes | the `use:` row |
+| | `component` | string | yes | the row's component |
+| | `class` | id | yes | the row's `cls:` |
+| | `access` | string | yes | the row's access |
+| | `extent` | string | yes | the row's extent |
+| | `object` | id \| null | yes, may be null | the `blk:` of the `objects` record that serves the row; null when none does |
+| | `served` | boolean | yes | check 9's result for the row: true for `pass` |
+| | `message` | string | yes | check 9's message for the row |
+
+```json
+{"model":"fieldservice","folderKey":"<FOLDER_KEY>",
+ "objects":[
+  {"class":"cls:ServiceAccount","block":"blk:ServiceAccount","entity":"ent:ServiceAccount","entityName":"ServiceAccount",
+   "kind":"federated","key":"IdField","columns":{"accountName":"Name","customerTier":"CustomerTierC"},"links":[]},
+  {"class":"cls:ServiceWorkOrder","block":"blk:ServiceWorkOrder","entity":"ent:ServiceWorkOrder","entityName":"ServiceWorkOrder",
+   "kind":"federated","key":"IdField","columns":{"workOrderNumber":"WorkOrderNumber"},
+   "links":[
+    {"property":"op:servicedAccount","to":"cls:ServiceAccount","toEntity":"ent:ServiceAccount","form":"join",
+     "column":"AccountId","toColumn":"IdField","warning":true},
+    {"property":"op:concernsAsset","to":"cls:InstalledAsset","toEntity":"ent:ServiceWorkOrder","form":"same row",
+     "column":null,"toColumn":"AssetIdField","warning":true}]}],
+ "uses":[
+  {"use":"use:AccountCoverageReview/ServiceAccount","component":"AccountCoverageReview","class":"cls:ServiceAccount",
+   "access":"read","extent":"all","object":"blk:ServiceAccount","served":true,
+   "message":"grp:ServiceAccount has its primary over Account and its entity is created"}]}
+```
+
+Illustrative. The account review reads accounts from `ServiceAccount`, on the key `IdField`. The work-order entity carries the account's columns too, but no record points a reader of accounts at it. From a work order, the account is a join to `ServiceAccount` and the asset is on the same row.
+
 ## Shape — a ledger row
 
 `<MODEL_NAME>-ledger.json`. The three row kinds, when each is written, and the seven rules on them — ids never reused, append-only with no state field, every decision naming what it chose between, every exception naming what it blocks, every exception recommending, a touch point being a decision, a deferral naming its issue — are [data-model-pipeline-guide.md § The ledger](data-model-pipeline-guide.md). A flat `rows` array in write order.

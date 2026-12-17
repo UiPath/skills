@@ -6,7 +6,7 @@ Two halves, and they fail differently. The **validation** half asks whether the 
 
 ## Where the report lives
 
-`<MODEL_NAME>-check.json`, beside the `.ofn`. **Its shape — every field, its type, whether it is required, and a worked example — is [data-model-output-shapes-guide.md § Shape — the check report](data-model-output-shapes-guide.md); this guide owns what each part means.** The parts, in the order the shape lists them: `verdict`, `realization`, `crossFileChecks`, `sourceChecks`, `joinChecks`, `nativeReadBack`, `datatypeAgreement`, `reconciliation`, `coverage`, `openItems`, `notPerformed`.
+`<MODEL_NAME>-check.json`, beside the `.ofn`. **Its shape — every field, its type, whether it is required, and a worked example — is [data-model-output-shapes-guide.md § Shape — the check report](data-model-output-shapes-guide.md); this guide owns what each part means.** The parts, in the order the shape lists them: `verdict`, `realization`, `crossFileChecks`, `sourceChecks`, `joinChecks`, `nativeReadBack`, `datatypeAgreement`, `reconciliation`, `coverage`, `openItems`, `notPerformed`. Phase 7 also writes the access record (§ The access record).
 
 The report is machine-read, like every artifact of the pack: nothing in it is rendered for a person, and a `state` string is a value a parser branches on rather than a sentence. **`verdict[].state` is `clear` or `blocked` and nothing else** — a verdict of "mostly clear" is not checkable — with the blocking exceptions in `blockedBy`.
 
@@ -176,6 +176,17 @@ Two counts, both reported rather than fixed.
 
 1. **Label and comment coverage.** A term with no `rdfs:label` or `rdfs:comment` reaches the entity as a bare name, with no display name or description. Count terms with a label and terms with a comment **per kind** — class, data property, object property — and report the shortfall as an open item for the model's owner. A flat total reports the same shortfall and says nothing about where it sits, which is the only part anyone can act on. This pipeline never writes an `rdfs:comment` into the `.ofn` (pipeline guide § Principles rule 8).
 2. **Constraint coverage.** Data properties with no `sh:datatype`, object properties with no `sh:maxCount`, and classes with no `:sourceOfRecord` — each a count, and each the reason some other row of this report reads *unverifiable* rather than *agreed*, or some native field carries a default.
+
+## The access record
+
+`<MODEL_NAME>-access.json`, beside the `.ofn`, written last. It is what the caller hands to whatever queries the entities. An automation is authored against entities and columns, never against classes, and no other artifact says in one place which entity a class is read from. **Its shape is [data-model-output-shapes-guide.md § Shape — the access record](data-model-output-shapes-guide.md).** Every value is read off an artifact that already exists; nothing is decided here.
+
+1. **One `objects` record per block of the target YARRRML that carries a class.** `entity` is the entity the block sits over. So a class with an entity of its own names that entity, never one that carries its columns with role `view`. A class with several blocks has one record per block. A dropped or deferred class has none.
+2. **`key` is the column the block's subject reads, and `columns` maps each data property's local name to the column its `po:` entry reads.** Both are the names the platform chose, read back at phase 6. A federated entity has no `Id` field and flags no key column, so `key` is the one place a caller learns what to sort and page on.
+3. **`links` holds one record per object property the block carries**: the class it reaches, the entity that class is read from, and its `form`. `same row` is a reference with no `condition:`: both ends are columns of one row of `entity`, and `toColumn` is the far class's key column on that row. `join` is a reference with a `condition:`: `column` on this entity equals `toColumn` on `toEntity`. `warning` is true when the join check of that pair is a warning (correspondence guide phase 3 § Join feasibility), which includes a pair that was never measured.
+4. **`kind` is `federated` or `native`**, as the manifest has it. A federated entity is read-only.
+5. **One `uses` record per row of the usage profile**, when there is one: the row's component, class, access and extent, the `objects` record that serves it, and `served` with its `message`, which are check 9's result and message for that row.
+6. **Every run rewrites the file.** It has no history of its own and nothing cites it.
 
 ## Stops
 

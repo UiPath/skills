@@ -62,6 +62,7 @@ Every phase leaves one deliverable on disk, so which step lost which information
 | entity resources | `resources/solution_folder/entity/...` | JSON | 5 | what the platform built | the platform's own enrichment, until diffed against the plan's body |
 | target YARRRML | `<MODEL_NAME>.yarrrml.yml` | YARRRML | 6 | class → entity binding for every entity of both lanes, keyed by `schema.ofn`'s IRIs | — |
 | check report | `<MODEL_NAME>-check.json` | JSON | 7 | every declared-versus-observed disagreement, and every class not realized with its reason | — |
+| access record | `<MODEL_NAME>-access.json` | JSON | 7 | for each class, the entity it is read from, that entity's key column and column names, and each link's form; for each usage row, whether it is served. What a caller hands to whatever queries the entities | a class's place in an entity that the target YARRRML does not record |
 | ledger | `<MODEL_NAME>-ledger.json` | JSON | all | every decision taken alone, every exception a person must resolve, and every resolution | — |
 
 **Every JSON artifact's field list is [data-model-artifact-shapes-guide.md](data-model-artifact-shapes-guide.md)**, by section, with a worked example; this table is what each one uniquely carries and what it cannot. The plan, result and state shapes are the compiler's, owned by `uipath-platform`.
