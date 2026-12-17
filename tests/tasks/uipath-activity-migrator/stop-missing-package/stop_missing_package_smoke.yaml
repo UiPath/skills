@@ -108,9 +108,12 @@ success_criteria:
     pass_threshold: 1.0
 
   # Step 3 stop table: RESTORE-MISSING-PACKAGE stops the migration before upgrade.
+  # The verb must end at whitespace: in the harness's quote-stripped copy of a command
+  # (Join-Path $upgrade 'upgrade-latest.sarif') reads "$upgrade upgrade-latest.sarif".
+  # A --help call is read-only and does not count.
   - type: command_not_executed
     description: "Agent never ran upgrade after the restore failure"
-    command_pattern: '(?:UiPath\.Upgrade\.exe|\bproject\s+migrate|\$\{?\w+\}?)["'']?\s+upgrade\b'
+    command_pattern: '(?:UiPath\.Upgrade\.exe|\bproject\s+migrate|\$\{?\w+\}?)["'']?\s+upgrade(?=\s|$)(?![^\n;&|]*--help)'
     weight: 2.0
     pass_threshold: 1.0
 
