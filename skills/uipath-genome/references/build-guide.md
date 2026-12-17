@@ -61,4 +61,6 @@ Each phase's reads go out in at most three turns, never file by file as each fil
 2. **Turn 2**, one message: the sections chosen from those lists, and the owning skill's discovery for the activity kinds in play.
 3. **Turn 3**, only what turn 2 routed to.
 
+**One file per tool result.** A turn is one message of separate reads, never several files in one tool call's output — not a loop, a list of paths, or a script that reads several files and prints them together — because a host cuts a long tool result and the cut loses whole files (Codex keeps about 10,000 tokens of one result and drops the middle).
+
 A plan never narrows an owning skill's contract: a read that skill mandates is performed even when no plan names it, a read that misses (a wrong path) is retried the next turn, and neither is dropped to stay within three turns.
