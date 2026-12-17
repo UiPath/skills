@@ -55,7 +55,7 @@ Project skills do not type solution commands. They send one of these steps here;
 
 ## Critical Rules
 
-These are the rules of this route. Rules 3 and 8–14 apply on both routes and are in [SKILL.md](../SKILL.md#critical-rules); the numbers are the same everywhere.
+These are the rules of this route. Rules 3 and 8–15 apply on both routes and are in [SKILL.md](../SKILL.md#critical-rules); the numbers are the same everywhere.
 
 <!--skill-flavor:probe-rule:start-->
 1. **Probe the CLI surface before the first `uip solution` command in a session.** Run `uip solution init --help --output json`; `Success` selects post-rename, `unknown command` selects pre-rename and its fallback table. Re-probe after any later `unknown command`.
