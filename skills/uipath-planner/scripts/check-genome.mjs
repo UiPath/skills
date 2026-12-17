@@ -796,7 +796,7 @@ function checkDataModelUse(text, dependencies, level, r) {
   for (const c of raw) {
     if (c.length !== 5) { r.strict(`Data model use: row ${repr([c.join(" | ")])} has ${c.length} cells, expected 5`); continue; }
     const row = {
-      component: plain(c[0]), object: plain(c[1]), access: plain(c[2]).toLowerCase(), extent: plain(c[3]).toLowerCase(),
+      component: plain(c[0]), object: plain(c[1]), access: plain(c[2]), extent: plain(c[3]),
       reaches: ["", "—"].includes(plain(c[4])) ? [] : plain(c[4]).split(",").map((w) => w.trim()).filter(Boolean), sound: true,
     };
     if ([0, 1, 2, 4].some((i) => /\*\[Inferred/.test(c[i]))) {

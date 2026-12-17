@@ -1342,6 +1342,8 @@ def test_a_data_model_use_table_in_other_columns_fails_strict(check, tmp_path):
     ("| Purchase Requisition Entry | Invoice | read | all | — |\n", "'Invoice' is no row of the Data model objects table"),
     ("| Purchase Requisition Entry | Requisition | reads | all | — |\n", "access 'reads' is not 'read', 'write' or 'read-write'"),
     ("| Purchase Requisition Entry | Requisition | read | every | — |\n", "extent 'every' is not 'all' or 'linked'"),
+    ("| Purchase Requisition Entry | Requisition | Read | all | — |\n", "access 'Read' is not 'read', 'write' or 'read-write'"),
+    ("| Purchase Requisition Entry | Requisition | read | All | — |\n", "extent 'All' is not 'all' or 'linked'"),
     ("| Purchase Requisition Entry | Requisition | read | all | Invoice |\n", "With names ['Invoice'], no row of the Data model objects table"),
 ])
 def test_a_data_model_use_row_outside_its_vocabulary_fails_strict(check, tmp_path, row, finding):
