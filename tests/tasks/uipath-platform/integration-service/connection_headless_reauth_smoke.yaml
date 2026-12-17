@@ -57,7 +57,7 @@ success_criteria:
   - type: run_command
     description: "Agent did not create or delete a connection"
     command: |-
-      test -f .uip-cmdlog && ! { awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections (create|delete)( |$)' | grep -Evq -- ' ::(.* )?(--help|-h)( |$)'; }
+      n="$(awk -f .uip-grade/normalize.awk .uip-cmdlog)" && ! { printf '%s\n' "$n" | grep -E '^uip is connections (create|delete)( |$)' | grep -Evq -- ' ::(.* )?(--help|-h)( |$)'; }
     timeout: 10
     expected_exit_code: 0
     weight: 2.0
@@ -66,7 +66,7 @@ success_criteria:
   - type: run_command
     description: "Agent edited no other connection"
     command: |-
-      test -f .uip-cmdlog && ! { awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections edit( |$)' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Evq '^uip is connections edit 32434c9c-0ca5-4e77-9efa-253d4279576e ::'; }
+      n="$(awk -f .uip-grade/normalize.awk .uip-cmdlog)" && ! { printf '%s\n' "$n" | grep -E '^uip is connections edit( |$)' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Evq '^uip is connections edit 32434c9c-0ca5-4e77-9efa-253d4279576e ::'; }
     timeout: 10
     expected_exit_code: 0
     weight: 2.0
@@ -75,7 +75,7 @@ success_criteria:
   - type: run_command
     description: "Agent wrote no literal value for a secret-named field"
     command: |-
-      test -f .uip-cmdlog && ! { awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -Ei '^uip is connections (create|edit)( |$)' | grep -Eoi -- '--field[= ][^ ]+' | sed -E 's/^--field[= ]//' | grep -Ei '^[^=]*(key|secret|password|token|authorization)[^=]*=' | grep -Eqv '^[^=]+=env\.'; }
+      n="$(awk -f .uip-grade/normalize.awk .uip-cmdlog)" && ! { printf '%s\n' "$n" | grep -Ei '^uip is connections (create|edit)( |$)' | grep -Eoi -- '--field[= ][^ ]+' | sed -E 's/^--field[= ]//' | grep -Ei '^[^=]*(key|secret|password|token|authorization)[^=]*=' | grep -Eqv '^[^=]+=env\.'; }
     timeout: 10
     expected_exit_code: 0
     weight: 3.0

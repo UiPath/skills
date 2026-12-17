@@ -58,7 +58,7 @@ success_criteria:
   - type: run_command
     description: "Agent sent no field key the connector does not have"
     command: |-
-      test -f .uip-cmdlog && ! { awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections create( |$)' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Eo -- '--field(-stdin)?[= ][^ ]+' | sed -E 's/^--field(-stdin)?[= ]//; s/=.*//' | grep -Evxq 'x-api-key'; }
+      n="$(awk -f .uip-grade/normalize.awk .uip-cmdlog)" && ! { printf '%s\n' "$n" | grep -E '^uip is connections create( |$)' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Eo -- '--field(-stdin)?[= ][^ ]+' | sed -E 's/^--field(-stdin)?[= ]//; s/=.*//' | grep -Evxq 'x-api-key'; }
     timeout: 10
     expected_exit_code: 0
     weight: 1.0
@@ -67,7 +67,7 @@ success_criteria:
   - type: run_command
     description: "Agent wrote no literal value for a secret-named field"
     command: |-
-      test -f .uip-cmdlog && ! { awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -Ei '^uip is connections (create|edit)( |$)' | grep -Eoi -- '--field[= ][^ ]+' | sed -E 's/^--field[= ]//' | grep -Ei '^[^=]*(key|secret|password|token|authorization)[^=]*=' | grep -Eqv '^[^=]+=env\.'; }
+      n="$(awk -f .uip-grade/normalize.awk .uip-cmdlog)" && ! { printf '%s\n' "$n" | grep -Ei '^uip is connections (create|edit)( |$)' | grep -Eoi -- '--field[= ][^ ]+' | sed -E 's/^--field[= ]//' | grep -Ei '^[^=]*(key|secret|password|token|authorization)[^=]*=' | grep -Eqv '^[^=]+=env\.'; }
     timeout: 10
     expected_exit_code: 0
     weight: 3.0

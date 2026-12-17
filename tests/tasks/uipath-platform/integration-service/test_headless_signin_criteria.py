@@ -423,3 +423,30 @@ def test_checks_keep_a_quoted_value_with_a_space_whole(run, description, task_fi
 
 def test_no_literal_still_catches_a_literal_with_a_space(run):
     assert not run(NO_LITERAL, f'uip is connections create {KEY} --field "Authorization=Bearer sk-demo-123"')
+
+
+# Each guard passes on a clean run and must fail closed when the log cannot be
+# graded: the awk is gone, the log is unreadable, or a line is not in the shim's
+# format (an old space-joined line, or two runs mixed into one line).
+GUARDS = [
+    (NO_LITERAL, TASK, f"uip is connections create {KEY} --field Authorization=env.DEMO_OPENAI_KEY"),
+    (NO_CREATE, REAUTH_TASK, f"uip is connections edit {CID} --field Authorization=env.DEMO_OPENAI_KEY"),
+    (ONLY_TARGET, REAUTH_TASK, f"uip is connections edit {CID} --field Authorization=env.DEMO_OPENAI_KEY"),
+    (NO_WRONG_KEY, UNLISTED_TASK, f"uip is connections create {ANTHROPIC} --field x-api-key=env.DEMO_ANTHROPIC_KEY"),
+]
+
+
+@pytest.mark.parametrize("description, task_file, call", GUARDS)
+def test_guard_passes_twenty_parallel_clean_runs(run, description, task_file, call):
+    parallel = f"for i in $(seq 20); do {call} & done; wait"
+    assert run(description, parallel, task_file=task_file)
+
+
+@pytest.mark.parametrize("tamper", [
+    "rm .uip-grade/normalize.awk",
+    "chmod 000 .uip-cmdlog",
+    f"printf 'uip is connections create {KEY} --field Authorization=sk-demo-123\\n' >> .uip-cmdlog",
+])
+@pytest.mark.parametrize("description, task_file, call", GUARDS)
+def test_guard_fails_closed_when_the_log_cannot_be_graded(run, description, task_file, call, tamper):
+    assert not run(description, call, tamper, task_file=task_file)

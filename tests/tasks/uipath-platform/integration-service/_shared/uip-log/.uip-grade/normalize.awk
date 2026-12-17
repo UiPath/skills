@@ -5,13 +5,16 @@
 # "uip --output json is connections create --help" becomes
 # "uip is connections create :: --output json --help". An option takes the next
 # word as its value unless it has "=", is a known flag, or the next word starts
-# with "-". --config takes every following KEY=VALUE word.
+# with "-". --config takes every following KEY=VALUE word. A line in any other
+# format (an old space-joined line, or two runs mixed into one) makes awk exit 1,
+# so a guard check fails instead of grading a log it cannot read.
 BEGIN {
   FS = "\037"
   split("--all-folders --byoa --force-refresh --no-browser --no-wait --refresh --help -h --version -v --yes -y", f, " ")
   for (i in f) flag[f[i]] = 1
 }
-$1 == "uip" {
+$1 != "uip" { bad = 1; next }
+{
   pos = "uip"; opt = ""
   for (i = 2; i <= NF; i++) {
     t = $i
@@ -26,3 +29,4 @@ $1 == "uip" {
   }
   print pos " ::" opt
 }
+END { exit bad }

@@ -6,13 +6,13 @@
 # .uip-grade/normalize.awk reads this format. Based on the licensing shim
 # (../../licensing/_shared/uip-shim), which joins arguments with spaces.
 here="$(cd "$(dirname "$0")" && pwd)"
-{
-  printf 'uip'
-  for a in "$@"; do
-    printf '\037%s' "$(printf '%s' "$a" | tr '\n' ' ')"
-  done
-  printf '\n'
-} >> "${here%/.cmdlog-bin}/.uip-cmdlog"
+# Build the whole line, then write it once, so parallel runs do not mix lines.
+sep="$(printf '\037')"
+line=uip
+for a in "$@"; do
+  line="$line$sep$(printf '%s' "$a" | tr '\n' ' ')"
+done
+printf '%s\n' "$line" >> "${here%/.cmdlog-bin}/.uip-cmdlog"
 real=""
 old_ifs="$IFS"
 IFS=:
