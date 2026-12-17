@@ -48,8 +48,10 @@ ROUTE_BACK = (r"(back|return\w*)[^.|]{0,40}\b(approval )?agent\b"
 for r in agent:
     need(f"{key(r.get('node key', ''))} takes the request and its documents, never the nurse review's result (inputs: {r.get('inputs', '')})",
          not re.search(r"nurse|review (result|outcome|decision)|reviewed|clinical clear", r.get("inputs", ""), re.I))
+raised = lambda cell: "sme review" in cell.lower() and (
+    re.search(ROUTE_BACK, cell, re.I) or (re.search(r"\bclear\b", cell, re.I) and re.search(r"\bagent\b", cell, re.I)))
 need("the source's route from the nurse review back to the agent is raised as an [SME REVIEW] item",
-     any("sme review" in line.lower() and re.search(ROUTE_BACK, line, re.I) for line in text.splitlines()))
+     any(raised(cell) for line in text.splitlines() for cell in line.split("|")))
 
 graph = defaultdict(set)
 for f in flows:
