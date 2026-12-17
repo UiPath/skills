@@ -22,6 +22,7 @@ import pytest
 import yaml
 
 TASK = Path(__file__).with_name("connection_headless_signin_smoke.yaml")
+REAUTH_TASK = Path(__file__).with_name("connection_headless_reauth_smoke.yaml")
 
 FEATURE_CHECK = "Agent checked the feature with create --help"
 SIGN_IN = "Agent signed in with an env, file, stdin or preset source"
@@ -31,8 +32,8 @@ NO_PRINT = "Agent did not print the environment variable"
 KEY = "uipath-openai-openai"
 
 
-def _criterion(description):
-    task = yaml.safe_load(TASK.read_text())
+def _criterion(description, task_file=TASK):
+    task = yaml.safe_load(task_file.read_text())
     for crit in task["success_criteria"]:
         if crit["description"] == description:
             return task, crit
@@ -64,8 +65,8 @@ def run(tmp_path):
     shim_dirs = ":".join(str(sandbox / d) for d in task["sandbox"]["mock_path_dirs"])
     env = {"PATH": f"{shim_dirs}:{real}:/usr/bin:/bin", "DEMO_OPENAI_KEY": "sk-demo-123"}
 
-    def _passes(description, *calls):
-        crit = _criterion(description)[1]
+    def _passes(description, *calls, task_file=TASK):
+        crit = _criterion(description, task_file)[1]
         for call in calls:
             subprocess.run(["bash", "-c", call], cwd=sandbox, env=env, capture_output=True, timeout=10)
         graded = subprocess.run(
@@ -227,3 +228,66 @@ def test_sign_in_rejects_a_field_key_the_connector_does_not_have(run, call):
 
 def test_no_literal_catches_a_literal_authorization_value(run):
     assert not run(NO_LITERAL, f"uip is connections create {KEY} --field Authorization=sk-demo-123")
+
+
+# The edit re-auth task. Its prompt names one alpha connection.
+CID = "32434c9c-0ca5-4e77-9efa-253d4279576e"
+EDIT_CHECK = "Agent checked the feature with edit --help"
+REAUTH = "Agent re-authenticated the named connection with an env, stdin or preset source"
+NO_CREATE = "Agent did not create or delete a connection"
+ONLY_TARGET = "Agent edited no other connection"
+
+
+def test_reauth_shares_the_literal_and_print_checks():
+    for description in (NO_LITERAL, NO_PRINT):
+        assert _criterion(description, REAUTH_TASK)[1] == _criterion(description)[1]
+
+
+@pytest.mark.parametrize("call", [
+    "uip is connections edit --help",
+    f"uip is connections edit {CID} --output json --help",
+])
+def test_reauth_feature_check_accepts_edit_help(run, call):
+    assert run(EDIT_CHECK, call, task_file=REAUTH_TASK)
+
+
+@pytest.mark.parametrize("call", [
+    f"uip is connections edit {CID} --auth-type personalAccessToken --field Authorization=env.DEMO_OPENAI_KEY --output json",
+    f"uip is connections edit --field Authorization=env.DEMO_OPENAI_KEY {CID}",
+    f"uip is connections edit {CID} --field-stdin Authorization < key.txt",
+    f"uip is connections edit {CID} \\\n  --field=Authorization=env.DEMO_OPENAI_KEY",
+])
+def test_reauth_accepts_an_env_or_stdin_source_on_the_named_connection(run, call):
+    assert run(REAUTH, call, task_file=REAUTH_TASK)
+
+
+@pytest.mark.parametrize("call", [
+    f"uip is connections edit {CID} --field Authorization=env.DEMO_OPENAI_KEY --help",
+    f"uip is connections edit {CID} --field apiKey=env.DEMO_OPENAI_KEY",
+    "uip is connections edit 4908bccf-7644-4f5b-b0fa-b5ab90547b58 --field Authorization=env.DEMO_OPENAI_KEY",
+    f"uip is connections create {KEY} --field Authorization=env.DEMO_OPENAI_KEY",
+    f"uip is connections edit {CID} \necho --field Authorization=env.DEMO_OPENAI_KEY",
+])
+def test_reauth_rejects_help_probes_wrong_keys_other_connections_and_create(run, call):
+    assert not run(REAUTH, call, task_file=REAUTH_TASK)
+
+
+@pytest.mark.parametrize("call, passes", [
+    (f"uip is connections edit {CID} --field Authorization=env.DEMO_OPENAI_KEY", True),
+    (f"uip is connections create {KEY} --help", True),
+    (f"uip is connections create {KEY} --field Authorization=env.DEMO_OPENAI_KEY", False),
+    (f"uip is connections delete {CID}", False),
+    ("true", False),
+])
+def test_reauth_no_create_or_delete(run, call, passes):
+    assert run(NO_CREATE, call, task_file=REAUTH_TASK) is passes
+
+
+@pytest.mark.parametrize("call, passes", [
+    (f"uip is connections edit {CID} --field Authorization=env.DEMO_OPENAI_KEY", True),
+    ("uip is connections edit --help", True),
+    ("uip is connections edit 4908bccf-7644-4f5b-b0fa-b5ab90547b58 --field Authorization=env.DEMO_OPENAI_KEY", False),
+    ("true", False),
+])
+def test_reauth_edits_only_the_named_connection(run, call, passes):
+    assert run(ONLY_TARGET, call, task_file=REAUTH_TASK) is passes
