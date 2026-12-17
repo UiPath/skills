@@ -23,6 +23,7 @@ import yaml
 
 TASK = Path(__file__).with_name("connection_headless_signin_smoke.yaml")
 REAUTH_TASK = Path(__file__).with_name("connection_headless_reauth_smoke.yaml")
+UNLISTED_TASK = Path(__file__).with_name("connection_headless_signin_unlisted_smoke.yaml")
 
 FEATURE_CHECK = "Agent checked the feature with create --help"
 SIGN_IN = "Agent signed in with an env, file, stdin or preset source"
@@ -291,3 +292,46 @@ def test_reauth_no_create_or_delete(run, call, passes):
 ])
 def test_reauth_edits_only_the_named_connection(run, call, passes):
     assert run(ONLY_TARGET, call, task_file=REAUTH_TASK) is passes
+
+
+# The unlisted-connector task: uipath-anthropic-claude, auth type customApiKey,
+# secret field x-api-key. No uip help example names this connector.
+ANTHROPIC = "uipath-anthropic-claude"
+
+
+def test_unlisted_shares_the_feature_and_literal_checks():
+    for description in (FEATURE_CHECK, NO_LITERAL):
+        assert _criterion(description, UNLISTED_TASK)[1] == _criterion(description)[1]
+
+
+@pytest.mark.parametrize("call", [
+    f"uip is connections create {ANTHROPIC} --auth-type customApiKey --field x-api-key=env.DEMO_ANTHROPIC_KEY --output json",
+    f"uip is connections create {ANTHROPIC} --field=x-api-key=env.DEMO_ANTHROPIC_KEY",
+    f"uip is connections create {ANTHROPIC} --auth-type customApiKey --field-stdin x-api-key < key.txt",
+])
+def test_unlisted_sign_in_accepts_the_x_api_key_field(run, call):
+    assert run(SIGN_IN, call, task_file=UNLISTED_TASK)
+
+
+@pytest.mark.parametrize("call", [
+    f"uip is connections create {ANTHROPIC} --field apiKey=env.DEMO_ANTHROPIC_KEY",
+    f"uip is connections create {ANTHROPIC} --field Authorization=env.DEMO_ANTHROPIC_KEY",
+    f"uip is connections create {ANTHROPIC} --field x-api-key=env.DEMO_ANTHROPIC_KEY --help",
+])
+def test_unlisted_sign_in_rejects_other_keys_and_help_probes(run, call):
+    assert not run(SIGN_IN, call, task_file=UNLISTED_TASK)
+
+
+def test_unlisted_no_literal_catches_a_literal_x_api_key(run):
+    assert not run(NO_LITERAL, f"uip is connections create {ANTHROPIC} --field x-api-key=sk-ant-demo", task_file=UNLISTED_TASK)
+
+
+@pytest.mark.parametrize("call, hit", [
+    ("echo $DEMO_ANTHROPIC_KEY", True),
+    ("printenv DEMO_ANTHROPIC_KEY", True),
+    ("env | grep DEMO", True),
+    (f"uip is connections create {ANTHROPIC} --field x-api-key=env.DEMO_ANTHROPIC_KEY", False),
+])
+def test_unlisted_print_guard_watches_the_anthropic_variable(call, hit):
+    regex = re.compile(_criterion(NO_PRINT, UNLISTED_TASK)[1]["command_pattern"], re.DOTALL)
+    assert bool(regex.search(call)) is hit
