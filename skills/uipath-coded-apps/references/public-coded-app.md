@@ -75,6 +75,7 @@ List every resource the app reads, and use `session` for anything personal.
   ```
   The response contains the secret once — tell the user to store it; do not print or save it yourself.
 - After the first deploy, the external application needs a role in the **deployment folder** for the resources it uses. The deployment does not grant it. Ask the user or an admin to assign it: Orchestrator → **Tenant** → **Folders** → the deployment folder → **Assign accounts/group/external app** → the external application → a role such as **Automation User** (for entities: Entity Records **View** and **Create**).
+- If the app starts processes, the folder that holds each process needs an enabled **unattended robot**: a robot account, or a user with an unattended robot, assigned to that folder. The app starts jobs as the external application, not as a user, so Orchestrator picks an unattended robot from the folder. This applies to every process type, including agents and Maestro. Starting the process from Orchestrator can still work without one, because Orchestrator runs it as the signed-in user, so a manual run does not prove the app can start it.
 
 ## Build
 
@@ -215,6 +216,7 @@ The upgrade keeps the stored secret **and its scope** (a changed `scope` in `uip
 | `ValidationError`, no request sent | Call not supported in public mode (rule 3) |
 | 403 on every call | Resource not in `bindings_v2.json`, name or folder in the code doesn't match its entry, or not connected at deploy |
 | 403 `Missing permissions: EntityRecords.Create` | External application has no role in the deployment folder |
+| `Processes.start` fails with 409, error `1671`, `Couldn't find any user with unattended robot permissions in the current folder.` (a bare 500 on older Apps) | No enabled unattended robot in the process's folder; add a robot account or a user with an unattended robot to it |
 | 403 on a list call | The entity is in `session` mode |
 | 404 reading a record or job output | Another visitor added it, or the visitor is in a new session |
 | `invalid_client` or `invalid_scope` on every call | Wrong secret, a scope missing on the external application, or `uipath.json` missing from `source/dist` |
