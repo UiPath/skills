@@ -39,6 +39,10 @@ pre_run:
     fail_on_error: false
   - command: 'IXP_SEED_TITLE_BASE="Codereval Name Resolution" python3 "_setup/seed_project.py"'
     timeout: 300
+  # Keep only the agent's calls in the call logs: drop any uip calls the sweep and
+  # seed logged during pre_run (keeps calls.log's `#` header).
+  - command: "python3 -c \"import pathlib as p; f = p.Path('mocks/calls.log'); f.write_text(''.join(l for l in f.read_text().splitlines(True) if l.startswith('#'))); p.Path('mocks/calls.jsonl').write_text('')\""
+    timeout: 30
 
 initial_prompt: |
   Use the tenant I'm already signed into (check I'm logged in; don't
