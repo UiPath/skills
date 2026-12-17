@@ -6,9 +6,15 @@ On a community-route connector, `auth set` (or `init --auth`) with `basic`, `api
 
 `--validation-vendor-path` and `auth system create` are refused: the script does that work. So are `--api-key-param-name`, `--api-key-location` and `--api-key-prefix`: the script sets the header or query the credential goes in.
 
-`validate --checks rules` does not flag an empty stage: fill every stage before publishing.
+`validate` warns about an empty stage; `validate --checks rules` does not. Fill every stage before publishing.
 
-For `oauth2`, go to [OAuth](#oauth). For `oauth2ClientCredentials`, go to [Client credentials](#client-credentials).
+Which section to read, by auth type:
+
+| Auth type | Stages | Section |
+|---|---|---|
+| `basic`, `apiKey` | `connect`, `test` | [Write it](#write-it-basic-apikey) |
+| `oauth2` | `authorize`, `connect`, `refresh`, `test` | [OAuth](#oauth) |
+| `oauth2ClientCredentials` | `connect`, `refresh`, `test` | [Client credentials](#client-credentials) |
 
 ## Write it (`basic`, `apiKey`)
 
