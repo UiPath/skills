@@ -36,7 +36,9 @@
 //           in the kinds' order, the Data model objects table with its columns (the seven, the five of a table with an `Ontology:` line, or the earlier four) and
 //           its `Ontology:` line when present (a `.ofn` schema, optionally a `.ttl` constraints file, each existing
 //           relative to the genome, the table's rows then the schema's classes and no other, a pending source of record
-//           reading `pending` alone or with its `*[Inferred: Dn]*` mark, a native one `UiPath`), and a process genome's Deployment with its four bullets; a process genome beside
+//           reading `pending` alone or with its `*[Inferred: Dn]*` mark, a native one `UiPath`), the Data model use table after it (only under an `Ontology:` line: its five columns, each object a row of
+//           the table above, an access and an extent of their vocabularies, a `linked` row reached from an `all` row of its component,
+//           a process genome's component named in the object's Written by or Read by), and a process genome's Deployment with its four bullets; a process genome beside
 //           its `<slug>-genome/` component folder, never inside it; no process genome of a dispatcher and a performer alone; a case component (Build With `uipath-maestro-case`) beside a Case
 //           Management SDD naming that SDD in its Interface or its `Designed in:` line; no H2 heading twice; no
 //           component genome linked twice; no cross-part reference left unfilled (`{{ref:…}}`); the `Source framework`
@@ -105,7 +107,7 @@ export const PROCESS_SECTIONS = [
   "Complexity", "Tags",
 ];
 // Platform Dependencies: one `###` table per kind, in this order, then any other service's
-export const DEPENDENCY_KINDS = ["Queues", "Assets", "Credentials", "Storage buckets", "Connections", "Data model objects", "Triggers"];
+export const DEPENDENCY_KINDS = ["Queues", "Assets", "Credentials", "Storage buckets", "Connections", "Data model objects", "Data model use", "Triggers"];
 // a kind's earlier heading, still accepted in its place
 const KIND_ALIASES = { "Data Fabric entities": "Data model objects" };
 // the Data model objects table: one row per object of the model, never per entity; the earlier columns stay valid
@@ -114,6 +116,8 @@ export const DF_OBJECT_COLUMNS = [
   ["object", "source of record", "written by", "read by", "existing"],
   ["entity", "fields", "written by", "read by"],
 ];
+// the Data model use table: how each component uses each object, written only under an `Ontology:` line
+export const DF_USE_COLUMNS = ["component", "object", "access", "extent", "with"];
 const NO_DEPENDENCIES = "No Orchestrator or Integration Service resources required";
 // a process genome's Deployment: what holds wherever it is deployed; the environments themselves are not the genome's
 export const DEPLOYMENT_LABELS = ["Packaging and route", "Entry points", "Runtime", "Kept out of the logs"];
@@ -632,6 +636,7 @@ function checkPlatformDependencies(path, text, level, r) {
     last = Math.max(last, kind);
   }
   checkDataFabricEntities(path, body, r);
+  checkDataModelUse(text, body, level, r);
   if (level !== "process") return;
   const missing = DEPLOYMENT_LABELS.filter((l) => !new RegExp(`^- \\*\\*${esc(l)}:\\*\\*`, "m").test(sectionBody(text, "Deployment")));
   if (missing.length) r.strict(`Deployment: no bullet for ${repr(missing)}`);
@@ -680,6 +685,70 @@ function checkDataFabricEntities(path, dependencies, r) {
   const extra = named.filter((n) => !classes.includes(n));
   if (missing.length) r.strict(`Data model objects: no row for the schema's ${repr(missing)}; with an 'Ontology:' line the rows are the schema's classes`);
   if (extra.length) r.strict(`Data model objects: ${repr(extra)} not a class of '${schema}'; with an 'Ontology:' line the rows are the schema's classes only`);
+}
+
+/** strict: the Data model use table, the kind after Data model objects, is written only under an `Ontology:` line
+ * and has its five columns; each row names an object of the table above, an access and an extent of their
+ * vocabularies and, in With, objects of that table or `—`; no component uses an object twice; a `linked` row is
+ * reached from one of its component's `all` rows by following With; in a process genome the component is one of the
+ * Components table and is named in the object's Written by or Read by to match its access. */
+function checkDataModelUse(text, dependencies, level, r) {
+  const block = (heading) => dependencies.match(new RegExp(`^### (?:${heading})\\s*$([\\s\\S]*?)(?=^#{2,3} |(?![\\s\\S]))`, "m"));
+  const use = block("Data model use");
+  if (!use) return;
+  const objects = block("Data model objects|Data Fabric entities");
+  if (!objects || !lines(objects[1]).some((l) => /^Ontology:/i.test(l.trim()))) {
+    r.strict("Data model use: written only under a Data model objects table with an 'Ontology:' line");
+    return;
+  }
+  const table = lines(use[1]).filter((l) => l.trim().startsWith("|"));
+  const header = table.length ? cells(table[0]).map((c) => c.toLowerCase()) : [];
+  if (header.join("|") !== DF_USE_COLUMNS.join("|")) {
+    r.strict(`Data model use: columns ${repr(header)}, expected ${repr([DF_USE_COLUMNS.join(" · ")])}`);
+    return;
+  }
+  const plain = (c) => (c ?? "").replace(/\*\[Inferred[^\]]*\]\*/g, "").replace(/[`*]/g, "").trim();
+  const objectTable = lines(objects[1]).filter((l) => l.trim().startsWith("|"));
+  const objectHeader = objectTable.length ? cells(objectTable[0]).map((c) => c.toLowerCase()) : [];
+  const objectRows = new Map(objectTable.slice(2).map(cells).filter((c) => c.length > 1).map((c) => [plain(c[0]), c]));
+  const components = level === "process" ? tableRows(sectionBody(text, "Components"), "| #").map((c) => plain(c[1])) : [];
+  const rows = table.slice(2).map(cells).filter((c) => c.length > 1).map((c) => ({
+    component: plain(c[0]), object: plain(c[1]), access: plain(c[2]).toLowerCase(), extent: plain(c[3]).toLowerCase(),
+    reaches: ["", "—"].includes(plain(c[4])) ? [] : plain(c[4]).split(",").map((w) => w.trim()).filter(Boolean),
+  }));
+  const seen = new Set();
+  for (const row of rows) {
+    const at = `'${row.component}' on '${row.object}'`;
+    if (seen.has(at)) r.strict(`Data model use: ${at} has more than one row`);
+    seen.add(at);
+    if (!objectRows.has(row.object)) r.strict(`Data model use: ${at}: '${row.object}' is no row of the Data model objects table`);
+    if (!["read", "write", "read-write"].includes(row.access)) r.strict(`Data model use: ${at}: access '${row.access}' is not 'read', 'write' or 'read-write'`);
+    if (!["all", "linked"].includes(row.extent)) r.strict(`Data model use: ${at}: extent '${row.extent}' is not 'all' or 'linked'`);
+    const unknown = row.reaches.filter((w) => !objectRows.has(w));
+    if (unknown.length) r.strict(`Data model use: ${at}: With names ${repr(unknown)}, no row of the Data model objects table`);
+    if (!components.length) continue;
+    if (!components.includes(row.component)) r.strict(`Data model use: ${at}: '${row.component}' is no component of the Components table`);
+    const cell = (name) => plain(objectRows.get(row.object)?.[objectHeader.indexOf(name)]);
+    const named = { read: ["read by"], write: ["written by"], "read-write": ["written by", "read by"] }[row.access] ?? [];
+    for (const name of named) {
+      if (objectRows.has(row.object) && !cell(name).includes(row.component)) {
+        r.strict(`Data model use: ${at}: access '${row.access}', but the object's ${name === "read by" ? "Read by" : "Written by"} does not name the component`);
+      }
+    }
+  }
+  for (const component of new Set(rows.map((row) => row.component))) {
+    const own = rows.filter((row) => row.component === component);
+    const reached = new Set(own.filter((row) => row.extent === "all").map((row) => row.object));
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const row of own.filter((x) => reached.has(x.object))) {
+        for (const w of row.reaches.filter((x) => !reached.has(x))) { reached.add(w); grew = true; }
+      }
+    }
+    for (const row of own.filter((x) => x.extent === "linked" && !reached.has(x.object))) {
+      r.strict(`Data model use: '${component}' on '${row.object}' is 'linked', but following With from the component's 'all' rows does not reach it`);
+    }
+  }
 }
 
 /** [flows, headed]: the '### Flow N' blocks, or — when there is no such heading but the section names a

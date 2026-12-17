@@ -1303,6 +1303,104 @@ def test_a_pending_source_reads_pending_alone_or_with_its_inferred_mark(check, t
 
 # --- Open Decisions: numbers and the forms that name an entry ------------------------------------
 
+USE_HEADER = "| Component | Object | Access | Extent | With |\n|---|---|---|---|---|\n"
+USE_ALL = "| Requisition Entry | Requisition | read-write | all | Supplier |\n"
+USE_LINKED = "| Requisition Entry | Supplier | read | linked | — |\n"
+
+
+def with_use(text, rows, header=USE_HEADER, line="Ontology: schema.ofn"):
+    """text with a two-object Data model objects table, its `Ontology:` line unless line is None, and a Data model use table."""
+    base = with_ontology(text, line, rows=(NATIVE, FEDERATED)) if line else with_entities(text, [NATIVE, FEDERATED])
+    table = "### Data model use\n\n" + header + "".join(rows) + "\n"
+    return base.replace("### Triggers\n", table + "### Triggers\n", 1)
+
+
+def test_a_data_model_use_table_under_an_ontology_line_passes_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    out = check(with_use(COMPONENT, [USE_ALL, USE_LINKED]), profile="strict")[1]
+    assert "Data model use" not in out
+    assert "out of the kinds' order" not in out
+
+
+def test_a_data_model_use_table_without_an_ontology_line_fails_strict_only(check):
+    text = with_use(COMPONENT, [USE_ALL, USE_LINKED], line=None)
+    assert check(text)[0] == 0
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "Data model use: written only under a Data model objects table with an 'Ontology:' line" in out
+
+
+def test_a_data_model_use_table_in_other_columns_fails_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    header = "| Component | Object | Access | Reads |\n|---|---|---|---|\n"
+    rc, out = check(with_use(COMPONENT, ["| Requisition Entry | Requisition | read | all |\n"], header=header), profile="strict")
+    assert rc == 1
+    assert "Data model use: columns" in out
+
+
+@pytest.mark.parametrize("row, finding", [
+    ("| Requisition Entry | Invoice | read | all | — |\n", "'Invoice' is no row of the Data model objects table"),
+    ("| Requisition Entry | Requisition | reads | all | — |\n", "access 'reads' is not 'read', 'write' or 'read-write'"),
+    ("| Requisition Entry | Requisition | read | every | — |\n", "extent 'every' is not 'all' or 'linked'"),
+    ("| Requisition Entry | Requisition | read | all | Invoice |\n", "With names ['Invoice'], no row of the Data model objects table"),
+])
+def test_a_data_model_use_row_outside_its_vocabulary_fails_strict(check, tmp_path, row, finding):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    rc, out = check(with_use(COMPONENT, [row]), profile="strict")
+    assert rc == 1
+    assert finding in out
+
+
+def test_a_component_using_an_object_twice_fails_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    rc, out = check(with_use(COMPONENT, [USE_ALL, USE_ALL.replace("read-write", "read")]), profile="strict")
+    assert rc == 1
+    assert "Data model use: 'Requisition Entry' on 'Requisition' has more than one row" in out
+
+
+def test_a_linked_row_no_all_row_reaches_fails_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    rc, out = check(with_use(COMPONENT, [USE_ALL.replace("| Supplier |", "| — |"), USE_LINKED]), profile="strict")
+    assert rc == 1
+    assert "'Requisition Entry' on 'Supplier' is 'linked', but following With from the component's 'all' rows does not reach it" in out
+
+
+def test_an_inferred_mark_on_the_extent_leaves_the_extent_readable(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    marked = USE_ALL.replace("| all |", "| all *[Inferred: D1]* |")
+    assert "Data model use" not in check(with_use(COMPONENT, [marked, USE_LINKED]), profile="strict")[1]
+
+
+def use_in_process(rows, read_by="Invoice Extraction and Matching"):
+    """A transform adding to the process example a one-object Data model objects table, its `Ontology:` line and a Data model use table."""
+    objects = ("### Data model objects\n\n| Object | Source of record | Written by | Read by | Existing |\n|---|---|---|---|---|\n"
+               f"| Requisition | UiPath | — | {read_by} | — |\n\nOntology: schema.ofn\n\n")
+    use = "### Data model use\n\n" + USE_HEADER + "".join(rows) + "\n"
+    return lambda text: text.replace("### Triggers\n", objects + use + "### Triggers\n", 1)
+
+
+def test_a_process_data_model_use_table_naming_its_components_passes_strict(process_tree, check_process):
+    (process_tree.parent / "schema.ofn").write_text(SCHEMA_REQUISITION, encoding="utf-8")
+    row = "| Invoice Extraction and Matching | Requisition | read | all | — |\n"
+    assert "Data model use" not in check_process(profile="strict", transform=use_in_process([row]))[1]
+
+
+def test_a_process_data_model_use_row_naming_no_component_fails_strict(process_tree, check_process):
+    (process_tree.parent / "schema.ofn").write_text(SCHEMA_REQUISITION, encoding="utf-8")
+    rc, out = check_process(profile="strict", transform=use_in_process(["| Mailroom | Requisition | read | all | — |\n"]))
+    assert rc == 1
+    assert "'Mailroom' is no component of the Components table" in out
+
+
+def test_a_process_data_model_use_row_must_match_written_by_and_read_by(process_tree, check_process):
+    (process_tree.parent / "schema.ofn").write_text(SCHEMA_REQUISITION, encoding="utf-8")
+    row = "| Invoice Extraction and Matching | Requisition | read-write | all | — |\n"
+    rc, out = check_process(profile="strict", transform=use_in_process([row]))
+    assert rc == 1
+    assert "access 'read-write', but the object's Written by does not name the component" in out
+    assert "the object's Read by does not name the component" not in out
+
+
 def test_a_repeated_entry_number_fails_strict(check):
     od = open_decisions(COMPONENT)
     last = re.findall(r"^\d+\. [^\n]*$", od, re.M)[-1]

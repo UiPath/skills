@@ -71,6 +71,13 @@
 <!-- Optional: only when a data model ships; delete the line otherwise. With the line, the table has no Fields and Links columns. -->
 Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
+### Data model use
+
+<!-- Optional: only with the Ontology line above; delete the heading and the table otherwise. One row per component per object it uses. -->
+| Component | Object | Access | Extent | With |
+|-----------|--------|--------|--------|------|
+| {component} | {an object of the table above} | {read / write / read-write} | {all / linked} | {the objects reached from this one, or —} |
+
 ### Triggers
 
 | Trigger | Starts | Kind | When | Runners |

@@ -70,6 +70,7 @@ Every Orchestrator, Integration Service and other UiPath service resource the au
 | Storage buckets | Bucket · Holds · Written by · Read by |
 | Connections | Connection · Connector · Signs in as · Used by |
 | Data model objects | in [its guide](genome-data-model-objects-guide.md) |
+| Data model use | Component · Object · Access · Extent · With; only under an `Ontology:` line, in [the same guide](genome-data-model-objects-guide.md#data-model-use) |
 | Triggers | Trigger · Starts · Kind (time, queue, event, API) · When (schedule and time zone, the queue, the event, or the API endpoint) · Runners |
 | each other service (Action Center, Document Understanding, Test Manager, Context Grounding) | Resource · Used by · Purpose |
 
