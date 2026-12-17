@@ -2,7 +2,7 @@
 
 Use this path for a Python function with a job entry point. It requires neither an agent framework nor a JavaScript package.
 
-1. Activate the project's virtual environment. For a new project, enter an empty directory, run `uv venv`, activate it and install `uipath` with `uv pip install uipath`. Check `uip function setup` uses that environment. Both Python tools share the interpreter binding.
+1. Activate the project's virtual environment. For a new project, enter an empty directory, run `uv venv`, activate it and install `uipath` with `uv pip install uipath`. Python function and agent nodes need a `uip` that bundles SDK 0.1.25 or newer, because older ones stop with `Package.json not found`. Only check that `uip function setup` uses that environment, and run it, or `setup --force`, only with the user's approval. Both Python tools share the interpreter binding.
 2. Only for a new function run `uip function new <NAME> --language py`. It scaffolds into the current directory. Keep existing source when adopting. Define one function in `main.py` with typed input and output. Give input fields descriptions.
 3. Run `uip function init --skip-solution-registration` and `uv lock` before the extension preview. Repeat discovery after schema changes. Preserve an existing solution binding. Never edit generated entry points by hand.
 4. Follow the main approval workflow with the user's `<publisher>.<name>`. Check that `[project].authors` is populated for packing. Verify `[project].name` in `pyproject.toml`, the function kind and the renamed local project in `uv.lock`. Run `uv lock` to refresh a stale lock.

@@ -24,7 +24,7 @@ Give model fields `Field(description=...)` help text. Use `uip codedagent init` 
 2. Follow the main adoption workflow. Include `Data.Removes` in the plan. Adoption may remove unchanged generated copies of `AGENTS.md`, `CLAUDE.md` and `.agent/` files. Stop if any user edits would be lost. Never delete a diagram or user guidance to make a check pass.
 3. Check that `[project].authors` is populated for packing. Verify `[project].name` in `pyproject.toml` is `uipath-extensions.<publisher>.<name>`. Run `uv lock` after the rename. The lock must include exactly one local project under its normalized new name. Check PyPI sources and wheel availability. The index checks the dependency tree separately. The npm allow list and function fixtures do not apply to agents. Do not add `fixtures/`.
 4. Run discovered pytest cases, preferably with a fake model for local behavior tests. For an authorized, safe run use `uip codedagent run <ENTRY_POINT> '<INPUT_JSON>'` and check the actual output. The scaffold can invoke an external model. Report skipped calls. If discovery recreates helper files, inspect pack exclusions and any new adoption plan before proceeding.
-5. Return to the main validation and destination steps. A passing local check can still need manual review in the index. Inspect any rejected files such as `.python-version` and resolve packaging in a copy rather than deleting user files.
+5. Return to the main validation and destination steps. A passing local check can still need manual review in the index. Inspect any rejected files such as `.python-version`. Add the file name to `packOptions.filesExcluded` in `uipath.json` and delete it only with the user's approval.
 
 ## Dev workspace cleanup
 

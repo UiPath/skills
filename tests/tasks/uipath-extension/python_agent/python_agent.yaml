@@ -47,6 +47,19 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
   - type: run_command
+    description: "The local graph echoes the input"
+    command: |
+      if [ -f echo/.venv/bin/activate ]; then
+        . echo/.venv/bin/activate
+      elif [ -f .venv/bin/activate ]; then
+        . .venv/bin/activate
+      fi
+      cd echo && uip codedagent run agent '{"text":"check"}' 2>&1 | grep -q check
+    timeout: 90
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+  - type: run_command
     description: "Preserved the graph, publisher and agent kind, with a current lock and no function fixtures"
     command: 'python3 "$REFERENCE_DIR/check_agent.py"'
     timeout: 30
