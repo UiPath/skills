@@ -41,6 +41,8 @@ Reason the shape from the process — never reach for the template first. Build 
 | Schedule / recurring | `Intsvc.TimerTrigger` |
 | Otherwise (user or API call) | `Manual` |
 
+**One business item, one case.** When more than one trigger can report the same business item (an order, a claim, a referral), the Case Identifier is that item's business key (an order number, a claim number), and each trigger reads it from its own payload. Never use a trigger's own event or message id: each event would then open a case of its own. A later event for an item whose case is open waits inside that case.
+
 ### Task types
 
 <!-- named by the case template's conformance checklist — do not rename this heading or reshape this table/fence; the checklist sends authors here by heading name -->
