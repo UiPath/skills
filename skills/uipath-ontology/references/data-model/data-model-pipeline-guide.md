@@ -200,7 +200,7 @@ Every row is statically checkable. Check them at the phase that can, not at emis
 | Names | entity, field, choice-set and value names: [data-model-partition-guide.md § Native fields](data-model-partition-guide.md#native-fields), names the platform accepts | the compiler's `plan`; `create` adjudicates last (`INVALID_NAME`, `NAME_RESERVED`, `RESERVED_LANGUAGE_KEYWORDS`) |
 | Native field lengths | `STRING` 1–4000, `MULTILINE_TEXT` 1–10000 | the compiler's `plan` |
 | Relationships | native target only, created first; no cycle | `RELATIONSHIP_TARGET_FEDERATED`; the compiler's `plan` |
-| Join checks | containment ≥ `JOIN_CONTAINMENT` (0.9) and a unique key side on a sample of `SAMPLE_ROWS` (1000) | phase 3 § Join feasibility |
+| Join checks | a unique key side is the only gate; containment below `JOIN_CONTAINMENT` (0.9) is a warning; both read on a sample of `SAMPLE_ROWS` (1000) | phase 3 § Join feasibility |
 | Field types | settled before the first create; a later change is a rerun's (§ Principles rule 7) | confirmed by the domain owner |
 | Entity topology | sources and joins settled before the first create; a later change is a rerun's (§ Principles rule 7) | the compiler |
 | Join type | always `LeftJoin`; the create body has no join-type key | the CLI |

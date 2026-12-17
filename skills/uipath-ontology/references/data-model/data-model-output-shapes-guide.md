@@ -21,7 +21,7 @@ The file is one key, `joins` (object[], required), one record per tested join:
 | `containment` | number | yes | `\|distinct(from) ∩ distinct(to)\| / \|distinct(from)\|`, 0–1, three decimals |
 | `toUnique` | number | yes | `\|distinct(to)\| / \|to\|` over non-empty values, 0–1, three decimals |
 | `verdict` | string | yes | `pass`, `fail` or `review` — the whole vocabulary |
-| `exception` | id \| null | yes, may be null | the `E<n>` a `fail` or `review` wrote |
+| `exception` | id \| null | yes, may be null | the `E<n>` a `fail` or `review` wrote. A `pass` with a low or unmeasured containment is a warning and writes none (correspondence guide phase 3 § Join feasibility) |
 
 ```json
 {"joins":[
@@ -31,7 +31,7 @@ The file is one key, `joins` (object[], required), one record per tested join:
   "containment":0.983,"toUnique":1.0,"verdict":"pass","exception":null}]}
 ```
 
-Illustrative values. A containment of 0.983 over 412 distinct references is a pass; the 1000 distinct keys on the referenced side are why Jaccard (412 / 1000 at best) would have understated it.
+Illustrative values. The verdict is `pass` because the referenced side is unique. The containment of 0.983 over 412 distinct references is reported beside it and is above the warning threshold; the 1000 distinct keys on the referenced side are why Jaccard (412 / 1000 at best) would have understated it.
 
 ## Shape — the manifest
 
