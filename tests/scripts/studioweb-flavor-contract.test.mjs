@@ -654,6 +654,30 @@ function flowLinesNaming(root) {
   );
 }
 
+test("both Flow flavors ask before optional Slack setup and preserve a publishable fallback on decline", (t) => {
+  for (const root of [buildDefault(t), buildStudioweb(t)]) {
+    const flow = join(root, "uipath-maestro-flow");
+    const read = (file) => readFileSync(join(flow, file), "utf8");
+    for (const file of ["SKILL.md", "references/author.md", "references/placeholder.md"]) {
+      assert.match(read(file), /bindings\.md#optional-slack-delivery/, file);
+    }
+    const antiPatterns = read("references/author.md").split("## Anti-patterns")[1];
+    assert.match(antiPatterns, /optional Slack delivery.*explicitly declines/i);
+    const connections = readFileSync(join(root, "uipath-platform/references/integration-service/connections.md"), "utf8");
+    assert.match(connections, /optional Slack delivery.*ask.*before.*creat/i);
+    const bindings = read("references/bindings.md");
+    const start = bindings.indexOf("## Optional Slack delivery");
+    assert.ok(start >= 0 && start < bindings.indexOf("uip is connections create"));
+    const fallback = bindings.slice(start, bindings.indexOf("## No connection yet"));
+    assert.match(fallback, /ask.*connect/i);
+    assert.match(fallback, /explicitly declines.*mock\(\)/i);
+    assert.match(fallback, /slackChannel/);
+    assert.match(fallback, /Slack is not enabled/);
+    assert.match(fallback, /nonblank channel/);
+    assert.match(fallback, /branch.*whitespace-only channel.*both paths/i);
+  }
+});
+
 test("the studioweb Flow skill names no terminal-only command", (t) => {
   assert.deepEqual(flowLinesNaming(buildStudioweb(t)), []);
 });
