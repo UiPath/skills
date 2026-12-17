@@ -94,7 +94,9 @@ test("the studioweb solution skill creates or opens a solution when none is open
   assert.doesNotMatch(section, /uses the Local workspace/);
   assert.match(section, /if you passed no location, rerun with `--location cloud` and tell the user/);
   assert.match(section, /if the user named Local, tell them why and stop/);
-  assert.match(section, /End your turn once `init` or `open` succeeds/);
+  assert.match(section, /End your turn once `init` or `open` succeeds; do not carry on with the user's request/);
+  assert.match(section, /Autopilot's instructions then say so: "No solution is open: you are on the Studio Web homepage"\. That is the only signal/);
+  assert.match(section, /Never decide it from `\/solution` yourself/);
   assert.doesNotMatch(skill, /never create another/);
   assert.doesNotMatch(readFileSync(join(output, "uipath-solution", "references", "develop-solution.md"), "utf8"), /never create another/);
 });
