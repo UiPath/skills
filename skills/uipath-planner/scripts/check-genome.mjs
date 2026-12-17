@@ -55,7 +55,7 @@
 //           With objects, a component genome's rows naming its own component, a process genome's component named in the Object's Read by
 //           to read and Written by to write and in the Read by of each object of With, each component a Written by names having a
 //           writing row starting at that object, and each a Read by names having a reading row starting at it or naming it in a With;
-//           no With naming its row's own Object), and a process genome's Deployment with its four bullets; a process genome beside
+//           no With naming its row's own Object, and a 'write' or 'read-write' row's With '—'), and a process genome's Deployment with its four bullets; a process genome beside
 //           its `<slug>-genome/` component folder, never inside it; no process genome of a dispatcher and a performer alone; a case component (Build With `uipath-maestro-case`) beside a Case
 //           Management SDD naming that SDD in its Interface or its `Designed in:` line; no H2 heading twice; no
 //           component genome linked twice; a withdrawn Components row (ending `Withdrawn: …`) naming no skill, its genome
@@ -763,7 +763,8 @@ function checkDataFabricEntities(path, dependencies, r) {
  * in a process genome the component is one of the Components table, is named in the Object's Read by when the row
  * reads and in its Written by when it writes, and in the Read by of each object of With; each component a Written by
  * names has a `write` or `read-write` row starting at that object, and each a Read by names has a `read` or
- * `read-write` row starting at that object or names it in a With; a With never names its row's own Object. */
+ * `read-write` row starting at that object or names it in a With; a With never names its row's own Object, and a
+ * `write` or `read-write` row's With is `—`, since a write reads no other object. */
 function checkDataModelUse(text, dependencies, level, r) {
   const block = (heading) => dependencies.match(new RegExp(`^### (?:${heading})\\s*$([\\s\\S]*?)(?=^#{2,3} |(?![\\s\\S]))`, "m"));
   const use = block("Data model use");
@@ -823,6 +824,9 @@ function checkDataModelUse(text, dependencies, level, r) {
     const unknown = row.reaches.filter((w) => !objectRows.has(w));
     if (unknown.length) fail(`: With names ${repr(unknown)}, no row of the Data model objects table`);
     if (row.reaches.includes(row.object)) fail(`: With names the Object '${row.object}'; an object of With is another object`);
+    if (["write", "read-write"].includes(row.access) && row.reaches.length) {
+      fail(`: access '${row.access}' with With '${row.reaches.join(", ")}'; a write reads no other object, so a 'write' or 'read-write' row's With is '—': write a 'read' row for the objects read with it`);
+    }
     if (own && row.component !== own) fail(`: a component genome's rows name its own component, '${own}'`);
     if (!components.length) continue;
     if (!components.includes(row.component)) fail(`: '${row.component}' is no component of the Components table`);

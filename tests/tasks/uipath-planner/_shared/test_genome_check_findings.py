@@ -1304,8 +1304,8 @@ def test_a_pending_source_reads_pending_alone_or_with_its_inferred_mark(check, t
 # --- Open Decisions: numbers and the forms that name an entry ------------------------------------
 
 USE_HEADER = "| Component | Object | Access | With |\n|---|---|---|---|\n"
-USE_WITH = "| Purchase Requisition Entry | Requisition | read-write | Supplier |\n"
-USE_ALONE = "| Purchase Requisition Entry | Requisition | read | — |\n"
+USE_WITH = "| Purchase Requisition Entry | Requisition | read | Supplier |\n"
+USE_ALONE = "| Purchase Requisition Entry | Requisition | read-write | — |\n"
 
 
 APPROVER = "| Approver | UiPath | Name: text | — | — | step 3 | — |\n"
@@ -1370,15 +1370,30 @@ def test_a_data_model_use_row_outside_its_vocabulary_fails_strict(check, tmp_pat
 
 def test_two_rows_of_one_pattern_fail_strict(check, tmp_path):
     (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
-    rc, out = check(with_use(COMPONENT, [USE_WITH, USE_WITH.replace("read-write", "read")]), profile="strict")
+    rc, out = check(with_use(COMPONENT, [USE_ALONE, USE_ALONE.replace("read-write", "write")]), profile="strict")
     assert rc == 1
-    assert "Data model use: 'Purchase Requisition Entry' on 'Requisition' with With 'Supplier' has more than one row; one row per distinct access pattern" in out
+    assert "Data model use: 'Purchase Requisition Entry' on 'Requisition' with With '—' has more than one row; one row per distinct access pattern" in out
+
+
+@pytest.mark.parametrize("access", ["write", "read-write"])
+def test_a_writing_row_with_objects_in_with_fails_strict(check, tmp_path, access):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    rc, out = check(with_use(COMPONENT, [USE_WITH.replace("| read |", f"| {access} |")]), profile="strict")
+    assert rc == 1
+    assert (f"Data model use: 'Purchase Requisition Entry' on 'Requisition': access '{access}' with With 'Supplier'; a write reads "
+            "no other object, so a 'write' or 'read-write' row's With is '—': write a 'read' row for the objects read with it") in out
+
+
+def test_a_write_and_a_read_with_other_objects_as_two_rows_pass_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    rows = [USE_ALONE.replace("read-write", "write"), USE_WITH]
+    assert "Data model use" not in check(with_use(COMPONENT, rows), profile="strict")[1]
 
 
 def test_two_rows_whose_with_sets_differ_only_in_order_fail_strict(check, tmp_path):
     (tmp_path / "schema.ofn").write_text(SCHEMA_THREE, encoding="utf-8")
     rows = ["| Purchase Requisition Entry | Requisition | read | Supplier, Approver |\n",
-            "| Purchase Requisition Entry | Requisition | read-write | Approver, Supplier |\n"]
+            "| Purchase Requisition Entry | Requisition | read | Approver, Supplier |\n"]
     rc, out = check(with_use(COMPONENT, rows, objects=(NATIVE, FEDERATED, APPROVER)), profile="strict")
     assert rc == 1
     assert "on 'Requisition' with With 'Approver, Supplier' has more than one row" in out
@@ -1451,7 +1466,7 @@ def test_a_data_model_use_row_of_other_than_four_cells_fails_strict(check, tmp_p
     assert "has 5 cells, expected 4" in out
 
 
-@pytest.mark.parametrize("cell", ["| Purchase Requisition Entry |", "| Requisition |", "| read-write |"])
+@pytest.mark.parametrize("cell", ["| Purchase Requisition Entry |", "| Requisition |", "| read |"])
 def test_an_inferred_mark_off_the_with_cell_fails_strict(check, tmp_path, cell):
     (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
     marked = USE_WITH.replace(cell, cell[:-2] + " *[Inferred: D1]* |", 1)
