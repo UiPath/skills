@@ -571,7 +571,7 @@ public void Execute()
     {
         ProviderType = TerminalProviderType.Generic,
         ConnectionType = ConnectionType.LowLevel,
-        EhllDll = @"C:\Program Files\IBM\Personal Communications\PCSHLL32.DLL",
+        EhllDll = "C:\\Program Files\\IBM\\Personal Communications\\PCSHLL32.DLL",
         EhllFunction = "hllapi",
         EhllSession = "A",
         EhllEnhanced = true
@@ -608,7 +608,7 @@ public void Execute()
         ConnectionType = ConnectionType.Profile,
         Mode = ConnectionMode.Play,
         ShowTerminal = true,
-        Profile = @"C:\PComm\Profiles\MainframeSession.ws"
+        Profile = "C:\\PComm\\Profiles\\MainframeSession.ws"
     };
 
     using var conn = terminal.GetConnection(connData);
@@ -686,7 +686,7 @@ public void Execute()
     {
         ProviderType = TerminalProviderType.TandemHLL,
         ConnectionType = ConnectionType.LowLevel,
-        EhllDll = @"C:\Program Files\Attachmate\Reflection\THLLW6.DLL",
+        EhllDll = "C:\\Program Files\\Attachmate\\Reflection\\THLLW6.DLL",
         EhllFunction = "thllapi",
         EhllSession = "A"
     };

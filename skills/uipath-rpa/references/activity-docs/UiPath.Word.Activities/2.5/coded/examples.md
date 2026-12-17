@@ -137,13 +137,13 @@ namespace MyProject
                 Position.After, "For more information");
 
             // Add a picture at the end
-            doc.AddPicture(@"C:\Images\logo.png");
+            doc.AddPicture("C:\\Images\\logo.png");
 
             // Add a picture at the start of the document
-            doc.AddPicture(@"C:\Images\header.png", Position.Start);
+            doc.AddPicture("C:\\Images\\header.png", Position.Start);
 
             // Add a picture at a bookmark location
-            doc.AddPicture(@"C:\Images\chart.png", "ChartPlaceholder", Position.Replace);
+            doc.AddPicture("C:\\Images\\chart.png", "ChartPlaceholder", Position.Replace);
 
             Log("Hyperlinks and pictures added.");
         }
@@ -203,10 +203,10 @@ namespace MyProject
             doc.ReplaceTextInDocument("{{Status}}", "Final");
 
             // Save as PDF
-            doc.SaveAsPDF(@"C:\Output\report.pdf");
+            doc.SaveAsPDF("C:\\Output\\report.pdf");
 
             // Save as another Word format
-            doc.SaveDocumentAs(@"C:\Output\report_copy.docx", WordSaveAsType.XmlDocument);
+            doc.SaveDocumentAs("C:\\Output\\report_copy.docx", WordSaveAsType.XmlDocument);
 
             Log("Document saved as PDF and DOCX.");
         }
@@ -314,7 +314,7 @@ namespace MyProject
             doc.InsertDataTableInDocument(salesData);
 
             // Save as PDF
-            doc.SaveAsPDF(@"C:\Output\sales_report.pdf");
+            doc.SaveAsPDF("C:\\Output\\sales_report.pdf");
 
             Log($"Report generated: {salesData.Rows.Count} records, total {total:C}");
         }

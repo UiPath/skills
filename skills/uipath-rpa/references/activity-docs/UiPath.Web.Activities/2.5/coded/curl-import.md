@@ -91,10 +91,10 @@ For most use cases, the defaults are correct. Override only when needed.
 ### Coded workflow � basic import
 
 ```csharp
-var rawCurl = @"curl -X POST 'https://api.example.com/users' \
+var rawCurl = (@"curl -X POST 'https://api.example.com/users' \
   -H 'Authorization: Bearer eyJhbGciOi...' \
   -H 'Content-Type: application/json' \
-  -d '{""name"":""John Doe"",""email"":""john@example.com""}'";
+  -d '{""name"":""John Doe"",""email"":""john@example.com""}'");
 
 var imported = curl.Import(rawCurl);
 

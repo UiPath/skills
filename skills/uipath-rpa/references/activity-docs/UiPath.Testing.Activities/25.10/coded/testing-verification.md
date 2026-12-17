@@ -217,7 +217,7 @@ bool VerifyIsRegexMatch(object firstExpression, object secondExpression, string 
 ```
 
 ```csharp
-testing.VerifyIsRegexMatch(email, @"^[\w.-]+@[\w.-]+\.\w+$", "Should be a valid email format");
+testing.VerifyIsRegexMatch(email, "^[\\w.-]+@[\\w.-]+\\.\\w+$", "Should be a valid email format");
 ```
 
 ---

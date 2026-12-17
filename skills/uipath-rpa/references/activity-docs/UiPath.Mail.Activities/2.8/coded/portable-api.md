@@ -214,7 +214,7 @@ smtp.SendMail(
         .WithSubject("Report")
         .WithBody("<h1>Monthly Report</h1>")
         .WithHtmlBody(true)
-        .WithAttachments(new List<string> { @"C:\report.pdf" })
+        .WithAttachments(new List<string> { "C:\\report.pdf" })
 );
 ```
 

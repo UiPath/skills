@@ -892,7 +892,7 @@ object result = workbook.ExecuteMacro(
 
 ```csharp
 object result = workbook.InvokeVBA(
-    codeFilePath: @"C:\macros\script.vba",
+    codeFilePath: "C:\\macros\\script.vba",
     entryMethodname: "ProcessData",
     arguments: new List<object> { "input" }
 );
