@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "_doc": "Faithful-replay mock rules. First match wins; specific rules precede generic ones.",
+  "rules": [
+    {
+      "match": "or jobs logs 314176d2-78e7-49eb-ae64-51b58e029592 --level Error",
+      "file": "db941c9e19.json"
+    },
+    {
+      "match": "or jobs logs 314176d2-78e7-49eb-ae64-51b58e029592",
+      "file": "af7174ca25.json"
+    },
+    {
+      "match": "or jobs get 314176d2-78e7-49eb-ae64-51b58e029592",
+      "file": "fcb4e458be.json"
+    },
+    {
+      "match": "or jobs history 314176d2-78e7-49eb-ae64-51b58e029592",
+      "file": "808f41212a.json"
+    },
+    {
+      "match": "traces spans get --job-key 314176d2-78e7-49eb-ae64-51b58e029592",
+      "file": "27035976e0.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --state Faulted --process-name ClaimsAgingReport",
+      "file": "858515c3ca.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --state Successful --process-name ClaimsAgingReport",
+      "file": "1d441073bd.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --process-name ClaimsAgingReport",
+      "file": "81d5c26130.json"
+    },
+    {
+      "match": "or folders get 5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "file": "eeda8e2704.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --state Faulted",
+      "file": "2d6da35ca2.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --state Successful",
+      "file": "ce614bf919.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "file": "8841370b44.json"
+    },
+    {
+      "match": "or jobs list --all-folders",
+      "file": "6d9bb86851.json"
+    },
+    {
+      "match": "or jobs list",
+      "file": "75949d659e.json",
+      "exit_code": 3
+    },
+    {
+      "match": "docsai ask",
+      "passthrough": true
+    }
+  ],
+  "unmocked_default": {
+    "response": "{\"Result\": \"Success\", \"Code\": \"Empty\", \"Data\": []}\n",
+    "exit_code": 0,
+    "_doc": "Empty result for any unmatched read-only uip query."
+  }
+}

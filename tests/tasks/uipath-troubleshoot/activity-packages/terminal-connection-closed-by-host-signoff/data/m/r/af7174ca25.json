@@ -1,0 +1,47 @@
+{
+  "Result": "Success",
+  "Code": "JobLogs",
+  "Pagination": {
+    "Returned": 7,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-17T06:32:20.024Z",
+      "Message": "ClaimsAgingReport execution ended"
+    },
+    {
+      "Level": "Error",
+      "TimeStamp": "2026-12-17T06:32:19.792Z",
+      "Message": "Wait for sign on screen: Terminal error: NotConnected\r\nin Main.xaml\r\n    at TerminalWaitScreenText \"Wait for sign on screen\"\r\n    at Sequence \"Do\"\r\n    at TerminalSession \"Claims system session\"\r\n    at Sequence \"Claims Aging Report\"\r\n    at Main \"Main\"\r\n\r\n--- .NET stack trace ---\r\nSystem.Exception\r\n   at UiPath.Terminal.Activities.TerminalSession.HandleException(Exception ex, Boolean continueOnError)\r\n   at UiPath.Terminal.Activities.TerminalSession.OnFaultedCallback(NativeActivityFaultContext faultContext, Exception exception, ActivityInstance source)\r\n   at System.Activities.Runtime.FaultCallbackWrapper.FaultWorkItem.Execute(ActivityExecutor executor, BookmarkManager bookmarkManager)"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-17T06:32:17.403Z",
+      "Message": "Claim CLM-1006: PENDING DOCUMENTS, amount 615.00"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-17T06:32:15.118Z",
+      "Message": "Claim CLM-1004: REJECTED, amount 0.00"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-17T06:32:12.844Z",
+      "Message": "Claim CLM-1001: APPROVED, amount 1,250.00"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-17T06:32:05.007Z",
+      "Message": "Claims in report: 3"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-17T06:32:04.990Z",
+      "Message": "ClaimsAgingReport execution started"
+    }
+  ]
+}

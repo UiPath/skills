@@ -1,0 +1,28 @@
+{
+  "Result": "Success",
+  "Code": "JobList",
+  "Pagination": {
+    "Returned": 1,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Key": "17c73f19-bb4c-4a97-8505-4bedaa12be29",
+      "State": "Faulted",
+      "ProcessName": "ClaimPaymentsCheck",
+      "ReleaseKey": "82086c0c-d3f4-48e0-ab71-a9ce3f06b4f1",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "Manual",
+      "Type": "Unattended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-17T06:31:32.370Z",
+      "EndTime": "2026-12-17T06:31:59.293Z",
+      "CreationTime": "2026-12-17T06:31:00.297Z"
+    }
+  ]
+}

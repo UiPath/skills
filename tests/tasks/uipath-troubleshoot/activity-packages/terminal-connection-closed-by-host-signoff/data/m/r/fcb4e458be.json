@@ -1,0 +1,48 @@
+{
+  "Result": "Success",
+  "Code": "JobGet",
+  "Data": {
+    "Key": "314176d2-78e7-49eb-ae64-51b58e029592",
+    "StartTime": "2026-12-17T06:32:02.547Z",
+    "EndTime": "2026-12-17T06:32:20.177Z",
+    "State": "Faulted",
+    "JobPriority": "Normal",
+    "SpecificPriorityValue": 45,
+    "Release": {
+      "Key": "1869ace7-5253-43a2-8dc5-2051c5ea417e"
+    },
+    "Source": "Manual",
+    "SourceType": "Manual",
+    "BatchExecutionKey": "c85758b4-2005-4503-95be-b591358b46d0",
+    "Info": "Terminal error: NotConnected\r\n\r\nin Main.xaml\r\n    at TerminalWaitScreenText \"Wait for sign on screen\"\r\n    at Sequence \"Do\"\r\n    at TerminalSession \"Claims system session\"\r\n    at Sequence \"Claims Aging Report\"\r\n    at Main \"Main\"\r\n\r\nSystem.Exception: Terminal error: NotConnected\r\n   at UiPath.Terminal.Activities.TerminalSession.HandleException(Exception ex, Boolean continueOnError)\r\n   at UiPath.Terminal.Activities.TerminalSession.OnFaultedCallback(NativeActivityFaultContext faultContext, Exception exception, ActivityInstance source)\r\n   at System.Activities.Runtime.FaultCallbackWrapper.FaultWorkItem.Execute(ActivityExecutor executor, BookmarkManager bookmarkManager)",
+    "CreationTime": "2026-12-17T06:31:01.907Z",
+    "ReleaseName": "ClaimsAgingReport",
+    "Type": "Unattended",
+    "EnvironmentVariables": "",
+    "OutputArguments": "{}",
+    "HostMachineName": "MOCK-HOST",
+    "HasMediaRecorded": false,
+    "HasVideoRecorded": false,
+    "RuntimeType": "Unattended",
+    "RequiresUserInteraction": false,
+    "ReleaseVersionId": 32596345,
+    "EntryPointPath": "Main.xaml",
+    "OrganizationUnitId": 1908624,
+    "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+    "Reference": "",
+    "ProcessType": "Process",
+    "EntryPointType": "Process",
+    "Machine": {
+      "Key": "d1b97b70-280e-4fe5-ae0f-bada2f103a0a"
+    },
+    "ResumeOnSameContext": false,
+    "LocalSystemAccount": "UIPATH\\replacement_user",
+    "OrchestratorUserIdentity": "original_email@test.com",
+    "RemoteControlAccess": "None",
+    "LastModificationTime": "2026-12-17T06:32:20.177Z",
+    "JobError": {},
+    "ErrorCode": "Robot",
+    "TraceId": "314176d278e749ebae6451b58e029592",
+    "Id": 90953575
+  }
+}

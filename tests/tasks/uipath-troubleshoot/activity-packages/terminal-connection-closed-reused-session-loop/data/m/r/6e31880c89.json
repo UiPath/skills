@@ -1,0 +1,37 @@
+{
+  "Result": "Success",
+  "Code": "JobLogs",
+  "Pagination": {
+    "Returned": 5,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-17T06:31:11.472Z",
+      "Message": "PendingClaimsReview execution ended"
+    },
+    {
+      "Level": "Error",
+      "TimeStamp": "2026-12-17T06:31:11.226Z",
+      "Message": "Claims system session: The specified existing connection is disconnected | ResultCode=NotConnected | ConnectionStatus=Disconnected\r\nin Main.xaml\r\n    at TerminalSession \"Claims system session\"\r\n    at Sequence \"Body\"\r\n    at ForEach`1 \"For each claim\"\r\n    at Sequence \"Pending Claims Review\"\r\n    at Main \"Main\"\r\n\r\n--- .NET stack trace ---\r\nUiPath.Terminal.Data.TerminalConnectionException\r\n   at UiPath.Terminal.Activities.TerminalSession.BeginExecute(NativeActivityContext context, AsyncCallback callback, Object state)\r\n   at UiPath.Terminal.Activities.AsyncNativeActivity.Execute(NativeActivityContext context)\r\n   at System.Activities.NativeActivity.InternalExecute(ActivityInstance instance, ActivityExecutor executor, BookmarkManager bookmarkManager)\r\n   at System.Activities.Runtime.ActivityExecutor.ExecuteActivityWorkItem.ExecuteBody(ActivityExecutor executor, BookmarkManager bookmarkManager, Location resultLocation)"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-17T06:31:11.192Z",
+      "Message": "Claim CLM-1002: PENDING REVIEW, amount 980.40"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-17T06:31:01.955Z",
+      "Message": "Claims to review: 3"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-17T06:31:01.936Z",
+      "Message": "PendingClaimsReview execution started"
+    }
+  ]
+}

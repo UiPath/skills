@@ -1,0 +1,22 @@
+{
+  "Result": "Success",
+  "Code": "JobLogs",
+  "Pagination": {
+    "Returned": 2,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Level": "Error",
+      "TimeStamp": "2026-12-17T06:31:58.888Z",
+      "Message": "Return to main menu: The specified existing connection is disconnected | ResultCode=NotConnected | ConnectionStatus=Disconnected\r\nin Main.xaml\r\n    at TerminalSession \"Return to main menu\"\r\n    at Sequence \"Recover\"\r\n    at TryCatch \"Check payments\"\r\n    at Sequence \"Claim Payments Check\"\r\n    at Main \"Main\"\r\n\r\n--- .NET stack trace ---\r\nUiPath.Terminal.Data.TerminalConnectionException\r\n   at UiPath.Terminal.Activities.TerminalSession.BeginExecute(NativeActivityContext context, AsyncCallback callback, Object state)\r\n   at UiPath.Terminal.Activities.AsyncNativeActivity.Execute(NativeActivityContext context)\r\n   at System.Activities.NativeActivity.InternalExecute(ActivityInstance instance, ActivityExecutor executor, BookmarkManager bookmarkManager)\r\n   at System.Activities.Runtime.ActivityExecutor.ExecuteActivityWorkItem.ExecuteBody(ActivityExecutor executor, BookmarkManager bookmarkManager, Location resultLocation)"
+    },
+    {
+      "Level": "Error",
+      "TimeStamp": "2026-12-17T06:31:58.882Z",
+      "Message": "Payments check stopped: Terminal error: Timeout waiting for 'Claim . . . . : CLM-1005' | ResultCode=Timeout | ConnectionStatus=Connected"
+    }
+  ]
+}

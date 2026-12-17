@@ -1,0 +1,6 @@
+{
+  "Name": "PendingClaimsReview",
+  "ProjectType": "Process",
+  "Description": "Project",
+  "MainFile": "Main.xaml"
+}
