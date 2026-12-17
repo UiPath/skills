@@ -2,6 +2,7 @@
 """LinearThreeStages: 3 regular stages chained linearly behind a manual trigger."""
 
 import os
+import shutil
 import subprocess
 import sys
 
@@ -29,19 +30,28 @@ from _shared.case_check import (  # noqa: E402
 # evaluated, not pattern-matched, so `!!vars.skipReview` or `!(vars.skipReview) || true`
 # fail and `vars.skipReview !== true` passes.
 _EVAL_JS = """
+const vm = require('vm');
 const [expr, skip] = process.argv.slice(1);
-const vars = { skipReview: skip === 'true' };
 const body = expr.replace(/^=(js:)?/, '');
-try { process.stdout.write(String(Boolean(new Function('vars', 'return (' + body + ');')(vars)))); }
-catch (e) { process.stdout.write('error: ' + e.message); }
+try {
+  const value = vm.runInNewContext('(' + body + ')', { vars: { skipReview: skip === 'true' } }, { timeout: 1000 });
+  process.stdout.write(String(Boolean(value)));
+} catch (e) { process.stdout.write('error: ' + e.message); }
 """
 
 
 def _gate_value(expr: str, skip_review: bool) -> str:
-    out = subprocess.run(
-        ["node", "-e", _EVAL_JS, expr, "true" if skip_review else "false"],
-        capture_output=True, text=True, timeout=20,
-    )
+    """'true' / 'false' for the gate, evaluated in a fresh vm context that holds only `vars`
+    (no require, no process); other variables read as undefined. Or 'error: ...'."""
+    if shutil.which("node") is None:
+        sys.exit("FAIL: node is not on PATH, so the skipReview gate cannot be evaluated; install Node.js 20 or later")
+    try:
+        out = subprocess.run(
+            ["node", "-e", _EVAL_JS, expr, "true" if skip_review else "false"],
+            capture_output=True, text=True, timeout=20,
+        )
+    except subprocess.TimeoutExpired:
+        return "error: node timed out"
     return out.stdout.strip() or f"error: {out.stderr.strip()[:200]}"
 
 

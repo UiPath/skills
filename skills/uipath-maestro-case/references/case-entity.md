@@ -115,7 +115,7 @@ case status or case comments, or a gate on one of its fields.
 <!-- RULE:case.entity.script -->
 - Never read a table in a script body: `vars.<table>` there is left as
   written, and neither `check` nor compile reports it. Compile rewrites a read
-  only in a rule `expression`, `skipWhen`, an SLA `when`, an `.entityWrite`
+  only in a rule `expression`, an SLA `when`, an `.entityWrite`
   field value, or an input of a task that takes inputs. A script task takes
   none (only `vars` and `metadata`).
 
