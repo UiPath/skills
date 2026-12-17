@@ -115,6 +115,8 @@ uip api-workflow run <file> \
 | `--no-auth` | no | Skip credential loading. Use for workflows that don't need Orchestrator/IS auth — control-flow-only workflows, or Http kind activities using `connectionId: "ImplicitConnection"`. IntSvc kind (vendor connector) activities always need auth at run time, and so do file features: a workflow calling `$helpers.file.*` (File to Base64 / Base64 to File) is refused up front under `--no-auth`, as are `--input-file` / `--output-dir`. |
 | `--output json` | no | Emit machine-readable JSON. Strongly recommended when output is parsed. |
 
+These are the only `run` flags an agent passes. `run` also accepts debugger-attach flags reserved for the UiPath VS Code extension — never pass them; see [Debugger-attach flags](#debugger-attach-flags-vs-code-extension-only).
+
 ### Success output
 
 ```json
@@ -169,6 +171,32 @@ uip api-workflow run ./MyApiProject/Workflow.json \
 # → Data.<Key> = { "Id": "...", "FullName": "invoice.base64", "MimeType": "text/plain",
 #                  "Metadata": { "Size": 1234, "Encoding": "base64" }, "LocalPath": "/abs/out/invoice.base64" }
 ```
+
+### Debugger-attach flags (VS Code extension only)
+
+The UiPath VS Code extension passes these when it launches `uip api-workflow run` to attach its debugger. They are hidden from `--help`, and a CLI build without them rejects them as unknown options. Documented here only so they are recognized — **never pass them from an agent shell, and never set the variable.**
+
+| Flag / variable | Effect |
+|-----------------|--------|
+| `--debug` | Wait for a debugger on `127.0.0.1`, then run under it: breakpoints, pause/resume, engine event stream. |
+| `--debug-port <port>` | Port to wait on (`0`–`65535`; `0` picks a free port). Implies `--debug`. |
+| `--debug-inputs` | Read workflow inputs from the debugger's `start` message. Implies `--debug`; conflicts with `--input-arguments`. |
+| `UIPATH_DEBUG_TOKEN` | Per-run secret the extension sets; the debugger must present it before anything runs. |
+
+Why an agent must not use them:
+
+1. **The run blocks.** The CLI prints `Waiting for a debugger on 127.0.0.1:<port>` on stderr and executes nothing until a debugger connects, presents the token, and sends `start`. No wait timeout exists: without the extension the command hangs until killed, then fails without running the workflow.
+2. **The result is not plain-run evidence.** The engine runs in designer debug mode — connector calls carry the design-time header and a connector trigger receives sample events. Never use it for rule 21 runtime validation or eval rows.
+3. **The debug stream carries workflow data.** Inputs and log lines reach the debugger unredacted. Never write a client that attaches to the port or speaks the protocol.
+
+Use instead:
+
+| Need | Do |
+|------|----|
+| Run or verify a workflow | Plain `uip api-workflow run` with the flags above (rule 21 consent). |
+| More detail on a failure | Add `--log-level debug --log-file <LOG_PATH>` to a plain run — verbose logging, not a debugger. See [testing-and-evals.md](testing-and-evals.md#2-running-rows-from-the-cli). |
+| User wants breakpoints or step-through | Tell the user to start the debug session from the UiPath VS Code extension. Do not start it for them. |
+| Pasted command or log contains these flags or the `Waiting for a debugger` line | The extension launched that run. Reproduce with a plain `run` on the same path: drop the debug flags and pass the inputs through `--input-arguments '<json>'`. |
 <!--skill-flavor:runtime-execution:end-->
 
 ## `uip api-workflow registry`
