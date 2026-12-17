@@ -77,12 +77,20 @@ uip maestro flow eval simulation remove <component-id> \
 
 `--mock-value` is the component's raw `result`; its top-level keys are the ones the node's `outputs` read as `=result.<key>`; open the node and match them:
 
-- Connector and inline-agent nodes read `=result.response`; pass `{"response": <value>}`.
+- Connector activities, connector triggers, wait-for-event, Integration Service external agents and inline agents read `=result.response`; pass `{"response": <value>}`. Without the envelope the node outputs `null`, and the first step that reads it fails.
+- A Static simulation on an HTTP node completes with a `null` output. Do not simulate one.
 - A `hitl` quick form maps `output` to `=result` and `status` to `=result.Action`; pass `{"Action":"<outcome name>", "<fieldId>": <value>}`. `Action` is the outcome's `name`, not its id.
 
 `{"status":"Approve","output":{…}}` is wrong for a quick form: both `status` and `output` return null.
 
 Before running a set more than once, simulate every side-effecting component. An unsimulated connector really sends once per eval, every run.
+
+### Run a node that has no connection
+
+A simulated node needs no connection: the eval run never calls it, so an unbound connection does not stop the run, although `compile` and `validate` still warn `CONNECTION_STUB` or `CONNECTION_ID_NOT_GUID`. An eval is the only run that takes simulations; `flow debug` does not. To run a flow before its connections exist, simulate every unbound connector, trigger, wait-for-event and external-agent node in the data point, then start the run. Never delete a node to run the rest.
+
+- Use `--strategy Static` for these nodes. An `Llm` simulation never reaches their output.
+- An event-started flow's payload is its trigger node's output. Simulate the trigger step with `{"response": <event payload>}`; `eval create --inputs` refuses the payload's fields.
 
 **A child simulation (`--parent <agent-id>`) with `--strategy Llm` needs the
 child tool's declared output schema, read from the compiled agent.** Declare the
