@@ -92,6 +92,7 @@ It needs a login, even for `--source local`.
 Refresh pulls in any choice set a Data Fabric `Entity` references automatically as a dependency of the entity — don't add it separately.
 
 - **Refresh is import-only.** It never overwrites a resource already in the solution. A changed cloud definition comes in only through [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote).
+- **Refresh declares only what a binding names.** An asset whose name a workflow reads from configuration at run time (a key in a REFramework config file) has no binding, so refresh never declares it. Declare it in the solution file as `remote.asset('<ASSET_NAME>', { folderPath: '<FOLDER_PATH>' })` ([Step 9](#step-9-add-a-resource-atomically)).
 
 Refresh reads `bindings_v2.json` at each project's root (solution root copy is also read for agent projects).
 
