@@ -124,7 +124,7 @@ Five rules on them:
 |---|---|---|
 | `decision` | the pipeline settled something on its own — a class bound to an object, a property bound to a field, a partition cut, a name derived | what it chose **and what it chose between** |
 | `exception` | it cannot settle something — a declared type the source contradicts, a value list the source does not honour, a class with no counterpart object, a table with no unique column, sources forming a chain, a property whose field is ambiguous, a class it cannot realize in either lane | what it blocks, and what a person must resolve |
-| `resolution` | a person settled an exception | the `E<n>` it closes and what was decided |
+| `resolution` | a person settled an exception, or a rerun's join check no longer raises it ([data-model-rerun-guide.md § The procedure](data-model-rerun-guide.md#the-procedure) step 4) | the `E<n>` it closes and what was decided |
 
 Decisions accumulate. **An exception blocks what it feeds** until a person resolves it: the run writes the exception and stops short of that artifact, and continues on the classes the exception does not touch. A rerun appends; it never rewrites. Phase 7's reconciliation is a view over this file, not a second document.
 

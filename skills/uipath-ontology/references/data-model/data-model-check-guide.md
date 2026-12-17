@@ -180,7 +180,7 @@ Two counts, both reported rather than fixed.
 ## Stops
 
 1. **An exception still open in the ledger blocks its artifact**, and the verdict table names which exception blocks what. A report that lists an open exception and still calls the artifact clear is wrong.
-2. **A missing reading is not a passing comparison.** A cell with no observed type, an entity whose columns were never read back, a declared `sh:minCount` or `sh:maxLength` with no channel to check it against, a join to a native side: each is reported as unverified, by name. A whole **check** that did not run goes in `notPerformed` with the reason — `uip ont validate`, every run, because of the namespace; the source checks when no class is federated; anything outside the pipeline. Without `notPerformed` a check that never ran is indistinguishable from one that passed.
+2. **A missing reading is not a passing comparison.** A cell with no observed type, an entity whose columns were never read back, a declared `sh:minCount` or `sh:maxLength` with no channel to check it against, a join to a native side: each is reported as unverified, by name. A join that passed with no containment reading is reported with `warning: true` and `containment: null`, never as a bare pass. A whole **check** that did not run goes in `notPerformed` with the reason — `uip ont validate`, every run, because of the namespace; the source checks when no class is federated; anything outside the pipeline. Without `notPerformed` a check that never ran is indistinguishable from one that passed.
 
 ## Anti-patterns
 

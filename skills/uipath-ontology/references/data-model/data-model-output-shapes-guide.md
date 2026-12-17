@@ -18,8 +18,9 @@ The file is one key, `joins` (object[], required), one record per tested join:
 | `property` | id \| null | yes, may be null | the `op:` the join carries, or null for a fold that carries none |
 | `sampled` | object | yes | `from` and `to`, each the number of rows read |
 | `distinct` | object | yes | `from` and `to`, each the number of distinct non-empty values |
-| `containment` | number | yes | `\|distinct(from) ∩ distinct(to)\| / \|distinct(from)\|`, 0–1, three decimals |
-| `toUnique` | number | yes | `\|distinct(to)\| / \|to\|` over non-empty values, 0–1, three decimals |
+| `containment` | number \| null | yes, may be null | `\|distinct(from) ∩ distinct(to)\| / \|distinct(from)\|`, 0–1, three decimals; null when `distinct.from` or `distinct.to` is 0 |
+| `toUnique` | number \| null | yes, may be null | `\|distinct(to)\| / \|to\|` over non-empty values, 0–1, three decimals; null when `distinct.to` is 0 |
+| `alternatives` | object[] | yes, may be empty | each candidate pair whose containment reached `JOIN_CONTAINMENT`: `from` and `to` (the `fld:` pair) and its `containment` |
 | `verdict` | string | yes | `pass`, `fail` or `review` — the whole vocabulary |
 | `exception` | id \| null | yes, may be null | the `E<n>` a `fail` or `review` wrote. A `pass` with a low or unmeasured containment is a warning and writes none (correspondence guide phase 3 § Join feasibility) |
 
@@ -28,7 +29,7 @@ The file is one key, `joins` (object[], required), one record per tested join:
  {"id":"jn:<SF_CONNECTION>/WorkOrder/AccountId=<SF_CONNECTION>/Account/Id",
   "from":"fld:<SF_CONNECTION>/WorkOrder/AccountId","to":"fld:<SF_CONNECTION>/Account/Id","property":"op:servicedAccount",
   "sampled":{"from":1000,"to":1000},"distinct":{"from":412,"to":1000},
-  "containment":0.983,"toUnique":1.0,"verdict":"pass","exception":null}]}
+  "containment":0.983,"toUnique":1.0,"alternatives":[],"verdict":"pass","exception":null}]}
 ```
 
 Illustrative values. The verdict is `pass` because the referenced side is unique. The containment of 0.983 over 412 distinct references is reported beside it and is above the warning threshold; the 1000 distinct keys on the referenced side are why Jaccard (412 / 1000 at best) would have understated it.
@@ -91,7 +92,7 @@ Illustrative. `Total`'s precision is a default (D7). `SupplierId` is a key field
 | `realization` | object[] | yes | one row per class of the model: `class` (a `cls:`), `lane` (`native`, `federated`, `reused` or `dropped`), `entities` (the entity names that carry it, empty when dropped), `reason` (string, **required when dropped**: the gate or exception, or `deferred on <issue>` for a deferral), `exception` (the `E<n>` when dropped). A class missing here is a defect |
 | `crossFileChecks` | object[] | yes | one row per check of [data-model-check-guide.md § The cross-file checks](data-model-check-guide.md), and for `usageServed` one row per `use:` row: `check` (`namespaceAgrees`, `termsDeclared`, `joinsOnObjectProperties`, `tablesCreated`, `propertiesCovered`, `subjectsAgree`, `traceComplete`, `shapesTargetDeclared`, `usageServed`), `subject` (the id or path it ran against), `result` (`pass` or `fail`), `message` (**required on a fail**) |
 | `sourceChecks` | object[] | yes, may be empty | one row per check of [data-model-check-guide.md § The nine checks over the source YARRRML](data-model-check-guide.md), run against the **committed** source YARRRML: `check` (`blockKeyForm`, `subjectReadsPrimaryKey`, `oneSubjectKeyPerClass`, `fieldInDiscovery`, `blockCountInBounds`, `starWithinBudget`, `foldedKeySelected`, `classTypeRow`, `subjectKeyMatchesManifest`), `subject`, `result`, `message`. Empty when no class is federated |
-| `joinChecks` | object[] | yes, may be empty | one row per join of `<MODEL_NAME>-joins.json`: `join` (a `jn:`), `verdict` (`pass`, `fail`, `review` or `unverified` — the last for a join with a native side), `exception` (the `E<n>` when it blocks) |
+| `joinChecks` | object[] | yes, may be empty | one row per join of `<MODEL_NAME>-joins.json`: `join` (a `jn:`), `verdict` (`pass`, `fail`, `review` or `unverified` — the last for a join with a native side), `containment` (number or null, as the join record has it; null for `unverified`), `warning` (boolean: the verdict is `pass` and the containment is null or below `JOIN_CONTAINMENT`), `exception` (the `E<n>` when it blocks) |
 | `nativeReadBack` | object[] | yes, may be empty | one row per native entity: `entity`, `fields` (number), `differences` (string[], verbatim from `<MODEL_NAME>-result.json`; any entry is a defect) |
 | `datatypeAgreement` | object[] | yes | one row per cell per property, and per native field — the four readings and the three comparisons |
 | `reconciliation` | object[] | yes | one row per declared fact |
@@ -122,7 +123,7 @@ An illustrative report, trimmed, for a model with one native and one federated c
   {"check":"tablesCreated","subject":"invoice-approval.yarrrml.yml","result":"pass"},
   {"check":"traceComplete","subject":"invoice-approval-entities.json","result":"pass"}],
  "sourceChecks":[{"check":"subjectReadsPrimaryKey","subject":"cell:Supplier__Vendor","result":"pass"}],
- "joinChecks":[{"join":"jn:<SAP_CONNECTION>/Invoice/SupplierId=<SAP_CONNECTION>/Vendor/VendorId","verdict":"unverified"}],
+ "joinChecks":[{"join":"jn:<SAP_CONNECTION>/Invoice/SupplierId=<SAP_CONNECTION>/Vendor/VendorId","verdict":"unverified","containment":null,"warning":false}],
  "nativeReadBack":[{"entity":"Invoice","fields":7,"differences":[]}],
  "datatypeAgreement":[
   {"cell":null,"entity":"Invoice","field":"Total","property":"dp:Invoice.Total","discovered":null,
