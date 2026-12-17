@@ -11,8 +11,9 @@ ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "skills"
 SKILL_DIR = SKILLS / "uipath-ontology"
 SOLUTION_DIR_SKILL = SKILLS / "uipath-solution"
-# the four ontology-resource modes, run only when the skill is invoked by name
-LEGACY = SKILL_DIR / "references/legacy/ontology-modes-guide.md"
+# Resource mode's guide and its supporting guides
+GUIDE_DIR = SKILL_DIR / "references/resource"
+RESOURCE_GUIDE = GUIDE_DIR / "resource-mode-guide.md"
 DATA_MODEL = SKILL_DIR / "references/data-model"
 
 NEGATION = re.compile(r"\b(never|not|no|don't|do not|without|instead of|refuse|reject|stop)\b", re.I)
@@ -39,7 +40,7 @@ def guidance_files() -> list[Path]:
     return list(SKILL_DIR.rglob("*.md"))
 
 
-def legacy_guidance_files() -> list[Path]:
+def resource_mode_guidance_files() -> list[Path]:
     """Every guide but the Data-model pipeline, whose bootstrap and compiler own their own rules."""
     return [p for p in guidance_files() if not p.is_relative_to(DATA_MODEL)]
 
@@ -92,22 +93,29 @@ def test_skill_registered_as_preview():
 def test_frontmatter_identity_and_redirects():
     m = frontmatter(read(SKILL_DIR / "SKILL.md"))
     assert m["name"] == "uipath-ontology"
-    assert m["description"].startswith("UiPath Ontology Data-model mode") and len(m["description"]) <= 1024
+    assert m["description"].startswith("UiPath Ontology") and len(m["description"]) <= 1024
     assert "→uipath-solution" in m["description"] and "TRIGGER" not in m["description"]
     assert m["user-invocable"] is True and m["allowed-tools"]
     assert "→uipath-planner" in m["description"] and "→uipath-platform" in m["description"]
-    # Data-model mode triggers; the legacy ontology-resource modes run only when the skill is invoked by name
+    # Both modes trigger: Data-model and Resource. A PDD or SDD is never modeled
+    # directly: it goes to uipath-planner and its data model returns in Data-model mode
     assert "data layer" in m["description"] and "uipath-genome" in m["description"]
-    assert "invoked by name" in m["description"]
+    assert "plain-language" in m["description"]
+    # the planner owns every PDD and SDD at the trigger; this skill builds from one when it is invoked for it
+    assert "An SDD or PDD becomes an ontology resource when this skill is invoked for it" in m["description"]
+    assert "even from an SDD or PDD" not in m["description"]
+    assert "plain language" in m["when_to_use"]
     assert "Always invoke to build or update an ontology" not in m["description"]
     assert "data model" in m["when_to_use"] and "SDD" not in m["when_to_use"]
     assert len(m["description"]) + len(m["when_to_use"]) + 1 <= 1536
 
 
-def test_skill_md_routes_legacy_modes_to_their_guide():
+def test_skill_md_routes_resource_mode_to_its_guide():
     t = read(SKILL_DIR / "SKILL.md")
     assert "data-model-pipeline-guide.md" in section(t, "Critical Rules")
-    assert "ontology-modes-guide.md" in section(t, "Legacy modes")
+    assert "resource-mode-guide.md" in section(t, "Resource mode")
+    assert "resource-mode-guide.md" in section(t, "## Modes")
+    assert "resource-mode-guide.md" in section(t, "Resource mode")
     assert "uip ont create" not in t and "## Stage" not in t
 
 
@@ -145,10 +153,12 @@ def test_activation_rows_route_every_input_to_the_one_skill():
     rows = [json.loads(l) for l in read(path).splitlines() if l.strip()]
     assert {r["expected_skill"] for r in rows} == {"uipath-ontology"}
     prompts = [r["prompt"].lower() for r in rows]
-    # Data-model mode is what triggers; the legacy ontology-resource modes run only when invoked by name
-    assert all(re.search(r"data model|\.ofn|ontology:", p) for p in prompts)
+    # Both paths trigger. A PDD or SDD goes to uipath-planner, so no row asks for an ontology from one.
+    assert any(re.search(r"data model|\.ofn|ontology:", p) for p in prompts)
     assert any("genome" in p for p in prompts) and any(re.search(r"\bshacl\b|\.ttl", p) for p in prompts)
-    assert not any(re.search(r"\b(build|create|write) an ontology\b", p) for p in prompts)
+    assert any(re.search(r"\b(build|create|model) (a|an|the)( \w+)? ontology\b", p) for p in prompts)
+    # the planner claims every PDD and SDD, so no row tests this skill triggering on one
+    assert not any(re.search(r"\b(sdd|pdd|design document)\b|-sdd\.md", p) for p in prompts)
     assert len({r["id"] for r in rows}) == len(rows)
 
 
@@ -164,7 +174,7 @@ RETIRED = re.compile(r"\b(OFN-00[3678]|SHC-00[15]|MAP-00[1378]|FNO-\d+|BRU-\d+)\
 
 def test_artifact_guides_exist():
     for g in ARTIFACT_GUIDES:
-        assert (SKILL_DIR / "references" / g).is_file(), g
+        assert (GUIDE_DIR / g).is_file(), g
 
 
 def test_example_files_are_folded_into_their_guides():
@@ -172,7 +182,7 @@ def test_example_files_are_folded_into_their_guides():
 
 
 def test_artifact_guides_never_carry_ids():
-    hits = [h for g in ARTIFACT_GUIDES for h in unnegated_lines(SKILL_DIR / "references" / g, ID_TERMS)]
+    hits = [h for g in ARTIFACT_GUIDES for h in unnegated_lines(GUIDE_DIR / g, ID_TERMS)]
     assert hits == []
 
 
@@ -189,7 +199,7 @@ def test_no_retired_rules_or_formats():
 
 
 def test_artifacts_guide_matches_zip_contract():
-    t = read(SKILL_DIR / "references/artifacts-guide.md")
+    t = read(GUIDE_DIR / "artifacts-guide.md")
     for row in ("| `{name}.ofn` | `schema` | `text/owl-functional` | exactly 1 |",
                 "| `{name}-constraints[-{area}].ttl` | `constraints` | `text/turtle` | 0+ (optional) |",
                 "| `{name}-mapping.yarrrml.yml` | `mapping` | `application/yaml` | exactly 1 |",
@@ -200,37 +210,37 @@ def test_artifacts_guide_matches_zip_contract():
 
 
 def test_mapping_guide_maps_choice_sets_by_name():
-    t = read(SKILL_DIR / "references/mapping-yarrrml-guide.md")
+    t = read(GUIDE_DIR / "mapping-yarrrml-guide.md")
     assert "## Choice-set columns" in t and "xsd:string" in t and "CHOICE_SET_MULTIPLE" in t
     assert "table:" in t and "access: datafabric" in t
     assert "equal(str1=$(customer), str2=$(Id))" in t and "## Joins" in t
 
 
 def test_shacl_guide_lists_value_names():
-    t = read(SKILL_DIR / "references/shacl-patterns-guide.md")
+    t = read(GUIDE_DIR / "shacl-patterns-guide.md")
     assert "## Value list from a choice set" in t and re.search(r'sh:in\s*\(\s*"Open"', t)
 
 
 def test_owl_guide_has_inverse_properties_section():
-    assert "## Inverse properties" in read(SKILL_DIR / "references/owl-patterns-guide.md")
+    assert "## Inverse properties" in read(GUIDE_DIR / "owl-patterns-guide.md")
 
 
 DF_WRITE = re.compile(r"uip\s+df\s+(entities|choice-sets|choice-set-values)\s+(create|update)\b")
 
 
 def test_every_df_write_is_local():
-    lines = [l for p in legacy_guidance_files() for l in read(p).splitlines() if DF_WRITE.search(l)]
+    lines = [l for p in resource_mode_guidance_files() for l in read(p).splitlines() if DF_WRITE.search(l)]
     assert lines and all("--local" in l for l in lines), lines
 
 
-def test_no_tenant_folder_scope_in_legacy_guides():
-    # Data-model mode creates its entity set in a tenant folder and imports it; the legacy modes stay local.
+def test_no_tenant_folder_scope_in_resource_mode_guides():
+    # Data-model mode creates its entity set in a tenant folder and imports it; Resource mode stays local.
     pat = re.compile(r"--folder-key|(?i:dev[ _-]?folder)")
-    assert [h for p in legacy_guidance_files() for h in unnegated_lines(p, pat)] == []
+    assert [h for p in resource_mode_guidance_files() for h in unnegated_lines(p, pat)] == []
 
 
 def test_entity_guide_type_table_and_sources():
-    t = read(SKILL_DIR / "references/entity-guide.md")
+    t = read(GUIDE_DIR / "entity-guide.md")
     for v in ("`DATETIME_WITH_TZ`", "`RELATIONSHIP`", "`CHOICE_SET_SINGLE`", "`CHOICE_SET_MULTIPLE`",
               "decimalPrecision: 0", "referenceEntityName", "referenceFieldName", "choiceSetName", "connectionName"):
         assert v in t
@@ -241,7 +251,7 @@ def test_entity_guide_type_table_and_sources():
 
 
 def test_entity_guide_authors_locally_in_order():
-    t = read(SKILL_DIR / "references/entity-guide.md")
+    t = read(GUIDE_DIR / "entity-guide.md")
     assert re.search(r"uip df choice-sets create [^\n]*--local", t)
     assert re.search(r"uip df choice-set-values create <C> <VALUE> --local", t)
     assert "externalFields" in t and "sourceConnectionName" in t and "uip login" in t
@@ -253,7 +263,7 @@ def test_entity_guide_authors_locally_in_order():
 
 
 def test_entity_guide_reserves_order_and_group():
-    t = read(SKILL_DIR / "references/entity-guide.md")
+    t = read(GUIDE_DIR / "entity-guide.md")
     assert re.search(r"`Order` and `Group` are never entity names", t) and "NAME_RESERVED" in t
     lines = [l for p in guidance_files() for l in read(p).splitlines()
              if re.search(r"entities create (Order|Group)\b|referenceEntityName\": \"(Order|Group)\"|table: (Order|Group)\b", l)]
@@ -261,14 +271,14 @@ def test_entity_guide_reserves_order_and_group():
 
 
 def test_relationship_guide_forbids_second_field():
-    t = read(SKILL_DIR / "references/relationships-guide.md")
+    t = read(GUIDE_DIR / "relationships-guide.md")
     assert "InverseObjectProperties" in t and "XF-017" in t
     assert re.search(r"(?i)never add a second RELATIONSHIP field", t)
     assert re.search(r"(?i)federated[^\n]*plain column", t)
 
 
 def test_entity_guide_spells_out_federated_body():
-    t = read(SKILL_DIR / "references/entity-guide.md")
+    t = read(GUIDE_DIR / "entity-guide.md")
     assert '"joins"' in t and "FEDERATED_SOURCES" not in t
     for k in ("source", "relatedSource", "sourceField", "relatedField", "sourceConnectionName", "relatedConnectionName"):
         assert f'"{k}"' in t, k
@@ -317,7 +327,7 @@ STAGES = ("uip ont --help", "uip login status", "uip solution init",
           "uip ont artifacts check", "uip ont create", "uip ont files add",
           "uip ont validate --local", "uip solution pack", "uip ont files list", "Stop after pack")
 # Order tests read only the `## Workflow` section, so Critical Rules may name commands in any order.
-wf = lambda: section(read(LEGACY), "Workflow")
+wf = lambda: section(read(RESOURCE_GUIDE), "Workflow")
 
 
 def test_skill_stage_order():
@@ -330,9 +340,9 @@ def test_artifacts_follow_created_entities():
     assert t.index("<WORKDIR>/input/entities/<Entity>.json") < t.index("uip solution init")  # definitions in Stage 2
     assert t.index("<FEDERATED_BODY>") < t.index("uip ont artifacts check") < t.index("uip ont create")
     s3 = t[t.index("Init the solution and import connections"):t.index("uip solution init")]
-    assert "Artifacts-only mode skips Stages 3–4" in s3
+    assert "`draft` verb skips Stages 3–4" in s3
     s5 = t[t.index("uip df entities validate --local"):t.index("uip ont create")]
-    assert "created entity and field names exactly" in s5 and "Artifacts-only mode stops here" in s5
+    assert "created entity and field names exactly" in s5 and "`draft` verb stops here" in s5
 
 
 def test_skill_checks_duplicates_before_create():
@@ -348,7 +358,7 @@ def test_federated_entities_follow_their_connection():
 
 
 def test_only_remote_import_is_a_folder_scoped_connection():
-    lines = [l for p in legacy_guidance_files() for l in read(p).splitlines() if "--source remote" in l]
+    lines = [l for p in resource_mode_guidance_files() for l in read(p).splitlines() if "--source remote" in l]
     assert lines and all("--kind Connection" in l and "--folder-path" in l for l in lines), lines
 
 
@@ -368,7 +378,7 @@ def test_no_retired_rule_ids():
 
 
 def test_stop_after_pack_and_no_lifecycle_commands():
-    t = read(LEGACY)
+    t = read(RESOURCE_GUIDE)
     assert "Stop after pack" in t
     assert not re.search(r"uip solution (publish|deploy)", t)
     assert "uip ont get" not in wf()  # the post-deploy check belongs to uipath-solution
@@ -381,7 +391,7 @@ def test_validation_needs_login_and_no_offline_flag():
 
 
 def test_saved_model_and_report_blocks_have_exact_fields():
-    t = read(LEGACY)
+    t = read(RESOURCE_GUIDE)
     h = fenced_block_starting(section(t, "Saved model"), "ONTOLOGY_NAME: exact slug")
     r = fenced_block_starting(section(t, "Report"), "SOLUTION_DIR: absolute path")
     assert tuple(re.findall(r"^([A-Z_]+):", h, re.M)) == MODEL_FIELDS
@@ -391,7 +401,7 @@ def test_saved_model_and_report_blocks_have_exact_fields():
 
 
 def errors_guide() -> str:
-    return section(read(SKILL_DIR / "references/errors-guide.md"), "Recovery table")
+    return section(read(GUIDE_DIR / "errors-guide.md"), "Recovery table")
 
 
 def test_recovery_table_lists_every_id():
@@ -412,7 +422,7 @@ def test_recovery_rows_are_local_fixes():
 def test_deploy_rejections_belong_to_the_solution_skill():
     sec = errors_guide()
     assert not re.search(r"^\| `(TypeIncompatible|EntityConflict)`", sec, re.M)
-    s = read(LEGACY)
+    s = read(RESOURCE_GUIDE)
     assert "| `XF-013`" not in s.split("## Errors", 1)[0]  # the full table lives in errors-guide.md
     assert "errors-guide.md" in section(s, "Errors")
 
@@ -425,25 +435,119 @@ def test_skill_links_resolve():
 
 def test_error_table_codes_exist_in_errors_guide():
     guide = errors_guide()
-    rows = [l for l in section(read(LEGACY), "Errors").splitlines()
+    rows = [l for l in section(read(RESOURCE_GUIDE), "Errors").splitlines()
             if l.startswith("| ") and not l.startswith("| Signal")]
     codes = {c for l in rows for c in re.findall(r"`([A-Za-z]+(?:[-_][A-Z0-9]+)+|[A-Z][a-z]+(?:[A-Z][a-z]+)+)`",
                                                  l.split("|")[1])}
     assert codes and [c for c in codes if not re.search(rf"\b{re.escape(c)}\b", guide)] == []
 
 
-# --- one skill: document mode and the saved model ---------------------------------------------------------
+# --- documents go to Data-model mode; the saved model ------------------------------------------------------
+
+def verbs() -> str:
+    return read(RESOURCE_GUIDE).split("## Verbs", 1)[1].split("## Critical Rules", 1)[0]
+
+
+def test_two_top_level_modes_with_input_output_and_guide():
+    t = read(SKILL_DIR / "SKILL.md")
+    modes = section(t, "## Modes")
+    assert "| Mode | Input | Output | Guide |" in modes
+    rows = [[c.strip() for c in l.split("|")[1:-1]] for l in modes.splitlines() if l.startswith("| `")]
+    assert [r[0] for r in rows] == ["`Data-model`", "`Resource`"]
+    assert all(len(r) == 4 and all(r) for r in rows)
+    assert "resource-mode-guide.md" in modes and "it chooses the verb" in modes
+    assert "argument-hint" not in t.split("\n---\n", 1)[0]  # the mode is chosen, never passed
+    # the verbs are Resource mode's own business: SKILL.md never routes to one
+    assert "`describe`" not in t and "`derive`" not in t and "`update`" not in t
+
+
+def test_setup_reads_every_signal_the_mode_choice_uses():
+    t = read(SKILL_DIR / "SKILL.md")
+    assert t.index("## Setup") < t.index("## Modes") < t.index("## Choosing the Mode") < t.index("## Critical Rules")
+    setup = section(t, "Setup")
+    for s in ("grep -n '^Ontology:'", "grep -m2 -E '^(Prefix\\(:=|Ontology\\(<)'", "-ledger.json",
+              "relative to the genome's folder", "has nothing to read"):
+        assert s in setup, s
+    # reads that only pick a verb live in the resource guide
+    assert "uip ont" not in setup and "model.md" not in setup and "PDD" not in setup
+
+
+def test_mode_is_chosen_by_first_match_on_signals_and_stated():
+    choose = section(read(SKILL_DIR / "SKILL.md"), "Choosing the Mode")
+    assert "Checked in order; the first match decides" in choose and "The user never names a mode" in choose
+    items = re.findall(r"^(\d+)\. \*\*(.+?)\*\*", choose.split("State the choice in one line", 1)[0], re.M)
+    assert items == [("1", "A data model"), ("2", "Anything else that asks for an ontology"), ("3", "Nothing matches")]
+    assert "→ `Data-model`" in choose and "→ `Resource`" in choose
+    assert "`Mode: <MODE> (item <#>: <SIGNAL>)`" in choose and "One mode per run" in choose
+    assert "never fall through" in choose
+    data = choose.split("1. **A data model**", 1)[1].split("\n2. ", 1)[0]
+    assert "OFN-001" in data and data.count("\n   - ") == 3
+    # the planner's own PDD task names an `ontology/` folder and must stay the planner's
+    planner_task = yaml.safe_load(read(ROOT / "tests/tasks/uipath-planner/pdd_to_sdd_data_model/pdd_to_sdd_data_model.yaml"))
+    assert "`ontology/`" in planner_task["initial_prompt"]
+    assert [c["skill_name"] for c in planner_task["success_criteria"] if c["type"] == "skill_triggered"] == ["uipath-planner"]
+
+
+def test_resource_mode_chooses_one_verb_in_its_guide():
+    v = verbs()
+    assert "Never re-decide the mode" in v and "never ask the user to name a verb" in v
+    assert "the first match decides" in v
+    rows = [[c.strip() for c in l.split("|")[1:-1]] for l in v.splitlines() if l.startswith("| `")]
+    assert [r[0] for r in rows] == ["`describe`", "`derive`", "`rebuild`", "`draft`", "`update`", "`resume`", "`inspect`"]
+    assert all(len(r) == 3 and all(r) for r in rows)
+    for name in ("`update`", "`resume`", "`inspect`"):
+        assert "Stage 1, then" in next(r for r in rows if r[0] == name)[2], name
+    assert v.index("| Verb |") < v.index("**Read first**") < v.index("1. **A deployed ontology**")
+    for s in ("input/model.md", "uip ont list --local --solution-folder", "already exists and holds a `.uipx`",
+              "CONFIRMED_THROUGH: built", "the ontology the request is about",
+              "planner-handoff:v1|planner-pdd:v1|^## Planner Handoff", "`-pdd.<EXT>`", "`-sdd.<EXT>`",
+              "`Process Design Document`", "`Solution Design Document`", "as a whole word",
+              "Every other document is **a description**"):
+        assert s in v, s
+    items = re.findall(r"^(\d+)\. \*\*(.+?)\*\*", v.split("Then check in order", 1)[1].split("State it in one line", 1)[0], re.M)
+    assert [name for _, name in items] == ["A deployed ontology", "An earlier build", "No solution wanted",
+                                           "Supplied artifact files", "A PDD or SDD", "Anything else"]
+    for verb in ("`inspect`", "`update`", "`resume`", "`draft`", "`rebuild`", "`derive`", "`describe`"):
+        assert f"→ {verb}" in v, verb
+    assert "`Verb: <VERB> (item <#>: <SIGNAL>)`" in v and "One verb per run" in v
+    # `operations/` is a reserved artifact folder, so the word names nothing else in this skill
+    for g in GUIDE_DIR.glob("*.md"):
+        assert not re.search(r"(?<!`)\boperations?\b(?!/)", read(g), re.I), g.name
+    assert "operation" not in read(SKILL_DIR / "SKILL.md").lower()
+
 
 def document_guide() -> str:
-    return read(SKILL_DIR / "references/document-guide.md")
+    return read(GUIDE_DIR / "document-guide.md")
 
 
-def test_document_mode_runs_the_document_guide():
-    t = read(LEGACY)
-    row = next(l for l in t.splitlines() if l.startswith("| Document |"))
-    assert "SDD" in row and "document-guide.md" in row
-    assert "document-guide.md" in section(t, "Stage 2")
-    assert "document-guide.md" in section(t, "Reference Navigation")
+def test_a_pdd_or_sdd_is_built_in_resource_mode_and_never_handed_off():
+    t = read(SKILL_DIR / "SKILL.md")
+    choose = section(t, "Choosing the Mode")
+    res = choose.split("2. **Anything else that asks for an ontology**", 1)[1].split("\n3. ", 1)[0]
+    assert "→ `Resource`" in res and "A PDD or SDD is built there like any other input" in res
+    assert "never hands a document to another skill" in res
+    # no hand-off anywhere: the planner claims a PDD or SDD by its own trigger, never through this skill
+    for g in (SKILL_DIR / "SKILL.md", RESOURCE_GUIDE, GUIDE_DIR / "document-guide.md"):
+        body_text = read(g).split("\n---\n", 1)[-1] if g.name == "SKILL.md" else read(g)
+        assert "hand the document" not in body_text and "hand off. Stop" not in body_text, g.name
+        assert "uipath-planner" not in body_text, g.name
+    assert "handing a PDD or SDD to another skill" in section(t, "Anti-patterns")
+    assert "Document" not in section(t, "Resource mode")
+    s = read(RESOURCE_GUIDE)
+    assert "Document mode" not in s and "| Document |" not in s
+    row = next(l for l in verbs().splitlines() if l.startswith("| `derive` |"))
+    assert "PDD or SDD" in row and "document-guide.md" in row and "one table at a time" in row
+    assert "5. **A PDD or SDD** by read 2 → `derive`" in verbs()
+    assert "document-guide.md" in section(s, "Stage 2") and "document-guide.md" in section(s, "Reference Navigation")
+    for step in ("concepts", "properties", "labels", "model", "built"):
+        assert f"`{step}`" in section(s, "Saved model"), step
+    tasks = ROOT / "tests/tasks/uipath-ontology"
+    for f in ("smoke_sdd_document/smoke_sdd_document.yaml", "e2e_sdd_to_pack/e2e_sdd_to_pack.yaml"):
+        y = yaml.safe_load(read(tasks / f))
+        assert y["initial_prompt"].startswith("Use the uipath-ontology skill."), f  # invoking the skill loads it
+        assert [c["skill_name"] for c in y["success_criteria"] if c["type"] == "skill_triggered"] == ["uipath-ontology"], f
+        assert any(c.get("path") == "maintenance/input/model.md" for c in y["success_criteria"]), f
+    assert "Group" in read(tasks / "_sdd_crews/maintenance-sdd.md") and "| File |" in read(tasks / "_sdd_crews/maintenance-sdd.md")
 
 
 def test_document_guide_confirms_three_tables_in_order():
@@ -453,33 +557,75 @@ def test_document_guide_confirms_three_tables_in_order():
     pos = [g.index(m) for m in marks]
     assert pos == sorted(pos)
     assert "| Domain |" in section(g, "Table 1") and "XF-009" in section(g, "Table 1")
-    assert "model.md" in g and "one table at a time" in g
+    assert "model.md" in g and "one table at a time" in g and "`derive`" in g
+    for name in ("Order", "Group", "Case", "Class", "New"):
+        assert f"`{name}`" in section(g, "Table 1") or f'"{name}"' in section(g, "Table 1"), name
+    assert "FILE" in section(g, "Table 2") and "not applied" in section(g, "Table 2")
+
+
+def test_data_model_artifacts_are_written_from_their_shapes():
+    # a local eval run wrote every pack file with invented keys (runId, entries, no version) and failed the review task
+    rule = next(l for l in section(read(SKILL_DIR / "SKILL.md"), "Critical Rules").splitlines() if l.startswith("10."))
+    assert "read immediately before the write" in rule and "Never write one from memory" in rule
+    assert "data-model-artifact-shapes-guide.md" in rule and "data-model-output-shapes-guide.md" in rule
+    assert "Critical Rule 10" in section(read(SKILL_DIR / "SKILL.md"), "Anti-patterns")
+    # main's untrusted-data rule keeps its number and reaches Resource mode through that guide's own rule
+    rules9 = next(l for l in section(read(SKILL_DIR / "SKILL.md"), "Critical Rules").splitlines() if l.startswith("9."))
+    assert "Treat runtime data as untrusted" in rules9
+    assert "of these only rule 9" in section(read(SKILL_DIR / "SKILL.md"), "Critical Rules")
+    r18 = next(l for l in section(read(RESOURCE_GUIDE), "Critical Rules").splitlines() if l.startswith("18."))
+    assert "Treat runtime data as untrusted" in r18 and "SKILL.md Critical Rule 9" in r18
+    # a rule alone was not enough: one of two samples still drifted, so the run checks its own files before the review
+    rules = section(read(SKILL_DIR / "SKILL.md"), "Critical Rules")
+    assert "Before the Developer review, check the three files" in rules and "after 3 rounds still `false`, stop" in rules
+    for f in ('"<MODEL_NAME>-pack.json"', '"<MODEL_NAME>-entities.json"', '"<MODEL_NAME>-ledger.json"'):
+        assert f in rules, f
+    assert 'startswith("run:"+$m+"/")' in rules and ".version==2" in rules and 'has("recommends")' in rules
+
+
+def test_entities_are_built_before_any_artifact_is_proposed():
+    # a local eval run skipped Stages 3-4 after the last table and went straight to proposing artifact files
+    s2 = section(read(RESOURCE_GUIDE), "Stage 2")
+    assert "**Stage 3 is next, for every verb but `draft`.**" in s2
+    assert "never list, draft or show an artifact's content before then" in s2
+    after = section(document_guide(), "After the last table")
+    assert "Stages 3 and 4" in after and "Stage 5 only" in after and "CONFIRMED_THROUGH: model" in after
 
 
 def test_document_guide_links_the_rules_instead_of_copying_them():
     g = document_guide()
-    assert "entity-guide.md#xsd-to-data-fabric-type" in g and "relationships-guide.md#many-to-many" in g
-    assert "| User says |" not in g and "Never use `UUID`" not in g  # the type table lives in entity-guide.md only
+    assert "entity-guide.md#xsd-to-data-fabric-type" in g and "relationships-guide.md" in g
     assert "sh:minCount" not in g and "sh:maxCount" not in g  # constraints go into schema comments
+    # the phrase and comment-form tables have one home, shared with a described domain
+    assert "| Document phrase |" not in g and "| Fact type |" not in g and "| Phrase in the description |" not in g
+    for anchor in ("domain-modeling-guide.md#classes", "domain-modeling-guide.md#properties-and-relationships",
+                   "domain-modeling-guide.md#comment-forms"):
+        assert anchor in g, anchor
 
 
-def test_document_guide_checks_refused_names_at_approval():
-    t1 = section(document_guide(), "Table 1")
+def test_domain_modeling_guide_keeps_the_phrase_and_comment_tables():
+    g = read(GUIDE_DIR / "domain-modeling-guide.md")
+    for s in ("## Classes", "## Properties and relationships", "## Comment forms", "| Phrase in the description |",
+              "| Fact type |", "XF-009", "relationships-guide.md#many-to-many", "BLOCKED_AMBIGUITY"):
+        assert s in g, s
+    assert "sh:minCount" not in g and "sh:maxCount" not in g  # constraints go into schema comments
     for name in ("Order", "Group", "Case", "Class", "New"):
-        assert f"`{name}`" in t1 or f'"{name}"' in t1, name
+        assert f"`{name}`" in g or f'"{name}"' in g, name
+    s = read(RESOURCE_GUIDE)
+    assert "domain-modeling-guide.md" in section(s, "Stage 2") and "domain-modeling-guide.md" in section(s, "Reference Navigation")
 
 
 def test_file_field_upgrade_cost_is_told_before_confirmation():
-    for t in (section(document_guide(), "Table 2"), section(read(LEGACY), "Stage 2"),
-              read(SKILL_DIR / "references/entity-guide.md")):
+    for t in (section(read(RESOURCE_GUIDE), "Stage 2"),
+              read(GUIDE_DIR / "entity-guide.md")):
         assert "FILE" in t and "not applied" in t
 
 
 def test_saved_model_is_written_resumed_and_kept_current():
-    t = read(LEGACY)
+    t = read(RESOURCE_GUIDE)
     sm = section(t, "Saved model")
     assert "<WORKDIR>/input/model.md" in sm and "CONFIRMED_THROUGH" in sm
-    for step in ("concepts", "properties", "labels", "model", "built"):
+    for step in ("model", "built"):
         assert f"`{step}`" in sm, step
     assert "Resume." in sm and "start over" in sm and "Critical Rule 4" in sm and "files add" in sm
     assert "Every change goes into the file first" in sm and "NAME_RESERVED" in sm
@@ -490,50 +636,39 @@ def test_saved_model_is_written_resumed_and_kept_current():
 
 
 def test_planner_hands_ontology_requests_to_the_skill():
-    # The planner claims every PDD/SDD; a process data model is the one input it hands to the skill (Data-model mode).
+    # The planner claims every PDD/SDD, untouched by this skill. An ontology resource from one is built only when
+    # the user invokes the ontology skill for it (`derive`); a process data model is the other input (Data-model mode).
     fm = frontmatter(read(SKILLS / "uipath-planner/SKILL.md"))
     assert "a process data model .ofn+SHACL→uipath-ontology" in fm["description"]
     assert "ontology, even from a PDD/SDD" not in fm["description"]
     assert "but not an ontology" not in fm["when_to_use"]
+    row = next(l for l in read(SKILLS / "uipath-planner/references/shared/skill-mapping-guide.md").splitlines()
+               if "`uipath-ontology`'s Data-model mode" in l)
+    assert "Resource mode" in row and "when the user invokes the ontology skill for it" in row and "egacy" not in row
     # the skill listing keeps only the first 1536 chars of description + when_to_use
     assert len(fm["description"]) <= 1024 and len(fm["description"]) + len(fm["when_to_use"]) + 1 <= 1536
 
 
 def test_review_does_not_wait_for_login():
-    t = read(LEGACY)
+    t = read(RESOURCE_GUIDE)
     s1 = section(t, "Stage 1")
     assert "go on to Stage 2" in s1 and "Before Stage 3" in s1
     assert "never blocks Stage 2" in section(t, "Critical Rules")
 
 
-def test_a_document_can_ask_for_artifacts_only():
-    row = next(l for l in read(LEGACY).splitlines() if l.startswith("| Artifacts only |"))
-    assert "document" in row and "Document mode" in row
-
-
 def test_update_keeps_the_saved_model_current():
-    t = read(LEGACY)
+    t = read(RESOURCE_GUIDE)
     up = section(t, "Updating an existing solution")
     assert "input/model.md" in up and "save each change" in up and "CONFIRMED_THROUGH: built" in up
     assert "Update, not resume." in section(t, "Saved model")
 
 
 def test_a_missing_ont_command_stops_the_build():
-    t = read(LEGACY)
+    t = read(RESOURCE_GUIDE)
     rule = next(l for l in section(t, "Critical Rules").splitlines() if l.startswith("17."))
     assert "unknown command 'ont'" in rule and "Never pack" in rule
     assert "`unknown command 'ont'`" in section(t, "Errors")
     assert "`unknown command 'ont'`" in errors_guide()
-
-
-def test_document_evals_live_under_the_one_skill():
-    tasks = ROOT / "tests/tasks/uipath-ontology"
-    for f in ("smoke_sdd_document/smoke_sdd_document.yaml", "e2e_sdd_to_pack/e2e_sdd_to_pack.yaml"):
-        y = yaml.safe_load(read(tasks / f))
-        triggered = [c["skill_name"] for c in y["success_criteria"] if c["type"] == "skill_triggered"]
-        assert triggered == ["uipath-ontology"], f
-        assert any(c.get("path") == "maintenance/input/model.md" for c in y["success_criteria"]), f
-    assert "Group" in read(tasks / "_sdd_crews/maintenance-sdd.md") and "| File |" in read(tasks / "_sdd_crews/maintenance-sdd.md")
 
 
 def solution_ontology_section() -> str:
@@ -599,14 +734,14 @@ def test_develop_solution_never_promises_updated_on_rerun():
 # --- grouping (ont:domain), source-system icons (mapping `system:`), in-place upgrade -------------------
 
 def test_owl_guide_declares_domain_annotation():
-    t = section(read(SKILL_DIR / "references/owl-patterns-guide.md"), "Domain annotation")
+    t = section(read(GUIDE_DIR / "owl-patterns-guide.md"), "Domain annotation")
     assert "Declaration(AnnotationProperty(:domain))" in t
     assert re.search(r'AnnotationAssertion\(:domain :\w+ "[^"]+"\)', t)
     assert "every class" in t
 
 
 def test_mapping_guide_names_the_source_system_of_connector_sources():
-    t = section(read(SKILL_DIR / "references/mapping-yarrrml-guide.md"), "Source system")
+    t = section(read(GUIDE_DIR / "mapping-yarrrml-guide.md"), "Source system")
     assert "system: <CONNECTOR_KEY>" in t and "uipath-coupa-coupa" in t
     assert "sourceSystems:" in t and "native" in t
 
@@ -620,12 +755,12 @@ def test_skill_models_domains_and_writes_source_systems():
 
 
 def test_skill_update_bumps_version_and_hands_off_an_upgrade():
-    t = section(read(LEGACY), "Updating an existing solution")
+    t = section(read(RESOURCE_GUIDE), "Updating an existing solution")
     assert "--version" in t and "deploy upgrade" in t and "in place" in t and "uipath-solution" in t
 
 
 def test_solution_owns_the_file_field_upgrade_recovery():
-    t = section(read(LEGACY), "Updating an existing solution")
+    t = section(read(RESOURCE_GUIDE), "Updating an existing solution")
     assert "TypeIncompatible" in t and "uipath-solution" in t
     assert not (SKILL_DIR / "references/upgrade-guide.md").exists()
     g = read(SOLUTION_DIR_SKILL / "references/scenarios/local-entity-file-field.md")
@@ -635,7 +770,7 @@ def test_solution_owns_the_file_field_upgrade_recovery():
 
 
 def test_shacl_guide_names_every_property_block_and_spares_multi_select():
-    t = read(SKILL_DIR / "references/shacl-patterns-guide.md")
+    t = read(GUIDE_DIR / "shacl-patterns-guide.md")
     fences = re.findall(r"```turtle\n(.*?)```", t, re.S)
     for block in fences:
         assert block.count("sh:path") == block.count("sh:name"), block[:80]
@@ -643,31 +778,31 @@ def test_shacl_guide_names_every_property_block_and_spares_multi_select():
 
 
 def test_artifacts_only_mode_needs_no_login():
-    s = read(LEGACY)
-    assert "Artifacts-only mode skips the login check" in section(s, "Stage 1")
+    s = read(RESOURCE_GUIDE)
+    assert "`draft` verb skips the login check" in section(s, "Stage 1")
 
 
 def test_stage_1_checks_for_uip_ont_before_the_interview():
-    s1 = section(read(LEGACY), "Stage 1")
+    s1 = section(read(RESOURCE_GUIDE), "Stage 1")
     assert s1.index("uip ont --help") < s1.index("uip login status")
-    assert "In every mode" in s1 and "unknown command 'ont'" in s1 and "stop before asking anything" in s1
+    assert "For every verb" in s1 and "unknown command 'ont'" in s1 and "stop before asking anything" in s1
 
 
 def test_artifacts_only_reports_what_it_did_not_check():
-    t = read(LEGACY)
+    t = read(RESOURCE_GUIDE)
     s5 = section(t, "Stage 5")
-    assert "only the per-file check ran" in s5 and "Artifacts-only [Report]" in s5
+    assert "only the per-file check ran" in s5 and "`draft` [Report]" in s5
     rep = section(t, "Report")
-    assert "Artifacts-only mode has no solution or package" in rep and "NOT_CHECKED:" in rep
+    assert "`draft` verb has no solution or package" in rep and "NOT_CHECKED:" in rep
 
 
 def test_artifacts_only_has_no_solution():
-    t = read(LEGACY)
-    assert "not in Artifacts-only mode" in section(t, "Stage 2")
-    assert "Artifacts-only mode has no `SOLUTION_DIR`" in section(t, "Paths")
-    assert "no `SOLUTION_DIR` is Artifacts-only: continuing after `model` re-runs Stage 5 only" in section(t, "Saved model")
+    t = read(RESOURCE_GUIDE)
+    assert "not for the `draft` verb" in section(t, "Stage 2")
+    assert "`draft` verb has no `SOLUTION_DIR`" in section(t, "Paths")
+    assert "no `SOLUTION_DIR` is a `draft` run: continuing after `model` re-runs Stage 5 only" in section(t, "Saved model")
 
 
 def test_handoff_warns_about_same_name_entities():
-    s9 = section(read(LEGACY), "Stage 9")
+    s9 = section(read(RESOURCE_GUIDE), "Stage 9")
     assert "check the target folder for same-name entities before deploying" in s9 and "EntityConflict" in s9

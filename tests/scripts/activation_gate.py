@@ -97,9 +97,11 @@ BASELINES_PCT: dict[str, int] = {
     "uipath-insights": 100,  # 61/61
     "uipath-process-mining": 100,  # 19/19
     "uipath-rules": 100,  # 30/30
-    # uipath-ontology: measured 52/52 under this name (actions/runs/44284706628, 44293074603), with the planner's ontology
-    # redirect in place. Its rows include 25 SDD/PDD/design-document prompts the planner also claims, so this gate is
-    # what keeps them reaching it.
+    # uipath-ontology: measured 52/52 (actions/runs/44284706628, 44293074603) on an earlier row set that held 25
+    # SDD/PDD/design-document prompts. Those rows are gone: the planner claims every PDD and SDD, and this skill
+    # builds an ontology from one only when it is invoked for it, so no activation row may carry one (the skill's
+    # contract test forbids it). The set is now 26 rows, 15 for Data-model mode and 11 for Resource mode, and has
+    # not been re-measured under the two-mode description.
     "uipath-ontology": 100,
     # Measured 2026-11-19 on claude-opus-5-5 with this gate (max_turns: 1, full positive set), two runs:
     # actions/runs/44524900995 and 44524919210. Each run missed a different row (020, then 031).
