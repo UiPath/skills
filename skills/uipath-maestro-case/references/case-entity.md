@@ -103,8 +103,8 @@ fields.
 
   ```ts
   casePlan('claims').caseEntity('Claim', {
-    fields: { Case: [{ name: 'ClaimAmount', type: 'decimal', required: true }, { name: 'Region', type: 'text', length: 100 }] },
-    tables: { Payment: [{ name: 'Amount', type: 'decimal' }, { name: 'Payee', type: 'text' }] },
+    fields: { Case: [{ name: 'ClaimAmount', type: 'decimal' }, { name: 'Region', type: 'text', length: 100 }] },
+    tables: { Payment: [{ name: 'Amount', type: 'decimal', required: true }, { name: 'Payee', type: 'text' }] },
   })
   ```
 
@@ -114,11 +114,17 @@ fields.
     `CaseCaseId`: never declare it.
   - A field: `{ name, type, displayName?, description?, required?, unique?,
     ...type options }`. `displayName` defaults to the name split at capitals.
+  - Never `required` on a `fields.Case` field (`CASE_ENTITY_FIELD_INVALID`):
+    the runtime creates the case's Case record itself at case start, with no
+    value for the field, so every case would fault at start. Leave it
+    optional and set it with an `update` write. Custom tables, `CaseComment`
+    and `CaseDocument` take `required`. A Case field the Designer marked
+    required decompiles without it, with a comment; the file keeps the flag.
 
     | `type` | Data Fabric type | Options |
     |---|---|---|
     | `text` | NVARCHAR | `length` 1-4000 (default 200) |
-    | `multiline` | MULTILINE | `length` 1-10000 (default 10000), or `max: true` (unbounded; at most 10 per table, counting the ones it has) |
+    | `multiline` | MULTILINE | `length` 1-10000 (default 10000), or `max: true` (unbounded; at most 10 per table, counting the ones the entity file already has: compile refuses `CASE_ENTITY_FIELD_INVALID` past ten, before writing anything) |
     | `decimal` | DECIMAL | `precision` 0-10 (default 2), `min`, `maxValue` |
     | `integer` | DECIMAL, 0 places | `min`, `maxValue` |
     | `boolean` | BIT | — |
@@ -225,9 +231,11 @@ fields.
     this case, custom fields included. Setting `CaseId` is refused.
   - `.entityWrite('<Name><Table>', 'create', fields)` on a custom table: adds
     a row linked to this case (the SDK sets `CaseCaseId`).
-  - `.entityWrite('<Name><Table>', 'update', fields)` on a custom table: sets
-    the fields on **every** row of this case in that table. Say so when the
-    user means one row.
+  - A custom table takes `create` only. An `update` on it is refused
+    (`ENTITY_WRITE_UNSUPPORTED`) until the SDK takes a row key: without one the
+    engine finds more than one row of this case and faults ("Multiple records
+    found"), so nothing changes. When the user asks to change a custom-table
+    row, stop and tell them to make that write in the Case Designer.
   - Setting `Id` or `CaseCaseId` on a custom table is refused.
 
   When the task the user names is already a script task, add the write to
@@ -254,9 +262,10 @@ fields.
     ['<that task>'] })`, put the write on it, and tell the user you added it.
   - A value is not a string, finite number or boolean: give one of those.
   - Any other table or action (`upsert` or `delete`, a create on the Case,
-    comment or document table, an update of the comment or document table):
-    stop. A Designer-saved write row the plan already has (a comment create)
-    decompiles as a carried output: leave it untouched.
+    comment or document table, an update of a custom, comment or document
+    table): stop. A Designer-saved write row the plan already has (a comment
+    create, a custom-table update) decompiles as a carried output: leave it
+    untouched.
 
 <!-- RULE:case.entity.codes -->
 - Codes: the `check` code, then the compile refusal with the same fix.
