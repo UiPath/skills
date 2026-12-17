@@ -6,10 +6,22 @@ name: Auto-merge catalog refresh PR
 # any PR opt into auto-merge by clicking the button. The branch-name filter
 # below is the only thing that gets merged.
 #
-# Fires whenever any check suite completes on the repo, finds open refresh
-# PRs, and merges each one whose status checks are all green. Refresh PRs
-# with red checks stay open with the gate annotations attached, surfacing
+# Fires whenever any check suite completes anywhere in the repo, finds open
+# refresh PRs, and merges each one whose status checks are all green. Refresh
+# PRs with red checks stay open with the gate annotations attached, surfacing
 # real CLI drift for a human sweep.
+#
+# The trigger must stay repo-wide. The refresh branch is pushed with
+# GITHUB_TOKEN, and GitHub starts no `check_suite` workflow for a head SHA
+# associated with GitHub Actions, third-party suites included. So the suites
+# on a refresh PR never wake this workflow: a suite completing on some other
+# branch does, and the sweep then finds the refresh PR green. Filtering on
+# `github.event.check_suite.head_branch` would stop auto-merge entirely.
+#
+# Two jobs [CA-188]. `find` holds no secret and lists open refresh PRs with
+# GITHUB_TOKEN. `merge` holds the repo-bot App key and runs only when `find`
+# found one, so the `repo-bot` environment is not deployed on every check
+# suite in the repo.
 
 on:
   check_suite:
@@ -21,16 +33,46 @@ on:
         required: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  automerge:
-    # Only a check suite on a refresh branch can make a refresh PR mergeable;
-    # skipping the rest keeps the repo-bot environment's deployment log quiet.
-    if: >-
-      github.event_name == 'workflow_dispatch'
-      || startsWith(github.event.check_suite.head_branch, 'auto/refresh-uip-catalog-')
+  find:
+    runs-on: uipath-ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      candidates: ${{ steps.list.outputs.candidates }}
+    steps:
+      - name: List open refresh PRs
+        id: list
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # No checkout in this job, so gh needs the repo named.
+          GH_REPO: ${{ github.repository }}
+          MANUAL_PR: ${{ github.event.inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          if [ -n "${MANUAL_PR:-}" ]; then
+            if ! [[ "$MANUAL_PR" =~ ^[0-9]+$ ]]; then
+              echo "::error::pr_number must be a PR number, got: $MANUAL_PR"
+              exit 1
+            fi
+            CANDIDATES="$MANUAL_PR"
+          else
+            CANDIDATES=$(gh pr list \
+              --state open \
+              --label automated \
+              --json number,headRefName \
+              --jq '[.[] | select(.headRefName | startswith("auto/refresh-uip-catalog-"))] | map(.number | tostring) | join(" ")')
+          fi
+          echo "candidates=$CANDIDATES" >> "$GITHUB_OUTPUT"
+          echo "Candidates: ${CANDIDATES:-none}"
+
+  merge:
+    needs: find
+    if: needs.find.outputs.candidates != ''
     runs-on: uipath-ubuntu-latest
     # The repo-bot App key is an environment secret, and the environment only
     # deploys from main. A workflow pushed on any other branch cannot read it,
@@ -38,9 +80,11 @@ jobs:
     environment: repo-bot
     steps:
       # App token, not GITHUB_TOKEN: a merge by GITHUB_TOKEN triggers no
-      # downstream workflows. issues:read covers the `--label automated`
-      # filter (labels sit under Issues). The App is the rulesets' bypass
-      # actor, which is what `--admin` below merges through.
+      # downstream workflows. checks:read lets `statusCheckRollup` below see
+      # check runs: without it every required check reads as missing and
+      # nothing ever merges. issues:read covers the `automated` label (labels
+      # sit under Issues). The App is the rulesets' bypass actor, which is
+      # what `--admin` below merges through.
       - name: Mint repo-bot token
         id: bot-token
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
@@ -50,6 +94,7 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
           permission-issues: read
+          permission-checks: read
 
       - name: Merge eligible refresh PRs
         env:
@@ -58,19 +103,9 @@ jobs:
           # remote; this job has no actions/checkout step, so GH_REPO is
           # required or every gh pr call dies with "not a git repository".
           GH_REPO: ${{ github.repository }}
-          MANUAL_PR: ${{ github.event.inputs.pr_number }}
+          CANDIDATES: ${{ needs.find.outputs.candidates }}
         run: |
           set -euo pipefail
-
-          if [ -n "${MANUAL_PR:-}" ]; then
-            CANDIDATES="$MANUAL_PR"
-          else
-            CANDIDATES=$(gh pr list \
-              --state open \
-              --label automated \
-              --json number,headRefName \
-              --jq '[.[] | select(.headRefName | startswith("auto/refresh-uip-catalog-"))] | .[].number')
-          fi
 
           if [ -z "$CANDIDATES" ]; then
             echo "No open refresh PRs."

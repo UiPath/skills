@@ -355,7 +355,7 @@ jobs:
       # image extends it below. Tag defaults to the pinned coder-eval version
       # (resolved by the partition job) but can be overridden
       # (coder_eval_image_tag) for ad-hoc / unreleased images.
-      # Needs read:packages only — GH_PACKAGES_TOKEN, never the repo-write PAT.
+      # Needs read:packages only — GH_PACKAGES_TOKEN, never a repo-write credential.
       # This workflow is `workflow_dispatch`-triggered, so it is not exposed to
       # the fork/branch-push reader that motivates the split in smoke-skills.yml
       # and smoke-rpa-skills.yml; the narrower token is least-privilege here.
