@@ -3,8 +3,11 @@ name: Auto-merge catalog refresh PR
 # Scoped auto-merge that ONLY applies to the nightly catalog refresh PR
 # (branch pattern `auto/refresh-uip-catalog-*`, label `automated`). Deliberately
 # does NOT use GitHub's repo-wide `Allow auto-merge` setting — that would let
-# any PR opt into auto-merge by clicking the button. The branch-name filter
-# below is the only thing that gets merged.
+# any PR opt into auto-merge by clicking the button.
+#
+# Branch name and label only select candidates: any writer can push that
+# branch and add that label. A PR is merged only if the repo-bot App opened it
+# AND it changes nothing outside the files the refresh writes [CA-190].
 #
 # Fires whenever any check suite completes on the repo, finds open refresh
 # PRs, and merges each one whose status checks are all green. Refresh PRs
@@ -59,6 +62,10 @@ jobs:
           # required or every gh pr call dies with "not a git repository".
           GH_REPO: ${{ github.repository }}
           MANUAL_PR: ${{ github.event.inputs.pr_number }}
+          # refresh-uip-catalog.yml opens the PR with this same App's token,
+          # and no person can author a PR as the App. gh prints a bot author
+          # as `app/<slug>`; accept `<slug>[bot]` too.
+          BOT_SLUG: ${{ steps.bot-token.outputs.app-slug }}
         run: |
           set -euo pipefail
 
@@ -112,12 +119,28 @@ jobs:
             exit 1
           fi
 
+          if [ -z "${BOT_SLUG:-}" ]; then
+            echo "repo-bot App slug not resolved — refusing to auto-merge."
+            exit 1
+          fi
+
+          # Exactly what refresh-uip-catalog.yml commits. A PR touching any
+          # other path is skipped, including one where a writer pushed an
+          # extra commit onto the bot's own branch.
+          ALLOWED_FILES='["assets/uip-catalog-snapshot.json","tests/scripts/studioweb-browser-commands.json"]'
+
           for PR in $CANDIDATES; do
             echo "::group::PR #$PR"
 
+            # One read, so author, files, SHA and rollup all describe the
+            # same head: $SHA is passed to --match-head-commit below and the
+            # merge is refused if anything lands on the branch after this.
+            VIEW=$(gh pr view "$PR" --json headRefName,headRefOid,author,files,changedFiles,statusCheckRollup)
+            SHA=$(echo "$VIEW" | jq -r .headRefOid)
+
             # Defense in depth: re-verify branch pattern even if the list
             # filter already matched (or workflow_dispatch was used).
-            HEAD=$(gh pr view "$PR" --json headRefName --jq .headRefName)
+            HEAD=$(echo "$VIEW" | jq -r .headRefName)
             case "$HEAD" in
               auto/refresh-uip-catalog-*) ;;
               *)
@@ -127,17 +150,36 @@ jobs:
                 ;;
             esac
 
+            AUTHOR=$(echo "$VIEW" | jq -r '.author.login // ""')
+            if [ "$AUTHOR" != "app/$BOT_SLUG" ] && [ "$AUTHOR" != "$BOT_SLUG[bot]" ]; then
+              echo "Skipping: author '$AUTHOR' is not the repo-bot App ($BOT_SLUG)."
+              echo "::endgroup::"
+              continue
+            fi
+
+            # `files` stops at 100 entries; `changedFiles` is the real count.
+            # A mismatch means paths we cannot see, so skip.
+            LISTED=$(echo "$VIEW" | jq '.files | length')
+            CHANGED=$(echo "$VIEW" | jq '.changedFiles')
+            if [ "$LISTED" -ne "$CHANGED" ]; then
+              echo "Skipping: file list truncated ($LISTED of $CHANGED)."
+              echo "::endgroup::"
+              continue
+            fi
+            EXTRA=$(echo "$VIEW" | jq -r --argjson ok "$ALLOWED_FILES" '[.files[].path] - $ok | .[]')
+            if [ -n "$EXTRA" ]; then
+              echo "Skipping: changes files outside the catalog refresh:"
+              echo "$EXTRA"
+              echo "::endgroup::"
+              continue
+            fi
+
             # Restrict the rollup to the required contexts before judging.
             # `select(.name != null)` keeps CheckRun nodes (Actions checks)
             # and intentionally drops StatusContext nodes (classic commit
             # statuses expose .context/.state, not .name). All required
             # checks here are Actions check runs; a future commit-status
             # required check would need .context matching added below.
-            # One read, so the SHA and the rollup describe the same head:
-            # $SHA is passed to --match-head-commit below and the merge is
-            # refused if anything lands on the branch after this point.
-            VIEW=$(gh pr view "$PR" --json statusCheckRollup,headRefOid)
-            SHA=$(echo "$VIEW" | jq -r .headRefOid)
             ROLLUP=$(echo "$VIEW" | jq '[.statusCheckRollup[] | select(.name != null)]')
             REQ_ROLLUP=$(echo "$ROLLUP" | jq --argjson req "$REQUIRED" \
               '[.[] | select(.name as $n | $req | index($n))]')
@@ -170,8 +212,9 @@ jobs:
             # refuses client-side: `main` requires an approving review an
             # unreviewed bot PR never gets, so it sits at BLOCKED forever.
             # NOT `--auto` — repo auto-merge is off by design (see header).
-            # The required-check gate above is the real boundary; `--admin`
-            # skips gh's local refusal, not this job's verification.
+            # The author, file and required-check gates above are the real
+            # boundary; `--admin` skips gh's local refusal, not this job's
+            # verification.
             gh pr merge "$PR" --squash --delete-branch --admin \
               --match-head-commit "$SHA"
             echo "::endgroup::"
