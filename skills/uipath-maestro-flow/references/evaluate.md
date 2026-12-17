@@ -101,7 +101,7 @@ declared outputs.
 
 ### Run a node that has no connection
 
-A simulated node needs no connection: the eval run never calls it, so an unbound connection does not stop the run, although `compile` and `validate` still warn `CONNECTION_STUB` or `CONNECTION_ID_NOT_GUID`. An eval is the only run that takes simulations; `flow debug` does not. To run a flow before its connections exist, simulate every unbound connector, trigger, wait-for-event and external-agent node in the data point, then start the run. Never delete a node to run the rest.
+A simulated node needs no connection: the eval run never calls it, so an unbound connection does not stop the run, although `compile` and `validate` still warn `CONNECTION_STUB` or `CONNECTION_ID_NOT_GUID`. A simulation does not clear a `compile` error such as `BINDING_UNDECLARED`: keep the node's connection label declared in `bindings.json` ([bindings.md](bindings.md#schema)). An eval is the only run that takes simulations; `flow debug` does not. To run a flow before its connections exist, simulate every unbound connector, trigger, wait-for-event and external-agent node in the data point, then start the run. Never delete a node to run the rest.
 
 - Use `--strategy Static` for these nodes. An `Llm` simulation never reaches their output.
 - An event-started flow's payload is its trigger node's output. Simulate the trigger step with `{"response": <event payload>}`; `eval add --inputs` refuses the payload's fields.

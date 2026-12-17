@@ -91,10 +91,12 @@ letting a passing `validate` stand as the result. The reply is plain text:
   connection) fails provisioning and starts no run, though `check` and
   `validate` pass it. Each connection must also be
   in the solution ([SKILL.md](../SKILL.md#the-connector-loop-in-studio-web),
-  step 7). `flow debug` takes no simulations. To run past a connection node
-  that is not bound yet, simulate it in an eval
+  step 7). `flow debug` takes no simulations. To run past a connector,
+  trigger, wait-for-event or external-agent node whose connection is not bound
+  yet, simulate it in an eval
   ([evaluate.md](evaluate.md#run-a-node-that-has-no-connection)); never delete
-  it. Name any other blocking node to the user. Do not debug a copy of the
+  it. An HTTP node cannot be simulated. Name any other blocking node to the
+  user. Do not debug a copy of the
   project: Studio Web cannot delete the copy afterwards.
 <!--skill-flavor:operate-debug-scratch-copy:end-->
 
