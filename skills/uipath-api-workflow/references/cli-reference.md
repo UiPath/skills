@@ -111,8 +111,8 @@ uip api-workflow run <file> \
 | `-i, --input-arguments <json>` | no | Input arguments as a JSON string (e.g., `'{"name":"World"}'`). Invalid JSON exits 1. |
 | `--input-file <name>=<path>` | no (repeatable) | Upload a local file to Orchestrator blob storage and pass the resulting `JobAttachment` reference as input `<name>` — the same object Studio Web's run panel produces, read as `$workflow.input.<name>`. MIME type from the extension. Needs a signed-in session; refused with `--no-auth`. |
 | `--output-dir <dir>` | no | After a successful run, download every `JobAttachment` reference found in the output into `<dir>`; each downloaded reference in the printed `Data` gains a `LocalPath`. Same-named blobs get an `-<Id>` suffix. Needs a signed-in session. |
-| `--folder-key <guid>` | no | Orchestrator folder key for the attachments the run creates (uploaded inputs and the files written by File to Base64 / Base64 to File). Pass it when the tenant's Attachments API rejects folder-less requests. |
-| `--no-auth` | no | Skip credential loading. Use for workflows that don't need Orchestrator/IS auth — control-flow-only workflows, or Http kind activities using `connectionId: "ImplicitConnection"`. IntSvc kind (vendor connector) activities always need auth at run time, and so do file features: a workflow calling `$helpers.file.*` (File to Base64 / Base64 to File) is refused up front under `--no-auth`, as are `--input-file` / `--output-dir`. |
+| `--folder-key <guid>` | no | Orchestrator folder key for the attachments the run creates (uploaded inputs and the files written by File to Base64 / Base64 to File), and the folder `$assets` values are read from. Pass it when the tenant's Attachments API rejects folder-less requests, and always for a workflow that declares assets: there is no default folder. |
+| `--no-auth` | no | Skip credential loading. Use for workflows that don't need Orchestrator/IS auth — control-flow-only workflows, or Http kind activities using `connectionId: "ImplicitConnection"`. IntSvc kind (vendor connector) activities always need auth at run time, and so do file features: a workflow calling `$helpers.file.*` (File to Base64 / Base64 to File) is refused up front under `--no-auth`, as are `--input-file` / `--output-dir`, and so is a workflow that declares assets (`document.metadata.assets`). |
 | `--output json` | no | Emit machine-readable JSON. Strongly recommended when output is parsed. |
 
 ### Success output
@@ -147,6 +147,8 @@ Exit code: `1`. Common `Message` values:
 - `"Invalid --input-file value '<value>'. Expected <name>=<path> …"`
 - `"--input-file needs a signed-in session …"` / `"--output-dir needs a signed-in session …"` (used with `--no-auth`)
 - `"This workflow uses the file helpers ($helpers.file.fileToBase64 / $helpers.file.base64ToFile …) … cannot run with --no-auth"`
+- `"This workflow declares assets (document.metadata.assets, read as $assets.<alias>). Asset reads need a signed-in session, so it cannot run with --no-auth. …"`
+- `"Asset '<name>' …"` (a declared asset missing, unreadable, or of another type; see [assets-guide.md](assets-guide.md#errors))
 - `"Input file for '<name>' not found: <path>"` / `"Failed to upload input file '<name>' (<file>): …"`
 - `"The workflow completed, but downloading its output files to <dir> failed: …"` (the run succeeded; its output — with the attachment IDs — is still printed under `Data`)
 
@@ -168,6 +170,9 @@ uip api-workflow run ./MyApiProject/Workflow.json \
   --output json
 # → Data.<Key> = { "Id": "...", "FullName": "invoice.base64", "MimeType": "text/plain",
 #                  "Metadata": { "Size": 1234, "Encoding": "base64" }, "LocalPath": "/abs/out/invoice.base64" }
+
+# A workflow that reads $assets (needs `uip login`; no --no-auth)
+uip api-workflow run ./MyApiProject/Workflow.json --folder-key <folder-key> --output json
 ```
 <!--skill-flavor:runtime-execution:end-->
 
@@ -342,10 +347,12 @@ Walk a `Workflow.json`, extract IntSvc-kind connector activities **and the `UiPa
 
 **When to run.** After every `registry stub --connection-id <uuid>` that adds an IntSvc activity to a workflow inside a `Solution/` tree. Always paired with `uip solution resources refresh` (the next step in the typical sequence).
 
+**Declared assets.** It also writes one `asset` binding per name in `document.metadata.assets`, with the declared `valueType` as `metadata.SubType`, so `uip solution resources refresh` creates a missing asset with the right type instead of Text. An asset entry an Integration Service resource picker or a folder already binds takes the SubType instead of a second entry; a name-only asset entry whose name is no longer declared is dropped. `uip api-workflow assets create` writes these entries itself; run `bindings sync` for declarations written another way.
+
 **A `UiPath.IntSvcEvent` trigger makes this mandatory in every mode** — the `EventTrigger` entry (plus a `Property` companion for path/query event parameters) is what registers the subscription; omitting it fails silently (rule 16a). Both are regenerated on every sync, so re-run after changing the trigger's object, event, filter or connection.
 
 **When to skip:**
-- **Http-kind-only workflows** — no IntSvc activities to bind. The command will still succeed with `ResourceCount: 0`, but the empty `bindings_v2.json` it writes serves no purpose.
+- **Http-kind-only workflows** without declared assets — no IntSvc activities to bind. The command will still succeed with `ResourceCount: 0`, but the empty `bindings_v2.json` it writes serves no purpose.
 - **Standalone projects** (no `Solution/` wrapper) **that have no trigger**. StudioWeb doesn't consult a Solution resource tree in this mode; the downstream `solution resources refresh` has no solution to operate on.
 
 ```bash
@@ -371,18 +378,85 @@ Success output:
     "DuplicatesCollapsed": 0,
     "EventTriggers": 0,
     "ResourceBindings": 1,
+    "AssetBindings": 0,
     "PreservedResources": 0
   }
 }
 ```
 
-`ResourceCount` is the total entries written (connections + trigger entries + resource bindings + preserved). `EventTriggers` is `1` for a trigger workflow, `0` otherwise; a trigger is not counted under `IntSvcActivities`. `DuplicatesCollapsed` reports activities that shared a connection — two Outlook activities reading the same mailbox count as 1 binding, with `DuplicatesCollapsed: 1`. `ResourceBindings` counts Solution-resource entries generated from IS metadata (e.g. `process | RPA Workflow` for a Run Job activity); `PreservedResources` counts pre-existing non-connection entries carried over because this run did not regenerate them.
+`ResourceCount` is the total entries written (connections + trigger entries + resource bindings + preserved). `EventTriggers` is `1` for a trigger workflow, `0` otherwise; a trigger is not counted under `IntSvcActivities`. `DuplicatesCollapsed` reports activities that shared a connection — two Outlook activities reading the same mailbox count as 1 binding, with `DuplicatesCollapsed: 1`. `ResourceBindings` counts Solution-resource entries generated from IS metadata (e.g. `process | RPA Workflow` for a Run Job activity); `AssetBindings` counts the entries written for `document.metadata.assets`; `PreservedResources` counts pre-existing non-connection entries carried over because this run did not regenerate them.
 
 Failure modes:
 - `"Workflow file not found: <path>"` — `--workflow` does not exist. Pass an existing path.
 - `"Workflow file is not valid JSON: <error>"` — the file exists but won't parse. Fix the JSON syntax.
 
 **Idempotency.** Always overwrites the existing `bindings_v2.json`. The output is a pure function of the workflow's IntSvc activities and trigger — re-running with the same workflow produces the same file byte-for-byte (modulo trailing newline).
+
+## `uip api-workflow assets create` / `delete`
+
+Declare an asset the workflow reads as `$assets.<alias>`, in one step — what Studio Web's Data Manager "Add asset" does: add `{ alias, name, valueType }` to `document.metadata.assets`, write its typed `asset` binding to `bindings_v2.json` (only that name's entries change), and add the asset to the solution that holds the project. `delete` undoes it. Flow and pitfalls: [assets-guide.md](assets-guide.md).
+
+```bash
+uip api-workflow assets create \
+  --workflow <path-to-Workflow.json> \
+  --name <asset-name> \
+  [--alias <identifier>] \
+  [--type text|integer|bool|json] \
+  [--value <value>] \
+  [--source local|remote] \
+  [--folder-path <tenant-folder>] \
+  --output json
+
+uip api-workflow assets delete \
+  --workflow <path-to-Workflow.json> \
+  --alias <alias> \
+  --output json
+```
+
+| Flag | Required | Description |
+|--|--|--|
+| `--workflow <path>` | yes | The api-workflow JSON file; `bindings_v2.json` beside it is edited. |
+| `--name <name>` | create | Asset name as Orchestrator shows it. One declaration per name (compared ignoring case). |
+| `--alias <alias>` | create: no; delete: yes | JavaScript identifier read as `$assets.<alias>`. `create` derives it from `--name` when omitted (`"Max Retries"` → `Max_Retries`). `delete` matches it case-sensitively and lists the declared aliases on a miss. |
+| `--type <type>` | no | `text` (default), `integer`, `bool` or `json`. |
+| `--value <value>` | no | Initial value of a local asset: an integer, `true`/`false`, or JSON text. Refused with `--source remote`. |
+| `--source <source>` | no | `local` (default): the solution creates the asset at deploy; works offline. `remote`: the asset already exists in the tenant; looked up after `uip login`. |
+| `--folder-path <path>` | no | Tenant folder of a remote asset, stored in the binding and used once deployed (a local `run` reads every asset from `--folder-key`). Refused with `--source local`. |
+
+Success output (`create`):
+
+```json
+{
+  "Result": "Success",
+  "Code": "AssetCreated",
+  "Data": {
+    "Alias": "MaxRetries",
+    "Name": "MaxRetries",
+    "ValueType": "integer",
+    "Source": "local",
+    "Workflow": "/abs/path/Workflow.json",
+    "BindingsPath": "/abs/path/bindings_v2.json",
+    "Solution": "Added",
+    "ResourceKey": "<guid>",
+    "ValueSet": true
+  }
+}
+```
+
+`delete` returns `Code: "AssetDeleted"` with `Alias`, `Name`, `BindingRemoved`, `Solution` and `ResourceKey`.
+
+`Data.Solution` says what happened to the solution's asset:
+
+| Value | Meaning |
+|--|--|
+| `Added` / `Unchanged` | `create` added it, or the solution already held it with that type. |
+| `Deleted` | `delete` removed the solution's local asset; nothing binds the name any more. |
+| `Imported` | `delete` kept an asset imported from the tenant; the solution only links it. |
+| `InUse` | `delete` kept it; another project of the solution binds the name. |
+| `NotFound` / `NotInSolution` | No such asset in the solution, or the project is in no solution. |
+| `Pending` | The solution step could not run or check (no session, no Resource Catalog, or a project that is not an API workflow may bind the name in source). `Data.Warnings` names the next command: `uip solution resources refresh` (which does not set `--value`; use the `uip solution resources edit <key> --patch` it names) or `uip solution resources remove <key>`. |
+
+Refused (`Result: "Failure"`, exit 1, nothing written): a name already declared, an empty, non-identifier or taken alias, a value that does not parse as `--type`, `--folder-path` or `--value` with the wrong `--source`, a name the solution holds as an asset of another type, a remote asset the tenant folder does not hold (`not_found`), and a malformed `bindings_v2.json`.
 
 ## `uip solution resources refresh`
 

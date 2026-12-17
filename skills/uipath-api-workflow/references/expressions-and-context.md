@@ -14,6 +14,7 @@ API workflows use **JavaScript** for all expressions (`evaluate.language: "javas
 | `$context` | Mutable shared state: `$context.variables.<name>`, `$context.outputs.<Activity>` | Workflow run |
 | `$output` | The current task's raw output. | This task only |
 | `$helpers` | Engine host functions, available in `run.script` code: `$helpers.file.fileToBase64(ref)` and `$helpers.file.base64ToFile({ base64, fileName?, mimeType? })` — both `async`, so `await` them. See [File references](#file-references-jobattachment-and-helpersfile). | Inside scripts |
+| `$assets` | The Orchestrator assets the workflow declares in `document.metadata.assets`, by alias: `$assets.baseUrl` (string), `$assets.maxRetries` (number), `$assets.enabled` (boolean), `$assets.settings.region` (a JSON asset keeps its shape). Read once before the first task; never write to it. Secret and Credential assets are not exposed. See [assets-guide.md](assets-guide.md). | Workflow run |
 | Loop bindings | Whatever name you set in `for.each` / `for.at`, prefixed with `$`. Examples: `for.each: "currentItem"` → `${$currentItem}`, `for.each: "customer"` → `${$customer}`, `for.at: "idx"` → `${$idx}`. The `$` is a literal character in the identifier — the unprefixed name is NOT bound. | Inside the loop body |
 | Catch binding | `${$error}` — `catch.as: "error"` binds the global as `$error` (note the `$` prefix, same convention as loop iterators). Reference fields like `${$error.title}` / `${$error.detail}` / `${$error.originatingTaskName}`. | Inside `catch.do` |
 

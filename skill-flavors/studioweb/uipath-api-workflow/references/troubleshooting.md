@@ -187,3 +187,14 @@ First distinguish bridge rejection from background failure:
 
 <!--skill-flavor:file-base64-cli-folder:start-->
 <!--skill-flavor:file-base64-cli-folder:end-->
+
+<!--skill-flavor:assets-cli-pitfalls:start-->
+### A `RunProject` run fails before its first task naming an asset
+- **Symptom:** `Asset '<name>' was not found …` or `could not be read from Orchestrator: …`
+- **Cause:** the debug run reads each declared asset from the folder it deploys into; the asset is missing from the solution, or the session cannot read it
+- **Fix:** add the asset to the solution (Data Manager > Assets, or an exposed host resource capability), then rerun on the user's "yes". Report an authentication failure as a host-level blocker
+
+### `Asset '<name>' is a Text asset, but the workflow reads it as json` (or `integer` / `bool`)
+- **Cause:** the solution's asset has another type than the declaration's `valueType`
+- **Fix:** point the alias at an asset of the declared type (Data Manager > Assets, or an exposed host resource capability), or change `valueType` only if the asset's type is the right one
+<!--skill-flavor:assets-cli-pitfalls:end-->

@@ -878,6 +878,39 @@ These are issues that surface only when a workflow is opened or run in **StudioW
 
 ---
 
+## Asset Pitfalls (`$assets`)
+
+Contract, flow, and the full error table: [assets-guide.md](assets-guide.md).
+
+<!--skill-flavor:assets-cli-pitfalls:start-->
+### Run refused: "This workflow declares assets … cannot run with --no-auth"
+- **Symptom:** the local run in no-auth mode exits 1 before the engine starts
+- **Cause:** assets are read from Orchestrator, which needs a signed-in session
+- **Fix:** run signed in with `--folder-key <guid>` and no `--no-auth`, on the user's explicit "yes" (rule 21)
+
+### `Asset '<name>' could not be read from Orchestrator: … A folder is required` (1101)
+- **Cause:** the run has no folder to read assets from; a local run has no default folder
+- **Fix:** pass `--folder-key <guid>` of a folder that holds the asset. A local run ignores a binding's `folderPath`
+
+### `Asset '<name>' is a Text asset, but the workflow reads it as json` (or `integer` / `bool`)
+- **Cause:** the solution's asset was created as Text, usually by `uip solution resources refresh` from a binding without `metadata.SubType` (bindings saved by Studio Web, or written before the asset existed)
+- **Fix:** create the asset with the declared type (`uip api-workflow assets create … --type <type>` writes a typed binding and asset), or run `uip api-workflow bindings sync` before refreshing. Change the declaration's `valueType` only if the asset's type is the right one
+<!--skill-flavor:assets-cli-pitfalls:end-->
+
+### `Asset '<name>' was not found in the folder the workflow reads it from`
+- **Cause:** the declaration names an asset the folder does not hold: a typo, another folder, or a declaration added without its solution asset
+- **Fix:** compare `name` with the asset in Orchestrator (names compare ignoring case) and add the missing asset to the solution (rule 25)
+
+### `Asset '<name>' is a Secret asset, which $assets cannot read` (or `Credential`)
+- **Cause:** `$assets` never exposes secrets
+- **Fix:** remove the declaration and read the value with the Orchestrator connector's Get Asset activity
+
+### `validate` reports an error at `/document/metadata/assets/<i>/…`
+- **Cause:** the alias is not a JavaScript identifier or is declared twice, the name is empty, or `valueType` is not exactly `text`, `integer`, `bool` or `json` (`Text` is rejected)
+- **Fix:** fix that entry and re-validate; the runtime refuses the same declarations before the first task
+
+---
+
 ## Debugging Strategy
 
 <!--skill-flavor:runtime-debugging-strategy:start-->

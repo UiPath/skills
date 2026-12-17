@@ -34,6 +34,8 @@ resources/solution_folder/asset/stringAsset/ApiBaseUrl.json
 
 The stub has `value: ""` (or the type's placeholder default — `false` for boolean, `0` for number).
 
+The stub's type comes from the binding's `metadata.SubType` (`StringAsset`, or the API workflow value types `text` / `integer` / `bool` / `json`, which give `stringAsset` / `integerAsset` / `booleanAsset` / `jsonAsset`). A binding without one gives a Text asset. For an asset an API workflow reads as `$assets.<alias>`, use `uip api-workflow assets create` (uipath-api-workflow skill) instead: it writes the declaration, the typed binding and the solution asset together.
+
 ## Idempotency on re-refresh
 
 Re-running `solution resources refresh` is a no-op for virtuals at the same `(kind, folder, name)` — the second pass detects the existing stub and skips:
