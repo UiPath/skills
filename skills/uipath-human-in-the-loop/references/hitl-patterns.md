@@ -1,6 +1,6 @@
 # HITL Business Pattern Recognition Guide
 
-Use this guide to decide whether a business process needs a Human-in-the-Loop node, and where to place it — even when the user has not explicitly asked for one.
+Decide whether a business process needs a Human-in-the-Loop node and where to place it, even when the user has not explicitly asked for one.
 
 ---
 
@@ -137,16 +137,16 @@ A monetary action above a threshold or of a certain type requires human sign-off
 
 ## When NOT to Recommend HITL
 
-- The process description is fully automated with no decision point (e.g. "process all invoices automatically")
-- The human interaction is asynchronous notification only (use email/Slack activity instead)
-- The user explicitly says no human review is needed
-- The decision can be made by a rule or AI model with sufficient confidence
-- The user is asking about **runtime task management** — reassigning, monitoring, cancelling, or checking the status of existing Action Center tasks. These are operational questions answered by `uip tasks` commands or the Orchestrator UI, not by adding a HITL node. A question like "how do I reassign a task sitting for 3 days?" is task administration, not automation authoring — do not recommend adding a HITL checkpoint in response.
+- The process is fully automated with no decision point (e.g. "process all invoices automatically").
+- Human interaction is asynchronous notification only; use an email/Slack activity instead.
+- The user explicitly says no human review is needed.
+- A rule or AI model with sufficient confidence can make the decision.
+- The user asks about **runtime task management**—reassigning, monitoring, cancelling, or checking existing Action Center tasks. Answer with `uip tasks` commands or the Orchestrator UI, not by adding a HITL node. For example, "how do I reassign a task sitting for 3 days?" is task administration, not automation authoring; do not recommend a HITL checkpoint.
 
 ---
 
 ## Proactive HITL Recommendation
 
-**Never block on this.** If a business description contains any of the above signals but the user has not asked for a HITL, state it and proceed straight to Step 3 (schema design) — do not wait for a reply:
+**Never block on this.** If the business description contains any signal above but the user has not asked for HITL, state it and proceed straight to Step 3 (schema design)—do not wait for a reply:
 
 > "This process includes [signal]. Before the automation [action], a human should review [data]. I'm inserting a HITL node here — remove it if you don't want it."
