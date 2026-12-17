@@ -190,8 +190,8 @@
 /tests/tasks/activation/uipath-rules.jsonl @UiPath/maestro-cli-team @UiPath/business-rules
 
 # API Workflow skill
-/skills/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie
-/tests/tasks/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie
+/skills/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie @UiPath/sw-purple
+/tests/tasks/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie @UiPath/sw-purple
 
 # HITL skill
 /skills/uipath-human-in-the-loop/ @dushyant-uipath
