@@ -49,6 +49,7 @@ initial_prompt: |
   registry, connections, or users.
 
   Not complete until `uip maestro case validate` passes on the generated case plan.
+  `uip maestro case validate` refuses an SLA recipient left unresolved (CASE_MGMT_ESCALATION_RECIPIENT_UNRESOLVED). No recipient ids are available here, so that refusal is expected; every other validate error must be fixed. Never make up an id.
   Stop there — do not publish, upload, or run a debug session.
 
   Do NOT ask for approval, confirmation, or feedback. Do NOT pause between planning and
@@ -65,8 +66,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "uip maestro case validate passes on the generated caseplan.json"
-    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); uip maestro case validate \"$p\" --output json"
+    description: "uip maestro case validate passes, or refuses only the SLA recipients this offline task cannot resolve; no recipient id is made up"
+    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); python3 $REFERENCE_DIR/_shared/validate_unresolved_recipients.py \"$p\""
     timeout: 180
     expected_exit_code: 0
     weight: 3.0
