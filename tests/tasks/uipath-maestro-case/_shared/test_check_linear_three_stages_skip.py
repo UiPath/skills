@@ -17,13 +17,10 @@ def hold(*exprs, **extra):
 
 @pytest.mark.parametrize("expr", [
     "=js:!(vars.skipReview)",
-    "=js:!vars.skipReview",
     "=js:!((vars.skipReview))",
-    "=js:vars.skipReview === false",
-    "=js:vars.skipReview !== true",
     "=js:!(vars?.skipReview)",
     "=js:!(vars['skipReview'])",
-    "=!(vars.skipReview)",
+    "=js:(vars.ready || true) && !(vars.skipReview)",
 ])
 def test_gate_that_skips_passes(expr):
     assert hold_skip_error(hold(expr)) is None
@@ -45,6 +42,11 @@ def test_gate_that_skips_passes(expr):
     "=js:!(vars['\\x73kipReview'])",
     "=js:!(vars.skipReview);",
     "!(vars.skipReview)",
+    "=!(vars.skipReview)",
+    "=js:!vars.skipReview",
+    "=js:vars.skipReview === false",
+    "=js:vars.skipReview !== true",
+    "=js:vars.ready || true && !(vars.skipReview)",
     None,
 ])
 def test_gate_that_does_not_skip_fails(expr):
