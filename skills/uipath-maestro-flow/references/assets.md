@@ -65,11 +65,20 @@ pastes one, don't use it or repeat it; ask them to create the asset themselves.
    uip or assets list --folder-path "<folder>" --name "<name>" --offset 0 --limit 50 --output-filter '[].{Name:Name,ValueType:ValueType}' --output json
    ```
 
-2. `--name` matches substrings. Require the exact `Name` and expected `ValueType`
-   (`Text`, `Integer`, `Bool`, `Secret` or `Credential`). If the exact name has a
-   different type, stop and clarify the mismatch. If no exact name appears on
-   a full page, increase `--offset` by 50 and repeat until you find it or get
-   a short or empty page. Only then treat it as missing. A failed lookup does
+2. `--name` matches substrings. Require the exact `Name` and compare the
+   declared `kind` with the corresponding `ValueType` below.
+
+   | Flow `kind` | Orchestrator `ValueType` |
+   | --- | --- |
+   | `string` | `Text` |
+   | `integer` | `Integer` |
+   | `boolean` | `Bool` |
+   | `secret` | `Secret` |
+   | `credential` | `Credential` |
+
+   If the exact name has a different type, stop and clarify the mismatch.
+   If no exact name appears on a full page, increase `--offset` by 50 and
+   repeat until you find it or get a short or empty page. Only then treat it as missing. A failed lookup does
    not establish absence.
 3. Missing `secret` or `credential`: stop and ask the user to create it in
    Orchestrator (**Assets → Add asset**) in `<folder>`, with the exact name and

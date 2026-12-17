@@ -44,8 +44,8 @@ When `uip maestro registry search` returns `"total": 0` for an external service:
 
 - A public API that needs no auth uses managed `http()` without a connection, as [Managed authentication](#managed-authentication) says. Do not offer a connector build.
 - For an API that needs credentials, first offer to build a connector if the `uipath-connector-builder` skill is available. If the user declines, the skill is unavailable or the run is headless, use managed `http()` with a `uipath-uipath-http` connection. Never put the token in `headers`.
-  - If the connection is missing in an interactive session, follow [No connection yet](bindings.md#no-connection-yet) for `uipath-uipath-http` in the requested folder. After setup, bind both the connection and folder as described in [Managed authentication](#managed-authentication).
-  - In a headless run, record the connector offer under Open questions. If the connection is missing, list it under `Needs:` and stop.
+  - If the connection is missing, follow [No connection yet](bindings.md#no-connection-yet) for `uipath-uipath-http` in the requested folder. After sign-in, bind both the connection and folder as described in [Managed authentication](#managed-authentication).
+  - Headless, still start setup with `--no-wait`, report the link under `Needs:` and leave the node unbound. Record the connector offer under Open questions.
 
 ## Choosing the node
 
