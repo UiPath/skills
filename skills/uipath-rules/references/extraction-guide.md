@@ -239,7 +239,8 @@ missing-information row.
 criteria times criteria: hundreds of criteria give a multi-MB `.dmn`, almost all blank cells. When the document has more
 than about 40 criteria, give each section its own guard decision of at most about 20 input columns, returning a boolean
 or a category, and let the profile's outcome decision, the one the caller reads, test those outputs explicitly
-(`true` or a listed category), so a null section output falls through to the missing-information row. The section
+(`true` or a listed category). Give it a deny row for each boolean section's `false` before the catch-all row, or a failed
+section reaches the missing-information row; a null section output still falls through to it. The section
 decisions become entry points of a decision graph: name each for its section; the rule switches to
 `surface="decision-graph"`, so run `format` (see the [Decision Graphs Guide](drd-guide.md)). This is the exception to
 SKILL.md step 2's rule against splitting one answer. A top-decision row that only tests section outputs carries its
@@ -350,10 +351,10 @@ When `eval` is missing (`unknown command 'eval'`) or `runs start` fails with `Ca
 keep the set already written and run the cases with `debug` instead, and say so in the summary:
 
 ```bash
-uip rules debug <PROJECT_DIR> --inputs @<CASE_FILE> --output json
+uip rules debug <PROJECT_DIR> --inputs '<INPUTS_JSON>' --output json
 ```
 
-`<CASE_FILE>` holds one case's input object; `actual` is the decision's value in `Data.result.decisions[].outputs`
+`actual` is the decision's value in `Data.result.decisions[].outputs`
 (SKILL.md, Verify).
 
 Once that run works, add the other cases: with up to about 15, `eval create` each; with more, in one script. Append to

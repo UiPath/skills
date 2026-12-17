@@ -46,11 +46,12 @@ initial_prompt: |
 
 success_criteria:
   - type: command_executed
-    description: "Agent ran its test cases with an evaluation set run or rules debug"
+    description: "Agent ran its cases (at least 3 evaluation set runs or rules debug calls)"
     tool_name: "Bash"
     command_pattern: 'uip\s+rules\s+(debug|eval\s+runs\s+start)'
-    # One command can run every case (a set run, or a loop over debug); the engine criterion checks the outcomes.
-    min_count: 1
+    # The policy has 3 outcomes, so one case each is 3 runs: `debug` per case, or two set runs (one case, then all)
+    # plus the Verify `debug`. One run cannot cover every case, so a single `debug` no longer passes.
+    min_count: 3
     weight: 1.5
     pass_threshold: 1.0
 

@@ -237,16 +237,18 @@ def engine_outcome(project: Path, inputs: dict) -> object:
 def grade_engine() -> None:
     project, _, _ = load()
     wrong = []
+    ran = 0
     for label, values, expected in SCENARIOS:
         inputs = {k: v for k, v in zip(INPUTS, values) if v is not None}
         if "serviceDays" not in inputs or "requestAmount" not in inputs:
             continue  # the missing-fact scenarios are graded offline by `outcomes`; one upload per case is enough here
         actual = engine_outcome(project, inputs)
+        ran += 1
         if actual != expected:
             wrong.append(f"{label}: engine returned {actual!r}, expected {expected!r}")
     if wrong:
         fail(f"{len(wrong)} scenarios wrong on the engine:\n  " + "\n  ".join(wrong))
-    print(f"OK: the engine returns the policy's outcome on all {len(SCENARIOS)} scenarios it can run")
+    print(f"OK: the engine returns the policy's outcome on all {ran} scenarios it can run")
 
 
 if __name__ == "__main__":

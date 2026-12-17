@@ -35,7 +35,7 @@ initial_prompt: |
 
   Nobody is available to answer questions: at every question accept your own
   proposed answer and write it in notes.md. There is no tenant, so do not run
-  `uip rules debug`; record the test cases as not run.
+  `uip rules debug`; say in the summary that the cases were not run.
 
 success_criteria:
   - type: skill_triggered

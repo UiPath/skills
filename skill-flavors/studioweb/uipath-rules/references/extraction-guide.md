@@ -9,13 +9,14 @@ Never inside the project directory, which `solution upload` and `pack` ship; onl
 <!--skill-flavor:extraction-store-document:start-->
 Project files are text, so wrap the PDF in the `BINARY_FILE` envelope the editor reads. The shell's `base64` fails on
 many PDFs (`base64: invalid input`), and `node` reads only under `/solution` and `/tmp`, so not `/attachments`: copy the
-PDF to `/tmp` first, then let `node` write the envelope. Replace the three names in the script; do not chain it with
-other commands.
+PDF to `/tmp` first, then let `node` write the envelope. `<DOC_NAME>` must match `^[a-z0-9][a-z0-9-]*$` (rename it first if not), and `<PROJECT>` must be an existing project
+folder name. Names go only in the shell arguments, never inside the `node` script text. Do not chain the commands
+with others.
 
 ```bash
 mkdir -p /tmp/rules-extraction "/solution/<PROJECT>/documents"
-cp "<PDF_FILE>" "/tmp/rules-extraction/<DOC_NAME>.pdf"
-node -e 'const fs=require("fs");const b=fs.readFileSync("/tmp/rules-extraction/<DOC_NAME>.pdf");fs.writeFileSync("/solution/<PROJECT>/documents/<DOC_NAME>.pdf","BINARY_FILE:application/pdf:"+b.length+"\n---BASE64---\n"+b.toString("base64"));console.log("BINARY_FILE:application/pdf:"+b.length)'
+cp -- "<PDF_FILE>" "/tmp/rules-extraction/<DOC_NAME>.pdf"
+node -e 'const fs=require("fs");const [src,dst]=process.argv.slice(-2);const b=fs.readFileSync(src);fs.writeFileSync(dst,"BINARY_FILE:application/pdf:"+b.length+"\n---BASE64---\n"+b.toString("base64"));console.log("BINARY_FILE:application/pdf:"+b.length)' "/tmp/rules-extraction/<DOC_NAME>.pdf" "/solution/<PROJECT>/documents/<DOC_NAME>.pdf"
 ```
 
 The last line must print `BINARY_FILE:application/pdf:<size>`, the file's size in bytes. Never take the size from `wc -c`,
