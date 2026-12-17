@@ -44,6 +44,7 @@ def test_gate_that_skips_passes(expr):
     "=js:!(vars.skipReview) && vars['con'+'structor']['con'+'structor']('return process')()",
     "=js:!(vars['\\x73kipReview'])",
     "=js:!(vars.skipReview);",
+    "!(vars.skipReview)",
     None,
 ])
 def test_gate_that_does_not_skip_fails(expr):
