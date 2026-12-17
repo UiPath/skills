@@ -39,3 +39,8 @@
 {"id": "uipath-documents-039", "prompt": "Where on the page did UiPath find the total? I need the attribution box from my extraction run", "expected_skill": "uipath-documents"}
 {"id": "uipath-documents-040", "prompt": "uip documents extraction start answers settings-invalid for my output schema — fix it", "expected_skill": "uipath-documents"}
 {"id": "uipath-documents-041", "prompt": "Extract the parties and the signing date from pages 2 to 3 of contract.pdf with UiPath", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-042", "prompt": "Is this UiPath summary any good? Judge summarize run 983dbbeb against my checklist", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-043", "prompt": "Draft a checklist from my two UiPath Summarize runs of invoice.pdf", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-044", "prompt": "uip documents summarization judge says run-not-final for my Summarize run", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-045", "prompt": "Score this UiPath Summarize summary for coverage and faithfulness", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-046", "prompt": "Add a forbidden claim to my Summarize checklist and judge the summary again", "expected_skill": "uipath-documents"}

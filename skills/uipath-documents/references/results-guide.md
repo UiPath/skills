@@ -29,7 +29,7 @@ A capability's start command (`digitize start`, `extraction start`, `summarizati
 |---|---|
 | `Status` | Closed set. `Queued`, `Running` → not final. `Succeeded`, `Failed` → final, never changes again. A run succeeds or fails for the whole document. |
 | `Result` | `null` unless `Succeeded`. Always the full result, inline. Not the envelope's `Result`: this one is `Data.Result`. |
-| `Capability` | The capability that ran: `Digitize`, `Extract` for `extraction start`, or `Summarize` for `summarization start`. A digitize run's own keys (`Engine`, `Digitization`) are in [Digitize Guide § Digitize run fields](digitize-guide.md#digitize-run-fields); on an extraction run `Digitization` is `null` ([Extraction Guide § Extraction result](extraction-guide.md#extraction-result)). |
+| `Capability` | The capability that ran: `Digitize`, `Extract` for `extraction start`, `Summarize` for `summarization start`, or `JudgeSummary` and `DraftSummaryChecklist` for `summarization judge` and `summarization checklist draft`. A digitize run's own keys (`Engine`, `Digitization`) are in [Digitize Guide § Digitize run fields](digitize-guide.md#digitize-run-fields); on an extraction run `Digitization` is `null` ([Extraction Guide § Extraction result](extraction-guide.md#extraction-result)). |
 | `Error` | `null` unless `Failed`: the problem that failed the run ([Errors](#errors)). |
 | `RunUrl` | The API route of the run. Read the run with `runs get`, not with curl (SKILL.md Critical Rule 1). |
 
@@ -68,8 +68,8 @@ Common codes (an open set: expect others):
 | `internal-error` | HTTP 500 with `Retry: RetryLater`. On `extraction start`, two property names that differ only by case cause it every time | Check the schema for such names first ([Extraction Guide § Write the schema](extraction-guide.md#write-the-schema)); otherwise wait, then send the same request once more |
 | `document-not-found` | The upload expired (7 days after it was made), or it was uploaded to another folder | Use its folder; upload again only when it expired |
 | `run-not-found` | A wrong id, another folder, or a run whose output has expired | Pass the folder the run was started in, or none when it was started without one |
-| `run-not-final` | `digitize get` or `digitize pages get` while the digitization is running | `digitize get --wait`, or `runs get --wait` and then read the page |
-| `run-failed` | `digitize get` or `digitize pages get` on a failed digitization | Read its error with `runs get`; start a new run only when the cause is fixed |
+| `run-not-final` | `digitize get` or `digitize pages get` while the digitization is running, or `summarization judge` or `checklist draft` on a Summarize run still going | `digitize get --wait`, or `runs get --wait` and then read the page or start the judge or draft |
+| `run-failed` | `digitize get` or `digitize pages get` on a failed digitization, or `summarization judge` or `checklist draft` on a failed Summarize run | Read its error with `runs get`; start a new run only when the cause is fixed |
 | `unsupported-media-type`, `file-too-large` | The upload was rejected | Convert to PDF or an image; split a file over 160 MB |
 | `capability-disabled-for-tenant` | The capability is turned off for the tenant (`Retry: RetryWillNotFix`) | Report it: an administrator has to turn it on. Do not retry |
 | `upload-unavailable-for-tenant` | Uploads are not enabled for the tenant | Report it: an upload is the only way to pass a document |
