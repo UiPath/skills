@@ -20,7 +20,7 @@ The file is one key, `joins` (object[], required), one record per tested join:
 | `distinct` | object | yes | `from` and `to`, each the number of distinct non-empty values |
 | `containment` | number \| null | yes, may be null | `\|distinct(from) ∩ distinct(to)\| / \|distinct(from)\|`, 0–1, three decimals; null when `distinct.from` or `distinct.to` is 0 |
 | `toUnique` | number \| null | yes, may be null | `\|distinct(to)\| / \|to\|` over non-empty values, 0–1, three decimals; null when `distinct.to` is 0 |
-| `alternatives` | object[] | yes, may be empty | each candidate pair whose containment reached `JOIN_CONTAINMENT`: `from` and `to` (the `fld:` pair) and its `containment` |
+| `alternatives` | object[] | yes, may be empty | each alternative pair, one side of the bound pair replaced by a candidate column (correspondence guide phase 3 § Join feasibility), whose containment reached `JOIN_CONTAINMENT`: `from` and `to` (the `fld:` pair) and its `containment` |
 | `verdict` | string | yes | `pass`, `fail` or `review` — the whole vocabulary |
 | `exception` | id \| null | yes, may be null | the `E<n>` a `fail` or `review` wrote. A `pass` with a low or unmeasured containment is a warning and writes none (correspondence guide phase 3 § Join feasibility) |
 
@@ -162,7 +162,7 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 | `needs` | string | `exception` only | what a person must resolve. Where the blocked thing is narrower than a whole record — one `po:` entry of a block — `blocks` names the record and `needs` names the entry |
 | `recommends` | string | `exception` only | what the pipeline would take if the person said nothing, and **never what it did take**. Every stop in this pipeline computes before it asks ([data-model-pipeline-guide.md § Anti-patterns](data-model-pipeline-guide.md) 5), so an exception with no recommendation is a bare stop handed to someone who cannot answer it. `none: <REASON>` is a recommendation, for a class or key the model names no candidate for. Where the run proceeded on the recommendation rather than waiting, the `D<n>` that did so names this `E<n>` in `why` and the cost of a different answer belongs in `needs` |
 | `closes` | string | `resolution` only | the `E<n>` this row closes |
-| `decided` | string | `resolution` only | what the person decided — an id where the answer was a record |
+| `decided` | string | `resolution` only | what the person decided, or for a join-check exception a rerun closed, the passing `jn:` — an id where the answer was a record |
 | `deferredOn` | string | `resolution`, when it defers | the external issue (key or URL) the held records wait on. Present only on a deferral ([data-model-pipeline-guide.md § The ledger](data-model-pipeline-guide.md) rule 7) |
 
 ```json
