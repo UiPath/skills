@@ -762,6 +762,39 @@ def test_reach_refuses_repeating_keys_and_split_classes_and_names_every_route():
             assert "op:" not in p["message"], p["use"]
 
 
+def test_a_declared_inverse_is_the_same_link():
+    shapes = read(DATA_MODEL / "data-model-artifact-shapes-guide.md")
+    model = section(shapes, "Shape — the typed model")
+    assert re.search(r"^\| \| `inverseOf` \| id \\\| null \|", model, re.M)
+    assert "`InverseObjectProperties(P Q)` is read" in read(DATA_MODEL / "data-model-ingest-guide.md")
+    c = read(DATA_MODEL / "data-model-check-guide.md")
+    reach_rule = section(c, "The access contract").split("\n10. ", 1)[1].split("\n11. ", 1)[0]
+    assert "neither followed nor the declared inverse of a followed property" in reach_rule
+    assert "Of a declared pair neither of which is followed, it names one" in reach_rule
+    assert "a link from the class to itself, which no row can name" in reach_rule
+    assert "only one of the two can have a usable link, and the entry names that one" in reach_rule
+    # many stays conservative: every inverse entry is many, whatever the declared inverse says
+    assert "`many` is true for an `inverse` entry, because the model declares no multiplicity" in reach_rule
+    assert "a declared pair once" in reach_rule
+    check9 = next(l for l in c.splitlines() if l.startswith("| 9 | `usageServed`"))
+    assert "other than the declared inverse of a property followed" in check9
+    # the example model declares no inverse, so its message still names installedAtAccount twice
+    doc = json.loads(fenced_block_starting(section(read(DATA_MODEL / "data-model-output-shapes-guide.md"),
+                                                   "Shape — the access contract"), '{"model":"fieldservice","folderKey"'))
+    dispatch = next(p for p in doc["patterns"] if p["use"].endswith("ServiceWorkOrder/1"))
+    assert dispatch["message"].count("op:installedAtAccount") == 2
+
+
+def test_lane_paragraph_and_template_place_join_columns_as_rule_4():
+    t = read(DATA_MODEL / "data-model-mapping-guide.md")
+    assert "KEY_COLUMN_ON_TARGET_ENTITY" not in t and "[str2, $(<COLUMN_ON_TARGET_ENTITY>)]" in t
+    lanes = section(t, "Joins across lanes")
+    assert "in the block of the property's domain class" in lanes and "rule 4 places them" in lanes
+    assert "`str1` the referencing column" not in lanes
+    src = read(DATA_MODEL / "federated-source-mapping-guide.md")
+    assert "Phase 3 picks `str2`" not in src and "**`str2` chosen by" not in src
+
+
 def test_a_join_sits_in_the_block_of_its_propertys_domain_class():
     # the access contract's rule 10 reads a link off the domain class's block; both YARRRML guides agree,
     # including for a to-many property whose referencing column is on the target

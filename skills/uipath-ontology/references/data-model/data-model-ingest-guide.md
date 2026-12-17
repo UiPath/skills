@@ -27,6 +27,8 @@ SHACL binds to classes through `sh:targetClass`.
 | `DataPropertyDomain` | which class each field belongs to |
 | `AnnotationAssertion` | labels, comments, `:sourceOfRecord` |
 
+`InverseObjectProperties(P Q)` is read when the model carries it: each of the two properties takes the other as `inverseOf` in the typed model. Phase 4 realizes the pair as one link (partition guide § How a link is realized), phase 6 writes one join for it (mapping guide § Object-property joins rule 4), and phase 7 reads it as one link (check guide § The access contract). A model without it is still a sufficient input.
+
 **`:sourceOfRecord` is the lane gate, per class.** The annotation is read in the model's own namespace. `UiPath` or `UiPath Data Fabric`, in any letter case, sends the class to the native lane (a Business Analysis capture names Data Fabric's own records either way; the second is also a connector's catalog name, and never that connector); any other system name sends it to the federated lane. A model whose classes name a mix of systems is **split by that annotation at phase 4, never forced into one lane**. **No annotation means the source is pending**: the Business Analysis phase closes with a class whose source nobody has named yet, and its check counts it as `sources-pending`. Never a default lane: ask (§ A pending source of record). **An annotation naming a connection, an external object or a field is an input defect** — reported to the model's owner and not worked around, because the model may name a system and nothing narrower.
 
 ### A pending source of record

@@ -128,6 +128,7 @@ Illustrative. `DispatchTriage` reads work orders with their account and asset in
 | | `shClass` | id \| null | yes, may be null | the `cls:` of `sh:class`. A disagreement with `range` is an exception at ingest |
 | | `minCount` | number \| null | yes, may be null | `sh:minCount` |
 | | `maxCount` | number \| null | yes, may be null | `sh:maxCount` — **the only to-one signal that works** |
+| | `inverseOf` | id \| null | yes, may be null | the `op:` an `InverseObjectProperties` axiom pairs this property with, written on both properties of the pair. A property and its declared inverse are one link read from its two ends. Null when the model declares no inverse for it, or when the grammar skipped the axiom (it is then in `skipped`) |
 | skipped | `construct` | string | yes | the axiom's construct, e.g. `HasKey` |
 | | `location` | string | yes | where in the `.ofn` it sat |
 | | `reason` | string | yes | why it was skipped |
@@ -154,10 +155,10 @@ Illustrative. `DispatchTriage` reads work orders with their account and asset in
  "objectProperties":[
    {"id":"op:concernsAsset","iri":"https://ontology.example.org/fieldservice#concernsAsset",
     "domain":"cls:ServiceWorkOrder","label":"Concerns asset","comment":null,"range":"cls:InstalledAsset","shClass":"cls:InstalledAsset",
-    "minCount":null,"maxCount":1},
+    "minCount":null,"maxCount":1,"inverseOf":null},
    {"id":"op:hasPartReservation","iri":"https://ontology.example.org/fieldservice#hasPartReservation",
     "domain":"cls:ServiceWorkOrder","label":"Has part reservation","comment":null,"range":"cls:PartReservation","shClass":"cls:PartReservation",
-    "minCount":null,"maxCount":null}],
+    "minCount":null,"maxCount":null,"inverseOf":null}],
  "skipped":[{"construct":"DataPropertyRange","location":"<OFN_LOCATION>",
              "reason":"builtInDatatype refuses xsd:boolean inside an axiom; the range stays in SHACL"}]}
 ```
