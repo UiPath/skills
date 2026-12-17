@@ -1390,12 +1390,12 @@ def test_an_inferred_mark_on_the_with_cell_leaves_it_readable(check, tmp_path):
         assert "Data model use" not in check(with_use(COMPONENT, [marked]), profile="strict")[1], marked
 
 
-def use_in_process(rows, read_by="Invoice Extraction and Matching", supplier_read_by=None, supplier_written_by="—"):
+def use_in_process(rows, read_by="Invoice Extraction and Matching", supplier_read_by=None, supplier_written_by="—", written_by="—"):
     """A transform adding to the process example a Data model objects table (Requisition, and Supplier when
     supplier_read_by is given), its `Ontology:` line and a Data model use table."""
     supplier = f"| Supplier | SAP S/4HANA | {supplier_written_by} | {supplier_read_by} | — |\n" if supplier_read_by else ""
     objects = ("### Data model objects\n\n| Object | Source of record | Written by | Read by | Existing |\n|---|---|---|---|---|\n"
-               f"| Requisition | UiPath | — | {read_by} | — |\n{supplier}\nOntology: schema.ofn\n\n")
+               f"| Requisition | UiPath | {written_by} | {read_by} | — |\n{supplier}\nOntology: schema.ofn\n\n")
     use = "### Data model use\n\n" + USE_HEADER + "".join(rows) + "\n"
     return lambda text: text.replace("### Triggers\n", objects + use + "### Triggers\n", 1)
 
@@ -1498,7 +1498,24 @@ def test_a_process_component_named_in_read_by_needs_its_row(process_tree, check_
     row = "| Invoice Extraction and Matching | Requisition | read | — |\n"
     rc, out = check_process(profile="strict", transform=use_in_process([row], read_by="Invoice Extraction and Matching, Exception Triage Agent"))
     assert rc == 1
-    assert "'Exception Triage Agent' is named in the Read by of 'Requisition' and has no row starting at it or naming it in a With" in out
+    assert ("'Exception Triage Agent' is named in the Read by of 'Requisition' and has no 'read' or 'read-write' row starting at it "
+            "and does not name it in a With; a 'write' row does not read") in out
+
+
+def test_a_process_reader_whose_only_row_writes_fails_strict(process_tree, check_process):
+    (process_tree.parent / "schema.ofn").write_text(SCHEMA_REQUISITION, encoding="utf-8")
+    row = "| Invoice Extraction and Matching | Requisition | write | — |\n"
+    rc, out = check_process(profile="strict", transform=use_in_process([row], written_by="Invoice Extraction and Matching"))
+    assert rc == 1
+    assert "'Invoice Extraction and Matching' is named in the Read by of 'Requisition' and has no 'read' or 'read-write' row starting at it" in out
+    assert "is named in the Written by of 'Requisition'" not in out
+
+
+def test_a_with_naming_its_own_object_fails_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    rc, out = check(with_use(COMPONENT, ["| Purchase Requisition Entry | Requisition | read | Requisition, Supplier |\n"]), profile="strict")
+    assert rc == 1
+    assert "Data model use: 'Purchase Requisition Entry' on 'Requisition': With names the Object 'Requisition'; an object of With is another object" in out
 
 
 def test_a_process_component_named_in_written_by_and_only_in_a_with_fails_strict(process_tree, check_process):
