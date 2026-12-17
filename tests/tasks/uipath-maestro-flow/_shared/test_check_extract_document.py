@@ -345,9 +345,118 @@ def test_defs_only_refuses_any_other_type(write, capsys):
     assert "$defs also has ft-text" in capsys.readouterr().err
 
 
+TIER_ENUM = ["Home", "Shop", "Plant", None]
+
+
+def _choice_schema(tier_ref="ft-tier", tier_def=None, extra_groups=None):
+    """A taxonomy with one Choice field, Tier, and a plain field typed by a built-in type."""
+    groups = {
+        "bill": {
+            "description": "The bill.",
+            "properties": {"Tier": _field(tier_ref), "Account": _field("ft-exact-text")},
+        },
+        **(extra_groups or {}),
+    }
+    if tier_def is None:
+        tier_def = {"title": "Tier", "type": ["string", "null"], "enum": TIER_ENUM}
+    return _schema(groups=groups, defs={**ALL_DEFS, "ft-tier": tier_def})
+
+
+def _choice(**entry):
+    return json.dumps([{"name": "Tier", "enum": TIER_ENUM, **entry}])
+
+
+def test_choice_passes_the_exact_enum_with_title_key_and_group(write, capsys):
+    write(_flow(schema=_choice_schema()))
+    assert _run("choice", _choice()) == 0
+    assert _run("choice", _choice(title="Tier", key="ft-tier", group="bill")) == 0
+    assert "OK: choice" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "enum",
+    [
+        ["Shop", "Home", "Plant", None],
+        ["Home", "Shop", "Plant"],
+        ["Home", "Shop", "Plant", "Other", None],
+        ["Home", "Shop", "Factory", None],
+        [None, "Home", "Shop", "Plant"],
+    ],
+    ids=["reordered", "no-null", "extra-class", "renamed-class", "null-first"],
+)
+def test_choice_fails_any_other_enum(write, capsys, enum):
+    write(_flow(schema=_choice_schema(tier_def={"title": "Tier", "type": ["string", "null"], "enum": enum})))
+    assert _run("choice", _choice()) == 1
+    err = capsys.readouterr().err
+    assert f"$defs ft-tier has enum {json.dumps(enum)}, not {json.dumps(TIER_ENUM)}" in err
+
+
+def test_choice_fails_a_field_typed_by_a_built_in_type(write, capsys):
+    write(_flow(schema=_choice_schema(tier_ref="ft-inferred-text")))
+    assert _run("choice", _choice()) == 1
+    assert "'bill > Tier' is typed ft-inferred-text, a built-in field type, not a Choice" in capsys.readouterr().err
+
+
+def test_choice_fails_a_ref_to_no_defs_entry(write, capsys):
+    write(_flow(schema=_choice_schema(tier_ref="ft-tiers")))
+    assert _run("choice", _choice()) == 1
+    assert "'bill > Tier' has $ref \"#/$defs/ft-tiers\", which names no $defs entry" in capsys.readouterr().err
+
+
+def test_choice_names_a_wrong_title_and_key(write, capsys):
+    write(_flow(schema=_choice_schema()))
+    assert _run("choice", _choice(title="Tariff", key="ft-tariff")) == 1
+    err = capsys.readouterr().err
+    assert "'bill > Tier' uses $defs key ft-tier, not ft-tariff" in err
+    assert '$defs ft-tier has title "Tier", not "Tariff"' in err
+
+
+def test_choice_fails_a_missing_field_or_one_in_another_group(write, capsys):
+    write(_flow(schema=_choice_schema()))
+    assert _run("choice", json.dumps([{"name": "Rate", "enum": TIER_ENUM}])) == 1
+    assert "'Rate' names no field" in capsys.readouterr().err
+    assert _run("choice", _choice(group="bill > Items")) == 1
+    assert "'bill > Items > Tier' names no field" in capsys.readouterr().err
+
+
+def test_choice_asks_for_a_group_when_two_fields_share_the_name(write, capsys):
+    second = {"bill (2)": {"description": "More.", "properties": {"Tier": _field("ft-tier")}}}
+    write(_flow(schema=_choice_schema(extra_groups=second)))
+    assert _run("choice", _choice()) == 1
+    assert "'Tier' names 2 fields; give its group" in capsys.readouterr().err
+    assert _run("choice", _choice(group="bill (2)")) == 0
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "not json",
+        "[]",
+        '{"name": "Tier", "enum": ["Home", null]}',
+        '[{"enum": ["Home", null]}]',
+        '[{"name": "Tier"}]',
+        '[{"name": "Tier", "enum": []}]',
+        '[{"name": "Tier", "enum": ["Home", 3]}]',
+        '[{"name": "Tier", "enum": ["Home", null], "title": 1}]',
+        '[{"name": "Tier", "enum": ["Home", null], "type": "ft-tier"}]',
+    ],
+    ids=["not-json", "empty", "object", "no-name", "no-enum", "empty-enum", "number-in-enum", "number-title", "unknown-key"],
+)
+def test_malformed_choice_value_is_a_usage_error(write, value):
+    write(_flow(schema=_choice_schema()))
+    assert _run("choice", value) == 2
+
+
+def test_choice_takes_one_value(write):
+    write(_flow(schema=_choice_schema()))
+    assert _run("choice") == 2
+    assert _run("choice", _choice(), _choice()) == 2
+
+
 def test_only_applies_to_fields_and_defs(write):
     write(_flow())
     assert _run("has-instructions", "--only") == 2
+    assert _run("choice", "--only", _choice()) == 2
 
 
 def test_checks_without_values_refuse_them(write):

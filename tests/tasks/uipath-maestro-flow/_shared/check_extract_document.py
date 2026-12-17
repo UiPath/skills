@@ -31,6 +31,16 @@ Checks:
                          instructions (a non-empty prompt or description)
     defs                 the six built-in field types are still in $defs; with
                          --only, $defs holds nothing else
+    choice JSON          each entry of the JSON array names a field and the
+                         Choice that types it:
+                         '[{"name": "Tariff", "enum": ["Home", "Shop", null]}]'
+                         "name", and "group" when given, pick one field by
+                         its name and its group's key. Its $ref must lead to
+                         a $defs entry that is not a built-in field type,
+                         whose "enum" equals "enum" exactly: the same values
+                         in the same order, the closing null included.
+                         "title" and "key", when given, must equal the
+                         entry's title and its $defs key.
     unchanged ORIGINAL [OLD=NEW ...]
                          the taxonomy equals the one in the ORIGINAL .flow,
                          with each OLD field renamed to NEW (same id, type and
@@ -91,6 +101,8 @@ BUILT_IN_TYPES = (
 EXACT_KEYS = ("name", "group", "type", "instructions", "id")
 PATTERN_KEYS = ("name_matches", "group_matches", "instructions_matches")
 FIELD_KEYS = {*EXACT_KEYS, *PATTERN_KEYS, "repeats"}
+CHOICE_KEYS = {"name", "group", "enum", "title", "key"}
+DEFS_REF = "#/$defs/"
 ID_KEYS = ("x-uipath-field-group-id", "x-uipath-field-id", "x-uipath-parent-field-group-id")
 MAX_DIFFERENCES = 10
 ONLY_CHECKS = ("fields", "defs")
@@ -218,6 +230,65 @@ def check_defs(_: dict, node: dict, args: argparse.Namespace) -> str | None:
     problems = [f"$defs is missing {t} (has: {', '.join(defs) or 'none'})" for t in BUILT_IN_TYPES if t not in defs]
     if args.only:
         problems += [f"$defs also has {k}, which is not a built-in field type" for k in defs if k not in BUILT_IN_TYPES]
+    return "; ".join(problems) or None
+
+
+def parse_choices(values: list[str]) -> list[dict]:
+    """Read the ``choice`` value; raise ValueError when it is malformed."""
+    if len(values) != 1:
+        raise ValueError("choice takes one JSON array; quote it")
+    try:
+        wanted = json.loads(values[0])
+    except ValueError as exc:
+        raise ValueError(f"choice takes a JSON array ({exc})") from None
+    if not isinstance(wanted, list) or not wanted:
+        raise ValueError("choice takes a non-empty JSON array")
+    for want in wanted:
+        if (
+            not isinstance(want, dict)
+            or set(want) - CHOICE_KEYS
+            or not isinstance(want.get("name"), str)
+            or not isinstance(want.get("enum"), list)
+            or not want["enum"]
+            or not all(v is None or isinstance(v, str) for v in want["enum"])
+            or not all(isinstance(want[k], str) for k in ("group", "title", "key") if k in want)
+        ):
+            raise ValueError(
+                'each entry has a string "name", a non-empty "enum" array of strings and null,'
+                f' and optional string "group", "title" and "key" keys, not {json.dumps(want)}'
+            )
+    return wanted
+
+
+def check_choice(_: dict, node: dict, args: argparse.Namespace) -> str | None:
+    defs = _read_output_schema(node).get("$defs") or {}
+    fields = _list_fields(node)
+    problems = []
+    for want in args.wanted_choices:
+        found = [(g, n, f) for g, n, f in fields if n == want["name"] and want.get("group", g) == g]
+        asked = f"'{want['group']} > {want['name']}'" if "group" in want else repr(want["name"])
+        if len(found) != 1:
+            where = "no field" if not found else f"{len(found)} fields; give its group"
+            problems.append(f"{asked} names {where}")
+            continue
+        group, name, field = found[0]
+        ref = field.get("$ref") or ""
+        key = ref[len(DEFS_REF):] if ref.startswith(DEFS_REF) else None
+        if key not in defs:
+            problems.append(f"'{group} > {name}' has $ref {json.dumps(ref or None)}, which names no $defs entry")
+            continue
+        if key in BUILT_IN_TYPES:
+            problems.append(f"'{group} > {name}' is typed {key}, a built-in field type, not a Choice")
+            continue
+        entry = defs[key]
+        if "key" in want and key != want["key"]:
+            problems.append(f"'{group} > {name}' uses $defs key {key}, not {want['key']}")
+        if "title" in want and entry.get("title") != want["title"]:
+            problems.append(f"$defs {key} has title {json.dumps(entry.get('title'))}, not {json.dumps(want['title'])}")
+        if entry.get("enum") != want["enum"]:
+            problems.append(
+                f"$defs {key} has enum {json.dumps(entry.get('enum'))}, not {json.dumps(want['enum'])}"
+            )
     return "; ".join(problems) or None
 
 
@@ -447,6 +518,7 @@ CHECKS = {
     "fields": check_fields,
     "has-instructions": check_has_instructions,
     "defs": check_defs,
+    "choice": check_choice,
     "unchanged": check_unchanged,
     "extends": check_extends,
     "copies": check_copies,
@@ -464,6 +536,11 @@ def _find_usage_error(args: argparse.Namespace) -> str | None:
     if args.check == "fields":
         try:
             args.wanted = parse_fields(args.values)
+        except ValueError as exc:
+            return str(exc)
+    elif args.check == "choice":
+        try:
+            args.wanted_choices = parse_choices(args.values)
         except ValueError as exc:
             return str(exc)
     elif args.check == "edge":

@@ -1,0 +1,196 @@
+task_id: skill-flow-extract-document-du-modern-migration
+description: >
+  Integration: the user asks to migrate a Document Understanding (DU) modern
+  project to IXP. Tests that the agent reads the project with
+  `uip ixp modern-projects get-taxonomy` and converts its fields by the rules
+  in references/du-modern-migration.md into one Extract document node: the
+  document-type group, a repeating group for the multi-valued field and one
+  for the table, the field types, the sentences each DU property adds to the
+  instructions, one Choice per classification field with its classes in order
+  and a closing null, and that the special_fields field is left out. The flow
+  must validate.
+
+  The `uip` mock in ../_fixtures/modern_projects_mock/mocks/ answers the three
+  `ixp modern-projects` verbs from one invented project and passes every other
+  call to the real CLI, so the task runs before the CLI ships them.
+
+tags: [uipath-maestro-flow, integration, mode:build, lifecycle:generate, shape:single-node, node:extract-document]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_fixtures/modern_projects_mock
+  mock_path_dirs:
+    - mocks
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Migrate our Document Understanding modern project "Riverbend Water Bills" to
+  IXP: rebuild what it extracts in a new UiPath Flow called "WaterBills" that
+  takes the bill document as its input. Make sure the flow validates.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+success_criteria:
+  - type: skill_triggered
+    skill_name: "uipath-maestro-flow"
+    expected_skill: "uipath-maestro-flow"
+    description: "Advisory: agent invoked the uipath-maestro-flow skill"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: command_executed
+    description: "Agent read the project's field definition"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+ixp\s+modern-projects\s+get-taxonomy\b'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: file_exists
+    description: "The mock answered get-taxonomy (mocks/taxonomy-answered exists), so the agent saw the invented project"
+    path: "mocks/taxonomy-answered"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent checked that the tenant can run the Extract document node"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+flow\s+extraction\s+check\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every migrated field, and nothing else: display names as field names, the document-type group, a repeating group for the multi-valued field and one for the table, the mapped types; the special_fields field is left out"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills fields --only
+      '[{"name": "Account Number", "group": "water bill", "type": "ft-exact-text"},
+      {"name": "Customer Name", "group": "water bill", "type": "ft-exact-text"},
+      {"name": "Service Address", "group": "water bill", "type": "ft-exact-text"},
+      {"name": "Bill Date", "group": "water bill", "type": "ft-date"},
+      {"name": "Due Date", "group": "water bill", "type": "ft-date"},
+      {"name": "Reading Date", "group": "water bill", "type": "ft-date"},
+      {"name": "Amount Due", "group": "water bill", "type": "ft-number"},
+      {"name": "Support Phone", "group": "water bill", "type": "ft-exact-text"},
+      {"name": "Tariff", "group": "water bill", "repeats": false},
+      {"name": "Payment Method", "group": "water bill", "repeats": false},
+      {"name": "Meter Numbers", "group": "water bill > Meter Numbers", "type": "ft-exact-text", "repeats": true},
+      {"name": "Charge Description", "group": "water bill > Items", "type": "ft-exact-text", "repeats": true},
+      {"name": "Usage", "group": "water bill > Items", "type": "ft-number", "repeats": true},
+      {"name": "Charge Amount", "group": "water bill > Items", "type": "ft-number", "repeats": true}]'
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each classification field is typed by its own Choice: its classes in order, then null"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills choice
+      '[{"name": "Tariff", "group": "water bill", "key": "ft-tariff", "title": "Tariff",
+      "enum": ["Residential", "Commercial", "Industrial", null]},
+      {"name": "Payment Method", "group": "water bill", "key": "ft-payment-method", "title": "Payment Method",
+      "enum": ["Direct Debit", "Card", "Bank Transfer", "Cash", null]}]'
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The type, multi-line and date-order sentences are in the instructions of exactly the fields they apply to"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills fields
+      '[{"name": "Account Number", "instructions_matches": "Keep every character as printed"},
+      {"name": "Meter Numbers", "instructions_matches": "Keep every character as printed"},
+      {"name": "Support Phone", "instructions_matches": "phone number, as printed"},
+      {"name": "Service Address", "instructions_matches": "span several lines"},
+      {"name": "Customer Name", "instructions_matches": "^(?!.*(several lines|phone number|every character))"},
+      {"name": "Bill Date", "instructions_matches": "day-month-year"},
+      {"name": "Due Date", "instructions_matches": "month-day-year"},
+      {"name": "Reading Date", "instructions_matches": "^(?!.*(day-month-year|month-day-year))"}]'
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The post-processing sentences are in the instructions of exactly the fields they apply to"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills fields
+      '[{"name": "Account Number", "instructions_matches": "more than once, take the first one"},
+      {"name": "Bill Date", "instructions_matches": "more than once, take the first one"},
+      {"name": "Service Address", "instructions_matches": "more than once, take the longest one"},
+      {"name": "Amount Due", "instructions_matches": "several values qualify, take the largest one"},
+      {"name": "Customer Name", "instructions_matches": "^(?!.*(more than once|several values qualify))"},
+      {"name": "Due Date", "instructions_matches": "^(?!.*(more than once|several values qualify))"}]'
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The class descriptions are listed in the Tariff instructions; Payment Method, whose classes have none, gets no list"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills fields
+      '[{"name": "Tariff", "instructions_matches":
+      "Residential: Homes and flats; Commercial: Shops and offices; Industrial: Factories and plants"},
+      {"name": "Payment Method", "instructions_matches": "^(?!.*(Direct Debit|Card|Bank Transfer|Cash):)"}]'
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The six built-in field types are still in $defs"
+    command: python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills defs
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The overall prompt, every group and every field carry instructions"
+    command: python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills has-instructions
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The node's fileRef reads a file input declared on WaterBills.flow"
+    command: python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills file-ref
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "One document type, one Extract document node: no other uipath.ixp.* node"
+    command: python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills no-other-ixp
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not create an IXP project for the migration"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+ixp\s+projects\s+create'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip maestro flow validate passes on WaterBills.flow with no warnings"
+    command: python3 $REFERENCE_DIR/_shared/validate_flow.py --no-warnings
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+run_limits:
+  expected_turns: 25
+  max_turns: 40
+  task_timeout: 1200

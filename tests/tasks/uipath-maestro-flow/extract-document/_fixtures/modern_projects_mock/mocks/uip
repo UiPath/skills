@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""`uip` mock: answers `uip ixp modern-projects list`, `get` and `get-taxonomy`
+from one invented DU modern project.
+
+The test tenant holds no DU modern project the task can rely on, so the task
+grades against this one. It covers every DU field type, multi-line text, every
+post-processing value, day-month-year, month-day-year and automatic date
+parsing, a multi-valued header field, an items table, a `special_fields`
+field, and two classification fields, one whose classes have descriptions and
+one whose classes have none. Every other call runs the real `uip` later on
+PATH.
+
+A successful `get-taxonomy` creates mocks/taxonomy-answered, so the task can
+tell the agent read the fake definition and not a real one.
+"""
+
+import json
+import os
+import sys
+
+PROJECT = {
+    "Id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "Name": "Riverbend Water Bills",
+    "Description": "Water bills from the municipal supplier, scanned at the front desk.",
+    "CreatedOn": "2026-01-15T09:30:00.0000000Z",
+}
+
+DOCUMENT_TYPE = {
+    "Id": "ffffffff-aaaa-4bbb-8ccc-dddddddddddd",
+    "Name": "water bill",
+    "Description": "A monthly water bill for one service address.",
+    "Status": "active",
+    "BaseModelId": "utility_bills",
+    "BaseModelVersion": None,
+    "LanguagesCount": 2,
+    "LayoutsCount": 3,
+}
+
+
+def _field(name, display_name, section, kind, ordinal, multi_valued=False, multi_line=False,
+           dmy_parsing=None, post_processing="highest_confidence"):
+    items = section == "items"
+    return {
+        "Name": name,
+        "DisplayName": display_name,
+        "Section": section,
+        "Type": kind,
+        "MultiValued": multi_valued,
+        "MultiLine": None if items else multi_line,
+        "DmyParsing": dmy_parsing,
+        "PostProcessing": None if items else post_processing,
+        "Scoring": "fuzzy" if kind == "string" else "exact",
+        "Ordinal": ordinal,
+    }
+
+
+EXTRACTION_FIELDS = [
+    _field("account-no", "Account Number", "headers", "id-no", 0, post_processing="first_span"),
+    _field("customer", "Customer Name ", "headers", "string", 1),
+    _field("service-address", "Service Address", "headers", "string", 2, multi_line=True,
+           post_processing="longest_value"),
+    _field("bill-date", "Bill Date", "headers", "date", 3, dmy_parsing="dmy", post_processing="first_span"),
+    _field("due-date", "Due Date", "headers", "date", 4, dmy_parsing="mdy"),
+    _field("reading-date", "Reading Date", "headers", "date", 5, dmy_parsing="auto"),
+    _field("amount-due", "Amount Due", "headers", "number", 6, post_processing="largest_value"),
+    _field("support-phone", "Support Phone", "headers", "phone", 7),
+    _field("meter-id", "Meter Numbers", "headers", "id-no", 8, multi_valued=True),
+    _field("charge-description", "Charge Description", "items", "string", 0),
+    _field("usage", "Usage", "items", "number", 1),
+    _field("charge-amount", "Charge Amount", "items", "number", 2),
+    _field("page-language", "Page Language", "special_fields", "string", 0),
+]
+
+CLASSIFICATION_FIELDS = [
+    {
+        "Name": "tariff",
+        "DisplayName": "Tariff",
+        "Ordinal": 0,
+        "Classes": [
+            {"Name": "Residential", "Description": "Homes and flats", "Ordinal": 0},
+            {"Name": "Commercial", "Description": "Shops and offices", "Ordinal": 1},
+            {"Name": "Industrial", "Description": "Factories and plants", "Ordinal": 2},
+        ],
+    },
+    {
+        "Name": "payment-method",
+        "DisplayName": "Payment Method",
+        "Ordinal": 1,
+        "Classes": [
+            {"Name": "Direct Debit", "Description": None, "Ordinal": 0},
+            {"Name": "Card", "Description": None, "Ordinal": 1},
+            {"Name": "Bank Transfer", "Description": None, "Ordinal": 2},
+            {"Name": "Cash", "Description": None, "Ordinal": 3},
+        ],
+    },
+]
+
+LIST_COMMAND = "uip ixp modern-projects list"
+# Options that take a value, so their value is not read as the project.
+VALUE_OPTIONS = {
+    "--output", "--output-filter", "--log-level", "--log-file", "--profile", "-t", "--tenant",
+    "-l", "--limit", "--offset", "--document-type", "-o", "--output-file",
+}
+HELP = {
+    None: (
+        "Usage: uip ixp modern-projects [options] [command]\n\n"
+        "Read DU modern projects (document types with trained extractors): their document types and field\n"
+        "definitions, as currently defined at design time\n\n"
+        "Commands:\n"
+        "  get <project>           Get a DU modern project by name or id, with its document types\n"
+        "  get-taxonomy <project>  Get the current design-time field definition of a DU modern project\n"
+        "  list                    List the DU modern projects on the tenant\n"
+    ),
+    "list": (
+        "Usage: uip ixp modern-projects list [options]\n\n"
+        "List the DU modern projects on the tenant\n\n"
+        "Options:\n"
+        "  -l, --limit <number>  Number of items to return (1-10000)\n"
+        "  --offset <number>     Number of items to skip (0-1000000)\n"
+    ),
+    "get": (
+        "Usage: uip ixp modern-projects get [options] <project>\n\n"
+        "Get a DU modern project by name or id, with its document types as they are currently defined at\n"
+        "design time (not a published version or tag)\n"
+    ),
+    "get-taxonomy": (
+        "Usage: uip ixp modern-projects get-taxonomy [options] <project>\n\n"
+        "Get the current design-time field definition of a DU modern project (not a published version or\n"
+        "tag): for every document type (or the one --document-type names), its summary, its extraction\n"
+        "fields ordered by section (headers, then items, then special_fields) and ordinal, and its\n"
+        "classification fields with their classes.\n\n"
+        "Options:\n"
+        "  --document-type <document-type>  Read only this document type, by name or id\n"
+        "  -o, --output-file <path>         Write the taxonomy (what `Data` holds without this option) to\n"
+        "                                   this path as JSON, and print the path in its place. A name\n"
+        "                                   without an extension gets `.json`. Missing folders are created;\n"
+        "                                   an existing file is overwritten.\n"
+    ),
+}
+
+
+def _parse(args):
+    """``(positionals, options)``; ``--name=value`` and ``--name value`` both work."""
+    positionals, options, i = [], {}, 0
+    while i < len(args):
+        arg = args[i]
+        if arg.startswith("-"):
+            name, eq, value = arg.partition("=")
+            if not eq and name in VALUE_OPTIONS and i + 1 < len(args):
+                i += 1
+                value = args[i]
+            options[name] = value
+        else:
+            positionals.append(arg)
+        i += 1
+    return positionals, options
+
+
+def _matches(row, wanted):
+    wanted = wanted.strip()
+    if row["Id"].lower() == wanted.lower():
+        return True
+    return row["Name"].strip() == wanted or row["Name"].strip().lower() == wanted.lower()
+
+
+def _succeed(code, data):
+    print(json.dumps({"Result": "Success", "Code": code, "Data": data}, indent=2))
+    sys.exit(0)
+
+
+def _fail(error_code, message, instructions):
+    print(json.dumps({
+        "Result": "Failure",
+        "ErrorCode": error_code,
+        "Message": message,
+        "Instructions": instructions,
+        "Retry": "RetryWillNotFix",
+    }, indent=2))
+    sys.exit(1)
+
+
+def _find_project(positionals, message):
+    if not positionals:
+        _fail("invalid_argument", message, "Missing required argument 'project'.")
+    if not _matches(PROJECT, positionals[0]):
+        _fail(
+            "not_found",
+            message,
+            f"No DU project named '{positionals[0]}', or with that id, was found on this tenant. "
+            f"Run '{LIST_COMMAND}' to see the DU modern projects on this tenant.",
+        )
+
+
+def _get_taxonomy(positionals, options):
+    message = "Failed to get DU modern project taxonomy"
+    path = options.get("-o", options.get("--output-file"))
+    if path is not None:
+        path = os.path.abspath(path)
+        if path.endswith(("/", "\\")) or os.path.isdir(path):
+            _fail("invalid_argument", message,
+                  f"--output-file {path} names a folder. Pass a file path, such as {os.path.join(path, 'taxonomy.json')}.")
+        if not os.path.splitext(path)[1]:
+            path += ".json"
+    _find_project(positionals, message)
+    wanted = options.get("--document-type")
+    if wanted is not None and not _matches(DOCUMENT_TYPE, wanted):
+        _fail(
+            "not_found",
+            message,
+            f"Project '{PROJECT['Name']}' has no document type named '{wanted}', or with that id. "
+            f"Its document types: '{DOCUMENT_TYPE['Name']}'. Pass one of those names or ids to "
+            "--document-type, or leave it out to read every document type.",
+        )
+    project = {k: PROJECT[k] for k in ("Id", "Name", "Description")}
+    taxonomy = {
+        "Project": project,
+        "DocumentTypes": [{
+            **DOCUMENT_TYPE,
+            "ExtractionFields": EXTRACTION_FIELDS,
+            "ClassificationFields": CLASSIFICATION_FIELDS,
+        }],
+    }
+    open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "taxonomy-answered"), "w").close()
+    if path is None:
+        _succeed("IxpModernProjectsGetTaxonomy", taxonomy)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(taxonomy, indent=2) + "\n")
+    _succeed("IxpModernProjectsGetTaxonomy", {"Project": project, "Path": path})
+
+
+if sys.argv[1:3] == ["ixp", "modern-projects"]:
+    positionals, options = _parse(sys.argv[3:])
+    if positionals[:1] == ["help"]:
+        positionals, options["--help"] = positionals[1:2], ""
+    verb = positionals.pop(0) if positionals and positionals[0] in HELP else None
+    if "-h" in options or "--help" in options or (verb is None and not positionals):
+        print(HELP[verb])
+        sys.exit(0)
+    if verb == "list":
+        offset = int(options.get("--offset", 0))
+        limit = int(options.get("-l", options.get("--limit", 50)))
+        _succeed("IxpModernProjectsList", [PROJECT][offset:offset + limit])
+    if verb == "get":
+        _find_project(positionals, "Failed to get DU modern project")
+        _succeed("IxpModernProjectsGet", {**PROJECT, "DocumentTypes": [DOCUMENT_TYPE]})
+    if verb == "get-taxonomy":
+        _get_taxonomy(positionals, options)
+
+# Bridged into Studio Web's browser shell: exit 199 so the browser's own uip runs the call.
+if os.environ.get("STUDIOWEB_HOST_MOCK"):
+    sys.exit(199)
+me = os.path.realpath(__file__)
+for path_dir in os.environ.get("PATH", "").split(os.pathsep):
+    real = os.path.join(path_dir or ".", "uip")
+    if os.path.isfile(real) and os.access(real, os.X_OK) and os.path.realpath(real) != me:
+        os.execv(real, [real, *sys.argv[1:]])
+sys.exit("uip mock: real uip not found later on PATH")

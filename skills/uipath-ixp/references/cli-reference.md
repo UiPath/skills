@@ -213,3 +213,21 @@ Omitting either required option fails locally with exit `3` / `Result: Validatio
 All listed rejected `409`/`404` writes are no-ops: original version and `DeployedAt` remain. Do not branch on `ErrorCode`: these `409`s surface as `ErrorCode: invalid_argument` because 400/409/422 map alike; branch on `Context.HttpStatus` or bracketed error name.
 
 `upgrade` is not rollback: retraining can remove versions from the deployable list, leaving a deployment on a version that cannot be moved back to. Verify the target with `projects list-models` first. After successful deployment, folder-scoped runtime resolution takes roughly 15 seconds; an immediate lookup may miss it.
+
+## DU modern projects
+
+Read-only commands over Document Understanding (DU) modern projects: document types with trained extractors, a different project type from IXP. They read the project's current design-time definition, not a published version or tag, and change nothing. No other `uip ixp` command takes a DU modern project. Migrating one to an Extract document node belongs to `uipath-maestro-flow` (SKILL.md, When NOT to Use This Skill).
+
+| Command | Contract |
+|---|---|
+| `uip ixp modern-projects list [-l <limit>] [--offset <n>] --output json` | DU modern projects only, in the service's order: `Data` is a bare array of `{ Id, Name, Description, CreatedOn }` (Code: `IxpModernProjectsList`). `-l, --limit` defaults 50, range 1-10000; `--offset` defaults 0. |
+| `uip ixp modern-projects get <project> --output json` | `<project>` is a name or id; a name matches exactly first, then in any case. Return `Data: { Id, Name, Description, CreatedOn, DocumentTypes: [{ Id, Name, Description, Status, BaseModelId, BaseModelVersion, LanguagesCount, LayoutsCount }] }` (Code: `IxpModernProjectsGet`). |
+| `uip ixp modern-projects get-taxonomy <project> [--document-type <document-type>] --output json` | The field definition, passed through as the DU service returns it: `Data: { Project: { Id, Name, Description }, DocumentTypes: [{ Id, Name, Description, Status, BaseModelId, BaseModelVersion, LanguagesCount, LayoutsCount, ExtractionFields: [{ Name, DisplayName, Section, Type, MultiValued, MultiLine, DmyParsing, PostProcessing, Scoring, Ordinal }], ClassificationFields: [{ Name, DisplayName, Ordinal, Classes: [{ Name, Description, Ordinal }] }] }] }` (Code: `IxpModernProjectsGetTaxonomy`). Extraction fields come by `Section` (`headers`, `items`, then any other) and `Ordinal`; classification fields and classes by `Ordinal`. `--document-type` (name or id) reads one type. |
+| `uip ixp modern-projects get-taxonomy <project> -o <path> --output json` | `-o, --output-file` writes what `Data` holds to `<path>` as JSON and prints `Data: { Project, Path }`; read the file at `Path`. A path without an extension gets `.json`; missing folders are created; an existing file is overwritten. |
+
+| Error | Meaning |
+|---|---|
+| `ErrorCode: not_found` | No DU project has that name or id, or the project has no such document type (the message lists its types). Run `list`. |
+| `ErrorCode: invalid_argument`, "is not a DU modern project" | The project is DU classic or IXP; the message names its type. |
+| `ErrorCode: invalid_argument`, "are named" | Several DU modern projects, or document types, share the name; pass one of the ids the message lists. |
+| `ErrorCode: not_supported` | The signed-in tenant has no DU modern projects service: the project lives on another tenant. |
