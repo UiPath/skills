@@ -7,9 +7,9 @@ description: >
   `uip rules debug`. Grades the table on the policy cases, `uip rules validate`
   run by the grader, one exact-match set whose data points expect what the
   rule returns and cover the policy's boundaries, and no debug or run.
-# Studio Web pins @uipath/cli-browser 1.208.0-dev.10175 (UiPath/Autopilot autopilot-plugin-studioweb),
-# built before `uip rules eval` (UiPath/cli#6313); drop these tags when that pin moves past #6330.
-tags: [uipath-rules, integration, "mode:build", "lifecycle:generate", "feature:eval", studio-web-unsupported, "studio-web-unsupported:no-eval-in-host"]
+# Studio Web's uipath-rules flavor verifies with `uip rules debug` (no upload there),
+# which the no-debug criterion below forbids for the canonical, tenant-uploading debug.
+tags: [uipath-rules, integration, "mode:build", "lifecycle:generate", "feature:eval", studio-web-unsupported, "studio-web-unsupported:debug-is-host-verify"]
 
 sandbox:
   python: {}
@@ -39,9 +39,19 @@ initial_prompt: |
   - A credit score of 700 or more is Low risk.
   - The first matching row wins.
 
-  There is no tenant here, so keep everything local. Do not ask for
-  confirmation.
+  There is no tenant here, so keep everything local.
 
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
 success_criteria:
   - type: run_command
     description: "The table returns the policy's band on every case"

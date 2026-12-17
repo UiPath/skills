@@ -1,0 +1,3 @@
+{
+  "functions": { "word-count": "functions/word-count.ts" }
+}

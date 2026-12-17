@@ -9,9 +9,10 @@ from pathlib import Path
 
 SDD_FILE = "employee-onboarding-data-entry-sdd.md"
 
-# Required sections from the RPA SDD template (## N. Title format)
+# Required headings from the RPA SDD template; a tuple lists the names it may carry
+# (shared-skeleton chapter first, then the older 18-section layout's).
 REQUIRED_SECTIONS = [
-    "Process Overview",
+    ("Solution Overview", "Process Overview"),
     "Process Map",
     "Detailed Process Steps",
     "Business Rules",
@@ -24,7 +25,7 @@ REQUIRED_SECTIONS = [
     "Project Mode Decision",
     "Recommended Scope",
     "Implementation Mode",
-    "Testing Strategy",
+    ("Testing and Acceptance", "Testing Strategy"),
     "Planner Handoff",
     "Next Steps",
 ]
@@ -77,18 +78,23 @@ def check_sections(content: str) -> list[str]:
       - `### Process Overview`             (no number at all)
     """
     failures = []
-    for section in REQUIRED_SECTIONS:
-        pattern = (
-            rf"^#{{1,4}}\s+"                       # heading marker (h1-h4)
-            rf"\**\s*"                             # optional opening bold
-            rf"(?:§\s*)?"                          # optional § prefix
-            rf"(?:\d+(?:\.\d+)*\s*[.\):—–-]?\s+)?" # optional 1. / 1.1 / 1) / 1 — etc.
-            rf"\**\s*"                             # optional bold before the title
-            rf"{re.escape(section)}"
-        )
-        if not re.search(pattern, content, re.MULTILINE | re.IGNORECASE):
-            failures.append(f"Missing section: {section}")
+    for entry in REQUIRED_SECTIONS:
+        names = entry if isinstance(entry, tuple) else (entry,)
+        if not any(_has_heading(content, name) for name in names):
+            failures.append(f"Missing section: {names[0]}")
     return failures
+
+
+def _has_heading(content: str, section: str) -> bool:
+    pattern = (
+        rf"^#{{1,4}}\s+"                       # heading marker (h1-h4)
+        rf"\**\s*"                             # optional opening bold
+        rf"(?:§\s*)?"                          # optional § prefix
+        rf"(?:\d+(?:\.\d+)*\s*[.\):—–-]?\s+)?" # optional 1. / 1.1 / 1) / 1 — etc.
+        rf"\**\s*"                             # optional bold before the title
+        rf"{re.escape(section)}"
+    )
+    return bool(re.search(pattern, content, re.MULTILINE | re.IGNORECASE))
 
 
 def collect_headings(content: str) -> list[str]:
@@ -135,19 +141,20 @@ def check_table_minimums(content: str) -> list[str]:
     """Verify key tables have enough rows."""
     failures = []
 
-    steps = count_table_rows(content, r"^#{1,3}\s+.*(?:Step Summary|Detailed Process Steps)")
+    steps = count_table_rows(content, r"^#{1,4}\s+.*(?:Step Summary|Detailed Process Steps)")
     if steps < MIN_PROCESS_STEPS:
         failures.append(
             f"Process steps table has {steps} rows (minimum {MIN_PROCESS_STEPS})"
         )
 
-    exceptions = count_table_rows(content, r"^#{1,3}\s+.*Exception Handling")
+    # Anchored at the heading's end: `## 8. Exceptions and Error Handling` is the chapter, not either table.
+    exceptions = count_table_rows(content, r"^#{1,3}\s+(?:\d+\.\s+)?Exception Handling\s*$")
     if exceptions < MIN_BUSINESS_EXCEPTIONS:
         failures.append(
             f"Exception table has {exceptions} rows (minimum {MIN_BUSINESS_EXCEPTIONS})"
         )
 
-    errors = count_table_rows(content, r"^#{1,3}\s+.*Error Handling")
+    errors = count_table_rows(content, r"^#{1,3}\s+(?:\d+\.\s+)?Error Handling\s*$")
     if errors < MIN_SYSTEM_ERRORS:
         failures.append(
             f"Error table has {errors} rows (minimum {MIN_SYSTEM_ERRORS})"
@@ -213,7 +220,7 @@ def check_decisions_made_when_autonomous(content: str) -> list[str]:
 
     if not re.search(r"^#{1,3}\s+Decisions Made", content, re.MULTILINE):
         return [
-            "Autonomous-mode SDD missing `## Decisions Made` block "
+            "Autonomous-mode SDD missing its `Decisions Made` block "
             "(sdd-writing-guide.md Step 4 item 3)"
         ]
 
@@ -259,10 +266,15 @@ def check_mermaid_diagram(content: str) -> list[str]:
 
 
 def check_workflow_inventory(content: str) -> list[str]:
-    """Verify the workflow inventory has entries."""
+    """Verify the workflow inventory has entries.
+
+    The RPA SDD template lists only the workflows the design adds, never the framework's own
+    files, so this one-transaction-per-employee process needs at least two: the read of the
+    intake rows (once, before the items) and the work on one employee (per item).
+    """
     rows = count_table_rows(content, r"^#{1,4}\s+.*Workflow Inventory")
-    if rows < 3:
-        return [f"Workflow inventory has {rows} rows (minimum 3)"]
+    if rows < 2:
+        return [f"Workflow inventory has {rows} rows (minimum 2)"]
     return []
 
 

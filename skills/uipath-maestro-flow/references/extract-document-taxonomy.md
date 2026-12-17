@@ -25,7 +25,7 @@ Run:
 
 ```bash
 uip login status --output json
-uip solution download <solution-id>
+uip solution download <solution-id> --extract
 ```
 
 The download creates a directory named for the id containing the flow project. Run this guide's loop in that project folder, against its `.flow`. If login expired, report it and ask the user to log in with `uip login`.
@@ -179,8 +179,10 @@ Carry the whole `$defs` block through unchanged. The step's `schema` replaces th
 A Choice is the only type you add; add one only when its complete set of allowed values is small, fixed, and evident from documents or user instructions — a status column, not a description column. Use an `ft-` key with a URL-safe suffix (letters, digits, `.`, `_` or `-` only, so the `$ref` naming it needs no escaping) and give every entry a `title`, for example:
 
 ```json
-"ft-payment-status": { "title": "Payment Status", "type": ["string", "null"], "enum": ["Paid", "Unpaid", "Partially paid"] }
+"ft-payment-status": { "title": "Payment Status", "type": ["string", "null"], "enum": ["Paid", "Unpaid", "Partially paid", null] }
 ```
+
+End the `enum` with `null`, as JSON Schema requires for an optional field.
 
 Never infer enum values from what appears in the samples: a value they did not show still extracts, and an enum that omits it loses it. For large or open sets, use `ft-inferred-text` and list likely values in field instructions.
 

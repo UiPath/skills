@@ -37,7 +37,7 @@ Two families. Classify correctly — misclassification either wastes retries on 
 |---|---|---|
 | Handle/classify failure or compensate | **Try/Catch** | Wrap each externally interacting unit whose failure is handled differently, at step, transaction, or process level; not assignments/control flow. |
 | Branch on UI presence | **Check App State** | Only when absence changes the next action, typically an optional popup. Not a guard before acting on the same element, page-load wait, or check that only throws for a later activity; use that activity's timeout and not-found failure (UIA package guide, *Unnecessary Check App State*). |
-| Retry flaky action with success check | **Retry Scope** | Add a Condition verifying success; keep Action idempotent. |
+| Retry flaky action with success check | **Retry Scope** | Add a Condition verifying success; keep Action idempotent. To exempt business failures from retry use `StopRetryingOnBusinessException` (§5), not a loop with Try/Catch. |
 | Reject bad input before work | **Fail-fast** + `Throw New BusinessRuleException` | Validate all inputs up front (§7). |
 | Tolerate expected non-critical failure | **`ContinueOnError=True`** | Narrow use only (§6); never data/critical writes. |
 | Centralized final logging/screenshot | **Global Exception Handler** | One per project; not a local Try/Catch replacement (§8). |
@@ -87,8 +87,8 @@ Properties (`NumberOfRetries`, `RetryInterval`, `ContinueOnError`, `LogRetriedEx
   </ui:RetryScope.ActivityBody>
   <ui:RetryScope.Condition>
     <ActivityFunc x:TypeArguments="x:Boolean">
-      <!-- a Boolean-returning check (Element Exists, or Check True on a stored State).
-           Omit this whole block for exception-only retry. -->
+      <ui:CheckTrue DisplayName="Total is shown" Expression="[totalShown]" ErrorMessage="Invoice total not shown" />
+      <!-- or another Boolean-returning activity (Element Exists); omit this whole block for exception-only retry -->
     </ActivityFunc>
   </ui:RetryScope.Condition>
 </ui:RetryScope>
@@ -99,12 +99,13 @@ Properties (`NumberOfRetries`, `RetryInterval`, `ContinueOnError`, `LogRetriedEx
 **Total executions equal `NumberOfRetries`, not 1 + retries:** `0` = 0 (Action never runs; use `1` for one guaranteed run), `1` = 1, `3` (default) = 3 (one initial + two retries). `=3` runs exactly three times then throws the last error; `=0` is a no-op.
 
 1. `RetryInterval` is a `TimeSpan`, not seconds. `3` means **3 days**; use `00:00:05` for five seconds (default `00:00:05`).
-2. Condition semantics are inverse of a while loop: `True` exits; `False` retries. Without Condition, retry is exception-driven and succeeds on the first error-free run.
+2. Condition semantics are inverse of a while loop: `True` exits; `False` retries. Without Condition, retry is exception-driven and succeeds on the first error-free run. The test that decides whether an attempt worked goes in Condition as `Check True` on the tested expression, not as `If` + `Throw` ending Action: a failed check repeats the attempt, and after the last one the scope fails with the check's `ErrorMessage` (`CheckpointException`). A Condition that only returns `False` ends in `Action failed to execute as expected.`
 3. Action reruns fully, so keep it idempotent. `Add Queue Item`, `Append Range`, `Write Range`, `Insert Rows`, and payment/order POSTs can duplicate. Retry Scope has no deduplication; use an existence check or idempotency key.
 4. Nest Retry Scope **inside Try/Catch**; after exhaustion it rethrows the last error to the outer Catch.
 5. Modern UI Automation `Click` / `Type Into` have built-in **Verify execution** retry; prefer it for one UI step and Retry Scope for multi-step blocks. In modern design, `Check App State` cannot be directly in Condition; store its `State` to a Boolean and reference it.
 6. In Orchestration Processes, Retry Scope and `Delay` are unsupported in `Main`; wrap them in `No Persist Scope`.
 7. Attempts are nearly invisible by default: `LogRetriedExceptions=False`, and enabled `RetriedExceptionsLogLevel` defaults to `Trace`, below usual Orchestrator logging. Enable it and choose the level intentionally, or log attempt count yourself.
+8. `BusinessRuleException` is retried like any other exception: the whole Action reruns and `RetryInterval` elapses between attempts. Set `StopRetryingOnBusinessException` to `True` to end the scope on its first occurrence, with no further attempt and no wait; the exception propagates (with `ContinueOnError` also `True` it is logged at Trace and the scope exits). Other exceptions and a `False` Condition keep retrying. It is not a project setting and is written to the workflow only when set.
 
 ## 6. ContinueOnError
 

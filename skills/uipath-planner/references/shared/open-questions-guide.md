@@ -1,6 +1,6 @@
 # Open Questions Guide — the questions an SDD puts to people
 
-Every SDD the planner writes holds every question still open about what gets built, in `## Action Required — SME Review Items`, where the template places it: before the design, so whoever answers reads the questions first, or last, with its count in the overview, so the design reads first. The genome holds the same questions for agents: its Configuration Questions and its Open Decisions ([genome-questions-guide.md](genome-questions-guide.md)). This section is their rendering for people.
+Every SDD the planner writes holds every question still open about what gets built, in `## Action Required — SME Review Items`, after §12 Next Steps, so the design reads first. The genome holds the same questions for agents: its Configuration Questions and its Open Decisions ([genome-questions-guide.md](genome-questions-guide.md)). This section is their rendering for people.
 
 Who writes it:
 - `design` writes it from its own gaps, before a genome exists ([sdd-writing-guide.md](../design/sdd-writing-guide.md) Step 3).
@@ -20,7 +20,7 @@ The build's own questions are `uipath-genome`'s: the split, the libraries, the t
    - every item is its id and the question in bold, then labelled lines as the template lays them out, each label in bold;
    - at most one `Context:` line per item;
    - every line in short sentences;
-   - a pointer to the step on a `See:` line of its own, as `step <N>, <step name>`, or the SDD section for a point no step holds;
+   - a pointer to the step on a `See:` line of its own, as `step <N>, <step name>` (`genome step <N>, <step name>` in an SDD written from a genome, whose § 3 numbers business activities), or the SDD section for a point no step holds;
    - components by their Components names, and source objects by the names their author wrote, in plain text, never by an id or a line;
    - backticks only for a name a person types or searches for (a queue, an asset, a file, a package).
 3. **Every item says what a blank costs**, in one of three forms:

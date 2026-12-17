@@ -60,15 +60,17 @@ After authoring, run `uip rules eval list` and compare every data point with the
 
 ### 4. Run
 
-<!--skill-flavor:run-target:start-->
+<!--skill-flavor:run-command:start-->
 ```bash
 uip rules eval runs start --set <SET_NAME> --wait --path <PROJECT_DIR> --output json
 ```
+<!--skill-flavor:run-command:end-->
 
 `--wait` polls until the run ends (default 600 seconds; `--timeout <SECONDS>`, at most 3600) and prints one envelope with `Code: RulesEvalRunCompleted` and each data point's result in `Data.Results`. The misses are what `runs results <RUN_ID> --only-failed` lists (step 5): a data point that errored or that any evaluator scored below full marks.
 
+<!--skill-flavor:run-folder:start-->
 Without a folder flag the rule is evaluated in the personal workspace, which needs a user login (`uip login`); pass `--folder-path` or `--folder-key` (never both) for another folder. `runs start` needs the project inside its solution folder, as `uip rules init` creates it.
-<!--skill-flavor:run-target:end-->
+<!--skill-flavor:run-folder:end-->
 
 ### 5. Read results
 
@@ -101,7 +103,9 @@ A failing data point means a table or the expected output is wrong. Check the ro
 | `Evaluator name "<NAME>" matches 2 evaluators` | Pass the evaluator id |
 | `holds 2 .dmn files` | Keep one `.dmn` per project ([SKILL.md](../SKILL.md) Critical Rule 2) |
 | `runs start`: `has no data points` / `links no evaluators` / `expects nothing` | Fix the set locally; `runs start` refuses it before login or upload |
+<!--skill-flavor:runs-start-upload-row:start-->
 | `runs start`: `holds no .uipx`, `returned no project named`, `did not let the rules engine read the uploaded project`, or another upload or login error | `runs start` uploads as `rules debug` does: follow that error's row in the [Failure Modes Guide](failure-modes-guide.md) |
+<!--skill-flavor:runs-start-upload-row:end-->
 <!--skill-flavor:personal-workspace-row:start-->
 | `runs start`: `permission_denied` on the personal workspace | Log in as a user with `uip login`, or pass `--folder-path` or `--folder-key` |
 <!--skill-flavor:personal-workspace-row:end-->

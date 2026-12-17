@@ -359,7 +359,7 @@ RUN set -euo pipefail && \
     cat "$FLOW_SDK_SETUP_STATUS"
 
 # Declare the versions this image bakes in, as a flat JSON object of name to
-# string. coder-eval 1.x records it with each run (the Evalboard run header
+# string. coder-eval 0.20 records it with each run (the Evalboard run header
 # shows it); coder-eval 0.12 does not read it. An unresolved value is left out.
 # The connectors library is reported only when its registry snapshot is
 # available: `connectors-library` is the pinned build (absent for `latest`),

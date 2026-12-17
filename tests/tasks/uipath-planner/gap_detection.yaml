@@ -9,7 +9,7 @@ tags: [uipath-planner, integration, mode:build, lifecycle:generate]
 run_limits:
   expected_turns: 25
   # Full `design` SDD authoring runs in one unbroken autonomous turn (read PDD +
-  # guides, select scope, generate §1–§18). Raise BOTH caps: task_timeout for
+  # guides, select scope, generate §1–§12). Raise BOTH caps: task_timeout for
   # the end-to-end wall clock, turn_timeout for the long authoring turn. Keep
   # turn_timeout <= task_timeout — the orchestrator warns when task_timeout is
   # the larger of the two, because the agent's single-iteration budget IS
@@ -112,7 +112,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: file_contains
-    description: "Autonomous-mode SDD carries the ## Decisions Made block (sdd-writing-guide.md Step 4 item 3)"
+    description: "Autonomous-mode SDD carries the §2 Decisions Made block (sdd-writing-guide.md Step 4 item 3)"
     path: "payment-reconciliation-sdd.md"
     includes:
       - "Decisions Made"

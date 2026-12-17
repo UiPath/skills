@@ -235,6 +235,52 @@ question rather than interrupting per attempt.
 lacks, and a vendor host the egress guard blocks. Record those as caveats.
 Everything else blocks, including a rejection caused by a value you invented.
 
+#### Failure cases, after a success
+
+A success proves the activity works; it does not prove a failure reaches the caller as an answer
+it can act on. Once the activity has succeeded, run its failure cases on the same connection, with
+targets that change nothing:
+
+| for each | run it with | expect |
+|---|---|---|
+| ID input (channel, user, record, file) | an ID that cannot exist (`C000NOPE00`) | the vendor's not-found, explained: `400` when the vendor fails inside a 2xx, the vendor's own status otherwise |
+| required input | the input left out | `400` naming the input, no `providerMessage` |
+| choice input (`send_as`) | a value outside the choices | `400` naming the values it accepts |
+| input the script parses (buttons, fields, a page token) | a malformed value | `400`, or the documented fallback (a garbled page token reads as page one) |
+| caller-supplied URL on a second host | a URL on another host | `400` before any call |
+| vendor-wide failure the connection can show | a scope the token lacks, an action the user may not take on this target | the vendor's code, explained |
+
+A case the script rejects before calling the vendor (a missing input, a bad choice) changes
+nothing, so run it for any activity. A case that reaches the vendor runs freely for a read; for a
+write, it needs the same go-ahead as the write itself. Never use a value that might be free (a
+channel name, a handle): take one the vendor already uses. A rate limit, a vendor 5xx and an
+expired token cannot be forced; say so in the report.
+
+Each failure answer must meet the contract
+([runtime.md](activity-generation/runtime.md#a-vendor-failures-message-says-what-failed-for-the-activity)):
+`Data.Outcome` is `vendor` (a thrown script answers `422`), a JSON content type, a `message` that
+names this activity's object and how to fix it with the vendor's code in brackets, and
+`providerMessage` with the vendor's body (none for an input error). One that reads wrong is a
+finding: fix the script.
+
+#### Rerun after every change
+
+A change that has not been rerun is not verified. Keep each activity's runs, success and failure,
+as a cases file, and after **any** change to a script (a fix from a run, a review comment, a
+wording change) rerun every case of that script before reporting:
+
+```bash
+# cases.tsv: <scriptRef> <TAB> <query JSON> <TAB> <body JSON> <TAB> <expected status>   ({} for none)
+while IFS=$'\t' read -r script query body expected; do
+  status=$(uip is resources run script --connection-id <connectionId> \
+    --inline-script "$WORK/$script.js" --query "$query" --body "$body" --output json | jq -r '.Data.Status')
+  [ "$status" = "$expected" ] && echo "pass $script $status" || echo "FAIL $script $status, expected $expected"
+done < "$WORK/cases.tsv"
+```
+
+Then read each failure's `message` against the contract above; a status that matches is not
+enough on its own.
+
 **The script contract is in
 [activity-generation/runtime.md](activity-generation/runtime.md)** — one top-level
 `execute(context)`, no imports, no TypeScript, `intsvc.http` as the only egress,
@@ -435,17 +481,19 @@ in a JSON field pays for every line twice.
 Finish with one table covering every activity you generated, including any you
 could not complete:
 
-| Activity | Status | Verified by | Lookups | Notes |
-|---|---|---|---|---|
-| `ListChannels` | ✅ generated | 200, 12 records | — | read — converged automatically |
-| `ArchiveChannel` | ✅ generated | 200, `ok:true` | `ListChannels` | write — tested on `test-1756…` (option 1) |
-| `DeleteMessage` | ⚠️ untested | not run | `ListChannels` | write — user chose not to test |
-| `UploadFile` | ⚠️ caveat | 1st call 200; 2nd blocked | — | `files.slack.com` not in the egress allowlist |
+| Activity | Status | Verified by | Failures verified | Lookups | Notes |
+|---|---|---|---|---|---|
+| `ListChannels` | ✅ generated | 200, 12 records | 2: garbled page token, `types=nope` | — | read — converged automatically |
+| `ArchiveChannel` | ✅ generated | 200, `ok:true` | 3: unknown channel, no channel, already archived | `ListChannels` | write — tested on `test-1756…` (option 1) |
+| `DeleteMessage` | ⚠️ untested | not run | 1: no channel (no vendor call) | `ListChannels` | write — user chose not to test |
+| `UploadFile` | ⚠️ caveat | 1st call 200; 2nd blocked | 1: no file | — | `files.slack.com` not in the egress allowlist |
 
 - **Status** — `✅ generated` means a real vendor operation completed.
   `⚠️ untested` means the script was delivered on the strength of generation alone
   (a write the user chose not to test). `⚠️ caveat` means only a missing scope or a
   blocked egress host stopped it — say what would unblock it.
+- **Failures verified** counts the failure cases run, and names them. Every case was rerun after
+  the script's last change.
 - **Verified by** is the evidence — "it ran" is not evidence; name the vendor's answer.
   For an untested write, write `not run`, not something that implies otherwise.
 - For a write, say **which option** was used and against what entity, so a reader

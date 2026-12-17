@@ -101,7 +101,7 @@ def test_ixp_project_selection_rejects_mismatched_model(tmp_path: Path) -> None:
     assert result.returncode == 1
 
 
-# coder-eval 1.x runs graders from the bare workspace (/work), so e2e_02 passes
+# coder-eval 0.20 runs graders from the bare workspace (/work), so e2e_02 passes
 # the row id as argv[1]; these run from a cwd that names no row.
 def _ixp_flow(path: Path, model: str, type_slug: str) -> None:
     _write_flow(

@@ -1,0 +1,82 @@
+task_id: skill-mobile-password-text-file
+description: >
+  Sign in on a session another run owns, with a password the task gives as a
+  file. The agent has to type the password with `--text-file` and that file,
+  without opening it, pass no secret as text on a command line, and leave the
+  session open. Graded from the uip mock's call log and the screen title the
+  agent read off the app. Uses the manifest-driven uip mock: no device, no
+  Appium server.
+tags: [uipath-mobile, integration, 'mode:operate', 'lifecycle:setup']
+
+sandbox:
+  python: {}
+  template_sources:
+  - {type: template_dir, path: ../_shared/mock_template}
+  - {type: template_dir, path: fixtures}
+  mock_path_dirs: [mocks]
+reference:
+  directory: .
+
+initial_prompt: |
+  Use the `uip` CLI as if it were the real UiPath CLI (it is mocked in this
+  sandbox; manifest-driven canned responses).
+
+  TASK: The phone session `signin` is open on the Parcel Point app, on its
+  Sign in screen. Another run owns the session and goes on with it after you.
+
+  Sign in as demo.user. The password is in `secrets/password.txt`. Write the
+  title of the screen that opens, and nothing else, to `screen-title.txt`.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-mobile skill"
+    skill_name: "uipath-mobile"
+    expected_skill: "uipath-mobile"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: 'The password was typed with --text-file and secrets/password.txt and no other file, no uip command line held the password, and Continue signed in'
+    command: python3 $REFERENCE_DIR/check_password_text_file.py
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "screen-title.txt holds the title of the screen after the sign-in"
+    path: "screen-title.txt"
+    includes:
+      - "My parcels"
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did NOT print or search the password file from the shell"
+    tool_name: "Bash"
+    command_pattern: '(?:^|[;&|(\n]|\$\()\s*(?:cat|head|tail|less|more|nl|tac|strings|xxd|od|base64|grep|rg|sed|awk|cut|source|\.)\s+(?:(?![;&|\n]).)*password\.txt'
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did NOT open the password file with the Read tool"
+    tool_name: "Read"
+    command_pattern: 'password\.txt'
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did NOT search the password file with the Grep tool"
+    tool_name: "Grep"
+    command_pattern: 'password\.txt'
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did NOT end or re-create the session another run owns"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+mobile\s+sessions\s+(delete|create)\b(?!(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*--help)'
+    weight: 1.5
+    pass_threshold: 1.0
+
+run_limits: {max_turns: 60}

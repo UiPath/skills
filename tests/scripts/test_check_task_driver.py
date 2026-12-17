@@ -366,7 +366,7 @@ class TestBacktrackingGate:
 
 class TestStaleKeyGate:
     """Gate 5 — a stale top-level key is not a field of any coder-eval
-    TaskDefinition. 0.12.18 warns per key and drops it; 1.x refuses the file
+    TaskDefinition. 0.12.18 warns per key and drops it; 0.20 refuses the file
     outright (`environment_notes`, via `extra="forbid"`) or under `--strict`
     (`max_iterations`, `llm_reviewer`). An author reads a warning that means
     nothing changed, which is how 86 files on this corpus accumulated one."""
@@ -441,7 +441,7 @@ class TestStaleKeyGate:
 
     def test_a_top_level_key_in_an_experiment_is_not_a_task_key(self, tmp_path):
         """What the `task_id` guard buys: the same name at an experiment's top level
-        is an experiment field, and `task-driver-gate.yml` passes experiments in."""
+        is an experiment field, and `fast-checks.yml` passes experiments in."""
         path = tmp_path / "experiment.yaml"
         path.write_text(
             yaml.safe_dump(
@@ -465,9 +465,9 @@ class TestStaleKeyGate:
 class TestLoadRefusalGate:
     """Gate 6 — constructs a coder-eval engine refuses when it LOADS the task, which
     0.12's `plan` does not report. Two landed on main within a week of the engine-move
-    plan: 19 tasks carrying `agent.system_prompt_file` (#5101; 1.x refuses the file
+    plan: 19 tasks carrying `agent.system_prompt_file` (#5101; 0.20 refuses the file
     outright) and two activation rows reusing ids 066 and 067 (0.12's `run` skips the
-    whole file with a warning and exits 0; 1.x refuses it)."""
+    whole file with a warning and exits 0; 0.20 refuses it)."""
 
     def _task(self, tmp_path: Path, body: str) -> Path:
         path = tmp_path / "task.yaml"
@@ -507,7 +507,7 @@ class TestLoadRefusalGate:
         ids=["experiment-defaults", "experiment-variant"],
     )
     def test_system_prompt_file_on_an_experiment_fails(self, tmp_path, doc):
-        """1.x refuses it on every agent block, not only a task's."""
+        """0.20 refuses it on every agent block, not only a task's."""
         path = tmp_path / "experiment.yaml"
         path.write_text(yaml.safe_dump(doc, sort_keys=False))
         rc, out = _run(path)

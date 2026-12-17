@@ -12,6 +12,8 @@ get NO method unless you pass `--method`. `--next-resource <selector>` chains a 
 `GET:/organization`); `--path <path>` must equal the type's override path when it declares one
 (see table). Use `activity create` for a NORMAL API endpoint.
 
+Community route: none of this applies; `auth system create` is refused. For auth, follow [auth-script.md](auth-script.md).
+
 ```bash
 uip is connectors builder auth system create --type provisionAuthValidation --vendor-path /me
 ```
@@ -29,7 +31,7 @@ labeled `required` for non-OAuth/JWT types (any whose name doesn't start with `o
 `basic`, `custom`, `customApiKey`, `personalAccessToken`, `awsv4`, `googleServiceAccount`,
 `rsaCertificate` — they have no token exchange to catch bad creds), and `recommended` (still
 surfaced) for OAuth/JWT-only connectors. `auth set` seeds it when `--validation-vendor-path` is
-given (`--validation-method` defaults to GET).
+given (`--validation-method` accepts only GET, the default).
 
 **If the validation endpoint needs a constant query param** (e.g. Azure Form Recognizer's
 `/info?api-version=2023-07-31`): don't bake it into `vendorPath` — add it as a `value` param

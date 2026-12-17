@@ -1,0 +1,190 @@
+# Case entity
+
+The case's own Data Fabric entity in a case plan: table variables,
+`vars.<table>.<Field>` reads, `.entityWrite`. Read it when the request touches
+the case entity (also: case record, case data, case fields), its tables, the
+case status or case comments, or a gate on one of its fields.
+
+<!-- RULE:case.entity.stop -->
+- **Stop rule.** Where a rule says *stop*: tell the user what cannot be done
+  and why, and author nothing in its place: no case variable, hand-written
+  output row, binding, `datafabric[...]` expression or other entity write.
+  Never edit or remove an entity binding, table variable or write row the plan
+  already has.
+
+<!-- RULE:case.entity.cli -->
+- Check the versions first: SDK 6.130.0+, `uip` 1.209.0+. An
+  older SDK refuses a case that has an entity at `decompile`, with
+  `stage node "<id>" has unsupported field "domAttributes"` or
+  `variable "<table>" has unsupported field "reference"`. An older `uip`
+  reports `CASE_MGMT_VARIABLE_TYPE_UNKNOWN` (`has type "reference"`) on every
+  table variable at `validate`, and with `--strict` also
+  `STRICT_BINDINGS_UNREFERENCED` on the entity's binding pair, on the plan as
+  the Designer saved it. Neither is a fault of the case: do not ask the user
+  to save it again, and never delete the bindings.
+<!--skill-flavor:case-entity-upgrade:start-->
+  Upgrade the one that is behind, then decompile again. The SDK: find the copy
+  `uip` resolves and upgrade that copy, as the **Version** bullet under
+  [Triggers and live payloads](case-runtime.md#triggers-and-live-payloads)
+  does, against the floor above. `uip`: `uip update`. If the refusal or the
+  `validate` error is still there after the upgrade: stop.
+<!--skill-flavor:case-entity-upgrade:end-->
+
+<!-- RULE:case.entity.what -->
+- A case entity is a Data Fabric composite entity owned by one case: a primary
+  Case table plus `CaseComment`, `CaseDocument` and custom tables, all scoped
+  to the running case. It is not the Data Fabric entity picked on an event or
+  connector activity (that bullet under [Triggers and live
+  payloads](case-runtime.md#triggers-and-live-payloads)). A case gets one in
+  the Case Designer (Studio Web, case properties, "Case entity"), or from
+  `.caseEntity()` (create rule below). Before any read or write, look for
+  `entityTables` in the decompiled source's `preserveCaseJson(...)` payload,
+  or a `.caseEntity(...)` call in the source.
+
+<!-- RULE:case.entity.absent -->
+- `entityTables` and `.caseEntity(...)` both absent: the case has no case
+  entity. `check` reports a write as `ENTITY_NOT_ENABLED` and a read only as
+  the generic `EXPR_UNDECLARED_REF`. Create one only when the user asks for
+  a case entity and every field the request reads or writes is a standard
+  field (create rule). Otherwise stop: tell the user to enable it in the Case
+  Designer and add the fields there, then decompile the saved plan again.
+  With `entityTables` present,
+  `EXPR_UNDECLARED_REF` on a `vars.<name>` read means `<name>` is not a table
+  id: use an id the payload lists.
+
+<!-- RULE:case.entity.create -->
+- **Create.** `.caseEntity('<Name>')` on the case builder creates the entity
+  the Designer's toggle creates. It needs SDK 6.131.0+ (earlier SDKs
+  have no such method). Check the SDK
+  `uip` resolves first: below that floor, never call `.caseEntity()`; upgrade
+  it as the versions rule above says, against this floor instead of the one
+  there. Where that rule says stop, or the method is still missing after the
+  upgrade, stop as for an absent entity: the user enables the entity in the
+  Case Designer. Call it once, before the stages. `<Name>` starts with a
+  letter and holds only letters, digits and `_`.
+
+  ```ts
+  casePlan('claims').caseEntity('Claim', { displayName: 'Claim' })
+  ```
+
+  It creates the three standard tables, `<Name>Case`,
+  `<Name>CaseComment` and `<Name>CaseDocument`, and no other field:
+  `<Name>Case` holds only `CaseId`, which is reserved, so a new entity has no
+  field an `.entityWrite` can set. For a custom field (a status, an amount),
+  stop, as for an absent entity: the user adds it in the Case Designer.
+  Reads of the standard fields work at once (`=vars.ClaimCase.CaseId`).
+
+  `case compile` writes the entity's resource file,
+  `resources/solution_folder/entity/case/<Name>.json`, into the solution
+  that holds the project (the platform creates the entity from it at deploy),
+  and prints the path. It writes the file only when it is absent and never
+  rewrites it: the Designer adds its custom fields there. Outside a solution
+  it warns `CASE_ENTITY_FILE_PENDING` and writes only the plan: compile
+  again inside the solution before packing. Never write or edit that file by
+  hand. A case decompiled from a plan with a standard entity reads back as
+  `.caseEntity('<Name>')`, or with `{ key: '…' }` when the entity's key is
+  not the one derived from the case id and name. Keep the call as printed:
+  never add a `key` to the bare form, and never drop one that is printed.
+
+<!-- RULE:case.entity.tables -->
+- The entity's own rows (two bindings and one table variable per table) travel
+  in that payload. The SDK refuses a row that is not in the form the Designer
+  writes: at decompile with `so it cannot be preserved as a case entity
+  table`, at compile with `PRESERVATION_COLLISION`. Tell the user to open and
+  save the case in the Case Designer, then decompile the saved plan again.
+  Table names are the table variable ids, for example `ClaimCase` (primary)
+  and `ClaimCaseComment`. Find them in `entityTables`, or in the plan's
+  `variables.inputOutputs` rows with `type: "reference"`: a row's `body`
+  schema lists the table's fields, and its `reference.entityType` the kind
+  (`Case` is the primary table).
+
+<!-- RULE:case.entity.reads -->
+- Read a field with `vars.<table>.<Field>` in any expression: a string that
+  starts with `=` or `=js:`. Both are accepted and lowered the same way;
+  without the prefix the text is a literal. Read a rows table off a row
+  subscript (`vars.<table>[0].<Field>`); read the primary table directly.
+  Compile rewrites the read to the stored Data Fabric expression: never write
+  the `datafabric[...]` form by hand. A read inside a `=jsonString:` value is
+  refused.
+
+  ```ts
+  .task('Notify', t => t.process('Notify', { folder: 'Shared' })
+    .inputs({ note: '=vars.ClaimCaseComment[0].Comment' }))
+  ```
+
+<!-- RULE:case.entity.script -->
+- Never read a table in a script body: `vars.<table>` there is left as
+  written, and neither `check` nor compile reports it. Compile rewrites a read
+  only in a rule `expression`, `skipWhen`, an SLA `when`, an `.entityWrite`
+  field value, or an input of a task that takes inputs. A script task takes
+  none (only `vars` and `metadata`).
+
+<!-- RULE:case.entity.gate -->
+- To gate a stage on a field, put the read as an `expression` on the rule the
+  stage's entry already has. Never add `when()` beside that rule: on a stage
+  entry it resolves to a `case-entered` rule in the same AND group, and the
+  gate may never fire. Use `when()` only where it is the stage's sole rule.
+  Never add a second `.entryWhen()` call: it is an OR alternative, so the
+  first still lets the stage in ungated.
+
+  ```ts
+  .stage('Assessment', s => s
+    .entryWhen(rule('selected-stage-completed', { stage: 'Triage', expression: '=vars.ClaimCase.Priority == "High"' })))
+  ```
+
+  `validate` (and the Designer's Health analyzer) warns
+  `ASSIGNMENT_NOT_ALLOWED` ("Did you mean ==?") on a rule that holds an entity
+  read. Expected: do not try to fix it.
+
+<!-- RULE:case.entity.writes -->
+- The only write: `.entityWrite(table, 'update', fields)` on the primary Case
+  table, on a **script** task. When the task the user names is already a
+  script task, add the write to that task; never add a task for it. Compile
+  writes only the fields you set and
+  scopes the row to the running case; setting the primary key or `CaseId` is
+  refused. Field names must be fields of the table. A value is a string,
+  finite number or boolean, an `=` expression that may read a table
+  (`'=vars.ClaimCase.Priority'`), or a whole `taskOutput('Stage', 'Task',
+  'output')`, stored as `=js:vars.<id>`. Several writes on one task are stored
+  in call order.
+
+  ```ts
+  .task('Close', t => t.script('return 1;')
+    .entityWrite('ClaimCase', 'update', { Priority: taskOutput('Triage', 'Assess Claim', 'assessment') }))
+  ```
+
+  Anything else is `ENTITY_WRITE_UNSUPPORTED`. One answer per cause:
+  - The write is asked on a task that is not a script task ("when the Approve
+    action task completes, set Status"): add a script task after that task in
+    the same stage, with the entry `rule('selected-tasks-completed', { tasks:
+    ['<that task>'] })`, put the write on it, and tell the user you added it.
+  - A value is not a string, finite number or boolean: give one of those.
+  - Any other table or action, including a create on the comment table: stop.
+    A comment create row the plan already has decompiles as a carried output:
+    leave it untouched.
+
+<!-- RULE:case.entity.codes -->
+- Codes: the `check` code, then the compile refusal with the same fix.
+  `check` prints the compile refusals too, as errors.
+
+  | Code | Fix |
+  |---|---|
+  | `ENTITY_NOT_ENABLED` / `CASE_ENTITY_WRITE_UNKNOWN_TABLE` with `the plan carries no case entity` | No case entity: stop, as for absent `entityTables` |
+  | `ENTITY_TABLE_UNKNOWN` / `CASE_ENTITY_WRITE_UNKNOWN_TABLE` | Use a table id the message lists |
+  | `ENTITY_FIELD_UNKNOWN` / `CASE_ENTITY_WRITE_UNKNOWN_FIELD` | Use a field the message lists. On a row subscript of the primary table, which holds one record: drop the subscript |
+  | `ENTITY_READ_ROWS_NEED_SUBSCRIPT` | Read a row first: `vars.<table>[0].<Field>` |
+  | `ENTITY_WRITE_UNSUPPORTED` / `CASE_ENTITY_WRITE_UNSUPPORTED` | By cause, as the writes rule lists. Compile only: the table's schema cannot carry the write: keep the payload as the Designer saved it |
+  | `ENTITY_WRITE_RESERVED_FIELD` / `CASE_ENTITY_WRITE_RESERVED_FIELD` | Remove the primary key or `CaseId` from `fields` |
+  | `ENTITY_WRITE_NO_FIELDS` / `CASE_ENTITY_WRITE_NO_FIELDS` | Set at least one field |
+  | `ENTITY_TABLE_NAME_COLLISION` / `PRESERVATION_FIELD_COLLISION` | A case variable, task output id or trigger output equals a table id (compared without letter case): rename it |
+  | `ENTITY_READ_NOT_EXPRESSION` | A rule `expression`, `skipWhen` or SLA `when` reads a table as a literal: start the expression with `=` (or `=js:`). Wait-for-connector filters never raise it |
+  | `ENTITY_READ_IN_ENCODED_CONFIG` / `CASE_ENTITY_READ_IN_ENCODED_CONFIG` | A `=jsonString:` value reads a table: read the field into an ordinary variable or task input first |
+  | `ENTITY_VERBATIM_UNMATCHED` (warning; SDK newer than 6.130.0) | An expression the Designer saved, listed in the payload's `entityVerbatim`, was edited, moved or removed: remove that entry from the payload |
+  | `CASE_ENTITY_BINDING_MISSING` | The table's entity or folder binding is gone: keep the bindings in the payload |
+  | `CASE_ENTITY_DECLARED_TWICE` | Call `.caseEntity()` once, and not on a case whose payload already has `entityTables` |
+  | `CASE_ENTITY_NAME_INVALID` / `CASE_ENTITY_KEY_INVALID` | Give a name that starts with a letter (letters, digits, `_`); a `key` is a lower-case uuid |
+  | `CASE_ENTITY_KEY_MISMATCH` | The solution already has `<Name>.json` with another key: pass that key, `.caseEntity('<Name>', { key: '…' })`, as the message says, or use another name |
+  | `CASE_ENTITY_FILE_PENDING` (warning) | No solution holds the project: compile again inside the solution |
+  | `STRICT_CASE_ENTITY_RESOURCE_MISSING` (warning) / `STRICT_CASE_ENTITY_RESOURCE_KEY_MISMATCH` (`validate --strict`, `uip` 1.209.0+; an older `uip` does not check the file, so a clean `--strict` there is no proof it exists) | The entity's resource file is missing from the solution, or has another key: run `case compile` again inside the solution; for a key mismatch, pass the key the message names |
+  | `STRICT_CASE_ENTITY_RESOURCE_INVALID` (`validate --strict`, `uip` 1.209.0+) | The file at the entity's path is not a case entity resource (not JSON, or not `kind: entity`, `type: case`): never edit it by hand; the user restores it, or use another name |
+  | `PRESERVATION_COLLISION` | The message names `entityVerbatim`: the source was decompiled by an older SDK, so decompile the plan again. Otherwise an entity table row is not as the Designer writes it: the user saves the case in the Case Designer again (tables rule) |

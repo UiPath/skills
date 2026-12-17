@@ -9,10 +9,8 @@ ink with no fallback is the usual cause — a black logomark, or shapes with no 
 
 How the pipeline judges it, so you can check by hand before you publish:
 
-- **Passes right away** if the SVG has any of these:
-  - a `@media (prefers-color-scheme: dark)` rule
+- **Passes right away** if the SVG has either of these:
   - `currentColor` ink, which follows the host text colour
-  - an embedded `<image>` bitmap
   - its own backdrop: a solid `<rect>` covering ≥90% of the `viewBox`, or any solid
     light shape (luminance > 0.35) behind the ink. The `init` placeholder passes this way.
 - **Otherwise** each `fill` / `stroke` on `path`, `circle`, `ellipse`, `rect`, `polygon`,
@@ -24,16 +22,18 @@ How the pipeline judges it, so you can check by hand before you publish:
   navy paired with a lighter brand blue passes. Brand colours need no change: Outlook's
   `#0078D6` is dark by luminance and still well above 1.5:1.
 - **An empty file, a file with no `<svg>`, or one with no drawable shapes** fails.
+- **A `@media (prefers-color-scheme: dark)` rule helps in a browser only.** The catalog
+  icon is drawn by resvg, which ignores it, and the gate library marks any `<style>` as
+  `review`. Do not rely on it.
+- **Never use an embedded `<image>` or `<text>`.** The community gates refuse both.
 
-Fix a failing icon by letting the ink follow the surface:
+Fix a failing icon by letting the ink follow the surface. Paint the shapes with
+`fill="currentColor"`:
 
 ```xml
-<style>
-  .fg { fill: #000000; }
-  @media (prefers-color-scheme: dark) { .fg { fill: #FFFFFF; } }
-</style>
-<path class="fg" d="..."/>
+<path fill="currentColor" d="..."/>
 ```
 
-Or paint the shapes with `fill="currentColor"`. Do not recolour a brand logo to dodge the
-check. Do not add a backdrop tile the vendor's brand doesn't use.
+For a brand logo with dark ink on a transparent background, add a solid light backdrop
+shape the brand already uses. Do not recolour a brand logo to dodge the check. Do not add
+a backdrop tile the vendor's brand doesn't use.

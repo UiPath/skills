@@ -29,7 +29,7 @@ A Solution produces **one SDD file per project in the Level 2.5 unified project 
 | `<SOLUTION_NAME_KEBAB>-solution-sdd.md` | Solution overview (see structure below) | Exactly 1 |
 | `<PROJECT_NAME_KEBAB>-sdd.md` | Per-project — pick the template matching that project's product | One per project in the unified list |
 
-For RPA projects in the Solution, use the RPA template once per RPA *group* — if the Level 2.5 Part A decomposition produced a Master Project (e.g., Dispatcher + Performer), those sub-projects share one RPA SDD file (§10/§11 cover the sub-projects). If two RPA projects are unrelated (e.g., a Library not called by the Performer), they each get their own RPA SDD file.
+For RPA projects in the Solution, use the RPA template once per RPA *group* — if the Level 2.5 Part A decomposition produced a Master Project (e.g., Dispatcher + Performer), those sub-projects share one RPA SDD file (§11 Master Project Architecture and Project Structure cover the sub-projects). If two RPA projects are unrelated (e.g., a Library not called by the Performer), they each get their own RPA SDD file.
 
 **Component rows get no SDD file.** Project-list rows whose product is a component (Coded Function, IXP model, custom connector) do NOT get a per-project SDD file. Their contract is the host SDD's table (`### Coded Functions`, `### IXP / Document Understanding Models`, connector rows) plus their row in the solution overview's Project Inventory. The genome makes each a component of its own from those rows, built before its consumers.
 
@@ -41,7 +41,7 @@ The solution overview SDD includes:
 2. Planner Handoff — solution-level handoff header with `Project SDD role: root`, `Solution ID: <SOLUTION_NAME_KEBAB>`, `Solution root SDD: <its own filename>`, plus cross-project ordering notes (integrated components built before their consumers) for the solution's one genome to carry. Position 2 keeps the header inside the first ~50 lines § Choosing the Verb reads — do not move it lower. Do not include a task list here.
 3. Project Inventory — the unified project list from Level 2.5 Part B
 4. Cross-Project Data Flow — how projects call each other (Flow → RPA, Agent tool → API Workflow, RPA Performer → Library)
-5. Shared Assets & Queues — assets, credentials, and queues referenced by more than one project
+5. Shared Assets & Queues — assets, credentials, and queues referenced by more than one project; then, when the input carries a data model, its one `### Data model` ([sdd-data-model-guide.md](sdd-data-model-guide.md))
 6. Per-Project SDD Index — one row per project: its SDD as a relative markdown link to `<PROJECT_NAME_KEBAB>-sdd.md`, never a bare filename, + one-line scope. The genome's SDD fingerprint finds the child SDDs by these links.
 
 Put the `<!-- planner-sdd-body:v1 -->` line on its own directly above item 3: items 1–2 are the overview's front matter ([caller-request-guide.md](caller-request-guide.md) § SDD Signals a Caller's Host May Read).
@@ -109,7 +109,7 @@ Emit this block as the Phase 1 summary content:
 `node "<SKILL_DIR>/scripts/scope-check.mjs" "<SDD_PATH>"` fails an SDD on Automation Suite older than 2.2510.2 whose line does not name Maestro.
 <!--skill-flavor:scope-check-fails:end-->
 
-**Durable home.** This block is conversation output at the Phase 1 checkpoint, but the `## Recommended Scope` lines (`Recommendation:`, `Delivery model:`, `Blocked by platform:`, `Need profile:`) must also survive into the SDD, in BOTH execution modes, where the template places the Recommended Scope block ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 3). Autonomous mode skips the checkpoint presentation, so the SDD copy is the only durable record of the Constraint Gate outcome.
+**Durable home.** This block is conversation output at the Phase 1 checkpoint, but the `## Recommended Scope` lines (`Recommendation:`, `Delivery model:`, `Blocked by platform:`, `Need profile:`) must also survive into the SDD, in BOTH execution modes, as §2 Design Decisions' `### Recommended Scope` ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 3). Autonomous mode skips the checkpoint presentation, so the SDD copy is the only durable record of the Constraint Gate outcome.
 
 ### Confirmation question
 

@@ -7,11 +7,11 @@ The build is often made on another machine and another Orchestrator connection t
 | Executed genome | Files |
 |---|---|
 | Component genome (one project) | `open-items.md` |
-| Process genome (a solution) | `open-items.md`, plus `open-items/<project-slug>.md` for every project built — per project, not per component: a split that materialises one component as several projects gives each project its own file |
+| Process genome (one solution or several) | `open-items.md`, plus `open-items/<project-slug>.md` for every project built — per project, not per component: a split that materialises one component as several projects gives each project its own file |
 
 Slugs follow [genome-reading-guide.md § File Naming and Location](genome-reading-guide.md).
 
-**Content.** Every step the target environment needs, whether or not this run did it in its own tenant — a queue, asset or trigger the run created there does not exist in the target tenant. Derive the steps from the genome's Platform Dependencies (each resource with the settings its row states), its Deployment's packaging and route, Target Applications, the configuration answers and the projects built; the folders, robot accounts and machines of each environment are steps for the engineer to complete, since the genome names none. Each file has one section per kind of setup, in this order, so that nothing a trigger starts runs before its setup exists. **Access, Package and deployment, Assets, Others and Triggers are always present** and read "None." when empty. **Every other UiPath service the automation uses gets a section of its own, named after the service**, after Package and deployment and before Others — one per service the Platform Dependencies name, whatever it is (Queues, Storage Buckets, Integration Service, Data Fabric, Action Center, Document Understanding, Test Manager, Context Grounding, …); a service the automation does not use has no section. A refactor's solution file ends with a Cutover section after Triggers ([refactor-guide.md § Cutover](refactor-guide.md)). The template shows the common ones:
+**Content.** Every step the target environment needs, whether or not this run did it in its own tenant — a queue, asset or trigger the run created there does not exist in the target tenant. Derive the steps from the genome's Platform Dependencies (each resource a project reads under the configuration answers, with the settings its row states), its Deployment's packaging and route, Target Applications, the configuration answers and the projects built; the folders, robot accounts and machines of each environment are steps for the engineer to complete, since the genome names none. Each file has one section per kind of setup, in this order, so that nothing a trigger starts runs before its setup exists. **Access, Package and deployment, Assets, Others and Triggers are always present** and read "None." when empty. **Every other UiPath service the automation uses gets a section of its own, named after the service**, after Package and deployment and before Others — one per service the Platform Dependencies name, whatever it is (Queues, Storage Buckets, Integration Service, Data Fabric, Action Center, Document Understanding, Test Manager, Context Grounding, …); a service the automation does not use has no section. A refactor's solution file ends with a Cutover section after Triggers ([refactor-guide.md § Cutover](refactor-guide.md)). The template shows the common ones:
 
 ````markdown
 # Open items: <project or solution> in <target environment>
@@ -31,7 +31,7 @@ Publish the packages first, then deploy them to the folder.
 
 - [ ] Publish the library **`<Library>`** version `<version>` to the `<feed>` feed. Do this before the projects that use it.
 - [ ] Deploy **`<package or solution>`** version `<version>` to the folder `<folder>`.
-  - A solution deployment also creates the queues and assets the solution declares. The sections below then check their settings and fill in their values.
+  - A solution deployment also creates the queues and assets the solution declares, the assets with the values its deploy configuration gives. The sections below then check their settings.
 - [ ] Pack **`<project>`** with the analyzer rule `<rule>` ignored, as the build did: <why the project breaches it>. A governance policy that disables the rule replaces this step. <Only when the build accepted an analyzer error.>
 - [ ] Mark the test cases of **`<project>`** Publishable in Studio, then pack it: a test package carries only Publishable test cases. <Only when the build left them in progress.>
 
@@ -42,10 +42,12 @@ Create each queue in the folder. After a solution deployment, check that the que
   - Folder: `<folder>`
   - Unique reference: <on, so an item whose reference is already in the queue is refused | off>
   - Auto retry: <n> times
+  - Retention of completed items: <deleted after <n> days | archived to the storage bucket `<bucket>` after <n> days | kept>
+  - Retention of uncompleted items: <deleted after <n> days | archived to the storage bucket `<bucket>` after <n> days | kept>
   - Description: <what one item is, which process adds the items and which process works them>
 
 ## Assets
-Create each asset in the folder `<folder>` unless the asset says otherwise. The values are the ones the build used; replace them with this environment's values.
+<Create each asset in the folder `<folder>` unless the asset says otherwise | Set each asset's value in the solution's deploy configuration before the deploy, and change it later only through that configuration>. The values are the ones the build used; replace them with this environment's values.
 
 - [ ] **`<AssetName>`**
   - Type: <Text | Integer | Bool>
@@ -54,6 +56,7 @@ Create each asset in the folder `<folder>` unless the asset says otherwise. The 
 - [ ] **`<CredentialAssetName>`**
   - Type: Credential
   - Value: the username is `<account>`; enter the password in Orchestrator. It is not written in this file.
+  - Where the source holds the password: <the settings file and key, or the data file, row and column>. <Only in a migration.>
   - Description: <which system it signs in to, and as whom>
 
 ## Storage Buckets
@@ -89,7 +92,7 @@ Create the Test Manager project and its test cases, then link each test case to 
     - Labels: `<labels>`
     - `<custom field>`: `<value>`
 - [ ] Create the requirement **`<requirement>`** and add its test cases: `<names>`.
-- [ ] Create the test set **`<test set>`** in the folder `<folder>` with its test cases: `<names>`.
+- [ ] Create the test set **`<test set>`** in the folder `<folder>` with its test cases, in this order: `<names>`, with `<the values the source's suite passes them>` (source: `<the suite and its name>`). The source ran them `<one at a time | N at once>`.
 
 ## <Service>
 - [ ] <What to create or configure in that service: its name, where it goes, and who uses it.>
@@ -112,22 +115,25 @@ Create the triggers last, switched off, and switch each on once every step above
   - Process: `<process>`
   - Type: <Time | Queue>
   - When it starts: <the schedule in words — the days and the time | when new items arrive in the queue `<QueueName>`>
-  - Robots: at most <n> at a time
+  - Cron: `<the six-field expression the trigger takes>`; time zone: `<the time zone's ID as Orchestrator lists it>` <Time only>
+  - Start arguments: <each argument and the value it is given | none>
+  - Runtime: <the runtime type its robots use>; at most <n> at a time
+- [ ] Check that **`<TriggerName>`** exists after the deploy and is switched off. <Instead of Create, for an event trigger the deploy creates with its flow or process; where it is listed: the owning skill's trigger lifecycle.>
 - [ ] Switch **`<TriggerName>`** on. <Not in a refactor: its Cutover section switches the triggers on.>
 ````
 
 Rules:
 
 1. **Write for the person who sets up the environment.** Full sentences, one step per checkbox, each detail on its own line, names in backticks, the section's opening line saying what to do. No shorthand, no symbols standing in for words, no internal vocabulary (genome section names, split options, step numbers); where the template offers alternatives in angle brackets, write only the one that applies. An agent with the proper tooling follows the same file.
-2. **Assets are one block per asset, credentials included.** The block's type is the Orchestrator asset type. A setting gives the value this build used, as a reference to set per environment. A credential gives its username exactly as the source or the configuration answers spell it, never built from the asset's name or from a domain other accounts share; an account the source does not spell out in full is written as far as it is known and listed as a question. A Secret asset gives no value: the engineer enters it in Orchestrator. The password and the secret never appear in an open-items file. Description is the text to enter as the asset's description in Orchestrator, taken from the Configuration Question or Platform Dependencies row the asset came from.
-3. **Queues carry the settings the genome implies:** the unique-reference rule and retry count from the Transactional Shape's outcomes and the split answer. Under a solution deployment the deploy creates the declared queue, and the step checks its settings.
+2. **Assets are one block per asset, credentials included.** The block's type is the Orchestrator asset type. A setting gives the value this build used, as a reference to set per environment. A credential gives its username exactly as the source or the configuration answers spell it, never built from the asset's name or from a domain other accounts share; an account the source does not spell out in full is written as far as it is known and listed as a question. Under a solution deployment a value is set, and later changed, only through the deploy configuration (`uipath-solution`): the deploy refuses an asset it gets no value for, and the next upgrade puts back a value changed on the asset itself. A Secret asset gives no value: the engineer enters it in Orchestrator. In a migration, a credential and a Secret asset name where the source holds the value — the settings file and key, or the data file, row and column — so the engineer finds it without searching the export. The password and the secret never appear in an open-items file. Description is the text to enter as the asset's description in Orchestrator, taken from the Configuration Question or Platform Dependencies row the asset came from.
+3. **Queues carry the settings the genome implies:** the unique-reference rule and retry count from the Transactional Shape's outcomes and the split answer, and the retention of completed and uncompleted items from the genome's Queues row or the configuration answers. Where neither states a retention, the step gives the defaults of queue creation, read from `uip or queues create --help`. An archive names a storage bucket in the queue's folder or shared to it, and that bucket is a step of Storage Buckets. A queue the build creates ([execution-guide.md § 1.6](execution-guide.md)) takes the same settings. Under a solution deployment the deploy creates the declared queue, and the step checks its settings.
 4. **A Data Fabric entity is one JSON definition, in the file format `uip df entities create --file` accepts.** Take that format from the CLI (`uip df entities create --help`), never from memory, and build the definition from the entity's fields in Platform Dependencies. The engineer can then create the entity from the file as it is. Robot access is read, or read and write where a process writes the entity's records. The test-data entity ([test-execution-guide.md § Data kept in a store](test-execution-guide.md)) gets the load of its records, handed over in a folder next to the open-items file — never in a project — as files of at most the batch the insert accepts, with the record count per data set. The data sets with no records name the test cases that fail until testers add them, and a value the masking of secrets replaced ([source-migration-guide.md § Migration preflight](source-migration-guide.md)) is named with the record that holds it.
-5. **Triggers come from the split and trigger answers:** type, schedule or queue, and runner count per process.
-6. **The solution file holds the steps several projects share** — the folder, packages and deployment, a queue between projects, a shared connection or asset — in the same sections, and ends with one line per project linking its file, with that project's step count. A step that spans projects is written once, in the solution file; a project file links to it instead of repeating it.
+5. **Triggers come from the split and trigger answers:** type, schedule or queue, and runner count per process. A time trigger also gives its cron expression and time zone in the form the trigger takes them, and every trigger the values it passes to the process's arguments, so the engineer types them as written.
+6. **The solution file holds the steps several projects share** — the folder, packages and deployment (with several solutions, each solution's folder and deploy step, in the deploy order the genome's Deployment gives), a queue between projects, a shared connection or asset — in the same sections, and ends with one line per project linking its file, with that project's step count. A step that spans projects is written once, in the solution file; a project file links to it instead of repeating it.
 7. **A project file holds that project's own steps** in the same sections: its assets, its process and triggers, its Others items.
 8. **Others holds every setup step outside UiPath's services.** Network access is one item listing every host the robot must reach — each target system's hosts, the identity and API endpoints behind it, the hosts a desktop client calls itself, or a line saying the build does not know them (a client can have its hosts built in rather than configured), the mail relay with its port — taken from the build's configuration answers and Target Applications, as values to set per environment. Robot machine setup is Others too: the applications installed and signed in (from Target Applications), the UiPath browser extension and its settings (allowed in incognito mode when the automation runs the browser incognito), accounts and permissions inside a target system, certificates.
-9. **Test Manager organises the test project as the source organised its suite.** One Test Manager test case per test case built, linked to its automation one by one ([package-doc-errata-guide.md](package-doc-errata-guide.md), Tools): its description from the source object's, its manual steps from the source's steps, its labels from the data set and the folder it ran with, the source object's id as a custom field, a requirement per source folder or business area, and one test set per test component (genome Deployment). Take each command from the CLIs (`uip tm --help`, the project-link commands of `uipath-rpa`), never from memory; the build writes to Test Manager only when the deploy answer works through these steps ([execution-guide.md § 3.6](execution-guide.md)).
-10. **Behaviour the design rests on that no run against a tenant showed is a Verify first step**, in the section of its service: a queue transaction held open, a reference filter, a listing by item state, a call to an entity that does not exist yet. The step says what to run on a test robot and what to expect; a failure there changes the design, not a setting.
+9. **Test Manager organises the test project as the source organised its suite.** One Test Manager test case per test case built, linked to its automation one by one ([package-doc-errata-guide.md](package-doc-errata-guide.md), Tools): its description from the source object's, its manual steps from the source's steps, its labels from the data set and the folder it ran with, the source object's id as a custom field, a requirement per source folder or business area, and one test set per test component (genome Deployment). A test set the build does not create is an open item that carries what the source's suite states about it, the suite's name, its members' order and the values it passes them, so whoever creates it rebuilds the source's suite; how many the source ran at once is stated as the source's fact, since a test set has no setting for it. Take each command from the CLIs (`uip tm --help`, the project-link commands of `uipath-rpa`), never from memory; the build writes to Test Manager only when the deploy answer works through these steps ([execution-guide.md § 3.6](execution-guide.md)).
+10. **Behaviour the design rests on that no run against a tenant showed and no owning skill states is a Verify first step**, in the section of its service: a queue transaction held open, a reference filter, a listing by item state, a call to an entity that does not exist yet. The step says what to run on a test robot and what to expect; a failure there changes the design, not a setting. Behaviour an owning skill states is built as it states, never left to the tenant.
 
 ## Anti-patterns
 

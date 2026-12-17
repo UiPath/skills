@@ -23,7 +23,8 @@ uip is connectors builder init preset apply --kind pagination
 uip is connectors builder init preset apply --kind base --override base.url=https://api.acme.com
 ```
 - `--kind base` seeds the base URL + select/nulls/instance keys; `--kind pagination` seeds
-  the four pagination keys. `--override key=value` (repeatable) overrides a defaultValue.
+  the four pagination keys. `--override key=value` (repeatable) overrides a defaultValue; the key
+  must be one the preset writes, or the command exits 3 (`invalid_argument`) and writes nothing.
 - `--force` applies diffs on entries that already exist instead of erroring.
 - There is NO `event` preset kind — the event bundle is seeded by `trigger create --event-kind`.
 
@@ -46,10 +47,15 @@ Optional: `groupControl`, `groupBy`, `options` (`[{"description","value"}]`),
 `TEXTAREA` (keys/certs/JSON), `PASSWORD` (masked, auto-encrypt), `BOOLEAN`,
 `COMBO` (single-select), `MULTISELECT` (OAuth scopes), `CODE_EDITOR`.
 
+As of December 2026 the connection form renders `COMBO` as a **closed select**: the user can only
+pick one of `options`, never type a value. Use it only when the list is complete — see "Fixed hosts plus a customer-specific host" below.
+
 ## Config Screen Types
 `"pre"` (must fill on creation), `"pre-optional"` (optional on creation), `"none"` (hidden).
 
 ## Templated (per-instance / per-region / per-workspace) hosts — NO script needed
+Legacy route only. On the community route the user enters the base URL ([v4-flow.md](v4-flow.md), rule 11).
+
 When the API host differs per connection (Zoho's region `https://desk.{environment}/api/v1`,
 Databricks `{workspace.url}`, Sugar `https://{siteUrl}/rest/v11`), put a `{placeholder}` in the
 URL and back it with a configuration entry **keyed exactly the same** as the placeholder. At
@@ -70,6 +76,16 @@ scriptless way to handle dynamic hosts — do NOT reach for a hook.
   `base.url` placeholder has no global path parameter binding it — so an unresolvable host can never ship.
 - To upgrade the seeded TEXTFIELD into a **picker** (Zoho's datacenter dropdown), `state patch` the
   entry to `type: COMBO` with `options: [{"value":"zoho.com","description":"zoho.com"}, …]`.
+- **Fixed hosts plus a customer-specific host → keep ONE TEXTFIELD, not a COMBO.** A COMBO cannot
+  accept a typed value, so a vendor with a few shared hosts AND per-customer hosts (a dedicated or
+  self-hosted instance) cannot be modelled as "pick one or type your own". Keep the seeded
+  `TEXTFIELD_1000` entry, which is keyed by the placeholder name (e.g. `host`): `state query
+  element.json/configuration/<placeholder>`, set `defaultValue` to the most common host and
+  `hintText` to the known hosts (e.g. `"api.vendor.com (US), api.eu.vendor.com (EU), or your dedicated host"`),
+  then `state patch` the full object back. `state patch` replaces the whole node: a patch with only
+  the two keys is refused (`Configuration entry requires 'type' field`) and writes nothing.
+  Do NOT add an "Other" option that reveals a second free-text field for a `base.url` placeholder —
+  that pattern is unverified.
 - `${configuration.x}` (dollar-brace) is a value-REFERENCE into an existing config (e.g. an API-key
   header param), NOT a host placeholder — it is not seeded.
 
@@ -78,10 +94,16 @@ Authentication is config keys + `authentication.type`, all written by `auth set`
 keys (client secret, API key, password, token) are written with `encrypt: true` — encrypted
 and redacted; most are `PASSWORD` + `isPrivate` (masked), but some (OAuth tokens, a
 service-account JSON) are encrypted `TEXTFIELD`/`TEXTAREA`. They hold NO value in the
-connector; the tenant user supplies the real secret at connection time. Key sets per type:
+connector; the tenant user supplies the real secret at connection time.
+
+`PASSWORD` is for real secrets only: a password, API key, token or client secret. A client
+ID, scope or URL is never `PASSWORD`. On the community route a `PASSWORD` key reaches a
+script as a reference, not its value.
+
+Key sets per type:
 
 - **OAuth2** (16 entries — canonical list; `auth set` writes all of them):
-  `oauth.api.key`, `oauth.api.secret` (PASSWORD, encrypt, isPrivate), `oauth.callback.url`
+  `oauth.api.key` (client ID, not `PASSWORD`), `oauth.api.secret` (PASSWORD, encrypt, isPrivate), `oauth.callback.url`
   (auto-set, do NOT hardcode), `oauth.authorization.url`, `oauth.token.url`,
   `oauth.token.refresh_url`, `oauth.token.revoke_url`, `oauth.scope`,
   `oauth.basic.header`, `oauth.user.token`, `oauth.user.refresh_token`,
@@ -97,8 +119,8 @@ connector; the tenant user supplies the real secret at connection time. Key sets
 - **oauth2PrivateKeyJwt** (client authenticates with a signed assertion, e.g. Epic FHIR):
   `oauth.api.key`, `oauth.token.url`, `jwk.private.key` (TEXTAREA, encrypt), `jwk.kid` —
   the connection user supplies the key + kid. `typeOauth:true`.
-- **customApiKey** (the on-disk type for any "API key" auth — the UI labels it "API key",
-  but never use periodic's bare `apiKey`): one PASSWORD secret config (default
+- **customApiKey** (the on-disk type for any "API key" auth on the legacy route — the UI
+  labels it "API key"; bare `apiKey` is for the community route only): one PASSWORD secret config (default
   `custom.api.key`, encrypt, isPrivate, `groupBy:"customApiKey"`) + one `type:"value"`
   parameter mapping `${configuration.<name>}` into the vendor header/query;
   `authentication.type:"customApiKey"`, `typeOauth:false`. CLI flow + flags:

@@ -1,6 +1,6 @@
 ---
 name: uipath-maestro-case
-description: "UiPath Maestro Case Management (`.case.ts`, `caseplan.case`, `caseplan.json`): build, edit or fix a case plan. Always invoke for those files, for a case `sdd.md`, or to build or create a case. Authors the `.case.ts` source with the TypeScript builder SDK (`@uipath/maestro-builder-sdk/case`), compiles it into the project's plan file, and runs the `uip maestro case` check/compile/validate loop. Covers stages, tasks, rules, triggers, SLAs, human action tasks, bindings, published-resource references (registry pull, sdd resolve), and brownfield decompile/edit/recompile. For .xaml→uipath-rpa, .flow/.flow.ts→uipath-maestro-flow, .bpmn/.bpmn.ts→uipath-maestro-bpmn. For standalone case SDD design, case `sdd.draft.md` finalization, PDD→SDD, or cross-product planning→uipath-planner."
+description: "UiPath Maestro Case Management (`.case.ts`, `caseplan.case`, `caseplan.json`): build, edit or fix a case plan, or outline one before it is built. Always invoke for those files, for a case `sdd.md`, or to build or create a case. Authors the `.case.ts` source with the TypeScript builder SDK (`@uipath/maestro-builder-sdk/case`), compiles it into the project's plan file, and runs the `uip maestro case` check/compile/validate loop. Covers stages, tasks, rules, triggers, SLAs, human action tasks, bindings, published-resource references (registry pull, sdd resolve), and brownfield decompile/edit/recompile. For .xaml→uipath-rpa, .flow/.flow.ts→uipath-maestro-flow, .bpmn/.bpmn.ts→uipath-maestro-bpmn. For standalone case SDD design, case `sdd.draft.md` finalization, PDD→SDD, or cross-product planning→uipath-planner."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 <!-- CANONICAL — edit here, not in UiPath/flow-builder-sdk. Why: docs/SKILLS_PROMOTION_PLAN.md in that repo. -->
@@ -10,21 +10,23 @@ Author a Case plan as TypeScript and compile it to schema V30 into the project's
 
 Use this as a router: read only the capability reference you need, then let TypeScript and `case check` provide the detailed contract.
 
+A draft, or the shape before the build, goes to [Draft first](#draft-first).
+
 <!--skill-flavor:host-setup:start-->
 
 <!--skill-flavor:host-setup:end-->
 ## Workflow
 
-**Stop rule, before any step:** when the request says design-only, Phase 1 only, review first, not to build, not to create the case plan, or to stop before tenant work, run no `solution init`, `case init`, `decompile` or `compile`, and create no solution, project or plan file through any host tool. Write no `<Name>.case.ts`, `caseplan.case` or `caseplan.json`, and no `tasks/tasks.md` or other restatement of the SDD unless the request asks for one. Write no genome (`*-genome.md`) or readiness file (`*-readiness.md`) unless the request names that file. The `## Planner Handoff` header of an approved `sdd.md` is not such a request: on the header alone, run no `uipath-planner` or `uipath-genome` verb on it. When the request says Phase 1 only, review first, or not to build, or asks for registry or resource lookups, run step 0 for an approved `sdd.md` plus any lookup the request asks for, then stop. Otherwise (design-only, no case plan, stop before tenant work) run no registry or other tenant command. Report the deferred build work in the reply.
+**Stop rule, before any step:** when the request says design-only, Phase 1 only, review first, not to build, not to create the case plan, or to stop before tenant work, run no `solution init`, `case init`, `decompile` or `compile`, and create no solution, project or plan file through any host tool. Write no `<Name>.case.ts`, `caseplan.case` or `caseplan.json`, and no `tasks/tasks.md` or other restatement of the SDD unless the request asks for one. Write no genome (`*-genome.md`) or readiness file (`*-readiness.md`) unless the request names that file. The `## Planner Handoff` header of an approved `sdd.md` is not such a request: on the header alone, run no `uipath-planner` or `uipath-genome` verb on it. When the request says Phase 1 only, review first, or not to build, or asks for registry or resource lookups, run step 0 for an approved `sdd.md` plus any lookup the request asks for, then stop. Otherwise (design-only, no case plan, stop before tenant work) run no registry or other tenant command. Report the deferred build work in the reply. A request for a draft, an outline or the shape first goes to [Draft first](#draft-first), not to this rule: [draft-skeleton.md](references/draft-skeleton.md) owns which wording still stops it, and what a request that forbids tenant work leaves out.
 
-**Design first:** when the request is to build or create a case and no `sdd.md` exists, invoke `uipath-planner`'s `design` verb (Case Management) in this conversation (the Skill tool, never a subagent) before any other step. The lane owns the design, its one review, and the `sdd.md` write; then continue at step 0 with that `sdd.md`. Never overwrite an existing `sdd.md`. If the planner is unavailable, say so once, ask for an `sdd.md` or an approved design, and stop. A targeted edit of an existing plan or `<Name>.case.ts` needs no SDD. An `sdd.md` from an earlier session is approved when its `## Planner Handoff` table reads `Template validation` `passed`; otherwise send it back through the planner.
+**Design first:** when the request is to build or create a case and no `sdd.md` exists, invoke `uipath-planner`'s `design` verb (Case Management) in this conversation (the Skill tool, never a subagent) before any other step. The lane owns the design, its one review, and the `sdd.md` write; then continue at step 0 with that `sdd.md`. Never overwrite an existing `sdd.md`. If the planner is unavailable, say so once, ask for an `sdd.md` or an approved design, and stop. A targeted edit of an existing plan or `<Name>.case.ts` needs no SDD. An `sdd.md` from an earlier session is approved when its `## Planner Handoff` table reads `Template validation` `passed`; otherwise send it back through the planner. A [draft](#draft-first) skips this step.
 
 **Never use `sdd convert` as the build path.** Its output has flat connector inputs and unresolved references — `validate` rejects it. If convert was run, decompile its output and continue from step 5.
 
 0. When the input is an approved `sdd.md` that names published resources, resolve them first: `registry pull`, then `sdd resolve` into `tasks/registry-resolved.json`, then ask the user about what it leaves ([Registry resolution](references/registry-resolution.md)). Stop there when the request is Phase 1 only.
 <!--skill-flavor:workflow-scaffold:start-->
 1. Scaffold once, running `case init` **from inside the solution dir**: `uip solution init <SolutionName> && cd <SolutionName> && uip maestro case init <CaseName>`. It walks UP for the enclosing `.uipx`; run from anywhere else it finds none, silently creates a SECOND solution `<CaseName>Solution/`, registers the project there, and leaves the first empty with two `project.uiproj` on disk — so check the reply carries no `Data.AutoCreatedSolution`. Exactly one `project.uiproj` declaring `ProjectType: "CaseManagement"` may survive, because `uip solution projects import` copies rather than moves and validators cannot choose between duplicates; if a bare `<CaseName>/` project already exists outside the solution, import it and delete the original rather than leaving both.
-2. Install the SDK first, once per machine: `npm install -g @uipath/maestro-builder-sdk` (6.70.7 or later; `npm ls -g @uipath/maestro-builder-sdk` shows the installed version). Skip it when a recent enough version is installed. Fetching connector definitions through `uip` needs `@uipath/maestro-builder-sdk` 6.97.0 or later, whether it runs through `uip` or the SDK's own `flow-sdk` bin. When `uip` says the installed SDK cannot fetch connector definitions through uip, run the upgrade its message names (`npm install -g @uipath/maestro-builder-sdk@latest`, or `--save-dev` for a workspace copy); on cloud, `uip maestro registry pull` also works. Write `<Name>.case.ts` in the solution dir (the working directory after step 1), beside the Case project folder, not inside it; no `package.json` is needed. Do not add one: an `npm init -y` `package.json` sets `"type": "commonjs"`, and then `check` and `compile` fail with `Cannot use import statement outside a module`.
+2. Install `@uipath/maestro-builder-sdk` 6.136.0 or later globally first, once per machine (`npm ls -g @uipath/maestro-builder-sdk` shows the installed version). Skip it when a recent enough version is installed. Fetching connector definitions through `uip` needs `@uipath/maestro-builder-sdk` 6.97.0 or later, whether it runs through `uip` or the SDK's own `flow-sdk` bin. When `uip` says the installed SDK cannot fetch connector definitions through uip, upgrade the SDK (the workspace copy when it has one, else the global one); on cloud, `uip maestro registry pull` also works. Write `<Name>.case.ts` in the solution dir (the working directory after step 1), beside the Case project folder, not inside it; no `package.json` is needed. Do not add one: an `npm init -y` `package.json` sets `"type": "commonjs"`, and then `check` and `compile` fail with `Cannot use import statement outside a module`.
 <!--skill-flavor:workflow-scaffold:end-->
 3. If the request requires `tasks/tasks.md`, write it before code and treat explicit stage/task rules, required flags, routing, and unresolved resources as authoritative and pre-approved.
 4. Import from `@uipath/maestro-builder-sdk/case`; default-export a chain ending in `.build()`.
@@ -34,6 +36,17 @@ Use this as a router: read only the capability reference you need, then let Type
 7. Compile into the scaffolded Case project, then validate. Compile syncs existing sidecars; refresh added bindings and remove orphaned resources before refreshing.
 8. Run live debug only when requested and tenant resources are available.
 <!--skill-flavor:workflow-build:end-->
+9. End the turn of every build or edit with the [final report](references/final-report-template.md). Read it in full once `validate` passes, or when you stop on a finding you cannot fix: it is the one source for the report's shape.
+
+## Draft first
+
+A request for a draft or the shape first (*outline it*, *sketch it*, *show me the shape*, or host plan mode) gets a skeleton of real stages and blank `unresolved` tasks and stops at an approval gate: read **[`references/draft-skeleton.md`](references/draft-skeleton.md)**.
+It gates even when the request describes the whole case. Leaning words (*a rough version*) gate unless the request says to build the whole case. A task named "draft" is not draft mode, and neither is an SDD draft (`sdd.draft.md`). That file also owns how a draft request meets the [Stop rule](#workflow). A request with none of these cues is a build.
+The validated plan file is the deliverable, never a diagram in chat.
+<!--skill-flavor:draft-upload-summary:start-->
+Unless the request forbids upload or tenant calls, a skeleton in a solution this run created is uploaded to Studio Web, and the gate reply carries its link.
+<!--skill-flavor:draft-upload-summary:end-->
+The turn ends with [`gate-reply-template.md`](references/gate-reply-template.md); *Build it* ends with the [final report](references/final-report-template.md).
 
 ## API index
 
@@ -52,26 +65,31 @@ three entry points; each file's header spells the paths its rows resolve against
 |---|---|---|---|
 | Case, stages, and completion | `casePlan`, `identifier`, `stage`, `completeWhen`; the SDD row labelled exactly `Case Identifier` replaces the `.identifier` decompile seeded (`Type: constant` with `Prefix: X` is `.identifier('X')`, `Type: external` with `Source: <expr>` is `.identifier('<expr>', 'external')`; the `Case Identifier source` row is not an identifier); SDD `Stage Kind: secondary` is `exceptionStage`, an optional task or stage (SDD `Required` / `Required for Case Completion: No`) gets `.required(false)`, and a gating one `.required()` ([optionality](references/case-runtime.md#completion-and-optionality)) | [CaseBuilder](#api-index) | `examples/ClaimReviewSLA.case.ts` |
 | Variables and arguments | `var`, `input`, `output`, `jsonSchema`. A numeric case variable is `'integer'`, `'float'` or `'double'`, never `'number'` ([closed types](references/case-runtime.md#metadata-fidelity)) | [CaseBuilder](#api-index) | `examples/IntakeBinding.case.ts`, `examples/CreditDecision.case.ts` |
+| Orchestrator assets (text, integer, boolean, secret, credential) | `asset`, `assetRef`; read only as a task input's `value`, never through the Orchestrator connector | [Assets](references/assets.md) | — |
 | Manual, timer, and event starts | `manualTrigger`, `timerTrigger`, `eventTrigger` | [Trigger decisions](references/case-runtime.md#triggers-and-live-payloads) | `examples/NightlyRollup.case.ts` |
 | A task's outputs, and reading them from a later task or gate (SDK 6.70.7+) | `outputs`: the source is the result field as the Designer saves it, `=<Field>` on every task that runs published work (agent, process, RPA, API workflow, case management, flow process, function, business rule: `AgentExpenseRequest: '=AgentExpenseRequest'`) and `=response.<field>` only on a connector or wait-for-connector task, or on a task whose own output argument is an object named `response` ([Design fidelity](references/case-runtime.md#design-fidelity)); a key equal to the source's last segment (`app_id: '=response.app_id'`) keeps the output on the task, with no case variable, unless a `.var()` of that name exists or another task uses the same key (then both write one shared case variable; give the second task the suffixed key, `Result2: '=Result'`, to keep it on its task); `taskOutput('<stage>', '<task>', '<output>')`, or the SDD's `vars.$xref(...)` as written, reads it, where `<output>` is the result field it reads or its `outputs` key, and an unknown name is refused (`TASK_OUTPUT_REF_UNRESOLVED`) | [TaskBuilder, taskOutput](#api-index) | — |
 | Entry, exit, and data gates; a stage that exits to several stages | `rule`, `when`, `exitToStage` | [Rules](#api-index), [Stage routing](references/case-runtime.md#stage-routing) | `examples/ClaimReviewSLA.case.ts` |
 | Business events an outside system sends to a running case | `businessEvent`, `rule('api-event', { businessEvent })` (SDK 6.47.0+) | [CaseBuilder, Rules](#api-index) | — |
 | A task that failed, or that a person ended: start a fallback task, or leave the stage for review | `rule('task-exited', { tasks, exitReasons?, errorCategories? })` on a task entry or a non-completing stage exit; `exitOnTaskFailure`, `taskExitRules` (SDK 6.125.0+ and `uip` 1.207.0+; an older SDK answers `UNKNOWN_RULE`) | [Task exit rules](references/case-runtime.md#task-exit-rules) | — |
+| Mark a point the case or a stage reaches (progress bar), or wait until it is reached | `.milestone(name, rules)` on `casePlan()` or on a stage; `rule('milestones-recorded', { milestones })` on a stage entry, task entry or `completeWhen` (SDK 6.129.0+ and `uip` 1.209.0+; an older SDK answers `UNKNOWN_RULE`) | [Milestones](references/milestones.md) | — |
 | Published UiPath work | `process`, `agent`, `rpa`, `apiWorkflow`, `caseManagement`, `flowProcess`, `unresolved` | [TaskBuilder](#api-index) | `examples/ClaimReviewSLA.case.ts` |
 | Business rules (one result key per decision) | `businessRule` (SDK 6.34.0+) | [TaskBuilder](#api-index) | `examples/CreditDecision.case.ts` |
 | Deployed Coded Functions | `function` (SDK 6.47.1+) | [TaskBuilder](#api-index) | — |
 | Document extraction | `documentExtraction(model, { deployment, folderKey, folder, deploymentKey, file, pageRange? })` (SDK 6.82.0+, uip 1.206.0+) | [Document extraction](references/case-runtime.md#document-extraction) | `examples/DocumentExtractionCase.case.ts` |
 | Script tasks | `script(fn \| body)` (SDK 6.81.0+) | [Script tasks](references/case-runtime.md#script-tasks) | `examples/ScriptCase.case.ts` |
+| Case entity (case record, case data, case fields, case status, case comments): the case's own Data Fabric tables | `vars.<table>.<Field>` reads and `.entityWrite(table, 'update', fields)` on a script task (SDK 6.130.0+, `uip` 1.209.0+); `.caseEntity(name)` to create one (SDK 6.131.0+) | [Case entity](references/case-entity.md) | — |
 | Resolving SDD resources against the tenant | `uip maestro case registry pull`, `uip maestro case sdd resolve` | [Registry resolution](references/registry-resolution.md) | — |
 | Human work and its Action App | `action`; `app: { name, folder }` (SDK 6.46.4+) names the app (`actionCatalogName` is a task catalog, not the app) | [Human tasks](references/case-runtime.md#human-and-on-demand-work) | `examples/NotifyOnApproval.case.ts` |
 | HTTP requests | `httpRequest({ method, url or path, headers?, query?, body?, connector? })` (SDK 6.82.1+) | [HTTP requests](references/case-runtime.md#http-requests) | `examples/HttpRequestSingleCase.case.ts` |
-| Connector work and waits | `connector`, `waitForConnector` | [Connections](references/case-runtime.md#connections-and-external-work) | `examples/NotifyOnApproval.case.ts` |
+| Connector work and waits | `connector`, `waitForConnector` | [Connections](references/case-runtime.md#connections-and-external-work), [Connector events](references/connector-event-guide.md) | `examples/NotifyOnApproval.case.ts` |
 | External agents and workflows | `externalAgent`, `externalWorkflow`; `mode` is the connector object's `executionType`, not whether the stage waits (`.required(false)` decides that) | [Connections](references/case-runtime.md#connections-and-external-work) | `examples/NotifyOnApproval.case.ts` |
-| Timers | `waitForTimer` | [TimerSpecData](#api-index) | `examples/NightlyRollup.case.ts` |
-| Deadlines and escalation | `sla`, `escalation`, `toUser`, `toGroup` | [SLA](references/case-runtime.md#sla-and-runtime-semantics) | `examples/ClaimReviewSLA.case.ts` |
+| Timers | `waitForTimer`; duration from case input: `'=js:vars.<input id>'` (`inputOutputs` id, not name) (`uip` 1.207.0+, [timers](references/case-timers.md)) | [TimerSpecData](#api-index) | `examples/NightlyRollup.case.ts` |
+| Deadlines and escalation | `sla`, `escalation`, `toUser`, `toGroup` | [SLA](references/case-runtime.md#sla-and-runtime-semantics), [recipients](references/sla-recipients.md) | `examples/ClaimReviewSLA.case.ts` |
 | Case App and layout | `caseApp`, `layout` | [CaseBuilder](#api-index) | `examples/ClaimReviewSLA.case.ts` |
 | Existing Case plans | `case decompile --no-pipeline`, then `compile -o <plan>` | [Brownfield](references/case-runtime.md#brownfield-editing) | `examples/ClaimReviewSLA.case.ts` |
+| Draft skeleton | `.task('<Action> [<Kind>]', t => t.unresolved('<kind>'))` | [draft-skeleton.md](references/draft-skeleton.md) | — |
 | Task activation modes (parallel, parallel-after-predecessor, sequential) | `rule('runs-sequentially')`, `.task(name, fn, { lane })`; chain: [one `lane` per task](#minimal-shape) | [Activation modes](references/case-runtime.md#activation-modes) | `examples/PermitIssuance.case.ts` |
+| Sequential Case Manager (events decided one at a time; not task activation) | `engineVersion('v2')`, `caseManagerMode('sequential')`; reading and clearing its queue | [Sequential Case Manager](references/sequential-manager.md) | — |
 
 ## Minimal shape
 
@@ -101,6 +119,8 @@ export default casePlan('loan-approval')
   .completeWhen(rule('required-stages-completed'), { displayName: 'Case resolved' })
   .build();
 ```
+
+Connector rules: [Connector events](references/connector-event-guide.md).
 
 An array in one `entryWhen`, `exitWhen` or `completeWhen` call ANDs its rules; every call is another OR condition. Write one call per SDD Entry/Exit Rule row, and an IF expression on a row is that rule's `expression`. `[rule('case-entered'), <rule on a later event>]` can never fire (`case-entered` holds only at case start), so the stage is never entered.
 
@@ -143,8 +163,11 @@ supplies an `sdd.md`, add `--sdd <path>`: it audits the plan against the SDD.
 Without an SDD, run `--strict` alone. A default-profile `Valid` whose
 `Data.Suppressed.Errors` is above 0 is not completion; run the command its
 `Instructions` names. Fix each finding in the TypeScript source and recompile.
-If a finding persists after a source fix and recompile, stop and report its
-code as unfinished; never patch emitted JSON.
+If a finding persists after a source fix and recompile, stop and report it as
+unfinished under `Unverified:`; never patch emitted JSON. A refused
+`selected-tasks-completed` stage-entry or case-exit row is reported, never
+rewritten, and does not stop the loop for the other findings
+([Stage routing](references/case-runtime.md#stage-routing)).
 
 `check` also reads the connector library, the same one `compile` resolves
 against: `$FLOW_SDK_LIBRARY_JSON`, else the `uip maestro registry pull`
@@ -164,7 +187,8 @@ API workflow, Coded Function, or sub-case; never fabricate a name or folder. A d
 `selected-stage-completed` entry does not imply a source `exitToStage` hand-off.
 An unresolved connector is `.unresolved('connector')` or
 `.unresolved('wait-for-connector')`; never pick a real connector to stand in,
-and a placeholder takes no outputs.
+and a placeholder takes no outputs. A [draft skeleton](#draft-first) is all
+`unresolved` tasks by design.
 
 ## Evidence boundary
 

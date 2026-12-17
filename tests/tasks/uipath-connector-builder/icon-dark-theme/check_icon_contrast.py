@@ -5,11 +5,12 @@ Mirrors the dark-surface rules documented in the uipath-connector-builder
 skill (references/icon.md), which mirror the periodic build check:
 
   --surface dark  (default) pipeline rules against Studio Web's #1F1F1F.
-                  Instant pass on a prefers-color-scheme:dark rule,
-                  currentColor, an embedded <image>, or a backdrop.
-  --surface light the same per-shape contrast against #FFFFFF, with any
-                  @media (prefers-color-scheme: dark) block ignored. Catches
-                  a logo "fixed" by repainting it white (invisible on light).
+                  Instant pass on currentColor or a backdrop. A
+                  prefers-color-scheme:dark rule is browser-only and an
+                  embedded <image> is refused, so neither passes.
+  --surface light the same per-shape contrast against #FFFFFF. Catches a
+                  logo "fixed" by repainting it white (invisible on light).
+  Both surfaces ignore any @media (prefers-color-scheme: dark) block.
   --forbid-backdrop  fail when a solid <rect> covers >=90% of the viewBox
                   (the skill says not to add a tile the brand doesn't use).
 
@@ -162,8 +163,7 @@ def main():
         return 1
 
     css = "".join(s.text or "" for s in root.iter() if local(s.tag) == "style")
-    if a.surface == "light":
-        css = strip_dark_media(css)
+    css = strip_dark_media(css)
     rules = parse_css(css)
     surface = (0x1F, 0x1F, 0x1F) if a.surface == "dark" else (255, 255, 255)
     area = viewbox_area(root)
@@ -195,21 +195,18 @@ def main():
         return 1
 
     if a.surface == "dark":
-        if re.search(r"prefers-color-scheme\s*:\s*dark", raw, re.I):
-            print("PASS: has a prefers-color-scheme: dark rule")
-            return 0
         if has_current:
             print("PASS: uses currentColor")
             return 0
         if has_image:
-            print("PASS: embeds an <image> bitmap")
-            return 0
+            print("FAIL: embeds an <image>, which the community gates refuse")
+            return 1
         for el, props in shapes:
             if is_backdrop(el, props, area):
                 print("PASS: solid backdrop rect covers the viewBox")
                 return 0
-    elif has_current or has_image:
-        print("PASS: currentColor / <image> ink is host-resolved")
+    elif has_current:
+        print("PASS: currentColor ink is host-resolved")
         return 0
 
     best = 0.0

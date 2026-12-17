@@ -12,7 +12,7 @@ description: >
   own runs: two, compared with `runs compare`, the latest read back with
   `runs list`, `status` and `results`, which must
   complete with every data point scored in full.
-tags: [uipath-rules, e2e, "mode:operate", "lifecycle:setup", "feature:eval", "outcome-graded", studio-web-unsupported, "studio-web-unsupported:no-eval-in-host"]
+tags: [uipath-rules, e2e, "mode:operate", "lifecycle:setup", "feature:eval", "outcome-graded", studio-web-unsupported, "studio-web-unsupported:local-only-solution"]
 
 sandbox:
   python: {}

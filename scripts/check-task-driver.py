@@ -53,7 +53,7 @@ to add the line. This gate makes it fail instead.
 Gate 4: no command_pattern backtracks catastrophically
 -------------------------------------------------------
 
-coder-eval 0.12 and 1.x both ``re.search`` every Bash call of a run with each
+coder-eval 0.12 and 0.20 both ``re.search`` every Bash call of a run with each
 ``command_executed`` / ``command_not_executed`` pattern, compiled with
 ``re.DOTALL``. A repeat whose alternatives can consume the same text (e.g.
 ``(?:\x27[^\x27\n]*\x27|[^\n;&])*?``, where ``'`` is in both) is exponential in
@@ -80,14 +80,14 @@ engine does, and the author reads a warning that means nothing changed:
 
   - 0.12.18 calls them "a long tail of stale top-level fields … that used to be
     silently dropped" and warns per key, then drops the key and exits 0.
-  - 1.x refuses the file outright for ``environment_notes`` (``TaskDefinition``
+  - 0.20 refuses the file outright for ``environment_notes`` (``TaskDefinition``
     has ``extra="forbid"``) and under ``--strict`` for the other two.
 
 So the text in an ``environment_notes`` block has never reached an agent, and a
 ``max_iterations`` of 1 has never capped anything. For a turn or time budget use
 ``run_limits``; for agent-facing instructions use ``initial_prompt``.
 
-``STALE_TOP_LEVEL_KEYS`` is a LOCAL COPY of an upstream fact. coder-eval 1.x
+``STALE_TOP_LEVEL_KEYS`` is a LOCAL COPY of an upstream fact. coder-eval 0.20
 declares the legacy list once, in ``coder_eval.resolve.load.LEGACY_TASK_KEYS``
 (``("max_iterations", "llm_reviewer")``), and handles ``environment_notes``
 through ``extra="forbid"`` instead. This repository cannot import coder-eval, so
@@ -105,18 +105,18 @@ Some constructs pass 0.12's ``coder-eval plan`` yet fail when an engine LOADS th
 task, so neither the author nor ``validate-task-schema`` (which runs ``plan``) sees them:
 
   - ``agent.system_prompt_file``, on a task or on an experiment's ``defaults`` or
-    ``variants``. 0.12 inlines the file; 1.x removed the field and refuses the
+    ``variants``. 0.12 inlines the file; 0.20 removed the field and refuses the
     file outright ("paste the file's text into system_prompt").
   - A ``dataset`` row whose id is missing, malformed or repeated, across the
     task's inline ``rows`` or every file in its ``paths``. Both engines reject
-    it at load. 1.x refuses the file at ``plan``; 0.12 ``run`` SKIPS the whole
+    it at load. 0.20 refuses the file at ``plan``; 0.12 ``run`` SKIPS the whole
     task with a warning and exits 0, so every row of a suite silently never runs.
 
 Both landed on main within a week once nothing checked them: 19 interview tasks
 with ``system_prompt_file``, and two activation rows reusing ids 066 and 067.
 
 ``ROW_ID_PATTERN`` is a LOCAL COPY of the row-id rule both engines declare
-(``coder_eval.resolve.dataset._ROW_ID_PATTERN`` in 1.x,
+(``coder_eval.resolve.dataset._ROW_ID_PATTERN`` in 0.20,
 ``coder_eval.orchestration.task_loader._ROW_ID_PATTERN`` in 0.12); re-sync if
 either changes. Rows are checked as the engines check them, with ``id_field``
 (default ``id``) naming the identifier, but every bad row is reported, not only
@@ -453,7 +453,7 @@ def _system_prompt_file_refusals(path: Path, doc: dict) -> list[tuple[Path, int,
              if _SYSTEM_PROMPT_FILE_LINE.match(line)]
     return [
         (path, lines[i] if i < len(lines) else 0,
-         f"{yp}.system_prompt_file: coder-eval 1.x removed the field — paste the file's text into system_prompt")
+         f"{yp}.system_prompt_file: coder-eval 0.20 removed the field — paste the file's text into system_prompt")
         for i, yp in enumerate(found)
     ]
 
@@ -539,7 +539,7 @@ def _report_stale_keys(stale: list[tuple[Path, int, str]], pre_existing: list[tu
     print()
     print(
         "None of these is a field of any coder-eval TaskDefinition, so the key has\n"
-        "never had an effect: 0.12 warns and drops it, and 1.x refuses the file\n"
+        "never had an effect: 0.12 warns and drops it, and 0.20 refuses the file\n"
         "outright (environment_notes) or under --strict (max_iterations,\n"
         "llm_reviewer). Delete the key. For a turn or time budget use `run_limits`\n"
         "(task_timeout, max_turns, turn_timeout); for agent-facing instructions use\n"
@@ -564,7 +564,7 @@ def _report_load_refusals(refusals: list[tuple[Path, int, str]], pre_existing: l
     print()
     print(
         "These pass 0.12's `coder-eval plan` but fail when an engine loads the task:\n"
-        "1.x refuses the file, and 0.12 `run` skips a task whose dataset has a bad row id\n"
+        "0.20 refuses the file, and 0.12 `run` skips a task whose dataset has a bad row id\n"
         "(exit 0, every row silently unrun). Paste a system_prompt_file's text into\n"
         "`system_prompt`; give every dataset row a unique id matching the pattern.\n"
         "See Gate 6 in scripts/check-task-driver.py."

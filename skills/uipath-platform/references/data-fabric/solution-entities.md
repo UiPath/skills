@@ -106,14 +106,27 @@ uip df entities create Supplier --local --project-name Catalog
 
 ### Name rules differ by level
 
-| | Allowed |
-|---|---|
-| Project name | letters, digits, `_` and `-` |
-| Entity name | `^[a-zA-Z][a-zA-Z0-9_]{2,99}$` — underscores legal, hyphens not |
-| **Field** name | `^[a-zA-Z][a-zA-Z0-9]{2,99}$` — **no underscores** |
+| | `create` writes | `pack` / deploy accept |
+|---|---|---|
+| Project name | letters, digits, `_` and `-` | unchanged |
+| Entity name | `^[a-zA-Z][a-zA-Z0-9]{2,63}$` — **no underscore** | `^[a-zA-Z][a-zA-Z0-9_]{2,99}$` — underscore and 3–100 pack |
+| **Field** name | `^[a-zA-Z][a-zA-Z0-9]{2,63}$` — **no underscore** | same — a field name never took one |
 
-Field names are the strict ones. This trips agents that mirror a column name
-from a CSV.
+Two jobs, and conflating them is the trap. `create` writes the left column, the
+rule the Data Fabric UI enforces. `pack` and deploy apply the right column,
+which still takes an underscore and the older 3–100 length — a solution may
+already hold an entity authored before the rule tightened, and refusing it
+would make that solution uninstallable. Never author a new underscore; never
+"fix" one found on disk: an entity stored under the older rule reads, updates,
+packs and deploys unchanged.
+
+A field name is the exception to the split, and the strict one in both columns:
+`pack` holds it to the same 3–64 no-underscore rule `create` does, because a
+field name never took an underscore on the service either. Trips agents
+mirroring a CSV column name.
+
+Reserved words apply as on the tenant — full table in
+[`entity-schema.md` → Name Validation](entity-schema.md#name-validation).
 
 ### `update` takes the tenant body
 
@@ -149,12 +162,27 @@ Field types, options, and the mapping from user words ("number", "text") to a
 type are shared with Data Fabric entities — use
 [`entity-schema.md` → Supported Field Types](entity-schema.md#supported-field-types)
 and its [UI-broken types](entity-schema.md#ui-broken-types--do-not-use) table.
-A local entity accepts that table with one difference:
+A local entity accepts that table with these differences:
 
-**Not authorable locally:** `CHOICE_SET_SINGLE`, `CHOICE_SET_MULTIPLE`,
-`RELATIONSHIP`. No authored type pair exists for them in any host, including
-Studio Web and the VS Code modeller. Model those in Data Fabric on a live
-entity instead — do not substitute `STRING` for a relationship.
+**Reference fields name their target, not its id.** `RELATIONSHIP`,
+`CHOICE_SET_SINGLE` and `CHOICE_SET_MULTIPLE` are authorable locally. Ids do
+not exist until deploy assigns them, so the body carries names:
+
+| Field type | Keys |
+|------------|------|
+| `RELATIONSHIP` | `referenceEntityName`, `referenceFieldName` (defaults to `Id`) |
+| `CHOICE_SET_SINGLE`, `CHOICE_SET_MULTIPLE` | `choiceSetName` |
+
+These keys are `--local` only — the tenant path refuses them and takes
+`referenceEntityId` / `choiceSetId` instead. The target must live in the same
+solution and must already be there: create a choice set with
+[`uip df choice-sets create <NAME> --local`](choice-sets.md#solution-local-choice-sets)
+first, and author the **target entity** before the field that points at it.
+A relationship's target is a *native* entity of the solution — one authored
+with `entities create --local`, or one pulled in with `uip solution resources
+add --source remote --kind Entity --name <NAME>`. A **federated** entity is
+refused as a target: its rows live in its sources, so nothing can point at
+them. Never substitute `STRING` for a relationship.
 
 The UI-broken types (`INTEGER`, `FLOAT`, `UUID`, `DATETIME`, …) that the tenant
 API accepts are **refused** by `--local`, with the substitution named in the
@@ -266,37 +294,19 @@ An entity project emits no package of its own — its definition resource under
 `resources/solution_folder/entity/native/` is the deployable payload, so pack
 validates the project rather than building it.
 
-**Studio Web cannot import Entity projects.** It leaves them out of the cloud
-copy of the solution that `uip solution upload` and `uip maestro flow debug`
-create, so the Entity project is not editable in the browser, and a
-`solution download` will not contain it.
+**Studio Web imports Entity projects.** `uip solution upload` and
+`uip maestro flow debug` send the Entity project with the rest of the solution,
+and Studio Web keeps it in the cloud copy.
 
-**`flow debug` works once per solution, then fails.** The first
-`uip maestro flow debug` creates the cloud solution and provisions the entity
-into a `Debug_<project>` folder, so that run reads and writes records normally.
-Every later run overwrites that same cloud solution, which Studio Web does not
-support for a solution with an Entity project — from the second run on, the
-debug fails. Tell the user before they rely on it:
+**`flow debug` runs as often as needed.** Each run provisions the entity into a
+`Debug_<project>` folder, so the flow reads and writes records normally, and
+overwrites the same cloud solution, Entity project included.
 
-- **To debug repeatedly, use the UiPath extension for VS Code**, which debugs
-  the local solution and handles Entity projects.
-- Use `uip maestro flow debug` only for a single check of a fresh solution.
-- To ship, `uip solution pack` / `publish` / `deploy run` is unaffected — the
-  entity is created in the deployment's folder and the flow binds to it.
-
-Two consequences worth knowing before you reach for `upload`:
-
-- **An Entity-only solution has nothing to upload.** Omitting every project
-  would leave an empty cloud solution reported as a success, so `upload`
-  fails instead. That is a real shape — `entities create Product --local`
-  with no other project scaffolds exactly it. Ship it with
-  `uip solution pack` / `publish`, which is the path that deploys the
-  entity anyway.
-- **Upload the directory, not a prebuilt `.uis`.** The `.uis` bytes pass
-  through untouched, so nothing can omit a project from one; an archive
-  that already holds an Entity project is refused up front rather than sent
-  to fail with a bare `20039`. `uip solution upload <solution-dir>` is the
-  form that omits and reports.
+If an upload fails with `20039` and
+`This type of project has no import functionality implemented`, that Studio Web
+does not import Entity projects yet, so debug cannot run there. Shipping with
+`uip solution pack` / `publish` / `deploy run` is unaffected: the entity is
+created in the deployment's folder and the flow binds to it.
 <!--skill-flavor:local-shipping:end-->
 
 ---

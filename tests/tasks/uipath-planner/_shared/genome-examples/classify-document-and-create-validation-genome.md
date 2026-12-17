@@ -89,10 +89,10 @@ When the classification confidence falls below a configurable threshold, the aut
 ## Business Rules
 
 ### Step 3: Evaluate confidence
-- If classification confidence is below the threshold (default 70%), route to human validation; otherwise accept without review.
+- If classification confidence is below the threshold (default 70%), route to human validation; otherwise accept without review. (BR-01)
 
 ### General
-- One natural-language prompt per document type; adding or removing a type does not affect the others.
+- One natural-language prompt per document type; adding or removing a type does not affect the others. (BR-02)
 
 ## Error Handling
 

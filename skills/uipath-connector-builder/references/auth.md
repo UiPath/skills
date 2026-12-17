@@ -23,8 +23,14 @@ encrypted — e.g. an OAuth user token (`TEXTFIELD`) or a Google service-account
 
 ## Auth types (`auth set --auth-type`)
 
-All 19 types are supported. `init --auth <type>` accepts any of them inline at create
-time (handy for `none`); type-specific flags beyond init's OAuth sugar go through `auth set`.
+All 19 types are supported on the legacy route. The community route takes only `basic`, `apiKey` (any static key or token; not accepted
+on the legacy route) and `oauth2`. `init --auth <type>` accepts any of them inline at create
+time (handy for `none`). On the legacy route `init` also carries the oauth2 flags, the customApiKey flags
+(`--api-key-param-name` is required — see [customApiKey](#customapikey)) and
+`--validation-vendor-path` / `--validation-method`; other type-specific flags go through `auth set`.
+Each of these flags (and `init --force`, which only the auth step reads) needs `--auth` and must be one the chosen type reads (an api-key flag with
+`--auth basic` is refused), and `init` refuses them all on an existing connector — use `auth set`
+there. Every refusal happens before anything is written.
 
 | auth-type               | Use when                                        |
 |-------------------------|-------------------------------------------------|
@@ -214,6 +220,7 @@ replaces the generic placeholder config `init` seeded with the canonical AWS one
 ```bash
 uip is connectors builder auth set --auth-type customApiKey \
   --api-key-param-name X-API-Key --api-key-location header \
+  --key-hint 'Find it under Settings > API' \
   --validation-vendor-path /me      # provisionAuthValidation (see below) — recommended for static auth
 ```
 - `--api-key-param-name` (required): vendor header/query name (`X-API-Key`, `Authorization`,
@@ -222,6 +229,32 @@ uip is connectors builder auth set --auth-type customApiKey \
   prepended to the value (e.g. `Bearer `).
 - `--key-config-name`: internal config key (default `custom.api.key`). `--key-config-display-name`:
   UI label (default `API Key`).
+- `--key-hint <text>`: the hint under the key field on the connection form — say where the
+  user finds the key. `--key-description <text>`: the field's description.
+- `--key-optional`: the key may be left empty (`required: false`, `configScreenType: "pre-optional"`).
+  `--no-key-optional` makes it required again (`pre`).
+- On an existing connector the key entry is already there, so `auth set` with any `--key-*` flag needs
+  `--force`; without it the command fails with `configConflict` and writes nothing. `init` refuses the
+  `--key-*` flags on an existing connector (`createOnlyFlag`).
+- `init --auth customApiKey` takes the same `--key-*` flags, so set the hint and optional state
+  at create time instead of a second `auth set`. The `--key-*` flags apply to customApiKey only;
+  with another type, `auth set --auth-type` fails with `invalidArguments` and `init --auth` with
+  `invalidArg`; both write nothing.
+
+Inline at create time (legacy route only — on the community route `init --v4` refuses customApiKey and
+`--validation-vendor-path`; use `--auth apiKey` and [auth-script.md](auth-script.md)) — `init` takes the same
+customApiKey flags and the validation flags:
+
+```bash
+uip is connectors builder init --name 'Acme Widgets' --base-url https://api.acme.com \
+  --auth customApiKey --api-key-param-name X-API-Key \
+  --validation-vendor-path /me
+```
+- `init --auth customApiKey` without `--api-key-param-name` fails with `Code: missingArg` before
+  anything is written — add the flag and re-run; there is no folder to clean up.
+- `Data.AuthConfigured.AuthValidationCreated: true` confirms the probe was seeded.
+- `--validation-vendor-path` on `init` needs `--auth` (create mode); on an existing connector use
+  `auth set`.
 
 What it writes (the PASSWORD secret entry + the `type:"value"` parameter mapping
 `${configuration.<name>}` into the vendor header/query): [configuration.md](configuration.md) §"Auth as configuration".
@@ -251,17 +284,22 @@ rather than hand-editing `configuration[]`.
 `--validation-vendor-path <path>` (with optional `--validation-method`, default GET) seeds
 a `provisionAuthValidation` system resource — one read-only call at connection creation that
 rejects bad creds immediately. The probe must be read-only and must not change vendor data,
-so keep it GET. Credential auth types with no token exchange (`basic`, `custom`,
+so `init` and `auth set` accept only GET. In Git Bash, set `MSYS_NO_PATHCONV=1` first: it
+rewrites `/me` into a Windows path, which both commands refuse. Credential auth types with no token exchange (`basic`, `custom`,
 `customApiKey`, `personalAccessToken`, `awsv4`, `googleServiceAccount`, `rsaCertificate`)
 get a `validate` warning when it is missing. OAuth/JWT flows (token exchange catches bad
 creds), `none` (no credentials), and the FPS family (platform identity) are exempt —
 `validate` does not ask for a probe there. Details: [system-resources.md](system-resources.md) §provisionAuthValidation.
+
+Community route: do not pass `--validation-vendor-path` or the `--api-key-*` flags; they are refused. For auth, follow [auth-script.md](auth-script.md). `validate` does not ask for a probe there.
 
 ## System (lifecycle) resources — `auth system`
 
 Lifecycle/auth-flow endpoints with no SR file (provisionAuthValidation, onProvision,
 oauthOnTokenRefresh, …) are wired with `auth system create --type <type>` / `auth system list`.
 The full type list, override-path rules, and flags: [system-resources.md](system-resources.md).
+
+Community route: do not run `auth system create`; it is refused. For auth, follow [auth-script.md](auth-script.md).
 
 ## Base URL derived from a token response
 
@@ -288,6 +326,32 @@ stitching `state query` calls.
 Idempotent on identical inputs (returns `unchanged`). If a new input would modify an
 existing entry, it fails with a `configConflict` listing every diff — re-run with `--force`
 to apply. Use this to swap an existing connector's auth type.
+
+A re-run changes only what its flags name. On an existing config entry it keeps `name`,
+`description`, `hintText`, `required`, `configScreenType`, `groupBy` and `displayOrder` unless a
+flag passed in that run sets the field: `--key-config-display-name`, `--key-description`,
+`--key-hint`, `--key-optional` / `--no-key-optional` (key entry); `--scope-hint-text`,
+`--scope-screen-type` (`oauth.scope`, with or without `--scope-options`); a jwt `label=` / `hint=`
+(that claim or header). An empty value counts as passed: `--key-hint ""` / `--scope-hint-text ""`
+clear the hint, `--key-config-display-name ""` resets the label to `API Key`,
+`--scope-screen-type ""` resets it to `pre`. So `auth set ... --key-hint x --force` adds the hint
+and leaves a hand-set label alone, and new `--scope-options` with `--force` keep a hand-set scope
+screen type — no `state patch` needed.
+Exceptions: a `required` entry with `configScreenType: "none"` is moved to `pre`, because the user
+could not fill it otherwise; the customApiKey key entry always gets `groupBy: "customApiKey"`
+(`auth get` and an auth-type swap find it by that); oauth1's `oauth.user.token` and
+`oauth.user.token.secret` are always `required` on `pre`; and `--force` renumbers the
+`--auth-header` entries in flag order. Renaming an `--auth-header` (`app.id=API-AppID` → `app.id=API-AppId`), an
+`--api-key-param-name` / `--api-key-location`, or the `--key-config-name` needs `--force`; it then drops
+every old mapping (and, for a new key name, the old key entry), so the credential is sent once. If another
+config already sends the new header, its mapping is taken over and that config is removed when nothing
+else in element.json uses it (`ConfigChanges.Removed`). A switch with `--force` also removes the jwt
+claims/headers of a jwt flow (unless the new type is the other jwt flow) and custom auth's
+`--auth-header` fields. The scope flags fail with `invalidArguments` on an auth type without an
+`oauth.scope` entry (`--scope-hint-text` / `--scope-screen-type` also work on firstPartyService and
+fpsUserDelegatedAccess; the scope options need an OAuth or JWT type); `--scope-screen-type` takes
+`pre`, `pre-optional` or `none`. One config or header given twice across `--auth-header` /
+`--secret-auth-header` fails with `invalidArguments`.
 
 ## See also
 - [configuration.md](configuration.md) — config keys per auth type, widget/screen types

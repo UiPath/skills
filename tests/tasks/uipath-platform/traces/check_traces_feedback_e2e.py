@@ -43,7 +43,9 @@ def find_agent_span(span_list: list) -> tuple[dict | None, str]:
        — set by uipath_agents InstrumentedRuntime; present on RPA-launched agents.
        For that trace shape (RobotJob → RunAgent → Agent run → LLM call),
        this correctly picks "Agent run" rather than the "RobotJob" root.
-    2. Fallback: root span (ParentId=null)
+    2. Root span (ParentId=null) whose Attributes carry an "agentId" key
+       — e.g. the LangGraph root listed after a "Serverless execution" wrapper root.
+    3. Fallback: first root span (ParentId=null)
        — correct for directly-invoked LangGraph/LlamaIndex agents where the
        framework root IS the agent execution span.
     """
@@ -58,6 +60,11 @@ def find_agent_span(span_list: list) -> tuple[dict | None, str]:
                 return s, "agentRun attribute"
         except (json.JSONDecodeError, TypeError):
             pass
+    for s in span_list:  # several roots (e.g. a serverless wrapper): prefer the one with an agentId key
+        attrs_raw = s.get("Attributes") or s.get("attributes") or ""
+        text = attrs_raw if isinstance(attrs_raw, str) else json.dumps(attrs_raw)
+        if s.get("ParentId") is None and '"agentId"' in text:
+            return s, "root span with agentId (ParentId=null)"
     if root is None:
         return None, "no agentRun span and no root span found"
     return root, "root span (ParentId=null)"

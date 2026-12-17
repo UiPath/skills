@@ -1,0 +1,18 @@
+Usage: uip mobile sessions create [options] <session-name>
+
+Create a device session on an Appium server and save it in the state folder
+under a name
+
+Arguments:
+  session-name         Session name: up to 64 letters, digits, '-' and '_'
+
+Options:
+  --server-url <url>   Appium server URL, without a user name or key (a device
+                       farm key goes in UIPATH_MOBILE_FARM_AUTHORIZATION)
+  --input <path>       JSON file holding the W3C capabilities: the device, the
+                       platform and the app
+  --timeout <seconds>  Seconds to wait for the server to allocate a device
+                       (default: 600)
+  --state-dir <path>   Folder that holds the session folders (default:
+                       ~/.uipath/mobile)
+  -h, --help           display help for command

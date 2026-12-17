@@ -83,7 +83,7 @@ success_criteria:
     description: "Advisory: the genome is unchanged: answers that keep what it builds change nothing"
     command: >-
       node $REFERENCE_DIR/_shared/check_interview.mjs unchanged supplier-invoice-entry-and-approval-genome.md
-      a68dbce8f3bf5a87faf9108f0ba4ce755207a4532d831b388ddfef5711d8eec8
+      2958c1873acbe125e8d841fd9123ada98f034729f0377dd2c97a893785b08621
     timeout: 30
     expected_exit_code: 0
     weight: 1.0
