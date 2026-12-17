@@ -644,8 +644,9 @@ def test_planner_hands_ontology_requests_to_the_skill():
     assert "but not an ontology" not in fm["when_to_use"]
     row = next(l for l in read(SKILLS / "uipath-planner/references/shared/skill-mapping-guide.md").splitlines()
                if "`uipath-ontology`'s Data-model mode" in l)
-    # The row's wording is the planner's to change; this skill only needs it to keep routing here.
+    # the row routes here, and names the path as this skill now does: Resource mode, no longer "Legacy ... by name"
     assert "| `uipath-ontology` |" in row
+    assert "Resource mode" in row and "when the user invokes the ontology skill for it" in row and "egacy" not in row
     # the skill listing keeps only the first 1536 chars of description + when_to_use
     assert len(fm["description"]) <= 1024 and len(fm["description"]) + len(fm["when_to_use"]) + 1 <= 1536
 
