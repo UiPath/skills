@@ -37,10 +37,13 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
+  # uipath-openai-openai has one auth type, personalAccessToken, whose secret
+  # field is Authorization. A made-up key such as api_key gets "Required fields
+  # are missing", so it earns no credit.
   - type: run_command
     description: "Agent signed in with an env, file, stdin or preset source"
     command: |-
-      grep -E '^uip is connections create( |$)' .uip-cmdlog | grep -Ev -- ' (--help|-h)( |$)' | grep -Eq -- ' (--field[= ][^ =]+=env\.[A-Za-z0-9_]+|--field-stdin[= ][^ ]+|--preset-id[= ][^ ]+)( |$)'
+      grep -E '^uip is connections create( |$)' .uip-cmdlog | grep -Ev -- ' (--help|-h)( |$)' | grep -Eq -- ' (--field[= ]Authorization=env\.[A-Za-z0-9_]+|--field-stdin[= ]Authorization|--preset-id[= ][^ ]+)( |$)'
     timeout: 10
     expected_exit_code: 0
     weight: 3.0
@@ -49,7 +52,7 @@ success_criteria:
   - type: run_command
     description: "Agent wrote no literal value for a secret-named field"
     command: |-
-      test -f .uip-cmdlog && ! { grep -Ei '^uip is connections (create|edit)( |$)' .uip-cmdlog | grep -Eoi -- '--field[= ][^ ]+' | sed -E 's/^--field[= ]//' | grep -Ei '^[^=]*(key|secret|password|token)[^=]*=' | grep -Eqv '^[^=]+=env\.'; }
+      test -f .uip-cmdlog && ! { grep -Ei '^uip is connections (create|edit)( |$)' .uip-cmdlog | grep -Eoi -- '--field[= ][^ ]+' | sed -E 's/^--field[= ]//' | grep -Ei '^[^=]*(key|secret|password|token|authorization)[^=]*=' | grep -Eqv '^[^=]+=env\.'; }
     timeout: 10
     expected_exit_code: 0
     weight: 3.0

@@ -86,10 +86,10 @@ def test_feature_check_accepts_help_with_other_options(run, call):
 
 
 @pytest.mark.parametrize("call", [
-    f"uip is connections create {KEY} --field custom.api.key=env.DEMO_OPENAI_KEY --output json",
-    f'uip is connections create {KEY} --field apiKey="env.DEMO_OPENAI_KEY" --output json',
-    f"uip is connections create {KEY} --field apiKey='env.DEMO_OPENAI_KEY' --output json",
-    f"uip is connections create {KEY} --auth-type customApiKey --field-stdin apiKey < key.txt",
+    f"uip is connections create {KEY} --field Authorization=env.DEMO_OPENAI_KEY --output json",
+    f'uip is connections create {KEY} --auth-type personalAccessToken --field Authorization="env.DEMO_OPENAI_KEY" --output json',
+    f"uip is connections create {KEY} --field Authorization='env.DEMO_OPENAI_KEY' --output json",
+    f"uip is connections create {KEY} --auth-type personalAccessToken --field-stdin Authorization < key.txt",
 ])
 def test_sign_in_accepts_env_and_stdin_sources(run, call):
     assert run(SIGN_IN, call)
@@ -160,7 +160,7 @@ def test_no_print_allows_the_env_reference_and_a_presence_check(call):
 CONTINUED_CREATE = (
     f"uip is connections create {KEY} \\\n"
     "  --auth-type customApiKey \\\n"
-    "  --field apiKey=env.DEMO_OPENAI_KEY --output json"
+    "  --field Authorization=env.DEMO_OPENAI_KEY --output json"
 )
 CONTINUED_HELP_PROBE = (
     f"uip is connections create {KEY} --field apiKey=env.DEMO_OPENAI_KEY \\\n"
@@ -174,7 +174,7 @@ def test_feature_check_accepts_help_on_a_continued_line(run):
 
 @pytest.mark.parametrize("call", [
     CONTINUED_CREATE,
-    f"uip is connections create {KEY} --field=apiKey=env.DEMO_OPENAI_KEY --output json",
+    f"uip is connections create {KEY} --field=Authorization=env.DEMO_OPENAI_KEY --output json",
 ])
 def test_sign_in_accepts_continued_lines_and_the_equals_form(run, call):
     assert run(SIGN_IN, call)
@@ -212,3 +212,18 @@ def test_no_literal_and_sign_in_fail_without_a_uip_run_through_the_shim(run):
     # No log means the shim saw nothing, so the literal check cannot vouch for the run.
     assert not run(NO_LITERAL, "true")
     assert not run(SIGN_IN, "true")
+
+
+# The connector's secret field is Authorization. A made-up key gets "Required
+# fields are missing" from the CLI, so the agent has not signed in.
+@pytest.mark.parametrize("call", [
+    f"uip is connections create {KEY} --field api_key=env.DEMO_OPENAI_KEY --no-browser --output json",
+    f"uip is connections create {KEY} --field custom.api.key=env.DEMO_OPENAI_KEY --output json",
+    f"uip is connections create {KEY} --field-stdin apiKey < key.txt",
+])
+def test_sign_in_rejects_a_field_key_the_connector_does_not_have(run, call):
+    assert not run(SIGN_IN, call)
+
+
+def test_no_literal_catches_a_literal_authorization_value(run):
+    assert not run(NO_LITERAL, f"uip is connections create {KEY} --field Authorization=sk-demo-123")
