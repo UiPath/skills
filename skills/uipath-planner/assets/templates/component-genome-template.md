@@ -37,9 +37,9 @@
 
 ### Queues
 
-| Queue | One item is | Item fields | Unique reference | Retries | Added by | Worked by |
-|-------|-------------|-------------|------------------|---------|----------|-----------|
-| {e.g. InvoiceQueue} | {one invoice} | {InvoiceNumber: Text, Amount: Number} | {InvoiceNumber, on} | {2} | {step 3} | {steps 4–7} |
+| Queue | One item is | Item fields | Unique reference | Retries | Retention | Added by | Worked by |
+|-------|-------------|-------------|------------------|---------|-----------|----------|-----------|
+| {e.g. InvoiceQueue} | {one invoice} | {InvoiceNumber: Text, Amount: Number} | {InvoiceNumber, on} | {2} | {deleted after 365 days · deleted after 30 days, or —} | {step 3} | {steps 4–7} |
 
 ### Assets
 
