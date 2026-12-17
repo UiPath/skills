@@ -49,11 +49,12 @@
 //           in the kinds' order, the Data model objects table with its columns (the seven, the five of a table with an `Ontology:` line, or the earlier four) and
 //           its `Ontology:` line when present (a `.ofn` schema, optionally a `.ttl` constraints file, each existing
 //           relative to the genome, the table's rows then the schema's classes and no other, a pending source of record
-//           reading `pending` alone or with its `*[Inferred: Dn]*` mark, a native one `UiPath`), the Data model use table after it (only under an `Ontology:` line and never in a component genome of a process: its five columns,
-//           one row or more of five cells, each object a row of the table above, an access and an extent of their vocabularies, an
-//           `*[Inferred]*` mark on the Extent only, a `linked` row reached from an `all` row of its component, a component genome's rows
-//           naming its own component, a process genome's component named in the object's Written by or Read by and each component those
-//           cells name having its row), and a process genome's Deployment with its four bullets; a process genome beside
+//           reading `pending` alone or with its `*[Inferred: Dn]*` mark, a native one `UiPath`), the Data model use table after it (only under an `Ontology:` line and never in a component genome of a process: its four columns,
+//           one row or more of four cells, each Object and each object of With a row of the table above, an access of its lowercase
+//           vocabulary, an `*[Inferred: D<n>]*` mark on the With cell only, no two rows of a component with the same Object and set of
+//           With objects, a component genome's rows naming its own component, a process genome's component named in the Object's Read by
+//           to read and Written by to write and in the Read by of each object of With, each component a Written by names having a
+//           writing row starting at that object, and each a Read by names having a row starting at it or naming it in a With), and a process genome's Deployment with its four bullets; a process genome beside
 //           its `<slug>-genome/` component folder, never inside it; no process genome of a dispatcher and a performer alone; a case component (Build With `uipath-maestro-case`) beside a Case
 //           Management SDD naming that SDD in its Interface or its `Designed in:` line; no H2 heading twice; no
 //           component genome linked twice; a withdrawn Components row (ending `Withdrawn: …`) naming no skill, its genome
@@ -133,8 +134,8 @@ export const DF_OBJECT_COLUMNS = [
   ["object", "source of record", "written by", "read by", "existing"],
   ["entity", "fields", "written by", "read by"],
 ];
-// the Data model use table: how each component uses each object, written only under an `Ontology:` line
-export const DF_USE_COLUMNS = ["component", "object", "access", "extent", "with"];
+// the Data model use table: each component's access patterns, written only under an `Ontology:` line
+export const DF_USE_COLUMNS = ["component", "object", "access", "with"];
 const NO_DEPENDENCIES = "No Orchestrator or Integration Service resources required";
 // a process genome's Deployment: what holds wherever it is deployed; the environments themselves are not the genome's
 export const DEPLOYMENT_LABELS = ["Packaging and route", "Entry points", "Runtime", "Kept out of the logs"];
@@ -754,13 +755,14 @@ function checkDataFabricEntities(path, dependencies, r) {
 }
 
 /** strict: the Data model use table, the kind after Data model objects, is written only under an `Ontology:` line,
- * never in a component genome of a process, and has its five columns and at least one row, each of five cells; each
- * row names an object of the table above, an access and an extent of their vocabularies and, in With, objects of
- * that table or `—`; an `*[Inferred]*` mark sits on the Extent only and names an Open Decisions entry; no component uses an object twice; a `linked`
- * row is reached from one of its component's `all` rows by following With, over the rows with no other finding; a
- * component genome's rows name its own component; in a process genome the component is one of the Components table
- * and is named in the object's Written by or Read by to match its access, and each component those cells name has
- * its row. */
+ * never in a component genome of a process, and has its four columns and at least one row, each of four cells; each
+ * row names, as its Object, an object of the table above, an access of its lowercase vocabulary and, in With, objects
+ * of that table or `—`; an `*[Inferred]*` mark sits on the With cell only and names an Open Decisions entry; no two
+ * rows of a component share the Object and the set of With objects; a component genome's rows name its own component;
+ * in a process genome the component is one of the Components table, is named in the Object's Read by when the row
+ * reads and in its Written by when it writes, and in the Read by of each object of With; each component a Written by
+ * names has a `write` or `read-write` row starting at that object, and each a Read by names has a row starting at
+ * that object or names it in a With. */
 function checkDataModelUse(text, dependencies, level, r) {
   const block = (heading) => dependencies.match(new RegExp(`^### (?:${heading})\\s*$([\\s\\S]*?)(?=^#{2,3} |(?![\\s\\S]))`, "m"));
   const use = block("Data model use");
@@ -789,65 +791,62 @@ function checkDataModelUse(text, dependencies, level, r) {
   const own = level === "component" ? plain(text.match(/^# Genome:\s*(.+)$/m)?.[1]) : "";
   const raw = table.slice(2).map(cells);
   if (!raw.length) {
-    r.strict("Data model use: no rows; delete the heading, or write one row per component per object it uses");
+    r.strict("Data model use: no rows; delete the heading, or write one row per component per distinct access pattern");
     return;
   }
   const rows = [];
   for (const c of raw) {
-    if (c.length !== 5) { r.strict(`Data model use: row ${repr([c.join(" | ")])} has ${c.length} cells, expected 5`); continue; }
+    if (c.length !== 4) { r.strict(`Data model use: row ${repr([c.join(" | ")])} has ${c.length} cells, expected 4`); continue; }
     const row = {
-      component: plain(c[0]), object: plain(c[1]), access: plain(c[2]), extent: plain(c[3]),
-      reaches: ["", "—"].includes(plain(c[4])) ? [] : plain(c[4]).split(",").map((w) => w.trim()).filter(Boolean), sound: true,
+      component: plain(c[0]), object: plain(c[1]), access: plain(c[2]),
+      reaches: ["", "—"].includes(plain(c[3])) ? [] : plain(c[3]).split(",").map((w) => w.trim()).filter(Boolean),
     };
-    if ([0, 1, 2, 4].some((i) => /\*\[Inferred/.test(c[i]))) {
-      r.strict(`Data model use: '${row.component}' on '${row.object}': an *[Inferred]* mark goes on the Extent cell only`);
+    if ([0, 1, 2].some((i) => /\*\[Inferred/.test(c[i]))) {
+      r.strict(`Data model use: '${row.component}' on '${row.object}': an *[Inferred]* mark goes on the With cell only`);
     }
     if (/\*\[Inferred/.test(c[3]) && !/\*\[Inferred:\s*D\d+\]\*/.test(c[3])) {
-      r.strict(`Data model use: '${row.component}' on '${row.object}': the Extent's mark names an Open Decisions entry, *[Inferred: D<n>]*`);
+      r.strict(`Data model use: '${row.component}' on '${row.object}': the With cell's mark names an Open Decisions entry, *[Inferred: D<n>]*`);
     }
     rows.push(row);
   }
   const seen = new Set();
   for (const row of rows) {
     const at = `'${row.component}' on '${row.object}'`;
-    const fail = (message) => { row.sound = false; r.strict(`Data model use: ${at}${message}`); };
-    if (seen.has(at)) fail(" has more than one row");
-    seen.add(at);
+    const fail = (message) => r.strict(`Data model use: ${at}${message}`);
+    const set = [...new Set(row.reaches)].sort();
+    const pattern = JSON.stringify([row.component, row.object, set]);
+    if (seen.has(pattern)) fail(` with With '${set.length ? set.join(", ") : "—"}' has more than one row; one row per distinct access pattern`);
+    seen.add(pattern);
     if (!objectRows.has(row.object)) fail(`: '${row.object}' is no row of the Data model objects table`);
     if (!["read", "write", "read-write"].includes(row.access)) fail(`: access '${row.access}' is not 'read', 'write' or 'read-write'`);
-    if (!["all", "linked"].includes(row.extent)) fail(`: extent '${row.extent}' is not 'all' or 'linked'`);
     const unknown = row.reaches.filter((w) => !objectRows.has(w));
     if (unknown.length) fail(`: With names ${repr(unknown)}, no row of the Data model objects table`);
     if (own && row.component !== own) fail(`: a component genome's rows name its own component, '${own}'`);
     if (!components.length) continue;
     if (!components.includes(row.component)) fail(`: '${row.component}' is no component of the Components table`);
-    const cell = (name) => names(objectRows.get(row.object)?.[objectHeader.indexOf(name)]);
+    const cell = (object, name) => names(objectRows.get(object)?.[objectHeader.indexOf(name)]);
     const named = { read: ["read by"], write: ["written by"], "read-write": ["written by", "read by"] }[row.access] ?? [];
     for (const name of named) {
-      if (objectRows.has(row.object) && !cell(name).includes(row.component)) {
+      if (objectRows.has(row.object) && !cell(row.object, name).includes(row.component)) {
         fail(`: access '${row.access}', but the object's ${name === "read by" ? "Read by" : "Written by"} does not name the component; a cell names each component whole, separated by commas`);
       }
     }
+    for (const w of row.reaches.filter((x) => objectRows.has(x) && !cell(x, "read by").includes(row.component))) {
+      fail(`: With names '${w}', but its Read by does not name the component; an object of With is read`);
+    }
   }
   for (const [object, c] of components.length ? objectRows : []) {
-    const named = new Set(["written by", "read by"].flatMap((name) => names(c[objectHeader.indexOf(name)])));
-    for (const component of components.filter((x) => named.has(x))) {
-      if (!rows.some((row) => row.component === component && row.object === object)) {
-        r.strict(`Data model use: '${component}' is named in the Written by or Read by of '${object}' and has no row`);
+    const writers = new Set(names(c[objectHeader.indexOf("written by")]));
+    const readers = new Set(names(c[objectHeader.indexOf("read by")]));
+    for (const component of components.filter((x) => writers.has(x))) {
+      if (!rows.some((row) => row.component === component && row.object === object && ["write", "read-write"].includes(row.access))) {
+        r.strict(`Data model use: '${component}' is named in the Written by of '${object}' and has no 'write' or 'read-write' row starting at it; an object of With is read, never written`);
       }
     }
-  }
-  for (const component of new Set(rows.map((row) => row.component))) {
-    const sound = rows.filter((row) => row.component === component && row.sound);
-    const reached = new Set(sound.filter((row) => row.extent === "all").map((row) => row.object));
-    for (let grew = true; grew;) {
-      grew = false;
-      for (const row of sound.filter((x) => reached.has(x.object))) {
-        for (const w of row.reaches.filter((x) => !reached.has(x))) { reached.add(w); grew = true; }
+    for (const component of components.filter((x) => readers.has(x))) {
+      if (!rows.some((row) => row.component === component && (row.object === object || row.reaches.includes(object)))) {
+        r.strict(`Data model use: '${component}' is named in the Read by of '${object}' and has no row starting at it or naming it in a With`);
       }
-    }
-    for (const row of sound.filter((x) => x.extent === "linked" && !reached.has(x.object))) {
-      r.strict(`Data model use: '${component}' on '${row.object}' is 'linked', but following With from the component's 'all' rows does not reach it`);
     }
   }
 }
