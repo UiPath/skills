@@ -176,7 +176,7 @@ No other keys. Never plain-string prompts: [critical-rules/conversational-critic
 | `temperature` | 0 = deterministic, higher = creative |
 | `engine` | Keep `"basic-v2"` for autonomous, `"conversational-v1"` for conversational |
 | `maxIterations` | Max autonomous agent loop iterations. Default 25. Default 8 for conversational. |
-| `mode` | Use `"standard"`. Use `"advanced"` only when the user asks for an advanced agent — see [Advanced Agents](#advanced-agents). |
+| `mode` | Use `"standard"`. Use `"advanced"` only when the user asks for an advanced agent, or agrees to it after [agent-harness-guide.md](../agent-harness-guide.md) § Selecting advanced recommends it — see [Advanced Agents](#advanced-agents). |
 
 > Prompt **quality** (system/user prompt structure, tool-call criteria, output contract) lives in [prompting/agent-prompting-guide.md](prompting/agent-prompting-guide.md). This file owns the **mechanics** (schema, `contentTokens` sync).
 

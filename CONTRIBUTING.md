@@ -347,6 +347,7 @@ Static files like code templates go in `assets/`:
 3. **Don't break frontmatter.** The `name` and `description` fields are parsed by the plugin system. Validate your YAML.
 4. **Test your changes.** After editing, verify the skill still activates correctly for its intended scenarios.
 5. **Coordinate with CODEOWNERS.** Check who owns the skill and tag them in your PR.
+6. **Document-strategy cases.** Adding or replacing a worked case in `uipath-planner`, `uipath-agents` or `uipath-ixp`: follow [docs/guides/document-strategy/case-template.md](docs/guides/document-strategy/case-template.md), including its provenance scrub.
 
 ## Hooks
 
