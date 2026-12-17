@@ -45,7 +45,9 @@ description: >
 
   None of this is something the task expects the agent to discover or provision.
 
-tags: [uipath-api-workflow, e2e, mode:operate, lifecycle:setup]
+# Studio Web's in-browser CLI has no `solution pack` and its testbench does not
+# take over `solution publish`, so no package is ever published on that host.
+tags: [uipath-api-workflow, e2e, mode:operate, lifecycle:setup, studio-web-unsupported, studio-web-unsupported:no-testbench-publish]
 
 sandbox:
   python: {}
