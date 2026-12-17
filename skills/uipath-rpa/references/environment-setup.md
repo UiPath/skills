@@ -142,6 +142,7 @@ Pass `--target-framework` and `--expression-language` here too (Rule 2a). `--tem
 1. Run `uip rpa project open --project-dir "/path/to/MyAutomation"`.
 2. Read the scaffolded files before editing.
 3. Continue with the new project root.
+4. For a process that uses UI automation or leaves an application window open, set `runtimeOptions.requiresUserInteraction` to `true` in `project.json`: `uip rpa init` writes `false`.
 
 Batch reading scaffolded files, `packages install` for known-needed packages, and the first `activities find` as parallel tool calls in one message; they depend only on project existence and share the warmed host. See SKILL.md § Execution Maps and [execution-maps-guide.md](execution-maps-guide.md).
 
@@ -252,7 +253,7 @@ MyProject/
 }
 ```
 
-Important meanings: `name` is the package-output name; `main` is the relative default workflow; `dependencies` contains NuGet constraints; `expressionLanguage` is immutable `CSharp` or `VisualBasic` and defaults to `VisualBasic`; `designOptions.outputType` is `Process`, `Library`, or `Tests`; `targetFramework` is `Windows` (.NET 6 Windows-only), `Portable` (Cross-platform .NET 6+), or `Legacy` (Windows - Legacy, .NET Framework 4.6.1), selected explicitly at init; and `entryPoints` contains per-workflow metadata only for **Process** projects—Tests and Library projects use empty `[]`; `runtimeOptions.requiresUserInteraction` `false` makes a Process a background process (Studio: *Starts in Background*; the Background Process template ships `false`, REFramework `true`), and `uip rpa init` writes `false`, so set `true` for a process that uses UI automation or leaves an application window open.
+Important meanings: `name` is the package-output name; `main` is the relative default workflow; `dependencies` contains NuGet constraints; `expressionLanguage` is immutable `CSharp` or `VisualBasic` and defaults to `VisualBasic`; `designOptions.outputType` is `Process`, `Library`, or `Tests`; `targetFramework` is `Windows` (.NET 6 Windows-only), `Portable` (Cross-platform .NET 6+), or `Legacy` (Windows - Legacy, .NET Framework 4.6.1), selected explicitly at init; and `entryPoints` contains per-workflow metadata only for **Process** projects—Tests and Library projects use empty `[]`; `runtimeOptions.requiresUserInteraction` `false` makes a Process a background process (Studio: *Starts in Background*; the Background Process template ships `false`, REFramework `true`).
 
 ### Rules
 
