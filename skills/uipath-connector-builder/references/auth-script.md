@@ -205,14 +205,14 @@ OAuth rules:
 
 ## Client credentials
 
-`auth set --auth-type oauth2ClientCredentials --token-url <TOKEN_URL>` writes `oauth.api.key` (client ID), `oauth.api.secret` (client secret), `oauth.token.url`, `oauth.scope` (`--scope` sets its default) and the skeleton. There is no login, so there is no `authorize` stage. A CLI that answers `auth type oauth2ClientCredentials is not supported for community connectors.` is too old: tell the user to update it.
+`auth set --auth-type oauth2ClientCredentials --token-url <TOKEN_URL>` writes `oauth.api.key` (client ID), `oauth.api.secret` (client secret), `oauth.token.url`, `oauth.scope` and the skeleton. Pass `--scope` when the vendor needs one; an empty scope is not sent. There is no login, so there is no `authorize` stage. A CLI that answers `auth type oauth2ClientCredentials is not supported for community connectors.` is too old: tell the user to update it.
 
 | Stage | What it does |
 |---|---|
 | `connect` | gets the first token |
-| `refresh` | gets a new token when the old one is due. Required: the platform calls `refresh`, never `connect` |
+| `refresh` | gets a new token when the old one is due |
 
-`test` is not called for this type: leave it to `unsupported()`. Both stages make the same token call.
+`test` is not called for this type: leave it to `unsupported()`. Both stages make the same token call, so `refresh` returns `connect()`.
 
 ```javascript
 const cfg = intsvc.connectionConfig;
@@ -220,20 +220,22 @@ const cfg = intsvc.connectionConfig;
 async function execute(context) {
   switch (context.stage) {
     case 'connect':
+      return connect();
     case 'refresh':
-      return token();
+      return refresh();
     default:
       return intsvc.auth.unsupported();
   }
 }
 
-async function token() {
+async function connect() {
   const r = await intsvc.auth.oauth2.getToken({
     url: cfg.get('oauth.token.url'),
     clientId: cfg.get('oauth.api.key'),
     clientSecret: cfg.get('oauth.api.secret'),
     clientAuth: '<CLIENT_AUTH>',   // client_secret_post or client_secret_basic, from the vendor's docs
     grantType: 'client_credentials',
+    scope: cfg.get('oauth.scope'),
   });
   if (!r.ok || r.body?.error !== undefined || !r.body?.access_token) {
     return r;
@@ -244,22 +246,26 @@ async function token() {
   }
   return { status: 200, headers: { 'content-type': 'application/json' }, body };
 }
+
+async function refresh() {
+  return connect();
+}
 ```
 
 Client credentials rules:
 
-1. **OAuth rules 1, 2, 3 and 8 apply**: declare the token host, take `clientAuth` from the docs, put vendor extras in `params`, `await` each call. A vendor that takes a scope gets `scope: cfg.get('oauth.scope')`.
+1. **As for OAuth**: declare the token host, take `clientAuth` from the docs, put vendor extras in `params`, `await` each call.
 2. **Pass `expires_in` through as `expiresIn`.** No `expires_in` means the token never expires, and the platform never renews it (`0` counts the same). A vendor that documents a lifetime but does not return it: return that lifetime yourself, e.g. `expiresIn: 3600`.
 
 ## Rules
 
 1. **Check every config key the vendor requires**, one 400 each, before the `switch`: `{ error: 'missing_<name>' }`. For `basic`: `username` and `password`.
-2. **A failed check is returned as it is** (`if (!checked.ok) return checked;`), so the vendor's own status and message reach the user.
+2. **A failed check is returned as it is** (return `checked` when `!checked.ok`), so the vendor's own status and message reach the user.
 3. **A vendor that fails inside a 2xx**: test its own signal after `check()` and return a 400 answer, not the success body.
-4. **`connectionIdentity`** is the account the vendor returns (`checked.body.email`) when the check gives one, else a fixed label.
+4. **`connectionIdentity` is optional.** When you return one, use the account the vendor returns (`checked.body.email`) if the check gives one, else a fixed label.
 5. **A config value the vendor supplies is returned from `connect` only**: `config: { '<CONFIG_KEY>': checked.body.<FIELD> }`. Declare the key in `element.json` first (`state patch element.json/configuration/<CONFIG_KEY>`); an undeclared key is dropped. Never return an `auth.*` key.
 6. **A secret from `cfg.get` is a reference, not the value.** Send it or prefix it; do not read, split or encode it. For Basic use `intsvc.auth.basic`, never a hand-built base64.
-7. **Only `connect` returns `requestBase`** (for OAuth and client credentials, `refresh` too). `test` answers with the check's result or an empty success; only its status is read.
+7. **`connect` and `refresh` return `requestBase`.** `test` answers with the check's result or an empty success; only its status is read.
 8. **Every other stage returns `intsvc.auth.unsupported()`.**
 9. **No hard-coded credential, and no credential in `connectionIdentity`, `config` or an error body.**
 10. **A script that returns `expiresIn` implements `refresh`**, whatever the auth type. When the stored `expiresIn` is due, the platform calls `refresh`, never `connect`; `refresh` can reuse `connect`'s code.
