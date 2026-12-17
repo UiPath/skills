@@ -9,8 +9,11 @@ The skill writes the ontology's artifact files into `WORKDIR` and attaches them 
 | `{name}-mapping.yarrrml.yml` | `mapping` | `application/yaml` | exactly 1 |
 | `{name}-summary.json` | `summary` | `application/json` | 0..1 |
 | `{name}-context.json` | `context` | `application/json` | 0..1 |
+| `{name}.d.ts` | `types` | `text/typescript` | generated, 1 |
 
 `{name}` is the Ontology resource name, verbatim, in every file name and every IRI.
+
+`uip ont files add` of the `.ofn` generates `{name}.d.ts` into the zip root, and `files remove` of the `.ofn` removes it. The skill never writes, attaches or removes it: a `.d.ts` given to `files add` fails `ArtifactGenerated`, and an `.ofn` the type generator cannot read fails `OntologySchemaInvalid`. The `uip ont operations` commands type their sources from it.
 
 Constraints are optional. The ontology service stores a SHACL file without using it, so write one only when the user supplies one or asks for it. Required, range and value-list rules go in the schema's `rdfs:comment` text.
 
@@ -25,6 +28,10 @@ Per-file format rules:
 
 Check one file at a time with `uip ont artifacts check <PATH>`. The file name decides the type, as in `uip ont files add`; pass `--type` only for a `.json` name that ends in neither `-summary` nor `-context`. That check is offline. Whole-ontology validation (`uip ont validate --local`) calls the ontology service and needs `uip login`.
 
+## Operation metadata
+
+The schema alone states what an operation may do: each field's type, required flag, allowed values, lengths, identity (`ont:key`) and the `ont:` annotations (filter, required, sort, group, aggregate, writable). The mapping plays no part. Write them only where an operation or the user's data rules need them: [operations-guide.md](operations-guide.md#what-the-types-come-from), [owl-patterns-guide.md](owl-patterns-guide.md#field-metadata-for-operations).
+
 ## Write order
 
 1. Schema (`{name}.ofn`): classes, properties, labels and comments.
@@ -36,7 +43,8 @@ Every term in a later file must exist in the schema.
 
 ## Files the skill does not own
 
-- `operations/` is reserved and empty. Put nothing in it.
+- `operations/` inside the zip holds one `operations/<name>.ts` source per operation, compiled by the ontology service at install with the kind its `ontology.json` entry registers. Each entry lists `fileName`, `name`, `kind` (`READ` or `WRITE`), the optional `label` and `description`, `sizeBytes` and `checksum`; `uip ont operations create` and `update` write them, and `uip ont files add` copies each source from the ones the skill authors under `ontology/<name>/operations/` ([operations-guide.md](operations-guide.md)). Never write into the zip or `ontology.json`. It is empty until the user asks for operations.
+- `{name}.d.ts` is generated; see above.
 - The CLI writes `ontology.json` and the zip. The skill never builds, reads or edits either one.
 
 ## Entity-backed facts

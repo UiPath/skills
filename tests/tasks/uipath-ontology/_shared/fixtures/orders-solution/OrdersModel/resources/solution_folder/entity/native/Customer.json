@@ -1,0 +1,26 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "Customer",
+    "kind": "entity",
+    "type": "native",
+    "apiVersion": "dataservice.uipath.com/v2",
+    "isOverridable": true,
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "resourceJson": "{\"Id\":\"13644237-7e4e-49f1-b5d6-23f74464a440\",\"Name\":\"Customer\",\"DisplayName\":\"Customer\",\"EntityTypeId\":0,\"EntityType\":\"Entity\",\"Description\":\"ONE row per customer.\",\"FolderId\":\"99999999-9999-9999-9999-999999999999\",\"Fields\":[{\"IsPrimaryKey\":true,\"IsForeignKey\":false,\"IsExternalField\":false,\"IsHiddenField\":true,\"FieldCategoryId\":0,\"IsUnique\":false,\"ReferenceType\":\"ManyToOne\",\"Transformation\":null,\"IsRequired\":false,\"IsEncrypted\":false,\"Description\":\"\",\"IsSystemField\":true,\"FieldDisplayType\":\"Basic\",\"IsAttachment\":false,\"IsRbacEnabled\":false,\"IsModelReserved\":false,\"Name\":\"Id\",\"DisplayName\":\"Id\",\"SqlType\":{\"Name\":\"UNIQUEIDENTIFIER\"}},{\"IsPrimaryKey\":false,\"IsForeignKey\":false,\"IsExternalField\":false,\"IsHiddenField\":true,\"FieldCategoryId\":0,\"IsUnique\":false,\"ReferenceType\":\"ManyToOne\",\"Transformation\":null,\"IsRequired\":false,\"IsEncrypted\":false,\"Description\":\"\",\"IsSystemField\":true,\"FieldDisplayType\":\"Basic\",\"IsAttachment\":false,\"IsRbacEnabled\":false,\"IsModelReserved\":false,\"Name\":\"CreateTime\",\"DisplayName\":\"CreateTime\",\"SqlType\":{\"Name\":\"DATETIMEOFFSET\"}},{\"IsPrimaryKey\":false,\"IsForeignKey\":false,\"IsExternalField\":false,\"IsHiddenField\":true,\"FieldCategoryId\":0,\"IsUnique\":false,\"ReferenceType\":\"ManyToOne\",\"Transformation\":null,\"IsRequired\":false,\"IsEncrypted\":false,\"Description\":\"\",\"IsSystemField\":true,\"FieldDisplayType\":\"Relationship\",\"IsAttachment\":false,\"IsRbacEnabled\":false,\"IsModelReserved\":false,\"Name\":\"CreatedBy\",\"DisplayName\":\"CreatedBy\",\"SqlType\":{\"Name\":\"UNIQUEIDENTIFIER\"}},{\"IsPrimaryKey\":false,\"IsForeignKey\":false,\"IsExternalField\":false,\"IsHiddenField\":true,\"FieldCategoryId\":0,\"IsUnique\":false,\"ReferenceType\":\"ManyToOne\",\"Transformation\":null,\"IsRequired\":false,\"IsEncrypted\":false,\"Description\":\"\",\"IsSystemField\":true,\"FieldDisplayType\":\"Basic\",\"IsAttachment\":false,\"IsRbacEnabled\":false,\"IsModelReserved\":false,\"Name\":\"UpdateTime\",\"DisplayName\":\"UpdateTime\",\"SqlType\":{\"Name\":\"DATETIMEOFFSET\"}},{\"IsPrimaryKey\":false,\"IsForeignKey\":false,\"IsExternalField\":false,\"IsHiddenField\":true,\"FieldCategoryId\":0,\"IsUnique\":false,\"ReferenceType\":\"ManyToOne\",\"Transformation\":null,\"IsRequired\":false,\"IsEncrypted\":false,\"Description\":\"\",\"IsSystemField\":true,\"FieldDisplayType\":\"Relationship\",\"IsAttachment\":false,\"IsRbacEnabled\":false,\"IsModelReserved\":false,\"Name\":\"UpdatedBy\",\"DisplayName\":\"UpdatedBy\",\"SqlType\":{\"Name\":\"UNIQUEIDENTIFIER\"}},{\"Name\":\"customerName\",\"DisplayName\":\"customerName\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":200},\"IsRequired\":false,\"IsUnique\":false,\"IsPrimaryKey\":false,\"IsForeignKey\":false,\"IsExternalField\":false,\"IsHiddenField\":false,\"FieldCategoryId\":0,\"ReferenceType\":\"ManyToOne\",\"Transformation\":null,\"IsEncrypted\":false,\"Description\":\"\",\"IsSystemField\":false,\"FieldDisplayType\":\"Basic\",\"DefaultValue\":null,\"IsAttachment\":false,\"IsRbacEnabled\":false,\"IsModelReserved\":false,\"ReferenceChoiceSet\":null,\"ReferenceEntity\":null,\"ReferenceField\":null,\"ReferenceName\":null}],\"Data\":null,\"ExternalFields\":null,\"SourceJoinCriterias\":null,\"RecordCount\":0,\"StorageSizeInMB\":null,\"UsedStorageSizeInMB\":null,\"AttachmentSizeInByte\":null,\"IsRbacEnabled\":false,\"InvalidIdentifiers\":[],\"IsModelReserved\":false,\"CategoryId\":null}",
+      "name": "Customer",
+      "displayName": "Customer",
+      "description": "ONE row per customer."
+    },
+    "locks": [],
+    "key": "13644237-7e4e-49f1-b5d6-23f74464a440",
+    "files": []
+  }
+}

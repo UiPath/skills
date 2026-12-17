@@ -1068,6 +1068,31 @@
         "file": "references/relationships-guide.md",
         "command": "df entities",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "references/artifacts-guide.md",
+        "command": "ont",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "references/errors-guide.md",
+        "command": "ont",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "references/legacy/ontology-modes-guide.md",
+        "command": "ont",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "references/operations-guide.md",
+        "command": "ont",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "references/operations-guide.md",
+        "command": "solution pack",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       }
     ],
     "ceiling": {}
@@ -1402,6 +1427,11 @@
         "file": "references/develop-solution.md",
         "command": "rpa debug start",
         "reason": "Lists each project type's Node CLI debug command and where each one runs; the point is that debugging is not deploying."
+      },
+      {
+        "file": "references/scenarios/ontology-solution.md",
+        "command": "ont",
+        "reason": "Names the commands that read an ontology's deployed operations; on Studio Web the uipath-ontology skill stops before any command, as it builds with --local commands only the local uip CLI runs."
       }
     ],
     "ceiling": {

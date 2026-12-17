@@ -1,0 +1,25 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "OrderStatus",
+    "kind": "choiceSet",
+    "apiVersion": "dataservice.uipath.com/v2",
+    "isOverridable": false,
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "resourceJson": "{\"Id\":\"2632049b-2a29-4cfb-a1ef-0b3995edcedf\",\"Name\":\"OrderStatus\",\"DisplayName\":\"Order status\",\"Description\":\"\",\"FolderId\":\"99999999-9999-9999-9999-999999999999\",\"IsModelReserved\":false,\"Data\":[{\"DisplayName\":\"Open\",\"Name\":\"Open\"},{\"DisplayName\":\"Shipped\",\"Name\":\"Shipped\"},{\"DisplayName\":\"Cancelled\",\"Name\":\"Cancelled\"}]}",
+      "name": "OrderStatus",
+      "description": "",
+      "displayName": "Order status"
+    },
+    "locks": [],
+    "key": "2632049b-2a29-4cfb-a1ef-0b3995edcedf",
+    "files": []
+  }
+}

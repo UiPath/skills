@@ -158,7 +158,8 @@ ID_TERMS = re.compile(
     r"\b(entityId|folderId|choiceSetId|connectionId|referenceEntityId|referenceFieldId|referenceFolderKey)\b")
 GUID = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 # lowercase only (a table header "Action" is fine); `function:` is the YARRRML join key, not the concept
-OUT_OF_SCOPE = re.compile(r"(?i:business[- ]rules?)\b|\bfunctions?\b(?!:)|\bactions?\b")
+# An operation is written as `async function defineOperation`; that keyword is not an ontology function.
+OUT_OF_SCOPE = re.compile(r"(?i:business[- ]rules?)\b|(?<!async )\bfunctions?\b(?!:)|\bactions?\b")
 RETIRED = re.compile(r"\b(OFN-00[3678]|SHC-00[15]|MAP-00[1378]|FNO-\d+|BRU-\d+)\b|summary\.txt|manifest\.json")
 
 
@@ -671,3 +672,201 @@ def test_artifacts_only_has_no_solution():
 def test_handoff_warns_about_same_name_entities():
     s9 = section(read(LEGACY), "Stage 9")
     assert "check the target folder for same-name entities before deploying" in s9 and "EntityConflict" in s9
+
+
+# --- operations ---------------------------------------------------------------------------------------------
+
+REFS = SKILL_DIR / "references"
+OPERATIONS_FILES = [REFS / "operations-guide.md", REFS / "errors-guide.md", REFS / "artifacts-guide.md",
+                    REFS / "owl-patterns-guide.md", LEGACY]
+COMPILE_CODES = ("SYNTAX_ERROR", "SYNTAX_REFUSED", "TYPE_REFUSED", "GLOBAL_REFUSED", "NAME_RESERVED", "TOO_LARGE",
+                 "TOO_DEEP", "IMPORT_REFUSED", "OPERATION_REFUSED", "OUTPUTS_REFUSED", "KIND_REFUSED", "NAME_REFUSED",
+                 "PARAMETER_REFUSED", "CHAIN_REFUSED", "SQL_REFUSED", "WRITE_REFUSED")
+
+
+def operations_guide() -> str:
+    return read(REFS / "operations-guide.md")
+
+
+def test_legacy_guide_gates_operations_on_the_ask_and_places_them_between_validate_and_pack():
+    t = read(LEGACY)
+    row = next(l for l in t.splitlines() if l.startswith("| Operations |"))
+    assert "never unprompted" in row and "operations-guide.md" in row and "Stage 7b" in row
+    assert t.index("### Stage 7 ") < t.index("### Stage 7b") < t.index("### Stage 8")
+    stage = section(t, "Stage 7b")
+    for cmd in ("uip ont operations create", "uip ont files add", "uip ont mock-records generate",
+                "uip ont operations run", "uip ont operations list"):
+        assert cmd in stage, cmd
+    assert "`files add` (it regenerates `<name>.d.ts`)" in stage
+    assert "--kind READ|WRITE" in stage and "`Promise<void>`" in stage
+    assert "`ont:key`" in stage and "asks for 200 rows" in stage
+
+
+def test_critical_rule_states_the_final_operation_design():
+    rule = next(l for l in section(read(LEGACY), "Critical Rules").splitlines() if l.startswith("18."))
+    for needle in ("only when the user asks", "export default async function defineOperation", "`operations/<name>.ts`",
+                   "`<name>.d.ts`", "the only operations file you write", "typed from the schema alone",
+                   "Ask the user before marking a field writable", "no import and no other export",
+                   "--kind READ|WRITE", "uip ont operations update", "the kind, label and description never go in it",
+                   "`ontology.json`", "returns `Promise<void>`", "one `ont:key` field", "awaited or returned"):
+        assert needle in rule, needle
+
+
+def test_skill_description_points_operations_at_the_legacy_modes():
+    m = frontmatter(read(SKILL_DIR / "SKILL.md"))
+    assert "`uip ont`" in m["description"] and "TypeScript operations" in m["description"]
+    assert len(m["description"]) <= 1024 and len(m["description"]) + len(m.get("when_to_use", "")) + 1 <= 1536
+
+
+def test_operations_guide_states_layout_commands_and_states():
+    t = operations_guide()
+    for needle in ("<SOLUTION_DIR>/ontology/<ontology>/", "operations/<name>.ts", "<ontology>.d.ts",
+                   "sample-records.json", "mock/<Object>.csv", "uip ont operations create", "uip ont files add",
+                   "uip ont files remove", "uip ont operations list", "uip ont operations get",
+                   "uip ont operations run", "uip ont operations delete", "uip ont mock-records generate",
+                   "uip ont mock-records import", "--empty", "--folder-key", "--folder-path", "--yes",
+                   "LocalFlagRequired", "OperationSourceOutside", "MockRecordsCsvMissing",
+                   "OntologyFilesMissing", "OntologyTypesMissing", "OntologySchemaInvalid", "ArtifactGenerated",
+                   "OperationCheckFailed", "OperationCompileFailed", "OperationRunFailed",
+                   "uip ont operations update", "--kind READ|WRITE", "OperationNotRegistered",
+                   "OperationsSdkInstallFailed", "`ontology.json`"):
+        assert needle in t, needle
+    assert ".ontology-operations" not in t and ".generated" not in t and "sample-records.json" in t
+    for state in ("current", "stale", "unregistered", "invalid", "no-source", "external"):
+        assert f"| `{state}` |" in t, state
+    for gone in ("not-added", "unchecked"):
+        assert f"`{gone}`" not in t, gone
+
+
+def test_operations_guide_types_come_from_the_schema_alone():
+    t = operations_guide()
+    sec = section(t, "What the types come from")
+    assert "The types come from the `.ofn` alone; the mapping plays no part" in sec
+    for annotation in ("ont:key", "ont:filter", "ont:required", "ont:sort", "ont:group", "ont:aggregate", "ont:writable"):
+        assert annotation in sec, annotation
+    for needle in ("DataMinCardinality", "DatatypeRestriction", "DataOneOf", "Ask which field identifies a record",
+                   "Ask before marking a field writable"):
+        assert needle in sec, needle
+
+
+def test_operations_guide_read_and_write_rules():
+    t = operations_guide()
+    for needle in ("export default async function defineOperation(", "Promise<void>", "`name: T | null`",
+                   "`Promise<{ … } | undefined>` is refused", "must fit the registered kind", "COMPILE_OUTPUTS_REFUSED",
+                   "asks for 200 rows", "1 to 999", "COMPILE_CHAIN_REFUSED", "One write per run", "`ont:key`",
+                   "`{ rowsAffected, traceId }`", "`{ columns, rows, rowCount, traceId }`", "Await every query or return it",
+                   "@param"):
+        assert needle in t, needle
+    for gone in ("outputs: {", "returns: \"ONE\"", "OUTPUT_NOT_DECLARED", "defineOperation({\n", "ctx.params;"):
+        assert gone not in t, gone
+    assert "import" in section(t, "Anatomy") and "no import" in section(t, "Anatomy")
+
+
+def test_operations_guide_drops_the_superseded_design():
+    for path in OPERATIONS_FILES:
+        t = read(path)
+        for stale in ("ontology-operations-compiler", "devkit", "page of 50", "50 sample rows", "COMPILE_WRITE_NO_KEY",
+                      "COMPILE_WRITE_NOT_BY_KEY", "COMPILE_READ_AFTER_WRITE", "COMPILE_SECOND_WRITE",
+                      "COMPILE_WRITE_IN_LOOP", "COMPILE_UNAWAITED_CALL", "COMPILE_MAPPING_REFUSED",
+                      "COMPILE_SCHEMA_REFUSED", "what-each-operation-needs", "contained object", "`subObject`"):
+            assert stale not in t, (path.name, stale)
+    guide = operations_guide()
+    assert not re.search(r"mapping.{0,40}`s`|`s` (?:record )?identity|mapping's `operations`", guide)
+    assert "Data Fabric metadata" not in guide
+
+
+def test_errors_guide_lists_every_compile_code_and_the_new_rows():
+    t = read(REFS / "errors-guide.md")
+    sec = section(t, "Compile codes")
+    for code in COMPILE_CODES:
+        assert f"| `COMPILE_{code}` |" in sec, code
+    for code in ("OntologyFilesMissing", "OntologyTypesMissing", "OntologySchemaInvalid", "ArtifactGenerated",
+                 "OperationNotRegistered", "OperationNotTypeScript", "OperationsSdkInstallFailed",
+                 "OperationCheckFailed", "OperationCompileFailed", "OperationInputInvalid", "OperationRunFailed"):
+        assert f"`{code}`" in t, code
+    for gone in ("OperationTypesFailed", "OperationKindInvalid", "OUTPUT_NOT_DECLARED", "`not-added`", "`unchecked`"):
+        assert gone not in t, gone
+    assert "200 sample rows" in t
+
+
+def test_artifacts_guide_lists_the_generated_declarations():
+    t = read(REFS / "artifacts-guide.md")
+    assert "| `{name}.d.ts` | `types` | `text/typescript` |" in t
+    assert "`ArtifactGenerated`" in t and "`OntologySchemaInvalid`" in t
+    assert "operations/<name>.ts" in t
+
+
+def test_owl_patterns_guide_carries_the_field_metadata_constructs():
+    sec = section(read(REFS / "owl-patterns-guide.md"), "Field metadata for operations")
+    for needle in ("https://ontology.uipath.com/ont#", "ont:key", "ont:required", "ont:writable", "ont:filter",
+                   "ont:sort", "ont:group", "ont:aggregate", "DataMinCardinality", "DataOneOf", "DatatypeRestriction"):
+        assert needle in sec, needle
+
+
+def test_operations_files_use_plain_present_tense_without_em_dashes():
+    history = re.compile(r"\b(no longer|previously|formerly|used to be|PR #?\d+)\b", re.I)
+    for path in OPERATIONS_FILES[:4]:
+        t = read(path)
+        assert not history.search(t), (path.name, history.search(t).group(0))
+    for t in (operations_guide(), section(read(REFS / "owl-patterns-guide.md"), "Field metadata for operations"),
+              section(read(REFS / "errors-guide.md"), "Compile codes")):
+        assert "\u2014" not in t
+    stage = section(read(LEGACY), "Stage 7b")
+    assert "\u2014" not in stage and not history.search(stage)
+
+
+def test_operations_eval_is_wired():
+    y = yaml.safe_load(read(ROOT / "tests/tasks/uipath-ontology/e2e_operations/e2e_operations.yaml"))
+    triggered = [c["skill_name"] for c in y["success_criteria"] if c["type"] == "skill_triggered"]
+    assert triggered == ["uipath-ontology"]
+    assert "e2e" in y["tags"] and "smoke" not in y["tags"]
+    runs = [c["command"] for c in y["success_criteria"] if c["type"] == "run_command"]
+    assert any("check_ontology.py oprun" in c and "ordersByStatus" in c for c in runs)
+    graded = next(c for c in runs if "check_ontology.py operations" in c)
+    assert "key@SalesOrder.orderNumber=true" in graded and "closeOrder:WRITE" in graded
+    assert "identity@" not in graded and "mapping" not in graded
+
+
+def test_orders_fixture_zip_carries_the_generated_declarations():
+    import zipfile
+    zips = ROOT / "tests/tasks/uipath-ontology/_shared/fixtures/orders-solution/OrdersModel/resources/files/ontology/orders.zip"
+    with zipfile.ZipFile(zips) as z:
+        names = set(z.namelist())
+        manifest = json.loads(z.read("ontology.json"))
+    assert "orders.d.ts" in names and "orders.ofn" in names
+    assert {"fileName": "orders.d.ts", "type": "types", "mediaType": "text/typescript"}.items() <= next(
+        a for a in manifest["artifacts"] if a["fileName"] == "orders.d.ts").items()
+
+
+def not_executed_pattern() -> re.Pattern:
+    y = yaml.safe_load(read(ROOT / "tests/tasks/uipath-ontology/e2e_operations/e2e_operations.yaml"))
+    not_run = next(c for c in y["success_criteria"] if c["type"] == "command_not_executed")
+    return re.compile(not_run["command_pattern"], re.DOTALL)
+
+
+def test_not_executed_pattern_ignores_reading_the_zip_and_writing_the_sources():
+    pattern = not_executed_pattern()
+    for command in ("unzip -p ontology/orders.zip operations/x.js",
+                    "unzip -l ontology/orders.zip",
+                    "unzip -o ontology/orders.zip -d /tmp/out",
+                    "unzip -p orders.zip operations/x.js > /tmp/x.js",
+                    "unzip -p ontology/orders.zip operations/closeOrder.ts",
+                    "cat > OrdersModel/ontology/orders/operations/closeOrder.ts <<EOF",
+                    "cp closeOrder.ts OrdersModel/ontology/orders/operations/closeOrder.ts",
+                    "tee OrdersModel/ontology/orders/operations/ordersByStatus.ts",
+                    "uip ont files add orders OrdersModel/ontology/orders/operations/closeOrder.ts --local",
+                    "uip solution pack OrdersModel out"):
+        assert not pattern.search(command), command
+
+
+def test_not_executed_pattern_catches_writes_to_the_zip_and_publishing():
+    pattern = not_executed_pattern()
+    for command in ("cp x.zip OrdersModel/resources/files/ontology/orders.zip",
+                    "mv -f x.zip OrdersModel/resources/files/ontology/orders.zip",
+                    "echo x > ontology/orders.zip",
+                    "echo x | tee ontology/orders.zip",
+                    "zip ontology/orders.zip operations/a.js",
+                    "cd ontology && zip -r orders.zip .",
+                    "uip solution publish out",
+                    "$UIP solution deploy run"):
+        assert pattern.search(command), command
