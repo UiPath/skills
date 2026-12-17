@@ -185,6 +185,8 @@ Coded Action App only. QuickForm and document validation run no app code, so the
 
 The app imports `@uipath/intrinsic-signals`. The package watches the app's own controls with delegated DOM events and derives signals from how the reviewer uses them. The app never counts hovers, clicks, pastes or timings itself.
 
+If `npm install @uipath/intrinsic-signals` returns 404, do not try other package names or registries. Write a local stand-in under `vendor/intrinsic-signals`, with `name` `@uipath/intrinsic-signals` in its `package.json`, that exports `attachIntrinsicSignals(root, { taskKey })` returning `{ snapshot, clear, detach }`. `snapshot()` returns an object with the `IntrinsicSignals` keys of the table below set to zero, `false`, `null` or empty; the stand-in listens to nothing and derives nothing. This is the one exception to the rule above: it is a placeholder, not counting code. Install it with `npm install ./vendor/intrinsic-signals`, keep the import unchanged, and say in the final report that the app sends placeholder signals until the real package is installed.
+
 1. Mark the elements with these attributes. The script finds nothing that is not marked.
 
 | Attribute | Put it on |
@@ -318,7 +320,7 @@ Guidance, not a contract. Use it to pick what to propose on screen and which par
 4. Add the fields from this guide to the schema.
 5. Build the layout. For a Coded Action App write `sample-task-data.json` with realistic values for every field: 3 or 4 reasons covering more than one outcome, each with a source, the final details with `byDecision` values for every outcome, one or two drafted rules and 2 or 3 conditions.
 6. Build (`npm run build`) and fix type errors. Do not loosen types to silence them.
-7. Run the app against the sample data and look at it: the untouched state with no outcome selected, a changed-weight state with a Not relevant reason, a decision change that re-fills the final details, Add a reason, Next time with a scope, and What changed. Check that `record`, `changeLog`, `timeOnTaskSeconds` and `intrinsicSignals` are in the data passed to `completeTask`, and that the outcome cards carry `data-signal-outcome`. Do not report done before this.
+7. Run the app against the sample data and look at it: the untouched state with no outcome selected, a changed-weight state with a Not relevant reason, a decision change that re-fills the final details, Add a reason, Next time with a scope, and What changed. Check that `record`, `changeLog`, `timeOnTaskSeconds` and `intrinsicSignals` are in the data passed to `completeTask`, and that the outcome cards carry `data-signal-outcome`. If no browser starts, do this check without one (for example a jsdom run of the app, or the built source and the `completeTask` call); do not install a browser or its system libraries. Do not report done before this.
 8. Follow `uipath-coded-apps` for pack, publish (`-t Action`) and deploy.
 
 ## Anti-patterns
