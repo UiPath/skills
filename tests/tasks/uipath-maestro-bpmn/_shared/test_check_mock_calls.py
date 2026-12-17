@@ -71,6 +71,17 @@ FAULT_TRIAGE_LOG = [
     ),
 ]
 
+_DEBUG_WORKFLOW = "debug/debug_workflow_mocked/debug_workflow_mocked.yaml"
+
+# A debug_workflow_mocked log whose variables read passed the id via `$(...)`.
+DEBUG_WORKFLOW_LOG = [
+    _record("maestro bpmn debug ./OrderApproval --inputs @inputs.json --output json", "maestro bpmn debug "),
+    _record(
+        "maestro bpmn debug-instances variables-all debug-run-042 --output json",
+        "maestro bpmn debug-instances variables-all debug-run-042",
+    ),
+]
+
 
 def _criteria(task: str) -> list[dict]:
     data = yaml.safe_load((_SUITE / task).read_text(encoding="utf-8"))
@@ -98,6 +109,7 @@ def _sandbox(tmp_path: Path, lines: list[str]) -> Path:
     [
         ("diagnose/stuck_gateway/stuck_gateway.yaml", STUCK_GATEWAY_LOG, 2),
         ("operate-diagnose/minimal_fault_triage.yaml", FAULT_TRIAGE_LOG, 4),
+        (_DEBUG_WORKFLOW, DEBUG_WORKFLOW_LOG, 1),
     ],
 )
 def test_every_read_passes_on_the_loop_runs_log(tmp_path, task, log, count) -> None:
@@ -155,3 +167,18 @@ def test_a_missing_log_fails(tmp_path) -> None:
     proc = _run(f"python3 $REFERENCE_DIR/_shared/check_mock_calls.py '^maestro'", tmp_path)
     assert proc.returncode == 1
     assert "no served call" in proc.stderr
+
+
+@pytest.mark.parametrize(
+    ("args", "rule", "rc"),
+    [
+        ("maestro bpmn debug-instance variables debug-run-042", "maestro bpmn debug-instance variables debug-run-042", 0),
+        ("maestro bpmn debug-instances variables-all debug-run-0420", "x", 1),
+        ("maestro bpmn debug-instances variables-all job-debug-042", "x", 1),
+        ("maestro bpmn debug-instances incidents debug-run-042", "maestro bpmn debug-instances incidents debug-run-042", 1),
+    ],
+)
+def test_debug_variables_read(tmp_path, args, rule, rc) -> None:
+    (criterion,) = _criteria(_DEBUG_WORKFLOW)
+    log = [DEBUG_WORKFLOW_LOG[0], _record(args, rule)]  # a served call, so each case reaches the pattern
+    assert _run(criterion["command"], _sandbox(tmp_path, log)).returncode == rc
