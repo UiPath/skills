@@ -167,7 +167,7 @@ Same step-associated layout as Business Rules, plus `### Global`. Behavioural wo
 Whether the automation iterates over units of work — items that succeed, fail, are retried and are tracked independently of one another. When it does, also per flow: how the work is handled today and how it could be divided at build, asserting no split except one a `Decided:` line records. Full rules: [transactional-shape-guide.md](transactional-shape-guide.md). A genome with no unit of work carries the stub line (§ Stub Lines).
 
 ### Acceptance Criteria
-A numbered list (`1. …`), so the build report's verdicts and a comparison of two runs cite a criterion by its number. A criterion keeps its number: a new one goes at the end, and one no longer needed stays as `N. Withdrawn: {why}.` Patterns:
+A numbered list (`1. …`, in order from 1), so the build report's verdicts and a comparison of two runs cite a criterion by its number. A criterion keeps its number: a new one goes at the end, and one no longer needed stays as `N. Withdrawn: {why}.` Patterns:
 - "Given {specific input}, the automation {specific observable outcome}"
 - "When {condition}, the automation {expected behaviour}"
 - "{Specific action} produces {specific result}"

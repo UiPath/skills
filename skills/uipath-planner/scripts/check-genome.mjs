@@ -31,9 +31,9 @@
 //           `**Rule:** BR-22: …` line), a criterion live.
 //   strict  core plus every mechanical rule of the genome format, the transactional shape and the extracted
 //           genome's Source Map: behavioural wording (no code-level tokens), configuration question kind
-//           and default, bold step names, numbered acceptance criteria with no number twice, every business rule
-//           (`- …` or `* …`) ending with its ID (`(BR-07)`, in the shape rule-id.mjs holds) and no ID defined
-//           twice, the As-is table, exactly the outcome
+//           and default, bold step names, acceptance criteria numbered 1, 2, 3 … in order with no number twice (a
+//           withdrawn one keeping its place), every business rule (`- …` or `* …`) ending with its ID (`(BR-07)`,
+//           in the shape rule-id.mjs holds) and no ID defined twice, the As-is table, exactly the outcome
 //           rows the transactional shape allows, split options named by letter with only their Requires and Changes cells,
 //           complete for every unit and alternative unit, a decided flow's too, a `Decided:` project chain on option B only and naming two
 //           or more projects, retry and consecutive-failure stop; step table cells
@@ -450,6 +450,10 @@ function checkCommon(path, text, level, sections, r, minCriteria, floor = CORE_F
   if (criteria.length < floor) r.core(`acceptance criteria: ${criteria.length} found, expected >= ${CORE_FLOOR}`);
   else if (criteria.length < minCriteria) r.strict(`acceptance criteria: ${criteria.length} found, expected >= ${minCriteria} for the stated complexity`);
   if (criteria.some((l) => !/^\d+\. /.test(l))) r.strict("acceptance criteria are not numbered ('1. …'), so a report cannot cite them by number");
+  // the order check reads withdrawn criteria too, since each keeps its place; a number written twice is reported below
+  const numbered = [...sectionBody(text, "Acceptance Criteria").matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]));
+  const broken = numbered.findIndex((n, i) => n !== i + 1);
+  if (broken >= 0 && !numbered.slice(0, broken).includes(numbered[broken])) r.strict(`acceptance criteria are numbered ${numbered.slice(0, broken + 1).join(", ")}…; they run 1, 2, 3 … in order, a withdrawn criterion keeping its number, so a report cites a criterion by its number`);
   for (const line of criteria) if (/completes successfully|handles errors properly/i.test(line)) r.core(`generic acceptance criterion: ${line.trim()}`);
   for (const n of repeatedNumbers(sectionBody(text, "Acceptance Criteria"))) r.strict(`acceptance criteria: number ${n} is written twice — a criterion keeps its own number`);
   const [unnumbered, twice] = ruleIds(text);
