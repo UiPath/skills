@@ -502,23 +502,11 @@
   "uipath-feedback": {
     "allow": [],
     "ceiling": {
-      "admin": 1,
-      "api-workflow": 1,
-      "codedapp": 1,
-      "df": 1,
       "feedback send": 6,
-      "gov": 1,
       "login": 1,
       "login status": 4,
-      "maestro bpmn": 1,
-      "maestro case": 1,
-      "maestro flow": 1,
-      "rpa": 1,
       "rpa run": 1,
       "rpa validate": 1,
-      "solution": 1,
-      "tasks": 1,
-      "tm": 1,
       "tools list": 1
     }
   },
@@ -571,7 +559,7 @@
       "rpa pack": 1,
       "rpa packages inspect": 1,
       "rpa run": 4,
-      "rpa uia": 2,
+      "rpa uia": 1,
       "rpa validate": 1
     }
   },
@@ -1426,7 +1414,7 @@
       "function init": 1,
       "login": 6,
       "login status": 5,
-      "login tenant set": 4,
+      "login tenant set": 3,
       "maestro flow": 1,
       "rpa build": 2,
       "rpa pack": 1,

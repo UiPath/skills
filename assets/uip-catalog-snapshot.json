@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-16T04:08:18Z",
-  "cli_version": "1.210.0-dev.10667",
+  "generated_at": "2026-12-17T04:07:38Z",
+  "cli_version": "1.210.0-dev.10730",
   "verbs": [
     "admin",
     "admin audit",
@@ -171,6 +171,9 @@
     "agent init",
     "agent memory",
     "agent memory add",
+    "agent memory create",
+    "agent memory export",
+    "agent memory import",
     "agent memory item",
     "agent memory item add",
     "agent memory item disable",
@@ -707,6 +710,7 @@
     "is connections rename",
     "is connections set-default",
     "is connections update-polling-interval",
+    "is connections wait",
     "is connectors",
     "is connectors audit-logs",
     "is connectors builder",
