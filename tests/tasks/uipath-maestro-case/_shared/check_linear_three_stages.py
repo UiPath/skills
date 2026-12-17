@@ -2,6 +2,7 @@
 """LinearThreeStages: 3 regular stages chained linearly behind a manual trigger."""
 
 import os
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -20,6 +21,58 @@ from _shared.case_check import (  # noqa: E402
     read_caseplan,
     start_debug,
 )
+
+
+# The SDD's Skip Condition (=vars.skipReview) becomes a gate on every entry rule of the
+# task: the rule holds only when the task should run. A task `skipCondition` compiles to
+# nothing at run time (CASE_MGMT_TASK_SKIP_CONDITION_IGNORED, UiPath/cli#7288). Each gate is
+# evaluated, not pattern-matched, so `!!vars.skipReview` or `!(vars.skipReview) || true`
+# fail and `vars.skipReview !== true` passes.
+_EVAL_JS = """
+const [expr, skip] = process.argv.slice(1);
+const vars = { skipReview: skip === 'true' };
+const body = expr.replace(/^=(js:)?/, '');
+try { process.stdout.write(String(Boolean(new Function('vars', 'return (' + body + ');')(vars)))); }
+catch (e) { process.stdout.write('error: ' + e.message); }
+"""
+
+
+def _gate_value(expr: str, skip_review: bool) -> str:
+    out = subprocess.run(
+        ["node", "-e", _EVAL_JS, expr, "true" if skip_review else "false"],
+        capture_output=True, text=True, timeout=20,
+    )
+    return out.stdout.strip() or f"error: {out.stderr.strip()[:200]}"
+
+
+def hold_skip_error(hold: dict) -> str | None:
+    """Why 'Hold For 1 Hour' does not skip on skipReview, or None when it does."""
+    if "skipCondition" in hold:
+        return (
+            "'Hold For 1 Hour' carries skipCondition, which the runtime never reads "
+            "(CASE_MGMT_TASK_SKIP_CONDITION_IGNORED); put =js:!(vars.skipReview) on each "
+            "of its entry rules instead"
+        )
+    rules = [
+        r
+        for c in hold.get("entryConditions") or []
+        for group in c.get("rules") or []
+        for r in group or []
+    ]
+    if not rules:
+        return "'Hold For 1 Hour' has no entry rule to carry the skipReview gate"
+    for r in rules:
+        expr = (r or {}).get("conditionExpression")
+        name = (r or {}).get("rule")
+        if not isinstance(expr, str) or "skipReview" not in expr:
+            return f"'Hold For 1 Hour' entry rule {name!r} does not gate on skipReview; conditionExpression={expr!r}"
+        when_skip, when_run = _gate_value(expr, True), _gate_value(expr, False)
+        if (when_skip, when_run) != ("false", "true"):
+            return (
+                f"'Hold For 1 Hour' entry rule {name!r} gate {expr!r} must be false when skipReview "
+                f"is true and true when it is false; got {when_skip} and {when_run}"
+            )
+    return None
 
 
 def main():
@@ -114,12 +167,9 @@ def main():
             f"FAIL: 'Hold For 1 Hour' should have shouldRunOnlyOnce=true; "
             f"got {hold.get('shouldRunOnlyOnce')!r}"
         )
-    skip = hold.get("skipCondition")
-    if not isinstance(skip, str) or "skipReview" not in skip:
-        sys.exit(
-            f"FAIL: 'Hold For 1 Hour' skipCondition should reference skipReview; "
-            f"got {skip!r}"
-        )
+    skip_error = hold_skip_error(hold)
+    if skip_error:
+        sys.exit(f"FAIL: {skip_error}")
     if not is_non_required(notify):
         sys.exit(
             f"FAIL: 'Notify Reviewer' should have isRequired=false (task-level "
@@ -275,7 +325,7 @@ def main():
         "transitions (Review←Intake, Decision←Review via selected-stage-completed); "
         "case-entered on Intake; "
         "TWO parallel wait-for-timer tasks on Review (current-stage-entered only) — "
-        "'Hold For 1 Hour' (shouldRunOnlyOnce + skipCondition =vars.skipReview) "
+        "'Hold For 1 Hour' (shouldRunOnlyOnce, entry gated on !skipReview) "
         "and 'Notify Reviewer' (isRequired=false) — both carrying "
         "current-stage-entered task-entry; root has all 7 variables "
         "(boolean skipReview, string caseRef In + finalDecision Out, date "
