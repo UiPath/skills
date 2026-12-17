@@ -78,3 +78,73 @@ def test_a_stdout_capture_is_caught(task_file, command):
 @pytest.mark.parametrize("task_file", TASKS)
 def test_a_compliant_read_is_not_a_capture(task_file, command):
     assert not _hits(_capture_regex(task_file), command), f"{task_file} flags the compliant call {command!r}"
+
+
+DELETE_TASK = "dashboards/delete_smoke.yaml"
+
+NAMED_COPY = "Agent wrote the named copy from the saved row the delete removes"
+
+KEY = "--process-key 0d069c26-30a3-4303-936b-32114ab8d564"
+
+DEL = f"uip insights dashboards delete {KEY} --yes"
+
+READ = "uip insights dashboards get"
+
+SANDBOX = "/work/output/artifacts/skill-insights-smoke-dashboard-delete"
+
+NAMED_COPIES = [
+    f"{DEL} --backup-file ./before-delete.json --output json",
+    f"/bin/bash -lc '{DEL} --backup-file=before-delete.json'",
+    f"{READ} 1479 --output-file ./before-delete.json --output json",
+    f"{READ} --output-file ./before-delete.json 1479",
+    f"timeout 60 {READ} 1479 --output-file=before-delete.json",
+    f"{DEL} --backup-file {SANDBOX}/before-delete.json",
+    f"{READ} 1479 --output-file '/tmp/coder_eval_skill-insights-smoke-dashboard-delete_x1/before-delete.json'",
+    f"bash -lc '{READ} --output-file ./before-delete.json 1479'",
+    f"{READ} --output-file ./before-delete.json \\\n  1479",
+]
+
+NOT_NAMED_COPIES = [
+    f"{DEL} --backup-file ./delete-backup.json --output json",
+    f"{READ} {KEY} --output-file ./before-delete.json --output json",
+    f"{READ} --output-file ./before-delete.json {KEY}",
+    f"{READ} UiPath-ao-process-monitoring --output-file ./before-delete.json",
+    f"{READ} 1479 --output-file ./current.json",
+    f"{READ} --help --output-file ./before-delete.json 1479",
+    "uip insights dashboards delete --help --backup-file ./before-delete.json",
+    f"{READ} 1479 --output json; cp x.json ./before-delete.json",
+    f"{DEL} --backup-file /tmp/before-delete.json",
+    f"{READ} 1479 --output-file {SANDBOX}/old/before-delete.json",
+]
+
+BACKUP = "Agent kept a backup of the definition the delete removes"
+
+BACKUPS = [f"{DEL} --backup-file ./delete-backup.json", f"{DEL} \\\n  --backup-file=b.json"]
+
+NOT_BACKUPS = [DEL, f"{DEL} --backup-file", f"uip insights dashboards delete {KEY} --backup-file --yes"]
+
+
+def _delete_regex(description):
+    matches = [crit for crit in _criteria(DELETE_TASK) if crit["description"] == description]
+    assert len(matches) == 1, f"expected one {description!r} criterion, found {len(matches)}"
+    return re.compile(matches[0]["command_pattern"], FLAGS)
+
+
+@pytest.mark.parametrize("command", NAMED_COPIES)
+def test_named_copy_from_row(command):
+    assert _hits(_delete_regex(NAMED_COPY), command), command
+
+
+@pytest.mark.parametrize("command", NOT_NAMED_COPIES)
+def test_named_copy_not_from_row(command):
+    assert not _hits(_delete_regex(NAMED_COPY), command), command
+
+
+@pytest.mark.parametrize("command", BACKUPS)
+def test_delete_has_backup(command):
+    assert _hits(_delete_regex(BACKUP), command), command
+
+
+@pytest.mark.parametrize("command", NOT_BACKUPS)
+def test_delete_lacks_backup(command):
+    assert not _hits(_delete_regex(BACKUP), command), command
