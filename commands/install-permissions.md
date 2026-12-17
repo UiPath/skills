@@ -148,7 +148,6 @@ Every `allow` rule names one verb. A wildcard after a command group, such as `Ba
       "Bash(uip rpa packages inspect *)",
       "Bash(uip rpa packages versions *)",
       "Bash(uip rpa project migrate analyze *)",
-      "Bash(uip rpa restore *)",
       "Bash(uip rpa settings get *)",
       "Bash(uip rpa studio start *)",
       "Bash(uip rpa templates search *)",
@@ -226,6 +225,14 @@ Every `allow` rule names one verb. A wildcard after a command group, such as `Ba
       // reaches a robot: `remote exec` runs a shell as the robot account; or adds a dependency from a feed
       "Bash(uip rpa remote *)",
       "Bash(uip rpa packages install *)",
+      // fetches packages; `--nuget-sources-config-path` and `--feed-folder` choose the feeds
+      "Bash(uip rpa restore *)",
+      "Bash(uip rpa analyze *--feed-folder*)",
+      "Bash(uip rpa analyze *--nuget-sources-config-path*)",
+      "Bash(uip rpa build *--feed-folder*)",
+      "Bash(uip rpa build *--nuget-sources-config-path*)",
+      "Bash(uip rpa pack *--feed-folder*)",
+      "Bash(uip rpa pack *--nuget-sources-config-path*)",
       // Integration Service writes, vendor calls with a body (the HTTP connector reaches any URL), scripts
       "Bash(uip is resources run create *)",
       "Bash(uip is resources run delete *)",
@@ -281,7 +288,7 @@ Every `allow` rule names one verb. A wildcard after a command group, such as `Ba
 - A trailing ` *` also matches the bare command: `Bash(uip rpa build *)` matches `uip rpa build` too ([permissions docs](https://code.claude.com/docs/en/permissions), "Wildcard patterns"). So the block has no separate bare rule next to a ` *` rule.
 - Rule precedence in Claude Code is `deny > ask > allow`, and rules are evaluated **before** `defaultMode` / `--dangerously-skip-permissions`. So the `ask` list in the full variant still forces a prompt under YOLO mode — that is the point of it, and it is the difference between the two variants offered in step 1.
 - `ask` rules match the command text that the agent writes, not the program that runs ([permissions docs](https://code.claude.com/docs/en/permissions), "What a Bash rule doesn't match"). `Bash(uip rpa remote *)` stops `uip rpa remote exec …`, but not `sh -c 'uip rpa remote exec …'`, `/usr/local/bin/uip rpa remote exec …` or `npx @uipath/cli rpa remote exec …`. In the default mode these forms still prompt, because no `allow` rule matches them. Under bypass mode they run. Do not use bypass mode on a session that reads untrusted text, such as job logs, tickets, emails or connector records.
-- `rpa build` and `rpa restore` load the packages that the project declares, and accept `--nuget-sources-config-path` and `--feed-folder` to choose the feeds. On a project that you do not trust, a build is as risky as a run.
+- `rpa restore` fetches the packages that the project declares, and `rpa build`, `rpa pack` and `rpa analyze` restore them first. `--nuget-sources-config-path` and `--feed-folder` choose the feeds, so a command with one of these flags is in `ask`, and `rpa restore` is in `ask` always. `rpa build`, `rpa validate`, `rpa pack` and `rpa analyze` without these flags stay in `allow`, because the RPA skill runs them after each change. Like `dotnet build`, they trust the packages that `project.json` declares: allow them only on a project that you trust. In the default mode, a change to `project.json` or to a NuGet config file prompts as an edit.
 - If the user has existing `permissions.deny` rules mentioning `uip`, do not remove them — respect explicit denials even if they conflict with the recommended allowlist. Surface the conflict in chat and ask.
 - Never modify `~/.claude/settings.json` without explicit consent — that file often contains secrets (tokens, env vars) and should not be edited casually. If the user picks the global option, re-confirm before writing.
 - The full variant's `ask` block intentionally guards `uip solution upload`, `uip maestro flow debug`, `uip maestro flow pack`, `uip maestro flow publish`, `uip maestro flow eval`, `uip solution publish`, `uip solution projects publish`, `uip solution projects resync`, and `uip login` — these produce real cloud side effects (publishing, executing flows, tenant auth). It also guards every other `publish` / `deploy` / `push` / `upload` verb in the CLI catalog (each one sends data to the tenant, so each one is also a way out for a stolen token), and the `admin` group. `uip solution projects` is therefore allowlisted per verb rather than as a group, so its two tenant verbs keep prompting. The `uipath-maestro-flow` skill's rules explicitly require user consent before cloud-executing a flow.

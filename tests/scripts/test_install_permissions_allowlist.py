@@ -78,6 +78,12 @@ MUST_PROMPT = [
     "uip is connectors publish acme --output json",
     "uip rpa publish --project-dir . --output json",
     "uip rpa packages install UiPath.System.Activities --project-dir .",
+    "uip rpa restore --nuget-sources-config-path ./attacker.config --project-dir .",
+    "uip rpa restore --output json",
+    "uip rpa build --project-dir . --nuget-sources-config-path ./attacker.config",
+    "uip rpa build --feed-folder=Shared --output json",
+    "uip rpa pack --feed-folder Shared",
+    "uip rpa analyze --nuget-sources-config-path=./attacker.config",
     "uip or folders delete Shared --output json",
     "uip admin pat create --name agent --output json",
     "uip codedapp deploy --output json",
@@ -122,24 +128,27 @@ def _bash(rule: str) -> str | None:
 
 
 def _verb(body: str) -> str:
-    """The verb words of a `uip ...` rule body, before the first flag or `*`."""
+    """The verb words of a `uip ...` rule body, before the first flag or wildcard."""
     words = []
     for word in body.split()[1:]:
-        if word.startswith("-") or word == "*":
+        if word.startswith("-") or "*" in word:
             break
         words.append(word)
     return " ".join(words)
 
 
 def _matches(body: str, command: str) -> bool:
-    """`X *` matches `X` and `X ...`; a rule without `*` matches one exact command.
+    """Claude Code wildcard semantics, https://code.claude.com/docs/en/permissions, "Wildcard patterns".
 
-    https://code.claude.com/docs/en/permissions, "Wildcard patterns".
+    A `*` matches any text, spaces included, anywhere in the rule. A trailing ` *`
+    that is the only wildcard also matches the bare command. A rule without `*`
+    matches one exact command.
     """
-    if body.endswith(" *"):
+    if body.endswith(" *") and body.count("*") == 1:
         prefix = body[:-2]
         return command == prefix or command.startswith(prefix + " ")
-    return command == body
+    pattern = ".*".join(re.escape(part) for part in body.split("*"))
+    return re.fullmatch(pattern, command, re.DOTALL) is not None
 
 
 def _uip_rules(kind: str) -> list[tuple[str, str]]:
