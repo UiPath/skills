@@ -8,14 +8,14 @@ Read when a genome's Platform Dependencies hold a **Data model objects** table (
 
 ## Data model use
 
-`### Data model use`, the kind after Data model objects. Write it under every Data model objects table that has an `Ontology:` line, and under no other. It says how each component uses each object, which the data model cannot say. The build hands its rows to `uipath-ontology`'s Data-model mode as the solution's usage profile; with no table that mode's defaults stand.
+`### Data model use`, the kind after Data model objects. Write it under every Data model objects table that has an `Ontology:` line, and under no other. It says how each component uses each object, which the data model cannot say. The build hands its rows to `uipath-ontology`'s Data-model mode as the solution's usage profile.
 
 **Columns:** Component · Object · Access · Extent · With.
 
-1. **One row per component per object it uses.** A process genome's table covers every component of the process; a component genome's covers that component.
-2. **Component** is the component's name as the Components table gives it; **Object** is a row of the Data model objects table. In a process genome the component is named in that row's Written by or Read by, to match Access.
+1. **One row per component per object it uses.** A process genome's table covers every component of the process, and its component genomes carry none; a standalone component genome's covers that component.
+2. **Component** is the component's name: in a process genome as the Components table gives it, in a component genome as its `# Genome:` heading gives it. **Object** is a row of the Data model objects table. In a process genome the component is named in that row's Written by or Read by, to match Access, and every component those cells name has its row.
 3. **Access** is `read`, `write` or `read-write`.
 4. **Extent** is `all` when the component reads records of the object as an entry point: a query or a list over the object, a trigger on it, a record it is handed by its key. It is `linked` when the component reads only records it reaches from a record of another object it reads. A component that does both takes `all`.
 5. **With** names the objects the component reaches from this one, separated by commas, or `—`. Every `linked` row is reached: following With from one of the component's `all` rows arrives at its object.
-6. **A reading the source does not state is marked.** Append `*[Inferred: D<n>]*` to the Extent cell ([genome-questions-guide.md § Ambiguity Marker](genome-questions-guide.md)); one entry may ask about several rows. A marked row builds as an unmarked one does: what it can add is one read-only entity, which a later build removes.
+6. **A reading the source does not state is marked.** Append `*[Inferred: D<n>]*` to the Extent cell ([genome-questions-guide.md § Ambiguity Marker](genome-questions-guide.md)); one entry, of the reading tier, may ask about several rows. A marked row is handed over and builds as an unmarked one does; what it changes is for `uipath-ontology`'s Data-model mode to decide and report at its review.
 7. **Never an entity, table, connection or column name.** The table is in the model's terms, as the rows above it are.
