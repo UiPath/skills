@@ -116,11 +116,11 @@ success_criteria:
     description: "The type, multi-line and date-order sentences are in the instructions of exactly the fields they apply to"
     command: >-
       python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills fields
-      '[{"name": "Account Number", "instructions_matches": "Keep every character as printed"},
-      {"name": "Meter Numbers", "instructions_matches": "Keep every character as printed"},
-      {"name": "Support Phone", "instructions_matches": "phone number, as printed"},
+      '[{"name": "Account Number", "instructions_matches": "(?s)^(?!.*as printed).*An identifier[.]"},
+      {"name": "Meter Numbers", "instructions_matches": "(?s)^(?!.*as printed).*An identifier[.]"},
+      {"name": "Support Phone", "instructions_matches": "(?s)^(?!.*as printed).*A phone number[.]"},
       {"name": "Service Address", "instructions_matches": "span several lines"},
-      {"name": "Customer Name", "instructions_matches": "(?s)^(?!.*(several lines|phone number|every character))"},
+      {"name": "Customer Name", "instructions_matches": "(?s)^(?!.*(several lines|phone number|An identifier))"},
       {"name": "Bill Date", "instructions_matches": "day-month-year"},
       {"name": "Due Date", "instructions_matches": "month-day-year"},
       {"name": "Reading Date", "instructions_matches": "(?s)^(?!.*(day-month-year|month-day-year))"}]'

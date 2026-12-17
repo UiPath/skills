@@ -87,8 +87,8 @@ Values are the DU service's own: `Section` is `headers`, `items` or `special_fie
 | `string` | `ft-exact-text` | none |
 | `number` | `ft-number` | none |
 | `date` | `ft-date` | none |
-| `phone` | `ft-exact-text` | `A phone number, as printed.` |
-| `id-no` | `ft-exact-text` | `An identifier. Keep every character as printed.` |
+| `phone` | `ft-exact-text` | `A phone number.` |
+| `id-no` | `ft-exact-text` | `An identifier.` |
 | classification field | its Choice | [Classification fields](#classification-fields) |
 
 | DU property | Value | Sentence added to the instructions |
@@ -182,7 +182,7 @@ A `shipping notice` type described as `Notice sent with each delivery.`, in a pr
         "additionalProperties": false,
         "required": ["Order Number", "Ship Date", "Consignee", "Gross Weight", "Package Count", "Carrier"],
         "properties": {
-          "Order Number": { "$ref": "#/$defs/ft-exact-text", "description": "The order number on the shipping notice. An identifier. Keep every character as printed." },
+          "Order Number": { "$ref": "#/$defs/ft-exact-text", "description": "The order number on the shipping notice. An identifier." },
           "Ship Date": { "$ref": "#/$defs/ft-date", "description": "The date the order was shipped. Dates are written month-day-year." },
           "Consignee": { "$ref": "#/$defs/ft-exact-text", "description": "The consignee named on the shipping notice." },
           "Gross Weight": { "$ref": "#/$defs/ft-number", "description": "The gross weight on the shipping notice. If several values qualify, take the largest one." },
