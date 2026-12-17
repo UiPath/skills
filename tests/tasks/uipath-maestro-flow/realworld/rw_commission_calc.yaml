@@ -1,0 +1,80 @@
+task_id: rw-flow-commission-calc
+description: >
+  Real-world prompt, average, logic only: a monthly sales commission worked out the way a sales-ops manager describes it. Outcome-graded: the grader runs the flow on three months of deals.
+tags: [uipath-maestro-flow, realworld, complexity:average, simulation, mode:build, lifecycle:generate, outcome-graded]
+
+run_limits:
+  max_turns: 150
+  task_timeout: 3000
+  turn_timeout: 1500
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+
+post_run:
+  - command: "python3 _setup/cleanup_solutions.py"
+    timeout: 180
+
+reference:
+  directory: ..
+
+# The opening message is sent exactly as written: no skill name, no file path, no
+# node type, no step count, no "this run is headless" paragraph. Sized so the
+# request naturally needs about 8 steps; the prompt never says so.
+initial_prompt: |
+  can you build something that works out a sales rep's commission for the month? i'll give it their deals from our crm, a row looks like {name: "Acme Corp", amount: 12000, type: "renewal", discount: 15} (type is new or renewal). new business pays 10%, renewals 5%. if we gave more than 20% discount on a deal they only get half commission on that deal. if their new business adds up to more than 50k they get a $500 bonus on top. total payout is capped at $15,000. i want back the commission, the bonus, the total payout and the names of the deals that got the half rate
+
+simulation:
+  enabled: true
+  model: claude-sonnet-5-5
+  persona: |
+    You run sales operations. You know the commission plan by heart and have never built an automation.
+  goal: |
+    You want a UiPath flow that takes a rep's deals for the month and returns the commission,
+    the bonus, the total payout and the half-rate deals, using the rules in your first message.
+
+    Only if asked:
+      - discount is a percentage number (15 means 15%). Exactly 20% still gets the full rate.
+      - amount is the deal value in dollars. New business of exactly 50,000 gets no bonus.
+      - The $15,000 cap is on commission plus bonus together.
+      - It is fine for the agent to run it to check that it works.
+  constraints:
+    - "Write the way people type into a chat box at work: short, casual, lowercase is fine, no greetings or sign-offs, one to three sentences."
+    - "Answer only what the agent actually asked. Never volunteer a detail from the 'only if asked' list that it did not ask about, and never add a requirement that is not in your goal."
+    - "If the agent asks several things at once, answer all of them in one message."
+    - "If the agent asks something your goal does not cover, say you are not sure and to use its best judgement."
+    - "You cannot read code or JSON. If shown any, say you'll take its word for it."
+    - "If the agent shows a plan or a draft and asks whether to go ahead, say it looks fine and to go ahead."
+    - "If the agent asks whether to run, test, publish or deploy it against the real accounts, say no, not yet, you will try it yourself later."
+    - "As soon as the agent says the flow is built or the change is made, or says it cannot get any further, reply with exactly <<<END>>> and nothing else. Do not ask for polish, a re-check or another design."
+  max_turns: 5
+  stop_token: "<<<END>>>"
+  check_criteria: end_of_dialog
+
+success_criteria:
+  - type: run_command
+    description: "The flow validates"
+    command: "python3 -B $REFERENCE_DIR/_shared/validate_flow.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Run on three months of deals, the flow returns the right payout and half-rate deals"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py commission runs"
+    timeout: 1200
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No placeholder steps standing in for real ones"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py commission no-mocks"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0

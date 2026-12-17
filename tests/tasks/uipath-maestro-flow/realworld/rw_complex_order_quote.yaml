@@ -1,0 +1,109 @@
+task_id: rw-flow-complex-order-quote
+description: >
+  Real-world prompt, complex, logic only: an order-quote flow specified the way an
+  experienced Flow builder would type it (loop over line items, pricing in a subflow,
+  an error handler). Outcome-graded: the grader runs the flow on three orders.
+tags: [uipath-maestro-flow, realworld, complexity:complex, simulation, mode:build, lifecycle:generate, outcome-graded]
+
+run_limits:
+  max_turns: 150
+  task_timeout: 3000
+  turn_timeout: 1500
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+
+post_run:
+  - command: "python3 _setup/cleanup_solutions.py"
+    timeout: 180
+
+reference:
+  directory: ..
+
+# The opening message is sent exactly as written. This user knows Flow and says
+# so in their own words (loop, subflow, error handler), but there is still no skill
+# name, no file path, no node type id and no "this run is headless" paragraph.
+initial_prompt: |
+  need a flow called OrderQuote. inputs are customerTier (string) and lines (array of {sku, qty, unitPrice}). loop over the lines, skip any with qty <= 0 and collect their skus in a rejected array. volume discount per line: qty >= 100 gets 10% off that line, qty >= 50 gets 5%. then the tier discount on the sum: gold 15%, silver 10%, anything else 0. shipping is free if the discounted sum is >= 500, otherwise 25. tax is 8% on the discounted sum, not on shipping. return subtotal, discount, shipping, tax, total (2dp) and rejected. put the pricing math in a subflow and give it an error handler so a failure returns an error message instead of faulting the run
+
+simulation:
+  enabled: true
+  model: claude-sonnet-5-5
+  persona: |
+    You are an automation developer in your company's automation CoE. You have built
+    a few UiPath flows before and know the vocabulary (loops, subflows, error
+    handlers), but you want the agent to do the building. You are precise and terse.
+  goal: |
+    You want the OrderQuote flow exactly as specified in your first message.
+
+    Only if asked:
+      - Tier matching is case-insensitive; anything that is not gold or silver gets no tier discount.
+      - The tier discount applies after the volume discounts, to the sum of the discounted lines.
+      - Exactly 100 gets 10%, exactly 50 gets 5%, exactly 500 ships free.
+      - subtotal is the sum of the lines after volume discounts; discount is the tier discount amount.
+      - Money is plain numbers in dollars, no currency symbol.
+      - It is fine for the agent to run it to check that it works.
+  constraints:
+    - "Write the way people type into a chat box at work: short, casual, lowercase is fine, no greetings or sign-offs, one to three sentences."
+    - "Answer only what the agent actually asked. Never volunteer a detail from the 'only if asked' list that it did not ask about, and never add a requirement that is not in your goal."
+    - "If the agent asks several things at once, answer all of them in one message."
+    - "If the agent asks something your goal does not cover, say you are not sure and to use its best judgement."
+    - "You cannot read code or JSON. If shown any, say you'll take its word for it."
+    - "If the agent shows a plan or a draft and asks whether to go ahead, say it looks fine and to go ahead."
+    - "If the agent asks whether to run, test, publish or deploy it against the real accounts, say no, not yet, you will try it yourself later."
+    - "As soon as the agent says the flow is built or the change is made, or says it cannot get any further, reply with exactly <<<END>>> and nothing else. Do not ask for polish, a re-check or another design."
+  max_turns: 5
+  stop_token: "<<<END>>>"
+  check_criteria: end_of_dialog
+
+success_criteria:
+  - type: run_command
+    description: "The flow validates"
+    command: "python3 -B $REFERENCE_DIR/_shared/validate_flow.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Run on three orders, the flow returns the right total and rejected lines each time"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py quote runs"
+    timeout: 1800
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The lines are processed in a loop"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py quote loop"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The pricing math is in a subflow"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py quote subflow"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The subflow has an error handler"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py quote error-handler"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No placeholder steps standing in for real ones"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py quote no-mocks"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0

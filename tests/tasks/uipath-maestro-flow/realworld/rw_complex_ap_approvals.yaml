@@ -1,0 +1,146 @@
+task_id: rw-flow-complex-ap-approvals
+description: >
+  Real-world prompt, complex, connectors + AI + people: AP invoice intake with
+  confidence-based manual review, two approval tiers in sequence and error handling
+  on the outbound emails, specified the way an experienced Flow builder would type it.
+  Graded offline on the built flow.
+tags: [uipath-maestro-flow, realworld, complexity:complex, simulation, mode:build, lifecycle:generate]
+
+run_limits:
+  max_turns: 150
+  task_timeout: 3000
+  turn_timeout: 1500
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+
+post_run:
+  - command: "python3 _setup/cleanup_solutions.py"
+    timeout: 180
+
+reference:
+  directory: ..
+
+# The opening message is sent exactly as written. This user knows Flow and says
+# so in their own words (loop, subflow, error handler), but there is still no skill
+# name, no file path, no node type id and no "this run is headless" paragraph.
+initial_prompt: |
+  build an invoice intake flow off our AP outlook inbox (new email trigger). use an AI step to decide if it's an invoice and pull vendor, invoice number, amount, currency, due date plus a confidence score. not an invoice -> ignore. confidence under 0.8 -> manual review task for ap-clerks before anything else. then route on amount: up to 5k auto-approve, over 5k needs finance-approvers, over 25k needs finance-approvers and then the CFO, in that order. rejected at any stage -> email the vendor with the reason, approved -> email the vendor a confirmation. put error handling on the email sends so a failed send alerts ap-lead@contoso.com instead of failing the run. no placeholder steps
+
+simulation:
+  enabled: true
+  model: claude-sonnet-5-5
+  persona: |
+    You are an automation developer in your company's automation CoE, building this
+    for the accounts-payable team. You have built a few UiPath flows before and know
+    the vocabulary, but you want the agent to do the building. You are precise and terse.
+  goal: |
+    You want the invoice intake flow exactly as specified in your first message.
+
+    Only if asked:
+      - The inbox is the Outlook mailbox already connected in your UiPath account.
+      - ap-clerks, finance-approvers and the CFO (the group cfo-approvers) are groups in your
+        UiPath tenant; approvers should see vendor, invoice number, amount and subject and
+        choose approve or reject, with a reason when rejecting.
+      - Amounts are in US dollars; assume USD if the currency is missing. Exactly 5,000
+        auto-approves; exactly 25,000 needs finance only.
+      - A confidence of exactly 0.8 is fine and skips manual review. In manual review the
+        clerk can correct the extracted fields or reject it as not an invoice.
+      - Invoices arrive in the email body; ignore attachments for now.
+      - Nothing needs to be saved to another system yet.
+  constraints:
+    - "Write the way people type into a chat box at work: short, casual, lowercase is fine, no greetings or sign-offs, one to three sentences."
+    - "Answer only what the agent actually asked. Never volunteer a detail from the 'only if asked' list that it did not ask about, and never add a requirement that is not in your goal."
+    - "If the agent asks several things at once, answer all of them in one message."
+    - "If the agent asks something your goal does not cover, say you are not sure and to use its best judgement."
+    - "You cannot read code or JSON. If shown any, say you'll take its word for it."
+    - "If the agent shows a plan or a draft and asks whether to go ahead, say it looks fine and to go ahead."
+    - "If the agent asks whether to run, test, publish or deploy it against the real accounts, say no, not yet, you will try it yourself later."
+    - "As soon as the agent says the flow is built or the change is made, or says it cannot get any further, reply with exactly <<<END>>> and nothing else. Do not ask for polish, a re-check or another design."
+  max_turns: 5
+  stop_token: "<<<END>>>"
+  check_criteria: end_of_dialog
+
+success_criteria:
+  - type: run_command
+    description: "The flow validates"
+    command: "python3 -B $REFERENCE_DIR/_shared/validate_flow.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Starts on each new email in the inbox"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py approvals trigger"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "An AI step classifies the email and extracts the fields"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py approvals ai"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Low-confidence extractions go to manual review"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py approvals confidence"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Manual review, finance and CFO steps exist"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py approvals reviewers"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The 5,000 and 25,000 thresholds decide who approves"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py approvals thresholds"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The CFO approves after finance"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py approvals cfo-after-finance"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The vendor is emailed back"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py approvals reply"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "A failed email send alerts ap-lead"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py approvals send-failure-alert"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No placeholder steps standing in for real ones"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py approvals no-mocks"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0

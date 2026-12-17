@@ -1,0 +1,150 @@
+task_id: rw-flow-complex-onboarding
+description: >
+  Real-world prompt, complex, connectors + people + timing: new-hire onboarding with parallel
+  requests, conditional branches, a manager task, a wait before the start date and error handling on
+  every email, specified the way an experienced Flow builder would type it. Graded offline.
+tags: [uipath-maestro-flow, realworld, complexity:complex, simulation, mode:build, lifecycle:generate]
+
+run_limits:
+  max_turns: 150
+  task_timeout: 3000
+  turn_timeout: 1500
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+
+post_run:
+  - command: "python3 _setup/cleanup_solutions.py"
+    timeout: 180
+
+reference:
+  directory: ..
+
+# The opening message is sent exactly as written. This user knows Flow and says so
+# in their own words, but there is no skill name, no file path, no node type id,
+# no step count and no "this run is headless" paragraph. Sized so the request
+# naturally needs about 20 steps; the prompt never says so.
+initial_prompt: |
+  need a new-hire onboarding flow. manual trigger with name, personalEmail, role, department, startDate, managerEmail, laptop (mac or windows), remote (bool).
+  - script that makes the username (first initial + last name, lowercase) and the work email username@contoso.com
+  - in parallel: email it-helpdesk@contoso.com an account + laptop request with the spec, if not remote email facilities@contoso.com for a desk and badge, and email the hire's personal address a welcome with their start date
+  - if department is engineering also email it-security@contoso.com for github and vpn access
+  - then a task for the manager to pick an onboarding buddy and confirm the 30-60-90 plan. if they don't confirm, email hr-ops@contoso.com to chase it
+  - then wait until 3 days before startDate and send the hire their first-day instructions
+  - error handling on every email so a failed send alerts hr-ops@contoso.com instead of failing the run
+  - return a checklist object with the status of each step
+  no placeholder steps
+
+simulation:
+  enabled: true
+  model: claude-sonnet-5-5
+  persona: |
+    You are an automation developer in your company's automation CoE, building this for HR. You
+    have built UiPath flows before and know the vocabulary, but you want the agent to do the building.
+    You are precise and terse.
+  goal: |
+    You want the onboarding flow exactly as specified in your first message.
+
+    Only if asked:
+      - Send all emails from the Outlook mailbox already connected in your UiPath account.
+      - The manager task goes to the group hiring-managers; it shows the hire's name, role and
+        start date, a buddy field and a confirm-plan choice.
+      - startDate is YYYY-MM-DD. If 3 days before is already past, send the instructions right away.
+      - Department match is case-insensitive.
+      - First-day instructions: arrive 9am, bring ID, your manager will meet you.
+  constraints:
+    - "Write the way people type into a chat box at work: short, casual, lowercase is fine, no greetings or sign-offs, one to three sentences."
+    - "Answer only what the agent actually asked. Never volunteer a detail from the 'only if asked' list that it did not ask about, and never add a requirement that is not in your goal."
+    - "If the agent asks several things at once, answer all of them in one message."
+    - "If the agent asks something your goal does not cover, say you are not sure and to use its best judgement."
+    - "You cannot read code or JSON. If shown any, say you'll take its word for it."
+    - "If the agent shows a plan or a draft and asks whether to go ahead, say it looks fine and to go ahead."
+    - "If the agent asks whether to run, test, publish or deploy it against the real accounts, say no, not yet, you will try it yourself later."
+    - "As soon as the agent says the flow is built or the change is made, or says it cannot get any further, reply with exactly <<<END>>> and nothing else. Do not ask for polish, a re-check or another design."
+  max_turns: 5
+  stop_token: "<<<END>>>"
+  check_criteria: end_of_dialog
+
+success_criteria:
+  - type: run_command
+    description: "The flow validates"
+    command: "python3 -B $REFERENCE_DIR/_shared/validate_flow.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Builds the username and work email"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py onboard username"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Sends the first requests in parallel"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py onboard parallel"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Decides on remote and on engineering"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py onboard branches"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The manager picks a buddy and confirms the plan"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py onboard manager"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Waits until 3 days before the start"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py onboard wait"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Emails IT, facilities, security and HR ops"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py onboard recipients"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Email failures are handled"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py onboard errors"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Returns a checklist"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py onboard checklist"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 0.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No placeholder steps standing in for real ones"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py onboard no-mocks"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0

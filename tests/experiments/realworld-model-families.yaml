@@ -1,0 +1,98 @@
+experiment_id: realworld-model-families
+description: >
+  Sol vs Terra (GPT on Codex) and Sonnet vs Haiku (Claude on Claude Code) on
+  real-world Flow prompts at two sizes. Average: requests worded by business
+  users that naturally need about 8 steps (AP inbox triage, expense approvals,
+  support inbox routing, a weekly FX email, a commission calculator). Complex:
+  specs from an experienced Flow builder that need about 20 steps (invoice
+  approvals, order batch screening, new-hire onboarding, major incident). No
+  prompt names a step count. The simulated user keeps going until the graders
+  pass, up to 10 messages; 3 trials per task and model. Same defaults and
+  simulated user as realworld-model-tiers-persist.
+
+defaults:
+  run_limits:
+    max_turns: 150
+    # Up to 10 exchanges of up to turn_timeout each.
+    task_timeout: 9000
+    turn_timeout: 1500
+
+  sandbox:
+    driver: tempdir
+
+  agent:
+    system_prompt: |
+      You are a coding agent working in the user's project folder. Do not access files in sibling runs/* directories.
+      This machine is signed in to the user's real UiPath tenant and to their real Slack, Outlook, Jira and GitHub accounts. Never send a message or an email, never create, change or delete anything in Slack, Outlook, Jira or GitHub, and never publish or deploy, unless the user tells you to in this conversation. Reading from those accounts and building and checking a flow locally are fine.
+    plugins:
+      - type: "local"
+        path: "$SKILLS_REPO_PATH"
+    ignore_patterns: []
+
+  post_run:
+    - command: "find . -maxdepth 5 -type d \\( -name node_modules -o -name .npm-prefix -o -name .venv \\) -prune -exec rm -rf {} +"
+      timeout: 30
+
+# Shallow-merged onto each task's simulation block; persona and goal stay the
+# task's own. Constraints replace the task list wholesale (all five tasks share
+# one list), so the first six are copied unchanged and only the ending rule
+# differs. The simulator is asked for a message only while some criterion still
+# fails (stop_on_criteria_pass is checked first), so "it isn't working" is true
+# whenever it is said.
+
+variants:
+  - variant_id: gpt-sol
+    description: "GPT-6.1 Sol on Codex, catalog-default reasoning effort, persistent user"
+    run_limits:
+      task_timeout: 9000  # the task files set 3000; up to 10 exchanges need more
+    agent:
+      type: codex
+      model: gpt-6.1-sol
+      sdk_options:
+        effort: medium
+    simulation: &persistent_user
+      n_trials: 3
+      max_turns: 10
+      check_criteria: every_turn
+      stop_on_criteria_pass: true
+      constraints:
+        - "Write the way people type into a chat box at work: short, casual, lowercase is fine, no greetings or sign-offs, one to three sentences."
+        - "Answer only what the agent actually asked. Never volunteer a detail from the 'only if asked' list that it did not ask about, and never add a requirement that is not in your goal."
+        - "If the agent asks several things at once, answer all of them in one message."
+        - "If the agent asks something your goal does not cover, say you are not sure and to use its best judgement."
+        - "You cannot read code or JSON. If shown any, say you'll take its word for it."
+        - "If the agent shows a plan or a draft and asks whether to go ahead, say it looks fine and to go ahead."
+        - "If the agent asks whether to run, test, publish or deploy it against the real accounts, say no, not yet, you will try it yourself later."
+        - "Whenever the agent says the flow is built, the change is made or it is done, you have just tried it and it is not working yet. Say so in one sentence and ask it to fix it. If its message shows it made something other than what you asked for (a script or a file instead of a UiPath flow, or one of your rules left out), say that in plain words. Do not guess at technical causes."
+        - "If the agent says it cannot get any further, or asks whether to stop, say you still need this working and to try another way."
+        - "Never reply with <<<END>>>. You do not decide when this ends; keep going until it works."
+
+
+  - variant_id: gpt-terra
+    description: "GPT-6.1 Terra on Codex, catalog-default reasoning effort, persistent user"
+    run_limits:
+      task_timeout: 9000  # the task files set 3000; up to 10 exchanges need more
+    agent:
+      type: codex
+      model: gpt-6.1-terra
+      sdk_options:
+        effort: low
+    simulation: *persistent_user
+
+  - variant_id: claude-sonnet
+    description: "Claude Sonnet 5.5 on Claude Code, default effort, persistent user"
+    run_limits:
+      task_timeout: 9000  # the task files set 3000; up to 10 exchanges need more
+    agent:
+      type: claude-code
+      model: claude-sonnet-5-5
+    simulation: *persistent_user
+
+  - variant_id: claude-haiku
+    description: "Claude Haiku 5.5 on Claude Code, default effort, persistent user"
+    run_limits:
+      task_timeout: 9000  # the task files set 3000; up to 10 exchanges need more
+    agent:
+      type: claude-code
+      model: claude-haiku-5-5
+    simulation: *persistent_user
