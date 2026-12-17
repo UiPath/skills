@@ -1,6 +1,6 @@
 # DU modern migration
 
-*Commands: `uip ixp modern-projects list` and `get`, then `uip maestro flow extraction check`, then `get-taxonomy` (the `modern-projects` commands are read-only), then the Extract document loop ([extract-document-node.md](extract-document-node.md#the-loop)).*
+*Commands: `uip du projects list` and `get`, then `uip maestro flow extraction check`, then `get-taxonomy` (`list`, `get` and `get-taxonomy` are read-only), then the Extract document loop ([extract-document-node.md](extract-document-node.md#the-loop)).*
 
 Rebuild what a Document Understanding (DU) modern project extracts as Extract document nodes (`dynamicExtract()`), one per document type. A DU modern project holds document types with trained extractors; the Extract document node trains nothing: a model reads each document against the node's inline taxonomy. The CLI reads the project, this guide converts its fields by fixed rules, [extract-document-node.md](extract-document-node.md) adds and wires the node, and [extract-document-taxonomy.md](extract-document-taxonomy.md) owns the taxonomy format and its limits.
 
@@ -8,13 +8,11 @@ For a migration, [Conversion rules](#conversion-rules) replace the design steps 
 
 ## When it applies
 
-A request to migrate, convert or move a DU modern project, or some of its document types, to IXP, IXP converged, a flow or the Extract document node. That request names the node ([which extraction node](extract-document-node.md#which-extraction-node-the-user-wants)): build no IXP project and no published-model node for it.
-
-A DU classic or IXP project is not migrated here: `get` refuses it ([Stop conditions](#stop-conditions)).
+A request to migrate, convert or move a DU modern project, or some of its document types, to IXP, IXP converged, a flow or the Extract document node. That request names the node ([which extraction node](extract-document-node.md#which-extraction-node-the-user-wants)): build no IXP project and no published-model node for it. A DU classic or IXP project is not migrated here: `get` refuses it ([Stop conditions](#stop-conditions)).
 
 ## Rules
 
-1. **Read only.** The `modern-projects` commands change nothing; never change the DU project another way.
+1. **Read only.** `list`, `get` and `get-taxonomy` change nothing; never change the DU project another way.
 2. **Convert by the tables below, nothing else.** Never reword a display name, never add, remove or rename a class, never invent a format, value or example.
 3. **One Extract document node per document type,** every node reading the same file input. Build no classifier and no routing.
 4. **Write no ids.** Compile mints every group and field id ([What compile and merge do for you](extract-document-taxonomy.md#what-compile-and-merge-do-for-you)).
@@ -24,15 +22,15 @@ A DU classic or IXP project is not migrated here: `get` refuses it ([Stop condit
 ## Read the project
 
 ```bash
-uip ixp modern-projects list --output json
-uip ixp modern-projects get "<PROJECT>" --output json
+uip du projects list --output json
+uip du projects get "<PROJECT>" --output json
 ```
 
-The commands read the project's current design-time definition, not a published version or tag: edits made since the last publish are included. `<PROJECT>` is a name or an id; a name matches exactly first, then in any case. `list` returns `Data: [{ Id, Name, Description, CreatedOn }]`, DU modern projects only, at most 50 rows by default: when 50 come back, page on with `--offset 50` (or raise `--limit`) before concluding a project is missing. `get` returns `Data: { Id, Name, Description, CreatedOn, DocumentTypes: [{ Id, Name, Description, Status, BaseModelId, BaseModelVersion, LanguagesCount, LayoutsCount }] }`.
+They are not the `ixp projects` commands of the same names, which read IXP projects. The commands read the project's current design-time definition, not a published version or tag: edits made since the last publish are included. `<PROJECT>` is a name or an id; a name matches exactly first, then in any case. `list` returns `Data: [{ Id, Name, Description, CreatedOn }]`, DU modern projects only, at most 50 rows by default: when 50 come back, page on with `--offset 50` (or raise `--limit`) before concluding a project is missing. `get` returns `Data: { Id, Name, Description, CreatedOn, DocumentTypes: [{ Id, Name, Description, Status, BaseModelId, BaseModelVersion, LanguagesCount, LayoutsCount }] }`.
 
 <!--skill-flavor:du-modern-definition-file:start-->
 ```bash
-uip ixp modern-projects get-taxonomy "<PROJECT>" --output-file "<DEFINITION_FILE>" --output json
+uip du projects get-taxonomy "<PROJECT>" --output-file "<DEFINITION_FILE>" --output json
 ```
 
 `<DEFINITION_FILE>` is a path outside every solution folder, such as `du-modern/<PROJECT_NAME>.json` in the working directory, so pack and upload never carry it. The command writes the definition there (`.json` is added to a path without an extension) and prints `Data: { Project, Path }`; read the file at `Data.Path`.
@@ -207,7 +205,10 @@ Name each of these in the report.
 | `ErrorCode: invalid_argument`, "are named" | Several projects, or document types, share the name: run again with one of the ids the message lists, after asking which one when a user can answer. |
 | `ErrorCode: not_found` | Pick from the names you have: the `list` answer for a project, `get`'s `DocumentTypes` for a document type. Exactly one matches the user's wording: use it. Otherwise ask with the names; headless, stop and report them. |
 | `ErrorCode: not_supported` | Stop. The tenant you are signed in to does not serve the DU API these commands read: the project lives on another tenant. Do not change the sign-in yourself ([Another tenant](#another-tenant)). |
-| `uip` does not know `modern-projects` | Stop: the migration needs a newer `uip`. Tell the user. |
+| `unknown command 'du'` | Stop and tell the user this `uip` does not have the DU project commands; on a desktop, a newer `uip` has them. |
+<!--skill-flavor:du-modern-tool-install:start-->
+| `automatic tool installation is disabled` | `uip` installs the DU tool on first use, and the user turned that off. Show the `Message` and ask before running `uip tools install @uipath/du-tool --output json`, then run the command again; headless, stop and report the message. |
+<!--skill-flavor:du-modern-tool-install:end-->
 | The project has no document types | Stop and report it. |
 | A document type has no `headers`, `items` or classification fields | Skip that type and report it. |
 | `extraction check`: `FeatureDisabled`, `ModelUnavailable` or `ServiceUnavailable` | Stop the migration and report the status and `Data.Reason`. Write no flow and add no node, no `mock()` and no published IXP model in its place. |
@@ -269,6 +270,7 @@ Not migrated:
 Still to do:
 - Run each node on sample documents and compare with the DU modern results: the mapping does not prove extraction quality.
 - Check each node's language setting in Studio Web: the OCR method was not migrated.
+- Check the `<DOC_TYPE> > Items` rows on sample documents, especially rows that wrap onto several lines, subtotal rows and tables that continue on the next page: DU modern learned what a row is from labelled documents, while the node knows only that group's description. If rows split or merge differently, describe one row in that description.   <- only when a migrated type has `items` fields
 - Every document passes through every node: add a Document classify step to route documents by type.   <- only with several nodes
 ```
 

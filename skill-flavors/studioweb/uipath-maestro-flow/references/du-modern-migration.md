@@ -1,10 +1,13 @@
 <!--skill-flavor:du-modern-definition-file:start-->
 ```bash
-uip ixp modern-projects get-taxonomy "<PROJECT>" --output json
+uip du projects get-taxonomy "<PROJECT>" --output json
 ```
 
 Run it without `--output-file` and read the definition from `Data`: a file written under `/solution` joins the open solution, and nothing there can be deleted. When `get` lists more than one document type, do not print the whole definition: run the command once per type, adding `--document-type "<DOCUMENT_TYPE>"`.
 <!--skill-flavor:du-modern-definition-file:end-->
+
+<!--skill-flavor:du-modern-tool-install:start-->
+<!--skill-flavor:du-modern-tool-install:end-->
 
 <!--skill-flavor:du-modern-another-tenant:start-->
 Studio Web reads the tenant the user has open: tell the user to open the solution in Studio Web on the tenant that holds the project, and ask again there.

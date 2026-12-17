@@ -2,7 +2,7 @@ task_id: skill-flow-extract-document-du-modern-migration
 description: >
   Integration: the user asks to migrate a Document Understanding (DU) modern
   project to IXP. Tests that the agent reads the project with
-  `uip ixp modern-projects get-taxonomy` and converts its fields by the rules
+  `uip du projects get-taxonomy` and converts its fields by the rules
   in references/du-modern-migration.md into one Extract document node: the
   document-type group, a repeating group for the multi-valued field and one
   for the table, the field types, the sentences each DU property adds to the
@@ -12,8 +12,9 @@ description: >
   The flow must validate.
 
   The `uip` mock in ../_fixtures/modern_projects_mock/mocks/ answers the three
-  `ixp modern-projects` verbs from one invented project and passes every other
-  call to the real CLI, so the task runs before the CLI ships them.
+  `du projects` verbs from one invented project, answers `uip du` help and
+  unknown `du` commands as the CLI does, and passes every other call to the
+  real CLI, so the task runs before the CLI ships them.
 
 tags: [uipath-maestro-flow, integration, mode:build, lifecycle:generate, shape:single-node, node:extract-document]
 
@@ -54,7 +55,7 @@ success_criteria:
   - type: command_executed
     description: "Agent read the project's field definition"
     tool_name: "Bash"
-    command_pattern: 'uip\s+ixp\s+modern-projects\s+get-taxonomy\b'
+    command_pattern: 'uip\s+du\s+projects\s+get-taxonomy\b'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0

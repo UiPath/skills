@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""`uip` mock: answers `uip ixp modern-projects list`, `get` and `get-taxonomy`
+"""`uip` mock: answers `uip du projects list`, `get` and `get-taxonomy`
 from one invented DU modern project.
 
 The test tenant holds no DU modern project the task can rely on, so the task
@@ -7,8 +7,12 @@ grades against this one. It covers every DU field type, multi-line text, every
 post-processing value, day-month-year, month-day-year and automatic date
 parsing, a multi-valued header field, an items table, a `special_fields`
 field, and two classification fields, one whose classes have descriptions and
-one whose classes have none. Every other call runs the real `uip` later on
-PATH.
+one whose classes have none.
+
+It also answers `uip du` itself: its help lists `projects`, and an unknown
+command under `du` or `du projects` fails as the CLI fails one, so an agent
+that looks at the tool before using it finds it. Every other call runs the
+real `uip` later on PATH.
 
 A successful `get-taxonomy` creates mocks/taxonomy-answered, so the task can
 tell the agent read the fake definition and not a real one.
@@ -95,15 +99,22 @@ CLASSIFICATION_FIELDS = [
     },
 ]
 
-LIST_COMMAND = "uip ixp modern-projects list"
+LIST_COMMAND = "uip du projects list"
 # Options that take a value, so their value is not read as the project.
 VALUE_OPTIONS = {
     "--output", "--output-filter", "--log-level", "--log-file", "--profile", "-t", "--tenant",
     "-l", "--limit", "--offset", "--document-type", "-o", "--output-file",
 }
+TOOL_HELP = (
+    "Usage: uip du [options] [command]\n\n"
+    "Document Understanding (DU) projects\n\n"
+    "Commands:\n"
+    "  projects  Read DU modern projects (document types with trained extractors): their document\n"
+    "            types and field definitions\n"
+)
 HELP = {
     None: (
-        "Usage: uip ixp modern-projects [options] [command]\n\n"
+        "Usage: uip du projects [options] [command]\n\n"
         "Read DU modern projects (document types with trained extractors): their document types and field\n"
         "definitions, as currently defined at design time\n\n"
         "Commands:\n"
@@ -112,19 +123,19 @@ HELP = {
         "  list                    List the DU modern projects on the tenant\n"
     ),
     "list": (
-        "Usage: uip ixp modern-projects list [options]\n\n"
+        "Usage: uip du projects list [options]\n\n"
         "List the DU modern projects on the tenant\n\n"
         "Options:\n"
         "  -l, --limit <number>  Number of items to return (1-10000)\n"
         "  --offset <number>     Number of items to skip (0-1000000)\n"
     ),
     "get": (
-        "Usage: uip ixp modern-projects get [options] <project>\n\n"
+        "Usage: uip du projects get [options] <project>\n\n"
         "Get a DU modern project by name or id, with its document types as they are currently defined at\n"
         "design time (not a published version or tag)\n"
     ),
     "get-taxonomy": (
-        "Usage: uip ixp modern-projects get-taxonomy [options] <project>\n\n"
+        "Usage: uip du projects get-taxonomy [options] <project>\n\n"
         "Get the current design-time field definition of a DU modern project (not a published version or\n"
         "tag): for every document type (or the one --document-type names), its summary, its extraction\n"
         "fields ordered by section (headers, then items, then special_fields) and ordinal, and its\n"
@@ -185,7 +196,19 @@ def _fail_usage(verb, argument):
         "Result": "ValidationError",
         "ErrorCode": "invalid_argument",
         "Message": f"error: missing required argument '{argument}'",
-        "Instructions": f"Run 'uip ixp modern-projects {verb} --help' for usage information.",
+        "Instructions": f"Run 'uip du projects {verb} --help' for usage information.",
+        "Retry": "RetryWillNotFix",
+    }, indent=2))
+    sys.exit(3)
+
+
+def _fail_unknown(word, parent):
+    """An unknown command, as the real CLI reports it: ValidationError, exit 3."""
+    print(json.dumps({
+        "Result": "ValidationError",
+        "ErrorCode": "invalid_argument",
+        "Message": f"error: unknown command '{word}'",
+        "Instructions": f"Run '{parent} --help' for usage information.",
         "Retry": "RetryWillNotFix",
     }, indent=2))
     sys.exit(3)
@@ -236,15 +259,16 @@ def _get_taxonomy(positionals, options):
     }
     open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "taxonomy-answered"), "w").close()
     if path is None:
-        _succeed("IxpModernProjectsGetTaxonomy", taxonomy)
+        _succeed("DuProjectsGetTaxonomy", taxonomy)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(json.dumps(taxonomy, indent=2) + "\n")
-    _succeed("IxpModernProjectsGetTaxonomy", {"Project": project, "Path": path})
+    _succeed("DuProjectsGetTaxonomy", {"Project": project, "Path": path})
 
 
-if sys.argv[1:3] == ["ixp", "modern-projects"]:
-    positionals, options = _parse(sys.argv[3:])
+def _projects(args):
+    """`uip du projects ...`: the three verbs, their help, or an unknown command."""
+    positionals, options = _parse(args)
     if positionals[:1] == ["help"]:
         positionals, options["--help"] = positionals[1:2], ""
     verb = positionals.pop(0) if positionals and positionals[0] in HELP else None
@@ -254,12 +278,32 @@ if sys.argv[1:3] == ["ixp", "modern-projects"]:
     if verb == "list":
         offset = int(options.get("--offset", 0))
         limit = int(options.get("-l", options.get("--limit", 50)))
-        _succeed("IxpModernProjectsList", [PROJECT][offset:offset + limit])
+        _succeed("DuProjectsList", [PROJECT][offset:offset + limit])
     if verb == "get":
         _find_project(positionals, "Failed to get DU modern project", "get")
-        _succeed("IxpModernProjectsGet", {**PROJECT, "DocumentTypes": [DOCUMENT_TYPE]})
+        _succeed("DuProjectsGet", {**PROJECT, "DocumentTypes": [DOCUMENT_TYPE]})
     if verb == "get-taxonomy":
         _get_taxonomy(positionals, options)
+    _fail_unknown(positionals[0], "uip du projects")
+
+
+def _du(args):
+    """`uip du ...`: the tool help (`uip du`, `--help`, `-h`, `help`), `projects`, or an unknown command."""
+    positionals, _ = _parse(args)
+    if positionals[:1] == ["help"]:
+        positionals = positionals[1:]
+    if not positionals:
+        print(TOOL_HELP)
+        sys.exit(0)
+    if positionals[0] != "projects":
+        _fail_unknown(positionals[0], "uip du")
+    rest = list(args)
+    rest.remove("projects")
+    _projects(rest)
+
+
+if sys.argv[1:2] == ["du"]:
+    _du(sys.argv[2:])
 
 # Bridged into Studio Web's browser shell: exit 199 so the browser's own uip runs the call.
 if os.environ.get("STUDIOWEB_HOST_MOCK"):
