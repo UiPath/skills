@@ -59,7 +59,7 @@ Rules:
 
 ## CORS
 
-- **Local serve:** `origin: '*'`; `allowHeaders` covers `Content-Type`, `Authorization`, and the full `X-UiPath-*` platform-header set. Any local frontend (e.g. a coded app on :5173) fetches `http://localhost:7070/<PATH>` directly — no proxy.
+- **Local serve:** pages served from `localhost`, `127.0.0.1` or `[::1]` (any port) get `origin: '*'`; `allowHeaders` covers `Content-Type`, `Authorization`, and the full `X-UiPath-*` platform-header set. A page on any other origin gets `403` with no CORS headers. Any local frontend (e.g. a coded app on :5173) fetches `http://localhost:7070/<PATH>` directly — no proxy.
 - **Deployed:** only the `api.<HOST>` subdomain serves CORS headers; the portal domain does not. Browsers MUST call `https://api.<HOST>/...`; `curl` and server-side code can use either domain. URL shape → [deployment-guide.md](deployment-guide.md); browser wiring → [coded-app-wiring-guide.md](coded-app-wiring-guide.md).
 
 ## Deployed gateway behaviors

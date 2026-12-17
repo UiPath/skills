@@ -14,7 +14,7 @@ uip function serve [--port 7070] [--runtime node|deno]
 - Default port `7070`. Sharp edge: serve frees its port by killing whatever process currently holds it — anything else listening there dies. Run with `--port <PORT>` when another dev server you care about might occupy the default.
 - `--runtime node` (default) or `deno` — the choice matters for `.env` loading (below).
 - `GET http://localhost:7070/` = health check + list of all registered routes. Use it to confirm your function file was picked up.
-- CORS is open ([http-semantics-guide.md](http-semantics-guide.md#cors)) — a browser app on another port (e.g. Vite `:5173`) fetches directly; never add a dev proxy. Frontend wiring → [coded-app-wiring-guide.md](coded-app-wiring-guide.md).
+- Serve answers this machine only: it listens on `127.0.0.1` and answers `403` to a request addressed to any other host name (the machine's LAN IP, a DNS name) or sent by a page outside `localhost` / `127.0.0.1` / `[::1]` ([http-semantics-guide.md](http-semantics-guide.md#cors)). A browser app on another local port (e.g. Vite `:5173`) fetches directly; never add a dev proxy. Frontend wiring → [coded-app-wiring-guide.md](coded-app-wiring-guide.md).
 
 ## The `.env` problem
 
