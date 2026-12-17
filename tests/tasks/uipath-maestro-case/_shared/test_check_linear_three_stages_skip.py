@@ -1,12 +1,15 @@
 """hold_skip_error: the SDD Skip Condition is an evaluated gate on every entry rule, never skipCondition."""
 
 import os
+import shutil
 import sys
 
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from _shared.check_linear_three_stages import hold_skip_error  # noqa: E402
+
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="hold_skip_error evaluates gates with node")
 
 
 def hold(*exprs, **extra):
@@ -36,6 +39,9 @@ def test_gate_that_skips_passes(expr):
     "=js:!(vars.skipReviewed)",
     "=js:vars.ready",
     "=js:!(vars.skipReview",
+    "=js:vars.skipReview && true",
+    "=js:(() => { require('fs'); return !vars.skipReview; })()",
+    "=js:!(vars.skipReview) && process.exit(0)",
     None,
 ])
 def test_gate_that_does_not_skip_fails(expr):
