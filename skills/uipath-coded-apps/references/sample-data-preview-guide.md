@@ -20,10 +20,10 @@ Say in one line what the preview shows and what real data still needs (a client 
 One flag turns it on: `VITE_UIPATH_SAMPLE_DATA=true` in `.env.development.local` at the app root (in a solution, the project's `source` folder). Vite reads that file only for the dev server (`vite`, `npm run dev`), never for `vite build`, and `create-vite`'s `.gitignore` already ignores `*.local`, so the flag is neither built nor committed.
 
 ```bash
-printf 'VITE_UIPATH_SAMPLE_DATA=true\n' > .env.development.local
+printf '\nVITE_UIPATH_SAMPLE_DATA=true\n' >> .env.development.local
 ```
 
-Vite reads it when the dev server starts. When the editor preview is already open, ask the user to close the `Preview: <app name>` tab, then open the preview again ([create-web-app.md § Run Locally](create-web-app.md#run-locally)). To turn it off, delete the file and restart the same way.
+Vite reads it when the dev server starts. When the editor preview is already open, ask the user to close the `Preview: <app name>` tab, then open the preview again ([create-web-app.md § Run Locally](create-web-app.md#run-locally)). To turn it off, remove that line and restart the same way. Never overwrite or delete the file: it can hold the app's other local values, and git does not keep it.
 
 ## Project layout
 
@@ -36,6 +36,8 @@ Screens never call the SDK directly. They read and write through one data interf
 | `src/data/sample-api.ts` | `createSampleApi()`: the same methods over an in-memory copy of the sample rows. Writes change the copy and are gone on reload |
 | `src/data/sample/<resource>.ts` | The sample rows, one file per entity or resource |
 | `src/data/DataContext.tsx` | `SAMPLE_DATA`, `DataProvider` and `useData()` |
+
+A screen built on a `@uipath/ui-widgets-*` component that reads through `sdk`: keep the widget and its `useAuth()` call in a component of their own, and when `SAMPLE_DATA` is true, render a plain view of the same rows from `useData()` in its place. The widget needs `AuthProvider`, which sample mode leaves out, so rendering it there blanks the whole app.
 
 ```tsx
 // src/data/DataContext.tsx
@@ -104,7 +106,7 @@ function App() {
 
 ### Existing app
 
-Screens that call the SDK directly move onto this layout first, one screen at a time: move each SDK call into a `createSdkApi` method, have the screen call it through `useData()`, keep behavior unchanged, and run `tsc -b` before the next screen. Add the sample version once every screen reads through `useData()`.
+Screens that call the SDK directly move onto this layout first, one screen at a time: move each SDK call into a `createSdkApi` method, have the screen call it through `useData()`, keep behavior unchanged, and run `tsc -b` before the next screen. Add the sample version once every screen reads through `useData()`, a widget screen split as above.
 
 ## Sample rows
 
