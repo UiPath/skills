@@ -12,7 +12,7 @@ Use this reference to:
 
 ## CLI session scope
 
-**The `uip login` session scope is separate from the app's runtime OAuth scopes.** The scopes in `uipath.json` are what the *deployed app* requests at runtime (this file). The `--scope` on `uip login` in SKILL.md § CLI Setup is what the *CLI session* needs to call the Apps registration API during `uip codedapp publish`. `uip codedapp publish` does two things: uploads the package (needs `OR.Default`) **and** registers the coded app (needs `Apps.Read Apps.Write`). For what each failure looks like, see [debug.md](debug.md#publish--deploy-fails-under-a-client-credentials-login).
+**The CLI session scope is separate from the app's runtime OAuth scopes.** The scopes in `uipath.json` are what the *deployed app* requests at runtime (this file). The `--scope` on `uip login` in SKILL.md § CLI Setup is what the *CLI session* needs to call the Apps registration API during `uip codedapp publish`. `uip codedapp publish` does two things: uploads the package (needs `OR.Default`) **and** registers the coded app (needs `Apps.Read Apps.Write`). For what each failure looks like, see [debug.md](debug.md#publish--deploy-fails-under-a-client-credentials-login).
 
 ## Per-method scope lookup
 

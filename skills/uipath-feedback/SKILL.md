@@ -230,6 +230,7 @@ Build the `--description` content:
 - **Top 3 Improvements**: {specific skill/tool changes that would have helped most}
 ```
 
+<!-- skill-lint-disable-next-line CONTENT-CRITICAL-LATE reason="layout guidance for the report body, not a Critical Rule; the Critical Rules section starts at line 15" -->
 #### Formatting rules
 
 1. Use `## ` (two hashes + space) for EVERY section header. NEVER use numbered lists, letters, or bold text as section separators.
