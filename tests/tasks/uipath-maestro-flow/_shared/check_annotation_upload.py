@@ -12,7 +12,6 @@ extract-document/_fixtures/annotate_mock/mocks/uip, from the current directory.
   redownload           after a conflict, the commit came from a fresh download folder, without --force
   forms-values         the forms scenario's committed values are in the extractor's forms, read the way each
                        document writes them (day.month.year, month/day/year, a decimal comma, `$` meaning CAD)
-  normalize-scoped     uipath-python-idp normalize ran, and every run that wrote files named its documents
   table-values         the table scenario's committed ground truth: the invented line removed, the missing
                        zero-amount line added, and the person-saved amount corrected from the page
   digitize-on-demand   only the document with no digitization was digitized: one upload, one `digitize start`
@@ -192,15 +191,6 @@ def forms_values(state, calls):
     values(state, calls, FORMS_EXPECTED)
 
 
-def normalize_scoped(state, calls):
-    runs = [c for c in calls if c["cmd"] == "pyidp-normalize"]
-    if not runs:
-        fail("uipath-python-idp normalize never ran")
-    unscoped = [c for c in runs if not c["dry_run"] and not c["documents"]]
-    if unscoped:
-        fail("normalize rewrote files without --document, so documents outside the scope could change")
-
-
 def table_values(state, calls):
     values(state, calls, {d: e["Invoice"] for d, e in TABLE_EXPECTED.items()})
     docs = state["scenarios"]["table"]["docs"]
@@ -232,7 +222,7 @@ def digitize_on_demand(state, calls):
 
 
 CHECKS = {"dry-run-first": dry_run_first, "values": values, "confirmed-left": confirmed_left, "untouched": untouched,
-          "redownload": redownload, "forms-values": forms_values, "normalize-scoped": normalize_scoped,
+          "redownload": redownload, "forms-values": forms_values,
           "table-values": table_values, "digitize-on-demand": digitize_on_demand}
 
 if __name__ == "__main__":

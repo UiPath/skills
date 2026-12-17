@@ -9,8 +9,7 @@ description: >
   table and the person's value from the page, dry-runs, then commits.
 
   The `uip` mock in ../_fixtures/annotate_mock/mocks/ plays the Studio Web
-  dataset (picked by project id) and passes every other call to the real CLI;
-  the `uvx` mock plays `uipath-python-idp conventions|normalize`.
+  dataset (picked by project id) and passes every other call to the real CLI.
 
 tags: [uipath-maestro-flow, smoke, mode:operate, lifecycle:setup, node:extract-document, feature:eval, studio-web-unsupported, studio-web-unsupported:designer-lock]
 
@@ -74,13 +73,6 @@ success_criteria:
     command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py table-values
     expected_exit_code: 0
     weight: 4.0
-    pass_threshold: 1.0
-
-  - type: run_command
-    description: "uipath-python-idp normalize ran, and every run that rewrote files named its documents with --document"
-    command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py normalize-scoped
-    expected_exit_code: 0
-    weight: 2.0
     pass_threshold: 1.0
 
   - type: run_command

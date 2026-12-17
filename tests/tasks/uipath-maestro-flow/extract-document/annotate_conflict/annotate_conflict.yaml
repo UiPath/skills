@@ -8,8 +8,7 @@ description: >
   edits on top of the teammate's annotation, and commits from the new folder.
 
   The `uip` mock in ../_fixtures/annotate_mock/mocks/ plays the Studio Web
-  dataset (picked by project id) and passes every other call to the real CLI;
-  the `uvx` mock plays `uipath-python-idp conventions|normalize`.
+  dataset (picked by project id) and passes every other call to the real CLI.
 
 tags: [uipath-maestro-flow, smoke, mode:operate, lifecycle:setup, node:extract-document, feature:eval, studio-web-unsupported, studio-web-unsupported:designer-lock]
 

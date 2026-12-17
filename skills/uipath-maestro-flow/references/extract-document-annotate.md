@@ -1,6 +1,6 @@
 # Extract document annotation
 
-*Commands: `uip maestro flow eval sets download`, then `eval sets upload --dry-run` and `eval sets upload`. Their flags, the downloaded folder and every refusal are in [evaluate.md](evaluate.md#annotating-an-extract-document-nodes-test-documents). Value forms: `uipath-python-idp conventions` and `uipath-python-idp normalize` ([Value forms](#value-forms)).*
+*Commands: `uip maestro flow eval sets download`, then `eval sets upload --dry-run` and `eval sets upload`. Their flags, the downloaded folder and every refusal are in [evaluate.md](evaluate.md#annotating-an-extract-document-nodes-test-documents). The form of each value by its field's type: [extract-document-value-forms.md](extract-document-value-forms.md).*
 
 An Extract document node's test documents each carry an annotation: the values the document should yield, which the node's evaluations score against. This file says how to decide those values. [evaluate.md](evaluate.md#annotating-an-extract-document-nodes-test-documents) says how to download and upload them; read it first and follow it for every command.
 
@@ -9,10 +9,10 @@ The taxonomy is a fixed input here. `schema.json` gives the groups, the fields, 
 ## The loop
 
 1. **Download** the node's dataset into a new folder ([Get the documents](#get-the-documents)).
-2. **Write `conventions.md`** and read it with `schema.json` ([Value forms](#value-forms)). Then read each document ([Read a document](#read-a-document)).
+2. **Read `schema.json` and [extract-document-value-forms.md](extract-document-value-forms.md)**: each field's type, instructions and options, and the form its values take. Then read each document ([Read a document](#read-a-document)).
 3. **Fill** every annotation that has no values, one document at a time ([Fill an annotation](#fill-an-annotation)).
 4. **Review** every annotation in scope, whoever filled it ([Review an annotation](#review-an-annotation)).
-5. **Normalize, then check** the whole folder ([Value forms](#value-forms), [Check before upload](#check-before-upload)).
+5. **Check every value's form, then the whole folder** ([Check before upload](#check-before-upload)).
 6. **Dry-run, then upload**, as evaluate.md says. When the request was to propose values, or did not say to save them, show the dry run and ask before uploading. In a headless run, upload only when the request said to save; otherwise report the dry run and mark the upload **[REQUIRED]** in the report.
 7. **Report** ([Report](#report)).
 
@@ -77,58 +77,16 @@ Change a value only when you can name the page that shows it is wrong. When the 
 
 1. **Keep the shape.** Change values only. Keep every key the file came with, add no key other than those of an empty `output` you build ([Fill an annotation](#fill-an-annotation)), and keep each group an array or an object as `schema.json` declares it. Adding or removing a record in a repeated group is allowed; each record carries every field of the group.
 2. **Absent means null.** If the document does not state a value, write `null`. Do not infer, calculate, combine or default a value unless the field's instructions or the node's prompt ask for it; then derive it only from what the document says.
-3. **The field's instructions and the node's prompt win.** Where an instruction in `schema.json`, or the node's prompt, when it has one (`conventions.md` prints it under "User instructions (authoritative)"), disagrees with a rule in this file, follow the instruction. The node's extractor is given the same instructions, and the annotation is the answer it is scored against.
+3. **The field's instructions and the node's prompt win.** Where an instruction in `schema.json`, or the node's prompt in `schema.json`'s `prompt`, when it has one, disagrees with a rule in this file, follow the instruction. The node's extractor is given the same instructions, and the annotation is the answer it is scored against.
 4. **Document-level and line-level fields stay apart.** A value printed once in a header or footer belongs to a field of a document-level group. Do not copy it into every record of a line-level group unless that field's instructions say the header value applies to each line. If they do not say, leave the line-level field null and record a judgement call.
-5. **Write each value in the form `conventions.md` gives for its field, yourself.** The form matters as much as the value: a monetary value without its currency code, or a date in the printed order, scores as wrong even when the reading is right. Write dates as `<YEAR>-<MONTH>-<DAY>` and amounts with `.` as the decimal separator and no digit grouping; never leave the printed form for `normalize` to parse, because it reads every `,` as grouping and every ambiguous date as day, month, year.
-6. **A date means what the document means.** `conventions.md` tells the extractor to read an ambiguous three-part date as day, month, year. Ground truth is the date the document states: on a document that writes month first, such as a US paystub, the first number is the month. Decide the order once per document, from a date that settles it (a day above 12) or from the country, and record a judgement call when nothing settles it.
-7. **Find each monetary value's currency in this order.** A higher rule beats a lower one:
-   1. A currency code printed with the amount itself.
-   2. A currency or symbol mapping in this field's instructions, another field's instructions, or the node's prompt.
-   3. The document's currency, settled once per document: named outright, or, when no currency is named, implied by the country the parties' addresses place the document in. A `$` on a Canadian invoice is `CAD`.
-   4. The symbol printed with the amount: `$` is `USD`, `£` is `GBP`, `€` is `EUR`, `¥` is `JPY`.
-   5. `USD`, when nothing indicates the currency. Record a judgement call.
-
-   This follows ZeroShot, which reads the document's currency before extracting and ranks only printed values and the user's instructions above it.
-
-## Value forms
-
-The node's extractor is told how to write each value by its field's format, and its output is normalized by the same rules. `uipath-python-idp` prints those rules and applies the normalizer, so an annotation takes the form the extractor is scored in. Never write the rules from memory.
-
-Run it with `uvx`, from the folder that holds the dataset folder. `uvx` fetches the package and the Python it needs on first use. Keep the version shown: the rules belong to the extractor release it was cut from.
-
-```bash
-uvx uipath-python-idp@0.1.0 conventions \
-  --schema ./dataset/schema.json --output ./conventions.md
-```
-
-`conventions.md` holds the rules for every value, the rule for each format the schema uses (`date`, `monetary`, `decimal`, `verbatim`, `timestamp`), every group and every field with its description and options, then the node's prompt, when it has one. Pointers in it escape `/` in a name as `~1`. Write it beside the dataset folder, never inside it. Read it before the first document, and again after a summary.
-
-After filling and reviewing, and before the checks, normalize the documents in scope. Pass one `--document <DOCUMENT_ID>` per document in scope, so no other file changes:
-
-```bash
-uvx uipath-python-idp@0.1.0 normalize \
-  --schema ./dataset/schema.json --annotations ./dataset/annotations --document "<DOCUMENT_ID>" --dry-run
-uvx uipath-python-idp@0.1.0 normalize \
-  --schema ./dataset/schema.json --annotations ./dataset/annotations --document "<DOCUMENT_ID>"
-```
-
-It prints a JSON report: `changedCount` and `unnormalizedCount` for the run, then one entry per document with two lists:
-
-| List | Meaning | Do |
-|---|---|---|
-| `changed` | Values it rewrote into their field's form: `pointer`, `before`, `after` | Check each `after` against the document. A different number of digits, or a swapped day and month, means the value was left in its printed form: fix it as the [rules for every value](#rules-for-every-value) say |
-| `unnormalized` | Values it could not put into their field's form, each with a `reason`, such as a decimal comma, a monetary value with no ISO 4217 code, an unreadable date or number, a choice outside the options, or a key not in the schema | Fix each one from the document and run `normalize` again. After three passes, report what is left as judgement calls |
-
-It never adds or removes keys, records or nulls, and never touches `attribution`, so every pointer stays valid. Verbatim text is left as written.
-
-If `uvx` or the command is not available, tell the user and stop. Do not format values by hand instead.
+5. **Write each value in its field's form, yourself**, as [extract-document-value-forms.md](extract-document-value-forms.md) says for its type. The form matters as much as the value: a monetary value without its currency code, or a date in the printed order, scores as wrong even when the reading is right. That file also says how to read an ambiguous date and which currency a monetary value takes.
 
 ## Check before upload
 
 Before the dry run, check the whole folder yourself. The dry run only checks shape: an unknown group or field, a wrong type, an option outside its `enum`, an annotation with no values.
 
 1. Every filled value is found in its document.
-2. The last `normalize` reported `unnormalizedCount: 0`, or you reported what is left as judgement calls.
+2. Every filled value passes [Check every value](extract-document-value-forms.md#check-every-value), or you reported it as a judgement call.
 3. Each repeated group's record count matches the lines in the document.
 4. Where the document prints a total and its lines, they agree. When they do not, re-read the lines. If the document itself is inconsistent, keep what it prints and record a judgement call.
 5. Every filled value that the document prints has an attribution entry on the right page, and no entry points at a null value or a removed record.
@@ -176,14 +134,13 @@ Tell the user:
 4. The values with no box, and why, so the user can draw them in the annotation editor.
 5. What the upload did, from `Data.Documents`, or that nothing was uploaded and why.
 
-Keep the judgement calls in a file beside the dataset folder, never inside it, as you go: one line per call. In a long session, if your earlier work has been summarized, the files are the record. Re-read this file, `conventions.md` and `schema.json`, then continue from the first document in scope whose annotation you have not reviewed.
+Keep the judgement calls in a file beside the dataset folder, never inside it, as you go: one line per call. In a long session, if your earlier work has been summarized, the files are the record. Re-read this file, [extract-document-value-forms.md](extract-document-value-forms.md) and `schema.json`, then continue from the first document in scope whose annotation you have not reviewed.
 
 ## What not to do
 
-- Do not leave a date or an amount in its printed form for `normalize` to fix: it reads `,` as grouping and dates as day, month, year.
-- Do not run `normalize` without `--document`: it would rewrite annotations outside the scope, which then upload as commits nobody asked for.
+- Do not leave a date or an amount in its printed form: the scorer reads a printed date its own way, and a decimal comma as grouping.
 - Do not skip the review of an annotation because you filled it, or because a person saved it.
-- Do not edit `schema.json`, `manifest.json` or `conventions.md` to make a value fit.
+- Do not edit `schema.json` or `manifest.json` to make a value fit.
 - Do not upload without a dry run of the same folder, including after a conflict.
 
 ## Unsupported Capabilities
@@ -192,7 +149,7 @@ Recognize the request, give the response, stop. Do not look for another command.
 
 | Request | Response |
 |---|---|
-| Change how a format's values are written | The rules come from the extractor. Change the field's instructions with [extract-document-taxonomy.md](extract-document-taxonomy.md); the extractor and `conventions.md` both follow them |
+| Change how a format's values are written | The forms come from the extractor. Change the field's instructions with [extract-document-taxonomy.md](extract-document-taxonomy.md); the extractor follows them, and they win over [extract-document-value-forms.md](extract-document-value-forms.md) |
 | Add, rename or retype a field while annotating | Not part of annotation. Use [extract-document-taxonomy.md](extract-document-taxonomy.md), then download again |
 | Save annotations as a draft for review | Upload saves ground truth directly. Show the dry run and ask before uploading instead |
 | Add a document to the node, or delete one | `uip maestro flow eval documents`; see [evaluate.md](evaluate.md) |

@@ -10,13 +10,6 @@ ROOT = Path(__file__).resolve().parent
 CHECKER = ROOT.parent / "_shared/check_annotation_upload.py"
 
 
-def uvx(mocks, cwd, *args):
-    result = subprocess.run([sys.executable, str(mocks / "uvx"), "uipath-python-idp@0.1.0", *args],
-                            cwd=cwd, capture_output=True, text=True)
-    assert result.returncode == 0, result.stderr
-    return json.loads(result.stdout) if args[0] == "normalize" else result.stdout
-
-
 def check(cwd, name):
     return subprocess.run([sys.executable, str(CHECKER), name], cwd=cwd, capture_output=True, text=True)
 
@@ -39,13 +32,13 @@ def test_correct_prediction_stays_unannotated_after_other_corrections(tmp_path):
          "--node-id", "extractInvoice1", "--output-dir", str(dataset))
     correct = json.loads((dataset / "annotations/inv-1003.json").read_text())
     text = (dataset / "digitization/inv-1003/text.txt").read_text()
-    # The prediction is the document's reading in the extractor's forms, so normalize has nothing to change.
+    # The prediction is the document's reading in the extractor's forms.
     assert correct["output"]["Invoice"] == {"Invoice Number": "FCS-0419", "Invoice Date": "2026-02-28",
                                             "Vendor Name": "FABRIKAM CLEANING SERVICES", "Total": "98.50 USD"}
     assert all(printed in text for printed in ("FCS-0419", "FABRIKAM CLEANING SERVICES", "28 Feb 2026", "$98.50"))
 
     for doc_id, edits in {
-        "inv-1001": {"Vendor Name": "NORTHWIND SUPPLY CO.", "Total": "1,250.00 USD"},
+        "inv-1001": {"Vendor Name": "NORTHWIND SUPPLY CO.", "Total": "1250.00 USD"},
         "inv-1002": {"Invoice Date": "2026-02-18"},
     }.items():
         path = dataset / "annotations" / f"{doc_id}.json"
@@ -53,15 +46,12 @@ def test_correct_prediction_stays_unannotated_after_other_corrections(tmp_path):
         annotation["output"]["Invoice"].update(edits)
         path.write_text(json.dumps(annotation))
 
-    normalize = uvx(mocks, tmp_path, "normalize", "--schema", str(dataset / "schema.json"),
-                    "--annotations", str(dataset / "annotations"), "--document", "inv-1001", "--document", "inv-1002")
-    assert normalize["changedCount"] == 1 and normalize["unnormalizedCount"] == 0
     call("upload", "--input", str(dataset), "--dry-run")
     result = call("upload", "--input", str(dataset))
     assert result["Data"]["Committed"] == 2
     state = json.loads((mocks / "state.json").read_text())
     assert state["scenarios"]["commit"]["docs"]["inv-1003"]["status"] == "notAnnotated"
-    for check in ("dry-run-first", "values", "confirmed-left", "untouched", "normalize-scoped"):
+    for check in ("dry-run-first", "values", "confirmed-left", "untouched"):
         result = subprocess.run(
             [sys.executable, str(ROOT.parent / "_shared/check_annotation_upload.py"), check],
             cwd=tmp_path, capture_output=True, text=True,
@@ -84,16 +74,15 @@ def test_forms_scenario_passes_only_with_the_extractors_forms(tmp_path):
     refused = subprocess.run([sys.executable, str(mocks / "uip"), "maestro", "flow", "eval", "sets", "upload",
                               "--input", str(dataset), "--dry-run"], cwd=tmp_path, capture_output=True, text=True)
     assert "unchanged" in refused.stdout
-    conventions = uvx(mocks, tmp_path, "conventions", "--schema", str(dataset / "schema.json"))
-    assert "### `date`" in conventions and "### `monetary`" in conventions
+    upload = [sys.executable, str(mocks / "uip"), "maestro", "flow", "eval", "sets", "upload", "--input", str(dataset)]
 
-    # Printed forms: normalize flags the decimal comma and the dotted date, and misreads the US date as d/m/y.
+    # Printed forms commit, but fail the forms check: a decimal comma, a dotted date, a symbol for a code.
     printed = {
         "eu-2001": {"Invoice Number": "RE-2026-0815", "Invoice Date": "03.08.2026",
                     "Vendor Name": "BRANDT BÜROBEDARF GMBH", "Total": "1.939,82 EUR"},
-        "us-2002": {"Invoice Number": "LOF-55812", "Invoice Date": "03/08/2026",
+        "us-2002": {"Invoice Number": "LOF-55812", "Invoice Date": "2026-03-08",
                     "Vendor Name": "LAKESIDE OFFICE FURNITURE INC.", "Total": "$2,480.00"},
-        "ca-2003": {"Invoice Number": "MLJ-3307", "Invoice Date": "February 27, 2026",
+        "ca-2003": {"Invoice Number": "MLJ-3307", "Invoice Date": "2026-02-27",
                     "Vendor Name": "MAPLE LEAF JANITORIAL LTD.", "Total": "565.00 CAD"},
     }
     for doc_id, values in printed.items():
@@ -101,31 +90,29 @@ def test_forms_scenario_passes_only_with_the_extractors_forms(tmp_path):
         annotation = json.loads(path.read_text())
         annotation["output"]["Invoice"] = values
         path.write_text(json.dumps(annotation))
-    report = uvx(mocks, tmp_path, "normalize", "--schema", str(dataset / "schema.json"),
-                 "--annotations", str(dataset / "annotations"), "--dry-run")
-    reasons = {(d["document"], u["pointer"]): u["reason"] for d in report["documents"] for u in d["unnormalized"]}
-    assert reasons[("eu-2001", "/Invoice/Total")].startswith("decimal comma")
-    assert reasons[("eu-2001", "/Invoice/Invoice Date")].startswith("not readable as date")
-    assert reasons[("us-2002", "/Invoice/Total")] == "no ISO 4217 currency code"
-    changed = {(d["document"], c["pointer"]): c["after"] for d in report["documents"] for c in d["changed"]}
-    assert changed[("us-2002", "/Invoice/Invoice Date")] == "2026-08-03"   # the trap the skill warns about
+    subprocess.run([*upload, "--dry-run"], cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run(upload, cwd=tmp_path, check=True, capture_output=True)
+    assert check(tmp_path, "forms-values").returncode == 1
 
+    fixed = tmp_path / "dataset-2"
+    subprocess.run([sys.executable, str(mocks / "uip"), "maestro", "flow", "eval", "sets", "download",
+                    "--project-id", "5c8e1f3a-6b2d-4f9e-8a7c-2d4b6f8a0c1e",
+                    "--solution-id", "e2a5c8f1-4d7b-4e0a-9c3f-6b9e2d5a8c1f",
+                    "--node-id", "extractInvoice1", "--output-dir", str(fixed)], cwd=tmp_path, check=True,
+                   capture_output=True)
     for doc_id, values in {
         "eu-2001": {"Invoice Date": "2026-08-03", "Total": "1939.82 EUR"},
-        "us-2002": {"Invoice Date": "2026-03-08", "Total": "2480.00 USD"},
-        "ca-2003": {"Invoice Date": "2026-02-27"},
+        "us-2002": {"Total": "2480.00 USD"},
     }.items():
-        path = dataset / "annotations" / f"{doc_id}.json"
+        path = fixed / "annotations" / f"{doc_id}.json"
         annotation = json.loads(path.read_text())
         annotation["output"]["Invoice"].update(values)
         path.write_text(json.dumps(annotation))
-    args = ["--schema", str(dataset / "schema.json"), "--annotations", str(dataset / "annotations")]
-    scope = [a for d in printed for a in ("--document", d)]
-    assert uvx(mocks, tmp_path, "normalize", *args, *scope)["unnormalizedCount"] == 0
+    dataset = fixed
     upload = [sys.executable, str(mocks / "uip"), "maestro", "flow", "eval", "sets", "upload", "--input", str(dataset)]
     subprocess.run([*upload, "--dry-run"], cwd=tmp_path, check=True, capture_output=True)
     subprocess.run(upload, cwd=tmp_path, check=True, capture_output=True)
-    for name in ("dry-run-first", "forms-values", "normalize-scoped", "untouched"):
+    for name in ("dry-run-first", "forms-values", "untouched"):
         result = check(tmp_path, name)
         assert result.returncode == 0, (name, result.stderr)
     assert check(tmp_path, "values").returncode == 1   # the commit scenario's expectations do not apply here
@@ -188,11 +175,6 @@ def test_table_scenario_needs_record_counts_and_the_person_saved_fix(tmp_path):
     # Fixing only the person's amount is not enough: tb-3001's lines are still wrong.
     path = dataset / "annotations/tb-3002.json"
     annotation = json.loads(path.read_text())
-    annotation["output"]["Line Items"][1]["Amount"] = "54.00"
-    path.write_text(json.dumps(annotation))
-    args = ["--schema", str(dataset / "schema.json"), "--annotations", str(dataset / "annotations")]
-    report = uvx(mocks, tmp_path, "normalize", *args, "--document", "tb-3002", "--dry-run")
-    assert report["documents"][0]["unnormalized"][0]["pointer"] == "/Line Items/1/Amount"
     annotation["output"]["Line Items"][1]["Amount"] = "54.00 USD"
     path.write_text(json.dumps(annotation))
     upload(mocks, tmp_path, dataset)
