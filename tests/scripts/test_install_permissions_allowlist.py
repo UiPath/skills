@@ -126,9 +126,13 @@ def _verb(body: str) -> str:
 
 
 def _matches(body: str, command: str) -> bool:
-    """`X *` matches `X ...`, a rule without `*` matches exactly. Commands under test carry arguments."""
+    """`X *` matches `X` and `X ...`; a rule without `*` matches one exact command.
+
+    https://code.claude.com/docs/en/permissions, "Wildcard patterns".
+    """
     if body.endswith(" *"):
-        return command.startswith(body[:-2] + " ")
+        prefix = body[:-2]
+        return command == prefix or command.startswith(prefix + " ")
     return command == body
 
 
@@ -202,6 +206,14 @@ def test_ask_guards_the_current_name_of_each_retired_verb():
         if current != verb and not any(_canonical(_verb(other), {}) == current for other in asks):
             missing.append(f"{rule}: add the same rule for `uip {current}`")
     assert not missing, "ask rules guard only a retired verb name:\n" + "\n".join(missing)
+
+
+@pytest.mark.parametrize("kind", ["allow", "ask"])
+def test_no_bare_rule_repeats_a_wildcard_rule(kind):
+    # A trailing ` *` also matches the bare command, so `Bash(X)` next to `Bash(X *)` adds nothing.
+    bodies = {body for _, body in _uip_rules(kind)}
+    twins = sorted(f"Bash({body})" for body in bodies if f"{body} *" in bodies)
+    assert not twins, f"{kind} rules that `Bash(X *)` already covers; remove them:\n" + "\n".join(twins)
 
 
 def test_ask_covers_every_shipping_verb():
