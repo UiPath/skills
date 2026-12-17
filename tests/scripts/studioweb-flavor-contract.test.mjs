@@ -114,7 +114,7 @@ test("studioweb domain skills forbid a new solution only while one is open, and 
   const texts = markdownFiles(output).map((file) => [relative(output, file), readFileSync(file, "utf8").replace(/\s+/g, " ")]);
 
   const unconditional = texts.flatMap(([rel, text]) =>
-    [...text.matchAll(/never create a solution(?! while one is open)/gi)].map(() => rel),
+    [...text.matchAll(/never create a solution(?! while one is open)|solution already exists\s*—\s*never create one|its one open solution/gi)].map(() => rel),
   );
   assert.deepEqual(unconditional, []);
 

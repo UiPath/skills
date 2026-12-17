@@ -1,7 +1,7 @@
 <!--skill-flavor:create-solution:start-->
 ### Solution
 
-While a solution is open, it is the workspace root (`/solution`); never create a solution while one is open. Agents are created inside it.
+While a solution is open, it is the workspace root (`/solution`); never create another. Agents are created inside it.
 <!--skill-flavor:create-solution:end-->
 
 <!--skill-flavor:register-project:start-->
