@@ -150,6 +150,8 @@ uip solution resources refresh --solution-folder ./InvoiceAutomation --output js
 
 Refresh pulls in any choice set a Data Fabric `Entity` references automatically as a dependency of the entity — don't add it separately.
 
+Refresh declares only what a binding names. An asset whose name a workflow reads from configuration at run time (a key in a REFramework config file) has no binding, so refresh never declares it; import it with `uip solution resources add --source remote --kind Asset --name <ASSET_NAME> --folder-path <FOLDER_PATH> --output json` ([Step 9](#step-9-add-a-resource-atomically)).
+
 ### What `refresh` actually does
 
 > **`Result: Success` only means the CLI executed — not that the refresh service inside it succeeded.** The underlying service can fail (e.g., schema errors in `bindings_v2.json` logged to stderr as `ERROR [ResourceBuilder:BindingsMetadataSerializer] ...`) while the JSON still returns `Result: Success` with `Created: 0, Imported: 0, Skipped: 0`. Always inspect stderr for `ERROR` lines, and treat `Created==0 && Imported==0 && Skipped==0` while bindings exist on disk as a refresh failure.

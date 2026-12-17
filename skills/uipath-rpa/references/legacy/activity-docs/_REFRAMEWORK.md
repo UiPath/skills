@@ -156,7 +156,7 @@ Project Root/
 | **Cause** | Invalid data, business rule violation, missing input | App crash, timeout, element not found, network error |
 | **Retry?** | **NO** — data problem won't fix itself | **YES** — transient issue may resolve |
 | **Action** | Skip transaction, mark as Business Exception | Retry transaction, reinitialize apps |
-| **Queue Status** | Failed (reason: business rule message) | Retry (up to MaxRetryNumber) |
+| **Queue Status** | Failed (reason: business rule message) | Failed (application); the queue's Auto Retry adds the retry item |
 | **Example** | "Invoice amount is negative", "Missing customer ID" | "Selector not found", "Application not responding" |
 
 ### How to Throw Business Exceptions in Process.xaml
@@ -175,9 +175,9 @@ Throw New BusinessRuleException("Invoice amount cannot be negative")
 
 **System Exception in Process.xaml:**
 1. Caught by SetTransactionStatus
-2. `RetryNumber` incremented
-3. If `RetryNumber < MaxRetryNumber`: transition to **Init** (reinitialize apps, retry same item)
-4. If `RetryNumber >= MaxRetryNumber`: transaction marked as **Failed**, move to next item
+2. Queue item: marked **Failed** (application), move to next item; the queue's Auto Retry, when on and under its maximum retries, adds a new item with the same reference
+3. Any other item: `RetryNumber` incremented; if `RetryNumber < MaxRetryNumber`, transition to **Init** (reinitialize apps, retry same item)
+4. Any other item with `RetryNumber >= MaxRetryNumber`: transaction marked as **Failed**, move to next item
 5. `ConsecutiveSystemExceptions` incremented
 6. If `ConsecutiveSystemExceptions >= MaxConsecutiveSystemExceptions`: transition to **End Process** (abort)
 
@@ -197,7 +197,7 @@ This is the **most confusing aspect** of REFramework. Here's the definitive expl
 - **Scope**: Resets for each new transaction
 - **Default**: 3
 - **Behavior**: After 3 system exceptions on the same transaction, it's marked Failed and the next transaction is fetched
-- **Works with Orchestrator**: Queue items have their own retry count — REFramework MaxRetryNumber is IN ADDITION to queue retry settings
+- **Queue items**: never retried by the framework, whatever `MaxRetryNumber` is — the queue's Auto Retry retries them, up to the queue's own maximum retries. `MaxRetryNumber` applies only in non-queue mode ([§ 8](#8-queue-based-vs-non-queue-processing))
 
 ### MaxConsecutiveSystemExceptions (across transactions)
 - **Controls**: How many System Exceptions in a ROW (across ALL transactions) before the robot stops entirely
@@ -290,13 +290,16 @@ Transaction 2: SUCCESS → (ConsecutiveSystemExceptions = 0, reset!)
    │
    └── On System Exception:
        ├── Take Screenshot → Exceptions_Screenshots/
-       ├── Increment RetryNumber
        ├── Increment ConsecutiveSystemExceptions
-       ├── If RetryNumber < MaxRetryNumber:
+       ├── Queue item:
+       │   ├── Set Transaction Status = Failed (application); the queue's Auto Retry adds the retry item
+       │   └── Transition to "Init" (reinitialize apps), then the next item
+       ├── Any other item, RetryNumber < MaxRetryNumber:
+       │   ├── Increment RetryNumber
        │   └── Transition to "Init" (reinitialize, retry same item)
-       ├── If RetryNumber >= MaxRetryNumber:
+       ├── Any other item, RetryNumber >= MaxRetryNumber:
        │   ├── Set Transaction Status = Failed
-       │   └── Transition to "Get Transaction Data" (next item)
+       │   └── Transition to "Init" (reinitialize apps), then the next item
        └── If ConsecutiveSystemExceptions >= Max:
            └── Transition to "End Process" (abort)
 ```
@@ -445,7 +448,7 @@ Without Orchestrator queues, status tracking is manual:
 |---|---|---|
 | Robot count | Single robot | Multiple robots in parallel |
 | Orchestrator available | Not required | Required |
-| Auto-retry | Manual (REFramework handles via RetryNumber) | Built-in (Orchestrator + REFramework) |
+| Auto-retry | Manual (REFramework handles via RetryNumber) | Built-in (the queue's Auto Retry; the framework does not retry queue items) |
 | Progress monitoring | Manual (log/file-based) | Dashboard, SLA tracking |
 | Data volume | Small to medium (fits in memory) | Any size (streamed one at a time) |
 | Best for | Offline processing, standalone robots, small datasets | Production enterprise processing |
@@ -485,7 +488,7 @@ Without Orchestrator queues, status tracking is manual:
 5. **Business exceptions should NOT be caught in Process.xaml** — let them propagate to SetTransactionStatus
 6. **System exceptions in Process.xaml should NOT be caught** either — the framework handles them
 7. **Wrapping everything in Try-Catch in Process.xaml defeats the purpose** — only catch exceptions you explicitly want to handle differently
-8. **MaxRetryNumber in Config.xlsx is SEPARATE from Orchestrator queue retry** — both apply; total retries = REF retries × queue retries
+8. **MaxRetryNumber in Config.xlsx never retries a queue item** — the queue's Auto Retry does, up to the queue's own maximum retries; `MaxRetryNumber` applies only in non-queue mode
 9. **ConsecutiveSystemExceptions counter reset on BusinessRuleException** — a business exception proves the environment works, just the data was bad
 
 ### State Machine
