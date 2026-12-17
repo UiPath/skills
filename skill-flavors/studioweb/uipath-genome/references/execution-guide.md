@@ -1,5 +1,5 @@
 <!--skill-flavor:process-genome-solution:start-->
-1. While a solution is open, it is the workspace root (`/solution`); never create a solution while one is open. When none is open (Autopilot's homepage instructions say so), open or create one, then end your turn: `/uipath:uipath-solution` § When No Solution Is Open. Record `/solution` as `SOLUTION_DIR`. When the Deployment names several solutions, `/solution` takes the first, and the report lists each other solution with its projects for the user to create as a solution of its own.
+1. While a solution is open, it is the workspace root (`/solution`); never create another. When none is open (Autopilot's homepage instructions say so), open or create one, then end your turn: `/uipath:uipath-solution` § When No Solution Is Open. Record `/solution` as `SOLUTION_DIR`. When the Deployment names several solutions, `/solution` takes the first, and the report lists each other solution with its projects for the user to create as a solution of its own.
 2. Each non-test component of that solution becomes one project inside it: create it through its owning skill with that component's scaffolding answers, from `/solution`, using the creation step that skill gives. The host registers every project it creates, so no registration command applies — `uip solution projects add` is Node-CLI-only. Studio Web cannot create function projects; a component owned by `uipath-functions` is listed in the report for the user to create with the local CLI.
 <!--skill-flavor:process-genome-solution:end-->
 
@@ -12,7 +12,7 @@ The host keeps the open solution's resources in sync and packages it only when i
 <!--skill-flavor:process-genome-pack:end-->
 
 <!--skill-flavor:capability-discovery-scratch:start-->
-   - **When that discovery needs a project** (the docs an installed package brings), read the docs of the packages the open solution's projects already install, and the owning skill's own guidance otherwise: Studio Web works on its one open solution, so discovery makes no scratch project.
+   - **When that discovery needs a project** (the docs an installed package brings), read the docs of the packages the open solution's projects already install, and the owning skill's own guidance otherwise: every project Studio Web creates joins the open solution, so discovery makes no scratch project.
 <!--skill-flavor:capability-discovery-scratch:end-->
 
 <!--skill-flavor:platform-resources-gain:start-->
