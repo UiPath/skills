@@ -2,12 +2,10 @@
 """LinearThreeStages: 3 regular stages chained linearly behind a manual trigger."""
 
 import os
-import re
-import shutil
-import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from _shared.gate_eval import GateError, evaluate  # noqa: E402
 from _shared.case_check import (  # noqa: E402
     _get_ci,
     assert_count,
@@ -28,40 +26,15 @@ from _shared.case_check import (  # noqa: E402
 # The SDD's Skip Condition (=vars.skipReview) becomes a gate on every entry rule of the
 # task: the rule holds only when the task should run. A task `skipCondition` compiles to
 # nothing at run time (CASE_MGMT_TASK_SKIP_CONDITION_IGNORED, UiPath/cli#7288). Each gate is
-# evaluated, not pattern-matched, so `!!vars.skipReview` or `!(vars.skipReview) || true`
-# fail and `vars.skipReview !== true` passes.
-_EVAL_JS = """
-const vm = require('vm');
-const [expr, skip] = process.argv.slice(1);
-const body = expr.replace(/^=(js:)?/, '');
-try {
-  const value = vm.runInNewContext('(' + body + ')', { vars: { skipReview: skip === 'true' } }, { timeout: 1000 });
-  process.stdout.write(String(Boolean(value)));
-} catch (e) { process.stdout.write('error: ' + e.message); }
-"""
-
-
-# A node `vm` context is not a security boundary (`this.constructor.constructor` reaches the
-# host). The plan is agent-written, so refuse any gate that names an escape hatch before
-# evaluating it: a skip gate needs none of these.
-_UNSAFE = re.compile(r"constructor|prototype|__proto__|process|require|import|globalThis|Function|eval|this")
-
-
+# evaluated (gate_eval.py), not pattern-matched, so `!!vars.skipReview` or
+# `!(vars.skipReview) || true` fail and `vars.skipReview !== true` passes.
 def _gate_value(expr: str, skip_review: bool) -> str:
-    """'true' / 'false' for the gate, evaluated with only `vars` in scope; other variables
-    read as undefined. Or 'error: ...'."""
-    if _UNSAFE.search(expr):
-        return "error: the gate names a host object; a skip gate reads vars only"
-    if shutil.which("node") is None:
-        sys.exit("FAIL: node is not on PATH, so the skipReview gate cannot be evaluated; install Node.js 20 or later")
+    """'true' / 'false' for the gate with only skipReview set, or 'error: ...'. Parsed by
+    gate_eval's whitelist grammar; no JavaScript runs, so agent-written text cannot execute."""
     try:
-        out = subprocess.run(
-            ["node", "-e", _EVAL_JS, expr, "true" if skip_review else "false"],
-            capture_output=True, text=True, timeout=20,
-        )
-    except subprocess.TimeoutExpired:
-        return "error: node timed out"
-    return out.stdout.strip() or f"error: {out.stderr.strip()[:200]}"
+        return "true" if evaluate(expr, {"skipReview": skip_review}) else "false"
+    except GateError as e:
+        return f"error: {e}"
 
 
 def hold_skip_error(hold: dict) -> str | None:
