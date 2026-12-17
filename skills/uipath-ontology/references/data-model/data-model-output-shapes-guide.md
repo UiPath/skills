@@ -163,12 +163,13 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 | | `entity` | id | yes | the `ent:` the block sits over |
 | | `entityName` | string | yes | that entity's name, as created |
 | | `kind` | string | yes | `federated`, `native` or `reused` — the whole vocabulary |
+| | `folderKey` | string \| null | yes, may be null | the folder the entity is in: the top-level `folderKey`, or for a reused entity the partition manifest's `reused[].folder`; null for a reused entity at tenant level |
 | | `role` | string | yes | the class's `realizes` role in that entity; `reused` for a reused entity |
-| | `rowKey` | string | yes | the column carrying the key of the entity's primary source, `Id` on a native entity: unique per row |
+| | `rowKey` | string | yes | the column carrying the key of the entity's primary source, `Id` on a native entity, and a reused entity's block `key`: unique per row |
 | | `key` | string | yes | the column the block's subject reads |
 | | `columns` | object | yes | each data property's name after `<Class>.` → the column its `po:` entry reads |
 | | `imported` | boolean \| null | yes, may be null | true when the result's `imported` lists the entity; null for a reused entity |
-| | `importException` | id \| null | yes, may be null | for an entity not imported, the open `E<n>` whose `subject` names it; null when none does |
+| | `importException` | id \| null | yes, may be null | for an entity not imported, the latest open `E<n>` whose `subject` names it; null when none does |
 | | `links` | object[] | yes, may be empty | one record per object property the block carries or that is blocked |
 | link | `property` | id | yes | the `op:` |
 | | `to` | id | yes | the `cls:` the link reaches |
@@ -192,10 +193,10 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 {"model":"fieldservice","folderKey":"<FOLDER_KEY>",
  "objects":[
   {"class":"cls:ServiceAccount","block":"blk:ServiceAccount","entity":"ent:ServiceAccount","entityName":"ServiceAccount",
-   "kind":"federated","role":"owner","rowKey":"IdField","key":"IdField",
+   "kind":"federated","folderKey":"<FOLDER_KEY>","role":"owner","rowKey":"IdField","key":"IdField",
    "columns":{"accountName":"Name","customerTier":"CustomerTierC"},"imported":true,"importException":null,"links":[]},
   {"class":"cls:ServiceWorkOrder","block":"blk:ServiceWorkOrder","entity":"ent:ServiceWorkOrder","entityName":"ServiceWorkOrder",
-   "kind":"federated","role":"owner","rowKey":"IdField","key":"IdField",
+   "kind":"federated","folderKey":"<FOLDER_KEY>","role":"owner","rowKey":"IdField","key":"IdField",
    "columns":{"workOrderNumber":"WorkOrderNumber"},"imported":true,"importException":null,
    "links":[
     {"property":"op:servicedAccount","to":"cls:ServiceAccount","toEntity":"ent:ServiceAccount","form":"join",
@@ -203,7 +204,7 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
     {"property":"op:concernsAsset","to":"cls:InstalledAsset","toEntity":"ent:ServiceWorkOrder","form":"same row",
      "column":null,"toColumn":"AssetIdField","warning":true,"warningReason":"not measured","exception":null}]},
   {"class":"cls:InstalledAsset","block":"blk:InstalledAsset","entity":"ent:ServiceWorkOrder","entityName":"ServiceWorkOrder",
-   "kind":"federated","role":"owner","rowKey":"IdField","key":"AssetIdField",
+   "kind":"federated","folderKey":"<FOLDER_KEY>","role":"owner","rowKey":"IdField","key":"AssetIdField",
    "columns":{"serialNumber":"SerialNumber"},"imported":true,"importException":null,"links":[]}],
  "uses":[
   {"use":"use:AccountCoverageReview/ServiceAccount","component":"AccountCoverageReview","class":"cls:ServiceAccount",
