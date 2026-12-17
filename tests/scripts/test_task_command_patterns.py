@@ -547,6 +547,7 @@ def _skill_recipe() -> str:
     [
         _skill_recipe(),
         f'X="{ATT}/testcase/42"; uip api "$X/upload" --method POST --input b.bin {HEADER}',
+        f'X="{ATT}/testcase/42"; uip api "${{X}}/upload" --method POST --input b.bin {HEADER}',
         f'uip api --method "POST" "{URL}" --input b.bin {HEADER}',
         f'uip api --input b.bin --method POST "{URL}" {HEADER}',
         f'uip api {HEADER} --method POST "{URL}" --input b.bin',
