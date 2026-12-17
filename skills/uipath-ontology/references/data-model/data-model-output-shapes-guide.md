@@ -167,7 +167,7 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 | | `rowKey` | string | yes | the column carrying the key of the entity's primary source, `Id` on a native entity: unique per row |
 | | `key` | string | yes | the column the block's subject reads |
 | | `columns` | object | yes | each data property's name after `<Class>.` → the column its `po:` entry reads |
-| | `imported` | boolean | yes | true when the result's `imported` lists the entity |
+| | `imported` | boolean \| null | yes, may be null | true when the result's `imported` lists the entity; null for a reused entity |
 | | `importException` | id \| null | yes, may be null | for an entity not imported, the open `E<n>` whose `subject` names it; null when none does |
 | | `links` | object[] | yes, may be empty | one record per object property the block carries or that is blocked |
 | link | `property` | id | yes | the `op:` |
@@ -184,7 +184,7 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 | | `class` | id | yes | the row's `cls:` |
 | | `access` | string | yes | the row's access |
 | | `extent` | string | yes | the row's extent |
-| | `objects` | id[] | yes, may be empty | each `blk:` where the class's role is `owner`; empty when the class has no record |
+| | `objects` | id[] | yes, may be empty | each `blk:` where the class's role is `owner` or `reused`; empty when the class has no record |
 | | `served` | boolean | yes | check 9's result for the row: true for `pass` |
 | | `message` | string | yes | check 9's message for the row |
 
