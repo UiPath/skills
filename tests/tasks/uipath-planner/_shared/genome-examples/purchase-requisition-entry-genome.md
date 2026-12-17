@@ -37,9 +37,9 @@ Rejections are a normal outcome rather than a failure. A supplier that is not on
 
 ### Queues
 
-| Queue | One item is | Item fields | Unique reference | Retries | Added by | Worked by |
-|-------|-------------|-------------|------------------|---------|----------|-----------|
-| PR_Requisitions (Configuration Question 3) | one requisition | as in Interface: requester email, supplier name, cost centre, delivery date, line items | the requisition number, on | 2 (Configuration Question 7) | steps 1–4, entry point A | steps 5–13, entry point B |
+| Queue | One item is | Item fields | Unique reference | Retries | Retention | Added by | Worked by |
+|-------|-------------|-------------|------------------|---------|-----------|----------|-----------|
+| PR_Requisitions (Configuration Question 3) | one requisition | as in Interface: requester email, supplier name, cost centre, delivery date, line items | the requisition number, on | 2 (Configuration Question 7) | — | steps 1–4, entry point A | steps 5–13, entry point B |
 
 ### Assets
 
