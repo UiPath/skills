@@ -288,9 +288,8 @@ Items progress through these states:
 
 ```
 New --> InProgress --> Successful
-                  --> Failed (retryable via ApplicationException)
+                  --> Failed (retryable via ApplicationException) --> Retried (auto-retry or a reviewer created a new attempt)
                   --> Abandoned (In Progress past the tenant's threshold, 24 hours by default)
-                  --> Retried (auto-retry created a new attempt)
                   --> Deleted
 ```
 
