@@ -61,6 +61,7 @@ Pin the version in the step's options. 2.0 takes `fileRef`, not `attachment`, an
 - A 2.0 node that `validate` reports at `inputs.processorKey` is repaired by decompile, then merge, with no edit.
 - Mixing 1.x and 2.0 inputs on one step stops compile with `SUMMARIZE_VERSION_INPUT`. To move a 1.x step to 2.0, rename `attachment` to `fileRef`, drop `returnCitations`, pin `{ version: '2.0' }`, and update every read of its output.
 - `check` also reports `SUMMARIZE_NO_FILE`, `SUMMARIZE_OUTPUT_FORMAT`, `SUMMARIZE_CITATIONS`, and the warning `SUMMARIZE_SCHEMA_FORMAT`.
+- To evaluate a 2.0 node on documents and checklists, read [evaluate.md](evaluate.md#a-summarize-20-nodes-eval-set).
 
 ## General
 

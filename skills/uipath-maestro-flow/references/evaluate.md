@@ -129,6 +129,7 @@ After authoring, list the evaluator and eval set and read the generated JSON. Co
 
 ## A Summarize 2.0 node's eval set
 
+<!--skill-flavor:summarize-evals:start-->
 A Summarize 2.0 node is evaluated on documents, each with a checklist: the key facts its summary must state, the claims it must not make, and the prompt's rules. A run summarizes each document with the node's settings and the judge grades each summary against its checklist. These commands write the eval set files Studio Web reads, so the user sees the same dataset in the node's Evaluate tab. If `uip maestro flow eval checklists --help --output json` answers `unknown command`, the installed CLI predates them: tell the user to update `uip`, and stop.
 
 ```bash
@@ -149,6 +150,7 @@ uip maestro flow eval run start --set "<SET_NAME>" --attempts <COUNT> --path <PR
 9. `run start` follows [Running a set](#running-a-set) and [Never upload](#never-upload-as-part-of-an-eval-workflow). `--attempts` (1 to 5) summarizes and judges each document that many times; it passes only when every attempt passes. In `run results`, each row's `Judgement` lists `MissedFacts`, `UnsupportedClaims` (a `contradicted` one fails the summary), `ForbiddenClaimsAsserted`, `RubricRulesNotMet`, and with attempts `AttemptsPassed`. Fix the node's prompt from these, not the checklist, unless the checklist is wrong.
 
 The CLI does not draft a checklist for an eval set document yet. To start from a draft, summarize the document ad hoc and draft from that run with `uip documents summarization checklist draft` (→uipath-documents), then save the result with `checklists set --draft`.
+<!--skill-flavor:summarize-evals:end-->
 
 ## Annotating an Extract document node's test documents
 
