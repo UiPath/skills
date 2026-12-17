@@ -10,11 +10,23 @@ import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from check_extract_document import BUILT_IN_TYPES, EXTRACT_NODE_TYPE, main  # noqa: E402
+from check_extract_document import BUILT_IN_SHAPES, BUILT_IN_TYPES, EXTRACT_NODE_TYPE, main  # noqa: E402
 
 NODE_ID = "extractInvoice1"
 FILE_INPUT = {"id": "invoice", "direction": "in", "type": "file", "triggerNodeId": "start"}
-ALL_DEFS = {t: {} for t in BUILT_IN_TYPES}
+# The built-in field types as extract-document-taxonomy.md's example writes them.
+ALL_DEFS = {
+    "ft-exact-text": {"title": "Exact Text", "type": ["string", "null"], "format": "verbatim"},
+    "ft-inferred-text": {"title": "Inferred Text", "type": ["string", "null"]},
+    "ft-date": {"title": "Date", "type": ["string", "null"], "format": "date"},
+    "ft-number": {"title": "Number", "type": ["string", "null"], "format": "decimal"},
+    "ft-monetary-quantity": {"title": "Monetary Quantity", "type": ["string", "null"], "format": "monetary"},
+    "ft-boolean": {"title": "Boolean", "type": ["boolean", "null"]},
+}
+TAXONOMY_GUIDE = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "..", "..", "..", "..", "skills", "uipath-maestro-flow", "references", "extract-document-taxonomy.md",
+)
 
 
 def _field(ref, description="Read it from the page."):
@@ -343,6 +355,74 @@ def test_defs_only_refuses_any_other_type(write, capsys):
     assert _run("defs") == 0
     assert _run("defs", "--only") == 1
     assert "$defs also has ft-text" in capsys.readouterr().err
+
+
+def test_defs_with_keys_needs_each_key(write, capsys):
+    write(_flow(schema=_schema(defs={**ALL_DEFS, "ft-tier": {}})))
+    assert _run("defs", "ft-tier") == 0
+    assert _run("defs", "ft-tier", "ft-rate") == 1
+    assert "$defs is missing ft-rate" in capsys.readouterr().err
+
+
+def test_defs_only_with_keys_allows_just_those_keys(write, capsys):
+    write(_flow(schema=_schema(defs={**ALL_DEFS, "ft-tier": {}, "ft-paperless": {}})))
+    assert _run("defs", "--only", "ft-tier", "ft-paperless") == 0
+    assert _run("defs", "--only", "ft-tier", "ft-boolean", "ft-paperless") == 0
+    assert _run("defs", "--only", "ft-tier") == 1
+    assert "$defs also has ft-paperless, which is not a built-in field type or a listed key" in (
+        capsys.readouterr().err
+    )
+
+
+def test_defs_refuses_a_key_given_twice(write):
+    write(_flow(schema=_schema(defs={**ALL_DEFS, "ft-tier": {}})))
+    assert _run("defs", "ft-tier", "ft-tier") == 2
+
+
+def test_built_in_shapes_match_the_taxonomy_guide():
+    with open(TAXONOMY_GUIDE, encoding="utf-8") as f:
+        example = f.read().split("```json", 1)[1].split("```", 1)[0]
+    defs = json.loads(example)["outputSchema"]["$defs"]
+    assert {k: (tuple(v["type"]), v.get("format")) for k, v in defs.items()} == BUILT_IN_SHAPES
+    assert defs == ALL_DEFS
+
+
+@pytest.mark.parametrize(
+    ("key", "entry", "messages"),
+    [
+        (
+            "ft-boolean",
+            {"title": "Boolean", "type": ["string", "null"], "enum": ["Yes", "No", None]},
+            [
+                '$defs ft-boolean has type ["string", "null"], not ["boolean", "null"]',
+                '$defs ft-boolean has an enum ["Yes", "No", null]; a built-in field type has none',
+            ],
+        ),
+        ("ft-boolean", {"type": ["string", "null"]}, ['$defs ft-boolean has type ["string", "null"], not ["boolean", "null"]']),
+        ("ft-exact-text", {"title": "Exact Text", "type": ["string", "null"]}, ['$defs ft-exact-text has format none, not "verbatim"']),
+        (
+            "ft-inferred-text",
+            {"title": "Inferred Text", "type": ["string", "null"], "format": "verbatim"},
+            ['$defs ft-inferred-text has format "verbatim", not none'],
+        ),
+        ("ft-date", {"title": "Date", "type": "string", "format": "date"}, ['$defs ft-date has type "string", not ["string", "null"]']),
+        ("ft-number", [], ["$defs ft-number is [], not an object"]),
+    ],
+    ids=["boolean-as-choice", "boolean-as-string", "exact-text-without-format", "inferred-text-with-format",
+         "date-not-nullable", "number-not-an-object"],
+)
+def test_defs_fails_a_redefined_built_in(write, capsys, key, entry, messages):
+    write(_flow(schema=_schema(defs={**ALL_DEFS, key: entry})))
+    assert _run("defs") == 1
+    err = capsys.readouterr().err
+    for message in messages:
+        assert message in err
+    assert _run("defs", "--only") == 1
+
+
+def test_defs_ignores_the_order_of_a_built_in_type_list(write):
+    write(_flow(schema=_schema(defs={**ALL_DEFS, "ft-boolean": {"title": "Boolean", "type": ["null", "boolean"]}})))
+    assert _run("defs", "--only") == 0
 
 
 TIER_ENUM = ["Home", "Shop", "Plant", None]

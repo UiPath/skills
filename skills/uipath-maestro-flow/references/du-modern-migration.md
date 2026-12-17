@@ -26,7 +26,7 @@ A request to migrate, convert or move a DU modern project, or some of its docume
 ## Rules
 
 1. **Read only.** `list`, `get` and `get-taxonomy` change nothing; never change the DU project another way.
-2. **Convert by the tables below, nothing else.** Never reword a display name, never add, remove or rename a class, never invent a format, value or example.
+2. **Convert by the tables below, nothing else.** Never reword a display name, or add, remove or rename a class, beyond what [Names](#names) and [Classification fields](#classification-fields) say; never invent a format, value or example.
 3. **One Extract document node per document type,** every node reading the same file input. Build no classifier and no routing.
 4. **Write no ids.** Compile mints every group and field id ([What compile and merge do for you](extract-document-taxonomy.md#what-compile-and-merge-do-for-you)).
 5. **Keep every DU value.** A property the taxonomy has no slot for becomes a sentence in the field's or the overall instructions, or a line in the report, never nothing.
@@ -75,7 +75,7 @@ Values are the DU service's own: `Section` is `headers`, `items` or `special_fie
 | `headers` field, `MultiValued: true` | Repeating group `<DOC_TYPE> > <FIELD_NAME>` (`"type": "array"`, description `One entry per value of <FIELD_NAME>.`) holding one field of the same name. |
 | `items` fields | One repeating group `<DOC_TYPE> > Items` (`"type": "array"`, description `One entry per row of the <DOC_TYPE> table.`), one field per column. No `items` fields: no group. |
 | Field of any other `Section` (`special_fields`) | Not migrated. The report lists it. |
-| Classification field | Field in the document-type group, after the regular fields, typed by its own Choice ([Classification fields](#classification-fields)). |
+| Classification field | Field in the document-type group, after the regular fields, typed by its own Choice, or by `ft-boolean` for a Yes/No pair ([Classification fields](#classification-fields)). |
 | Field order | `Ordinal` order, as the definition lists them. Groups: the document-type group, its continuation groups ([Field count](#field-count)), the multi-valued groups, then `Items`. |
 | Overall instructions | `prompt`: `Extract the fields below from <DOC_TYPE>.`, then the project `Description`, then the type `Description`, each as written and only when not empty, then the shared post-processing sentence when there is one ([Post-processing](#post-processing)), joined by single spaces. |
 | Objects | `"additionalProperties": false` and a `required` list naming every property, on the root, on each plain group and on each repeating group's `items`, as [The document](extract-document-taxonomy.md#the-document) example shows. |
@@ -89,7 +89,7 @@ Values are the DU service's own: `Section` is `headers`, `items` or `special_fie
 | `date` | `ft-date` | none |
 | `phone` | `ft-exact-text` | `A phone number.` |
 | `id-no` | `ft-exact-text` | `An identifier.` |
-| classification field | its Choice | [Classification fields](#classification-fields) |
+| classification field | its Choice; `ft-boolean` for a Yes/No pair | [Classification fields](#classification-fields) |
 
 | DU property | Value | Sentence added to the instructions |
 |---|---|---|
@@ -113,13 +113,15 @@ A document type's **counted fields** are its `headers` fields with `MultiValued:
 1. **Count** the counted fields, and how many of them carry each of `first_span`, `longest_value` and `largest_value`.
 2. **Find the shared value:** the one that more than half of the counted fields carry. Exactly half does not count (4 of 8 shares nothing). Fewer than two counted fields, or no value past half: no shared value.
 3. **Check the length:** if the `prompt` with the shared sentence would pass 4096 characters, share no value, and report it under Changed by rule.
-4. **Write the sentences.** With a shared value, the `prompt` ends with its sentence from the first table below, and each counted field takes the "Counted field, value shared" column of the second. Multi-valued and `items` fields, and every field when no value is shared, take the "No shared value" column. A classification field never gets a post-processing sentence, shared value or not, also when it is typed `ft-inferred-text` for having more than 128 classes.
+4. **Write the sentences.** With a shared value, the `prompt` ends with its sentence from the first table below, and each counted field takes the "Counted field, value shared" column of the second. Multi-valued and `items` fields, and every field when no value is shared, take the "No shared value" column. A classification field never gets a post-processing sentence, shared value or not, also when it is typed `ft-boolean` or, for having more than 128 classes, `ft-inferred-text`.
 
 | Shared value | Last sentence of the `prompt` |
 |---|---|
 | `first_span` | `For a field with one value per document, other than a choice from a list: if the value appears more than once, take the first one, unless the field says otherwise.` |
 | `longest_value` | `For a field with one value per document, other than a choice from a list: if the value appears more than once, take the longest one, unless the field says otherwise.` |
 | `largest_value` | `For a field with one value per document, other than a choice from a list: if several values qualify, take the largest one, unless the field says otherwise.` |
+
+When the document type has a classification field typed `ft-boolean` ([Classification fields](#classification-fields)), each sentence above says `other than a choice from a list or a true/false field` in place of `other than a choice from a list`.
 
 | `PostProcessing` | No shared value | Counted field, value shared |
 |---|---|---|
@@ -130,17 +132,19 @@ A document type's **counted fields** are its `headers` fields with `MultiValued:
 
 ### Classification fields
 
-1. One `$defs` entry per classification field: key `ft-<SLUG>`, where `<SLUG>` is the DU `Name` lowercased with every character other than an ASCII letter, a digit, `.`, `_` or `-` replaced by `-` (the SDK's key pattern is `^[A-Za-z0-9._-]+$`); `title` is the field name; `"type": ["string", "null"]`.
+1. One `$defs` entry per classification field (none for items 4 and 5): key `ft-<SLUG>`, where `<SLUG>` is the DU `Name` lowercased with every character other than an ASCII letter, a digit, `.`, `_` or `-` replaced by `-` (the SDK's key pattern is `^[A-Za-z0-9._-]+$`); `title` is the field name; `"type": ["string", "null"]`.
 2. `enum` is the class `Name`s in `Ordinal` order, then `null`.
 3. Class descriptions have no slot in the `enum`. The field's instructions end with every class that has one, in `Ordinal` order, as `<CLASS>: <CLASS_DESCRIPTION>` joined by `; `, then `.`. No class has one: no list.
-4. More than 128 classes: type the field `ft-inferred-text`, add no `$defs` entry, and end its instructions with `Use one of these values: `, then every class in `Ordinal` order, as `<CLASS>`, or `<CLASS>: <CLASS_DESCRIPTION>` when it has one, joined by `; `, then `.`. Report it.
-5. A key already in `$defs` (a built-in type or another Choice): append `-2`, `-3`, and so on. Report it.
+4. **Yes/No pair:** exactly two classes whose `Name`s, trimmed and compared without case, are `yes` and `no`, or `true` and `false`, in either order. Type the field `ft-boolean`, with no `$defs` entry and no `enum`: the `yes` or `true` class is true, the other false. Its instructions end with each class that has a description, in `Ordinal` order, written `true: <CLASS_DESCRIPTION>` for the `yes` or `true` class and `false: <CLASS_DESCRIPTION>` for the other, joined by `; `, then `.`. No class has one: no list. Any other two classes (`Approved` and `Rejected`, `Y` and `N`), or a third class, keep a Choice. Report it.
+5. More than 128 classes: type the field `ft-inferred-text`, add no `$defs` entry, and end its instructions with `Use one of these values: `, then every class in `Ordinal` order, as `<CLASS>`, or `<CLASS>: <CLASS_DESCRIPTION>` when it has one, joined by `; `, then `.`. Report it.
+6. A key already in `$defs` (a built-in type or another Choice): append `-2`, `-3`, and so on. Report it.
 
 ### Names
 
 | Item | Rule |
 |---|---|
-| Field name | `DisplayName`, trimmed; empty or `null`: the DU `Name`. Never reworded. |
+| Field name | `DisplayName`, trimmed; empty or `null`: the DU `Name`. Never reworded, except as Table column says. |
+| Table column | An `items` field whose name starts with `Items - `, compared without case, with text after it: drop that prefix and trim, rewording nothing else (`Items - Descriptions` → `Descriptions`); the `<DOC_TYPE> > Items` group already says it. When two columns of the type would then have the same name, those columns keep their full names. A `headers` field, multi-valued or not, keeps its name. Applied before Invalid name and Same name twice; the column's instructions are written from the shortened name. Report it. |
 | Group name | The document type's `Name`, trimmed. |
 | Invalid name | A name starts with a letter or digit and holds no ` > `; a field name and a whole group key (` > ` included) are at most 128 characters ([Names](extract-document-taxonomy.md#names)). Fix by rule, in this order: strip leading characters that are not letters or digits; replace ` > ` with ` - `; add any suffix the next row asks for; then cut the end of the name, before its suffix (in a nested key, of its last part), until the whole key fits. Report each fix. |
 | Same name twice | Two fields in one group, or two groups, with one key: append ` (<DU_NAME>)` to each. A multi-valued field named `Items`, in a type with `items` fields, would give the table group's key: its group and field take ` (<DU_NAME>)`, and the table group keeps `<DOC_TYPE> > Items`. Report it. |
@@ -166,11 +170,11 @@ A group holds at most 25 fields, the ceiling [Size](extract-document-taxonomy.md
 
 ### Example
 
-A `shipping notice` type described as `Notice sent with each delivery.`, in a project with no description. Headers: `order-no` "Order Number" (`id-no`, `first_span`), `ship-date` "Ship Date" (`date`, `mdy`, `first_span`), `consignee` "Consignee" (`string`, `first_span`), `gross-weight` "Gross Weight" (`number`, `largest_value`), `packages` "Package Count" (`number`, `highest_confidence`), `tracking` "Tracking Numbers" (`string`, `MultiValued: true`). Items: `sku` "Item Code" (`string`), `qty` "Quantity" (`number`). Classification: `carrier` "Carrier", classes `Road` ("Truck or van"), `Rail` (no description), `Air` ("Air freight"). Step `extractShippingNotice`, labelled `Extract shipping notice`, returned as output `shippingNotice`. Three of the five counted fields carry `first_span`: the `prompt` says it once, Gross Weight keeps its own sentence, and Package Count gets the "fits this field best" one. Its `schema`, without the six built-in `$defs` entries it must still carry ([Field types](extract-document-taxonomy.md#field-types)):
+A `shipping notice` type described as `Notice sent with each delivery.`, in a project with no description. Headers: `order-no` "Order Number" (`id-no`, `first_span`), `ship-date` "Ship Date" (`date`, `mdy`, `first_span`), `consignee` "Consignee" (`string`, `first_span`), `gross-weight` "Gross Weight" (`number`, `largest_value`), `packages` "Package Count" (`number`, `highest_confidence`), `tracking` "Tracking Numbers" (`string`, `MultiValued: true`). Items: `sku` "Items - Item Code" (`string`), `qty` "Quantity" (`number`). Classification: `carrier` "Carrier", classes `Road` ("Truck or van"), `Rail` (no description), `Air` ("Air freight"); `hazmat` "Hazardous", classes `Yes` ("Dangerous goods declared"), `No` (no description). Step `extractShippingNotice`, labelled `Extract shipping notice`, returned as output `shippingNotice`. Three of the five counted fields carry `first_span`: the `prompt` says it once, with `or a true/false field` because Hazardous is a Yes/No pair, Gross Weight keeps its own sentence, and Package Count gets the "fits this field best" one. `Items - Item Code` becomes `Item Code`. Its `schema`, without the six built-in `$defs` entries it must still carry ([Field types](extract-document-taxonomy.md#field-types)):
 
 ```json
 {
-  "prompt": "Extract the fields below from shipping notice. Notice sent with each delivery. For a field with one value per document, other than a choice from a list: if the value appears more than once, take the first one, unless the field says otherwise.",
+  "prompt": "Extract the fields below from shipping notice. Notice sent with each delivery. For a field with one value per document, other than a choice from a list or a true/false field: if the value appears more than once, take the first one, unless the field says otherwise.",
   "outputSchema": {
     "type": "object",
     "additionalProperties": false,
@@ -180,14 +184,15 @@ A `shipping notice` type described as `Notice sent with each delivery.`, in a pr
         "type": ["object", "null"],
         "description": "Notice sent with each delivery.",
         "additionalProperties": false,
-        "required": ["Order Number", "Ship Date", "Consignee", "Gross Weight", "Package Count", "Carrier"],
+        "required": ["Order Number", "Ship Date", "Consignee", "Gross Weight", "Package Count", "Carrier", "Hazardous"],
         "properties": {
           "Order Number": { "$ref": "#/$defs/ft-exact-text", "description": "The order number on the shipping notice. An identifier." },
           "Ship Date": { "$ref": "#/$defs/ft-date", "description": "The date the order was shipped. Dates are written month-day-year." },
           "Consignee": { "$ref": "#/$defs/ft-exact-text", "description": "The consignee named on the shipping notice." },
           "Gross Weight": { "$ref": "#/$defs/ft-number", "description": "The gross weight on the shipping notice. If several values qualify, take the largest one." },
           "Package Count": { "$ref": "#/$defs/ft-number", "description": "The number of packages on the shipping notice. If the value appears more than once, take the one that fits this field best." },
-          "Carrier": { "$ref": "#/$defs/ft-carrier", "description": "The carrier that moves the order. Road: Truck or van; Air: Air freight." }
+          "Carrier": { "$ref": "#/$defs/ft-carrier", "description": "The carrier that moves the order. Road: Truck or van; Air: Air freight." },
+          "Hazardous": { "$ref": "#/$defs/ft-boolean", "description": "Whether the shipment holds hazardous goods. true: Dangerous goods declared." }
         }
       },
       "shipping notice > Tracking Numbers": {
@@ -289,7 +294,10 @@ The taxonomy follows the project's current design-time definition, which can dif
 Every field instruction was written by the agent: DU modern has none.
 Post-processing written once, in the <DOC_TYPE> overall instructions: `<SHARED_VALUE>`, carried by <S> of <C> counted fields; own rule instead: <each counted field that does not carry it, or "none">.   <- one line per type with a shared value
 
-Changed by rule: <each name fix, duplicate suffix, Choice key suffix, continuation group, table over 25 columns, Choice over 128 classes, dropped class descriptions, post-processing value not shared because the `prompt` would pass 4096 characters, or "none">.
+Changed by rule:                                                        <- "Changed by rule: none." when no line below applies
+- <FIELD_NAME> (<DOC_TYPE>): classes <TRUE_CLASS> and <FALSE_CLASS> became a Boolean, <TRUE_CLASS> true and <FALSE_CLASS> false.   <- one line per Yes/No pair
+- Table columns (<DOC_TYPE>) without the DU `Items - ` prefix: <OLD_NAME> → <NEW_NAME>; <OLD_NAME> → <NEW_NAME>.   <- one line per type, when a column was shortened
+- <each name fix, duplicate suffix, Choice key suffix, continuation group, table over 25 columns, Choice over 128 classes, dropped class descriptions, post-processing value not shared because the `prompt` would pass 4096 characters>.   <- one line each
 
 Not migrated:
 - Trained models and labelled documents: the node does not train.
@@ -306,6 +314,7 @@ Still to do:
 - Check each node's language setting in Studio Web: the OCR method was not migrated.
 - Check the `<DOC_TYPE> > Items` rows on sample documents, especially rows that wrap onto several lines, subtotal rows and tables that continue on the next page: DU modern learned what a row is from labelled documents, while the node knows only that group's description. If rows split or merge differently, describe one row in that description.   <- only when a migrated type has `items` fields
 - Every document passes through every node: add a Document classify step to route documents by type.   <- only with several nodes
+- Update whatever reads <FIELD_LIST>: the node returns `true` or `false` where DU modern returned the class name.   <- only when a Yes/No pair became `ft-boolean`
 ```
 
 `<F>` counts the rows, which follow the taxonomy's order: regular fields, classification fields, multi-valued fields, then `items` columns. `<DU_TYPE>` is the field's `Type`, plus `, multi-valued` or `, items` when it applies; a classification field's is `classification, <K> classes`. `<SENTENCES>` names the sentences added (type, multi-line, date order, post-processing, class list) or says `none`.
@@ -325,9 +334,11 @@ Next: <WHAT_THE_USER_DOES>.
 - Creating an IXP project, or a published-model node, for a migration request, including when `extraction check` fails.
 - Asking for sample documents, or reading them to choose types, before converting.
 - Typing DU text as `ft-inferred-text`, or a DU number as `ft-monetary-quantity` without the user's yes.
-- "Improving" a display name, or adding, removing or renaming a class, including from what sample documents show.
+- "Improving" a display name, or adding, removing or renaming a class, beyond the [Names](#names) and [Classification fields](#classification-fields) rules, including from what sample documents show.
 - A multi-valued `headers` field as a plain field, or `items` columns in the document-type group.
 - A Choice `enum` without its closing `null`.
+- A Choice for a Yes/No pair, `ft-boolean` for any other classes, or a `$defs` entry for an `ft-boolean` field.
+- A table column that keeps the DU `Items - ` prefix when its shortened name clashes with no other column.
 - Repeating the shared post-processing rule on the counted fields that carry it, writing one in the `prompt` when no value is shared, or giving a classification field a post-processing sentence.
 - Copying `Scoring`, `LanguagesCount`, `LayoutsCount` or a base model into the taxonomy.
 - Hand-writing a group id, field id or `processorKey`.

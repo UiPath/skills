@@ -42,8 +42,11 @@ Checks:
                          group key, field names in that group. Each listed
                          name must be there, in that order; names a list
                          leaves out may sit anywhere.
-    defs                 the six built-in field types are still in $defs; with
-                         --only, $defs holds nothing else
+    defs [KEY ...]       the six built-in field types, and each KEY, are in
+                         $defs; with --only, $defs holds nothing else. Each
+                         built-in keeps the "type" (in any order) and
+                         "format" extract-document-taxonomy.md gives it,
+                         and has no "enum"
     choice JSON          each entry of the JSON array names a field and the
                          Choice that types it:
                          '[{"name": "Tariff", "enum": ["Home", "Shop", null]}]'
@@ -106,14 +109,17 @@ from flow_check import find_flow_files, flow_file_is_named  # noqa: E402
 
 EXTRACT_NODE_TYPE = "uipath.ixp.extract-document-builder"
 IXP_NODE_PREFIX = "uipath.ixp."
-BUILT_IN_TYPES = (
-    "ft-exact-text",
-    "ft-inferred-text",
-    "ft-date",
-    "ft-number",
-    "ft-monetary-quantity",
-    "ft-boolean",
-)
+# The six field types the node provides, with the "type" and "format" that
+# references/extract-document-taxonomy.md (The document) gives them; None: no format.
+BUILT_IN_SHAPES = {
+    "ft-exact-text": (("string", "null"), "verbatim"),
+    "ft-inferred-text": (("string", "null"), None),
+    "ft-date": (("string", "null"), "date"),
+    "ft-number": (("string", "null"), "decimal"),
+    "ft-monetary-quantity": (("string", "null"), "monetary"),
+    "ft-boolean": (("boolean", "null"), None),
+}
+BUILT_IN_TYPES = tuple(BUILT_IN_SHAPES)
 EXACT_KEYS = ("name", "group", "type", "instructions", "id")
 PATTERN_KEYS = ("name_matches", "group_matches", "instructions_matches")
 FIELD_KEYS = {*EXACT_KEYS, *PATTERN_KEYS, "repeats"}
@@ -244,11 +250,36 @@ def check_has_instructions(_: dict, node: dict, __: argparse.Namespace) -> str |
     return "; ".join(problems) or None
 
 
+def _format_name(value: object) -> str:
+    return "none" if value is None else json.dumps(value)
+
+
+def _find_built_in_changes(key: str, entry: object) -> list[str]:
+    """How a built-in $defs entry differs from the node's own: its type (in any order), its format, an enum."""
+    if not isinstance(entry, dict):
+        return [f"$defs {key} is {json.dumps(entry)}, not an object"]
+    want_type, want_format = BUILT_IN_SHAPES[key]
+    found_type = entry.get("type")
+    problems = []
+    if sorted(map(str, found_type if isinstance(found_type, list) else [found_type])) != sorted(want_type):
+        problems.append(f"$defs {key} has type {json.dumps(found_type)}, not {json.dumps(list(want_type))}")
+    if entry.get("format") != want_format:
+        problems.append(
+            f"$defs {key} has format {_format_name(entry.get('format'))}, not {_format_name(want_format)}"
+        )
+    if "enum" in entry:
+        problems.append(f"$defs {key} has an enum {json.dumps(entry['enum'])}; a built-in field type has none")
+    return problems
+
+
 def check_defs(_: dict, node: dict, args: argparse.Namespace) -> str | None:
     defs = _read_output_schema(node).get("$defs") or {}
-    problems = [f"$defs is missing {t} (has: {', '.join(defs) or 'none'})" for t in BUILT_IN_TYPES if t not in defs]
+    wanted = [*BUILT_IN_TYPES, *(k for k in args.values if k not in BUILT_IN_TYPES)]
+    problems = [f"$defs is missing {t} (has: {', '.join(defs) or 'none'})" for t in wanted if t not in defs]
+    problems += [p for t in BUILT_IN_TYPES if t in defs for p in _find_built_in_changes(t, defs[t])]
     if args.only:
-        problems += [f"$defs also has {k}, which is not a built-in field type" for k in defs if k not in BUILT_IN_TYPES]
+        listed = " or a listed key" if args.values else ""
+        problems += [f"$defs also has {k}, which is not a built-in field type{listed}" for k in defs if k not in wanted]
     return "; ".join(problems) or None
 
 
@@ -726,6 +757,9 @@ def _find_usage_error(args: argparse.Namespace) -> str | None:
             args.wanted_settings = parse_model_settings(args.values)
         except ValueError as exc:
             return str(exc)
+    elif args.check == "defs":
+        if len(set(args.values)) != len(args.values):
+            return "defs takes: [KEY ...], each key once"
     elif args.values:
         return f"{args.check} takes no values"
     return None

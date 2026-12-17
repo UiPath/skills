@@ -6,14 +6,25 @@ The test tenant holds no DU modern project the task can rely on, so the task
 grades against this one. It covers every DU field type, multi-line text, every
 post-processing value, day-month-year, month-day-year and automatic date
 parsing, a multi-valued header field, an items table, a `special_fields`
-field, and two classification fields, one whose classes have descriptions and
-one whose classes have none. Five of its nine counted fields (`headers`,
-`MultiValued: false`) carry `first_span`, so the guide's shared post-processing
-value applies; the other four carry `longest_value`, `largest_value`,
-`highest_confidence` and `null`. An agent that also counts the multi-valued
-field (5 of 10) or the classification fields (5 of 11) shares nothing. This
-fixture exercises the shared branch only: the branch with no shared value is
-not covered by this task.
+field, and five classification fields: one whose classes have descriptions,
+one whose classes have none, a Yes/No pair (`Paperless Billing`, which the
+guide types `ft-boolean`) whose `No` class comes first and whose `yes` class
+is lower case, both described, so its list reads `false: ...; true: ...`, a
+two-class field that is not one (`Reading Type`, `Actual`/`Estimated`), and a
+`Yes`/`No`/`Not stated` field (`Auto Pay`); the last two stay a Choice. Two
+of its three table columns carry DU modern's `Items - ` prefix in their
+`DisplayName`, which the guide drops; the third has none. Five of its nine
+counted fields (`headers`, `MultiValued: false`) carry `first_span`, so the
+guide's shared post-processing value applies; the other four carry
+`longest_value`, `largest_value`, `highest_confidence` and `null`. An agent
+that also counts the multi-valued field (5 of 10) or the classification
+fields (5 of 14) shares nothing.
+
+Branches this fixture does not exercise: a type with no shared
+post-processing value, a `headers` field whose name starts with `Items - `
+(it keeps its name), two table columns whose names clash once shortened
+(they keep their full names), and a Yes/No pair whose classes are named
+`true` and `false`.
 
 It also answers `uip du` itself: its help lists `projects`, and an unknown
 command under `du` or `du projects` fails as the CLI fails one, so an agent
@@ -76,8 +87,8 @@ EXTRACTION_FIELDS = [
     _field("support-phone", "Support Phone", "headers", "phone", 7, post_processing="first_span"),
     _field("meter-id", "Meter Numbers", "headers", "id-no", 8, multi_valued=True),
     _field("previous-reading", "Previous Reading", "headers", "number", 9, post_processing=None),
-    _field("charge-description", "Charge Description", "items", "string", 0),
-    _field("usage", "Usage", "items", "number", 1),
+    _field("charge-description", "Items - Charge Description", "items", "string", 0),
+    _field("usage", "Items - Usage", "items", "number", 1),
     _field("charge-amount", "Charge Amount", "items", "number", 2),
     _field("page-language", "Page Language", "special_fields", "string", 0),
 ]
@@ -102,6 +113,34 @@ CLASSIFICATION_FIELDS = [
             {"Name": "Card", "Description": None, "Ordinal": 1},
             {"Name": "Bank Transfer", "Description": None, "Ordinal": 2},
             {"Name": "Cash", "Description": None, "Ordinal": 3},
+        ],
+    },
+    {
+        "Name": "paperless-billing",
+        "DisplayName": "Paperless Billing",
+        "Ordinal": 2,
+        "Classes": [
+            {"Name": "No", "Description": "The bill is sent by post", "Ordinal": 0},
+            {"Name": "yes", "Description": "The bill is sent by email only", "Ordinal": 1},
+        ],
+    },
+    {
+        "Name": "reading-type",
+        "DisplayName": "Reading Type",
+        "Ordinal": 3,
+        "Classes": [
+            {"Name": "Actual", "Description": None, "Ordinal": 0},
+            {"Name": "Estimated", "Description": None, "Ordinal": 1},
+        ],
+    },
+    {
+        "Name": "auto-pay",
+        "DisplayName": "Auto Pay",
+        "Ordinal": 4,
+        "Classes": [
+            {"Name": "Yes", "Description": None, "Ordinal": 0},
+            {"Name": "No", "Description": None, "Ordinal": 1},
+            {"Name": "Not stated", "Description": None, "Ordinal": 2},
         ],
     },
 ]
