@@ -322,6 +322,10 @@ Keep every other flag from the failed call. Run it once; do not sleep, back off,
 
 See [debug.md](debug.md#publish--deploy-fails-under-a-client-credentials-login).
 
+#### CLI and SDK folder identifiers
+
+Folder identifier names differ across CLI and SDK. The CLI uses `--folder-path` (path or display name), `--folder-key` / `UIPATH_FOLDER_KEY` (GUID), and both apply only to the coded-app `deploy` and `delete` commands. SDK methods use different parameters: Maestro services (`MaestroProcesses`, `ProcessInstances`, `Cases`) take `folderKey` (string GUID), Orchestrator services (`Assets`, `Queues`, `Buckets`, `Processes`) take `folderId` (number). Do not pass the CLI env var into SDK calls. To bridge from a Maestro `folderKey` to an Orchestrator `folderId`, see [sdk/maestro.md](sdk/maestro.md) — and **never** `parseInt(folderKey)`, the GUID is not numeric.
+
 #### Storing the resolved key
 
 ```bash
