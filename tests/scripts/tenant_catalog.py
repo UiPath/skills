@@ -92,7 +92,7 @@ OFFLINE_VERBS = (
     "solution resources list",
     # Business Rules' local verbs. `rules eval` writes files under evals/rule/ only, aliases and
     # verbs added later included; its `runs` group is the exception (TENANT_UNDER_OFFLINE).
-    "rules init",
+    # `rules init` is not here: it reads Studio Web's project flag first (SW_BR_PROJECT).
     "rules refresh",
     "rules format",
     "rules validate",
@@ -111,6 +111,9 @@ TENANT_UNDER_OFFLINE = ("rules eval runs", "rules eval run")
 # management read is answered 403 PREVIEW_NOT_ENABLED (UiPath/business-rules docs/feature-flags.md).
 BR_PREVIEW = "Business Rules preview (BusinessRuleServiceEvaluationEnabled)"
 RULES_EVAL_RUN_SERVICES = ("Orchestrator", "Studio Web", "Agents", "Business Rules")
+# `rules init` scaffolds only where Studio Web offers a Business Rules project: it needs a login
+# and reads Studio Web's flag from the platform feature-flags service (UiPath/cli#7122).
+SW_BR_PROJECT = "Studio Web Business Rules project (FE.EnableBusinessRulesProject)"
 
 # Tenant services each verb family needs, longest prefix first.
 VERB_SERVICES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -125,6 +128,7 @@ VERB_SERVICES: tuple[tuple[str, tuple[str, ...]], ...] = (
     # Both upload the solution to Studio Web and resolve the evaluation folder in Orchestrator;
     # eval runs go through the Agents runtime.
     ("rules debug", ("Orchestrator", "Studio Web", "Business Rules")),
+    ("rules init", ("Studio Web",)),
     *((group, RULES_EVAL_RUN_SERVICES) for group in TENANT_UNDER_OFFLINE),
     ("rules", ("Orchestrator", "Business Rules")),
     ("solution", ("Orchestrator", "Automation Solutions")),
@@ -256,10 +260,10 @@ RESOURCE_RULES: dict[tuple[str, str | None], tuple[str, str, tuple[str, ...]]] =
     ),
 }
 
-# Tenant capabilities a verb family needs beyond its services, as dependencies of their own.
-# Every tenant-calling `rules` verb reaches the Business Rules service, behind BR_PREVIEW; the
-# offline ones never get this far (classify_verb).
-VERB_DEPENDENCIES = {"ixp projects": "IXP projects", "rules": BR_PREVIEW}
+# Tenant capabilities a verb family needs beyond its services, as dependencies of their own; the
+# longest matching prefix wins. Every tenant-calling `rules` verb but `init` reaches the Business
+# Rules service, behind BR_PREVIEW; the offline ones never get this far (classify_verb).
+VERB_DEPENDENCIES = {"ixp projects": "IXP projects", "rules init": SW_BR_PROJECT, "rules": BR_PREVIEW}
 
 SERVICE_RULES: dict[str, tuple[str, str, tuple[str, ...]]] = {
     BR_PREVIEW: (
@@ -270,6 +274,15 @@ SERVICE_RULES: dict[str, tuple[str, str, tuple[str, ...]]] = {
             "service to Automation Suite"
         ),
         ("Business Rules",),
+    ),
+    SW_BR_PROJECT: (
+        "unavailable",
+        (
+            "Studio Web offers a Business Rules project only where FE.EnableBusinessRulesProject is on, "
+            "gitops config for alpha, stg and prod (feature-flags/studioweb); `uip rules init` refuses "
+            "anywhere else, Automation Suite included (UiPath/cli#7122)"
+        ),
+        ("Studio Web",),
     ),
     "IXP projects": (
         "unavailable",
@@ -432,6 +445,14 @@ def verbs_in(text: str) -> set[str]:
         if verb:
             verbs.add(verb)
     return verbs
+
+
+def verb_dependency(verb: str) -> str | None:
+    """The VERB_DEPENDENCIES capability of the longest prefix that matches the verb, if any."""
+    matches = [prefix for prefix in VERB_DEPENDENCIES if verb == prefix or verb.startswith(prefix + " ")]
+    if not matches:
+        return None
+    return VERB_DEPENDENCIES[max(matches, key=len)]
 
 
 def services_for_verb(verb: str) -> tuple[str, ...]:
@@ -647,7 +668,8 @@ def soft_signal(context: TaskContext) -> str | None:
         if criterion.get("type") == "command_executed" and isinstance(pattern, str):
             text = re.sub(r"\(uip\|[^)]*\)\"?\??", "uip", pattern)
             text = re.sub(r"\\[sbw][+*?]?|[\\()^$?|]", " ", text)
-            verbs = verbs_in(text)
+            # The trailing space ends the last word, as in a command line: UIP_CALL_RE needs one.
+            verbs = verbs_in(text + " ")
             if verbs:
                 return f"command_executed requires: {', '.join(sorted(verbs))}"
     prompt = f"{context.data.get('initial_prompt', '')}\n{context.data.get('description', '')}"
@@ -878,9 +900,9 @@ def build_catalog(skill: str | None, tasks_root: Path | None = None) -> Catalog:
                     catalog.add(task, Dependency(kind="helper", name=script.name, services=services), rel(script))
             if verbs and phase != "post_run":
                 for verb in verbs:
-                    for prefix, capability in VERB_DEPENDENCIES.items():
-                        if verb == prefix or verb.startswith(prefix + " "):
-                            catalog.add(task, Dependency(kind="service", name=capability), task.path)
+                    capability = verb_dependency(verb)
+                    if capability:
+                        catalog.add(task, Dependency(kind="service", name=capability), task.path)
                 task.tenant_verbs |= verbs
                 task.tier_evidence.append(f"{phase}: {', '.join(sorted(verbs))}")
             for entity in extract_entities(command, context):
