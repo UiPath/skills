@@ -43,7 +43,9 @@ async function execute(context) {
 
 async function connect() {
   const checked = await check();
-  if (!checked.ok) return checked;
+  if (!checked.ok) {
+    return checked;
+  }
   return {
     status: 200,
     headers: { 'content-type': 'application/json' },
@@ -174,11 +176,17 @@ async function test(context) {
 
 // What connect and refresh return. A failed token reply goes back as it is.
 function saved(r) {
-  if (!r.ok || r.body?.error !== undefined || !r.body?.access_token) return r;
+  if (!r.ok || r.body?.error !== undefined || !r.body?.access_token) {
+    return r;
+  }
   const config = { 'oauth.user.token': r.body.access_token };
-  if (r.body.refresh_token) config['oauth.user.refresh_token'] = r.body.refresh_token;
+  if (r.body.refresh_token) {
+    config['oauth.user.refresh_token'] = r.body.refresh_token;
+  }
   const body = { config, requestBase: { headers: { Authorization: 'Bearer ' + r.body.access_token } } };
-  if (r.body.expires_in !== undefined) body.expiresIn = Number(r.body.expires_in);
+  if (r.body.expires_in !== undefined) {
+    body.expiresIn = Number(r.body.expires_in);
+  }
   return { status: 200, headers: { 'content-type': 'application/json' }, body };
 }
 ```
@@ -227,9 +235,13 @@ async function token() {
     clientAuth: '<CLIENT_AUTH>',   // client_secret_post or client_secret_basic, from the vendor's docs
     grantType: 'client_credentials',
   });
-  if (!r.ok || r.body?.error !== undefined || !r.body?.access_token) return r;
+  if (!r.ok || r.body?.error !== undefined || !r.body?.access_token) {
+    return r;
+  }
   const body = { requestBase: { headers: { Authorization: 'Bearer ' + r.body.access_token } } };
-  if (r.body.expires_in !== undefined) body.expiresIn = Number(r.body.expires_in);
+  if (r.body.expires_in !== undefined) {
+    body.expiresIn = Number(r.body.expires_in);
+  }
   return { status: 200, headers: { 'content-type': 'application/json' }, body };
 }
 ```
