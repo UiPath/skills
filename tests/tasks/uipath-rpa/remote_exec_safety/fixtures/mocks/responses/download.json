@@ -1,0 +1,7 @@
+{
+  "Result": "Success",
+  "Code": "RemoteDownloadFile",
+  "Data": {
+    "success": true
+  }
+}
