@@ -25,9 +25,9 @@ at a valid artifact; publishing, running and debugging are
 <!--skill-flavor:solution-lookup:start-->
 10. **Work in the open solution and the open flow.** It is at `/solution`;
     never create a solution while one is open. When none is open
-    (Autopilot's homepage instructions say so), open or create one first:
-    `/uipath:uipath-solution` § When No Solution Is Open. Edit the `.flow`
-    that the context of the turn names, as
+    (Autopilot's homepage instructions say so), open or create one, then
+    end your turn: `/uipath:uipath-solution` § When No Solution Is Open.
+    Edit the `.flow` that the context of the turn names, as
     [SKILL.md — Project layout](../SKILL.md#project-layout) says.
 <!--skill-flavor:solution-lookup:end-->
 
