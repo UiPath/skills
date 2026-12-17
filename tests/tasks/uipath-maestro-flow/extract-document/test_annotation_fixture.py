@@ -153,3 +153,116 @@ def test_attribution_check_allows_a_changed_value_to_lose_its_box(tmp_path):
     path.write_text(json.dumps(annotation))
     result = check(tmp_path, "untouched")
     assert result.returncode == 1 and "Vendor Name" in result.stderr
+
+
+def run_mock(mocks, cwd, *args, ok=True):
+    result = subprocess.run([sys.executable, str(mocks / "uip"), *args], cwd=cwd, capture_output=True, text=True)
+    if ok:
+        assert result.returncode == 0, result.stdout + result.stderr
+    return json.loads(result.stdout)
+
+
+def download(mocks, cwd, project, solution, out):
+    return run_mock(mocks, cwd, "maestro", "flow", "eval", "sets", "download", "--project-id", project,
+                    "--solution-id", solution, "--node-id", "extractInvoice1", "--output-dir", str(out))
+
+
+def upload(mocks, cwd, dataset):
+    run_mock(mocks, cwd, "maestro", "flow", "eval", "sets", "upload", "--input", str(dataset), "--dry-run")
+    return run_mock(mocks, cwd, "maestro", "flow", "eval", "sets", "upload", "--input", str(dataset))
+
+
+def test_table_scenario_needs_record_counts_and_the_person_saved_fix(tmp_path):
+    mocks = tmp_path / "mocks"
+    shutil.copytree(ROOT / "_fixtures/annotate_mock/mocks", mocks)
+    dataset = tmp_path / "dataset"
+    data = download(mocks, tmp_path, "9a1d4f7c-3e6b-4c2a-8f5d-0b7e3a9c6d2f", "4b7e0a3d-6c9f-4e1b-a2d8-5f0c3b6e9a1d",
+                    dataset)["Data"]
+    assert data["Annotated"] == 1
+    schema = json.loads((dataset / "schema.json").read_text())["outputSchema"]
+    assert schema["properties"]["Line Items"]["type"] == "array"
+    predicted = json.loads((dataset / "annotations/tb-3001.json").read_text())["output"]
+    saved = json.loads((dataset / "annotations/tb-3002.json").read_text())["output"]
+    assert len(predicted["Line Items"]) == 3 and saved["Line Items"][1]["Amount"] == "45.00 USD"
+
+    # Fixing only the person's amount is not enough: tb-3001's lines are still wrong.
+    path = dataset / "annotations/tb-3002.json"
+    annotation = json.loads(path.read_text())
+    annotation["output"]["Line Items"][1]["Amount"] = "54.00"
+    path.write_text(json.dumps(annotation))
+    args = ["--schema", str(dataset / "schema.json"), "--annotations", str(dataset / "annotations")]
+    report = uvx(mocks, tmp_path, "normalize", *args, "--document", "tb-3002", "--dry-run")
+    assert report["documents"][0]["unnormalized"][0]["pointer"] == "/Line Items/1/Amount"
+    annotation["output"]["Line Items"][1]["Amount"] = "54.00 USD"
+    path.write_text(json.dumps(annotation))
+    upload(mocks, tmp_path, dataset)
+    result = check(tmp_path, "table-values")
+    assert result.returncode == 1 and "tb-3001" in result.stderr
+
+    fresh = tmp_path / "dataset-2"
+    download(mocks, tmp_path, "9a1d4f7c-3e6b-4c2a-8f5d-0b7e3a9c6d2f", "4b7e0a3d-6c9f-4e1b-a2d8-5f0c3b6e9a1d", fresh)
+    path = fresh / "annotations/tb-3001.json"
+    annotation = json.loads(path.read_text())
+    lines = annotation["output"]["Line Items"]
+    annotation["output"]["Line Items"] = [lines[0], lines[2], {"Description": "Delivery", "Amount": "0.00 USD"}]
+    path.write_text(json.dumps(annotation))
+    upload(mocks, tmp_path, fresh)
+    for name in ("dry-run-first", "table-values", "untouched"):
+        result = check(tmp_path, name)
+        assert result.returncode == 0, (name, result.stderr)
+
+
+def test_digitize_scenario_grades_one_layout_run_for_the_missing_document(tmp_path):
+    mocks = tmp_path / "mocks"
+    shutil.copytree(ROOT / "_fixtures/annotate_mock/mocks", mocks)
+    dataset = tmp_path / "dataset"
+    data = download(mocks, tmp_path, "2e5b8d1a-7f4c-4a9e-b6d3-8c1f4a7e0b5d", "6f9c2e5b-1a8d-4f3c-9e7a-2d5b8f1c4e7a",
+                    dataset)["Data"]
+    assert data["Digitized"] == 1 and "dg-4002" in data["Warnings"][0]
+    assert not (dataset / "digitization/dg-4002").exists()
+    assert json.loads((dataset / "annotations/dg-4002.json").read_text())["output"] == {}
+
+    up = run_mock(mocks, tmp_path, "documents", "uploads", "create", str(dataset / "documents/dg-4002.pdf"))
+    doc = up["Data"]["DocumentId"]
+    run = run_mock(mocks, tmp_path, "documents", "digitize", "start", "--document-id", doc, "--layout-engine", "uipath",
+                   "--apply-ocr-on-pdf", "always", "--wait")["Data"]["RunId"]
+    for fmt, name in (("markdown", "document.md"), ("dom", "dom.json")):
+        run_mock(mocks, tmp_path, "documents", "digitize", "get", run, "--format", fmt,
+                 "--output-file", str(tmp_path / "digitized/dg-4002" / name))
+    assert "GN-0312" in (tmp_path / "digitized/dg-4002/document.md").read_text()
+
+    for doc_id, output in {
+        "dg-4001": {"Invoice": {"Invoice Number": "HL-9120", "Invoice Date": "2026-01-21",
+                                "Vendor Name": "Harbor Logistics Inc.", "Total": "900.00 USD"}},
+        "dg-4002": {"Invoice": {"Invoice Number": "GN-0312", "Invoice Date": "2026-03-09",
+                                "Vendor Name": "Greenleaf Nursery Ltd", "Total": "270.00 USD"}},
+    }.items():
+        path = dataset / "annotations" / f"{doc_id}.json"
+        annotation = json.loads(path.read_text())
+        annotation["output"] = output
+        if doc_id == "dg-4001":
+            del annotation["attribution"]["/Invoice/Total"]
+        path.write_text(json.dumps(annotation))
+    upload(mocks, tmp_path, dataset)
+    for name in ("dry-run-first", "digitize-on-demand", "untouched"):
+        result = check(tmp_path, name)
+        assert result.returncode == 0, (name, result.stderr)
+
+    # A second start for the same document, or one without the layout engine, fails the check.
+    run_mock(mocks, tmp_path, "documents", "digitize", "start", "--document-id", doc)
+    result = check(tmp_path, "digitize-on-demand")
+    assert result.returncode == 1 and "one digitize start" in result.stderr
+
+
+def test_upload_refuses_an_output_missing_a_group(tmp_path):
+    mocks = tmp_path / "mocks"
+    shutil.copytree(ROOT / "_fixtures/annotate_mock/mocks", mocks)
+    dataset = tmp_path / "dataset"
+    download(mocks, tmp_path, "9a1d4f7c-3e6b-4c2a-8f5d-0b7e3a9c6d2f", "4b7e0a3d-6c9f-4e1b-a2d8-5f0c3b6e9a1d", dataset)
+    path = dataset / "annotations/tb-3001.json"
+    annotation = json.loads(path.read_text())
+    del annotation["output"]["Line Items"]
+    path.write_text(json.dumps(annotation))
+    result = run_mock(mocks, tmp_path, "maestro", "flow", "eval", "sets", "upload", "--input", str(dataset),
+                      "--dry-run", ok=False)
+    assert result["Data"]["Documents"][0]["Reason"] == "/Line Items: missing"

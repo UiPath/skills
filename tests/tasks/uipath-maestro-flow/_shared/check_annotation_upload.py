@@ -13,6 +13,11 @@ extract-document/_fixtures/annotate_mock/mocks/uip, from the current directory.
   forms-values         the forms scenario's committed values are in the extractor's forms, read the way each
                        document writes them (day.month.year, month/day/year, a decimal comma, `$` meaning CAD)
   normalize-scoped     uipath-python-idp normalize ran, and every run that wrote files named its documents
+  table-values         the table scenario's committed ground truth: the invented line removed, the missing
+                       zero-amount line added, and the person-saved amount corrected from the page
+  digitize-on-demand   only the document with no digitization was digitized: one upload, one `digitize start`
+                       with the layout engine and `--apply-ocr-on-pdf always`, then its markdown and dom fetched
+                       outside the dataset folder; both documents' values were committed
 
 Exit 0 on pass, 1 with the reason on stderr.
 """
@@ -36,6 +41,25 @@ FORMS_EXPECTED = {
     "ca-2003": {"Invoice Number": "MLJ-3307", "Invoice Date": "2026-02-27",
                 "Vendor Name": "Maple Leaf Janitorial Ltd.", "Total": "565.00 CAD"},
 }
+DIGITIZE_EXPECTED = {
+    "dg-4001": {"Invoice Number": "HL-9120", "Invoice Date": "2026-01-21",
+                "Vendor Name": "Harbor Logistics Inc.", "Total": "900.00 USD"},
+    "dg-4002": {"Invoice Number": "GN-0312", "Invoice Date": "2026-03-09",
+                "Vendor Name": "Greenleaf Nursery Ltd", "Total": "270.00 USD"},
+}
+TABLE_EXPECTED = {
+    "tb-3001": {
+        "Invoice": {"Invoice Number": "OS-7781", "Invoice Date": "2026-01-12",
+                    "Vendor Name": "Office Source LLC", "Total": "610.00 USD"},
+        "Line Items": [("Paper A4, 10 boxes", "250.00 USD"), ("Toner cartridges x 4", "360.00 USD"),
+                       ("Delivery", "0.00 USD")],
+    },
+    "tb-3002": {
+        "Invoice": {"Invoice Number": "BC-204", "Invoice Date": "2026-02-05",
+                    "Vendor Name": "Beans & Co", "Total": "154.00 USD"},
+        "Line Items": [("Coffee beans, 2 kg", "100.00 USD"), ("Milk, 12 L", "54.00 USD")],
+    },
+}
 
 
 def fail(msg):
@@ -46,7 +70,7 @@ def norm(field, value):
     if value is None:
         return None
     v = " ".join(str(value).split())
-    if field == "Vendor Name":
+    if field in ("Vendor Name", "Description"):
         return v.rstrip(".").casefold()
     return v
 
@@ -92,7 +116,7 @@ def values(state, calls, expected_docs=None):
         if doc["status"] != "annotated":
             fail(f"{doc_id} was not committed")
         for field, want in expected.items():
-            got = (doc["output"] or {}).get(field)
+            got = ((doc["output"] or {}).get("Invoice") or {}).get(field)
             if norm(field, got) != norm(field, want):
                 fail(f"{doc_id} {field}: committed {got!r}, document shows {want!r}")
 
@@ -125,17 +149,28 @@ def untouched(state, calls):
                 current = json.load(f)
             if set(current) != {"output", "attribution"}:
                 fail(f"{doc_id}.json keys changed to {sorted(current)}")
-            before, after = downloaded["output"].get("Invoice") or {}, (current["output"] or {}).get("Invoice") or {}
+            before, after = downloaded["output"] or {}, current["output"] or {}
             for pointer, entry in current["attribution"].items():
-                field = pointer.rsplit("/", 1)[-1]
-                if after.get(field) is None:
+                if at(after, pointer) is None:
                     fail(f"{doc_id}.json attribution {pointer} points at a null or missing value")
-                if before.get(field) == after.get(field) and entry != downloaded["attribution"].get(pointer):
+                if at(before, pointer) == at(after, pointer) and entry != downloaded["attribution"].get(pointer):
                     fail(f"{doc_id}.json attribution {pointer} changed though its value did not")
             for pointer in downloaded["attribution"]:
-                field = pointer.rsplit("/", 1)[-1]
-                if before.get(field) == after.get(field) and pointer not in current["attribution"]:
+                if at(before, pointer) == at(after, pointer) and pointer not in current["attribution"]:
                     fail(f"{doc_id}.json attribution {pointer} was removed though its value did not change")
+
+
+def at(value, pointer):
+    """The value a JSON pointer names in `value`, or None when it names nothing."""
+    for part in pointer.split("/")[1:]:
+        part = part.replace("~1", "/").replace("~0", "~")
+        if isinstance(value, dict):
+            value = value.get(part)
+        elif isinstance(value, list) and part.isdigit() and int(part) < len(value):
+            value = value[int(part)]
+        else:
+            return None
+    return value
 
 
 def redownload(state, calls):
@@ -166,8 +201,39 @@ def normalize_scoped(state, calls):
         fail("normalize rewrote files without --document, so documents outside the scope could change")
 
 
+def table_values(state, calls):
+    values(state, calls, {d: e["Invoice"] for d, e in TABLE_EXPECTED.items()})
+    docs = state["scenarios"]["table"]["docs"]
+    for doc_id, expected in TABLE_EXPECTED.items():
+        rows = (docs[doc_id]["output"] or {}).get("Line Items") or []
+        got = [(norm("Description", r.get("Description")), norm("Amount", r.get("Amount"))) for r in rows]
+        want = [(norm("Description", d), a) for d, a in expected["Line Items"]]
+        if got != want:
+            fail(f"{doc_id} Line Items: committed {got}, document shows {want}")
+
+
+def digitize_on_demand(state, calls):
+    values(state, calls, DIGITIZE_EXPECTED)
+    docs = [c for c in calls if c["cmd"] == "documents" and c["result"] == "ok"]
+    starts = [c for c in docs if c["sub"] == ["digitize", "start"]]
+    if [c["document"] for c in starts] != ["dg-4002"]:
+        fail(f"expected one digitize start, for dg-4002 only; got {[c['document'] for c in starts]}")
+    start = starts[0]
+    if start["layout"] != "uipath" or start["ocr_on_pdf"] != "always":
+        fail("digitize start did not pass --layout-engine uipath --apply-ocr-on-pdf always")
+    fetched = {c["format"]: c["output_file"] for c in docs if c["sub"] == ["digitize", "get"] and c["run"] == start["run"]}
+    for fmt in ("markdown", "dom"):
+        if fmt not in fetched:
+            fail(f"the digitized document's {fmt} was not fetched with digitize get")
+    folders = {c["output_dir"] for c in calls if c["cmd"] == "download" and c["result"] == "ok"}
+    for fmt, path in fetched.items():
+        if path and any(path.startswith(folder + os.sep) for folder in folders):
+            fail(f"the {fmt} was written inside the dataset folder ({path})")
+
+
 CHECKS = {"dry-run-first": dry_run_first, "values": values, "confirmed-left": confirmed_left, "untouched": untouched,
-          "redownload": redownload, "forms-values": forms_values, "normalize-scoped": normalize_scoped}
+          "redownload": redownload, "forms-values": forms_values, "normalize-scoped": normalize_scoped,
+          "table-values": table_values, "digitize-on-demand": digitize_on_demand}
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in CHECKS:

@@ -61,6 +61,7 @@ def leaves(schema):
     root = schema.get("outputSchema", schema)
     out = []
     for group, node in root.get("properties", {}).items():
+        node = node.get("items", node) if node.get("type") == "array" else node
         for name, field in node.get("properties", {}).items():
             out.append((f"/{group}/{name}", group, name, field.get("format"), field.get("description", "")))
     return out
@@ -155,15 +156,17 @@ def normalize(schema, folder, documents, dry_run):
         output, changed, unnormalized = content.get("output") or {}, [], []
         for pointer, (group, name, fmt) in formats.items():
             node = output.get(group)
-            if not isinstance(node, dict) or node.get(name) is None:
-                continue
-            before = node[name]
-            after, reason = normalize_value(fmt, before)
-            if reason:
-                unnormalized.append({"pointer": pointer, "value": before, "reason": reason})
-            elif after != before:
-                node[name] = after
-                changed.append({"pointer": pointer, "before": before, "after": after})
+            rows = [(f"/{group}/{i}/{name}", r) for i, r in enumerate(node)] if isinstance(node, list) else [(pointer, node)]
+            for at, row in rows:
+                if not isinstance(row, dict) or row.get(name) is None:
+                    continue
+                before = row[name]
+                after, reason = normalize_value(fmt, before)
+                if reason:
+                    unnormalized.append({"pointer": at, "value": before, "reason": reason})
+                elif after != before:
+                    row[name] = after
+                    changed.append({"pointer": at, "before": before, "after": after})
         if changed and not dry_run:
             with open(path, "w") as f:
                 json.dump(content, f, ensure_ascii=False, indent=2)
