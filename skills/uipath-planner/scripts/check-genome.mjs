@@ -692,7 +692,7 @@ function checkDataFabricEntities(path, dependencies, r) {
 /** strict: the Data model use table, the kind after Data model objects, is written only under an `Ontology:` line,
  * never in a component genome of a process, and has its five columns and at least one row, each of five cells; each
  * row names an object of the table above, an access and an extent of their vocabularies and, in With, objects of
- * that table or `—`; an `*[Inferred]*` mark sits on the Extent only; no component uses an object twice; a `linked`
+ * that table or `—`; an `*[Inferred]*` mark sits on the Extent only and names an Open Decisions entry; no component uses an object twice; a `linked`
  * row is reached from one of its component's `all` rows by following With, over the rows with no other finding; a
  * component genome's rows name its own component; in a process genome the component is one of the Components table
  * and is named in the object's Written by or Read by to match its access, and each component those cells name has
@@ -736,8 +736,10 @@ function checkDataModelUse(text, dependencies, level, r) {
       reaches: ["", "—"].includes(plain(c[4])) ? [] : plain(c[4]).split(",").map((w) => w.trim()).filter(Boolean), sound: true,
     };
     if ([0, 1, 2, 4].some((i) => /\*\[Inferred/.test(c[i]))) {
-      row.sound = false;
       r.strict(`Data model use: '${row.component}' on '${row.object}': an *[Inferred]* mark goes on the Extent cell only`);
+    }
+    if (/\*\[Inferred/.test(c[3]) && !/\*\[Inferred:\s*(?:process\s+)?D\d+\]\*/.test(c[3])) {
+      r.strict(`Data model use: '${row.component}' on '${row.object}': the Extent's mark names an Open Decisions entry, *[Inferred: D<n>]*`);
     }
     rows.push(row);
   }
@@ -759,7 +761,7 @@ function checkDataModelUse(text, dependencies, level, r) {
     const named = { read: ["read by"], write: ["written by"], "read-write": ["written by", "read by"] }[row.access] ?? [];
     for (const name of named) {
       if (objectRows.has(row.object) && !cell(name).includes(row.component)) {
-        fail(`: access '${row.access}', but the object's ${name === "read by" ? "Read by" : "Written by"} does not name the component`);
+        fail(`: access '${row.access}', but the object's ${name === "read by" ? "Read by" : "Written by"} does not name the component; a cell names each component whole, separated by commas`);
       }
     }
   }

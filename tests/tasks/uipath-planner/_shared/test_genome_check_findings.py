@@ -1421,6 +1421,15 @@ def test_an_inferred_mark_off_the_extent_cell_fails_strict(check, tmp_path):
     rc, out = check(with_use(COMPONENT, [marked, USE_LINKED]), profile="strict")
     assert rc == 1
     assert "an *[Inferred]* mark goes on the Extent cell only" in out
+    assert "does not reach it" not in out
+
+
+def test_an_extent_mark_naming_a_configuration_question_fails_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    marked = USE_ALL.replace("| all |", "| all *[Inferred: CQ1]* |")
+    rc, out = check(with_use(COMPONENT, [marked, USE_LINKED]), profile="strict")
+    assert rc == 1
+    assert "the Extent's mark names an Open Decisions entry, *[Inferred: D<n>]*" in out
 
 
 def test_a_component_genomes_rows_name_its_own_component(check, tmp_path):
