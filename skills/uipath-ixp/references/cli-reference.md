@@ -228,6 +228,6 @@ Read-only commands over Document Understanding (DU) modern projects: document ty
 | Error | Meaning |
 |---|---|
 | `ErrorCode: not_found` | No DU project has that name or id, or the project has no such document type (the message lists its types). Run `list`. |
-| `ErrorCode: invalid_argument`, "is not a DU modern project" | The project is DU classic or IXP; the message names its type. |
+| `ErrorCode: invalid_argument`, "is not a DU modern project" or "No DU modern project is named" | The project is DU classic or IXP (the built-in `Predefined` project is Classic); the message names its type. |
 | `ErrorCode: invalid_argument`, "are named" | Several DU modern projects, or document types, share the name; pass one of the ids the message lists. |
-| `ErrorCode: not_supported` | The signed-in tenant has no DU modern projects service: the project lives on another tenant. |
+| `ErrorCode: not_supported` | The signed-in tenant does not serve the DU API these commands read: the project lives on another tenant. |

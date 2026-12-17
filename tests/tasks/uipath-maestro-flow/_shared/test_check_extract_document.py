@@ -453,6 +453,186 @@ def test_choice_takes_one_value(write):
     assert _run("choice", _choice(), _choice()) == 2
 
 
+DU_MIGRATION_TASK = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "extract-document", "du_modern_migration", "du_modern_migration.yaml"
+)
+
+
+def test_prompt_passes_the_exact_text(write):
+    write(_flow())
+    assert _run("prompt", "Extract the invoice.") == 0
+
+
+def test_prompt_fails_any_other_text(write, capsys):
+    write(_flow())
+    assert _run("prompt", "Extract the invoice") == 1
+    assert 'the prompt is "Extract the invoice.", not "Extract the invoice"' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("values", [[], ["one", "two"]], ids=["none", "two"])
+def test_prompt_takes_one_value(write, values):
+    write(_flow())
+    assert _run("prompt", *values) == 2
+
+
+def test_group_passes_its_description_and_kind(write):
+    write(_flow())
+    assert (
+        _run(
+            "group",
+            '[{"key": "Invoice", "description": "The invoice header.", "repeats": false},'
+            ' {"key": "Line Items", "repeats": true}]',
+        )
+        == 0
+    )
+
+
+def test_group_names_a_wrong_description_a_wrong_kind_and_a_missing_group(write, capsys):
+    write(_flow())
+    assert (
+        _run(
+            "group",
+            '[{"key": "Invoice", "description": "The invoice."}, {"key": "Line Items", "repeats": false},'
+            ' {"key": "Taxes", "repeats": true}]',
+        )
+        == 1
+    )
+    err = capsys.readouterr().err
+    assert 'group "Invoice" has description "The invoice header.", not "The invoice."' in err
+    assert 'group "Line Items" is a table' in err
+    assert 'no group "Taxes" (groups: ["Invoice", "Line Items"])' in err
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "{",
+        "[]",
+        '{"key": "Invoice"}',
+        '[{"key": "Invoice"}]',
+        '[{"description": "x"}]',
+        '[{"key": "Invoice", "repeats": "no"}]',
+        '[{"key": "Invoice", "name": "x"}]',
+    ],
+    ids=["not-json", "empty", "object", "key-only", "no-key", "string-repeats", "unknown-key"],
+)
+def test_malformed_group_value_is_a_usage_error(write, value):
+    write(_flow())
+    assert _run("group", value) == 2
+
+
+def test_order_passes_groups_and_fields_in_the_listed_order(write):
+    write(_flow())
+    assert (
+        _run("order", '{"groups": ["Invoice", "Line Items"], "fields": {"Invoice": ["Vendor Name", "Total"]}}') == 0
+    )
+
+
+def test_order_fails_groups_out_of_order(write, capsys):
+    write(_flow())
+    assert _run("order", '{"groups": ["Line Items", "Invoice"]}') == 1
+    assert 'the groups come in the order ["Invoice", "Line Items"], not ["Line Items", "Invoice"]' in (
+        capsys.readouterr().err
+    )
+
+
+def test_order_fails_fields_out_of_order_and_names_a_missing_one(write, capsys):
+    write(_flow())
+    assert (
+        _run("order", '{"fields": {"Invoice": ["Total", "Vendor Name"], "Line Items": ["Quantity", "Price"]}}') == 1
+    )
+    err = capsys.readouterr().err
+    assert 'the fields of "Invoice" come in the order ["Vendor Name", "Total"], not ["Total", "Vendor Name"]' in err
+    assert 'the fields of "Line Items" do not include ["Price"]' in err
+
+
+def test_order_names_a_missing_group(write, capsys):
+    write(_flow())
+    assert _run("order", '{"fields": {"Taxes": ["Rate"]}}') == 1
+    assert 'no group "Taxes"' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "{",
+        "{}",
+        '["Invoice"]',
+        '{"groups": []}',
+        '{"groups": "Invoice"}',
+        '{"fields": {"Invoice": []}}',
+        '{"rows": []}',
+    ],
+    ids=["not-json", "empty", "array", "empty-groups", "string-groups", "empty-fields", "unknown-key"],
+)
+def test_malformed_order_value_is_a_usage_error(write, value):
+    write(_flow())
+    assert _run("order", value) == 2
+
+
+def _returning_flow(name="invoiceData", expression=f"$vars.{NODE_ID}.output.result.output"):
+    flow = _flow()
+    flow["nodes"].append(
+        {
+            "id": "end",
+            "type": "core.control.end",
+            "outputs": {name: {"source": {"type": "jsExpression", "expression": expression}}},
+        }
+    )
+    return flow
+
+
+def test_output_passes_when_an_end_node_returns_the_result_by_that_name(write):
+    write(_returning_flow())
+    assert _run("output", "invoiceData") == 0
+
+
+@pytest.mark.parametrize(
+    "flow",
+    [_returning_flow(name="data"), _returning_flow(expression=f"$vars.{NODE_ID}.output"), _flow()],
+    ids=["other-name", "other-source", "no-end-node"],
+)
+def test_output_fails_another_name_another_source_or_no_end_node(write, capsys, flow):
+    write(flow)
+    assert _run("output", "invoiceData") == 1
+    assert f"no End node returns $vars.{NODE_ID}.output.result.output as invoiceData" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("values", [[], ["a", "b"]], ids=["none", "two"])
+def test_output_takes_one_name(write, values):
+    write(_returning_flow())
+    assert _run("output", *values) == 2
+
+
+def test_file_ref_with_a_name_checks_the_input_id(write, capsys):
+    write(_flow())
+    assert _run("file-ref", "invoice") == 0
+    assert _run("file-ref", "document") == 1
+    assert "reads no declared file input named document" in capsys.readouterr().err
+    assert _run("file-ref", "invoice", "document") == 2
+
+
+def test_negative_lookahead_needs_dotall_to_see_past_a_line_break(write):
+    phone = _field("ft-exact-text", "The phone.\nAs printed.")
+    write(_flow(schema=_schema(groups={"Invoice": {"properties": {"Phone": phone}}})))
+    assert _run("fields", '[{"name": "Phone", "instructions_matches": "^(?!.*As printed)"}]') == 0
+    assert _run("fields", '[{"name": "Phone", "instructions_matches": "(?s)^(?!.*As printed)"}]') == 1
+
+
+def test_du_migration_negative_lookaheads_span_lines():
+    with open(DU_MIGRATION_TASK, encoding="utf-8") as f:
+        commands = [c.get("command", "") for c in yaml.safe_load(f)["success_criteria"]]
+    patterns = [
+        entry["instructions_matches"]
+        for words in map(shlex.split, commands)
+        if "fields" in words
+        for entry in json.loads(words[-1])
+        if "(?!" in entry.get("instructions_matches", "")
+    ]
+    assert patterns
+    assert [p for p in patterns if not p.startswith("(?s)")] == []
+
+
 def test_only_applies_to_fields_and_defs(write):
     write(_flow())
     assert _run("has-instructions", "--only") == 2

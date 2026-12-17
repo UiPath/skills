@@ -1,8 +1,10 @@
 # DU modern migration
 
-*Commands: `uip ixp modern-projects list`, `get` and `get-taxonomy` (read-only), `uip maestro flow extraction check`, then the Extract document loop ([extract-document-node.md](extract-document-node.md#the-loop)).*
+*Commands: `uip ixp modern-projects list` and `get`, then `uip maestro flow extraction check`, then `get-taxonomy` (the `modern-projects` commands are read-only), then the Extract document loop ([extract-document-node.md](extract-document-node.md#the-loop)).*
 
 Rebuild what a Document Understanding (DU) modern project extracts as Extract document nodes (`dynamicExtract()`), one per document type. A DU modern project holds document types with trained extractors; the Extract document node trains nothing: a model reads each document against the node's inline taxonomy. The CLI reads the project, this guide converts its fields by fixed rules, [extract-document-node.md](extract-document-node.md) adds and wires the node, and [extract-document-taxonomy.md](extract-document-taxonomy.md) owns the taxonomy format and its limits.
+
+For a migration, [Conversion rules](#conversion-rules) replace the design steps and type-choice advice of [extract-document-taxonomy.md](extract-document-taxonomy.md) (collecting samples, reading documents first, preferring `ft-inferred-text`, adding a Choice only when small): use that guide only for the format, the limits and the check codes. Do not ask for sample documents before converting.
 
 ## When it applies
 
@@ -17,7 +19,7 @@ A DU classic or IXP project is not migrated here: `get` refuses it ([Stop condit
 3. **One Extract document node per document type,** every node reading the same file input. Build no classifier and no routing.
 4. **Write no ids.** Compile mints every group and field id ([What compile and merge do for you](extract-document-taxonomy.md#what-compile-and-merge-do-for-you)).
 5. **Keep every DU value.** A property the taxonomy has no slot for becomes a sentence in the field's instructions or a line in the report, never nothing.
-6. **Report with [the template](#final-report)**, also when stopping.
+6. **Report as [Final report](#final-report) says**, also when stopping.
 
 ## Read the project
 
@@ -26,7 +28,7 @@ uip ixp modern-projects list --output json
 uip ixp modern-projects get "<PROJECT>" --output json
 ```
 
-The commands read the project's current design-time definition, not a published version or tag: edits made since the last publish are included. `<PROJECT>` is a name or an id; a name matches exactly first, then in any case. `list` returns `Data: [{ Id, Name, Description, CreatedOn }]`, DU modern projects only (`--limit`, default 50, and `--offset` page it). `get` returns `Data: { Id, Name, Description, CreatedOn, DocumentTypes: [{ Id, Name, Description, Status, BaseModelId, BaseModelVersion, LanguagesCount, LayoutsCount }] }`.
+The commands read the project's current design-time definition, not a published version or tag: edits made since the last publish are included. `<PROJECT>` is a name or an id; a name matches exactly first, then in any case. `list` returns `Data: [{ Id, Name, Description, CreatedOn }]`, DU modern projects only, at most 50 rows by default: when 50 come back, page on with `--offset 50` (or raise `--limit`) before concluding a project is missing. `get` returns `Data: { Id, Name, Description, CreatedOn, DocumentTypes: [{ Id, Name, Description, Status, BaseModelId, BaseModelVersion, LanguagesCount, LayoutsCount }] }`.
 
 <!--skill-flavor:du-modern-definition-file:start-->
 ```bash
@@ -49,22 +51,23 @@ Values are the DU service's own: `Section` is `headers`, `items` or `special_fie
 
 ## Conversion rules
 
+`<DOC_TYPE>` is the document-type group name and `<FIELD_NAME>` a field name, both after [Names](#names); `<DU_NAME>` is a field's DU `Name`.
+
 ### Structure
 
 | DU modern | Extract document taxonomy |
 |---|---|
 | Project | No taxonomy object. Its `Name` and `Description` go to the `prompt` and the report. |
-| Document type | One Extract document node, labelled `Extract <DocType>`, and in its taxonomy one top-level group keyed by the type's `Name`, `"type": ["object", "null"]`. |
-| Document type `Description` | That group's `description`. Empty: `The <DocType> fields, found once per document.` |
+| Document type | One Extract document node ([Names in the flow](#names-in-the-flow)), and in its taxonomy one top-level group keyed `<DOC_TYPE>`, `"type": ["object", "null"]`. |
+| Document type `Description` | That group's `description`, as written. Empty: `The <DOC_TYPE> fields, found once per document.` |
 | `headers` field, `MultiValued: false` | Field in the document-type group. |
-| `headers` field, `MultiValued: true` | Repeating group `<DocType> > <FieldName>` (`"type": "array"`, description `One entry per value of <FieldName>.`) holding one field of the same name. |
-| `items` fields | One repeating group `<DocType> > Items` (`"type": "array"`, description `One entry per row of the <DocType> table.`), one field per column. No `items` fields: no group. |
+| `headers` field, `MultiValued: true` | Repeating group `<DOC_TYPE> > <FIELD_NAME>` (`"type": "array"`, description `One entry per value of <FIELD_NAME>.`) holding one field of the same name. |
+| `items` fields | One repeating group `<DOC_TYPE> > Items` (`"type": "array"`, description `One entry per row of the <DOC_TYPE> table.`), one field per column. No `items` fields: no group. |
 | Field of any other `Section` (`special_fields`) | Not migrated. The report lists it. |
 | Classification field | Field in the document-type group, after the regular fields, typed by its own Choice ([Classification fields](#classification-fields)). |
 | Field order | `Ordinal` order, as the definition lists them. Groups: the document-type group, its continuation groups ([Field count](#field-count)), the multi-valued groups, then `Items`. |
-| Overall instructions | `prompt`: `Extract the fields below from <DocType>.`, then the project `Description` and the type `Description`, each when not empty. |
-
-`<DocType>` is the group name and `<FieldName>` the field name, both after [Names](#names).
+| Overall instructions | `prompt`: `Extract the fields below from <DOC_TYPE>.`, then the project `Description`, then the type `Description`, each as written and only when not empty, joined by single spaces. |
+| Objects | `"additionalProperties": false` and a `required` list naming every property, on the root, on each plain group and on each repeating group's `items`, as [The document](extract-document-taxonomy.md#the-document) example shows. |
 
 ### Field types
 
@@ -91,14 +94,14 @@ Values are the DU service's own: `Section` is `headers`, `items` or `special_fie
 Two fixed choices:
 
 - **Text is `ft-exact-text`, never `ft-inferred-text`.** A DU modern extractor returns the text printed on the page.
-- **`number` stays `ft-number`, amounts included.** DU numbers carry no currency, and `ft-monetary-quantity` changes the value's format (`12.11 USD`). Offer `ft-monetary-quantity` for amount fields; switch only when the user agrees.
+- **`number` stays `ft-number`, amounts included.** DU numbers carry no currency, and `ft-monetary-quantity` changes the value's format (`12.11 USD`). Offer `ft-monetary-quantity` once, in step 4 ([Steps](#steps)), for each `number` field whose name says it holds money (amount, total, price, cost, fee, charge, tax, balance, or a currency); switch only the fields the user agrees to. When nobody can answer, keep `ft-number` and list the offer under Open questions as **[OPTIONAL]**.
 
 ### Classification fields
 
-1. One `$defs` entry per classification field: key `ft-<slug>`, where `<slug>` is the DU `Name` lowercased with every character other than a letter, digit, `.`, `_` or `-` replaced by `-`; `title` is the field name; `"type": ["string", "null"]`.
+1. One `$defs` entry per classification field: key `ft-<SLUG>`, where `<SLUG>` is the DU `Name` lowercased with every character other than an ASCII letter, a digit, `.`, `_` or `-` replaced by `-` (the SDK's key pattern is `^[A-Za-z0-9._-]+$`); `title` is the field name; `"type": ["string", "null"]`.
 2. `enum` is the class `Name`s in `Ordinal` order, then `null`.
-3. Class descriptions have no slot in the `enum`. The field's instructions end with every class that has one, in `Ordinal` order, as `<Class>: <Description>` joined by `; `, then `.`. No class has one: no list.
-4. More than 128 classes: type the field `ft-inferred-text`, add no `$defs` entry, and end its instructions with `Use one of these values: ` and every class, as `<Class>` or `<Class>: <Description>`, joined by `; `. Report it.
+3. Class descriptions have no slot in the `enum`. The field's instructions end with every class that has one, in `Ordinal` order, as `<CLASS>: <CLASS_DESCRIPTION>` joined by `; `, then `.`. No class has one: no list.
+4. More than 128 classes: type the field `ft-inferred-text`, add no `$defs` entry, and end its instructions with `Use one of these values: `, then every class in `Ordinal` order, as `<CLASS>`, or `<CLASS>: <CLASS_DESCRIPTION>` when it has one, joined by `; `, then `.`. Report it.
 5. A key already in `$defs` (a built-in type or another Choice): append `-2`, `-3`, and so on. Report it.
 
 ### Names
@@ -107,32 +110,47 @@ Two fixed choices:
 |---|---|
 | Field name | `DisplayName`, trimmed; empty or `null`: the DU `Name`. Never reworded. |
 | Group name | The document type's `Name`, trimmed. |
-| Invalid name | A name starts with a letter or digit and holds no ` > `; a field name and a whole group key (` > ` included) are at most 128 characters ([Names](extract-document-taxonomy.md#names)). Fix by rule: strip leading characters that are not letters or digits, replace ` > ` with ` - `, then cut the end of the name (in a nested key, its last part) until the whole key fits. Report each fix. |
-| Same name twice | Two fields in one group, or two groups, with one name: append ` (<Name>)`, the DU `Name`, to each. Report it. |
+| Invalid name | A name starts with a letter or digit and holds no ` > `; a field name and a whole group key (` > ` included) are at most 128 characters ([Names](extract-document-taxonomy.md#names)). Fix by rule, in this order: strip leading characters that are not letters or digits; replace ` > ` with ` - `; add any suffix the next row asks for; then cut the end of the name, before its suffix (in a nested key, of its last part), until the whole key fits. Report each fix. |
+| Same name twice | Two fields in one group, or two groups, with one key: append ` (<DU_NAME>)` to each. A multi-valued field named `Items`, in a type with `items` fields, would give the table group's key: its group and field take ` (<DU_NAME>)`, and the table group keeps `<DOC_TYPE> > Items`. Report it. |
 
 ### Instructions
 
 Each field's `description` is one short sentence you write from the field name and the document type (`The order number on the shipping notice.`), then the sentences from [Field types](#field-types) in this order: type, `MultiLine`, `DmyParsing`, `PostProcessing`, class list. DU modern has no field instructions, so add nothing else: no formats, values or examples the definition does not give. The report says these sentences were written by you.
 
-Every `description` and the `prompt` stay within 4096 characters ([Instructions](extract-document-taxonomy.md#instructions)). A class list that passes it: drop the class descriptions (the `enum` keeps the values) and report it. A `Use one of these values:` list that passes it on its own: stop and ask.
+Every `description` and the `prompt` stay within 4096 characters ([Instructions](extract-document-taxonomy.md#instructions)). A class list that passes it: drop the class descriptions (the `enum`, or the value list, keeps every value) and report it. A `Use one of these values:` list that still passes it without descriptions: stop and ask; headless, stop and report it.
 
 ### Field count
 
-A group holds at most 25 fields, the ceiling [Size](extract-document-taxonomy.md#size) gives. When the document-type group would hold more, it keeps its classification fields and the first regular fields in `Ordinal` order, up to 25; the rest go, 25 at a time in `Ordinal` order, to top-level groups `<DocType> (2)`, `<DocType> (3)`, and so on, each `"type": ["object", "null"]` with description `More fields of <DocType>.` A repeating group is never split: an `Items` group of more than 25 columns stays whole and is reported.
+A group holds at most 25 fields, the ceiling [Size](extract-document-taxonomy.md#size) gives. When the document-type group would hold more, it keeps its classification fields and the first regular fields in `Ordinal` order, up to 25; the rest go, 25 at a time in `Ordinal` order, to top-level groups `<DOC_TYPE> (2)`, `<DOC_TYPE> (3)`, and so on, each `"type": ["object", "null"]` with description `More fields of <DOC_TYPE>.` A repeating group is never split: an `Items` group of more than 25 columns stays whole and is reported.
+
+### Names in the flow
+
+| Item | Rule |
+|---|---|
+| File input | One input for every node: `document`, `{ type: types.file, description: 'The document to extract from.' }`, read as `input('document')`. A target flow that already declares a `types.file` input: read that one. |
+| Step id | `extract`, then `<DOC_TYPE>` in PascalCase: split it on every character that is not an ASCII letter or digit, capitalize the first letter of each part, join (`water bill` → `extractWaterBill`). Nothing left: `extractDocumentType<N>`, `<N>` being the type's position in the definition. An id already taken: append `2`, `3`. |
+| Step label | `Extract <DOC_TYPE>`. |
+| Flow output | The step id without `extract`, first letter lowercased (`waterBill`); one that starts with a digit takes the prefix `document` (`document1099Form`); one already taken: append `2`, `3`. `{ type: types.object, description: 'The <DOC_TYPE> fields.' }`, returned as `out('<STEP_ID>', 'result.output')`. |
+
+Every id and output name then matches `^[A-Za-z_][A-Za-z0-9_]*$`, as a `$vars` expression needs.
 
 ### Example
 
-A `shipping notice` type described as `Notice sent with each delivery.`, in a project with no description. Headers: `order-no` "Order Number" (`id-no`, `first_span`), `ship-date` "Ship Date" (`date`, `mdy`), `tracking` "Tracking Numbers" (`string`, `MultiValued: true`). Items: `sku` "Item Code" (`string`), `qty` "Quantity" (`number`). Classification: `carrier` "Carrier", classes `Road` ("Truck or van"), `Rail` (no description), `Air` ("Air freight"). The step's `schema`, without the six built-in `$defs` entries it must still carry ([Field types](extract-document-taxonomy.md#field-types)):
+A `shipping notice` type described as `Notice sent with each delivery.`, in a project with no description. Headers: `order-no` "Order Number" (`id-no`, `first_span`), `ship-date` "Ship Date" (`date`, `mdy`), `tracking` "Tracking Numbers" (`string`, `MultiValued: true`). Items: `sku` "Item Code" (`string`), `qty` "Quantity" (`number`). Classification: `carrier` "Carrier", classes `Road` ("Truck or van"), `Rail` (no description), `Air` ("Air freight"). Step `extractShippingNotice`, labelled `Extract shipping notice`, returned as output `shippingNotice`. Its `schema`, without the six built-in `$defs` entries it must still carry ([Field types](extract-document-taxonomy.md#field-types)):
 
 ```json
 {
   "prompt": "Extract the fields below from shipping notice. Notice sent with each delivery.",
   "outputSchema": {
     "type": "object",
+    "additionalProperties": false,
+    "required": ["shipping notice", "shipping notice > Tracking Numbers", "shipping notice > Items"],
     "properties": {
       "shipping notice": {
         "type": ["object", "null"],
         "description": "Notice sent with each delivery.",
+        "additionalProperties": false,
+        "required": ["Order Number", "Ship Date", "Carrier"],
         "properties": {
           "Order Number": { "$ref": "#/$defs/ft-exact-text", "description": "The order number on the shipping notice. An identifier. Keep every character as printed. If the value appears more than once, take the first one." },
           "Ship Date": { "$ref": "#/$defs/ft-date", "description": "The date the order was shipped. Dates are written month-day-year." },
@@ -142,14 +160,14 @@ A `shipping notice` type described as `Notice sent with each delivery.`, in a pr
       "shipping notice > Tracking Numbers": {
         "type": "array",
         "description": "One entry per value of Tracking Numbers.",
-        "items": { "type": "object", "properties": {
+        "items": { "type": "object", "additionalProperties": false, "required": ["Tracking Numbers"], "properties": {
           "Tracking Numbers": { "$ref": "#/$defs/ft-exact-text", "description": "A tracking number on the shipping notice." }
         } }
       },
       "shipping notice > Items": {
         "type": "array",
         "description": "One entry per row of the shipping notice table.",
-        "items": { "type": "object", "properties": {
+        "items": { "type": "object", "additionalProperties": false, "required": ["Item Code", "Quantity"], "properties": {
           "Item Code": { "$ref": "#/$defs/ft-exact-text", "description": "The item code of the row." },
           "Quantity": { "$ref": "#/$defs/ft-number", "description": "The quantity of the row." }
         } }
@@ -182,14 +200,16 @@ Name each of these in the report.
 
 | Answer | Action |
 |---|---|
-| `ErrorCode: invalid_argument`, "is not a DU modern project" | Stop. The project is DU classic or IXP (the message names the type); this guide reads DU modern projects only. |
+| The request names no project | Run `list`. One project: use it. Several: ask which, listing the names; headless, stop and report the names. None: stop. |
+| `ErrorCode: invalid_argument`, "is not a DU modern project" or "No DU modern project is named" | Stop. The project is DU classic or IXP; the message names the type (the built-in `Predefined` project is Classic). This guide reads DU modern projects only. |
 | `ErrorCode: invalid_argument`, "are named" | Several projects, or document types, share the name: run again with one of the ids the message lists, after asking which one when a user can answer. |
 | `ErrorCode: not_found` | Pick from the names you have: the `list` answer for a project, `get`'s `DocumentTypes` for a document type. Exactly one matches the user's wording: use it. Otherwise ask with the names; headless, stop and report them. |
-| `ErrorCode: not_supported` | Stop. The tenant you are signed in to has no DU modern projects service: the project lives on another tenant. Do not change the sign-in yourself ([Another tenant](#another-tenant)). |
+| `ErrorCode: not_supported` | Stop. The tenant you are signed in to does not serve the DU API these commands read: the project lives on another tenant. Do not change the sign-in yourself ([Another tenant](#another-tenant)). |
 | `uip` does not know `modern-projects` | Stop: the migration needs a newer `uip`. Tell the user. |
 | The project has no document types | Stop and report it. |
 | A document type has no `headers`, `items` or classification fields | Skip that type and report it. |
-| `extraction check` other than `Available` | Follow [Check the tenant can run it](extract-document-node.md#check-the-tenant-can-run-it): a settled failure adds no node and no `mock()` in its place. |
+| `extraction check`: `FeatureDisabled`, `ModelUnavailable` or `ServiceUnavailable` | Stop the migration and report the status and `Data.Reason`. Write no flow and add no node, no `mock()` and no published IXP model in its place. |
+| `extraction check`: `Unknown`, a non-zero exit or an expired login | It settles nothing: report it and ask whether to go on; headless, go on and report that the check settled nothing. |
 
 ### Another tenant
 
@@ -200,58 +220,71 @@ Tell the user to sign in to the tenant that holds the project, `uip login tenant
 ## Target flow
 
 <!--skill-flavor:du-modern-target-flow:start-->
-Build in the flow the user names: decompile it and merge ([SKILL.md, Editing an existing flow](../SKILL.md#editing-an-existing-flow)). Otherwise build a new flow named after the project, in the solution [SKILL.md, Project layout](../SKILL.md#project-layout) chooses or creates.
+- **The user names an existing flow:** build in it; decompile it and merge ([SKILL.md, Editing an existing flow](../SKILL.md#editing-an-existing-flow)).
+- **The user names a new flow:** create it with that name.
+- **Otherwise:** create a new flow named after the project.
+
+A new flow's name is normalized, and its solution chosen or created, as [SKILL.md, Project layout](../SKILL.md#project-layout) says.
 <!--skill-flavor:du-modern-target-flow:end-->
 
 ## Steps
 
 1. **Find the project.** Run `list`, then `get "<PROJECT>"` with the name or id the user gave ([Read the project](#read-the-project)). Apply [Stop conditions](#stop-conditions).
-2. **Read the definition** with `get-taxonomy` ([Read the project](#read-the-project)) and read it whole.
-3. **Choose document types.** One type: continue. Several: ask which to migrate, list them all, and suggest starting with one. Headless: migrate every type and list that choice under Open questions as **[REQUIRED]**.
-4. **Convert** each chosen type by [Conversion rules](#conversion-rules) into a complete `schema`: `prompt`, every group, and `$defs` with the six built-in types plus each Choice ([The document](extract-document-taxonomy.md#the-document)).
-5. **Check the node is available:** `uip maestro flow extraction check --output json` ([Check the tenant can run it](extract-document-node.md#check-the-tenant-can-run-it)).
-6. **Write the nodes** in the [target flow](#target-flow) through [The loop](extract-document-node.md#the-loop), steps 2 to 7: one file input, declared once and read by every node; one `dynamicExtract()` step per type, chained one after another, each with its `schema` and label; each node's result returned as its own flow output ([Returning the result](extract-document-node.md#returning-the-result)). `check`, then `compile` or `merge`, then `validate` must return `Valid`.
-7. **Report** with [the template](#final-report).
+2. **Check the node is available,** before any conversion work: `uip maestro flow extraction check --output json`. Apply [Stop conditions](#stop-conditions).
+3. **Read the definition** with `get-taxonomy` ([Read the project](#read-the-project)) and read it whole.
+4. **Choose document types.** Several: ask which to migrate, list them all, and suggest starting with one. Make the `ft-monetary-quantity` offer ([Field types](#field-types)) in the same question, or on its own for one type, when a field qualifies. Headless: migrate every type, list that choice under Open questions as **[REQUIRED]**, and keep `ft-number`.
+5. **Convert** each chosen type by [Conversion rules](#conversion-rules) into a complete `schema`: `prompt`, every group, and `$defs` with the six built-in types plus each Choice ([The document](extract-document-taxonomy.md#the-document)).
+6. **Write the nodes** in the [target flow](#target-flow) through [The loop](extract-document-node.md#the-loop), steps 2 to 7 (its step 1, the tenant check, is step 2 here): the input, steps and outputs of [Names in the flow](#names-in-the-flow); one `dynamicExtract()` step per type, chained one after another; each node's result returned as its own flow output ([Returning the result](extract-document-node.md#returning-the-result)). `check`, then `compile` or `merge`, then `validate` must return `Valid`.
+7. **Report** as [Final report](#final-report) says.
 
 ## Final report
 
-End with this report, in place of [author.md](author.md#completion-output)'s completion output. Use these blocks only; drop the lines marked as conditional when they do not apply. Report each node's processor as [The loop](extract-document-node.md#the-loop), step 8, says.
+End with [author.md](author.md#completion-output)'s completion output, in its order, with the block below right after its item 2, **What was built**. Its item 6, **Open questions**, also lists each choice the request left open: document types migrated headless, the solution, the flow name, and the `ft-monetary-quantity` offer. Report each node's processor as [The loop](extract-document-node.md#the-loop), step 8, says. Drop the lines marked as conditional when they do not apply.
 
 ```markdown
-## DU modern migration: <PROJECT_NAME>
-<N> of <T> document types migrated into <FLOW_PATH>. `uip maestro flow validate`: <Valid | the failure>. Processor: <each node's processor, as The loop's step 8 reports it>.
+DU modern migration of <PROJECT_NAME>: <N> of <T> document types migrated.
 The taxonomy follows the project's current design-time definition, which can differ from its last published version if the project was edited since.
 
-### <DOC_TYPE> → `<STEP_ID>` (<F> fields)                  <- one block per migrated type
+<DOC_TYPE> → `<STEP_ID>`, output `<OUTPUT_NAME>`, <F> fields:       <- one line and one table per migrated type
 | DU field (`Name`) | DU type | New field | Group | Field type | Sentences added |
 |---|---|---|---|---|---|
-| <Name> | <Type>[, multi-valued][, items][, <K> classes] | <field name> | <group key> | <$ref key> | <type, MultiLine, DmyParsing, PostProcessing, classes, or none> |
+| <DU_NAME> | <DU_TYPE> | <FIELD_NAME> | <GROUP_KEY> | <REF_KEY> | <SENTENCES> |
 
 Every field instruction was written by the agent: DU modern has none.
 
-### Changed by rule
-- <each name fix, duplicate suffix, Choice key suffix, continuation group, table over 25 columns, Choice over 128 classes, dropped class descriptions>   <- "None." when empty
+Changed by rule: <each name fix, duplicate suffix, Choice key suffix, continuation group, table over 25 columns, Choice over 128 classes, dropped class descriptions, or "none">.
 
-### Not migrated
+Not migrated:
 - Trained models and labelled documents: the node does not train.
 - Status, languages and layouts counts, scoring: DU-only settings.
-- <each field whose section is neither headers nor items, as `<Name>` (<Section>)>.   <- only when there are any
-- Base model <BaseModelId> <BaseModelVersion>: no equivalent.   <- only when not null
-- <document types not chosen>.                             <- only when some were left out
+- `<DU_NAME>` (<SECTION>), for each field outside headers and items.   <- only when there are any
+- Base model <BASE_MODEL_ID> <BASE_MODEL_VERSION>: no equivalent.      <- only when the id is not null; the id alone when the version is null
+- Document types not chosen: <DOC_TYPE_LIST>.                           <- only when some were left out
+- Document types skipped, no fields to migrate: <DOC_TYPE_LIST>.        <- only when some were skipped
 - Project classifier, document splitting, business rules.
 
-### Still to do
+Still to do:
 - Run each node on sample documents and compare with the DU modern results: the mapping does not prove extraction quality.
 - Check each node's language setting in Studio Web: the OCR method was not migrated.
 - Every document passes through every node: add a Document classify step to route documents by type.   <- only with several nodes
-- Taking the flow live is your step.
+```
 
-Open questions: <each decision the request left open, marked [REQUIRED] or [OPTIONAL]>   <- only when there are any
+`<DU_TYPE>` is the field's `Type`, plus `, multi-valued` or `, items` when it applies; a classification field's is `classification, <K> classes`. `<SENTENCES>` names the sentences added (type, multi-line, date order, post-processing, class list) or says `none`.
+
+When the migration stops before a flow is written, send only this form. `<PROJECT>` is the project as the user named it, or `(none named)`.
+
+```markdown
+DU modern migration of <PROJECT>: stopped at step <STEP_NUMBER>, <STEP_NAME>.
+Cause: `<COMMAND>` answered <ERROR_CODE_OR_STATUS>: "<INSTRUCTIONS_OR_REASON>".
+Choices: <NAMES_TO_CHOOSE_FROM>.        <- only when the stop lists names
+No flow was written.
+Next: <WHAT_THE_USER_DOES>.
 ```
 
 ## Anti-patterns
 
-- Creating an IXP project, or a published-model node, for a migration request.
+- Creating an IXP project, or a published-model node, for a migration request, including when `extraction check` fails.
+- Asking for sample documents, or reading them to choose types, before converting.
 - Typing DU text as `ft-inferred-text`, or a DU number as `ft-monetary-quantity` without the user's yes.
 - "Improving" a display name, or adding, removing or renaming a class, including from what sample documents show.
 - A multi-valued `headers` field as a plain field, or `items` columns in the document-type group.

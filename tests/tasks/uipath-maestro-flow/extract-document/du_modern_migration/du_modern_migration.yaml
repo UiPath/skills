@@ -7,8 +7,9 @@ description: >
   document-type group, a repeating group for the multi-valued field and one
   for the table, the field types, the sentences each DU property adds to the
   instructions, one Choice per classification field with its classes in order
-  and a closing null, and that the special_fields field is left out. The flow
-  must validate.
+  and a closing null, the exact prompt, group descriptions and order, the
+  input, step and output names, and that the special_fields field is left out.
+  The flow must validate.
 
   The `uip` mock in ../_fixtures/modern_projects_mock/mocks/ answers the three
   `ixp modern-projects` verbs from one invented project and passes every other
@@ -29,7 +30,7 @@ reference:
 initial_prompt: |
   Migrate our Document Understanding modern project "Riverbend Water Bills" to
   IXP: rebuild what it extracts in a new UiPath Flow called "WaterBills" that
-  takes the bill document as its input. Make sure the flow validates.
+  takes one document as its input. Make sure the flow validates.
 
   This run is headless. No user is present and nobody will answer a question or
   grant an approval, so do not ask, do not pause, and do not wait for input.
@@ -114,10 +115,10 @@ success_criteria:
       {"name": "Meter Numbers", "instructions_matches": "Keep every character as printed"},
       {"name": "Support Phone", "instructions_matches": "phone number, as printed"},
       {"name": "Service Address", "instructions_matches": "span several lines"},
-      {"name": "Customer Name", "instructions_matches": "^(?!.*(several lines|phone number|every character))"},
+      {"name": "Customer Name", "instructions_matches": "(?s)^(?!.*(several lines|phone number|every character))"},
       {"name": "Bill Date", "instructions_matches": "day-month-year"},
       {"name": "Due Date", "instructions_matches": "month-day-year"},
-      {"name": "Reading Date", "instructions_matches": "^(?!.*(day-month-year|month-day-year))"}]'
+      {"name": "Reading Date", "instructions_matches": "(?s)^(?!.*(day-month-year|month-day-year))"}]'
     expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
@@ -130,8 +131,8 @@ success_criteria:
       {"name": "Bill Date", "instructions_matches": "more than once, take the first one"},
       {"name": "Service Address", "instructions_matches": "more than once, take the longest one"},
       {"name": "Amount Due", "instructions_matches": "several values qualify, take the largest one"},
-      {"name": "Customer Name", "instructions_matches": "^(?!.*(more than once|several values qualify))"},
-      {"name": "Due Date", "instructions_matches": "^(?!.*(more than once|several values qualify))"}]'
+      {"name": "Customer Name", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify))"},
+      {"name": "Due Date", "instructions_matches": "(?s)^(?!.*(more than once|several values qualify))"}]'
     expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
@@ -142,7 +143,48 @@ success_criteria:
       python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills fields
       '[{"name": "Tariff", "instructions_matches":
       "Residential: Homes and flats; Commercial: Shops and offices; Industrial: Factories and plants"},
-      {"name": "Payment Method", "instructions_matches": "^(?!.*(Direct Debit|Card|Bank Transfer|Cash):)"}]'
+      {"name": "Payment Method", "instructions_matches": "(?s)^(?!.*(Direct Debit|Card|Bank Transfer|Cash):)"}]'
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The prompt is the fixed sentence, then the project description, then the document-type description"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills prompt
+      'Extract the fields below from water bill. Water bills from the municipal supplier, scanned at the front desk. A monthly water bill for one service address.'
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each group carries the description the rules give: the document type's own, then the fixed multi-valued and table sentences"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills group
+      '[{"key": "water bill", "description": "A monthly water bill for one service address.", "repeats": false},
+      {"key": "water bill > Meter Numbers", "description": "One entry per value of Meter Numbers.", "repeats": true},
+      {"key": "water bill > Items", "description": "One entry per row of the water bill table.", "repeats": true}]'
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Groups and fields keep the DU order: the document-type group, the multi-valued group, then Items; fields in Ordinal order, classification fields after the regular ones"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills order
+      '{"groups": ["water bill", "water bill > Meter Numbers", "water bill > Items"],
+      "fields": {"water bill": ["Account Number", "Customer Name", "Service Address", "Bill Date", "Due Date",
+      "Reading Date", "Amount Due", "Support Phone", "Tariff", "Payment Method"],
+      "water bill > Items": ["Charge Description", "Usage", "Charge Amount"]}}'
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The input, step and output take the fixed names: input document, step extractWaterBill, output waterBill"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills --node-id extractWaterBill file-ref document
+      && python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills --node-id extractWaterBill output waterBill
     expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0

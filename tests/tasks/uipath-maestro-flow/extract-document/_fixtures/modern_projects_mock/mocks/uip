@@ -49,7 +49,7 @@ def _field(name, display_name, section, kind, ordinal, multi_valued=False, multi
         "MultiLine": None if items else multi_line,
         "DmyParsing": dmy_parsing,
         "PostProcessing": None if items else post_processing,
-        "Scoring": "fuzzy" if kind == "string" else "exact",
+        "Scoring": "levenshtein" if kind == "string" else "exact_match",
         "Ordinal": ordinal,
     }
 
@@ -179,9 +179,21 @@ def _fail(error_code, message, instructions):
     sys.exit(1)
 
 
-def _find_project(positionals, message):
+def _fail_usage(verb, argument):
+    """A missing argument, as the real CLI reports it: ValidationError, exit 3."""
+    print(json.dumps({
+        "Result": "ValidationError",
+        "ErrorCode": "invalid_argument",
+        "Message": f"error: missing required argument '{argument}'",
+        "Instructions": f"Run 'uip ixp modern-projects {verb} --help' for usage information.",
+        "Retry": "RetryWillNotFix",
+    }, indent=2))
+    sys.exit(3)
+
+
+def _find_project(positionals, message, verb):
     if not positionals:
-        _fail("invalid_argument", message, "Missing required argument 'project'.")
+        _fail_usage(verb, "project")
     if not _matches(PROJECT, positionals[0]):
         _fail(
             "not_found",
@@ -193,6 +205,8 @@ def _find_project(positionals, message):
 
 def _get_taxonomy(positionals, options):
     message = "Failed to get DU modern project taxonomy"
+    if not positionals:
+        _fail_usage("get-taxonomy", "project")
     path = options.get("-o", options.get("--output-file"))
     if path is not None:
         path = os.path.abspath(path)
@@ -201,7 +215,7 @@ def _get_taxonomy(positionals, options):
                   f"--output-file {path} names a folder. Pass a file path, such as {os.path.join(path, 'taxonomy.json')}.")
         if not os.path.splitext(path)[1]:
             path += ".json"
-    _find_project(positionals, message)
+    _find_project(positionals, message, "get-taxonomy")
     wanted = options.get("--document-type")
     if wanted is not None and not _matches(DOCUMENT_TYPE, wanted):
         _fail(
@@ -242,7 +256,7 @@ if sys.argv[1:3] == ["ixp", "modern-projects"]:
         limit = int(options.get("-l", options.get("--limit", 50)))
         _succeed("IxpModernProjectsList", [PROJECT][offset:offset + limit])
     if verb == "get":
-        _find_project(positionals, "Failed to get DU modern project")
+        _find_project(positionals, "Failed to get DU modern project", "get")
         _succeed("IxpModernProjectsGet", {**PROJECT, "DocumentTypes": [DOCUMENT_TYPE]})
     if verb == "get-taxonomy":
         _get_taxonomy(positionals, options)

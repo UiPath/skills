@@ -3,7 +3,7 @@
 uip ixp modern-projects get-taxonomy "<PROJECT>" --output json
 ```
 
-Run it without `--output-file` and read the definition from `Data`: a file written under `/solution` joins the open solution, and nothing there can be deleted.
+Run it without `--output-file` and read the definition from `Data`: a file written under `/solution` joins the open solution, and nothing there can be deleted. When `get` lists more than one document type, do not print the whole definition: run the command once per type, adding `--document-type "<DOCUMENT_TYPE>"`.
 <!--skill-flavor:du-modern-definition-file:end-->
 
 <!--skill-flavor:du-modern-another-tenant:start-->
@@ -11,5 +11,5 @@ Studio Web reads the tenant the user has open: tell the user to open the solutio
 <!--skill-flavor:du-modern-another-tenant:end-->
 
 <!--skill-flavor:du-modern-target-flow:start-->
-Build in the target `.flow` that [SKILL.md, Project layout](../SKILL.md#project-layout) chooses in the open solution, through its decompile round trip ([Lifecycle](../SKILL.md#lifecycle)). Never create a solution, and create a Flow project only when the user asks for one.
+Build in the target `.flow` that [SKILL.md, Project layout](../SKILL.md#project-layout) chooses in the open solution, through its decompile round trip ([Lifecycle](../SKILL.md#lifecycle)), also when the user names the flow, existing or new: a new flow's name becomes a file name only where those rules say. Never create a solution, and create a Flow project only when the user asks for one.
 <!--skill-flavor:du-modern-target-flow:end-->
