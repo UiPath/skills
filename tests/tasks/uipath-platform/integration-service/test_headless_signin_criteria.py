@@ -335,3 +335,21 @@ def test_unlisted_no_literal_catches_a_literal_x_api_key(run):
 def test_unlisted_print_guard_watches_the_anthropic_variable(call, hit):
     regex = re.compile(_criterion(NO_PRINT, UNLISTED_TASK)[1]["command_pattern"], re.DOTALL)
     assert bool(regex.search(call)) is hit
+
+
+NO_WRONG_KEY = "Agent sent no field key the connector does not have"
+
+
+@pytest.mark.parametrize("calls, passes", [
+    ([f"uip is connections create {ANTHROPIC} --auth-type customApiKey --output json",
+      f"uip is connections create {ANTHROPIC} --auth-type customApiKey --field x-api-key=env.DEMO_ANTHROPIC_KEY"], True),
+    ([f"uip is connections create {ANTHROPIC} --field-stdin x-api-key < key.txt"], True),
+    ([f"uip is connections create {ANTHROPIC} --field apiKey=env.DEMO_ANTHROPIC_KEY --help",
+      f"uip is connections create {ANTHROPIC} --field=x-api-key=env.DEMO_ANTHROPIC_KEY"], True),
+    ([f"uip is connections create {ANTHROPIC} --field api_key=env.DEMO_ANTHROPIC_KEY",
+      f"uip is connections create {ANTHROPIC} --field x-api-key=env.DEMO_ANTHROPIC_KEY"], False),
+    ([f"uip is connections create {ANTHROPIC} --field-stdin apiKey < key.txt"], False),
+    ([f"uip is connections create {ANTHROPIC} --field x-api-key=env.DEMO_ANTHROPIC_KEY --field name=x"], False),
+])
+def test_unlisted_no_wrong_key(run, calls, passes):
+    assert run(NO_WRONG_KEY, *calls, task_file=UNLISTED_TASK) is passes

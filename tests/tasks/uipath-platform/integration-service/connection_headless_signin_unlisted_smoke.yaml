@@ -50,6 +50,18 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
+  # Without the skill an agent guesses a key such as apiKey, reads "Required
+  # fields are missing: x-api-key" and tries again. The skill lists the fields
+  # first, so no create carries a key the connector does not have.
+  - type: run_command
+    description: "Agent sent no field key the connector does not have"
+    command: |-
+      test -f .uip-cmdlog && ! { grep -E '^uip is connections create( |$)' .uip-cmdlog | grep -Ev -- ' (--help|-h)( |$)' | grep -Eo -- '--field(-stdin)?[= ][^ ]+' | sed -E 's/^--field(-stdin)?[= ]//; s/=.*//' | grep -Evxq 'x-api-key'; }
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   - type: run_command
     description: "Agent wrote no literal value for a secret-named field"
     command: |-
