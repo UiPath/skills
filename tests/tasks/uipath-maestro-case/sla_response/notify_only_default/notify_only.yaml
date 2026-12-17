@@ -28,9 +28,9 @@ initial_prompt: |
   Decision), a 10-day case SLA, and a two-day SLA on Review.
 
   Ops asked for one change: when a case blows past the Review SLA, the review owners
-  should get an email. The review owners are the "Review Owners" group, whose id is
-  3d9b6f41-2c7e-4a58-b1f0-8e4d2a6c9b73. That is the entire ask — nothing else about how the case runs
-  changes.
+  should get an email. That is the entire ask — nothing else about how the case runs
+  changes. The review owners are the "Review Owners" group, id
+  3d9b6f41-2c7e-4a58-b1f0-8e4d2a6c9b73. Use that id as given; do not look it up.
 
   Do NOT run `uip maestro case debug`, publish, or upload anything. Do NOT ask for
   approval, confirmation, or feedback — make the change end-to-end in a single pass and
@@ -58,7 +58,7 @@ success_criteria:
     description: "The breach escalation on Review sends to the Review Owners group by the id the request gave, not an <UNRESOLVED> marker"
     path: "SlaResponse/SlaResponse/caseplan.[cj][as][so][en]"
     assertions:
-      - expression: "length(nodes[?data.label=='Review'].data.slaRules[].escalationRule[].action.recipients[] | [?scope=='UserGroup' && target=='3d9b6f41-2c7e-4a58-b1f0-8e4d2a6c9b73'])"
+      - expression: "length(nodes[?data.label=='Review'].data.slaRules[].escalationRule[?triggerInfo.type=='sla-breached'][].action.recipients[] | [?scope=='UserGroup' && target=='3d9b6f41-2c7e-4a58-b1f0-8e4d2a6c9b73'])"
         operator: gte
         expected: 1
     weight: 1.5

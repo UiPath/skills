@@ -1,9 +1,14 @@
 """judge(): pass on Valid or only CASE_MGMT_ESCALATION_RECIPIENT_UNRESOLVED; fail other errors and made-up ids."""
 
+import json
 import os
+import subprocess
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from _shared import validate_unresolved_recipients as vur  # noqa: E402
 from _shared.validate_unresolved_recipients import ALLOWED, judge  # noqa: E402
 
 
@@ -90,3 +95,29 @@ def test_missing_target_is_named():
 def test_unknown_severity_casing_is_not_counted_as_allowed():
     """The CLI writes lowercase severities; a different casing is not silently read as an allowed error."""
     assert not judge(result(ALLOWED, severity="Error"), plan(MARKER))[0]
+
+
+def _run_main(monkeypatch, tmp_path, stdout, plan_obj):
+    f = tmp_path / "caseplan.json"
+    f.write_text(json.dumps(plan_obj))
+    monkeypatch.setattr(vur.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, stdout=stdout, stderr=""))
+    monkeypatch.setattr(sys, "argv", ["x", str(f)])
+    vur.main()
+
+
+def test_main_passes_on_only_unresolved(monkeypatch, tmp_path, capsys):
+    _run_main(monkeypatch, tmp_path, json.dumps(result(ALLOWED)), plan(MARKER))
+    assert capsys.readouterr().out.startswith("OK:")
+
+
+def test_main_fails_on_non_json_stdout(monkeypatch, tmp_path):
+    with pytest.raises(SystemExit) as e:
+        _run_main(monkeypatch, tmp_path, "not json", plan(MARKER))
+    assert "printed no JSON" in str(e.value)
+
+
+def test_main_fails_without_a_plan_path(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["x", ""])
+    with pytest.raises(SystemExit) as e:
+        vur.main()
+    assert "no plan file" in str(e.value)
