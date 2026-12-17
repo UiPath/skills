@@ -4,7 +4,7 @@ The schema reference for the pack of [data-model-pipeline-guide.md](data-model-p
 
 Which artifact each phase hands off, the ids they are keyed by, the ledger's rules and every phase contract stay in the pipeline guide. **The guide declares; it does not enforce** ([data-model-pipeline-guide.md § Who enforces a shape](data-model-pipeline-guide.md)): this skill ships no schema file and no checker, and a run that wants the check writes its own throwaway script against this file. The manifest is the exception: the compiler refuses one that breaks its format.
 
-Read it by section — the shape of the artifact being written, not the whole file. The shapes of the join checks, the manifest, the check report and a ledger row are [data-model-output-shapes-guide.md](data-model-output-shapes-guide.md).
+Read it by section — the shape of the artifact being written, not the whole file. The shapes of the join checks, the manifest, the check report, the access record and a ledger row are [data-model-output-shapes-guide.md](data-model-output-shapes-guide.md).
 
 Neither YARRRML file has a shape here. They are YARRRML, carry no `id` key and need none ([federated-source-mapping-guide.md § Block shape](federated-source-mapping-guide.md), [data-model-mapping-guide.md § Block shape](data-model-mapping-guide.md)).
 
@@ -48,7 +48,8 @@ Neither YARRRML file has a shape here. They are YARRRML, carry no `id` key and n
         {"path":"resources/solution_folder/entity/federated/PartReservation.json","format":"json","sha256":"<SHA256>"},
         {"path":"<CONNECTION_RESOURCE_PATH>","format":"json","sha256":"<SHA256>"}],
    "6":[{"path":"fieldservice.yarrrml.yml","format":"yarrrml","sha256":"<SHA256>"}],
-   "7":[{"path":"fieldservice-check.json","format":"json","sha256":"<SHA256>"}],
+   "7":[{"path":"fieldservice-check.json","format":"json","sha256":"<SHA256>"},
+        {"path":"fieldservice-access.json","format":"json","sha256":"<SHA256>"}],
    "all":[{"path":"fieldservice-ledger.json","format":"json","sha256":"<SHA256>"}]}}
 ```
 

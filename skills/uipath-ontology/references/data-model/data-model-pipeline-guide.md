@@ -62,7 +62,7 @@ Every phase leaves one deliverable on disk, so which step lost which information
 | entity resources | `resources/solution_folder/entity/...` | JSON | 5 | what the platform built | the platform's own enrichment, until diffed against the plan's body |
 | target YARRRML | `<MODEL_NAME>.yarrrml.yml` | YARRRML | 6 | class → entity binding for every entity of both lanes, keyed by `schema.ofn`'s IRIs | — |
 | check report | `<MODEL_NAME>-check.json` | JSON | 7 | every declared-versus-observed disagreement, and every class not realized with its reason | — |
-| access record | `<MODEL_NAME>-access.json` | JSON | 7 | for each class, the entity it is read from, that entity's key column and column names, and each link's form; for each usage row, whether it is served. What a caller hands to whatever queries the entities | a class's place in an entity that the target YARRRML does not record |
+| access record | `<MODEL_NAME>-access.json` | JSON | 7 | for each block of the target YARRRML, the entity it sits over, the column to page on, the class's key and columns, and each link's form; for each usage row, whether it is served. What a caller hands to whatever queries the entities | a class's place in an entity that the target YARRRML does not record |
 | ledger | `<MODEL_NAME>-ledger.json` | JSON | all | every decision taken alone, every exception a person must resolve, and every resolution | — |
 
 **Every JSON artifact's field list is [data-model-artifact-shapes-guide.md](data-model-artifact-shapes-guide.md)**, by section, with a worked example; this table is what each one uniquely carries and what it cannot. The plan, result and state shapes are the compiler's, owned by `uipath-platform`.
@@ -181,7 +181,7 @@ Each phase's procedure lives in the guide read at that phase; the phase headings
 
 **Responsibility.** Validate the whole set, report every declared-versus-observed disagreement, list every class not realized, and list **every property left unmapped** with the gate, exception or deferral that left it so.
 
-**Handoff.** `<MODEL_NAME>-check.json` (shape: [data-model-output-shapes-guide.md § Shape — the check report](data-model-output-shapes-guide.md)), and the final rewrite of `<MODEL_NAME>-pack.json`. The report's parts, the cross-file checks the run performs in place of `uip ont validate`, the `xsd`-to-Data Fabric bridge, the agreement rule the run has to write and the reconciliation table are [data-model-check-guide.md](data-model-check-guide.md).
+**Handoff.** `<MODEL_NAME>-check.json` (shape: [data-model-output-shapes-guide.md § Shape — the check report](data-model-output-shapes-guide.md)), then `<MODEL_NAME>-access.json` (shape: [§ Shape — the access record](data-model-output-shapes-guide.md)), and the final rewrite of `<MODEL_NAME>-pack.json`. The report's parts, the cross-file checks the run performs in place of `uip ont validate`, the `xsd`-to-Data Fabric bridge, the agreement rule the run has to write and the reconciliation table are [data-model-check-guide.md](data-model-check-guide.md).
 
 **Stops.** An exception still open in the ledger fails the report for the artifact it blocks. The report states which artifacts are clear and which are blocked, by exception.
 

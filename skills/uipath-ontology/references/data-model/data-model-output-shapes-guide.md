@@ -152,33 +152,39 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 | Field | Type | Required | Is |
 |---|---|---|---|
 | `model` | string | yes | `<MODEL_NAME>` |
-| `folderKey` | string \| null | yes, may be null | the tenant folder the entities were created in; null when none were created |
-| `objects` | object[] | yes | one record per block of the target YARRRML that carries a class |
+| `folderKey` | string \| null | yes, may be null | the tenant folder the entities were created in, as the result has it; null when none were created |
+| `objects` | object[] | yes | one record per block of the target YARRRML |
 | `uses` | object[] | yes, may be empty | one record per row of the usage profile; empty with no profile |
 
 | Record | Field | Type | Required | Is |
 |---|---|---|---|---|
-| object | `class` | id | yes | the `cls:` |
+| object | `class` | id | yes | the `cls:` the block carries; a junction block's domain class |
 | | `block` | id | yes | the `blk:` the record was read from |
 | | `entity` | id | yes | the `ent:` the block sits over |
 | | `entityName` | string | yes | that entity's name, as created |
 | | `kind` | string | yes | `federated` or `native` — the whole vocabulary |
+| | `role` | string | yes | the class's `realizes` role in that entity |
+| | `rowKey` | string | yes | the column carrying the key of the entity's primary source, `Id` on a native entity: unique per row |
 | | `key` | string | yes | the column the block's subject reads |
-| | `columns` | object | yes | each data property's local name → the column its `po:` entry reads |
-| | `links` | object[] | yes, may be empty | one record per object property the block carries |
+| | `columns` | object | yes | each data property's name after `<Class>.` → the column its `po:` entry reads |
+| | `imported` | boolean | yes | false when the entity's import into the solution failed |
+| | `importException` | id \| null | yes, may be null | the `E<n>` of that failure |
+| | `links` | object[] | yes, may be empty | one record per object property the block carries or that is blocked |
 | link | `property` | id | yes | the `op:` |
 | | `to` | id | yes | the `cls:` the link reaches |
-| | `toEntity` | id | yes | the `ent:` that class is read from |
-| | `form` | string | yes | `same row` or `join` — the whole vocabulary |
-| | `column` | string \| null | yes, may be null | for `join`, the column on this entity; null for `same row` |
-| | `toColumn` | string | yes | for `join`, the column on `toEntity` that `column` equals; for `same row`, the far class's key column on this row |
-| | `warning` | boolean | yes | the pair's join check is a warning, or the pair was never measured |
+| | `toEntity` | id \| null | yes, may be null | the `ent:` of the block the link reaches; null for `blocked` |
+| | `form` | string | yes | `same row`, `join`, `reference` or `blocked` — the whole vocabulary |
+| | `column` | string \| null | yes, may be null | for `join` and `reference`, the column on this entity; null otherwise |
+| | `toColumn` | string \| null | yes, may be null | the far block's key column, or for `join` the column `column` equals; null for `blocked` |
+| | `warning` | boolean | yes | the pair is not known to match |
+| | `warningReason` | string \| null | yes, may be null | `not measured`, `containment <n>` or `native side`; null when `warning` is false |
+| | `exception` | id \| null | yes, may be null | for `blocked`, the `E<n>` that blocks the property |
 | use | `use` | id | yes | the `use:` row |
 | | `component` | string | yes | the row's component |
 | | `class` | id | yes | the row's `cls:` |
 | | `access` | string | yes | the row's access |
 | | `extent` | string | yes | the row's extent |
-| | `object` | id \| null | yes, may be null | the `blk:` of the `objects` record that serves the row; null when none does |
+| | `object` | id \| null | yes, may be null | the `blk:` where the class's role is `owner`; null when the class has no record |
 | | `served` | boolean | yes | check 9's result for the row: true for `pass` |
 | | `message` | string | yes | check 9's message for the row |
 
@@ -186,21 +192,26 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 {"model":"fieldservice","folderKey":"<FOLDER_KEY>",
  "objects":[
   {"class":"cls:ServiceAccount","block":"blk:ServiceAccount","entity":"ent:ServiceAccount","entityName":"ServiceAccount",
-   "kind":"federated","key":"IdField","columns":{"accountName":"Name","customerTier":"CustomerTierC"},"links":[]},
+   "kind":"federated","role":"owner","rowKey":"IdField","key":"IdField",
+   "columns":{"accountName":"Name","customerTier":"CustomerTierC"},"imported":true,"importException":null,"links":[]},
   {"class":"cls:ServiceWorkOrder","block":"blk:ServiceWorkOrder","entity":"ent:ServiceWorkOrder","entityName":"ServiceWorkOrder",
-   "kind":"federated","key":"IdField","columns":{"workOrderNumber":"WorkOrderNumber"},
+   "kind":"federated","role":"owner","rowKey":"IdField","key":"IdField",
+   "columns":{"workOrderNumber":"WorkOrderNumber"},"imported":true,"importException":null,
    "links":[
     {"property":"op:servicedAccount","to":"cls:ServiceAccount","toEntity":"ent:ServiceAccount","form":"join",
-     "column":"AccountId","toColumn":"IdField","warning":true},
+     "column":"AccountId","toColumn":"IdField","warning":true,"warningReason":"not measured","exception":null},
     {"property":"op:concernsAsset","to":"cls:InstalledAsset","toEntity":"ent:ServiceWorkOrder","form":"same row",
-     "column":null,"toColumn":"AssetIdField","warning":true}]}],
+     "column":null,"toColumn":"AssetIdField","warning":true,"warningReason":"not measured","exception":null}]},
+  {"class":"cls:InstalledAsset","block":"blk:InstalledAsset","entity":"ent:ServiceWorkOrder","entityName":"ServiceWorkOrder",
+   "kind":"federated","role":"owner","rowKey":"IdField","key":"AssetIdField",
+   "columns":{"serialNumber":"SerialNumber"},"imported":true,"importException":null,"links":[]}],
  "uses":[
   {"use":"use:AccountCoverageReview/ServiceAccount","component":"AccountCoverageReview","class":"cls:ServiceAccount",
    "access":"read","extent":"all","object":"blk:ServiceAccount","served":true,
    "message":"grp:ServiceAccount has its primary over Account and its entity is created"}]}
 ```
 
-Illustrative. The account review reads accounts from `ServiceAccount`, on the key `IdField`. The work-order entity carries the account's columns too, but no record points a reader of accounts at it. From a work order, the account is a join to `ServiceAccount` and the asset is on the same row.
+Illustrative. The account review reads accounts from `ServiceAccount` and pages on `IdField`. The work-order entity carries the account's columns too, but no record points a reader of accounts at it. From a work order, the account is a join to `ServiceAccount` and the asset is on the same row. Assets are read from the work-order entity: their `key` is `AssetIdField`, which repeats once per work order that names the asset, so a reader pages on the `rowKey`.
 
 ## Shape — a ledger row
 

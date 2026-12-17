@@ -30,7 +30,7 @@ user-invocable: true
 4. **Entities are created through `uipath-platform`'s entity-set compiler**, delegated to that skill (`plan`, then `apply --folder-key <FOLDER_KEY> --solution <SOLUTION_DIR>`: created in the tenant folder, then imported into the solution), never by running its script by path or by hand-written `uip df` creates. Without `uipath-platform` the run stops at phase 5 with an open item handing over the approved manifest ([data-model-emission-guide.md](references/data-model/data-model-emission-guide.md)).
 5. **Nothing is created before the Developer approves the manifest** at the end of phase 4. The bootstrap's solution is its only earlier write.
 6. **The caller supplies the build context.** A genome build hands over the model's files, the target solution, the connections, `<CONNECTOR> (<SYSTEM>)` pairings and existing entities its Platform Dependencies name, the tenant folder of its Platform resources answer, and the Developer. A caller that holds the solution's usage profile hands it over too, and the user may name a file holding one; it is never asked for and never inferred (pipeline guide § Principles rule 12). With no caller, ask the user for the solution, the tenant folder and the connections, and the user is the Developer.
-7. **Report back, never deploy.** Return what was created, the target mapping, the check report and every open item. Pack, publish and deploy stay with the caller or `uipath-solution`.
+7. **Report back, never deploy.** Return what was created, the target mapping, the check report, the access record (`<MODEL_NAME>-access.json`) and every open item. Pack, publish and deploy stay with the caller or `uipath-solution`.
 8. **Legacy modes only by name.** The ontology-resource modes run only when the user or a caller invokes this skill by name for an ontology resource, and then follow [ontology-modes-guide.md](references/legacy/ontology-modes-guide.md) alone; none of its rules apply here.
 
 ## Workflow
@@ -46,7 +46,7 @@ user-invocable: true
 | 4 Partition and review | Lanes, entity groups, links, names, the manifest; the one Developer review | [data-model-partition-guide.md](references/data-model/data-model-partition-guide.md) |
 | 5 Create | Compile and apply the approved manifest in the tenant folder through `uipath-platform`, import it into the solution; diff what was built | [data-model-emission-guide.md](references/data-model/data-model-emission-guide.md) |
 | 6 Target mapping | The YARRRML over every created entity, from read-back column names | [data-model-mapping-guide.md](references/data-model/data-model-mapping-guide.md) |
-| 7 Check | Cross-file checks, every class realized or listed, declared against observed | [data-model-check-guide.md](references/data-model/data-model-check-guide.md) |
+| 7 Check | Cross-file checks, every class realized or listed, declared against observed; then the access record | [data-model-check-guide.md](references/data-model/data-model-check-guide.md) |
 
 ## Legacy modes
 
