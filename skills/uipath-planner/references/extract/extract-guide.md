@@ -238,7 +238,7 @@ Each component genome is checked against the code it was written from: a count o
    - a choice of the site that the genome leaves unsaid ([extracted-genome-guide.md § Source values](../shared/extracted-genome-guide.md));
    - a formula, filter or check the genome states that the code lacks.
 
-   Where the host has subagents, a fresh agent on a smaller model of the lead agent's family runs this check, never the agent that wrote the genome.
+   Where the host has subagents, a fresh agent on a smaller model of the lead agent's family runs this check, never the agent that wrote the genome. Its brief names the source guide's signal tables and expression translation as reads, since an option's stored name does not always say what it does.
 
 Fix every miss and run the check again, at most three rounds; a miss the third round leaves is named in the closing message (Step 12). Step 12 starts once the working folder holds every values list and every component's three check files — `<component>-values-missed.txt`, `<component>-logic-searched.txt` and `<component>-logic-missed.txt`. A file missing is a check that did not run. An extraction run in parts runs check 1 in each part and check 2 on its return. A split component's parts run check 1 on their notes; its merger runs it again over every part's list against the genome it writes, and check 2 follows on the merger's return ([extraction-parts-guide.md](../shared/extraction-parts-guide.md) § What Extraction Adds item 9).
 
