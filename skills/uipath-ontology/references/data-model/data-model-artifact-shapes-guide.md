@@ -63,15 +63,15 @@ The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl
 |---|---|---|---|
 | `model` | string | yes | `<MODEL_NAME>` |
 | `source` | string | yes | who handed it over: `caller` (the skill that invoked this one) or `user` (a file the user named) — the whole vocabulary. Written by the bootstrap, as `model` is |
-| `rows` | object[] | yes | one row per access pattern per component: the class an access starts from and the classes read with it. Rows are never merged: a component that reads a class alone in one step and with other classes in another has two rows, and two steps with the same `class` and the same `with` set are one row. A class a component only reaches from another is in that row's `with` and has no row of its own. No row names a data property |
+| `rows` | object[] | yes | one row per access pattern per component: the class an access starts from and the classes read with it. Rows are never merged: a component that reads a class alone in one step and with other classes in another has two rows, and two steps with the same `class` and the same `with` set are one row. A class has no row of its own when the component reaches it only inside accesses that start at another class: it is in those rows' `with`. No row names a data property |
 
 | Row field | Type | Required | Is |
 |---|---|---|---|
 | `id` | id | yes | `use:<COMPONENT_NAME>/<CLASS_LOCAL_NAME>/<N>`, `<N>` the row's 1-based position among its component's rows for that class, in hand-over order. A rerun keeps a committed row's id ([data-model-pipeline-guide.md § Bootstrap](data-model-pipeline-guide.md#bootstrap--the-solution)). No two rows share one |
 | `component` | string | yes | the component's name, as the caller names it, unique across the solution |
-| `class` | id | yes | the `cls:` the access starts from: the class whose record the component stands on when the access begins. It lists or queries that class's records as an entry, is triggered by one, is handed one by key, or already holds one. The classes whose records it reads for that record are in `with` |
-| `access` | string | yes | what the access does to the records of `class`: `read`, `write` or `read-write` — the whole vocabulary. The classes of `with` are read |
-| `with` | id[] | yes, may be empty | every other `cls:` read in the same access, reached from `class` through the model's links, directly or through another class of `with`; empty when the access reads `class` alone |
+| `class` | id | yes | the `cls:` the access starts from: the class the component stands on when the access begins. That is a record of it the component holds from an earlier step, or the class it lists or queries as an entry, is triggered by, or is handed a record of by key. Further records of `class` reached back through another class are read standing on that other class: their row starts at it and has `class` in `with` |
+| `access` | string | yes | what the access does to the records of `class`: `read`, `write` or `read-write` — the whole vocabulary. The classes of `with` are read. A write reads no other class. `read-write` is the one row for a component that both reads `class` alone and writes it |
+| `with` | id[] | yes, may be empty | every other `cls:` the access reaches from `class` through the model's links, directly or through another class of `with`, however a build splits the read; empty when the access reads `class` alone, and always empty on a `write` or `read-write` row |
 | `evidence` | string | yes | `stated`: the process's own source says it. `inferred`: the caller derived it. The whole vocabulary |
 
 ```json

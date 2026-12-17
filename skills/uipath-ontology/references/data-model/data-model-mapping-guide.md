@@ -169,8 +169,8 @@ po:
 
 1. `str1` resolves from **this** block's rows, `str2` from the **target** block's rows. Check each side against its own entity.
 2. `ont:<objectProperty>` matches an `ObjectProperty` declared in the `.ofn`, and `mapping:` matches another block's key in this file exactly. A missing or misspelled target silently produces no join triples.
-3. **`str1` and `str2` are the join key: the two columns that hold the same values.** `str2` is the column on the **target** entity whose values `str1` holds, the one phase 3 chose by containment, carried here under its entity column name. It may or may not be the column the target's `s:` template reads; R2RML's join condition compares any child column to any parent column. Never assume `Id`.
-4. The join goes in the block of the class whose entity holds the referencing column. The inverse property gets no join; it is answered from this one.
+3. **`str1` and `str2` are the join key: the two columns that hold the same values.** `str2` is the column on the **target** entity that holds the same values as `str1` (rule 4 says which of the two is the referencing column), the one phase 3 chose by containment, carried here under its entity column name. It may or may not be the column the target's `s:` template reads; R2RML's join condition compares any child column to any parent column. Never assume `Id`.
+4. The join goes in the block of the property's domain class, because that block's subject is the subject of every triple its `po:` entries write. Where the referencing column is on the target, as for a to-many property, `str1` reads this entity's key column and `str2` the target's referencing column. Of a property and its declared inverse, only the one whose domain's entity holds the referencing column gets a join; the inverse gets none and is answered from it.
 5. **A range axiom fixed this join's endpoints, not its validity** ([data-model-pipeline-guide.md](data-model-pipeline-guide.md) § Principles rule 5). Phase 3 settled whether the field pair can carry the join; do not re-derive it here from the axiom.
 
 ## An intra-entity join is not represented

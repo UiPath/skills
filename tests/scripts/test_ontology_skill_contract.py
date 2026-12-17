@@ -685,7 +685,8 @@ def test_usage_profile_rows_carry_no_extent_and_are_never_merged():
 def test_usage_profile_checks_and_rule_key_on_the_start_class():
     t = read(DATA_MODEL / "data-model-partition-guide.md")
     s = section(t, "What the usage profile overrides")
-    assert "Five checks" in s and "No two rows of one component share `class` and the set of `with`" in s
+    assert "Six checks" in s and "No two rows of one component share `class` and the set of `with`" in s
+    assert "6. A `write` or `read-write` row has an empty `with`" in s
     assert "has, as its `class`, the class of a spoke cell of T" in s
 
 
@@ -715,8 +716,7 @@ def test_way_b_reads_a_view_only_over_the_views_own_link():
     ways_rule = next(l for l in contract.splitlines() if l.startswith("11. "))
     assert "whose `property` is the `property` of that class's entry in way (a)" in ways_rule
     reach_rule = contract.split("\n10. ", 1)[1].split("\n11. ", 1)[0]
-    assert "to the class it was reached from by another property" in reach_rule
-    assert "names the route followed (its `from` and `property`) and each such other link" in reach_rule
+    assert "the `message` names the route followed (its `from` and `property`)" in reach_rule
     start_rule = next(l for l in contract.splitlines() if l.startswith("9. "))
     assert "first in `objects` order" not in start_rule and "`primaryCell`" in start_rule
     # a split class whose primary cell no artifact records fails the row; no start is picked by order
@@ -735,26 +735,55 @@ def test_reach_refuses_repeating_keys_and_split_classes_and_names_every_route():
     assert "a `join` or `reference` onto a record whose `key` is not its entity's `rowKey`" in reach_rule
     assert "A `same row` link is unaffected" in reach_rule
     assert "any link to a class the two-entity cover splits" in reach_rule
-    assert "or to any other class of the row, in either direction" in reach_rule
     assert "the record a link was refused for" in reach_rule
     assert "creat" not in reach_rule  # no rule here adds an entity for a class it cannot reach
+    # the message names every other property, usable or not, in a fixed order
+    assert "in either direction" not in reach_rule
+    assert "the classes of `with` in the order of way (a)'s `reach`" in reach_rule
+    assert "then each such property in `op:` id order" in reach_rule
+    assert "`blocked` with its `E<n>`" in reach_rule and "A property that joins two classes of `with` is named under each" in reach_rule
     check9 = next(l for l in read(DATA_MODEL / "data-model-check-guide.md").splitlines()
                   if l.startswith("| 9 | `usageServed`"))
-    assert "for each class of `with` that another usable link joins to a class of the row" in check9
+    assert "another object property of the typed model joins to a class of the row, usable or not" in check9
     assert "the record a link was refused for" in check9
     example = section(read(DATA_MODEL / "data-model-output-shapes-guide.md"), "Shape — the access contract")
     doc = json.loads(fenced_block_starting(example, '{"model":"fieldservice","folderKey"'))
     dispatch = next(p for p in doc["patterns"] if p["use"].endswith("ServiceWorkOrder/1"))
-    # the asset-to-account join is a second route to the account; towards the asset it would land on a
-    # repeating key (AssetIdField on the work-order entity), so it is no route there
-    assert dispatch["message"].count("op:installedAtAccount") == 1
-    assert "also joins it to cls:InstalledAsset" in dispatch["message"]
+    m = dispatch["message"]
+    # installedAtAccount joins two classes of with: named under each, the asset first (reach order).
+    # Towards the asset it lands on a repeating key (AssetIdField on the work-order entity): not usable.
+    # Towards the account it is usable, but servicedAccount was taken first.
+    assert m.count("op:installedAtAccount") == 2
+    asset_part, account_part = m.split("cls:InstalledAsset: ", 1)[1].split("cls:ServiceAccount: ", 1)
+    assert "not usable" in asset_part and "AssetIdField" in asset_part
+    assert "another route was taken first" in account_part
+    for p in doc["patterns"]:
+        if not p["with"]:
+            assert "op:" not in p["message"], p["use"]
+
+
+def test_a_join_sits_in_the_block_of_its_propertys_domain_class():
+    # the access contract's rule 10 reads a link off the domain class's block; both YARRRML guides agree,
+    # including for a to-many property whose referencing column is on the target
+    for guide in ("data-model-mapping-guide.md", "federated-source-mapping-guide.md"):
+        t = read(DATA_MODEL / guide)
+        assert "in the block of the property's domain class" in t, guide
+        assert "class whose entity holds the referencing column" not in t
+        assert "class whose object holds the referencing column" not in t
+    src = read(DATA_MODEL / "federated-source-mapping-guide.md")
+    wo_block = src.split("  ServiceWorkOrder__WorkOrder:", 1)[1].split("\n\n", 1)[0]
+    assert "p: ont:hasPartReservation" in wo_block and "[str1, $(Id)]" in wo_block
 
 
 def test_usage_row_class_is_where_the_access_stands():
     s = section(read(DATA_MODEL / "data-model-artifact-shapes-guide.md"), "Shape — the usage profile")
     row = next(l for l in s.splitlines() if l.startswith("| `class` |"))
-    assert "already holds one" in row and "are in `with`" in row
+    assert "holds from an earlier step" in row and "reached back through another class" in row
+    assert "already holds one" not in row
+    rows = next(l for l in s.splitlines() if l.startswith("| `rows` |"))
+    assert "reaches it only inside accesses that start at another class" in rows
+    with_row = next(l for l in s.splitlines() if l.startswith("| `with` |"))
+    assert "however a build splits the read" in with_row and "always empty on a `write` or `read-write` row" in with_row
 
 
 def test_access_contract_example_obeys_its_rules():
