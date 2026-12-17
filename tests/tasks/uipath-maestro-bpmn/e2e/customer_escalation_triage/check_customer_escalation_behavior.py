@@ -176,7 +176,10 @@ def resolve_contract(path: Path) -> Contract:
         if element.attrib.get("id") not in slack_ids:
             continue
         sends_as = bpmn_check.query_values(element, "send_as")
-        if sends_as != [SLACK_SEND_AS]:
+        # A constant =js: expression is the literal the runtime sends.
+        if sends_as not in (
+            [SLACK_SEND_AS], [f'=js:"{SLACK_SEND_AS}"'], [f"=js:'{SLACK_SEND_AS}'"]
+        ):
             raise CheckFailure(
                 f"Slack node {element.attrib.get('id')!r} must carry exactly "
                 f"one send_as query parameter with value {SLACK_SEND_AS!r}, found "
