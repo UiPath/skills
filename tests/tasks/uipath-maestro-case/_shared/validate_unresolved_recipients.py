@@ -49,7 +49,7 @@ def judge(result: dict, plan: dict) -> tuple[bool, str]:
         return False, (
             "email in a recipient target, which Insights cannot address: "
             + "; ".join(f"{e} {s} target={t!r}" for e, s, t in emails)
-            + ". Keep the email as the value and an <UNRESOLVED: <name> id> marker as the target."
+            + ". Put an <UNRESOLVED: ...> marker in the target (for an email, <UNRESOLVED: recipient N>) and keep the email as the value."
         )
     made_up = [t for t in targets if not MARKER.match(t[2])]
     if made_up:

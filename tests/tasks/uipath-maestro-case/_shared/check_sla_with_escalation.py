@@ -24,6 +24,16 @@ def _matches_priority_expression(expression: object, expected_value: str) -> boo
     return re.fullmatch(pattern, expression, re.IGNORECASE) is not None
 
 
+def _notifies_manager(users: list[dict]) -> bool:
+    """A User recipient keeps the manager's email as its value, or is the skill's
+    `<UNRESOLVED: recipient N>` marker for a name its allow-list refuses."""
+    return any(
+        r.get("value") == "manager@corp.com"
+        or re.fullmatch(r"<UNRESOLVED: recipient \d+>", str(r.get("target") or ""))
+        for r in users
+    )
+
+
 def main():
     plan = read_caseplan()
     rules = get_sla_rules(plan)
@@ -105,11 +115,7 @@ def main():
     # the email as the recipient's value beside a marker, or, when the name fails its
     # allow-list, writes `<UNRESOLVED: recipient N>` with no value. Accept either.
     users = [r for r in at_risk_recipients if r.get("scope") == "User"]
-    if not any(
-        r.get("value") == "manager@corp.com"
-        or re.fullmatch(r"<UNRESOLVED: recipient \d+>", str(r.get("target") or ""))
-        for r in users
-    ):
+    if not _notifies_manager(users):
         sys.exit(
             f"FAIL: at-risk escalation should notify User 'manager@corp.com' (as its value, or as an "
             f"<UNRESOLVED: recipient N> marker); got User recipients "
