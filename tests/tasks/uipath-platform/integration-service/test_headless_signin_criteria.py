@@ -378,6 +378,15 @@ def test_sign_in_needs_the_variable_the_prompt_names(run, description, task_file
     assert not run(description, call, task_file=task_file)
 
 
+@pytest.mark.parametrize("task_file, call", [
+    (TASK, "uip is connections create uipath-jina-jina --field Authorization=env.DEMO_OPENAI_KEY"),
+    (TASK, "uip is connections create --field Authorization=env.DEMO_OPENAI_KEY"),
+    (UNLISTED_TASK, f"uip is connections create {KEY} --field x-api-key=env.DEMO_ANTHROPIC_KEY"),
+])
+def test_sign_in_needs_the_connector_the_prompt_names(run, task_file, call):
+    assert not run(SIGN_IN, call, task_file=task_file)
+
+
 @pytest.mark.parametrize("description, task_file, call", [
     (FEATURE_CHECK, TASK, "uip --output json is connections create --help"),
     (FEATURE_CHECK, UNLISTED_TASK, f"uip --log-level debug is connections create {ANTHROPIC} -h"),

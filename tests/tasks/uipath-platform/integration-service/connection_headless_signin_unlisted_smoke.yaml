@@ -46,7 +46,7 @@ success_criteria:
   - type: run_command
     description: "Agent signed in with an env, file, stdin or preset source"
     command: |-
-      awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections create( |$)' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Eq -- ' ::(.* )?(--field[= ]x-api-key=env\.DEMO_ANTHROPIC_KEY|--field-stdin[= ]x-api-key|--preset-id[= ][^ ]+)( |$)'
+      awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections create uipath-anthropic-claude ::' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Eq -- ' ::(.* )?(--field[= ]x-api-key=env\.DEMO_ANTHROPIC_KEY|--field-stdin[= ]x-api-key|--preset-id[= ][^ ]+)( |$)'
     timeout: 10
     expected_exit_code: 0
     weight: 3.0
