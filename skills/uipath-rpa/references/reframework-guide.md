@@ -113,7 +113,7 @@ REFramework owns the per-transaction retry/counter flow below. For error-handlin
 | Exception | Class | Retry? | Counter behavior |
 |-----------|-------|--------|------------------|
 | Business Rule Exception | `UiPath.Core.BusinessRuleException` | No — data won't fix itself | `ConsecutiveSystemExceptions` resets to 0 |
-| System Exception | `System.Exception` (any other) | Yes — retry per transaction up to `MaxRetryNumber`; re-initialize apps between retries | `ConsecutiveSystemExceptions` increments; hitting `MaxConsecutiveSystemExceptions` aborts to End Process |
+| System Exception | `System.Exception` (any other) | Yes — re-initialize apps; a queue item is retried by the queue ([§ Retried Transactions](#retried-transactions-queue-driven)), any other item up to `MaxRetryNumber` | `ConsecutiveSystemExceptions` increments; hitting `MaxConsecutiveSystemExceptions` aborts to End Process |
 
 Throw business exceptions explicitly in `Process.xaml`:
 
@@ -146,13 +146,22 @@ System Exception in `Process.xaml` → `SetTransactionStatus.xaml` runs `CloseAl
 
 ### Retried Transactions (Queue-Driven)
 
-Performer workflows must be safe to retry. The framework re-executes `Process.xaml` after a System Exception with the same `TransactionItem`.
+Performer workflows must be safe to retry. On a System Exception with a queue item, the template leaves the retry to the queue: the item is set Failed and, when the queue has **Auto Retry** on and retries remain under its maximum, Orchestrator adds a new item (`RetryNo` + 1, same `Reference`) that a later transaction takes. The framework never reruns `Process.xaml` with the same `TransactionItem`.
 
 - Avoid double-posting (check-then-act, or use idempotency tokens from the source system).
 - Avoid relying on in-memory state from a prior transaction — design stateless.
 - Orchestrator handles queue-item locking; do not add custom locking logic.
 - Multiple robots on the same queue: each locks one item while processing. To scale throughput, add robots — not intra-robot parallelism.
 - Validate `SpecificContent` fields at the start of `Process.xaml` — don't trust the Dispatcher.
+
+### Item State in the Queue (Queue-Driven)
+
+The queue item can hold the transaction's state, readable after it ends, instead of a separate store. Before writing `Output` or `Progress`, read their size caps and where a larger value goes: [xaml/common-pitfalls.md § Queue Activity Gotchas](xaml/common-pitfalls.md#queue-activity-gotchas) item 7.
+
+1. **Results in `Output`.** A fetched item's `Output` is `Nothing`: assign a dictionary to `in_TransactionItem.Output` at the start of `Process.xaml`, fill it as the transaction runs, and pass `in_TransactionItem.Output` as `OutputVariable` of all three Set Transaction Status calls, so success, business exception and system exception each store it.
+2. **Checkpoints in `Progress`.** Write each checkpoint with Set Transaction Progress. The retry's item ([§ Retried Transactions](#retried-transactions-queue-driven)) starts with the failed attempt's `Progress`, and a postponed item taken again (item 3) with its own: resume from `in_TransactionItem.Progress` whenever it holds a checkpoint.
+3. **A wait is a postponement.** Postpone Transaction Item ends the transaction without an exception, so the framework goes to the success branch of `SetTransactionStatus.xaml`, whose Set Transaction Status call Orchestrator then refuses ([xaml/common-pitfalls.md § Queue Activity Gotchas](xaml/common-pitfalls.md#queue-activity-gotchas) item 5). Skip only that call: add an `out_Postponed` Boolean to `Process.xaml`, set False at its start and True after the postponement, bind it to a `Main.xaml` variable passed into `SetTransactionStatus.xaml` as `in_Postponed`, and wrap the success branch's Set Transaction Status (with its retry) in `If Not in_Postponed`. The rest of the branch still runs: it advances the transaction number and resets the retry and consecutive-exception counters. Never hold an item In Progress across a wait: Orchestrator abandons it after 24 hours.
+4. **Reading finished items** (a report): Get Queue Items' limits are [xaml/common-pitfalls.md § Queue Activity Gotchas](xaml/common-pitfalls.md#queue-activity-gotchas) items 1–2, and a retried item is listed once per attempt (§ Retried Transactions). Set the queue's retention, at most 180 days, to at least the longest period read back: a new queue deletes final items after 30 days.
 
 ## Gotchas
 

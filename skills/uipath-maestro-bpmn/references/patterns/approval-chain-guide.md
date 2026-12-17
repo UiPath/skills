@@ -39,12 +39,12 @@ const review = (outcome: string, rationale: string) => ({
 export default bpmn('vendor-onboarding')
   .name('VendorOnboarding')
   .flowMode('sequence')
-  .var('complianceOutcome', 'string')
-  .var('complianceRationale', 'string')
-  .var('financeOutcome', 'string')
-  .var('financeRationale', 'string')
-  .var('managerOutcome', 'string')
-  .var('managerRationale', 'string')
+  .var('complianceOutcome', 'string', { elementId: 'complianceReview' })
+  .var('complianceRationale', 'string', { elementId: 'complianceReview' })
+  .var('financeOutcome', 'string', { elementId: 'financeReview' })
+  .var('financeRationale', 'string', { elementId: 'financeReview' })
+  .var('managerOutcome', 'string', { elementId: 'managerReview' })
+  .var('managerRationale', 'string', { elementId: 'managerReview' })
   .startEvent('start', { name: 'Request received', message: 'VendorOnboardingRequested' })
   .fork('panel', [
     (b) => b.humanTask('complianceReview', { name: 'Compliance review', ...review('complianceOutcome', 'complianceRationale') }),
@@ -92,8 +92,8 @@ export default bpmn('vendor-onboarding')
 
 | Variable | Type | Holds |
 | --- | --- | --- |
-| `requestId` | string | Identifier of the request |
-| `requestDetails` | jsonSchema | Payload: amount, sensitivity, decision fields |
+| `requestId` | string | Identifier of the request, written by `start` (`elementId: 'start'`) |
+| `requestDetails` | jsonSchema | Payload: amount, sensitivity, decision fields, written by `start` (`elementId: 'start'`) |
 | `<approver>Outcome` | string | `Approve` or `Reject`, one per approver |
 | `<approver>Rationale` | string | That approver's reasoning, one per approver |
 
@@ -115,13 +115,13 @@ The fork's join waits for every arm, so the verdict reads all outcomes at once; 
 The low-risk arm is empty, so a low-risk request reaches fulfilment with no human step at all, which is the point of the tier.
 The standard and extended arms each hold a `.subProcess()` containing a chain; the `otherwise` arm is the extended one.
 An `approvedGate` choose after `riskGate` reads the outcome variables and sends a reject to the shared exit.
-Adds `riskTier` (string: `low` / `standard` / `high`).
-Both chains can share the approver variables because only one runs per instance.
+Adds `riskTier` (string: `low` / `standard` / `high`, `elementId: 'evaluate'`).
+Both chains can share the approver variables because only one runs per instance. Each chain is its own `.subProcess()` and `approvedGate` reads the variables outside them, so the process owns them ([Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)): declare `.var('managerOutcome', 'string')` without `elementId` and write them with `updates` in both chains (`updates: { managerOutcome: '=Action' }`, not the `review()` helper's `outputs`).
 
 ## What to bind
 
 - **Approver tasks**: `.humanTask()`, an inline form (the SDK cannot yet write an app-backed task).
-  Map `=Action` and each form field into that approver's own variables.
+  Map `=Action` and each form field into that approver's own variables (in Risk-tiered, `updates` into the shared process variables).
   Resolving *who* approves is a lookup against your directory; the process holds the task, not the roster.
 - **Per-step SLA**: the Task timer, a Studio Web task-panel setting `.humanTask()` cannot write; see [Human tasks](../bpmn-runtime.md#human-task-outcomes).
 - **Segregation of duties**: enforce it at approver lookup, so no one person signs consecutive steps.

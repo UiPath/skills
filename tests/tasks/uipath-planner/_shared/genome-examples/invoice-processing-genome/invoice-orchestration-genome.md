@@ -33,9 +33,9 @@ Each queue item on the intake queue starts one instance of this process. The ins
 
 ### Queues
 
-| Queue | One item is | Item fields | Unique reference | Retries | Added by | Worked by |
-|-------|-------------|-------------|------------------|---------|----------|-----------|
-| AP_InvoiceIntake | one invoice, one process instance each | as in the process genome's Handoffs row 1 | *[Inferred: process D1]* | *[Inferred: process D2]* | component 2 | steps 1–8 |
+| Queue | One item is | Item fields | Unique reference | Retries | Retention | Added by | Worked by |
+|-------|-------------|-------------|------------------|---------|-----------|----------|-----------|
+| AP_InvoiceIntake | one invoice, one process instance each | as in the process genome's Handoffs row 1 | *[Inferred: process D1]* | *[Inferred: process D2]* | — | component 2 | steps 1–8 |
 
 ### Storage buckets
 
@@ -83,13 +83,13 @@ No open decisions.
 ## Business Rules
 
 ### Step 3: Route on match result
-- A matched invoice whose total exceeds the auto-approval ceiling still goes to human review, with `Proposal` = `approve` from the agent.
+- A matched invoice whose total exceeds the auto-approval ceiling still goes to human review, with `Proposal` = `approve` from the agent. (BR-01)
 
 ### Step 5: Human review
-- `approve-proposal` applies the agent's proposal; `override` requires the clerk to pick one of the same three resolutions and may edit fields; `reject` requires a reason.
+- `approve-proposal` applies the agent's proposal; `override` requires the clerk to pick one of the same three resolutions and may edit fields; `reject` requires a reason. (BR-02)
 
 ### General
-- One posting attempt per corrected record; the same record is never posted twice.
+- One posting attempt per corrected record; the same record is never posted twice. (BR-03)
 
 ## Error Handling
 

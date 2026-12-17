@@ -16,7 +16,7 @@ FOLDERS = ["personal", "tenant", "templates", "organization"]
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 10000
 THEMES = ["light", "dark"]
-EMBED_HOST = "https://insights-eucentral1-alpha.looker.uipath.com"
+EMBED_HOST = "https://looker.example.invalid"
 
 EXIT_SUCCESS = 0
 EXIT_FAILURE = 1

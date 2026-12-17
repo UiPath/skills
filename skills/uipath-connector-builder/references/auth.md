@@ -25,7 +25,12 @@ encrypted — e.g. an OAuth user token (`TEXTFIELD`) or a Google service-account
 
 All 19 types are supported on the legacy route. The community route takes only `basic`, `apiKey` (any static key or token; not accepted
 on the legacy route) and `oauth2`. `init --auth <type>` accepts any of them inline at create
-time (handy for `none`); type-specific flags beyond init's OAuth sugar go through `auth set`.
+time (handy for `none`). On the legacy route `init` also carries the oauth2 flags, the customApiKey flags
+(`--api-key-param-name` is required — see [customApiKey](#customapikey)) and
+`--validation-vendor-path` / `--validation-method`; other type-specific flags go through `auth set`.
+Each of these flags (and `init --force`, which only the auth step reads) needs `--auth` and must be one the chosen type reads (an api-key flag with
+`--auth basic` is refused), and `init` refuses them all on an existing connector — use `auth set`
+there. Every refusal happens before anything is written.
 
 | auth-type               | Use when                                        |
 |-------------------------|-------------------------------------------------|
@@ -224,6 +229,21 @@ uip is connectors builder auth set --auth-type customApiKey \
 - `--key-config-name`: internal config key (default `custom.api.key`). `--key-config-display-name`:
   UI label (default `API Key`).
 
+Inline at create time (legacy route only — on the community route `init --v4` refuses customApiKey and
+`--validation-vendor-path`; use `--auth apiKey` and [auth-script.md](auth-script.md)) — `init` takes the same
+customApiKey flags and the validation flags:
+
+```bash
+uip is connectors builder init --name 'Acme Widgets' --base-url https://api.acme.com \
+  --auth customApiKey --api-key-param-name X-API-Key \
+  --validation-vendor-path /me
+```
+- `init --auth customApiKey` without `--api-key-param-name` fails with `Code: missingArg` before
+  anything is written — add the flag and re-run; there is no folder to clean up.
+- `Data.AuthConfigured.AuthValidationCreated: true` confirms the probe was seeded.
+- `--validation-vendor-path` on `init` needs `--auth` (create mode); on an existing connector use
+  `auth set`.
+
 What it writes (the PASSWORD secret entry + the `type:"value"` parameter mapping
 `${configuration.<name>}` into the vendor header/query): [configuration.md](configuration.md) §"Auth as configuration".
 
@@ -252,7 +272,8 @@ rather than hand-editing `configuration[]`.
 `--validation-vendor-path <path>` (with optional `--validation-method`, default GET) seeds
 a `provisionAuthValidation` system resource — one read-only call at connection creation that
 rejects bad creds immediately. The probe must be read-only and must not change vendor data,
-so keep it GET. Credential auth types with no token exchange (`basic`, `custom`,
+so `init` and `auth set` accept only GET. In Git Bash, set `MSYS_NO_PATHCONV=1` first: it
+rewrites `/me` into a Windows path, which both commands refuse. Credential auth types with no token exchange (`basic`, `custom`,
 `customApiKey`, `personalAccessToken`, `awsv4`, `googleServiceAccount`, `rsaCertificate`)
 get a `validate` warning when it is missing. OAuth/JWT flows (token exchange catches bad
 creds), `none` (no credentials), and the FPS family (platform identity) are exempt —
