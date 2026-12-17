@@ -14,7 +14,8 @@ the task's entry rules: the task starts only while the gate holds.
    - `actionType: "skip"`: gate on its condition as below.
    - `actionType: "run"`: the task runs when `<x>` holds, so add `(<x>)` with no
      negation, the same way: `'=js:(<existing>) && (<x>)'`, or `'=js:<x>'` on a
-     rule with no expression, on every rule in every call.
+     rule with no expression, on every rule in every call. `<existing>` and
+     `<x>` lose their leading `=` or `=js:`, as in step 3.
    - Rules with no expression form (a stage-complete or timer rule): report
      them under `Needs:`; do not rebuild them.
 2. Take the condition without its leading `=` or `=js:`
