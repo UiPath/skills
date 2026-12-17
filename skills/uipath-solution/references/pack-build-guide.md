@@ -136,14 +136,14 @@ Both are checked before anything is packed and fail with `ErrorCode: invalid_arg
 
 ## Package format
 
-`pack` writes the solution `.zip` in one of two layouts. `--package-format` picks it; the default is `classic`.
+`pack` writes the solution `.zip` in one of two layouts. `--package-format` picks it; the default is `unified`.
 
 | Layout | `packageInfo.json` | Resources | Resource values |
 |---|---|---|---|
-| `classic` (default) | `{"version":"v1"}` | One root `resources.json` lists every resource (key, kind, type, dependencies, files). It holds no names | `configurations/default/configuration.json`: one entry per resource, `resourceKey` and `spec`. The name is `spec.name` |
-| `unified` | `{"version":"v1","type":"unified"}` | One file per resource under `resources/` | In each resource file |
+| `unified` (default) | `{"version":"v1","type":"unified"}` | One file per resource under `resources/` | In each resource file |
+| `classic` | `{"version":"v1"}` | One root `resources.json` lists every resource (key, kind, type, dependencies, files). It holds no names | `configurations/default/configuration.json`: one entry per resource, `resourceKey` and `spec`. The name is `spec.name` |
 
-Both layouts hold `solutionMetadata.json` and the project packages under `files/`, and both publish and deploy. Automation Solutions stores a classic package as it is, and completes a unified one with its own defaults. Pass `--package-format unified` only when a pipeline needs that layout, or when the classic conversion has no metadata for a resource (below). A `--project` pack writes one `.nupkg`, so it refuses the option.
+Both layouts hold `solutionMetadata.json` and the project packages under `files/`, and both publish and deploy. Automation Solutions completes a unified package with its own defaults, and stores a classic one as it is. Pass `--package-format classic` only when the user or a pipeline asks for that layout. A `--project` pack writes one `.nupkg`, so it refuses the option.
 
 CLIs that predate `--package-format` write only the unified layout and reject the option. To find a resource in a package, read `packageInfo.json` first; never assume a `resources/` folder.
 
@@ -151,8 +151,8 @@ CLIs that predate `--package-format` write only the unified layout and reject th
 
 | `Message` starts with | `ErrorCode` | Fix |
 |---|---|---|
-| `Solution build failed: [MissingResourceMetadata]` | `not_supported` | No metadata for the resource kind the message names. If the pack ran without a login, log in and pack again: the tenant may know the kind. Otherwise run `uip update`, or pack with `--package-format unified` |
-| `Solution build failed: [InvalidBindings]`, `[DuplicateBindingKey]` or `[MissingEntryPoints]` | `invalid_argument` | A project package needs a readable `content/bindings_v2.json` with no duplicate binding key, and at least one entry point. Fix the project the message names. `--package-format unified` is no way around it: a server that validates package content refuses the same package |
+| `Solution build failed: [MissingResourceMetadata]` | `not_supported` | No metadata for the resource kind the message names. If the pack ran without a login, log in and pack again: the tenant may know the kind. Otherwise run `uip update`, or pack without `--package-format classic` |
+| `Solution build failed: [InvalidBindings]`, `[DuplicateBindingKey]` or `[MissingEntryPoints]` | `invalid_argument` | A project package needs a readable `content/bindings_v2.json` with no duplicate binding key, and at least one entry point. The message names the project as `project '<folder>' (<type>, <id>)`: fix that project. The unified layout packs it, but that is no way around it: a server that validates package content refuses the same package |
 | `Solution build failed: [MissingDependency]` | `invalid_argument` | A resource depends on a resource the solution does not hold. Run `uip solution resources refresh` to import it, or remove the dependency, then pack again |
 
 ## Solution cleanup

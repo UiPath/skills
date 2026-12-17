@@ -75,7 +75,7 @@ MySolution/
 
 > **AppV2 coded apps are first-class solution members when authored inside a `.uipx`.** They emit under `resources/solution_folder/app/{Coded,CodedAction}/`, pack / publish / deploy via `uip solution`, and are registered by `uip codedapp init` (run from inside the solution — auto-registers), `uip solution projects add`, or `uip solution projects import`. `uip codedapp init` is the solution-side entry point, and it writes the app's React + Vite starter under `source/`, which pack installs and builds. Standalone coded apps skip init: they are created outside any solution and deploy through `uip codedapp pack` / `publish` / `deploy`. See [SKILL.md Rule 7](../SKILL.md#critical-rules) and [/uipath:uipath-coded-apps](/uipath:uipath-coded-apps).
 
-> **`.uis` bundles and the `pack` `.zip` are plain zip archives — unzip to inspect bundled contents.** A packed `.zip` is in the classic layout by default: `resources.json` and `configurations/default/configuration.json` at its root, no `resources/` folder. Read its `packageInfo.json` to tell the layouts apart — [Package format](pack-build-guide.md#package-format).
+> **`.uis` bundles and the `pack` `.zip` are plain zip archives — unzip to inspect bundled contents.** A packed `.zip` is in the unified layout by default: one file per resource under `resources/`. Packed with `--package-format classic`, it has `resources.json` and `configurations/default/configuration.json` at its root and no `resources/` folder. Read its `packageInfo.json` to tell the layouts apart — [Package format](pack-build-guide.md#package-format).
 
 ---
 

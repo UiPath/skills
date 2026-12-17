@@ -107,27 +107,6 @@ def errors(violations: list[dict]) -> list[dict]:
     return [v for v in violations if key(v, "severity") == "ERROR"]
 
 
-def packed_resource(package: zipfile.ZipFile, kind: str, name: str, resource_type: str | None = None) -> dict:
-    """The resource `kind`/`resource_type` named `name` in a packed solution, in either layout.
-
-    Unified (an entry under resources/): its file, resources/solution_folder/<kind>[/<type>]/<name>.json.
-    Classic (the `uip solution pack` default on CLIs that have --package-format): its entry in the root
-    resources.json, which holds no names; the name is the spec's, in configurations/default/configuration.json.
-    """
-    if any(entry.startswith("resources/") for entry in package.namelist()):
-        path = "/".join(part for part in (kind, resource_type, f"{name}.json") if part)
-        return json.loads(package.read(f"resources/solution_folder/{path}"))["resource"]
-    configuration = json.loads(package.read("configurations/default/configuration.json"))
-    names = {entry["resourceKey"]: (entry.get("spec") or {}).get("name") for entry in configuration}
-    resources = json.loads(package.read("resources.json"))["resources"]
-    matches = [r for r in resources
-               if r["kind"] == kind and (r.get("type") or None) == resource_type and names.get(r["key"]) == name]
-    if len(matches) != 1:
-        raise AssertionError(f"{len(matches)} {kind} resources named {name!r} in resources.json: "
-                             f"{[(r['kind'], r.get('type'), names.get(r['key'])) for r in resources]}")
-    return matches[0]
-
-
 @unittest.skipIf(SKIP_REASON, SKIP_REASON or "")
 class OntologySolutionGoldenTest(unittest.TestCase):
     def setUp(self):
@@ -291,11 +270,12 @@ class OntologySolutionGoldenTest(unittest.TestCase):
         # The package holds the ontology zip, the choice set, both native entities and the federated entity.
         with zipfile.ZipFile(packages[0]) as package:
             names = set(package.namelist())
-            ontology = packed_resource(package, "ontology", NAME)
-            choice_set = packed_resource(package, "choiceSet", CHOICE_SET)
-            customer = packed_resource(package, "entity", "Customer", "native")
-            sales_order = packed_resource(package, "entity", "SalesOrder", "native")
-            directory = packed_resource(package, "entity", FEDERATED_ENTITY, "federated")
+            resource = lambda path: json.loads(package.read(f"resources/solution_folder/{path}"))["resource"]
+            ontology = resource(f"ontology/{NAME}.json")
+            choice_set = resource(f"choiceSet/{CHOICE_SET}.json")
+            customer = resource("entity/native/Customer.json")
+            sales_order = resource("entity/native/SalesOrder.json")
+            directory = resource(f"entity/federated/{FEDERATED_ENTITY}.json")
         attached = [f["name"] for f in ontology["files"] if f["kind"] == "ontology"]
         self.assertEqual(len(attached), 1, ontology["files"])
         self.assertTrue(any(n.startswith("files/") and n.endswith(f"/{attached[0]}") for n in names), sorted(names))
