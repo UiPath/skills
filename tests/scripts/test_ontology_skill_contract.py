@@ -706,5 +706,54 @@ def test_access_contract_is_named_and_shaped():
     assert "`<MODEL_NAME>-access-contract.json`" in read(SKILL_DIR / "SKILL.md")
 
 
+def test_way_b_reads_a_view_only_over_the_views_own_link():
+    shape = section(read(DATA_MODEL / "data-model-output-shapes-guide.md"), "Shape — the access contract")
+    assert re.search(r"^\| \| `property` \| id \\\| null \|", shape, re.M), "views record lacks property"
+    contract = section(read(DATA_MODEL / "data-model-check-guide.md"), "The access contract")
+    views_rule = next(l for l in contract.splitlines() if l.startswith("7. "))
+    assert "`property` is the `op:`" in views_rule and "<MODEL_NAME>-joins.json" in views_rule
+    ways_rule = next(l for l in contract.splitlines() if l.startswith("11. "))
+    assert "whose `property` is the `property` of that class's entry in way (a)" in ways_rule
+    reach_rule = next(l for l in contract.splitlines() if l.startswith("10. "))
+    assert "names the property followed and each other one" in reach_rule
+    start_rule = next(l for l in contract.splitlines() if l.startswith("9. "))
+    assert "first in `objects` order" not in start_rule and "`primaryCell`" in start_rule
+
+
+def test_access_contract_example_obeys_its_rules():
+    text = read(DATA_MODEL / "data-model-output-shapes-guide.md")
+    doc = json.loads(fenced_block_starting(section(text, "Shape — the access contract"),
+                                           '{"model":"fieldservice","folderKey"'))
+    blocks = {o["block"]: o for o in doc["objects"]}
+    views = {(v["class"], v["entity"]): v for v in doc["views"]}
+    assert doc["patterns"]
+    for p in doc["patterns"]:
+        recommended = [w for w in p["ways"] if w["recommended"]]
+        assert len(recommended) == (1 if p["served"] else 0), p["use"]
+        assert len(p["ways"]) <= 2
+        for w in p["ways"]:
+            start = blocks[w["start"]]
+            assert start["class"] == p["class"] and start["key"] == start["rowKey"], p["use"]
+            assert [r["class"] for r in w["reach"]] == [r["class"] for r in p["ways"][0]["reach"]]
+            assert sorted(r["class"] for r in w["reach"]) == sorted(p["with"])
+            for r in w["reach"]:
+                assert (r["block"] is None) != (r["view"] is None), r
+                if r["view"] is not None:
+                    v = views[(r["class"], r["view"])]
+                    assert v["property"] == r["property"] and r["entity"] == r["view"] == start["entity"]
+                    assert r["form"] == "same row" and r["from"] == p["class"]
+                else:
+                    assert blocks[r["block"]]["entity"] == r["entity"]
+            assert w["entities"] == len({start["entity"]} | {r["entity"] for r in w["reach"]}), p["use"]
+        if len(p["ways"]) == 2:
+            a, b = p["ways"]
+            assert any(r["view"] for r in b["reach"]) and not any(r["view"] for r in a["reach"])
+    # reach order is rule 10's: breadth first, properties in op: id order
+    dispatch = next(p for p in doc["patterns"] if p["use"].endswith("ServiceWorkOrder/1"))
+    for w in dispatch["ways"]:
+        props = [r["property"] for r in w["reach"] if r["from"] == dispatch["class"]]
+        assert props == sorted(props)
+
+
 def test_access_record_named_nowhere_in_the_skill():
     assert [str(p) for p in guidance_files() if re.search(r"(?i)access record|-access\.json", read(p))] == []

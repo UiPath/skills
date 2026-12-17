@@ -187,6 +187,7 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 | | `folderKey` | string | yes | the folder the entity is in: the top-level `folderKey` |
 | | `key` | string | yes | the column carrying the class's key on the entity's row |
 | | `columns` | object | yes | each data property's name after `<Class>.` → the column carrying it on the entity |
+| | `property` | id \| null | yes, may be null | the `op:` the class's source is joined to the entity's primary by; a way reads the view only for a `reach` entry over this property |
 | | `imported` | boolean | yes | true when the result's `imported` lists the entity |
 | pattern | `use` | id | yes | the `use:` row |
 | | `component` | string | yes | the row's component |
@@ -232,7 +233,8 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
    "columns":{"serialNumber":"SerialNumber"},"imported":true,"importException":null,"links":[]}],
  "views":[
   {"class":"cls:ServiceAccount","entity":"ent:ServiceWorkOrder","entityName":"ServiceWorkOrder","folderKey":"<FOLDER_KEY>",
-   "key":"AccountIdField","columns":{"accountName":"AccountName","customerTier":"CustomerTierC"},"imported":true}],
+   "key":"AccountIdField","columns":{"accountName":"AccountName","customerTier":"CustomerTierC"},
+   "property":"op:servicedAccount","imported":true}],
  "patterns":[
   {"use":"use:DispatchTriage/ServiceWorkOrder/1","component":"DispatchTriage","class":"cls:ServiceWorkOrder",
    "with":["cls:ServiceAccount","cls:InstalledAsset"],"access":"read","served":true,
@@ -240,27 +242,31 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
    "ways":[
     {"start":"blk:ServiceWorkOrder","entities":2,"sources":4,"recommended":false,
      "reach":[
+      {"class":"cls:InstalledAsset","from":"cls:ServiceWorkOrder","property":"op:concernsAsset","direction":"forward",
+       "many":false,"form":"same row","block":"blk:InstalledAsset","view":null,"entity":"ent:ServiceWorkOrder",
+       "column":null,"toColumn":null},
       {"class":"cls:ServiceAccount","from":"cls:ServiceWorkOrder","property":"op:servicedAccount","direction":"forward",
        "many":false,"form":"join","block":"blk:ServiceAccount","view":null,"entity":"ent:ServiceAccount",
-       "column":"AccountId","toColumn":"IdField"},
-      {"class":"cls:InstalledAsset","from":"cls:ServiceWorkOrder","property":"op:concernsAsset","direction":"forward",
-       "many":false,"form":"same row","block":"blk:InstalledAsset","view":null,"entity":"ent:ServiceWorkOrder",
-       "column":null,"toColumn":null}]},
+       "column":"AccountId","toColumn":"IdField"}]},
     {"start":"blk:ServiceWorkOrder","entities":1,"sources":3,"recommended":true,
      "reach":[
-      {"class":"cls:ServiceAccount","from":"cls:ServiceWorkOrder","property":"op:servicedAccount","direction":"forward",
-       "many":false,"form":"same row","block":null,"view":"ent:ServiceWorkOrder","entity":"ent:ServiceWorkOrder",
-       "column":null,"toColumn":null},
       {"class":"cls:InstalledAsset","from":"cls:ServiceWorkOrder","property":"op:concernsAsset","direction":"forward",
        "many":false,"form":"same row","block":"blk:InstalledAsset","view":null,"entity":"ent:ServiceWorkOrder",
+       "column":null,"toColumn":null},
+      {"class":"cls:ServiceAccount","from":"cls:ServiceWorkOrder","property":"op:servicedAccount","direction":"forward",
+       "many":false,"form":"same row","block":null,"view":"ent:ServiceWorkOrder","entity":"ent:ServiceWorkOrder",
        "column":null,"toColumn":null}]}]},
+  {"use":"use:DispatchTriage/ServiceWorkOrder/2","component":"DispatchTriage","class":"cls:ServiceWorkOrder",
+   "with":[],"access":"read","served":true,
+   "message":"grp:ServiceWorkOrder has its primary over WorkOrder and its entity is created",
+   "ways":[{"start":"blk:ServiceWorkOrder","entities":1,"sources":3,"recommended":true,"reach":[]}]},
   {"use":"use:AccountCoverageReview/ServiceAccount/1","component":"AccountCoverageReview","class":"cls:ServiceAccount",
    "with":[],"access":"read","served":true,
    "message":"grp:ServiceAccount has its primary over Account and its entity is created",
    "ways":[{"start":"blk:ServiceAccount","entities":1,"sources":1,"recommended":true,"reach":[]}]}]}
 ```
 
-Illustrative, trimmed: the pattern of `use:DispatchTriage/ServiceWorkOrder/2` is left out. The account review starts from accounts, so its one way reads `ServiceAccount` and pages on `IdField`. The work-order entity carries the account's columns too, as a view: it holds only accounts some work order names, so no account review is pointed at it. The dispatch triage starts from work orders. Its first way joins to `ServiceAccount` for the account; its second reads the account off the work-order row through the view, one entity instead of two, and is recommended. In both the asset is on the same row. Assets are read from the work-order entity: their `key` is `AssetIdField`, which repeats once per work order that names the asset, so a reader pages on the `rowKey`.
+Illustrative, trimmed: `objects` shows three of the model's blocks, and their `links` only those the patterns follow (`installedAtAccount` on the asset's block and the blocked `hasPartReservation` on the work order's are left out). Every `views` and `patterns` record the profile of [data-model-artifact-shapes-guide.md § Shape — the usage profile](data-model-artifact-shapes-guide.md#shape--the-usage-profile) gives is shown, as [data-model-check-guide.md § The access contract](data-model-check-guide.md#the-access-contract) rules 7–12 derive it. In each `reach`, the asset comes before the account because `op:concernsAsset` sorts before `op:servicedAccount`. The account review starts from accounts, so its one way reads `ServiceAccount` and pages on `IdField`. The work-order entity carries the account's columns too, as a view: it holds only accounts some work order names, so no account review is pointed at it. The dispatch triage starts from work orders. Its first way joins to `ServiceAccount` for the account; its second reads the account off the work-order row through the view, one entity instead of two, and is recommended. The view may replace the join only because it was joined by `op:servicedAccount`, the property the reach follows. In both the asset is on the same row. Assets are read from the work-order entity: their `key` is `AssetIdField`, which repeats once per work order that names the asset, so a reader pages on the `rowKey`.
 
 ## Shape — a ledger row
 
