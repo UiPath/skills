@@ -197,7 +197,7 @@ def verify_case(process, slack: set[str], case: dict, debug_data, variables_data
 
     element = next(e for e in process.iter() if e.attrib.get("id") == element_id)
     sends_as = bpmn_check.query_values(element, "send_as")
-    if sends_as != ["user"]:
+    if [bpmn_check.js_constant(v) for v in sends_as] != ["user"]:
         raise CheckFailure(f"{name}: Slack step {element_id!r} must post as 'user', found send_as={sends_as!r}")
     channel = get_ci(response, "channel")
     if channel != escalation_is.SLACK_CHANNEL:
