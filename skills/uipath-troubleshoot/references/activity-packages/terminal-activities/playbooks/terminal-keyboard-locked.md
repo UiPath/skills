@@ -15,7 +15,7 @@ What this looks like:
   - `Terminal error: ScreenNotReady` (IBM Personal Communications);
   - **Wait Screen Ready** (package 2.9.0 and later): `Terminal error: Timeout waiting for keyboard unlock`, with ` | ResultCode=KeyboardLocked | ConnectionStatus=Connected` (or `ResultCode=Timeout`) from 2.9.1 on.
 - A bare `Terminal error: Timeout` on a **Wait Screen Text**, **Wait Field Text** or **Wait Text at Position** activity is a wait timeout from package 2.5.0 or earlier; see [terminal-wait-text-timeout.md](./terminal-wait-text-timeout.md).
-- The stack ends in `UiPath.Terminal.Activities.TerminalSession.HandleException` and `TerminalSession.OnFaultedCallback`. **That does not make it a session or connection fault.** The session catches the child's exception, closes the connection and rethrows it. The faulted activity is the one named in the workflow stack (`at TerminalSetFieldAtPosition "Enter claim number"`).
+- The stack ends in `UiPath.Terminal.Activities.TerminalSession.HandleException` and `TerminalSession.OnFaultedCallback`. **That does not make it a session or connection fault.** The session catches the child's exception, closes the connection unless it is kept open for reuse, and rethrows it. The faulted activity is the one named in the workflow stack (`at TerminalSetFieldAtPosition "Enter claim number"`).
 - Telemetry: `KeyboardLocked` 365 faulted jobs (Set Field at Position 177, Send Keys 100, Send Control Key 57); bare `Timeout` 522 (Send Control Key 229, Get Text at Position 87, Move Cursor 49, Send Keys 37); `ErrorWaitReady` 164 (Move Cursor 125, Get Text 36).
 
 How the keyboard lock works:
