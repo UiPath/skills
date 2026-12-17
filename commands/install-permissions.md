@@ -12,7 +12,7 @@ Help the user add a curated allowlist of safe `uip` subcommands to their Claude 
 ## Steps
 
 1. **Ask which variant to install** using `AskUserQuestion`:
-   - **Full — with safety rails** (default, recommended) — writes both `allow` and `ask`. Commands that change the tenant, reach a robot or run code still prompt, even under `defaultMode: bypassPermissions` or `--dangerously-skip-permissions`: every `publish` / `deploy` / `push` / `upload`, `rpa remote`, `rpa packages install`, `is resources run` with a request body or a script, connection and folder writes, `admin`, flow `debug` / `pack` / `eval`, `projects resync` and `login`. Prevents accidental prod publishes, and commands injected through a job log or a ticket, in YOLO mode.
+   - **Full — with safety rails** (default, recommended) — writes both `allow` and `ask`. Commands that change the tenant, reach a robot or run code still prompt, even under `defaultMode: bypassPermissions` or `--dangerously-skip-permissions`: every `publish` / `deploy` / `push` / `upload`, `rpa remote`, `rpa packages install`, `is resources run` with a request body or a script, connection and folder writes, `admin`, flow `debug` / `pack` / `eval`, `projects resync` and `login`. Prevents accidental prod publishes in YOLO mode, and makes the usual `uip …` form of these commands prompt when text in a job log or a ticket asks for them. It is not a security boundary: see the note on command text below.
    - **Allow-only — no safety rails** — writes only the `allow` block. Power users who explicitly want zero prompts under `--dangerously-skip-permissions` pick this. Accept that a stray `uip solution publish` will execute without confirmation.
 
 2. **Ask where to install the allowlist** using a second `AskUserQuestion`:
@@ -25,8 +25,9 @@ Help the user add a curated allowlist of safe `uip` subcommands to their Claude 
 3. **Read the target file.** If it exists, parse the JSON strictly. If it already contains `permissions.allow` or `permissions.ask`, preserve existing entries and add only the missing ones (deduplicate by exact string). If there is no `permissions` block, add one. If the file parses as invalid JSON, abort with a clear message and ask the user to fix it manually — do not attempt to rewrite.
 
    - If the user chose **allow-only** in step 1 and the target file already has relevant `ask` entries from a prior run, **do not remove them** — leave existing `ask` rules intact. Only the `write` side is skipped; pre-existing safety rails the user already opted into stay put.
+   - If `permissions.allow` contains a rule from [Retired rules](#retired-rules), propose to remove it, for both variants. An earlier version of this command wrote it, and it approves every verb in its group, also the writes that the allowlist below keeps behind a prompt. A merge that only adds rules does not remove it. List each one in the step 4 diff as a removal, with that reason, and remove it only after the step 5 confirmation.
 
-4. **Show the proposed diff** — print the delta (new entries being added to `allow`, and to `ask` if included) before writing. Do not print the full file.
+4. **Show the proposed diff** — print the delta (new entries being added to `allow`, and to `ask` if included, and retired rules being removed from `allow`) before writing. Do not print the full file.
 
 5. **Ask for explicit confirmation** to write. Do not write without a yes.
 
@@ -279,6 +280,8 @@ Every `allow` rule names one verb. A wildcard after a command group, such as `Ba
 - `Bash(uip login status *)` matches `uip login status --output json`; `Bash(uip login)` (exact, no wildcard) matches only the bare interactive login so it keeps its prompt.
 - A trailing ` *` also matches the bare command: `Bash(uip rpa build *)` matches `uip rpa build` too ([permissions docs](https://code.claude.com/docs/en/permissions), "Wildcard patterns"). So the block has no separate bare rule next to a ` *` rule.
 - Rule precedence in Claude Code is `deny > ask > allow`, and rules are evaluated **before** `defaultMode` / `--dangerously-skip-permissions`. So the `ask` list in the full variant still forces a prompt under YOLO mode — that is the point of it, and it is the difference between the two variants offered in step 1.
+- `ask` rules match the command text that the agent writes, not the program that runs ([permissions docs](https://code.claude.com/docs/en/permissions), "What a Bash rule doesn't match"). `Bash(uip rpa remote *)` stops `uip rpa remote exec …`, but not `sh -c 'uip rpa remote exec …'`, `/usr/local/bin/uip rpa remote exec …` or `npx @uipath/cli rpa remote exec …`. In the default mode these forms still prompt, because no `allow` rule matches them. Under bypass mode they run. Do not use bypass mode on a session that reads untrusted text, such as job logs, tickets, emails or connector records.
+- `rpa build` and `rpa restore` load the packages that the project declares, and accept `--nuget-sources-config-path` and `--feed-folder` to choose the feeds. On a project that you do not trust, a build is as risky as a run.
 - If the user has existing `permissions.deny` rules mentioning `uip`, do not remove them — respect explicit denials even if they conflict with the recommended allowlist. Surface the conflict in chat and ask.
 - Never modify `~/.claude/settings.json` without explicit consent — that file often contains secrets (tokens, env vars) and should not be edited casually. If the user picks the global option, re-confirm before writing.
 - The full variant's `ask` block intentionally guards `uip solution upload`, `uip maestro flow debug`, `uip maestro flow pack`, `uip maestro flow publish`, `uip maestro flow eval`, `uip solution publish`, `uip solution projects publish`, `uip solution projects resync`, and `uip login` — these produce real cloud side effects (publishing, executing flows, tenant auth). It also guards every other `publish` / `deploy` / `push` / `upload` verb in the CLI catalog (each one sends data to the tenant, so each one is also a way out for a stolen token), and the `admin` group. `uip solution projects` is therefore allowlisted per verb rather than as a group, so its two tenant verbs keep prompting. The `uipath-maestro-flow` skill's rules explicitly require user consent before cloud-executing a flow.
@@ -289,3 +292,16 @@ Every `allow` rule names one verb. A wildcard after a command group, such as `Ba
 - The troubleshoot rules cover the canonical short form `uip or …`. If the agent uses the long-form alias `uip orchestrator …`, it will still prompt; the fix is to keep the skill on the short form, not to widen the allowlist.
 - `Read/Write/Edit(.local/investigations/**)` cover the throwaway investigation workspace the troubleshoot sub-agents write to (`state.json`, `hypotheses.json`, `evidence/`, `raw/`, `depth-check.json`, etc.). Without the `Write`/`Edit` rules every investigation step prompts.
 - `Read(//**/uipath-troubleshoot/references/**)` matches the skill's bundled playbooks wherever the plugin is installed (`//` anchors to the filesystem root; `**/` matches arbitrary intermediate dirs). Per the Claude Code docs, file reads are never gated, so this rule is insurance rather than load-bearing.
+
+### Retired rules
+
+Earlier versions of this command wrote these group rules into `permissions.allow`. Each one approves every verb in its group, and every verb that a later CLI adds to the group. Step 3 proposes to remove them. The session hook (`hooks/suggest-permissions.mjs`) tells the user to run this command when one of them is in `allow`.
+
+- `Bash(uip rpa *)`
+- `Bash(uip is *)`
+- `Bash(uip or folders *)`
+- `Bash(uip solution resources *)`
+- `Bash(uip solution project *)`
+- `Bash(uip maestro flow registry *)`
+- `Bash(uip maestro registry *)`
+- `Bash(uip flow registry *)`

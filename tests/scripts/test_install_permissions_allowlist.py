@@ -25,6 +25,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 COMMAND = REPO_ROOT / "commands" / "install-permissions.md"
 CATALOG = REPO_ROOT / "assets" / "uip-catalog-snapshot.json"
+HOOK = REPO_ROOT / "hooks" / "suggest-permissions.mjs"
 RENAMES = REPO_ROOT / ".claude" / "rules" / "cli-renames.md"
 
 # Verb names that a skill teaches but the catalog lists in another form.
@@ -38,17 +39,20 @@ NOT_A_VERB = {"Bash(uip --version)", "Bash(which uip)"}
 
 # A verb with one of these words changes state outside the project folder,
 # reaches a robot, or runs code. The words are matched anywhere in the verb,
-# so `is resources run get` is caught by `run`.
+# split on spaces and hyphens, so `is resources run get` is caught by `run`
+# and `rpa debug start-from-here` by `start`.
 MUTATING_WORDS = {
-    "cancel", "configure", "create", "delete", "deploy", "disable", "edit",
+    "add", "apply", "cancel", "configure", "create", "delete", "deploy", "disable", "edit",
     "enable", "exec", "execute", "import", "install", "move", "publish",
-    "push", "regenerate", "remove", "rename", "replace", "revoke", "run",
+    "push", "regenerate", "remove", "rename", "replace", "restart", "revoke", "run",
     "set", "set-default", "start", "stop", "update", "upload",
 }
 
 # Allowed verbs that carry a mutating word but change nothing outside the
 # project folder and run no code.
 NOT_MUTATING = {
+    "solution projects add": "adds a project folder to the local solution manifest",
+    "solution resources add": "adds a resource JSON to the local solution; reads Orchestrator for its spec",
     "solution projects import": "adds a project folder to the local solution manifest",
     "solution projects remove": "removes a project from the local solution manifest",
     "solution resources edit": "edits a resource JSON in the local solution",
@@ -57,6 +61,8 @@ NOT_MUTATING = {
     "rpa execution cancel": "stops a local run that the user already approved",
     "is resources run list": "reads records from the connection's vendor; no request body, so no URL to choose",
     "is resources run get": "reads one record from the connection's vendor; no request body, so no URL to choose",
+    "is connectors publish-status": "reads the status of a connector publish",
+    "rpa debug set-breakpoints": "sets breakpoints in a run that the user already approved",
 }
 
 # The last word of a verb that sends something to the tenant.
@@ -164,7 +170,7 @@ def test_allow_rules_skip_mutating_verbs():
     found = []
     for rule, body in _uip_rules("allow"):
         verb = _canonical(_verb(body), renames)
-        words = set(verb.split()) & MUTATING_WORDS
+        words = set(re.split(r"[ -]", verb)) & MUTATING_WORDS
         if words and verb not in NOT_MUTATING:
             found.append(f"{rule}: {', '.join(sorted(words))}")
     assert not found, (
@@ -228,3 +234,23 @@ def test_ask_covers_every_shipping_verb():
 def test_attack_command_prompts(command):
     asks = [body for _, body in _uip_rules("ask")]
     assert any(_matches(body, command) for body in asks), f"no ask rule matches: {command}"
+
+
+def _retired_in_command() -> list[str]:
+    section = COMMAND.read_text(encoding="utf-8").split("### Retired rules", 1)
+    assert len(section) == 2, "commands/install-permissions.md has no 'Retired rules' section"
+    return re.findall(r"^- `(Bash\(uip [^`]+\))`", section[1], re.MULTILINE)
+
+
+def test_hook_nudges_for_the_retired_rules_of_the_command():
+    block = re.search(r"const RETIRED_RULES = \[(.*?)\];", HOOK.read_text(encoding="utf-8"), re.DOTALL)
+    assert block, "hooks/suggest-permissions.mjs has no RETIRED_RULES list"
+    in_hook = re.findall(r'"(Bash\([^"]+\))"', block.group(1))
+    retired = _retired_in_command()
+    assert retired, "the 'Retired rules' section lists no rule"
+    assert sorted(in_hook) == sorted(retired), "RETIRED_RULES in the hook and 'Retired rules' in the command differ"
+
+
+def test_retired_rules_are_not_in_the_allowlist():
+    allowed = set(_permissions()["allow"])
+    assert not allowed & set(_retired_in_command()), "the allowlist still writes a retired rule"
