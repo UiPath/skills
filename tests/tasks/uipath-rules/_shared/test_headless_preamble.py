@@ -5,7 +5,7 @@ confirmation does not answer an open decision") and asks. On Studio Web the
 AskUser tool ends the turn, nobody answers, and the task is graded on an empty
 sandbox. The wording lives in the flow suite's test, so both suites stay identical.
 
-Regex, not PyYAML: CI installs only pytest (see test_criterion_budgets).
+Regex, not PyYAML, like the flow suite's test.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ def _tasks():
     for path in sorted(glob.glob(os.path.join(_SUITE, "**", "*.yaml"), recursive=True)):
         text = open(path, encoding="utf-8").read()
         if re.search(r"^success_criteria:", text, re.M):
-            out.append((os.path.relpath(path, _SUITE), text, bool(re.search(r"^simulation:", text, re.M))))
+            out.append((os.path.relpath(path, _SUITE).replace(os.sep, "/"), text, bool(re.search(r"^simulation:", text, re.M))))
     return tuple(out)
 
 
@@ -65,7 +65,11 @@ def test_simulated_and_consent_gate_tasks_do_not_carry_it():
 
 
 def test_no_task_reintroduces_a_superseded_variant():
-    stale = [rel for rel, text, _ in _tasks() if _SUPERSEDED.search(text)]
+    # Simulated and consent-gate tasks may legitimately talk about asking for confirmation.
+    stale = [
+        rel for rel, text, sim in _tasks()
+        if not sim and rel not in CONSENT_GATE_TASKS and _SUPERSEDED.search(text)
+    ]
     assert not stale, (
         "tasks using a superseded autonomy line; replace it with the canonical "
         "preamble:\n  " + "\n  ".join(stale)
