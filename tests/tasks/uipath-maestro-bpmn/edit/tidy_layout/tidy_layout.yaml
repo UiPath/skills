@@ -30,7 +30,8 @@ success_criteria:
   - type: command_executed
     description: "The agent laid the diagram out with format --relayout"
     tool_name: "Bash"
-    command_pattern: 'uip\s+maestro\s+bpmn\s+format\b[^;&|\n]*--relayout'
+    # The shell form or an argv list (['uip', 'maestro', ...]); --relayout must be in the same command or list.
+    command_pattern: 'uip[''"]?(?:\s*,\s*|\s+)[''"]?maestro[''"]?(?:\s*,\s*|\s+)[''"]?bpmn[''"]?(?:\s*,\s*|\s+)[''"]?format\b[^;&|\n\]]*--relayout'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0
