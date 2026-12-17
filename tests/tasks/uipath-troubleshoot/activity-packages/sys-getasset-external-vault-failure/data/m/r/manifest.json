@@ -19,6 +19,10 @@
       "file": "8794ad9f3c.json"
     },
     {
+      "match": "or jobs list --all-folders --state Faulted",
+      "file": "8794ad9f3c.json"
+    },
+    {
       "match": "or jobs list --process-name VaultCredentialReader",
       "file": "8794ad9f3c.json"
     },
