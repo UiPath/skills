@@ -24,7 +24,7 @@ encrypted — e.g. an OAuth user token (`TEXTFIELD`) or a Google service-account
 ## Auth types (`auth set --auth-type`)
 
 All 19 types are supported on the legacy route. The community route takes only `basic`, `apiKey` (any static key or token; not accepted
-on the legacy route) and `oauth2`. `init --auth <type>` accepts any of them inline at create
+on the legacy route), `oauth2` and `oauth2ClientCredentials`. `init --auth <type>` accepts any of them inline at create
 time (handy for `none`); type-specific flags beyond init's OAuth sugar go through `auth set`.
 
 | auth-type               | Use when                                        |
