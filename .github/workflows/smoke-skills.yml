@@ -402,7 +402,7 @@ jobs:
       # Pull the pinned agent image from GHCR (never built from source); the
       # skills smoke image extends it below, and its frozen deps constrain the
       # host install. Needs read:packages only —
-      # GH_PACKAGES_TOKEN, never the repo-write PAT: this workflow is
+      # GH_PACKAGES_TOKEN, never a repo-write credential: this workflow is
       # `pull_request`-triggered, so anyone who can push a branch to this
       # public repo can read the secret it is handed.
       - name: Pull pinned coder-eval-agent image
@@ -797,7 +797,7 @@ jobs:
       # image so the schema check resolves the same deps the tasks run under.
       # `coder-eval plan` itself validates on the runner -- the image is only
       # the constraints source. GH_PACKAGES_TOKEN (read:packages) only; see
-      # the e2e job's pull step for why never the repo-write PAT.
+      # the e2e job's pull step for why never a repo-write credential.
       - name: Install coder-eval
         env:
           VERSION: ${{ steps.ceref.outputs.version }}

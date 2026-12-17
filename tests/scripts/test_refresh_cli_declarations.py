@@ -371,37 +371,27 @@ def test_a_cli_value_that_does_not_look_like_its_field_stops_the_render(monkeypa
         TASK_TYPES.render_guide_block({"x": 1})
 
 
-# The repo-write credential: a repo-bot App token minted in-job [CA-188].
-WRITE_TOKEN = "steps.bot-token.outputs.token"
-CLI_STEP = r"npm install|(^|[\s;(|&$])uip(\s|$)|refresh-cli-declarations\.py"
+# Which job may hold what is guarded for every refresh workflow in
+# test_workflow_write_credentials.py [CA-188]. These cover this workflow's own wiring.
 
 
-def _code(step):
-    return "\n".join(l for l in (step.get("run") or "").splitlines() if not l.strip().startswith("#"))
+def test_writable_lists_every_snapshot_and_generated_block_file():
+    paths = refresh.writable()
+    assert paths == sorted(set(paths))
+    for d in refresh.DECLARATIONS:
+        assert d.snapshot.relative_to(REPO_ROOT).as_posix() in paths
+        for path, _, _ in getattr(refresh.load_module(d.module), "GENERATED_BLOCKS", ()):
+            assert path.relative_to(REPO_ROOT).as_posix() in paths
+    assert all(not p.startswith("/") and "\\" not in p and ".." not in p.split("/") for p in paths), paths
 
 
-def test_no_step_that_installs_or_runs_the_cli_can_see_the_write_token():
-    steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["refresh"]["steps"]
-    for step in steps:
-        if re.search(CLI_STEP, _code(step)):
-            assert WRITE_TOKEN not in str(step.get("env", {})), f"step {step.get('name')!r} runs the CLI with the write token in reach"
+def test_writable_runs_no_cli(monkeypatch, capsys):
+    def no_cli(*a, **k):
+        raise AssertionError("--writable must not run a subprocess")
 
-
-def test_the_write_token_is_minted_after_every_step_that_installs_or_runs_the_cli():
-    steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["refresh"]["steps"]
-    mint = next(i for i, s in enumerate(steps) if s.get("id") == "bot-token")
-    assert "REPO_BOT_PRIVATE_KEY" in str(steps[mint].get("with", {}))
-    cli = [i for i, s in enumerate(steps) if re.search(CLI_STEP, _code(s))]
-    assert cli and max(cli) < mint, "an npm install script could otherwise run while the token exists"
-
-
-def test_the_write_token_step_never_runs_the_cli():
-    steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["refresh"]["steps"]
-    pat_steps = [s for s in steps if WRITE_TOKEN in str(s.get("env", {}).get("GH_TOKEN", ""))]
-    assert pat_steps
-    for step in pat_steps:
-        code = "\n".join(l for l in step["run"].splitlines() if not l.strip().startswith("#"))
-        assert not re.search(r"(^|[\s;(|&$])uip(\s|$)", code), step["name"]
+    monkeypatch.setattr(refresh.subprocess, "run", no_cli)
+    assert refresh.main(["--writable"]) == 0
+    assert capsys.readouterr().out.split() == refresh.writable()
 
 
 @pytest.mark.parametrize("text", ["plain", "a`b", "``x``", "`edge", "edge`", "x``", "@someone ping", "two\nlines"])
@@ -420,16 +410,13 @@ WORKFLOW = REPO_ROOT / ".github" / "workflows" / "refresh-cli-declarations.yml"
 
 
 def _staging_snippet() -> str:
-    """The workflow's staging lines, from its `--pathspec-from-file` add through the closing fi, run as written."""
-    import yaml
-
-    steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]
-    run = next(s["run"] for job in steps.values() for s in job["steps"] if "--pathspec-from-file" in s.get("run", ""))
+    """The build job's staging lines, from its `--pathspec-from-file` add through the closing fi, run as written."""
+    run = next(s["run"] for s in _workflow_steps("build") if "--pathspec-from-file" in s.get("run", ""))
     lines = run.splitlines()
     start = next(i for i, l in enumerate(lines) if "--pathspec-from-file" in l)
     end = next(i for i in range(start, len(lines)) if lines[i].strip() == "fi")
     following = next(l.strip() for l in lines[end + 1 :] if l.strip())
-    assert following.startswith("git commit"), f"the guard must sit right before the commit, found {following!r}"
+    assert following.startswith('mkdir -p "$RUNNER_TEMP/refresh/files"'), f"the guard must sit right before the files are collected, found {following!r}"
     return "\n".join(lines[start : end + 1])
 
 
@@ -497,45 +484,41 @@ def test_main_hands_the_cli_version_to_the_pr_step(tmp_path, monkeypatch):
     assert "cli_version=1.2.3-dev.4\n" in out.read_text()
 
 
-def _workflow_steps():
-    return yaml.safe_load(WORKFLOW.read_text())["jobs"]["refresh"]["steps"]
+def _jobs():
+    return yaml.safe_load(WORKFLOW.read_text())["jobs"]
+
+
+def _workflow_steps(job):
+    return _jobs()[job]["steps"]
+
+
+def _pr_step():
+    return next(s for s in _workflow_steps("publish") if s.get("name") == "Open PR with refreshed snapshots")
 
 
 def test_the_pr_step_reads_the_version_the_refresh_step_wrote():
-    steps = _workflow_steps()
-    assert any(s.get("id") == "refresh" for s in steps), "no step with id: refresh"
-    pat = next(s for s in steps if WRITE_TOKEN in str(s.get("env", {})))
-    assert pat["env"].get("RAW_VERSION") == "${{ steps.refresh.outputs.cli_version }}"
+    assert any(s.get("id") == "refresh" for s in _workflow_steps("build")), "no step with id: refresh"
+    assert _jobs()["build"]["outputs"]["cli_version"] == "${{ steps.refresh.outputs.cli_version }}"
+    assert _pr_step()["env"].get("RAW_VERSION") == "${{ needs.build.outputs.cli_version }}"
+
+
+def test_the_publish_job_takes_its_allowlist_from_writable_not_from_build():
+    apply = next(s for s in _workflow_steps("publish") if "apply-refresh-files.py" in (s.get("run") or ""))
+    assert "refresh-cli-declarations.py --writable" in apply["run"]
+    assert "declarations-paths.txt" not in apply["run"], "the build job's paths list is untrusted"
 
 
 def test_the_paths_file_the_refresh_writes_is_the_one_staging_reads():
-    runs = "\n".join(s.get("run") or "" for s in _workflow_steps())
+    runs = "\n".join(s.get("run") or "" for s in _workflow_steps("build"))
     written = re.findall(r'--paths "\$RUNNER_TEMP/([^"]+)"', runs)
     read = re.findall(r'--pathspec-from-file="\$RUNNER_TEMP/([^"]+)"', runs)
     assert written and written == read, f"refresh writes {written}, staging reads {read}"
 
 
-def test_the_pr_step_disables_hooks_before_staging_and_skips_them_on_commit_and_push():
-    pat = next(s for s in _workflow_steps() if WRITE_TOKEN in str(s.get("env", {})))
-    lines = [l.strip() for l in pat["run"].splitlines()]
-    hooks = next(i for i, l in enumerate(lines) if l == "git config --local core.hooksPath /dev/null")
-    add = next(i for i, l in enumerate(lines) if "--pathspec-from-file" in l)
-    assert hooks < add
-    assert any(l.startswith("git commit --no-verify") for l in lines)
-    assert any(l.startswith("git push --no-verify") for l in lines)
-
-
 def test_an_empty_packages_token_fails_with_the_next_step():
-    install = next(s for s in _workflow_steps() if "NODE_AUTH_TOKEN" in str(s.get("env", {})))
+    install = next(s for s in _workflow_steps("build") if "NODE_AUTH_TOKEN" in str(s.get("env", {})))
     assert install["env"]["NODE_AUTH_TOKEN"] == "${{ secrets.GH_PACKAGES_TOKEN }}"
     assert 'if [ -z "$NODE_AUTH_TOKEN" ]' in install["run"] and "GH_PACKAGES_TOKEN is empty or unset" in install["run"]
-
-
-def test_only_the_pr_step_can_see_the_write_token_anywhere_in_the_job():
-    job = yaml.safe_load(WORKFLOW.read_text())["jobs"]["refresh"]
-    assert WRITE_TOKEN not in str(job.get("env", {}))
-    holders = [s.get("name") for s in job["steps"] if WRITE_TOKEN in str({k: v for k, v in s.items() if k != "name"})]
-    assert holders == ["Open PR with refreshed snapshots"], holders
 
 
 def test_markers_absent_before_and_after_still_stop_the_refresh(tmp_path):
@@ -630,7 +613,7 @@ def test_each_field_accepts_values_at_its_limits(monkeypatch, field, value):
 
 
 def _install_guard() -> str:
-    install = next(s for s in _workflow_steps() if "NODE_AUTH_TOKEN" in str(s.get("env", {})))
+    install = next(s for s in _workflow_steps("build") if "NODE_AUTH_TOKEN" in str(s.get("env", {})))
     lines = install["run"].splitlines()
     end = next(i for i, l in enumerate(lines) if l.strip() == "fi")
     return "\n".join(lines[: end + 1])
@@ -658,8 +641,7 @@ def test_cli_version_keeps_only_branch_safe_characters(monkeypatch):
 def test_the_pr_step_sanitizes_the_version_again():
     import subprocess
 
-    pat = next(s for s in _workflow_steps() if WRITE_TOKEN in str(s.get("env", {})))
-    line = next(l.strip() for l in pat["run"].splitlines() if l.strip().startswith("CLI_VERSION="))
+    line = next(l.strip() for l in _pr_step()["run"].splitlines() if l.strip().startswith("CLI_VERSION="))
     out = subprocess.run(["bash", "-c", f'{line}; printf %s "$CLI_VERSION"'], env={"PATH": "/usr/bin:/bin", "RAW_VERSION": "1.0;$(x) y"}, capture_output=True, text=True)
     assert out.stdout == "1.0___x__y", out.stdout
 

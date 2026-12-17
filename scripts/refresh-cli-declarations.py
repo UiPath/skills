@@ -17,6 +17,7 @@ copies now fail. The report is markdown, meant to be a PR body.
     python3 scripts/refresh-cli-declarations.py --report out.md   # refresh all, write the report
     python3 scripts/refresh-cli-declarations.py --check           # report only, write nothing
     python3 scripts/refresh-cli-declarations.py --paths out.txt   # also list every path it changed
+    python3 scripts/refresh-cli-declarations.py --writable        # every path a refresh may write; runs no CLI
 
 A generator may change only the blocks its module lists in GENERATED_BLOCKS
 ((file, start marker, end marker), ...). A change outside a block exits 1 and
@@ -259,12 +260,29 @@ def cli_version() -> str:
     return re.sub(r"[^A-Za-z0-9._-]", "_", raw)
 
 
+def writable() -> list[str]:
+    """Every repo-relative path a refresh may write: each snapshot and each GENERATED_BLOCKS file.
+
+    The publish job's allowlist [CA-188]. It reads only this repo's modules and
+    runs no CLI, so it holds even when the build job's output cannot be trusted.
+    """
+    files = set()
+    for d in DECLARATIONS:
+        files.add(d.snapshot)
+        files |= {path for path, _, _ in getattr(load_module(d.module), "GENERATED_BLOCKS", ())}
+    return sorted(path.relative_to(REPO).as_posix() for path in files)
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--report", type=Path, help="write the markdown report here")
     parser.add_argument("--check", action="store_true", help="compare only; write no snapshot")
     parser.add_argument("--paths", type=Path, help="write every repo-relative path the refresh changed here, one per line")
+    parser.add_argument("--writable", action="store_true", help="print every path a refresh may write, then exit; runs no CLI")
     args = parser.parse_args(argv)
+    if args.writable:
+        print("\n".join(writable()))
+        return 0
     if args.check and args.paths:
         parser.error("--paths lists what a refresh wrote; --check writes nothing, so drop one of them")
 

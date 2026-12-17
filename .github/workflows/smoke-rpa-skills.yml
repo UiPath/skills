@@ -208,8 +208,8 @@ jobs:
       # smoke-skills.yml and tests/docker/Dockerfile).
       #
       # The `@uipath` scope is mapped to npm.pkg.github.com via a temp npmrc.
-      # Token is GH_PACKAGES_TOKEN (read:packages only), never the repo-write
-      # PAT: this workflow is `pull_request`-triggered, so anyone who can push
+      # Token is GH_PACKAGES_TOKEN (read:packages only), never a repo-write
+      # credential: this workflow is `pull_request`-triggered, so anyone who can push
       # a branch to this public repo can read the secret it is handed.
       #
       # EVERY package is pinned to the explicit `@dev` dist-tag: the same feed
