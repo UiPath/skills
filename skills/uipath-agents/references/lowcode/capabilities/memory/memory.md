@@ -70,6 +70,8 @@ uip agent memory add SupportRecall \
 
 Passing the un-flattened global name (`--field userQuestion=1`) on an inline agent names a field the agent never receives; `validate` does not catch this.
 
+This works only for an inline agent whose `.flow` node is a shell. When the node carries prompts ([§ Which file is the source](../inline-in-flow/inline-in-flow.md#which-file-is-the-source)), a newer `uip` refuses `memory add`, `list` and `remove` with `not_supported`. Attach the memory space in Studio Web instead; if that is not an option, stop and report it.
+
 Options:
 
 | Option | Meaning |
