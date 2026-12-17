@@ -640,3 +640,31 @@ class TestEvals:
         (policy_project / "evals" / "rule" / "eval-sets" / "broken.json").write_text("{", encoding="utf-8")
         with pytest.raises(SystemExit):
             rc.eval_sets(policy_project)
+
+
+class TestLegacyNamespace:
+    """`uipath` bound to the older authoring URI is graded like the extensions URI."""
+
+    @staticmethod
+    def _bind(project, uri, surface=rc.TABLE_SURFACE):
+        path = dmn_of(project)
+        path.write_text(path.read_text(encoding="utf-8")
+                        .replace(f'xmlns:uipath="{rc.UIPATH_NS}"', f'xmlns:uipath="{uri}"')
+                        .replace(f'surface="{rc.TABLE_SURFACE}"', f'surface="{surface}"'),
+                        encoding="utf-8")
+
+    def test_legacy_table_is_accepted(self, project):
+        self._bind(project, rc.LEGACY_UIPATH_NS)
+        rc.load_rule(project)
+
+    def test_legacy_graph_is_refused(self, project, capsys):
+        self._bind(project, rc.LEGACY_UIPATH_NS, rc.GRAPH_SURFACE)
+        with pytest.raises(SystemExit):
+            rc.load_rule(project)
+        assert "one decision table and nothing else" in capsys.readouterr().out
+
+    def test_other_uri_is_refused(self, project, capsys):
+        self._bind(project, "http://uipath.com/schema/1.0/dmn/other")
+        with pytest.raises(SystemExit):
+            rc.load_rule(project)
+        assert "declares no <uipath:authoring" in capsys.readouterr().out

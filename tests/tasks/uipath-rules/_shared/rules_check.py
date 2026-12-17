@@ -40,6 +40,9 @@ POLICY = [
 ]
 NUMBER = r"-?\d+(?:\.\d+)?"
 UIPATH_NS = "https://uipath.com/schema/1.0/dmn/extensions"
+# The older URI the Studio Web scaffold still binds `uipath` to; the rules tool accepts the prefix
+# under either, so the grader reads both as UIPATH_NS.
+LEGACY_UIPATH_NS = "http://uipath.com/schema/1.0/dmn/authoring"
 # Which editor the designer opens the file in. `uip rules init` scaffolds `decision-table`, and
 # that is right for a rule that is one decision table: `decision-graph` opens it on the canvas
 # instead, a worse editor for the thing the user asked for. `validate` reports neither.
@@ -128,6 +131,9 @@ def load_graph(project: Path) -> tuple[Path, ET.Element]:
     if re.search(r"<\?(?!xml\s)", text):
         fail(f"{dmn_files[0]} carries a processing instruction")
     root = ET.fromstring(text)
+    for element in root.iter():
+        if element.tag.startswith(f"{{{LEGACY_UIPATH_NS}}}"):
+            element.tag = f"{{{UIPATH_NS}}}" + element.tag[len(LEGACY_UIPATH_NS) + 2:]
     if root.tag != f"{{{DMN_NS}}}definitions":
         fail(f"{dmn_files[0]} is not a DMN 1.5 <definitions>")
     if root.findall("dmn:decisionService", NS):
