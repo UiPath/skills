@@ -162,13 +162,13 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 | | `block` | id | yes | the `blk:` the record was read from |
 | | `entity` | id | yes | the `ent:` the block sits over |
 | | `entityName` | string | yes | that entity's name, as created |
-| | `kind` | string | yes | `federated` or `native` — the whole vocabulary |
-| | `role` | string | yes | the class's `realizes` role in that entity |
+| | `kind` | string | yes | `federated`, `native` or `reused` — the whole vocabulary |
+| | `role` | string | yes | the class's `realizes` role in that entity; `reused` for a reused entity |
 | | `rowKey` | string | yes | the column carrying the key of the entity's primary source, `Id` on a native entity: unique per row |
 | | `key` | string | yes | the column the block's subject reads |
 | | `columns` | object | yes | each data property's name after `<Class>.` → the column its `po:` entry reads |
-| | `imported` | boolean | yes | false when the entity's import into the solution failed |
-| | `importException` | id \| null | yes, may be null | the `E<n>` of that failure |
+| | `imported` | boolean | yes | true when the result's `imported` lists the entity |
+| | `importException` | id \| null | yes, may be null | for an entity not imported, the open `E<n>` whose `subject` names it; null when none does |
 | | `links` | object[] | yes, may be empty | one record per object property the block carries or that is blocked |
 | link | `property` | id | yes | the `op:` |
 | | `to` | id | yes | the `cls:` the link reaches |
@@ -177,14 +177,14 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 | | `column` | string \| null | yes, may be null | for `join` and `reference`, the column on this entity; null otherwise |
 | | `toColumn` | string \| null | yes, may be null | the far block's key column, or for `join` the column `column` equals; null for `blocked` |
 | | `warning` | boolean | yes | the pair is not known to match |
-| | `warningReason` | string \| null | yes, may be null | `not measured`, `containment <n>` or `native side`; null when `warning` is false |
+| | `warningReason` | string \| null | yes, may be null | `not measured`, `containment <n>`, `native side` or `key side not unique`; null when `warning` is false |
 | | `exception` | id \| null | yes, may be null | for `blocked`, the `E<n>` that blocks the property |
 | use | `use` | id | yes | the `use:` row |
 | | `component` | string | yes | the row's component |
 | | `class` | id | yes | the row's `cls:` |
 | | `access` | string | yes | the row's access |
 | | `extent` | string | yes | the row's extent |
-| | `object` | id \| null | yes, may be null | the `blk:` where the class's role is `owner`; null when the class has no record |
+| | `objects` | id[] | yes, may be empty | each `blk:` where the class's role is `owner`; empty when the class has no record |
 | | `served` | boolean | yes | check 9's result for the row: true for `pass` |
 | | `message` | string | yes | check 9's message for the row |
 
@@ -207,7 +207,7 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
    "columns":{"serialNumber":"SerialNumber"},"imported":true,"importException":null,"links":[]}],
  "uses":[
   {"use":"use:AccountCoverageReview/ServiceAccount","component":"AccountCoverageReview","class":"cls:ServiceAccount",
-   "access":"read","extent":"all","object":"blk:ServiceAccount","served":true,
+   "access":"read","extent":"all","objects":["blk:ServiceAccount"],"served":true,
    "message":"grp:ServiceAccount has its primary over Account and its entity is created"}]}
 ```
 
