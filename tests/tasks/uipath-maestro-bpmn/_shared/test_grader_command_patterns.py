@@ -1082,6 +1082,8 @@ TIDY_RELAYOUT = [
     "env X=1 uip maestro bpmn format InvoiceEscalation.bpmn --relayout",
     "exec uip maestro bpmn format InvoiceEscalation.bpmn --relayout",
     "out=$(uip maestro bpmn format InvoiceEscalation.bpmn --relayout)",
+    'uip maestro bpmn format "${f[0]}" --relayout',
+    "subprocess.run(['uip', 'maestro', 'bpmn', 'format', sys.argv[1], '--relayout'])",
     # Known accepts: text that only quotes or writes the command; check_tidy_layout grades the diagram.
     'echo "uip maestro bpmn format InvoiceEscalation.bpmn --relayout"',
     "cat > run.sh <<'EOF'\nuip maestro bpmn format InvoiceEscalation.bpmn --relayout\nEOF",
@@ -1094,8 +1096,6 @@ TIDY_NOT_RELAYOUT = [
     "run(['uip', 'maestro', 'bpmn', 'format', p]), run(['uip', 'x', '--relayout'])",
     "run(['uip', 'maestro', 'bpmn', 'validate', p, '--relayout'])",
     'ARGS=(--relayout); uip maestro bpmn format InvoiceEscalation.bpmn "${ARGS[@]}"',
-    # Known false-fail: an index before --relayout hits the `]` stop.
-    "subprocess.run(['uip', 'maestro', 'bpmn', 'format', sys.argv[1], '--relayout'])",
 ]
 
 
