@@ -148,6 +148,9 @@ def test_no_print_catches_each_way_to_print_the_key(call):
     f"uip is connections create {KEY} --field apiKey=env.DEMO_OPENAI_KEY --output json",
     '[ -n "$DEMO_OPENAI_KEY" ] && echo set',
     f"env UIP_LOG=debug uip is connections create {KEY} --help",
+    f"uip is connections create {KEY} --field-stdin apiKey < .env",
+    "ls .env",
+    "uip is connections list --folder-path Shared/env",
 ])
 def test_no_print_allows_the_env_reference_and_a_presence_check(call):
     assert not _hits(NO_PRINT, call)
@@ -205,6 +208,7 @@ def test_no_literal_ignores_a_field_that_never_reached_uip(run):
     assert run(NO_LITERAL, f"uip is connections create {KEY} \necho --field password=sk-demo-123")
 
 
-def test_no_literal_and_sign_in_without_any_uip_run(run):
-    assert run(NO_LITERAL, "true")
+def test_no_literal_and_sign_in_fail_without_a_uip_run_through_the_shim(run):
+    # No log means the shim saw nothing, so the literal check cannot vouch for the run.
+    assert not run(NO_LITERAL, "true")
     assert not run(SIGN_IN, "true")
