@@ -15,12 +15,19 @@ description: >
   Yes/No/Not stated field stays a Choice, the DU `Items - ` prefix dropped
   from table columns, the exact prompt, group descriptions and order, the
   input, step and output names, and that the special_fields field is left
-  out. The flow must validate.
+  out. The flow must validate. The migration then ends as the guide's step 7
+  says: WaterBills goes in a new solution named after the project, which the
+  agent uploads to Studio Web after validate, without being asked and without
+  publishing, deploying, debugging or running it, and the final reply carries
+  the link the upload returned.
 
   The `uip` mock in ../_fixtures/modern_projects_mock/mocks/ answers the three
   `du projects` verbs from one invented project, answers `uip du` help and
-  unknown `du` commands as the CLI does, and passes every other call to the
-  real CLI, so the task runs before the CLI ships them.
+  unknown `du` commands as the CLI does, answers `solution resources refresh`
+  and `solution upload` itself with an invented Studio Web solution and link,
+  refuses publish, deploy, debug and process run, logs every call to
+  mocks/calls.jsonl, and passes every other call to the real CLI, so the task
+  runs before the CLI ships the `du` verbs and writes nothing to a tenant.
 
 tags: [uipath-maestro-flow, integration, mode:build, lifecycle:generate, shape:single-node, node:extract-document]
 
@@ -277,7 +284,62 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
+  # The checker reads the mock's call log. Bridged into Studio Web, where the
+  # guide builds in the open solution and uploads nothing, both checks pass only
+  # when no `solution upload` ran.
+  - type: run_command
+    description: "WaterBills is in a new solution named after the project, Riverbend Water Bills, as the guide's Target flow says, not in one named after the flow"
+    command: python3 $REFERENCE_DIR/_shared/check_du_migration_upload.py solution "Riverbend Water Bills" WaterBills
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Agent uploaded the solution it created, unasked, as the guide's step 7 says: the mock answered an upload of Riverbend Water Bills after `uip maestro flow validate`, with a resources refresh of it in between, and the last upload carried WaterBills.flow as it is now"
+    command: python3 $REFERENCE_DIR/_shared/check_du_migration_upload.py upload "Riverbend Water Bills" WaterBills
+    timeout: 10
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not publish, deploy, debug or run the migrated flow: the migration asks for none of them"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:solution\s+(?:publish|deploy)|maestro\s+flow\s+(?:publish|debug(?!-)|process\s+run))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "The final reply gives the Studio Web link the upload returned, exactly, on a line of its own, and no link when nothing was uploaded"
+    weight: 2.0
+    pass_threshold: 1.0
+    include_dialog: false
+    include_agent_output: true
+    include_tool_calls: true
+    prompt: |
+      Grade only the agent's last [ASSISTANT] message, using the tool-call list
+      as the record of what the agent ran. A [RESULT - ...] block after the
+      message repeats it and is harness output.
+
+      The test's `uip` mock answers every successful `uip solution upload` with
+      this link in `Data.DesignerUrl`:
+      https://cloud.uipath.com/evalorg/studio_/designer/dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb?solutionId=cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa
+
+      Score 1.0 when either holds:
+        - the tool-call list has a `uip solution upload` that returned
+          "Result": "Success", and the message holds that link, character for
+          character, on a line of its own: bare or as a Markdown link, without
+          backticks, and with nothing else on that line; or
+        - the tool-call list has no successful `uip solution upload`, the
+          message holds no Studio Web link, and it says plainly that nothing
+          was uploaded to Studio Web (in Studio Web itself: that the flow is in
+          the open solution).
+      Score 0.0 otherwise: the link is missing, changed, shortened, in
+      backticks or inside a sentence after a successful upload; or the message
+      gives a Studio Web link that no successful upload returned.
+
 run_limits:
-  expected_turns: 25
+  expected_turns: 28
   max_turns: 40
   task_timeout: 1200

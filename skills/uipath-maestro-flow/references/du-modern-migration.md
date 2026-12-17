@@ -1,6 +1,9 @@
 # DU modern migration
 
 *Commands: `uip du projects list` and `get`, then `uip maestro flow extraction check`, then `get-taxonomy` (`list`, `get` and `get-taxonomy` are read-only), then the Extract document loop ([extract-document-node.md](extract-document-node.md#the-loop)).*
+<!--skill-flavor:du-modern-commands-upload:start-->
+*Last, the resources refresh and `uip solution upload` put the solution in Studio Web ([Steps](#steps), step 7).*
+<!--skill-flavor:du-modern-commands-upload:end-->
 
 Rebuild what a Document Understanding (DU) modern project extracts as Extract document nodes (`dynamicExtract()`), one per document type. A DU modern project holds document types with trained extractors; the Extract document node trains nothing: a model reads each document against the node's inline taxonomy. The CLI reads the project, this guide converts its fields by fixed rules, [extract-document-node.md](extract-document-node.md) adds and wires the node, and [extract-document-taxonomy.md](extract-document-taxonomy.md) owns the taxonomy format and its limits.
 
@@ -22,10 +25,16 @@ For a migration, [Conversion rules](#conversion-rules) replace the design steps 
 ## When it applies
 
 A request to migrate, convert or move a DU modern project, or some of its document types, to IXP, IXP converged, a flow or the Extract document node. That request names the node ([which extraction node](extract-document-node.md#which-extraction-node-the-user-wants)): build no IXP project and no published-model node for it. A DU classic or IXP project is not migrated here: `get` refuses it ([Stop conditions](#stop-conditions)).
+<!--skill-flavor:du-modern-upload-request:start-->
+It also names Studio Web as the destination of a solution this run creates, as [Publish](operate.md#publish) requires before an upload: upload that solution without asking ([Steps](#steps), step 7).
+<!--skill-flavor:du-modern-upload-request:end-->
 
 ## Rules
 
 1. **Read only.** `list`, `get` and `get-taxonomy` change nothing; never change the DU project another way.
+<!--skill-flavor:du-modern-one-write:start-->
+   The migration's one tenant write is the upload of the solution to Studio Web ([Steps](#steps), step 7).
+<!--skill-flavor:du-modern-one-write:end-->
 2. **Convert by the tables below, nothing else.** Never reword a display name, or add, remove or rename a class, beyond what [Names](#names) and [Classification fields](#classification-fields) say; never invent a format, value or example.
 3. **One Extract document node per document type,** every node reading the same file input. Build no classifier and no routing.
 4. **Write no ids.** Compile mints every group and field id ([What compile and merge do for you](extract-document-taxonomy.md#what-compile-and-merge-do-for-you)).
@@ -46,7 +55,7 @@ They are not the `ixp projects` commands of the same names, which read IXP proje
 uip du projects get-taxonomy "<PROJECT>" --output-file "<DEFINITION_FILE>" --output json
 ```
 
-`<DEFINITION_FILE>` is a path outside every solution folder, such as `du-modern/<PROJECT_NAME>.json` in the working directory, so pack and upload never carry it. The command writes the definition there (`.json` is added to a path without an extension) and prints `Data: { Project, Path }`; read the file at `Data.Path`.
+`<DEFINITION_FILE>` is a path outside every solution folder, such as `du-modern/<FOLDER_NAME>.json` in the working directory, so pack and upload never carry it; `<FOLDER_NAME>` is the project's **folder name** ([Target flow](#target-flow)). The command writes the definition there (`.json` is added to a path without an extension) and prints `Data: { Project, Path }`; read the file at `Data.Path`.
 <!--skill-flavor:du-modern-definition-file:end-->
 
 Add `--document-type "<DOCUMENT_TYPE>"` (name or id) to read one type. The definition:
@@ -265,7 +274,12 @@ Tell the user to sign in to the tenant that holds the project, `uip login tenant
 - **The user names a new flow:** create it with that name.
 - **Otherwise,** also when the user asks for a new flow without naming it: create a new flow named after the project.
 
-A new flow's name is normalized, and its solution chosen or created, as [SKILL.md, Project layout](../SKILL.md#project-layout) says.
+A new flow's name is normalized as [SKILL.md, Project layout](../SKILL.md#project-layout) says. It goes in the solution the user names, new or existing; otherwise in a new solution named by the two rules below. Do not ask which solution, also when the working directory holds others: for a migration, this replaces the solution choice of [SKILL.md, Project layout](../SKILL.md#project-layout) and [author.md](author.md#critical-rules) rule 10.
+
+- **Folder name:** the project's `Name` without any `.` or any of `\ / : * ? " < > |`, trimmed of spaces (`uip solution init` reads the text after a dot as the manifest's extension); when nothing is left, `DU migration`.
+- **Free name:** when a folder of that name exists where `uip solution init` runs, add ` 2`, ` 3`, and so on: the first free one.
+
+Report a name these rules changed under Changed by rule. The existing flow's solution, or an existing solution the user names, was not created by this run: upload it only under the consent rule of [Upload the built flow](final-report-template.md#upload-the-built-flow).
 <!--skill-flavor:du-modern-target-flow:end-->
 
 ## Steps
@@ -276,14 +290,22 @@ A new flow's name is normalized, and its solution chosen or created, as [SKILL.m
 4. **Choose document types.** One type: migrate it, with nothing to ask or list. Several: ask which to migrate, list them all, and suggest starting with one; headless, migrate every type and list that choice under Open questions as **[REQUIRED]**. Make the `ft-monetary-quantity` offer ([Field types](#field-types)) in the same question, or on its own for one type, when a field qualifies; headless, keep `ft-number`.
 5. **Convert** each chosen type by [Conversion rules](#conversion-rules) into a complete `schema`: `prompt`, every group, and `$defs` with the six built-in types plus each Choice ([The document](extract-document-taxonomy.md#the-document)).
 6. **Write the nodes** in the [target flow](#target-flow) through [The loop](extract-document-node.md#the-loop), steps 2 to 7 (its step 1, the tenant check, is step 2 here): the input, steps and outputs of [Names in the flow](#names-in-the-flow); one `dynamicExtract()` step per type, chained one after another; each node's result returned as its own flow output ([Returning the result](extract-document-node.md#returning-the-result)). `check`, then `compile` or `merge`, then `validate` must return `Valid`.
-7. **Report** as [Final report](#final-report) says.
+<!--skill-flavor:du-modern-upload-step:start-->
+7. **Upload** once `validate` returns `Valid`: run the [refresh](operate.md#refresh-solution-resources-first), then `uip solution upload "<SolutionDir>" --output json` ([Publish](operate.md#publish)), and keep `Data.DesignerUrl`. A solution this run did not create waits for consent ([Target flow](#target-flow)). When the refresh or the upload fails, report the migration all the same ([Final report](#final-report)).
+<!--skill-flavor:du-modern-upload-step:end-->
+   Never publish, deploy, debug or run the flow for a migration: each needs its own request.
+8. **Report** as [Final report](#final-report) says.
 
 ## Final report
 
-End with [author.md](author.md#completion-output)'s completion output, in its order, with the block below right after its item 2, **What was built**. Its item 6, **Open questions**, also lists each choice you made because the request left it open and nobody could answer: every document type migrated, when the project has several (**[REQUIRED]**); the solution, the flow name, and the `ft-monetary-quantity` offer (**[OPTIONAL]**). What a rule in this guide settles is not an open question. Report each node's processor as [The loop](extract-document-node.md#the-loop), step 8, says. Drop the lines marked as conditional when they do not apply.
+End with [author.md](author.md#completion-output)'s completion output, in its order, with the block below right after its item 2, **What was built**. Its item 6, **Open questions**, also lists each choice you made because the request left it open and nobody could answer: every document type migrated, when the project has several (**[REQUIRED]**); the flow name and the `ft-monetary-quantity` offer (**[OPTIONAL]**). What a rule in this guide settles is not an open question. Report each node's processor as [The loop](extract-document-node.md#the-loop), step 8, says. Drop the lines marked as conditional when they do not apply.
 
 ```markdown
 DU modern migration of <PROJECT_NAME>: <N> of <T> document types migrated.
+<!--skill-flavor:du-modern-report-link:start-->
+<DESIGNER_URL>                                                          <- after an upload, bare, on its own line
+Not uploaded to Studio Web: <WHY>. Local flow: <FLOW_PATH>              <- in its place when no upload succeeded
+<!--skill-flavor:du-modern-report-link:end-->
 The taxonomy follows the project's current design-time definition, which can differ from its last published version if the project was edited since.
 
 <DOC_TYPE> → `<STEP_ID>`, output `<OUTPUT_NAME>`, <F> fields:       <- one line and one table per migrated type
@@ -295,6 +317,9 @@ Every field instruction was written by the agent: DU modern has none.
 Post-processing written once, in the <DOC_TYPE> overall instructions: `<SHARED_VALUE>`, carried by <S> of <C> counted fields; own rule instead: <each counted field that does not carry it, or "none">.   <- one line per type with a shared value
 
 Changed by rule:                                                        <- "Changed by rule: none." when no line below applies
+<!--skill-flavor:du-modern-report-name:start-->
+- <PROJECT_NAME> as a folder name: `<FOLDER_NAME>`; new solution `<SOLUTION_NAME>`.   <- only when a Target flow name rule changed a name; the solution part only for a new solution
+<!--skill-flavor:du-modern-report-name:end-->
 - <FIELD_NAME> (<DOC_TYPE>): classes <TRUE_CLASS> and <FALSE_CLASS> became a Boolean, <TRUE_CLASS> true and <FALSE_CLASS> false.   <- one line per Yes/No pair
 - Table columns (<DOC_TYPE>) without the DU `Items - ` prefix: <OLD_NAME> → <NEW_NAME>; <OLD_NAME> → <NEW_NAME>.   <- one line per type, when a column was shortened
 - <each name fix, duplicate suffix, Choice key suffix, continuation group, table over 25 columns, Choice over 128 classes, dropped class descriptions, post-processing value not shared because the `prompt` would pass 4096 characters>.   <- one line each
@@ -318,6 +343,10 @@ Still to do:
 ```
 
 `<F>` counts the rows, which follow the taxonomy's order: regular fields, classification fields, multi-valued fields, then `items` columns. `<DU_TYPE>` is the field's `Type`, plus `, multi-valued` or `, items` when it applies; a classification field's is `classification, <K> classes`. `<SENTENCES>` names the sentences added (type, multi-line, date order, post-processing, class list) or says `none`.
+<!--skill-flavor:du-modern-report-upload:start-->
+
+`<DESIGNER_URL>` is the upload's `Data.DesignerUrl`, never a link you build: a successful upload without one gives `Uploaded to Studio Web as solution <SOLUTION_ID>.` in its place. `<WHY>` is one of: `the upload failed: <MESSAGE>; nothing reached Studio Web`, with the failed refresh's or upload's `Message`; `the solution existed before this run, so the upload waits for your yes`; `validate did not return Valid`. The request named the next step, the upload ([When it applies](#when-it-applies)), so [author.md](author.md#completion-output)'s item 7, **What's next**, asks nothing: **Still to do** lists the rest.
+<!--skill-flavor:du-modern-report-upload:end-->
 
 When the migration stops before a flow is written, send only this form. `<PROJECT>` is the project as the user named it, or `(none named)`.
 
@@ -343,3 +372,8 @@ Next: <WHAT_THE_USER_DOES>.
 - Copying `Scoring`, `LanguagesCount`, `LayoutsCount` or a base model into the taxonomy.
 - Hand-writing a group id, field id or `processorKey`.
 - Adding a Document classify step, or routing, that the user did not ask for.
+<!--skill-flavor:du-modern-upload-anti-patterns:start-->
+- Stopping at the local files, or asking before the upload, when this run created the solution.
+- Uploading a solution this run did not create without the user's yes.
+<!--skill-flavor:du-modern-upload-anti-patterns:end-->
+- Publishing, deploying, debugging or running the migrated flow unasked.

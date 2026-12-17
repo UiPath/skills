@@ -28,13 +28,27 @@ post-processing value, a `headers` field whose name starts with `Items - `
 
 It also answers `uip du` itself: its help lists `projects`, and an unknown
 command under `du` or `du projects` fails as the CLI fails one, so an agent
-that looks at the tool before using it finds it. Every other call runs the
-real `uip` later on PATH.
+that looks at the tool before using it finds it.
+
+The migration ends with `uip solution resources refresh` and `uip solution
+upload`, so the mock answers both itself, in the real commands' shape, and
+nothing reaches a tenant: the upload "imports" the solution as a new Studio
+Web solution with an invented id and link (DESIGNER_URL), rewrites the local
+`.uipx` SolutionId as the CLI does, and a second upload of it "overwrites".
+`solution publish|deploy|delete`, `maestro flow debug|publish|process run`
+and the retired `flow debug` are refused, never passed on. `--help` on any of them, and every other
+call, runs the real `uip` later on PATH (or, bridged into Studio Web, the
+browser's own).
 
 A successful `get-taxonomy` creates mocks/taxonomy-answered, so the task can
-tell the agent read the fake definition and not a real one.
+tell the agent read the fake definition and not a real one. Every call is
+appended to mocks/calls.jsonl (argv, cwd, host, exit code; for an upload, the
+solution folder and a sha256 of each `.flow` in it; for a refresh, the
+folder), which _shared/check_du_migration_upload.py grades.
 """
 
+import glob
+import hashlib
 import json
 import os
 import sys
@@ -150,7 +164,29 @@ LIST_COMMAND = "uip du projects list"
 VALUE_OPTIONS = {
     "--output", "--output-filter", "--log-level", "--log-file", "--profile", "-t", "--tenant",
     "-l", "--limit", "--offset", "--document-type", "-o", "--output-file",
+    "--solution-folder", "--login-validity",
 }
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+CALLS = os.path.join(HERE, "calls.jsonl")
+RECORD = {
+    "argv": sys.argv[1:],
+    "cwd": os.getcwd(),
+    "host": "studioweb" if os.environ.get("STUDIOWEB_HOST_MOCK") else "terminal",
+}
+
+# The Studio Web solution the upload "creates". Invented: no real tenant has it.
+SOLUTION_ID = "cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa"
+PROJECT_ID = "dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb"
+DESIGNER_URL = f"https://cloud.uipath.com/evalorg/studio_/designer/{PROJECT_ID}?solutionId={SOLUTION_ID}"
+UPLOADED_AT = "2026-12-01T10:00:00.0000000Z"
+
+# Commands that write to a tenant, refused unless they only ask for help.
+REFUSED = (
+    ("solution", "publish"), ("solution", "deploy"), ("solution", "delete"),
+    ("maestro", "flow", "debug"), ("maestro", "flow", "publish"), ("maestro", "flow", "process", "run"),
+    ("flow", "debug"),
+)
 TOOL_HELP = (
     "Usage: uip du [options] [command]\n\n"
     "Document Understanding (DU) projects\n\n"
@@ -348,15 +384,161 @@ def _du(args):
     _projects(rest)
 
 
-if sys.argv[1:2] == ["du"]:
-    _du(sys.argv[2:])
+def _manifest(folder):
+    """The first `.uipx` in `folder`, as the CLI picks it, or None."""
+    found = sorted(glob.glob(os.path.join(glob.escape(folder), "*.uipx")))
+    return found[0] if found else None
 
-# Bridged into Studio Web's browser shell: exit 199 so the browser's own uip runs the call.
-if os.environ.get("STUDIOWEB_HOST_MOCK"):
-    sys.exit(199)
-me = os.path.realpath(__file__)
-for path_dir in os.environ.get("PATH", "").split(os.pathsep):
-    real = os.path.join(path_dir or ".", "uip")
-    if os.path.isfile(real) and os.access(real, os.X_OK) and os.path.realpath(real) != me:
-        os.execv(real, [real, *sys.argv[1:]])
-sys.exit("uip mock: real uip not found later on PATH")
+
+def _fail_plain(message, instructions=None, error_code=None):
+    """A failure as the solution commands report one: Failure, exit 1."""
+    payload = {"Result": "Failure", "Message": message, "Instructions": instructions or message}
+    if error_code:
+        payload["ErrorCode"] = error_code
+    print(json.dumps(payload, indent=2))
+    sys.exit(1)
+
+
+def _fail_arguments(message, command):
+    """A commander argument error, as the real CLI reports it: ValidationError, exit 3."""
+    print(json.dumps({
+        "Result": "ValidationError",
+        "ErrorCode": "invalid_argument",
+        "Message": message,
+        "Instructions": f"Run '{command} --help' for usage information.",
+        "Retry": "RetryWillNotFix",
+    }, indent=2))
+    sys.exit(3)
+
+
+def _refresh(args):
+    """`uip solution resources refresh [--solution-folder <path>]`: no positional, the folder needs a `.uipx`."""
+    positionals, options = _parse(args)
+    extra = positionals[3:]
+    if extra:
+        _fail_arguments(
+            f"error: too many arguments for 'refresh'. Expected 0 arguments but got {len(extra)}.",
+            "uip solution resources refresh",
+        )
+    folder = os.path.abspath(options.get("--solution-folder") or ".")
+    if not os.path.exists(folder):
+        _fail_plain("Failed to refresh resources", f"Solution directory not found: {folder}")
+    if not os.path.isdir(folder) or not _manifest(folder):
+        _fail_plain(
+            "Failed to refresh resources",
+            f"{folder} is not a UiPath solution (no .uipx manifest found). Run 'uip solution init' first, "
+            "or pass --solution-folder pointing at an existing solution.",
+        )
+    RECORD["refreshed"] = folder
+    _succeed("ResourceRefresh", {
+        "Created": 0, "Imported": 0, "Skipped": 0, "Pruned": 0, "ProjectResourcesCreated": 0,
+        "ReconciledSpecs": 0, "Warnings": [], "Status": "Synced 0 resources (0 already in solution).",
+    })
+
+
+def _flow_digests(folder):
+    """sha256 of every `.flow` under the solution folder, keyed by its path relative to it."""
+    digests = {}
+    for root, dirs, files in os.walk(folder):
+        dirs[:] = [d for d in dirs if d != ".flow-sdk"]
+        for name in files:
+            if name.endswith(".flow"):
+                path = os.path.join(root, name)
+                with open(path, "rb") as fh:
+                    digests[os.path.relpath(path, folder).replace(os.sep, "/")] = hashlib.sha256(fh.read()).hexdigest()
+    return digests
+
+
+def _upload(args):
+    """`uip solution upload <solution-path>`: a solution folder or its `.uipx`. Imported on the first
+    upload, which repoints the local `.uipx` at the new id; overwritten after that."""
+    positionals, options = _parse(args)
+    if len(positionals) < 3:
+        _fail_arguments("error: missing required argument 'solution-path'", "uip solution upload")
+    if len(positionals) > 3:
+        _fail_arguments(
+            f"error: too many arguments for 'upload'. Expected 1 argument but got {len(positionals) - 2}.",
+            "uip solution upload",
+        )
+    path = os.path.abspath(positionals[2])
+    if not os.path.exists(path):
+        _fail_plain(f"Path not found: {path}")
+    if os.path.isfile(path) and path.endswith(".uipx"):
+        folder = os.path.dirname(path)
+    elif os.path.isdir(path):
+        folder = path
+    else:
+        _fail_plain(f"Unsupported path: {path}. Provide a solution directory, .uipx file, or .uis file.")
+    uipx = _manifest(folder)
+    if not uipx:
+        _fail_plain(f"No .uipx file found in {folder}. Studio Web reads a solution from its .uipx.")
+    with open(uipx, encoding="utf-8") as fh:
+        text = fh.read()
+    local_id = json.loads(text).get("SolutionId")
+    overwrite = local_id == SOLUTION_ID
+    data = {
+        "Status": "Uploaded successfully",
+        "Action": "Overwritten" if overwrite else "Imported",
+        "SolutionId": SOLUTION_ID,
+        "DesignerUrl": DESIGNER_URL,
+    }
+    if overwrite and "--no-snapshot" not in options:
+        data["SnapshotCreated"] = True
+    if not overwrite:
+        with open(uipx, "w", encoding="utf-8") as fh:
+            fh.write(text.replace(local_id, SOLUTION_ID, 1) if local_id else text)
+        if local_id:
+            data["LocalSolutionIdUpdated"] = {"Path": uipx, "From": local_id, "To": SOLUTION_ID}
+    data["Response"] = {"id": SOLUTION_ID, "projects": [{"id": PROJECT_ID}], "lastModifiedTime": UPLOADED_AT}
+    RECORD["uploaded"] = {"solution": folder, "flows": _flow_digests(folder)}
+    _succeed("SolutionUpload", data)
+
+
+def _refuse(words):
+    command = "uip " + " ".join(words)
+    _fail_plain(
+        f"This offline test does not run '{command}': it writes to a tenant.",
+        f"Nothing was sent. '{command}' needs its own request from the user.",
+        "not_supported",
+    )
+
+
+def _log():
+    with open(CALLS, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(RECORD) + "\n")
+
+
+def _main():
+    args = sys.argv[1:]
+    if args[:1] == ["du"]:
+        _du(args[1:])
+    words, options = _parse(args)
+    if not ({"-h", "--help"} & set(options) or "help" in words):
+        if tuple(words[:3]) == ("solution", "resources", "refresh"):
+            _refresh(args)
+        if tuple(words[:2]) == ("solution", "upload"):
+            _upload(args)
+        for refused in REFUSED:
+            if tuple(words[:len(refused)]) == refused:
+                _refuse(refused)
+
+    # Bridged into Studio Web's browser shell: exit 199 so the browser's own uip runs the call.
+    if os.environ.get("STUDIOWEB_HOST_MOCK"):
+        RECORD["passed_to"] = "browser uip"
+        sys.exit(199)
+    me = os.path.realpath(__file__)
+    for path_dir in os.environ.get("PATH", "").split(os.pathsep):
+        real = os.path.join(path_dir or ".", "uip")
+        if os.path.isfile(real) and os.access(real, os.X_OK) and os.path.realpath(real) != me:
+            RECORD["passed_to"] = "real uip"
+            _log()
+            os.execv(real, [real, *args])
+    sys.exit("uip mock: real uip not found later on PATH")
+
+
+try:
+    _main()
+except SystemExit as stop:
+    RECORD["exit"] = stop.code if isinstance(stop.code, int) else (0 if stop.code is None else 1)
+    _log()
+    raise
