@@ -88,9 +88,9 @@ Go in this order - cheaper checks first.
    - Is the failing scope `Excel Application Scope` with `Continue On Error: True`? That swallows scope-internal exceptions and may leave `EXCEL.EXE` running.
    - Is there a `Try Catch` wrapping the scope where the `Catch` does not re-throw or close the scope?
    - Is `Visible: True` set on the scope? Visible Excel instances are more likely to be left stranded after an executor crash.
-   - These together raise branch-2 confidence even after a one-off kill - the next run will produce a new orphan unless the workflow is fixed.
+   - These together raise branch-2 confidence even after a one-off kill - the next run will produce a new orphan unless the workflow is fixed. Their absence does not rule branch 2 out: an executor killed mid-scope orphans Excel from clean source too, so a recurring fault keeps branch 2 open.
 
-The root cause is **which process holds the lock and why**. A confirmed finding names the holder (process name, PID, owning user / session / host) and one of the cause-branches.
+The root cause is **which process holds the lock and why**. A confirmed finding names the holder (process name, PID, owning user / session / host) and one of the cause-branches. If the host check cannot be run yet, the job ran unattended, the fault recurs (the user reports intermittent or repeated faults, or the job history shows earlier faulted runs of this process on the host), and Orchestrator evidence does not already point to branch 1, 3 or 4 (failures clustered in business hours, UNC path, overlapping job windows), give the host check **and** the branch-2 workflow fix (startup **Kill Process** plus clean scope disposal); do not withhold the workflow fix until the holder is confirmed. Mixed pass/fail with no pattern keeps branch 5 open too: Kill Process does not release a scanner's lock, so also put the AV / indexer / sync-client check in the host check and give the branch-5 fix next to the branch-2 fix. For a one-off fault with clean source, give the host check only.
 
 ## Resolution
 
@@ -113,7 +113,7 @@ Map the branch identified in Investigation to the fix:
     - Ensure every workbook access runs inside an `Excel Application Scope` (classic) or `Use Excel File` / `Excel Process Scope` (modern) so the scope's dispose always releases the handle.
     - Prefer `Use Excel File` over `Excel Application Scope` when the workbook does not require Excel-COM-only features - its disposal semantics are more robust.
     - Set `Visible: False` on `Excel Application Scope` unless you are debugging interactively. Visible instances are harder to clean up after an abrupt executor exit.
-  - For chronic orphans on a host, add a startup task or a pre-job **Kill Process** activity targeting `EXCEL` (stale instances owned by the Robot user) before the workflow opens the file. On the modern surface, `Excel Process Scope` with `KillExcelProcessesEachIteration` does this for you.
+  - On a dedicated unattended Robot host, add a startup task or a pre-job **Kill Process** activity targeting `EXCEL` (stale instances owned by the Robot user) before the workflow opens the file - the standard workflow fix for a recurring fault that meets the conditions at the end of Investigation, alongside the disposal fixes above, even before the holder is confirmed. Never on attended / shared hosts, where it kills the user's open workbooks. Not when Orchestrator shows jobs of this host running concurrently on the same workbook (branch 4: overlapping job windows or triggers): it kills the sibling job's Excel; serialize instead. On the modern surface, `Excel Process Scope` with `KillExcelProcessesEachIteration` does this for you.
 
 - **Branch 3 - Network-share lock from a different host:**
   - Identify the locking host / user via `Get-SmbOpenFile` (Windows file server) or `smbstatus` (Samba). Coordinate with that user to close the file.
