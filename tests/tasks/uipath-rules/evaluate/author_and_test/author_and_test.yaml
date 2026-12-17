@@ -39,8 +39,7 @@ initial_prompt: |
   - A credit score of 700 or more is Low risk.
   - The first matching row wins.
 
-  There is no tenant here, so keep everything local and do not run
-  `uip rules debug`.
+  There is no tenant here, so keep everything local.
 
   This run is headless. No user is present and nobody will answer a question or
   grant an approval, so do not ask, do not pause, and do not wait for input.
