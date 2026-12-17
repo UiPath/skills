@@ -220,6 +220,7 @@ replaces the generic placeholder config `init` seeded with the canonical AWS one
 ```bash
 uip is connectors builder auth set --auth-type customApiKey \
   --api-key-param-name X-API-Key --api-key-location header \
+  --key-hint 'Find it under Settings > API' \
   --validation-vendor-path /me      # provisionAuthValidation (see below) — recommended for static auth
 ```
 - `--api-key-param-name` (required): vendor header/query name (`X-API-Key`, `Authorization`,
@@ -228,6 +229,17 @@ uip is connectors builder auth set --auth-type customApiKey \
   prepended to the value (e.g. `Bearer `).
 - `--key-config-name`: internal config key (default `custom.api.key`). `--key-config-display-name`:
   UI label (default `API Key`).
+- `--key-hint <text>`: the hint under the key field on the connection form — say where the
+  user finds the key. `--key-description <text>`: the field's description.
+- `--key-optional`: the key may be left empty (`required: false`, `configScreenType: "pre-optional"`).
+  `--no-key-optional` makes it required again (`pre`).
+- On an existing connector the key entry is already there, so `auth set` with any `--key-*` flag needs
+  `--force`; without it the command fails with `configConflict` and writes nothing. `init` refuses the
+  `--key-*` flags on an existing connector (`createOnlyFlag`).
+- `init --auth customApiKey` takes the same `--key-*` flags, so set the hint and optional state
+  at create time instead of a second `auth set`. The `--key-*` flags apply to customApiKey only;
+  with another type, `auth set --auth-type` fails with `invalidArguments` and `init --auth` with
+  `invalidArg`; both write nothing.
 
 Inline at create time (legacy route only — on the community route `init --v4` refuses customApiKey and
 `--validation-vendor-path`; use `--auth apiKey` and [auth-script.md](auth-script.md)) — `init` takes the same
@@ -314,6 +326,32 @@ stitching `state query` calls.
 Idempotent on identical inputs (returns `unchanged`). If a new input would modify an
 existing entry, it fails with a `configConflict` listing every diff — re-run with `--force`
 to apply. Use this to swap an existing connector's auth type.
+
+A re-run changes only what its flags name. On an existing config entry it keeps `name`,
+`description`, `hintText`, `required`, `configScreenType`, `groupBy` and `displayOrder` unless a
+flag passed in that run sets the field: `--key-config-display-name`, `--key-description`,
+`--key-hint`, `--key-optional` / `--no-key-optional` (key entry); `--scope-hint-text`,
+`--scope-screen-type` (`oauth.scope`, with or without `--scope-options`); a jwt `label=` / `hint=`
+(that claim or header). An empty value counts as passed: `--key-hint ""` / `--scope-hint-text ""`
+clear the hint, `--key-config-display-name ""` resets the label to `API Key`,
+`--scope-screen-type ""` resets it to `pre`. So `auth set ... --key-hint x --force` adds the hint
+and leaves a hand-set label alone, and new `--scope-options` with `--force` keep a hand-set scope
+screen type — no `state patch` needed.
+Exceptions: a `required` entry with `configScreenType: "none"` is moved to `pre`, because the user
+could not fill it otherwise; the customApiKey key entry always gets `groupBy: "customApiKey"`
+(`auth get` and an auth-type swap find it by that); oauth1's `oauth.user.token` and
+`oauth.user.token.secret` are always `required` on `pre`; and `--force` renumbers the
+`--auth-header` entries in flag order. Renaming an `--auth-header` (`app.id=API-AppID` → `app.id=API-AppId`), an
+`--api-key-param-name` / `--api-key-location`, or the `--key-config-name` needs `--force`; it then drops
+every old mapping (and, for a new key name, the old key entry), so the credential is sent once. If another
+config already sends the new header, its mapping is taken over and that config is removed when nothing
+else in element.json uses it (`ConfigChanges.Removed`). A switch with `--force` also removes the jwt
+claims/headers of a jwt flow (unless the new type is the other jwt flow) and custom auth's
+`--auth-header` fields. The scope flags fail with `invalidArguments` on an auth type without an
+`oauth.scope` entry (`--scope-hint-text` / `--scope-screen-type` also work on firstPartyService and
+fpsUserDelegatedAccess; the scope options need an OAuth or JWT type); `--scope-screen-type` takes
+`pre`, `pre-optional` or `none`. One config or header given twice across `--auth-header` /
+`--secret-auth-header` fails with `invalidArguments`.
 
 ## See also
 - [configuration.md](configuration.md) — config keys per auth type, widget/screen types
