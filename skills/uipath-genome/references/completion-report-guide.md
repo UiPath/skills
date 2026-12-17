@@ -30,7 +30,7 @@ The README is the completion report. It is written for a reader who has this fol
 | Built | `<path to the solution or project folder>`: <projects, each with its type>; <n> files |
 | Source export | `<path>` (<identity>) | none — live capture or placeholders |
 | Built with | <skills, and the mandatory reads each performed> |
-| Run it | `<the owning skill's run command for each entry point>`, and a coded app's local address — <runs now, on the resources created | needs first: <what, and the open-items step that provides it>> |
+| Run it | `<the owning skill's run command for each entry point>`, and each coded app's local address |
 
 ## Status
 - Acceptance criteria: <n>/<total> met (§ Acceptance criteria).
@@ -42,6 +42,7 @@ The README is the completion report. It is written for a reader who has this fol
 - Test data: <n> seed records, <variation files> filled from source rows, <n> credential assets declared | none.
 - Platform resources: <n> created in <the folder `<folder>` | the tenant> of `<tenant>` — <each by kind and name, an entity with whether its seed records are loaded>; <n> waiting on the user (a connection's sign-in, a credential or Secret asset) | none created — every one is an open item.
 - Data model reads: per component, each step's accesses, each with its pattern and the way it reads by (<recommended | another: why | none: unserved | none: a write, read from the entries>), each departure an owning skill reported, with why, each read no pattern matched, with its step and objects, for a `uipath-planner` edit of the Data model use table, and each read by a link the pattern's message names as not followed, as a read the table cannot express ([genome-reading-guide.md § Platform Dependencies](genome-reading-guide.md), "Data model objects" rule 6) | no Data model use table — each group read the `owner` and `reused` entries | no access contract.
+- Runs locally: <per entry point and coded app: runs now, on the resources created | a coded app on sample data, until <what real data needs: an external application, a deploy, the entity's records> | needs first: <what, and the open-items step that provides it>>.
 - Refactor: <the line of refactor-guide.md § Done> | not a refactor.
 - Before the first run: <n> setup steps (`open-items.md`).
 - Deployed: <version> into the folder `<folder>` of `<tenant>`; <each process and its folder, each app's address>; <n> steps left to a person | not deployed — `open-items.md` deploys it in any tenant.

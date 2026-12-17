@@ -161,7 +161,7 @@ The queue item can hold the transaction's state, readable after it ends, instead
 1. **Results in `Output`.** A fetched item's `Output` is `Nothing`: assign a dictionary to `in_TransactionItem.Output` at the start of `Process.xaml`, fill it as the transaction runs, and pass `in_TransactionItem.Output` as `OutputVariable` of all three Set Transaction Status calls, so success, business exception and system exception each store it.
 2. **Checkpoints in `Progress`.** Write each checkpoint with Set Transaction Progress. The retry's item ([§ Retried Transactions](#retried-transactions-queue-driven)) starts with the failed attempt's `Progress`, and a postponed item taken again (item 3) with its own: resume from `in_TransactionItem.Progress` whenever it holds a checkpoint.
 3. **A wait is a postponement.** Postpone Transaction Item ends the transaction without an exception, so the framework goes to the success branch of `SetTransactionStatus.xaml`, whose Set Transaction Status call Orchestrator then refuses ([xaml/common-pitfalls.md § Queue Activity Gotchas](xaml/common-pitfalls.md#queue-activity-gotchas) item 5). Skip only that call: add an `out_Postponed` Boolean to `Process.xaml`, set False at its start and True after the postponement, bind it to a `Main.xaml` variable passed into `SetTransactionStatus.xaml` as `in_Postponed`, and wrap the success branch's Set Transaction Status (with its retry) in `If Not in_Postponed`. The rest of the branch still runs: it advances the transaction number and resets the retry and consecutive-exception counters. Never hold an item In Progress across a wait: Orchestrator abandons it after 24 hours.
-4. **Reading finished items** (a report): Get Queue Items' limits are [xaml/common-pitfalls.md § Queue Activity Gotchas](xaml/common-pitfalls.md#queue-activity-gotchas) items 1–2, and a retried item is listed once per attempt (§ Retried Transactions). Set the queue's retention, at most 180 days, to at least the longest period read back: a new queue deletes final items after 30 days.
+4. **Reading finished items** (a report): Get Queue Items' limits are [xaml/common-pitfalls.md § Queue Activity Gotchas](xaml/common-pitfalls.md#queue-activity-gotchas) items 1–2a, and a retried item is listed once per attempt (§ Retried Transactions). Set the queue's retention, at most 180 days, to at least the longest period read back: a new queue deletes final items after 30 days.
 
 ## Gotchas
 
@@ -199,6 +199,10 @@ The template ships test cases under `Tests\`, registered as test cases in `proje
 
 End Process wraps `CloseAllApplications.xaml` in a Try Catch whose catch logs the failure and runs `KillAllProcesses.xaml`; its Finally ends the job faulted only when `SystemException` is set. Close-surface work that must fail the job when it fails — a final report or mail, a clean-up the run depends on — contains each of its steps, so a failed step still lets the others run and the workflow returns, and carries the failure out of `CloseAllApplications.xaml` as an out argument that `Main.xaml` assigns to `SystemException`.
 
+### A faulted `InitAllSettings.xaml` leaves End Process without `Config`
+
+A faulted invoke returns no out arguments ([xaml/common-pitfalls.md § Out and InOut Arguments When the Callee Faults](xaml/common-pitfalls.md#out-and-inout-arguments-when-the-callee-faults)), so when `InitAllSettings.xaml` faults, `Config` stays `Nothing` in `Main.xaml` and End Process has no configuration for close-surface work that needs it, such as a final-state mail. Make `InitAllSettings.xaml` contain its failure and return it as an out argument beside `out_Config`; `Main.xaml` throws it after the invoke, so the template's Catch still routes to End Process. Alternative: `Main.xaml` creates `Config` as a Variable Default and passes it in for the callee to fill; the first-run test `Config Is Nothing` then needs another condition.
+
 ### Advanced: one `SetTransactionStatus.xaml` for all modes
 
 If you want a single `SetTransactionStatus.xaml` that handles all three modes (rare — usually it's cleaner to delete the Orchestrator calls in non-queue modes), type `in_TransactionItem` as `System.Object` and replace the three FlowDecision conditions with a type-safe guard:
@@ -221,6 +225,7 @@ Before first run:
 - [ ] **`InitAllApplications.xaml`** — implement app-open/login for every application the process touches; rerun-safe ([§ Init and Close Run More Than Once](#init-and-close-run-more-than-once-all-modes)).
 - [ ] **`CloseAllApplications.xaml`** + **`KillAllProcesses.xaml`** — graceful close + force-kill fallback for every app process name; Close safe on unopened resources ([§ Init and Close Run More Than Once](#init-and-close-run-more-than-once-all-modes)).
 - [ ] **Template test cases** under `Tests\` bind every argument the framework workflows gained, or are deleted with their registration (see [Gotchas § template test cases](#template-test-cases-fall-behind-the-framework-files)).
+- [ ] **`Main.xaml` annotation.** Fill the three placeholder lines (`[Process title]`, `[Process description]`, `[Additional information …]`) of the state machine annotation.
 - [ ] **Classify exceptions in `Process.xaml`** — throw `BusinessRuleException` for data issues; let everything else propagate.
 - [ ] **Move secrets to Orchestrator Assets** — credentials, API keys, environment-specific URLs.
 - [ ] **Set `MaxRetryNumber = 0` during development** to surface failures fast; restore the production value before deployment.

@@ -180,7 +180,7 @@ The SDK is now installed, so the version-exact scope reference is on disk.
   - **Paste a client ID or name**
   - **Pick from the org's External Applications**
 
-  With no user to ask, do not create or pick a client: fill `scope`, leave `clientId` blank, and report that the app cannot sign in until one is set.
+  With no user to ask, do not create or pick a client: fill `scope`, leave `clientId` blank, and report that the app cannot sign in until one is set. Until then, it can be previewed with sample data ([sample-data-preview-guide.md](sample-data-preview-guide.md)).
 
 **If the user picks from the list,** show the org's non-confidential External Applications 20 at a time, sorted by name. An org can have hundreds. Fetch each page with one call: for page *n* (counting from 1), `<FROM>` is `20 × (n − 1)` and `<TO>` is `<FROM> + 20`.
 
@@ -312,6 +312,8 @@ npm run dev
 ```
 
 Open `http://localhost:5173`. An app with sign-in signs in automatically: it redirects to UiPath on load and returns to the app — with no prompt when the browser already has a UiPath session. It never shows a sign-in screen on load; one appears only after `Sign out` or a failed sign-in. An app built without sign-in opens on its content.
+
+An app that calls UiPath services shows no data here when `clientId` is blank or its data is not in the tenant yet (a solution app before its deploy, an entity with no records). Don't send the user to deploy first: offer the [sample-data preview](sample-data-preview-guide.md).
 
 If login fails, see [debug.md](debug.md).
 

@@ -438,6 +438,41 @@ def test_generic_acceptance_criterion_fails_core(check):
     assert "generic acceptance criterion: 17. The automation completes successfully." in out
 
 
+def renumbered_criteria(text, renumber):
+    def swap(match):
+        return f"{renumber.get(match.group(1), match.group(1))}. Given"
+
+    start = text.index("## Acceptance Criteria")
+    end = text.index("\n## ", start + 1)
+    return text[:start] + re.sub(r"^(\d+)\. Given", swap, text[start:end], flags=re.M) + text[end:]
+
+
+def test_acceptance_criteria_out_of_order_fail_strict_only(check):
+    text = renumbered_criteria(COMPONENT, {"4": "7", "7": "4"})   # 1, 2, 3, 7, 5, 6, 4, …
+    assert check(text)[0] == 0
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "acceptance criteria are numbered 1, 2, 3, 7…; they run 1, 2, 3 … in order" in out
+
+
+def test_acceptance_criterion_number_twice_is_reported_once(check):
+    text = renumbered_criteria(COMPONENT, {"5": "4"})             # 1, 2, 3, 4, 4, 6, …
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "acceptance criteria: number 4 is written twice" in out
+    assert "acceptance criteria are numbered" not in out
+
+
+def test_withdrawn_acceptance_criterion_keeps_its_place_in_the_order(check):
+    text = re.sub(r"^3\. Given.*$", "3. Withdrawn: the portal no longer sends a receipt.", COMPONENT, count=1, flags=re.M)
+    assert "3. Withdrawn:" in text
+    assert "acceptance criteria are numbered" not in check(text, profile="strict")[1]
+
+
+def test_acceptance_criteria_in_order_pass_strict(check):
+    assert "acceptance criteria are numbered" not in check(COMPONENT, profile="strict")[1]
+
+
 # --- Transactional Shape -------------------------------------------------------------------------
 
 def shape_of(text):
@@ -1594,17 +1629,24 @@ def test_a_process_mark_naming_a_missing_process_entry_fails_strict(process_tree
 SPLIT_ONLY = "a dispatcher and a performer alone are ONE uipath-rpa component"
 
 
-def test_process_genome_of_a_dispatcher_and_performer_alone_fails_strict_only(check_process):
-    def two_rpa_rows(text):
-        rows = re.findall(r"^\| [123] \|.*$", text, flags=re.M)
-        text = text.replace(rows[0], "| 1 | Invoice Dispatcher | RPA process | `uipath-rpa` | [invoice-orchestration-genome.md](invoice-processing-genome/invoice-orchestration-genome.md) | Queues one item per invoice |")
-        text = text.replace(rows[1], "| 2 | Invoice Performer | RPA process | `uipath-rpa` | [invoice-extraction-genome.md](invoice-processing-genome/invoice-extraction-genome.md) | Works one queue item |")
-        return text.replace(rows[2] + "\n", "")
+def two_rpa_rows(text):
+    """the process example's Components table cut to a dispatcher and a performer"""
+    rows = re.findall(r"^\| [123] \|.*$", text, flags=re.M)
+    text = text.replace(rows[0], "| 1 | Invoice Dispatcher | RPA process | `uipath-rpa` | [invoice-orchestration-genome.md](invoice-processing-genome/invoice-orchestration-genome.md) | Queues one item per invoice |")
+    text = text.replace(rows[1], "| 2 | Invoice Performer | RPA process | `uipath-rpa` | [invoice-extraction-genome.md](invoice-processing-genome/invoice-extraction-genome.md) | Works one queue item |")
+    return text.replace(rows[2] + "\n", "")
 
+
+def test_process_genome_of_a_dispatcher_and_performer_alone_fails_strict_only(check_process):
     assert SPLIT_ONLY not in check_process(transform=two_rpa_rows)[1]
     rc, out = check_process(profile="strict")
     assert rc == 1
     assert SPLIT_ONLY in out
+
+
+def test_extracted_process_genome_of_a_dispatcher_and_performer_alone_passes(check_process):
+    source_map = "\n## Source Map\n\n| Row | Value |\n|---|---|\n| Source framework | UiPath |\n"
+    assert SPLIT_ONLY not in check_process(profile="strict", transform=lambda t: two_rpa_rows(t) + source_map)[1]
 
 
 def test_process_example_has_no_dispatcher_performer_finding(check_process):

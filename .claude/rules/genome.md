@@ -51,7 +51,8 @@ Paths are relative to the skill folder.
 | Execution: phases, target project resolution, skill groups, owning-skill contract, acceptance verdicts | `references/execution-guide.md` |
 | Configuration and scaffolding questions, autonomous runs | `references/configuration-questions-guide.md` |
 | A build in parts: lead agent, brief, ledgers, resuming | `references/execution-parts-guide.md` |
-| Transactional shape at build: split questions, the projects a `Decided:` chain names, REFramework surfaces | `references/transactional-execution-guide.md` |
+| Transactional shape at build: split questions, the projects a `Decided:` chain names | `references/transactional-execution-guide.md` |
+| REFramework at build: a consumer project on the template's surfaces | `references/reframework-build-guide.md` |
 | Migration: preflight, catalogs, credentials, source steps | `references/source-migration-guide.md`; source and pack resolution: `references/source-frameworks-guide.md` |
 | UI target migration: three phases, target spec, Object Repository, verification labels | `references/ui-target-migration-guide.md`; composite interaction patterns: `references/composite-interactions-guide.md` |
 | Selector translation: rules 1–17, checking a definition | `references/selector-translation-guide.md`; per technology: `selector-translation-web-guide.md`, `selector-translation-sap-guide.md`, `selector-translation-desktop-guide.md`. What a selector matches on (tags, matching semantics, what an attribute holds, reliability) is the UI Automation package's Selector Reference, named there and never restated |

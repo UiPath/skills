@@ -31,9 +31,9 @@
 //           `**Rule:** BR-22: …` line), a criterion live.
 //   strict  core plus every mechanical rule of the genome format, the transactional shape and the extracted
 //           genome's Source Map: behavioural wording (no code-level tokens), configuration question kind
-//           and default, bold step names, numbered acceptance criteria with no number twice, every business rule
-//           (`- …` or `* …`) ending with its ID (`(BR-07)`, in the shape rule-id.mjs holds) and no ID defined
-//           twice, the As-is table, exactly the outcome
+//           and default, bold step names, acceptance criteria numbered 1, 2, 3 … in order with no number twice (a
+//           withdrawn one keeping its place), every business rule (`- …` or `* …`) ending with its ID (`(BR-07)`,
+//           in the shape rule-id.mjs holds) and no ID defined twice, the As-is table, exactly the outcome
 //           rows the transactional shape allows, split options named by letter with only their Requires and Changes cells,
 //           complete for every unit and alternative unit, a decided flow's too, a `Decided:` project chain on option B only and naming two
 //           or more projects, retry and consecutive-failure stop; step table cells
@@ -56,7 +56,7 @@
 //           to read and Written by to write and in the Read by of each object of With, each component a Written by names having a
 //           writing row starting at that object, and each a Read by names having a reading row starting at it or naming it in a With;
 //           no With naming its row's own Object, and a 'write' or 'read-write' row's With '—'), and a process genome's Deployment with its four bullets; a process genome beside
-//           its `<slug>-genome/` component folder, never inside it; no process genome of a dispatcher and a performer alone; a case component (Build With `uipath-maestro-case`) beside a Case
+//           its `<slug>-genome/` component folder, never inside it; no process genome of a dispatcher and a performer alone unless it is extracted; a case component (Build With `uipath-maestro-case`) beside a Case
 //           Management SDD naming that SDD in its Interface or its `Designed in:` line; no H2 heading twice; no
 //           component genome linked twice; a withdrawn Components row (ending `Withdrawn: …`) naming no skill, its genome
 //           withdrawn too, and a withdrawn genome's row withdrawn; no cross-part reference left unfilled (`{{ref:…}}`); the `Source framework`
@@ -458,6 +458,10 @@ function checkCommon(path, text, level, sections, r, minCriteria, floor = CORE_F
   if (criteria.length < floor) r.core(`acceptance criteria: ${criteria.length} found, expected >= ${CORE_FLOOR}`);
   else if (criteria.length < minCriteria) r.strict(`acceptance criteria: ${criteria.length} found, expected >= ${minCriteria} for the stated complexity`);
   if (criteria.some((l) => !/^\d+\. /.test(l))) r.strict("acceptance criteria are not numbered ('1. …'), so a report cannot cite them by number");
+  // the order check reads withdrawn criteria too, since each keeps its place; a number written twice is reported below
+  const numbered = [...sectionBody(text, "Acceptance Criteria").matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]));
+  const broken = numbered.findIndex((n, i) => n !== i + 1);
+  if (broken >= 0 && !numbered.slice(0, broken).includes(numbered[broken])) r.strict(`acceptance criteria are numbered ${numbered.slice(0, broken + 1).join(", ")}…; they run 1, 2, 3 … in order, a withdrawn criterion keeping its number, so a report cites a criterion by its number`);
   for (const line of criteria) if (/completes successfully|handles errors properly/i.test(line)) r.core(`generic acceptance criterion: ${line.trim()}`);
   for (const n of repeatedNumbers(sectionBody(text, "Acceptance Criteria"))) r.strict(`acceptance criteria: number ${n} is written twice — a criterion keeps its own number`);
   const [unnumbered, twice] = ruleIds(text);
@@ -1192,9 +1196,10 @@ function checkProcess(path, a) {
   for (const row of tableRows(comp, "| #")) {
     if (row.length > 2 && /\b(dispatcher|performer)\b/i.test(row[2])) r.strict(`Components: role word in the Type cell of '${row[1]}' — it reads the component type only`);
   }
-  // a dispatcher and a performer over one queue are one `uipath-rpa` component, their split its Transactional Shape
+  // from an SDD, a dispatcher and a performer over one queue are one `uipath-rpa` component, their split its Transactional
+  // Shape; an extracted genome's components are the ones its source guide makes
   const rows = tableRows(comp, "| #").filter((row) => row.join("|").includes("uipath-"));
-  if (rows.length === 2 && rows.every((row) => row.join("|").includes("uipath-rpa"))
+  if (!sectionBody(text, "Source Map").trim() && rows.length === 2 && rows.every((row) => row.join("|").includes("uipath-rpa"))
     && rows.some((row) => /dispatch/i.test(row.join("|"))) && rows.some((row) => /perform/i.test(row.join("|")))) {
     r.strict("Components: a dispatcher and a performer alone are ONE uipath-rpa component, its split recorded in the Transactional Shape — write a component genome, not a process genome");
   }

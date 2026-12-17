@@ -8,6 +8,8 @@ Scope: the offline migration ([ui-target-migration-guide.md](ui-target-migration
 
 Each screen and each element is a definition file of its own in the working folder, outside every project, written by `create-definition` (§ Order of commands, offline). An element's strict selector is the **partial** selector, relative to its scope selector; the full selector is scope + partial, computed at run time.
 
+An element the source found by an image the export carries is the exception: no definition command takes the image itself. Its definition starts from a file holding `{"content": "<uix:TargetAnchorable SearchSteps=\"Image\" ImageBase64=\"<the PNG as base64>\" Version=\"<version>\" />", "metadata": {}}`, `<version>` the one the CLI writes on the run's other element definitions, which `target-anchorable update-definition` fills (`--name --description --scope-selector --activity-type`), keeping the image. Its screen's window bounds the search: `<wnd app='explorer.exe' cls='Progman' />`, the desktop, searches the whole screen.
+
 An offline definition is created, never copied from one resolved live: a copy keeps the capture's anchors, the launch settings of the application captured and the capture's screenshot, which registration stores with the screen or element.
 
 ## Screens — `TargetApp` definitions offline
