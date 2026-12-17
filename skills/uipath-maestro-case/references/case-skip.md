@@ -9,8 +9,12 @@ the task's entry rules: the task starts only while the gate holds.
    compiled output): the task is not skipped. A current `validate` refuses it
    (`CASE_MGMT_TASK_SKIP_CONDITION_IGNORED`); an older one passes it silently.
    Decompiled source that has `.skipWhen('<x>')`: delete the call and gate on
-   `<x>` as below. A task `conditions` entry with `actionType` `skip` or `run`
-   (Case Designer) is the same no-op: remove it and gate as below.
+   `<x>` as below. A task `conditions` entry (Case Designer, legacy) is the
+   same no-op: remove it and name the removal in the final report. An
+   `actionType: "skip"` entry becomes the gate below on its condition; a
+   `"run"` entry becomes `(<x>)` with no negation, since it runs the task when
+   `<x>` holds. An entry whose rules have no expression form (a stage-complete
+   or timer rule) is reported under `Needs:`, not rebuilt.
 2. Take the condition without its leading `=` or `=js:`
    (`=vars.skipReview` → `vars.skipReview`). Call it `<skip>`.
 3. Put the negated condition on every rule of the task's `entryWhen`, in every
@@ -44,4 +48,6 @@ the task's entry rules: the task starts only while the gate holds.
   marks the task Required, keep it required, build the gate, and report under
   `Unverified:` that the stage may not complete while `<skip>` is true. Where
   the stage must still finish on that path, `RULE:case.skip.live` applies: a
-  separate expression-gated exit, or a live proof.
+  separate exit gated on the `<skip>` expression alone (not on
+  `required-tasks-completed`, which the unstarted task holds open), or a live
+  proof.

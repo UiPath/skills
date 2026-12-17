@@ -2,6 +2,7 @@
 """LinearThreeStages: 3 regular stages chained linearly behind a manual trigger."""
 
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -28,11 +29,17 @@ from _shared.case_check import (  # noqa: E402
 # nothing at run time (CASE_MGMT_TASK_SKIP_CONDITION_IGNORED, UiPath/cli#7288). Each gate is
 # evaluated (gate_eval.py), not pattern-matched, so `!!vars.skipReview` or
 # `!(vars.skipReview) || true` fail and `vars.skipReview !== true` passes.
+_AUDIT_SHAPE = re.compile(r"=js:(?:\(.+\) && )?!\(.+\)")
+
+
 def _gate_value(expr: str, skip_review: bool) -> str:
     """'true' / 'false' for the gate with only skipReview set, or 'error: ...'. Parsed by
     gate_eval's whitelist grammar; no JavaScript runs, so agent-written text cannot execute."""
-    if not expr.startswith("="):
-        return "error: no leading '=', so the runtime reads the gate as a literal, not an expression"
+    if not _AUDIT_SHAPE.fullmatch(expr):
+        return (
+            "error: not the shape `validate --strict --sdd` matches "
+            "(=js:!(<skip>) or =js:(<existing>) && !(<skip>)); it reports STRICT_SDD_SKIP_GATE_MISSING"
+        )
     try:
         return "true" if evaluate(expr, {"skipReview": skip_review}) else "false"
     except GateError as e:
