@@ -205,7 +205,10 @@ The node JSON in § Flow Node Structure below is the compiled shape — for read
 
 ## Inline-in-Flow Resource Paths
 
-Inline-agent resources — `tool`, `context`, `escalation` — share one path convention. Memory spaces are features, not `resources/` files; add them with `uip agent memory add ... --path <FlowProjectDir>/<projectId>` and see [../memory/memory.md](../memory/memory.md). That works only for a shell node: for a node with prompts ([§ Which file is the source](#which-file-is-the-source)), a newer `uip` refuses `memory add`, `list` and `remove` with `not_supported`. Attach the memory space in Studio Web, which adds a `uipath.agent.resource.memory.*` node; if that is not an option, stop and report it.
+Inline-agent resources — `tool`, `context`, `escalation` — share one path convention. Memory spaces are features, not `resources/` files.
+
+- For a node with prompts ([§ Which file is the source](#which-file-is-the-source)), a newer `uip` refuses `memory add`, `list` and `remove` with `not_supported`. Attach the memory space in Studio Web, which adds a `uipath.agent.resource.memory.*` node; if that is not an option, stop and report it.
+- For a shell node, add memory spaces with `uip agent memory add ... --path <FlowProjectDir>/<projectId>` and see [../memory/memory.md](../memory/memory.md).
 
 **Path:** `<FlowProjectDir>/<projectId>/resources/<RES_UUID>/resource.json`
 

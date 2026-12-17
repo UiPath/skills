@@ -2,6 +2,8 @@
 
 Use this when a low-code agent needs an attached UiPath memory space for dynamic few-shot retrieval or seeded memory items.
 
+**For inline agents, check the `.flow` node before discovery or declaration.** Only a shell node supports the CLI attachment steps below. When the node carries prompts ([§ Which file is the source](../inline-in-flow/inline-in-flow.md#which-file-is-the-source)), a newer `uip` refuses `memory add`, `list` and `remove` with `not_supported`. Skip those steps and attach the memory space in Studio Web instead; if that is not an option, stop and report it.
+
 ## Critical Rules
 
 1. **Use `uip agent memory` for memory features.** Do not hand-author `features/{Name}/feature.json` unless recovering from a broken project. The CLI updates the feature file; run `uip agent refresh` afterwards to regenerate derived files.
@@ -69,8 +71,6 @@ uip agent memory add SupportRecall \
 ```
 
 Passing the un-flattened global name (`--field userQuestion=1`) on an inline agent names a field the agent never receives; `validate` does not catch this.
-
-This works only for an inline agent whose `.flow` node is a shell. When the node carries prompts ([§ Which file is the source](../inline-in-flow/inline-in-flow.md#which-file-is-the-source)), a newer `uip` refuses `memory add`, `list` and `remove` with `not_supported`. Attach the memory space in Studio Web instead; if that is not an option, stop and report it.
 
 Options:
 
