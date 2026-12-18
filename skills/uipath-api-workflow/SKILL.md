@@ -103,6 +103,8 @@ Do not use for `.flow` Maestro flows (`uipath-maestro-flow`), `.xaml` or coded R
 17. **CLI input.** Pass JSON as a string: `--input-arguments '{"key":"value"}'`; invalid JSON exits 1.
 
 18. **CLI output.** Parse with `--output json`. Success: `{ "Result": "Success", "Code": "WorkflowRun", "Data": {...} }`; failure: `{ "Result": "Failure", "Message": "...", "Instructions": "..." }` with exit 1.
+
+18a. **Debugger-attach flags belong to the VS Code extension.** Never pass `--debug`, `--debug-port`, or `--debug-inputs` to `uip api-workflow run`, and never set `UIPATH_DEBUG_TOKEN`. The UiPath VS Code extension launches them to attach its debugger; they are hidden from `--help`. With them the run waits on a local port and executes nothing until a debugger attaches — in an agent shell it hangs. They are not verbose logging: for detail use `--log-level debug --log-file <LOG_PATH>` on a plain run. For breakpoints or step-through, send the user to the extension. See [references/cli-reference.md](references/cli-reference.md#debugger-attach-flags-vs-code-extension-only).
 <!--skill-flavor:runtime-invocation-io:end-->
 
 <!--skill-flavor:project-creation:start-->

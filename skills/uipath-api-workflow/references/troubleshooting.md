@@ -886,4 +886,5 @@ These are issues that surface only when a workflow is opened or run in **StudioW
 3. **Reduce to minimal repro** — comment out (delete + restore via git) downstream tasks to isolate which task fails
 4. **Check exit code** — `0` = success, `1` = failure
 5. **Read `Instructions` first** — the executor often suggests the fix directly
+6. **Never add `--debug`, `--debug-port`, or `--debug-inputs`** — VS Code extension debugger flags, not verbose logging; the run waits for a debugger and hangs. See [cli-reference.md](cli-reference.md#debugger-attach-flags-vs-code-extension-only)
 <!--skill-flavor:runtime-debugging-strategy:end-->
