@@ -228,6 +228,11 @@ SKILLS_REPO_PATH=$(cd .. && pwd) .venv/bin/coder-eval run \
   tasks/uipath-agents/lowcode/use_cases/*/*.yaml -e experiments/use-case-tiers.yaml
 ```
 
+> **Long local runs.** Only the host can refresh the login. For runs over about
+> an hour, run `uip login refresh --login-validity 30 >/dev/null` on the host
+> every 20 minutes, starting before the run. The container checks for a new
+> access token every 60 seconds. Keep the command's output private.
+
 `flow-v2-preview.yaml` runs the three builder-SDK skills
 `uipath-maestro-{flow,case,bpmn}` as the ONLY skill catalog, so a run measures the
 Flow v2 authoring path rather than a mix of both generations. Flow, Case and BPMN
@@ -259,10 +264,11 @@ repo-root bind mount, so the root is remounted explicitly. The symlink needs a
 checkout with symlinks enabled (the default on Linux and macOS; on Windows,
 `git config core.symlinks true` before cloning); the arm runs in the Linux
 container. The host login mounts read-only at `/.uipath-host`, and the first
-`pre_run` copies it to a container-private `/.uipath`, as in `smoke.yaml` (see
-`tests/docker/seed-uipath-auth.sh`). Confirm the login resolves that way before a
-full run, or every tenant call fails as a capability problem rather than a config
-one:
+`pre_run` copies it to a container-private `/.uipath` without the refresh token
+(see [seed-uipath-auth.sh](docker/seed-uipath-auth.sh)). For local runs over
+about an hour, refresh on the host as described above for `use-case-tiers.yaml`.
+The container checks for a new token every 60 seconds. Check the login before
+starting the experiment.
 
 ```bash
 docker run --rm --env HOME="$HOME" -v ~/.uipath:/.uipath-host:ro \
