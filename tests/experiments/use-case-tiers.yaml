@@ -4,7 +4,7 @@ description: >
   the same tasks with and without the "helper information" meant only for lower-tier
   models. Defaults mirror nightly.yaml (docker, tenant auth) minus its Maestro
   preview-SDK pre_run, which agent tasks don't use, and with the login seeded
-  from a read-only mount as in smoke.yaml; keep them in sync.
+  from a read-only directory prepared on the host.
 
 # Use-case prompts carry their lower-tier helper text between
 #   <!-- helper:start -->  …  <!-- helper:end -->
@@ -12,7 +12,8 @@ description: >
 # strips the block so higher-tier models get only the context, the user's request and
 # the closing autonomy line. A task without the markers is unaffected by either variant.
 #
-#   coder-eval run tasks/uipath-agents/lowcode/use_cases/*/*.yaml -e experiments/use-case-tiers.yaml
+#   SKILLS_REPO_PATH=$(cd .. && pwd) python3 scripts/with-uipath-seed.py .venv/bin/coder-eval run \
+#     tasks/uipath-agents/lowcode/use_cases/*/*.yaml -e experiments/use-case-tiers.yaml
 #
 # Pass the model as a CLI flag, as with nightly.yaml; each variant can also pin one via
 # `agent: {model: ...}` when comparing a lower-tier and a higher-tier model in one run.
@@ -43,10 +44,9 @@ defaults:
         - CODEX_API_KEY
         - CODEX_BASE_URL
       extra_mounts:
-        # Read-only seed, never the live login: the pre_run below copies it to a
-        # container-private /.uipath, as smoke.yaml does. See
-        # tests/docker/seed-uipath-auth.sh.
-        - ~/.uipath:/.uipath-host:ro
+        # Launch through tests/scripts/with-uipath-seed.py. Only the filtered
+        # login is visible to the task, including during token rotation.
+        - $UIPATH_AUTH_SEED:/.uipath-host:ro
 
   agent:
     # No agent.type / agent.model here: the runner passes both as CLI flags, which outrank this file.
