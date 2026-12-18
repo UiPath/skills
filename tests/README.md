@@ -258,13 +258,15 @@ nothing from it and says so only as a per-task WARNING in task.log (every v2 run
 repo-root bind mount, so the root is remounted explicitly. The symlink needs a
 checkout with symlinks enabled (the default on Linux and macOS; on Windows,
 `git config core.symlinks true` before cloning); the arm runs in the Linux
-container. Login state mounts at `/.uipath`,
-identical to `nightly.yaml`. Confirm that mount resolves before a full run, or
-every tenant call fails as a capability problem rather than a config one:
+container. The host login mounts read-only at `/.uipath-host`, and the first
+`pre_run` copies it to a container-private `/.uipath`, as in `smoke.yaml` (see
+`tests/docker/seed-uipath-auth.sh`). Confirm the login resolves that way before a
+full run, or every tenant call fails as a capability problem rather than a config
+one:
 
 ```bash
-docker run --rm --env HOME="$HOME" -v ~/.uipath:/.uipath:rw \
-  --entrypoint bash skills-codex:latest -c 'uip login status'
+docker run --rm --env HOME="$HOME" -v ~/.uipath:/.uipath-host:ro \
+  --entrypoint bash skills-image:latest -c 'seed-uipath-auth && uip login status'
 ```
 
 `activation.yaml` is a different shape from the tiered configs above — it runs the agent against single-prompt rows to measure whether the right skill fires (precision/recall/F1 per skill). Rows get a small turn budget (`max_turns: 3`); arming is per-criterion — each `skill_triggered` criterion carries a `stop_early: {on_pass: stop}` block that ends a row as soon as its outcome is live-decided. A positive row pass-stops the moment the expected skill engages; a negative row fail-stops on its first engagement. A wrong-skill engagement alone does NOT end a positive row — fail-stop is deferred while the row's positive criterion is still undecided, so a positive row that only misfires runs to the cap, as do rows with no engagement. Decided rows cost ~1 turn and a late-but-correct invocation is no longer truncated. Requires coder_eval >= 0.9.5: 0.9.5 removed `stop_when` and the run-level `run_limits.stop_early: true` master arm — both are hard errors now. It's an opt-in benchmark, not a smoke gate. See [`tasks/activation/README.md`](tasks/activation/README.md).
