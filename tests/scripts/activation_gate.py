@@ -97,9 +97,11 @@ BASELINES_PCT: dict[str, int] = {
     "uipath-insights": 100,  # 61/61
     "uipath-process-mining": 100,  # 19/19
     "uipath-rules": 100,  # 30/30
-    # uipath-ontology: measured 52/52 under this name (actions/runs/44284706628, 44293074603), with the planner's ontology
-    # redirect in place. Its rows include 25 SDD/PDD/design-document prompts the planner also claims, so this gate is
-    # what keeps them reaching it.
+    # uipath-ontology: measured 52/52 (actions/runs/44284706628, 44293074603) on an earlier row set that held 25
+    # SDD/PDD/design-document prompts. Those rows are gone: the planner claims every PDD and SDD, and this skill
+    # builds an ontology from one only when it is invoked for it, so no activation row may carry one (the skill's
+    # contract test forbids it). The set is now 26 rows, 15 for Data-model mode and 11 for Resource mode, and has
+    # not been re-measured under the two-mode description.
     "uipath-ontology": 100,
     # Measured 2026-11-19 on claude-opus-5-5 with this gate (max_turns: 1, full positive set), two runs:
     # actions/runs/44524900995 and 44524919210. Each run missed a different row (020, then 031).
@@ -113,6 +115,9 @@ BASELINES_PCT: dict[str, int] = {
     # Measured as uipath-idp 2026-11-26 and 2026-12-02 on claude-opus-5-5 with this gate (max_turns: 1, full positive
     # set), two runs: actions/runs/45847215739 and 46836992096.
     "uipath-documents": 100,  # 25/25
+    # Measured 2026-12-10 on claude-opus-5-5 with this gate (max_turns: 1, full positive set), two runs:
+    # actions/runs/48519241030 and 48521141061.
+    "uipath-mobile": 100,  # 40/40
 }
 
 DROP_PP = 10
@@ -213,13 +218,15 @@ def main() -> int:
                 file=sys.stderr,
             )
 
-        # ACTIVATION_GATE_KEEP_DIR keeps each row's task.json (the agent's transcript) after the temp dir goes.
+        # ACTIVATION_GATE_KEEP_DIR keeps the run dir after the temp dir goes. The workflow
+        # scrubs it (.github/scripts/scrub-run-artifacts.py) before publishing; the scrub
+        # needs the whole run dir, run.json included. Sandboxes and installs are left out.
         keep = os.environ.get("ACTIVATION_GATE_KEEP_DIR")
         if keep and run_dir.is_dir():
-            for task_json in run_dir.rglob("task.json"):
-                target = Path(keep) / skill / task_json.relative_to(run_dir)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(task_json, target)
+            shutil.copytree(
+                run_dir, Path(keep) / skill, dirs_exist_ok=True, symlinks=True,
+                ignore=shutil.ignore_patterns("artifacts", "node_modules", ".venv"),
+            )
 
         suite_json = run_dir / "default" / f"skill-activation-gate-{skill}" / "suite.json"
         if not suite_json.is_file():

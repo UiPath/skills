@@ -60,6 +60,15 @@ sandbox:
             "Id":"4","Title":"Clarify the retry rules","Status":"Open","BaseVersion":3,"Revision":2,
             "Changed":1,"Deleted":0,"Objects":1,"Inlined":1,"Uploaded":0}}
 
+        # The revised proposal's diff: what the skill shows before the merge.
+        - when:
+            verb: "or kb change-proposal diff"
+            positional: ["4"]
+          stdout: >-
+            {"Result":"Success","Code":"KnowledgeBundleProposalDiff","Data":{
+            "ProposalId":"4","FromRevision":"","ToRevision":2,"BaseVersion":3,
+            "Files":[{"Path":"concepts/queues.md","Kind":"Modified","Binary":false,"Additions":1,"Deletions":1,"Hunks":[]}]}}
+
         - when:
             verb: "or kb change-proposal create"
           stdout: >-

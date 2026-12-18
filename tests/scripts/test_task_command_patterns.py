@@ -583,3 +583,36 @@ def test_upload_credits_a_multipart_post_to_the_attachments_upload_path(command)
 )
 def test_upload_does_not_credit_a_call_that_uploads_nothing(command):
     assert _hits(UPLOAD, command) == {False}
+
+
+# --- Coded Function registration in a Flow solution ---------------------------
+
+FLOW_REGISTER = "uipath-functions/coded_in_flow_register/coded_in_flow_register.yaml"
+
+
+@pytest.mark.parametrize(
+    "description, args",
+    [
+        ("Agent created the solution with uip solution init", "solution init ClaimsSol"),
+        (
+            "Agent scaffolded the Coded Function project (uip function/codedagent new or uipath new)",
+            "function new ClassifierAgent --language py",
+        ),
+        (
+            "Agent generated entry-points.json (uip function/codedagent init or uipath init)",
+            "function init --output json",
+        ),
+        (
+            "Agent confirmed local registration with uip solution resources list",
+            "solution resources list --solution-folder . --source local --output json",
+        ),
+    ],
+)
+def test_flow_registration_recognizes_uip_and_its_node_entry_point(description, args):
+    pattern = _pattern(FLOW_REGISTER, description)
+    # The smoke runner can use Node 24 directly when the system Node is too old.
+    cli = "npx --yes node@24 /usr/lib/node_modules/@uipath/cli/dist/index.js"
+    assert _hits(pattern, f"/bin/bash -lc '{cli} {args}'") == {True}
+    assert _hits(pattern, f"uip {args}") == {True}
+    assert _hits(pattern, f"node /some/other/cli/dist/index.js {args}") == {False}
+    assert _hits(pattern, f"{cli} solution resources refresh") == {False}
