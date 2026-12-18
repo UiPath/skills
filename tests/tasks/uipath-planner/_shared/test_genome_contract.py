@@ -171,6 +171,7 @@ def test_section_pointers_resolve_in_the_skills_own_files(skill):
 # The requests sent to uipath-planner's edit, by the files that send them; each must be matched by an edit-guide row.
 EDIT_REQUESTS = {
     "The SDD was revised: update the genome": ("uipath-planner design", PLANNER / "references" / "design"),
+    "Apply an approved change": ("uipath-planner design", PLANNER / "references" / "design"),
     "Findings from `uipath-genome`": ("uipath-genome", BUILDER / "references"),
     "Apply the answers": ("uipath-genome", BUILDER / "references"),
 }
