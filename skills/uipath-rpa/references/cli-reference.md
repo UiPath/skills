@@ -309,7 +309,7 @@ Error-severity analyzer rules fail `analyze`, `build`, and `pack`; per-file `val
 |---|---|---|
 | `ST-SEC-007` | A `SecureString` workflow argument | Carry the credential asset name; read the secret inside the consuming scope. |
 | `ST-SEC-008` | A `SecureString` variable used outside its declaring scope | Declare it on the Sequence directly containing both its creator and consumers. |
-| `ST-SEC-009` | Converting a `SecureString` to text (`NetworkCredential(…).Password`) for a plain-string property | Read identifiers such as OAuth client or tenant IDs from a Text asset; pass request secrets as `SecureString` to the code step and convert inside it. |
+| `ST-SEC-009` | Converting a `SecureString` to text (`NetworkCredential(…).Password`) for a plain-string property | Read an identifier from a Text asset or a credential asset's user name; pass request secrets as `SecureString` to the code step and convert inside it. |
 | `ST-DBP-002` | More than 20 workflow arguments | Put them in one options object/coded class. |
 | `UI-REL-001` | Literal `idx` above 2 in a strict selector | Replace it with a stable attribute by reconfiguring the target (SKILL.md Rule 7). |
 
@@ -394,7 +394,7 @@ uip rpa pack "<PROJECT_DIR>" "<OUTPUT_DIR>" --output json
 uip rpa publish "<NUPKG_PATH>" --output json
 ```
 
-`<PROJECT_DIR>` is positional 1 and contains `project.json`; `<OUTPUT_DIR>` is positional 2, must exist, and must be outside the project tree. `pack` refuses an in-tree output. Common optional flags (run `uip rpa pack --help` for the full set): `--package-version <SEMVER>` pins the version (otherwise project version); `--skip-analyze` skips the workflow-analyzer pass; use it only for known-clean builds or for a rule the user chose to skip ([§ Analyzer errors](#analyzer-errors)); `--governance-file-path <PATH>` applies governance. Capture JSON `PackagePath` (not merely `OutputPath`) for publishing. `pack` accepts neither `--project-path` nor `--project-dir`.
+`<PROJECT_DIR>` is positional 1 and contains `project.json`; `<OUTPUT_DIR>` is positional 2, must exist, and must be outside the project tree. `pack` refuses an in-tree output. Common optional flags (run `uip rpa pack --help` for the full set): `--package-version <SEMVER>` pins the version (otherwise project version); `--skip-analyze` skips the workflow-analyzer pass; use it only for known-clean builds or for a rule the user chose to skip ([§ Analyzer errors](#analyzer-errors)); `--governance-file-path <PATH>` applies governance; `--release-notes <TEXT>` stores notes `uip or packages get` returns; `--repository-{type,url,branch,commit}` record the source commit in the `.nuspec`. Capture JSON `PackagePath` (not merely `OutputPath`) for publishing. `pack` accepts neither `--project-path` nor `--project-dir`.
 
 `publish` takes a package, never a project folder. Without a destination flag it uses the package type: process/test to the tenant Processes feed, library to tenant Libraries. Success returns `Data.Destination` (`TenantFeed`, `PersonalWorkspace`, `FolderFeed`, `SharedLibraries`), `Data.Feed`, and `Data.FeedId`. Pass at most one destination:
 

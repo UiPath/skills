@@ -27,7 +27,7 @@ Which you author depends on which side of the queue Maestro is on; author both, 
 `start` → `fetchSource` → the enqueue → `endQueued`, with no conditions.
 One item at a time is `.queueItem(id, { queue, folder, item })`; `folder` is required.
 A batch is `.activity(id, 'Orchestrator.BulkAddQueueItems', { inputs })`, since it has no typed method; read its fields with `uip maestro bpmn registry get Orchestrator.BulkAddQueueItems --output json`.
-One variable, `sourceItems`, is the bulk input: declare it `object` if it is a process `.input`, because `refresh` refuses a `jsonSchema` process input or output; a `.var(…, 'jsonSchema')` is fine. As a process input, the enqueue reads it through the start event's mapping ([Process contract](../bpmn-runtime.md#variables-and-the-process-contract)).
+One variable, `sourceItems`, is the bulk input: declare it `object` if it is a process `.input`, because `refresh` refuses a `jsonSchema` process input or output; a `.var('sourceItems', 'jsonSchema', { elementId: 'fetchSource' })` is fine. As a process input, the enqueue reads it through the start event's mapping ([Process contract](../bpmn-runtime.md#variables-and-the-process-contract)).
 
 ### Performer: Maestro processes the items
 
@@ -43,8 +43,8 @@ export default bpmn('claim-worker')
   .flowMode('sequence')
   .input('queueItem', 'object', { name: 'Queue item' })
   .var('item', 'object', { elementId: 'start' })
-  .var('itemOutcome', 'string', { default: 'success' })
-  .var('failureReason', 'string')
+  .var('itemOutcome', 'string', { default: 'success', elementId: 'perItemAction' })
+  .var('failureReason', 'string', { elementId: 'perItemAction' })
   // The queue trigger is configured outside the BPMN; the start only maps the input.
   .startEvent('start', { name: 'Queue item added', payload: { type: 'BPMN.Variables', outputRows: [
     { name: 'Queue item', type: 'object', source: '=vars.queueItem', var: 'item' },
@@ -100,7 +100,7 @@ The performer is the brownfield entry point: it attaches Maestro to a queue that
 - **The queue** on every enqueue node.
   Never invent a queue name or folder: it comes from discovery or from the user.
 - **`fetchSource`**: the upstream source, and the shaping of each item's payload, priority, deadline, and optional postpone date.
-- **`perItemAction`**: the node that does the work at runtime: a UiPath agent, Document Understanding, an API call, a human task, an RPA job, or a mix.
+- **`perItemAction`**: the node that does the work at runtime: a UiPath agent, Document Understanding, an API call, a human task, an RPA job, or a mix. In a mix, one node keeps the `perItemAction` id and owns `itemOutcome` and `failureReason`; the others write them with `updates` ([Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)).
 - **`setFailed`**: fill `Reason`, and `ErrorType` and `Details` where you have them; that is what makes a failed transaction diagnosable later.
 - **`postpone`**: `PostponeDate`, the earliest reprocessing time, and `DueDate` if the item should eventually stop being retried.
 - **`Orchestrator.SetTransactionProgress`** (via `.activity()`): an in-flight progress update, where operators need to watch long items move.
