@@ -40,14 +40,14 @@ uip documents digitize get "<RUN_ID>" --format dom [--folder-path "<FOLDER_PATH>
   --output-file "<OUTPUT_DIR>/<DOCUMENT_ID>/dom.json" --output json
 ```
 
-The layout engine keeps tables' rows and columns, and the service takes it only with `--apply-ocr-on-pdf always`. `dom.json` is for [attribution](#attribution). Write `<OUTPUT_DIR>` beside the dataset folder, never inside it. Each `digitize start` is a new billed run: start one per document, and read its result again with `digitize get`, never with a second start. Pass a folder as the uipath-documents skill's Critical Rule 3 says; its digitize guide (`references/digitize-guide.md`) covers engines, page ranges and large results. In a headless run, when the call needs a folder nobody gave, do not digitize: annotate from the pages and mark digitizing **[REQUIRED]** in the report. If digitizing fails, annotate from the document's pages alone and say so in the report.
+The layout engine keeps tables' rows and columns, and the service takes it only with `--apply-ocr-on-pdf always`. `dom.json` is for [attribution](#attribution). Write `<OUTPUT_DIR>` beside the dataset folder, never inside it. Each `digitize start` is a new billed run: start one per document, and read its result again with `digitize get`, never with a second start. Pass `--folder-path` only when the user names a folder, and the same folder on every `uploads create`, `digitize start` and `digitize get` call; with none, the calls run in the signed-in user's Personal Workspace. On `Result: TimeoutError` the run is still going: run the `runs get` command the envelope's `Instructions` prints until it says `Succeeded`, then `digitize get`. Never start a second run. In a headless run, when the call needs a folder nobody gave, do not digitize: annotate from the pages and mark digitizing **[REQUIRED]** in the report. If digitizing fails, annotate from the document's pages alone and say so in the report.
 
 A page with no text is a blank page. It is not a failed digitization.
 
 ## Read a document
 
 1. Read every page before writing a value. A value on the last page can change what a field on the first page means.
-2. Read the document the way it writes things: its date order, its decimal separator, its currency. Decide these once per document, from the whole document, and apply them to every value you read. Then write each value in the annotation's form, never the printed one ([rules for every value](#rules-for-every-value)): a month-first US date becomes `<YEAR>-<MONTH>-<DAY>`, and a European `1.939,82` becomes `1939.82`.
+2. Read the document the way it writes things: its date order, its decimal separator, its currency. Decide these once per document, from the whole document, and apply them to every value you read. Then write each value in its field's form, never the printed one ([extract-document-value-forms.md](extract-document-value-forms.md)).
 3. Read the document's pages as well as its markdown: always for a scan, a photo, a table, a form with checkboxes or handwriting, and for any value you are unsure of. When the markdown and the page disagree, the page wins. Markdown can drop a character, merge two columns, split one row in two or miss a ticked box.
 4. Treat each document on its own. Never carry a value from one document into another.
 
@@ -60,7 +60,7 @@ Work structure first, then values:
 1. For each group, decide whether the document contains it. A group is in the document because of what the group means, not because of where something sits on the page.
 2. For a repeated group, count its records: one record per line of the document's table or list, lines with zero amounts included. A record cut by a page break is one record; its remaining lines print at the top of the next page with no label of their own.
 3. For each record, fill each field from that record's own line. Never take a value from a neighbouring record to fill a gap.
-4. Write every value by the [rules for every value](#rules-for-every-value).
+4. Write every value by the [annotation rules](#annotation-rules).
 
 ## Review an annotation
 
@@ -69,17 +69,16 @@ Review every annotation in scope, whoever filled it: you in this session, you or
 1. **Structure**, one group at a time: is the group in the document, and does its record count match the lines of its table or list? Add missing records, remove invented ones, and move a record whose meaning belongs to another group.
 2. **Every filled value**: find it in the document. If it is not there, it is invented: set it to null. If it is there but belongs to another field or another record, move it.
 3. **Every null value**: search the document for it, using the field's instructions and the labels such a field usually has. Fill it only when the document states it.
-4. **Every value's form**, by the [rules for every value](#rules-for-every-value).
+4. **Every value's form**, by [extract-document-value-forms.md](extract-document-value-forms.md).
 
 Change a value only when you can name the page that shows it is wrong. When the document is ambiguous, keep the existing value and record a judgement call. A value a person saved is not final for that reason alone: check it like any other, and report each one you changed.
 
-## Rules for every value
+## Annotation rules
 
 1. **Keep the shape.** Change values only. Keep every key the file came with, add no key other than those of an empty `output` you build ([Fill an annotation](#fill-an-annotation)), and keep each group an array or an object as `schema.json` declares it. Adding or removing a record in a repeated group is allowed; each record carries every field of the group.
-2. **Absent means null.** If the document does not state a value, write `null`. Do not infer, calculate, combine or default a value unless the field's instructions or the node's prompt ask for it; then derive it only from what the document says.
-3. **The field's instructions and the node's prompt win.** Where an instruction in `schema.json`, or the node's prompt in `schema.json`'s `prompt`, when it has one, disagrees with a rule in this file, follow the instruction. The node's extractor is given the same instructions, and the annotation is the answer it is scored against.
-4. **Document-level and line-level fields stay apart.** A value printed once in a header or footer belongs to a field of a document-level group. Do not copy it into every record of a line-level group unless that field's instructions, or its group's instructions, tie the header value to each record. If neither does, leave the line-level field null and record a judgement call.
-5. **Write each value in its field's form, yourself**, as [extract-document-value-forms.md](extract-document-value-forms.md) says for its type. The form matters as much as the value: a monetary value without its currency code, or a date in the printed order, scores as wrong even when the reading is right. That file also says how to read an ambiguous date and which currency a monetary value takes.
+2. **The field's instructions and the node's prompt win.** Where an instruction in `schema.json`, or the node's prompt in `schema.json`'s `prompt`, when it has one, disagrees with a rule in this file, follow the instruction. The node's extractor is given the same instructions, and the annotation is the answer it is scored against.
+3. **Document-level and line-level fields stay apart.** A value printed once in a header or footer belongs to a field of a document-level group. Do not copy it into every record of a line-level group unless that field's instructions, or its group's instructions, tie the header value to each record. If neither does, leave the line-level field null and record a judgement call.
+4. **Write each value in its field's form, yourself**, as [extract-document-value-forms.md](extract-document-value-forms.md) says for its type, including when a value is absent. The form matters as much as the value: a right reading in the wrong form scores as wrong.
 
 ## Check before upload
 
@@ -138,7 +137,6 @@ Keep the judgement calls in a file beside the dataset folder, never inside it, a
 
 ## What not to do
 
-- Do not leave a date or an amount in its printed form: the scorer reads a printed date its own way, and a decimal comma as grouping.
 - Do not skip the review of an annotation because you filled it, or because a person saved it.
 - Do not edit `schema.json` or `manifest.json` to make a value fit.
 - Do not upload without a dry run of the same folder, including after a conflict.
