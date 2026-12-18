@@ -249,7 +249,8 @@ When the wait ends without a final state, the job keeps running:
 
 1. **Timeout:** `Result: TimeoutError`, `Code: JobWaitTimedOut`, `ErrorCode: timeout`, `Retry: RetryWillNotFix`, exit 4. `Data.JobKey` names the job; `Data.JobState` is its last seen state, absent when no status check answered.
 2. **Wait failed** (network error, interrupted poll): `Result: Failure`, exit 1, `Data.JobKey` set the same way.
-3. In both cases check the job with `uip or jobs get <Data.JobKey> --output json` (the command is also in `Instructions`) and repeat that command until `State` is final. **Never rerun `uip or jobs start`** — it starts a second job.
+
+In both cases, run `uip or jobs get <JOB_KEY> --output json` with `Data.JobKey` and any `--tenant` from `Instructions`. Check at most 12 times, waiting the original `--poll-interval` (default 5s) between checks. Stop when `State` is final. If the limit is reached, report the job key and last known state to the user. **Never rerun `uip or jobs start`** — it starts a second job.
 
 `--input-arguments` accepts JSON and `--input-file` reads a path. If JSON exceeds 10K characters, the CLI automatically offloads it to an InputFile (server-side). Run `uip or packages entry-points` to discover argument names and types.
 
