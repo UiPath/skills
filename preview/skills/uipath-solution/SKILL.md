@@ -18,7 +18,7 @@ when_to_use: "create solution;multi-project;add/remove/import project;add/edit/r
 
 - **SDK-route types: Flow, Case, BPMN.** This is the one list; the SDK's own rule for other members uses it too: a project of any other type (RPA, agent, coded app, …) in an SDK-route solution is still a member, but the solution file never lists it. Its own tool registers it, and `apply` leaves it registered ([Foreign members](references/sdk-route.md#foreign-members)). Signal 2 in files: `find . -maxdepth 3 \( -name '*.flow' -o -name '*.bpmn' -o -name caseplan.case \) -not -path '*/node_modules/*'` from the solution folder prints a path.
 - SDK route: read [references/sdk-route.md](references/sdk-route.md). CLI route: read [references/cli-route.md](references/cli-route.md). Each is complete on its own.
-- **Never pick the route by whether `solution-sdk` is installed.** On the SDK route without it, stop and tell the user how to install it ([SDK setup](references/sdk-setup-guide.md)). Never fall back to `uip solution init` / `projects` / `resources` commands.
+- **Never pick the route by whether `solution-sdk` is installed.** On the SDK route without it (the [Tool Check](references/sdk-route.md#tool-check) finds no `solution-sdk`), stop and tell the user how to install it ([SDK setup](references/sdk-setup-guide.md)). Never fall back to `uip solution init` / `projects` / `resources` commands.
 - A hand-off that names no project type (`create the solution "Billing"`) takes the CLI route. When a project of an SDK-route type is registered later, signal 2 fires and the SDK route adopts the solution with `decompile`.
 - Only packing, publishing, deploying, activating, uploading or downloading? No route needed: the sections below cover it.
 <!--skill-flavor:route-table:end-->
@@ -53,7 +53,7 @@ when_to_use: "create solution;multi-project;add/remove/import project;add/edit/r
 
 ## Tool Check
 
-Every task needs `uip`. The CLI route probes its command surface first ([CLI route](references/cli-route.md#cli-surface-probe)); the SDK route runs `solution-sdk --help` before its first `solution-sdk` command ([SDK route](references/sdk-route.md#tool-check)).
+Every task needs `uip`. The CLI route probes its command surface first ([CLI route](references/cli-route.md#cli-surface-probe)); the SDK route checks that `solution-sdk` exists before its first `solution-sdk` command ([SDK route § Tool Check](references/sdk-route.md#tool-check)); `solution-sdk` is its own command, not a subcommand of `uip`.
 <!--skill-flavor:cli-unavailable:start-->
 - If `command not found`, `uip: not found`, or `'uip' is not recognized`, the CLI is unavailable. Ask the user to run the official installer (`curl -fsSL https://download.uipath.com/uipath-cli/install.sh | bash` on macOS/Linux; `irm https://download.uipath.com/uipath-cli/install.ps1 | iex` in Windows PowerShell), then `uip login`; do not run the installer. Stop until both succeed.
 <!--skill-flavor:cli-unavailable:end-->
