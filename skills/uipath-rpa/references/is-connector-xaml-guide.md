@@ -8,7 +8,7 @@ End-to-end playbook for building a headlessly-runnable IS `ConnectorActivity` XA
 - CI-style generation where the XAML must be portable across machines.
 - Any time you know the connector key and operation name upfront (e.g., `uipath-salesforce-slack` + `send_message_to_channel_v2`).
 
-**Prefer this over per-product BAF activity packages** (`UiPath.Slack.Activities`, etc.). Those wrap IS internally and use a more complex BAF (Business Activity Framework) XAML shape that is equally fragile to hand-author. The IS `ConnectorActivity` flow below is schema-driven and mechanical.
+**Prefer this over per-product BAF activity packages** (`UiPath.Slack.Activities`, etc.). Those wrap IS internally and use a more complex BAF (Business Activity Framework) XAML shape that is equally fragile to hand-author. The IS `ConnectorActivity` flow below is schema-driven and mechanical. Use a per-product package only when the project already does.
 
 ## Connector Discovery Commands
 
@@ -459,5 +459,5 @@ The returned `Configuration` blob now carries the expanded schema, and the previ
 
 ## Related References
 
-- [xaml/xaml-basics-and-rules.md § Step 1.9](xaml/xaml-basics-and-rules.md) — where this flow slots into the overall XAML phase structure.
+- [xaml/xaml-basics-and-rules.md § Activity Property Surface and Starter XAML](xaml/xaml-basics-and-rules.md#activity-property-surface-and-starter-xaml) — the per-activity sourcing this flow specializes.
 - [xaml/common-pitfalls.md § Connection Service Pattern](xaml/common-pitfalls.md) — `ConnectionId` requirements for BAF-scope activities (O365/GSuite).

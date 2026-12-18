@@ -164,7 +164,18 @@ Validate reads the entity types the project last generated. After a Data Fabric 
 
 Omitting `version` resolves the latest compatible version; choose the version with the question in SKILL.md § Resolving Packages & Activity Docs, Step 1. For a missing package, verify the exact ID with `activities find` or `.local/docs`. For feed/network errors, check Studio NuGet feed configuration.
 
-Remove unused dependencies with `uip rpa cleanup "<PROJECT_DIR>" --skip-imports --output json`; use `--dry-run` first and inspect `Data.UnusedItems`. Without `--skip-imports`, cleanup also removes unused namespace imports and resaves every workflow. No verb removes one named dependency.
+Remove unused dependencies with `uip rpa cleanup "<PROJECT_DIR>" --skip-imports --output json`; use `--dry-run` first, inspect `Data.UnusedItems`, and remove only what it lists: a package that looks unused can be an activity's sole supplier (`MergePDFs` ships in IntelligentOCR.StudioWeb). Without `--skip-imports`, cleanup also removes unused namespace imports and resaves every workflow. No verb removes one named dependency.
+
+## workflow-examples
+
+When activity docs, `activities find` and `get-default-xaml` leave an activity's shape unclear, search the examples repository, then fetch only a key `list` returned:
+
+```bash
+uip rpa workflow-examples list --tags web --limit 10 --output json
+uip rpa workflow-examples get --key "<BLOB_PATH>"
+```
+
+Tags: `adobe-sign`, `asana`, `box`, `concur`, `confluence`, `database`, `document-understanding`, `docusign`, `dropbox`, `email-generic`, `excel`, `excel-online`, `freshbooks`, `freshdesk`, `github`, `gmail`, `google-calendar`, `google-docs`, `google-drive`, `google-sheets`, `gsuite`, `hubspot`, `intacct`, `jira`, `mailchimp`, `marketo`, `microsoft-365`, `onedrive`, `outlook`, `outlook-calendar`, `pdf`, `powerpoint`, `productivity`, `quickbooks`, `salesforce`, `servicenow`, `sharepoint`, `shopify`, `slack`, `smartsheet`, `stripe`, `teams`, `testing`, `trello`, `web`, `webex`, `word`, `workday`, `zendesk`, `zoom`.
 
 ## object-repository
 
@@ -236,7 +247,7 @@ When an error occurs, identify the root cause, fix only that one thing, rerun, a
 ```text
 REPEAT:
   1. uip rpa validate --file-path "<FILE>" --project-dir "<PROJECT_DIR>" --output json
-  2. IF validate has errors -> fix one root cause, GOTO 1
+  2. IF validate has errors -> read each error whole, fix one root cause, GOTO 1
   3. EXIT when validate is clean
 ```
 
@@ -315,7 +326,7 @@ Error-severity analyzer rules fail `analyze`, `build`, and `pack`; per-file `val
 
 ### Expected non-defect warnings
 
-`build` prints `[WARN]` lines for enabled analyzer rules. These are **not** build failures and do not gate delivery (§ Validation Iteration Loop, Rule 6), except the naming and nesting warnings SKILL.md Common Rules 4c and 4d clear. Recurring ones that are correct-by-design and must not be "fixed": `<activity> does not have the verification feature enabled` (no matching enabled rule; `VerifyOptions` is deliberately off by default; add only when requested, per the UIA package guide's § Execution Verification Policy); `Your organization requires your project to have an Automation Hub URL defined` (`ST-USG-034`, organization governance resolved by the project owner in Project Settings); display-name warnings (`ST-NMG-004`, `ST-MRD-002`) on names the user dictates ([xaml-basics-and-rules.md Rule 25a](xaml/xaml-basics-and-rules.md#critical-rules--xaml-rules-1621a-24-25-25a-25b)); and `Potential infinite loop detected in Flowchart <name> starting with activity <node>` (`ST-REL-006`), which every Flowchart with a back link raises, a bounded retry included: check that each cycle has a counter or a state change that ends it, then leave it. For an unfamiliar warning rule ID, run `analyzer-rules list --scope <scope>` only when it blocks an acceptance criterion.
+`build` prints `[WARN]` lines for enabled analyzer rules. These are **not** build failures and do not gate delivery (§ Validation Iteration Loop, Rule 6), except the naming and nesting warnings XAML Rules 4c and 4d clear ([xaml/xaml-basics-and-rules.md](xaml/xaml-basics-and-rules.md#critical-rules--xaml-rules-4c4d-1621a-2425b)). Recurring ones that are correct-by-design and must not be "fixed": `<activity> does not have the verification feature enabled` (no matching enabled rule; `VerifyOptions` is deliberately off by default; add only when requested, per the UIA package guide's § Execution Verification Policy); `Your organization requires your project to have an Automation Hub URL defined` (`ST-USG-034`, organization governance resolved by the project owner in Project Settings); display-name warnings (`ST-NMG-004`, `ST-MRD-002`) on names the user dictates ([xaml-basics-and-rules.md Rule 25a](xaml/xaml-basics-and-rules.md#critical-rules--xaml-rules-4c4d-1621a-2425b)); and `Potential infinite loop detected in Flowchart <name> starting with activity <node>` (`ST-REL-006`), which every Flowchart with a back link raises, a bounded retry included: check that each cycle has a counter or a state change that ends it, then leave it. For an unfamiliar warning rule ID, run `analyzer-rules list --scope <scope>` only when it blocks an acceptance criterion.
 
 ## Smoke Test
 
@@ -421,6 +432,8 @@ The folder `Key` is the UUID and `Path` is the human path. Either is accepted by
 ### Common pitfalls
 
 `uip solution publish` expects a packed `.zip`, so run `uip solution pack` first, then `uip solution publish "<ZIP_PATH>"`; standalone projects use `uip rpa publish`. `solution upload` targets Studio Web, while `solution publish` targets the packed solution feed and later `solution deploy`; they are not interchangeable. Re-publishing an existing `<id>:<version>` returns `409 Conflict - {"message":"Package already exists.","errorCode":1004}`; bump `--package-version` or `project.json` `projectVersion`. If `pack` succeeds but analyzer output contains errors, warnings may be the cause; run `uip rpa analyze "<PROJECT_DIR>"` (project directory positional) when a clean signal is needed.
+
+`init` writes the installed Studio's `dotNetVersion` into `project.json`; a robot version that does not support it faults before any activity with `Error converting value "<VERSION>" to type 'UiPath.Shared.DotNetVersion'`. Set `dotNetVersion` to the robot's version (`net8.0` where `net10.0` is refused), rebuild and republish.
 
 ## CLI Error Recovery
 
