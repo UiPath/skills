@@ -169,5 +169,4 @@ Each workflow doc covers a multi-command choreography for a specific goal. Load 
 
 ## Related
 
-- **Orchestrator** (`uip or`) — folders, processes, jobs, machines → [`uipath-platform`](../../uipath-platform/references/orchestrator/orchestrator.md)
-- **Resources** (`uip or assets` / `queues` / `buckets` / …) — resources used by solutions → [`uipath-platform`](../../uipath-platform/references/orchestrator/resources.md)
+- **Orchestrator and resources** (`uip or`; `uip or assets` / `queues` / `buckets` / …) — folders, processes, jobs, machines, and the resources solutions use → [`uipath-platform`](/uipath:uipath-platform), in its Orchestrator and Resources references
