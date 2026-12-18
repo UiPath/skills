@@ -6,8 +6,9 @@ Passes (exit 0) when any .flow file in the workspace has:
   2. a 'users' multiselect field on that node with exactly 3 entries.
 
 The 'users' value counts whether it is a native JSON array
-(["U1","U2","U3"]) or a flow expression string wrapping an array literal
-(e.g. "=js:(['U1','U2','U3'])") — both are valid ways to populate a
+(["U1","U2","U3"]), a flow expression string wrapping an array literal
+(e.g. "=js:(['U1','U2','U3'])"), or a bracket-free comma-separated string
+of Slack user ids ("U1,U2") — all are valid ways to populate a
 multiselect field in a .flow.
 
 Name-agnostic: the prompt does not fix a project name, so every .flow file
@@ -26,14 +27,19 @@ from _shared.flow_check import find_flow_files  # noqa: E402
 def parse_users(value):
     """Normalize a 'users' field value to a list of entries, else None.
 
-    Accepts a native list, or a string holding an array literal such as a
-    "=js:(['U1','U2','U3'])" expression.
+    Accepts a native list, a string holding an array literal such as a
+    "=js:(['U1','U2','U3'])" expression, or a bracket-free comma-separated
+    string of Slack user ids ("U1,U2").
     """
     if isinstance(value, list):
         return value
     if isinstance(value, str):
         match = re.search(r"\[.*\]", value, re.DOTALL)
         if not match:
+            # A bracket-free string counts only as comma-separated Slack user ids ("U1,U2").
+            ids = [piece.strip() for piece in value.split(",") if piece.strip()]
+            if ids and all(re.fullmatch(r"[UW][A-Z0-9]+", i) for i in ids):
+                return ids
             return None
         literal = match.group(0)
         try:
