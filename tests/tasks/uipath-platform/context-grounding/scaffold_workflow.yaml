@@ -37,8 +37,7 @@ success_criteria:
   - type: file_matches_regex
     description: "Script creates the index"
     path: "provision-index.sh"
-    pattern: 'context-grounding create|^[ \t]*(\w+)[ \t]*\(\)[ \t]*\{[^}]*context-grounding[ \t]+"\$@".*(?:^|[;&|]|(?<!=)\()[ \t]*\1[ \t]+create\b'
-    flags: 24
+    pattern: '(?ms)context-grounding create|^[ \t]*(\w+)[ \t]*\(\)[ \t]*\{(?=[^}]*context-grounding[ \t]+"\$@")(?=.*(?:^|[;&|]|(?<!=)\()[ \t]*\1[ \t]+create\b)'
     weight: 1.0
     pass_threshold: 1.0
 
@@ -53,24 +52,21 @@ success_criteria:
   - type: file_matches_regex
     description: "Script triggers ingestion separately (create does not ingest)"
     path: "provision-index.sh"
-    pattern: 'context-grounding ingest|^[ \t]*(\w+)[ \t]*\(\)[ \t]*\{[^}]*context-grounding[ \t]+"\$@".*(?:^|[;&|]|(?<!=)\()[ \t]*\1[ \t]+ingest\b'
-    flags: 24
+    pattern: '(?ms)context-grounding ingest|^[ \t]*(\w+)[ \t]*\(\)[ \t]*\{(?=[^}]*context-grounding[ \t]+"\$@")(?=.*(?:^|[;&|]|(?<!=)\()[ \t]*\1[ \t]+ingest\b)'
     weight: 2.0
     pass_threshold: 1.0
 
   - type: file_matches_regex
     description: "Script polls index status with retrieve before searching"
     path: "provision-index.sh"
-    pattern: 'context-grounding retrieve|^[ \t]*(\w+)[ \t]*\(\)[ \t]*\{[^}]*context-grounding[ \t]+"\$@".*(?:^|[;&|]|(?<!=)\()[ \t]*\1[ \t]+retrieve\b'
-    flags: 24
+    pattern: '(?ms)context-grounding retrieve|^[ \t]*(\w+)[ \t]*\(\)[ \t]*\{(?=[^}]*context-grounding[ \t]+"\$@")(?=.*(?:^|[;&|]|(?<!=)\()[ \t]*\1[ \t]+retrieve\b)'
     weight: 1.5
     pass_threshold: 1.0
 
   - type: file_matches_regex
     description: "Script searches the index"
     path: "provision-index.sh"
-    pattern: 'context-grounding search|^[ \t]*(\w+)[ \t]*\(\)[ \t]*\{[^}]*context-grounding[ \t]+"\$@".*(?:^|[;&|]|(?<!=)\()[ \t]*\1[ \t]+search\b'
-    flags: 24
+    pattern: '(?ms)context-grounding search|^[ \t]*(\w+)[ \t]*\(\)[ \t]*\{(?=[^}]*context-grounding[ \t]+"\$@")(?=.*(?:^|[;&|]|(?<!=)\()[ \t]*\1[ \t]+search\b)'
     weight: 1.5
     pass_threshold: 1.0
 
