@@ -284,6 +284,10 @@ function reviewServer(workspaceArg: string | undefined): Plugin {
       server.watcher.on('add', onFile)
 
       server.middlewares.use('/api', async (req, res) => {
+        // Only JSON writes: another site's page cannot send one without a CORS preflight, which Vite refuses.
+        if (req.method !== 'GET' && !req.headers['content-type']?.startsWith('application/json')) {
+          return send(res, 415, { error: 'send Content-Type: application/json' })
+        }
         try {
           const parts = new URL(req.url ?? '/', 'http://local').pathname.split('/').filter(Boolean).map(decodeURIComponent)
           const { documents, schemaPath = 'schema.json' } = manifest()

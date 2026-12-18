@@ -19,6 +19,7 @@ The app serves one folder, the workspace: the dataset folder and everything writ
 
 ## Start the app
 
+<!--skill-flavor:review-app-start:start-->
 1. Copy each template file to its path in a new `review-app/` folder beside the workspace, never inside `dataset/`:
 
    | Template | Path in `review-app/` | Holds |
@@ -37,6 +38,7 @@ The app serves one folder, the workspace: the dataset folder and everything writ
    ```
 
 4. Give the user the URL the server prints (`<APP_URL>`; `http://localhost:5173` unless that port is taken). The app runs only on this machine.
+<!--skill-flavor:review-app-start:end-->
 
 The page opens the first document that has flags. When you rewrite a document's annotation or flags, the page reloads it, unless the reviewer has unsaved edits; then it asks them to save or discard first.
 
