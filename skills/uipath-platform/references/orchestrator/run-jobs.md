@@ -130,7 +130,7 @@ uip or jobs start <process-key> --folder-path "Production" \
 - `--reference <text>` attaches a free-form external correlation reference.
 - `--environment-variables <pairs>` accepts newline-separated `KEY=VALUE`, not JSON; it merges over folder/process values and rejects malformed lines before submission.
 - `--run-as-me` uses the caller identity instead of an unattended robot account.
-- `--wait-for-completion` with `--timeout <seconds>` (default 300) and `--poll-interval <seconds>` (default 5) polls to a terminal state.
+- `--wait-for-completion` with `--timeout <seconds>` (default 300) and `--poll-interval <seconds>` (default 5) polls to a terminal state. On timeout or a failed wait, follow [Wait and Input Behavior](#wait-and-input-behavior); never rerun `jobs start`.
 - With `--wait-for-completion`, the CLI downloads `OutputFile` to `--output-dir <path>`; use `--no-download` to opt out.
 - `--job-priority <Low|Normal|High>` sets runtime queue priority.
 
@@ -243,7 +243,15 @@ The CLI's process is the Orchestrator API's `Release`; `ReleaseKey` is the proce
 
 ### Wait and Input Behavior
 
-`--wait-for-completion` polls every `--poll-interval` (default 5s) until final state or `--timeout` (default 300s). `--input-arguments` accepts JSON and `--input-file` reads a path. If JSON exceeds 10K characters, the CLI automatically offloads it to an InputFile (server-side). Run `uip or packages entry-points` to discover argument names and types.
+`--wait-for-completion` polls every `--poll-interval` (default 5s) until final state or `--timeout` (default 300s). Both must be positive whole numbers; anything else is refused before the job starts (`ErrorCode: invalid_argument`, exit 1). The job key is printed on stderr before the wait starts.
+
+When the wait ends without a final state, the job keeps running:
+
+1. **Timeout:** `Result: TimeoutError`, `Code: JobWaitTimedOut`, `ErrorCode: timeout`, `Retry: RetryWillNotFix`, exit 4. `Data.JobKey` names the job; `Data.JobState` is its last seen state, absent when no status check answered.
+2. **Wait failed** (network error, interrupted poll): `Result: Failure`, exit 1, `Data.JobKey` set the same way.
+3. In both cases check the job with `uip or jobs get <Data.JobKey> --output json` (the command is also in `Instructions`) and repeat that command until `State` is final. **Never rerun `uip or jobs start`** — it starts a second job.
+
+`--input-arguments` accepts JSON and `--input-file` reads a path. If JSON exceeds 10K characters, the CLI automatically offloads it to an InputFile (server-side). Run `uip or packages entry-points` to discover argument names and types.
 
 ### Cross-Folder Commands
 
