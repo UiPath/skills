@@ -1,0 +1,13 @@
+/* Tailwind base + utilities and Apollo design tokens. */
+@import '@uipath/apollo-wind/tailwind.css';
+
+/* Tailwind skips node_modules — opt apollo-wind back in so its components'
+   utility classes are emitted. The second line scans this app's own files. */
+@source '../node_modules/@uipath/apollo-wind/dist';
+@source './';
+
+/* The station renders a bare custom element, `display: inline` by default: give it the host's size. */
+.validation-host { position: relative; flex: 1; min-height: 0; display: flex; }
+.validation-host > ui-du-validation-station-standalone-wc-element {
+  display: block; flex: 1; min-width: 0;
+}
