@@ -85,9 +85,11 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
-  # Mirrors the skills-repo check_devcon_expense_approval.py: exactly one inline
+  # Based on the skills-repo check_devcon_expense_approval.py (which accepts only
+  # the boolean and outcome forms): exactly one inline
   # HITL node whose schema has an amount(number) field, captures the manager
-  # decision (boolean output OR approve/reject outcomes), exposes a text reason
+  # decision (boolean output, an Approve/Reject singleSelect/enum/dropdown/
+  # radioGroup output, OR approve/reject outcomes), exposes a text reason
   # output field, wires every outcome's own port (never the outcome-completed
   # placeholder), and is read downstream via $vars.<hitl>.output.
   - type: run_command
