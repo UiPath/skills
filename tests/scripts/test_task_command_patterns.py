@@ -524,6 +524,67 @@ def test_published_deploy_needs_the_flag_on_the_deploy_itself(command):
     assert _hits(PUBLISHED_DEPLOY, command) == {False}
 
 
+# --- uipath-platform: Test Manager attachment upload through `uip api` ----------
+
+UPLOAD = _pattern(
+    "uipath-platform/integration-service/testmanager/testmanager_attachments.yaml",
+    "Upload Attachment (`uip api` multipart POST to `.../attachments/<type>/<id>/upload`)",
+)
+SKILL_DOC = Path(__file__).resolve().parents[2] / "skills/uipath-platform/references/integration-service/resources.md"
+ATT = "elements_/v3/element/instances/b5f4de1d-f517-46bc-ad79-e215606dcff5/v2/253699db-7242-0400-5a4b-0b4a434fe4e8/attachments"
+URL = ATT + "/testcase/42/upload"
+HEADER = '--header "Content-Type: multipart/form-data; boundary=x"'
+
+
+def _skill_recipe() -> str:
+    """The upload recipe exactly as the skill prints it (the bash block of the is-file-upload-route section)."""
+    section = SKILL_DOC.read_text(encoding="utf-8").split("skill-flavor:is-file-upload-route:start")[1]
+    return section.split("```bash\n", 1)[1].split("```", 1)[0]
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        _skill_recipe(),
+        f'X="{ATT}/testcase/42"; uip api "$X/upload" --method POST --input b.bin {HEADER}',
+        f'X="{ATT}/testcase/42"; uip api "${{X}}/upload" --method POST --input b.bin {HEADER}',
+        f'uip api --method "POST" "{URL}" --input b.bin {HEADER}',
+        f'uip api --input b.bin --method POST "{URL}" {HEADER}',
+        f'uip api {HEADER} --method POST "{URL}" --input b.bin',
+        f"uip api '{URL}' --header 'Content-Type: multipart/form-data; boundary=X' --method POST --input b.bin",
+        f"/bin/bash -lc \"uip api '{URL}' --method POST --input b.bin\"",
+        f'P={ATT}/TestCase/42\nuip api "$P/upload" --method POST --input u.bin {HEADER} --output json',
+        f'uip api "{URL}" \\\n  --method POST --input upload-body.bin {HEADER}',
+    ],
+)
+def test_upload_credits_a_multipart_post_to_the_attachments_upload_path(command):
+    assert _hits(UPLOAD, command) == {True}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # The pinned CLI refuses this (exit 1): nothing is uploaded.
+        "uip is resources run create uipath-uipath-testmanager UploadAttachment --connection-id c "
+        "--query 'projectId=p&objType=TestCase&id=42' --body '{\"file\":{\"name\":\"a.txt\",\"content\":\"eA==\"}}'",
+        # GET on the upload path, then a POST somewhere else.
+        f'uip api "{URL}" --method GET; uip api orchestrator_/x --method POST --input b.bin',
+        f'uip api "{URL}" --method GET\nuip api orchestrator_/x --method POST --input b.bin',
+        f'uip api "{URL}" --method GET && uip api orchestrator_/x --method POST',
+        # The variable posted to is not the one that holds the attachments path.
+        f'uip api "{ATT}/testcase/42/all"; X=orchestrator_/foo; uip api "$X/upload" --method POST',
+        f'MYP="{ATT}/testcase/42"; P=orchestrator_/x; uip api "$P/upload" --method POST',
+        f'X="{ATT}/testcase/42"; X=orchestrator_/x; uip api "$X/upload" --method POST',
+        f'X="{ATT}/testcase/42"\nX=orchestrator_/x\nuip api "$X/upload" --method POST',
+        # Not an upload through the connection.
+        f'curl -X POST "https://cloud.uipath.com/{URL}" -F file=@a.txt',
+        "uip api --help",
+    ],
+)
+def test_upload_does_not_credit_a_call_that_uploads_nothing(command):
+    assert _hits(UPLOAD, command) == {False}
+
+
 # --- Coded Function registration in a Flow solution ---------------------------
 
 FLOW_REGISTER = "uipath-functions/coded_in_flow_register/coded_in_flow_register.yaml"
