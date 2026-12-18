@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
 """Grades DiscountRules, whose tier lookup sits in a business knowledge model the decision calls.
 
-Structure only, and the discount values are graded nowhere. A call is FEEL the
-offline evaluator does not run, and no engine task covers DiscountRules —
-`graph_check.py engine` is wired to LoanRules and graph_formula_and_model_debug
-covers FeeRules. The prompt does not pin the model's signature either, so there
-are no fixed parameters to evaluate its table against. A model with the tiers
-swapped passes this task; what it grades is the structural contract.
+Structure, then values. The prompt leaves the model's signature to the agent, so the values are
+graded through the decision: `check_answers` evaluates the cell `discount` answers with and runs
+its call through the model's own table or expression, with the arguments bound by position.
 """
 
 from __future__ import annotations
@@ -18,6 +15,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "_shared"
 
 from graph_check import (  # noqa: E402
     check_annotations_attached,
+    check_answers,
     check_knowledge_models,
     check_no_overlap,
     knowledge_models,
@@ -26,6 +24,9 @@ from graph_check import (  # noqa: E402
 from rules_check import NS, fail, find_project, load_graph  # noqa: E402
 
 PROJECT = "DiscountRules"
+DISCOUNT = {"Gold": (10, 15), "Silver": (5, 7.5), "Standard": (0, 2)}
+CASES = [({"customerTier": tier, "orderTotal": total}, {"discount": DISCOUNT[tier][total >= 1000]})
+         for tier in DISCOUNT for total in (0, 999.99, 1000, 2500)]
 
 
 def main() -> None:
@@ -45,9 +46,11 @@ def main() -> None:
         if not any(model_calls(caller, name or "") for caller in callers):
             fail(f"no decision's logic calls {name}(...), so the model is wired but never used")
 
+    check_answers(root, CASES)
     check_annotations_attached(root)
     check_no_overlap(root)
-    print(f"OK: {sorted(models)} declared, called, annotated, and the diagram is whole")
+    print(f"OK: {sorted(models)} declared and called, all {len(CASES)} cases return the discount, "
+          f"and the diagram is annotated and whole")
 
 
 if __name__ == "__main__":

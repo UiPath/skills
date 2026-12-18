@@ -53,6 +53,9 @@ def test_reference_rule_passes(tmp_path: Path, mode: str) -> None:
     # The delivery fee inlines the calculation the model holds.
     ("model", "<text>memberPrice(deliveryFee)</text>", "<text>decimal(deliveryFee * 0.9, 2)</text>",
      "computes the discount itself"),
+    # The model holds the wrong discount, or skips the rounding; the shape is right either way.
+    ("model", "<text>decimal(price * 0.9, 2)</text>", "<text>decimal(price * 0.8, 2)</text>", "expected 17.99"),
+    ("model", "<text>decimal(price * 0.9, 2)</text>", "<text>price * 0.9</text>", "expected 17.99"),
     # A wrong value on a correct shape.
     ("single", "<text>&quot;Courier&quot;</text>", "<text>&quot;Post&quot;</text>", "expected 'Courier'"),
 ])
