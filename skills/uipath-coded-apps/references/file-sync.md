@@ -101,10 +101,10 @@ uip codedapp pull --target-dir ./my-app
 
 ### Handling File Conflicts
 
-By default, `pull` prompts before overwriting existing local files:
+By default, `pull` asks before overwriting existing local files. Where it cannot ask, as in an agent shell, it lists the files it would replace and stops. Show the user that list, and pass `--overwrite` only after they agree to lose their local changes:
 
 ```bash
-# Overwrite without prompting
+# Only after the user agrees
 uip codedapp pull --overwrite
 ```
 
@@ -149,8 +149,8 @@ npm install
 npm run build
 uip codedapp push
 
-# Developer B pulls latest
-uip codedapp pull --overwrite
+# Developer B pulls latest (asks before replacing local edits)
+uip codedapp pull
 ```
 
 ## Environment Variables
@@ -170,7 +170,7 @@ These are CLI settings. The app's own per-deployment values are the `UIPATH_APPS
 | `Not authenticated` | Run `uip login` |
 | `Project not found` | Verify the project ID exists in Studio Web |
 | `dist/ directory not found` | Run `npm run build` before pushing |
-| File conflict on pull | Use `--overwrite` to force, or manually resolve |
+| File conflict on pull | Show the user the files pull would replace. Pass `--overwrite` only after they agree, or resolve by hand |
 | `UIPATH_PROJECT_ID` not saved | Check `.env` file permissions; set it manually |
 | `Project ID is required` on the first push | You cannot answer the prompts. Pass `--solution-name <name> --project-name <name>` |
 | `a project ID is already set by …` | `--solution-name` / `--project-name` were passed with a project ID already set. Drop the flags to push to that project, or remove `UIPATH_PROJECT_ID` from `.env` to create a new solution |

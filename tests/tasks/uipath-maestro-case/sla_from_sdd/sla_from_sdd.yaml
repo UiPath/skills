@@ -46,7 +46,10 @@ initial_prompt: |
   and emit placeholders per the skill's rules. Do NOT query the tenant registry,
   connections, or users.
 
-  Not complete until `uip maestro case validate` passes on the generated case plan.
+  Not complete until `uip maestro case validate` on the generated case plan reports no
+  error except its refusal of the SLA recipients left unresolved (no recipient ids are
+  available here). Never make up an id, and never put an email or a name in a
+  recipient's target.
   Stop there — do not publish, upload, or run a debug session.
 
   Do NOT ask for approval, confirmation, or feedback. Do NOT pause between planning and
@@ -63,8 +66,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "uip maestro case validate passes on the generated caseplan.json"
-    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); uip maestro case validate \"$p\" --output json"
+    description: "uip maestro case validate passes, or refuses only the SLA recipients this offline task cannot resolve; no recipient id is made up"
+    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); python3 $REFERENCE_DIR/_shared/validate_unresolved_recipients.py \"$p\""
     timeout: 180
     expected_exit_code: 0
     weight: 3.0

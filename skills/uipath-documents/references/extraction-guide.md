@@ -30,7 +30,7 @@ This guide covers `extraction start`, the schema, the prompt and the extraction 
 ## extraction start
 
 ```bash
-uip documents extraction start --document-id "<DOCUMENT_ID>" --output-schema-file "<SCHEMA_PATH>" --folder-path "<FOLDER_PATH>" [--prompt "<PROMPT>"] [--page-range <RANGE>] [--wait] [--timeout <SECONDS>] --output json
+uip documents extraction start --document-id "<DOCUMENT_ID>" --output-schema-file "<SCHEMA_PATH>" [--folder-path "<FOLDER_PATH>"] [--prompt "<PROMPT>"] [--page-range <RANGE>] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 Starts one run and prints the run envelope ([Results Guide § Run envelope](results-guide.md#run-envelope)). Start it with `--wait` (SKILL.md Critical Rule 5). There is no `--idempotency-key`: every call starts a new run.
@@ -44,7 +44,7 @@ Starts one run and prints the run envelope ([Results Guide § Run envelope](resu
 | `--page-range <range>` | every page | Pages to read, `1-3,5,8-` syntax. A malformed range is refused with `settings-invalid`; a range past the last page starts a run that fails with `extraction-failed` (`The page range is not valid.`). |
 | `--wait` | off | Poll until the run is final, then print it. Without it the run prints as `Queued`, with the `runs get` command to read it in `Instructions`. |
 | `--timeout <seconds>` | `300` | With `--wait`: give up after this long (`0` = no limit). `Result: TimeoutError`, exit 4; the run continues on the server (SKILL.md Critical Rules 5 and 6). Without `--wait` it is ignored and the run starts all the same. |
-| `--folder-path` / `--folder-key` | required | SKILL.md Critical Rule 3. |
+| `--folder-path` / `--folder-key` | the Personal Workspace | SKILL.md Critical Rule 3. |
 
 The CLI checks only that the schema is a JSON object; the service checks the rest and refuses what it cannot run with `settings-invalid` (exit 3), the reason in `Instructions`.
 
@@ -136,7 +136,7 @@ With a group:
 
 ## Read the run again
 
-`runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json` ([CLI Reference § Runs](cli-reference.md#runs)) reads an extraction run as it reads a digitize run: the same envelope, with `Result.Output` once the run has `Succeeded`. Use it on a `TimeoutError` (the command is in `Instructions`, with the folder; add your `--timeout`), after a start without `--wait`, or to read the values again. Never start the extraction again for that: the first run is still going, and a second `extraction start` is a second, billed run (SKILL.md Critical Rule 5).
+`runs get "<RUN_ID>" [--folder-path "<FOLDER_PATH>"] --wait --timeout <SECONDS> --output json` ([CLI Reference § Runs](cli-reference.md#runs)) reads an extraction run as it reads a digitize run: the same envelope, with `Result.Output` once the run has `Succeeded`. Use it on a `TimeoutError` (the command is in `Instructions`, with the folder; add your `--timeout`), after a start without `--wait`, or to read the values again. Never start the extraction again for that: the first run is still going, and a second `extraction start` is a second, billed run (SKILL.md Critical Rule 5).
 
 ## Common Pitfalls
 
