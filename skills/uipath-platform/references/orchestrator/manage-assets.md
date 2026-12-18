@@ -116,9 +116,9 @@ The response includes the resolved value based on the current user's context (re
 
 **Credential and WindowsCredential assets are masked on this read.** With your own login, Orchestrator answers with the username and password blanked. The CLI returns them as `null`, sets `Data.Masked: true`, and adds `Instructions` saying what to do next. Do not report a masked read as the credential's value, and do not conclude the credential is empty.
 
-The exception is an asset whose `AllowDirectApiAccess` is `true`: Orchestrator then gives the real value to any signed-in caller, so the read comes back unmasked, with no `Masked` field. When a masked read shows `AllowDirectApiAccess: false`, the `Instructions` say to turn on "Allow direct API access" for the asset in Orchestrator and run the command again. The CLI cannot change that setting. It also lets every signed-in caller read the credential, so tell the user and let them or their Orchestrator admin decide; never turn it on yourself.
+The exception is an asset whose `AllowDirectApiAccess` is `true`: Orchestrator then gives the real value to any signed-in caller, so the read comes back unmasked, with no `Masked` field. Orchestrators without this setting send no `AllowDirectApiAccess` field; treat that as `false`.
 
-Orchestrators without this setting send no `AllowDirectApiAccess` field; treat that as `false`. There, only a robot can read the real value, with its executor key, and the `Instructions` say so:
+On a masked read the `Instructions` say to pass an executor key, or to ask an Orchestrator admin whether the asset should allow direct API access. The CLI cannot change that setting, and turning it on lets every signed-in caller read the credential, so tell the user and let them or their admin decide; never turn it on yourself. With an executor key, the read returns the real value:
 
 ```bash
 uip or assets get-asset-value <asset-key> \
