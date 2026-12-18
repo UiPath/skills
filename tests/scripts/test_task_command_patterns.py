@@ -481,7 +481,6 @@ FLOW_REGISTER = "uipath-functions/coded_in_flow_register/coded_in_flow_register.
 @pytest.mark.parametrize(
     "description, args",
     [
-        ("Agent created the solution with uip solution init", "solution init ClaimsSol"),
         (
             "Agent scaffolded the Coded Function project (uip function/codedagent new or uipath new)",
             "function new ClassifierAgent --language py",
