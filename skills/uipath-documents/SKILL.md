@@ -1,6 +1,6 @@
 ---
 name: uipath-documents
-description: "UiPath document capabilities via `uip documents`. Discovery: list the capabilities a tenant can call (`discovery capabilities list`) and the OCR and layout engines (`discovery digitization-engines get`). Operations: upload a PDF or image to a folder (`uploads create`), digitize it with OCR (`digitize start`), read the whole document or one page as text, markdown or DOM with layout and word boxes (`digitize get`, `digitize pages get`), extract the fields of a JSON schema the caller writes, each value with its confidence and page box (`extraction start`), wait on a run (`runs get --wait`). For training, labelling, publishing or deploying an IXP extraction model→uipath-ixp. For document nodes in a .flow→uipath-maestro-flow. For Document Understanding activities in XAML→uipath-rpa."
+description: "UiPath document digitization with `uip documents`: PDF/image OCR; read text, markdown, layout/word boxes, or fields from caller-written schema; inspect capabilities and engines. Not models, flows, or RPA."
 ---
 
 # UiPath Documents

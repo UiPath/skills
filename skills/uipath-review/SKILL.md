@@ -1,6 +1,6 @@
 ---
 name: uipath-review
-description: "UiPath read-only reviewer — audit structure, quality, best practices for RPA (.xaml/.cs), agents (.py/agent.json), flows (.flow), BPMN (.bpmn), coded apps, solutions (.uipx). Never hand-edits files; runs `uip agent refresh` / `review-history add` (CLI writes to the project) only with user consent. For building/editing→domain skills: .xaml/.cs→uipath-rpa, .py/agent.json→uipath-agents, .flow→uipath-maestro-flow, .bpmn→uipath-maestro-bpmn, coded apps→uipath-coded-apps, .uipx→uipath-solution."
+description: "UiPath read-only reviewer: audit structure, quality, best practices, validation, and business alignment across solutions and artifacts. For review, audit, check requests, inspect .uipx, .xaml/.cs, agents, .flow, .bpmn, and coded apps; never hand-edit. Route building, editing, or lifecycle operations to skills; CLI writes require consent."
 allowed-tools: Bash, Read, Glob, Grep, WebFetch, AskUserQuestion
 user-invocable: true
 ---

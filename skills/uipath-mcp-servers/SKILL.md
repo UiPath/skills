@@ -1,6 +1,6 @@
 ---
 name: uipath-mcp-servers
-description: "UiPath Agent Gateway MCP servers (`uip agenthub mcp` / `uip agenthub mcp-tools`). Register, update, refresh tools, check connections, list, get, delete MCP servers: uipath (Orchestrator processes, agents, agentic processes, API workflows as tools), coded (published uipath-mcp Python server package), command (npx/uvx), remote (HTTP MCP URL, Relay), swagger (OpenAPI spec), platform (UiPath service operations, e.g. Test Manager); per-user connections on remote servers; add/change/remove guardrails (PII, prompt injection, harmful content, LLM as judge); MCP URL for clients. Agent calling MCP tools→uipath-agents. `uip mcp serve` (uip CLI as MCP server)→uipath-platform. Remote A2A agents→uipath-a2a-agents."
+description: "UiPath Agent Gateway MCP servers: create, update, refresh, check, list, delete, and configure tools, connections, headers, guardrails; not MCP-calling agents, `uip mcp serve`, or remote A2A agents."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 

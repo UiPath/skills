@@ -1,6 +1,6 @@
 ---
 name: uipath-maestro-bpmn
-description: "UiPath Maestro BPMN / Process Orchestration (`.bpmn`, `.bpmn.ts`): author, validate, package, operate, diagnose, evaluate, or sketch a process before it is built. Author `.bpmn.ts` with `@uipath/maestro-builder-sdk/bpmn` and the `uip maestro bpmn` check/compile/format/validate loop; edit an existing `.bpmn` via decompile. Operate: refresh package metadata, pack, upload to Studio Web, publish, debug, run, inspect jobs/instances, pause/resume/cancel/retry/migrate. Diagnose failed or stuck runs: incidents, runtime variables, deployed asset, element executions, traces. Evaluate: eval sets, evaluators, simulations, eval runs. Covers events, gateways, tasks, sub-processes, sequence flows, diagram, bindings, boundary handlers, event sub-processes, human tasks, Integration Service connectors, Data Fabric records/files, registry extension types. .flow→uipath-maestro-flow; case plans→uipath-maestro-case."
+description: "UiPath Maestro BPMN (.bpmn/.bpmn.ts): author and edit process graphs with the TypeScript SDK; check, compile, validate, package, publish, and run; operate instances (pause, resume, cancel, retry, migrate) and diagnose failed or stuck instances from incidents, variables, and traces; evaluate. Not .flow, case plans, or runtime agent execution."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 

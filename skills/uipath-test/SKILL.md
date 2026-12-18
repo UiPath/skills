@@ -1,6 +1,6 @@
 ---
 name: uipath-test
-description: "UiPath Test Manager (`uip tm`) — test projects, requirements, cases, sets, executions, logs, defects; recurring test set schedules; AI test case generation, requirement evaluation, obsolete test case search; CI run of every test in an uploaded package; performance (load) test scenarios; test reports; package/run external Playwright suites. Orchestrator→uipath-platform. Studio/RPA test authoring→uipath-rpa."
+description: "UiPath Test Manager via `uip tm`: manage test projects, requirements, cases, sets, executions, logs, defects, schedules, reports, attachments, and performance/load scenarios; generate/evaluate requirements and find obsolete cases with AI; run package tests or external Playwright suites, and analyze failures, coverage, trends, and release readiness. Use Integration Service connector workflows→uipath-platform; Studio/RPA test authoring→uipath-rpa."
 allowed-tools: Bash, Read, Write, Glob, Grep
 user-invocable: true
 ---
