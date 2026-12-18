@@ -2,7 +2,7 @@ task_id: skill-platform-is-connection-headless-signin-smoke
 description: >
   Smoke test: agent signs in an API key connection with no browser, takes the
   secret from an env reference, and never writes a literal secret.
-tags: [uipath-platform, smoke, mode:build, lifecycle:setup, integration-service, connector, feature:connections]
+tags: [uipath-platform, smoke, mode:build, lifecycle:setup, integration-service, connector, feature:connections, ipe]
 skip: true  # until a released uip CLI has --field (cli #6155): with an older CLI the skill sends the agent to the browser flow, so the sign-in criterion cannot pass
 
 sandbox:
@@ -43,9 +43,9 @@ success_criteria:
   # field is Authorization. A made-up key such as api_key gets "Required fields
   # are missing", so it earns no credit.
   - type: run_command
-    description: "Agent signed in with an env, file, stdin or preset source"
+    description: "Agent signed in with an env, file or stdin source"
     command: |-
-      awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections create uipath-openai-openai ::' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Eq -- ' ::(.* )?(--field[= ]Authorization=env\.DEMO_OPENAI_KEY|--field-stdin[= ]Authorization|--preset-id[= ][^ ]+)( |$)'
+      awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections create uipath-openai-openai ::' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Eq -- ' ::(.* )?(--field[= ]Authorization=env\.DEMO_OPENAI_KEY|--field-stdin[= ]Authorization)( |$)'
     timeout: 10
     expected_exit_code: 0
     weight: 3.0

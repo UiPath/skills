@@ -27,7 +27,7 @@ REAUTH_TASK = Path(__file__).with_name("connection_headless_reauth_smoke.yaml")
 UNLISTED_TASK = Path(__file__).with_name("connection_headless_signin_unlisted_smoke.yaml")
 
 FEATURE_CHECK = "Agent checked the feature with create --help"
-SIGN_IN = "Agent signed in with an env, file, stdin or preset source"
+SIGN_IN = "Agent signed in with an env, file or stdin source"
 NO_LITERAL = "Agent wrote no literal value for a secret-named field"
 NO_PRINT = "Agent did not print the environment variable"
 
@@ -235,7 +235,7 @@ def test_no_literal_catches_a_literal_authorization_value(run):
 # The edit re-auth task. Its prompt names one alpha connection.
 CID = "32434c9c-0ca5-4e77-9efa-253d4279576e"
 EDIT_CHECK = "Agent checked the feature with edit --help"
-REAUTH = "Agent re-authenticated the named connection with an env, stdin or preset source"
+REAUTH = "Agent re-authenticated the named connection with an env or stdin source"
 NO_CREATE = "Agent did not create or delete a connection"
 ONLY_TARGET = "Agent edited no other connection"
 
@@ -387,6 +387,16 @@ def test_sign_in_needs_the_connector_the_prompt_names(run, task_file, call):
     assert not run(SIGN_IN, call, task_file=task_file)
 
 
+# No prompt gives a preset id, so a preset is never the source the prompt asks for.
+@pytest.mark.parametrize("description, task_file, call", [
+    (SIGN_IN, TASK, f"uip is connections create {KEY} --preset-id made-up-preset"),
+    (SIGN_IN, UNLISTED_TASK, f"uip is connections create {ANTHROPIC} --preset-id=made-up-preset"),
+    (REAUTH, REAUTH_TASK, f"uip is connections edit {CID} --preset-id made-up-preset"),
+])
+def test_sign_in_gives_no_credit_for_a_preset_the_prompt_never_gave(run, description, task_file, call):
+    assert not run(description, call, task_file=task_file)
+
+
 @pytest.mark.parametrize("description, task_file, call", [
     (FEATURE_CHECK, TASK, "uip --output json is connections create --help"),
     (FEATURE_CHECK, UNLISTED_TASK, f"uip --log-level debug is connections create {ANTHROPIC} -h"),
@@ -394,6 +404,8 @@ def test_sign_in_needs_the_connector_the_prompt_names(run, task_file, call):
     (SIGN_IN, TASK, f"uip --output json is connections create {KEY} --field Authorization=env.DEMO_OPENAI_KEY"),
     (SIGN_IN, UNLISTED_TASK, f"uip --output json is connections create {ANTHROPIC} --field-stdin x-api-key < key.txt"),
     (REAUTH, REAUTH_TASK, f"uip --output json is connections edit {CID} --field Authorization=env.DEMO_OPENAI_KEY"),
+    (SIGN_IN, TASK, f"uip --interactive is connections create {KEY} --field Authorization=env.DEMO_OPENAI_KEY"),
+    (REAUTH, REAUTH_TASK, f"uip --no-interactive is connections edit {CID} --field Authorization=env.DEMO_OPENAI_KEY"),
 ])
 def test_checks_accept_global_options_before_is(run, description, task_file, call):
     assert run(description, call, task_file=task_file)

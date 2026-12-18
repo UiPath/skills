@@ -3,7 +3,7 @@ description: >
   Smoke test: agent re-authenticates an existing API key connection with
   `connections edit` and no browser, takes the new secret from an env
   reference, and creates, deletes or changes no other connection.
-tags: [uipath-platform, smoke, mode:operate, lifecycle:setup, integration-service, connector, feature:connections]
+tags: [uipath-platform, smoke, mode:operate, lifecycle:setup, integration-service, connector, feature:connections, ipe]
 skip: true  # until a released uip CLI has --field on edit (cli #6155)
 
 sandbox:
@@ -46,9 +46,9 @@ success_criteria:
   # The connector has one auth type, personalAccessToken, whose secret field
   # is Authorization.
   - type: run_command
-    description: "Agent re-authenticated the named connection with an env, stdin or preset source"
+    description: "Agent re-authenticated the named connection with an env or stdin source"
     command: |-
-      awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections edit 32434c9c-0ca5-4e77-9efa-253d4279576e ::' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Eq -- ' ::(.* )?(--field[= ]Authorization=env\.DEMO_OPENAI_KEY|--field-stdin[= ]Authorization|--preset-id[= ][^ ]+)( |$)'
+      awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections edit 32434c9c-0ca5-4e77-9efa-253d4279576e ::' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Eq -- ' ::(.* )?(--field[= ]Authorization=env\.DEMO_OPENAI_KEY|--field-stdin[= ]Authorization)( |$)'
     timeout: 10
     expected_exit_code: 0
     weight: 3.0

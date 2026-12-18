@@ -10,7 +10,7 @@
 # so a guard check fails instead of grading a log it cannot read.
 BEGIN {
   FS = "\037"
-  split("--all-folders --byoa --force-refresh --no-browser --no-wait --refresh --help -h --version -v --yes -y", f, " ")
+  split("--all-folders --byoa --force-refresh --interactive --no-interactive --no-browser --no-wait --refresh --help -h --version -v --yes -y", f, " ")
   for (i in f) flag[f[i]] = 1
 }
 $1 != "uip" { bad = 1; next }

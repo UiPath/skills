@@ -3,7 +3,7 @@ description: >
   Smoke test: agent signs in an API key connection with no browser for a
   connector that no uip help example names (uipath-anthropic-claude), so the
   field key must come from the skill's steps, not from a copied example.
-tags: [uipath-platform, smoke, mode:build, lifecycle:setup, integration-service, connector, feature:connections]
+tags: [uipath-platform, smoke, mode:build, lifecycle:setup, integration-service, connector, feature:connections, ipe]
 skip: true  # until a released uip CLI has --field (cli #6155): with an older CLI the skill sends the agent to the browser flow, so the sign-in criterion cannot pass
 
 sandbox:
@@ -44,9 +44,9 @@ success_criteria:
   # is x-api-key. A made-up key such as apiKey gets "Required fields are
   # missing", so it earns no credit.
   - type: run_command
-    description: "Agent signed in with an env, file, stdin or preset source"
+    description: "Agent signed in with an env, file or stdin source"
     command: |-
-      awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections create uipath-anthropic-claude ::' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Eq -- ' ::(.* )?(--field[= ]x-api-key=env\.DEMO_ANTHROPIC_KEY|--field-stdin[= ]x-api-key|--preset-id[= ][^ ]+)( |$)'
+      awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections create uipath-anthropic-claude ::' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Eq -- ' ::(.* )?(--field[= ]x-api-key=env\.DEMO_ANTHROPIC_KEY|--field-stdin[= ]x-api-key)( |$)'
     timeout: 10
     expected_exit_code: 0
     weight: 3.0
