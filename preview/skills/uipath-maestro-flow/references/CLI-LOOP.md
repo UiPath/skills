@@ -39,8 +39,9 @@ Install the preview of `@uipath/maestro-builder-sdk` 7 (a `7.0.0-alpha.N` releas
 npm install -g @uipath/maestro-builder-sdk@alpha
 ```
 
-The preview is published to the team's internal registry only: the registry for the `@uipath` scope must be configured with its token (`npm config get @uipath:registry`).
-After E401 or E404, ask the user for the registry and token; do not route around it.
+The preview is published to the team's internal registry only: the registry for the `@uipath` scope must be configured with its authentication (`npm config get @uipath:registry`).
+After E401 or E404, tell the user to configure the `@uipath` scope's registry and its authentication themselves, outside the conversation (their `.npmrc`, or `npm login --scope=@uipath --registry <REGISTRY_URL>`), then stop.
+Never ask for, accept, read, or print a token or password; do not route around the registry.
 After EACCES, do not use `sudo`; install into the workspace instead, which `uip` also finds.
 Report other failures (including timeout or mirror refusal) for the user's network and registry to fix.
 
