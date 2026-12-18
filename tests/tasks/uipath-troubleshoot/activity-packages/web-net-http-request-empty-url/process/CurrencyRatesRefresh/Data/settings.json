@@ -1,0 +1,8 @@
+{
+  "environment": "PROD",
+  "baseCurrency": "EUR",
+  "ratesEndpoints": {
+    "Production": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
+    "Test": "https://rates-test.contoso.com/stats/eurofxref-daily.xml"
+  }
+}

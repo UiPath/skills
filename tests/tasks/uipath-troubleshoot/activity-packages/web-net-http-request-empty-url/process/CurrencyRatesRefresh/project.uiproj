@@ -1,0 +1,6 @@
+{
+  "Name": "CurrencyRatesRefresh",
+  "ProjectType": "Process",
+  "Description": "Project",
+  "MainFile": "Main.xaml"
+}

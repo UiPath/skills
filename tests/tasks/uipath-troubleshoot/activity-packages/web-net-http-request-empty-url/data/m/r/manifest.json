@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "_doc": "Faithful-replay mock rules. First match wins; specific rules precede generic ones.",
+  "rules": [
+    {
+      "match": "or jobs logs b2715470-1735-4a05-89c1-16f7cb5aae18 --level Error",
+      "file": "108cfc2465.json"
+    },
+    {
+      "match": "or jobs logs b2715470-1735-4a05-89c1-16f7cb5aae18",
+      "file": "0f3d494e11.json"
+    },
+    {
+      "match": "or jobs get b2715470-1735-4a05-89c1-16f7cb5aae18",
+      "file": "6d0818b421.json"
+    },
+    {
+      "match": "or jobs history b2715470-1735-4a05-89c1-16f7cb5aae18",
+      "file": "e3e7f12b10.json"
+    },
+    {
+      "match": "traces spans get --job-key b2715470-1735-4a05-89c1-16f7cb5aae18",
+      "file": "e39aa6f5ae.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --state Faulted --process-name CurrencyRatesRefresh",
+      "file": "a23bcb6d29.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --state Successful --process-name CurrencyRatesRefresh",
+      "file": "7b6dccff76.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --process-name CurrencyRatesRefresh",
+      "file": "08fead1fee.json"
+    },
+    {
+      "match": "or folders get 5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "file": "eeda8e2704.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --state Faulted",
+      "file": "2d6da35ca2.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --state Successful",
+      "file": "ce614bf919.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "file": "8841370b44.json"
+    },
+    {
+      "match": "or jobs list --all-folders",
+      "file": "6d9bb86851.json"
+    },
+    {
+      "match": "or jobs list",
+      "file": "75949d659e.json",
+      "exit_code": 3
+    },
+    {
+      "match": "docsai ask",
+      "passthrough": true
+    }
+  ],
+  "unmocked_default": {
+    "response": {
+      "Result": "Success",
+      "Code": "Empty",
+      "Data": []
+    },
+    "exit_code": 0,
+    "_doc": "Empty result for any unmatched read-only uip query."
+  }
+}

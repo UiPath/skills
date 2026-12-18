@@ -1,0 +1,46 @@
+{
+  "Result": "Success",
+  "Code": "JobGet",
+  "Data": {
+    "Key": "4fcf9c0f-ae3d-48f5-b1be-24bcb03d54a3",
+    "StartTime": "2026-12-16T10:15:53.087Z",
+    "EndTime": "2026-12-16T10:16:17.263Z",
+    "State": "Successful",
+    "JobPriority": "Normal",
+    "SpecificPriorityValue": 45,
+    "Release": {
+      "Key": "d425d91b-7bc5-46a8-b1b5-ac7e6d2dd09d"
+    },
+    "Source": "Manual",
+    "SourceType": "Manual",
+    "BatchExecutionKey": "8d853964-56f3-4fca-860a-c48331a61c68",
+    "Info": "Job completed",
+    "CreationTime": "2026-12-16T10:15:21.077Z",
+    "ReleaseName": "WarehouseStockSync",
+    "Type": "Unattended",
+    "EnvironmentVariables": "",
+    "OutputArguments": "{}",
+    "HostMachineName": "MOCK-HOST",
+    "HasMediaRecorded": false,
+    "HasVideoRecorded": false,
+    "RuntimeType": "Unattended",
+    "RequiresUserInteraction": false,
+    "ReleaseVersionId": 32480907,
+    "EntryPointPath": "Main.xaml",
+    "OrganizationUnitId": 1908624,
+    "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+    "Reference": "",
+    "ProcessType": "Process",
+    "EntryPointType": "Process",
+    "Machine": {
+      "Key": "d1b97b70-280e-4fe5-ae0f-bada2f103a0a"
+    },
+    "ResumeOnSameContext": false,
+    "LocalSystemAccount": "UIPATH\\replacement_user",
+    "OrchestratorUserIdentity": "original_email@test.com",
+    "RemoteControlAccess": "None",
+    "LastModificationTime": "2026-12-16T10:16:17.263Z",
+    "TraceId": "4fcf9c0fae3d48f5b1be24bcb03d54a3",
+    "Id": 90675480
+  }
+}

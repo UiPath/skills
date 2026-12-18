@@ -1,0 +1,28 @@
+{
+  "Result": "Success",
+  "Code": "JobList",
+  "Pagination": {
+    "Returned": 1,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Key": "b2715470-1735-4a05-89c1-16f7cb5aae18",
+      "State": "Faulted",
+      "ProcessName": "CurrencyRatesRefresh",
+      "ReleaseKey": "5a64744a-b73d-41a1-a0b9-0fd10c42493a",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "Manual",
+      "Type": "Unattended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-16T10:16:17.607Z",
+      "EndTime": "2026-12-16T10:16:20.557Z",
+      "CreationTime": "2026-12-16T10:15:22.590Z"
+    }
+  ]
+}

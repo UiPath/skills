@@ -1,0 +1,7 @@
+{
+  "ticketId": "INC-20418",
+  "channel": "email",
+  "subject": "VPN disconnects every 20 minutes since the client update",
+  "body": "Since yesterday's update the VPN client drops the connection roughly every 20 minutes. Reconnecting works, but any open RDP session is lost. Affects the whole Finance team in Cluj.",
+  "requester": "finance-team"
+}

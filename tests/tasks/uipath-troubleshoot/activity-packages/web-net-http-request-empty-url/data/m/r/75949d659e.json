@@ -1,0 +1,7 @@
+{
+  "Result": "ValidationError",
+  "ErrorCode": "invalid_argument",
+  "Message": "Missing required option --folder-path, --folder-key or --all-folders.",
+  "Instructions": "Provide --folder-path <path> or --folder-key <key> to list one folder, or --all-folders to list every folder. Run 'uip or folders list' to find folder paths.",
+  "Retry": "RetryWillNotFix"
+}

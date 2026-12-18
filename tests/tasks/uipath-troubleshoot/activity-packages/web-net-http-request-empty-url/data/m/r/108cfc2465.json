@@ -1,0 +1,17 @@
+{
+  "Result": "Success",
+  "Code": "JobLogs",
+  "Pagination": {
+    "Returned": 1,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Level": "Error",
+      "TimeStamp": "2026-12-16T10:16:19.709Z",
+      "Message": "Download daily rates: Request URL cannot be null or white space. (Parameter 'Request URL')\r\nin Main.xaml\r\n    at NetHttpRequest \"Download daily rates\"\r\n    at Sequence \"Currency Rates Refresh\"\r\n    at Main \"Main\"\r\n\r\n--- .NET stack trace ---\r\nSystem.ArgumentOutOfRangeException\r\n   at UiPath.Web.Activities.Http.Services.HttpRequestActivityValidatorService.ValidateInput(HttpRequestActivityInput input)\r\n   at UiPath.Web.Activities.Http.Services.HttpRequestLogic.ExecuteLogic(HttpRequestActivityInput input, CancellationToken cancellationToken)\r\n   at UiPath.Web.Activities.Http.NetHttpRequest.ExecuteAsync(AsyncCodeActivityContext context, IServiceProvider serviceProvider, CancellationToken cancellationToken)\r\n   at UiPath.Sdk.Activities.SdkActivity`2.ExecuteInternalAsync(AsyncCodeActivityContext context, CancellationToken cancellationToken)\r\n   at UiPath.Sdk.Activities.SdkActivityImplementation.EndExecute(AsyncCodeActivityContext context, IAsyncResult result)\r\n   at UiPath.Sdk.Activities.SdkActivity`2.EndExecute(AsyncCodeActivityContext context, IAsyncResult result)\r\n   at System.Activities.AsyncCodeActivity`1.System.Activities.IAsyncCodeActivity.FinishExecution(AsyncCodeActivityContext context, IAsyncResult result)\r\n   at System.Activities.AsyncCodeActivity.CompleteAsyncCodeActivityData.CompleteAsyncCodeActivityWorkItem.Execute(ActivityExecutor executor, BookmarkManager bookmarkManager)"
+    }
+  ]
+}

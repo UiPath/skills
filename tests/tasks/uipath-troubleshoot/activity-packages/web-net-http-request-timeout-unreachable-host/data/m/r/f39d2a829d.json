@@ -1,0 +1,32 @@
+{
+  "Result": "Success",
+  "Code": "JobLogs",
+  "Pagination": {
+    "Returned": 4,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T10:16:17.098Z",
+      "Message": "WarehouseStockSync execution ended"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T10:16:16.579Z",
+      "Message": "Stock levels HTTP 503, 202 characters"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T10:15:55.298Z",
+      "Message": "Stock sync started for warehouse WH-04"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T10:15:55.281Z",
+      "Message": "WarehouseStockSync execution started"
+    }
+  ]
+}
