@@ -126,6 +126,24 @@ def test_scenario_sets_starting_state(sb, scenario, active, clauses):
     assert summary(sb.ok("gov", "compliance-packs", "state", "coverage", "tenant", TENANT, PACK)) == clauses
 
 
+def conflicts(cov: dict) -> tuple:
+    return cov["ConflictStatus"], cov["Summary"]["ConflictCount"], bool(cov["CoverageVersion"])
+
+
+@pytest.mark.parametrize("scenario,status", [
+    (None, "evaluated"),
+    ("active", "not-applicable"),
+    ("already-configured", "not-applicable"),
+    ("drifted", "not-applicable"),
+])
+def test_coverage_carries_the_conflict_fields(sb, scenario, status):
+    # Modes off (no `state settings`): a pack not applied is evaluated; an applied one (also every
+    # tenant after `state enable`, which serves coverage-active) is not-applicable.
+    if scenario:
+        sb.scenario(scenario)
+    assert conflicts(sb.ok("gov", "compliance-packs", "state", "coverage", "tenant", TENANT, PACK)) == (status, 0, True)
+
+
 def test_unknown_scenario_fails_loudly(sb):
     sb.scenario("bogus")
     code, _, err = sb.uip("gov", "compliance-packs", "state", "get", "tenant", TENANT, PACK)
