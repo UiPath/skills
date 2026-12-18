@@ -1,0 +1,28 @@
+{
+  "Result": "Success",
+  "Code": "JobList",
+  "Pagination": {
+    "Returned": 1,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Key": "1f624cf3-5b0c-4a1e-943a-079dc1c766ec",
+      "State": "Faulted",
+      "ProcessName": "InvoiceStatusCheck",
+      "ReleaseKey": "2af0c3b4-9411-4fbc-98a4-6f96e09be635",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "Manual",
+      "Type": "Unattended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-14T12:55:29.743Z",
+      "EndTime": "2026-12-14T12:55:31.977Z",
+      "CreationTime": "2026-12-14T12:55:27.330Z"
+    }
+  ]
+}

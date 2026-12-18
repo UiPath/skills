@@ -1,0 +1,6 @@
+{
+  "Name": "ShipmentTracking",
+  "ProjectType": "Process",
+  "Description": "Project",
+  "MainFile": "Main.xaml"
+}
