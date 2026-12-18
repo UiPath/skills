@@ -186,6 +186,24 @@ def test_same_entity_passes_unchanged_and_fails_on_an_added_field(tmp_path):
     bad(run(tmp_path, "--entity-file", path, "--baseline-entity", ENTITY, "--same-entity"), "IntakeCase.CaseStatus")
 
 
+def test_no_extra_passes_what_was_asked_and_fails_on_an_unasked_field(tmp_path):
+    def asked(d):
+        member(d, "IntakeCase")["Fields"].append(designer_field("Priority", TEXT))
+        add_payment(d)
+    path = entity_with(tmp_path, asked)
+    ok(run(tmp_path, "--entity-file", path, "--baseline-entity", ENTITY, "--no-extra",
+           "--field", "IntakeCase.Priority=NVARCHAR", "--table", "IntakePayment"))
+    bad(run(tmp_path, "--entity-file", path, "--baseline-entity", ENTITY, "--no-extra",
+            "--field", "IntakeCase.Priority=NVARCHAR"), "table IntakePayment")
+    bad(run(tmp_path, "--entity-file", path, "--baseline-entity", ENTITY, "--no-extra",
+            "--table", "IntakePayment"), "IntakeCase.Priority")
+
+
+def test_no_extra_needs_a_baseline(tmp_path):
+    res = run(tmp_path, "--entity-file", ENTITY, "--no-extra", "--table", "IntakePayment")
+    assert res.returncode == 2 and "--no-extra needs --baseline-entity" in res.stderr
+
+
 def test_designer_fixture_note_table_is_in_designer_form(tmp_path):
     # Guards the fixture of case_entity_designer_edited: its Designer-made table passes as it is.
     ok(run(tmp_path, "--entity-file", DESIGNER_ENTITY, "--baseline-entity", DESIGNER_ENTITY, "--same-entity",

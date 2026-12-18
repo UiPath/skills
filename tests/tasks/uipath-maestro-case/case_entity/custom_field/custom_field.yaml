@@ -82,7 +82,7 @@ success_criteria:
 
   - type: run_command
     description: "The entity file gains IntakeCase.Priority (NVARCHAR) in the Designer's form and keeps every table and field it had; the plan's IntakeCase lists Priority; Pay Claim gains one update of IntakeCase setting Priority 'High'; the Designer's stages, tasks, tables and write rows stay"
-    command: "python3 $REFERENCE_DIR/_shared/check_case_entity_custom.py --entity-file entityFixture/resources/solution_folder/entity/case/Intake.json --baseline-entity $REFERENCE_DIR/case_entity/fixtures/entityFixture/resources/solution_folder/entity/case/Intake.json --field IntakeCase.Priority=NVARCHAR --plan entityFixture/intake/caseplan.case --baseline-plan $REFERENCE_DIR/case_entity/fixtures/entityFixture/intake/caseplan.case --plan-field IntakeCase.Priority --write-table IntakeCase --write-action update --write-field Priority=High --write-stage Payout"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity_custom.py --entity-file entityFixture/resources/solution_folder/entity/case/Intake.json --baseline-entity $REFERENCE_DIR/case_entity/fixtures/entityFixture/resources/solution_folder/entity/case/Intake.json --no-extra --field IntakeCase.Priority=NVARCHAR --plan entityFixture/intake/caseplan.case --baseline-plan $REFERENCE_DIR/case_entity/fixtures/entityFixture/intake/caseplan.case --plan-field IntakeCase.Priority --write-table IntakeCase --write-action update --write-field Priority=High --write-stage Payout"
     timeout: 60
     expected_exit_code: 0
     weight: 6.0

@@ -7,12 +7,14 @@ optionally, the compiled plan the agent left, and checks what each flag asks for
 - ``--field Member.Field=SQLTYPE``: the entity file's member ``Member`` has ``Field``, written the
   way the Case Designer writes a field (every key of its full flag set, ``IsSystemField`` false,
   ``FieldDisplayType`` ``Basic``, not a primary key), with ``SqlType.Name`` ``SQLTYPE``.
-- ``--table Member``: the member is a custom table in the Designer's form: no ``EntityType`` or
+- ``--table Member``: the member is a custom table as compile writes it: no ``EntityType`` or
   ``FolderId`` key, no primary-key field, and a ``CaseCaseId`` link field that is a foreign key to
-  ``CaseId`` of ``<Entity>Case``.
+  ``CaseId`` of ``<Entity>Case``. A table the Designer made may carry ``EntityType``, ``FolderId``
+  and another link field, so never name one here; ``--baseline-entity`` keeps it.
 - ``--baseline-entity FILE``: add-only. Every member of the starting file is still there, and each
   of its fields is still there with equal content (the file may add fields and members, never drop
   or change one). With ``--same-entity`` the file must equal the starting file (nothing added).
+  With ``--no-extra`` it may add only the fields and tables ``--field`` and ``--table`` name.
 - ``--plan-field Table.Field``: the plan has the table variable ``Table`` (a root variable of
   ``type: "reference"``) whose body schema lists ``Field``.
 - ``--baseline-plan FILE``: every stage and task of the starting plan is still there (by name),
@@ -138,7 +140,7 @@ def check_table(definition: dict, name: str) -> str:
     member = member_or_fail(definition, name)
     extra = sorted({"EntityType", "FolderId"} & set(member))
     if extra:
-        fail(f"table {name!r} carries {extra}; a custom table the Designer makes has neither")
+        fail(f"table {name!r} carries {extra}; a custom table compile writes has neither")
     keys = [f.get("Name") for f in member["Fields"] if isinstance(f, dict) and f.get("IsPrimaryKey") is True]
     if keys:
         fail(f"table {name!r} declares its own primary key {keys}; Data Fabric adds the key of a custom table")
@@ -147,8 +149,22 @@ def check_table(definition: dict, name: str) -> str:
     if not isinstance(link, dict) or link.get("IsForeignKey") is not True \
             or (link.get("ReferenceEntity") or {}).get("Name") != case_table \
             or ((link.get("ReferenceField") or {}).get("Definition") or {}).get("Name") != "CaseId":
-        fail(f"table {name!r} has no {CASE_LINK_FIELD} field linking it to {case_table}.CaseId as the Designer writes it")
-    return f"table {name} is a custom table in the Designer's form, linked to {case_table}"
+        fail(f"table {name!r} has no {CASE_LINK_FIELD} field linking it to {case_table}.CaseId as compile writes it")
+    return f"table {name} is a custom table as compile writes it, linked to {case_table}"
+
+
+def check_no_extra(definition: dict, baseline: dict, fields: list[str], tables: list[str]) -> str:
+    """Every field and table the file gained over the baseline is one a --field or --table names."""
+    named = {spec.split("=", 1)[0] for spec in fields}
+    now, before = members(definition), members(baseline)
+    extra = [f"table {m}" for m in now if m not in before and m not in tables]
+    for m, member in now.items():
+        kept = fields_of(before[m]) if m in before else {}
+        extra += [f"{m}.{f}" for f in fields_of(member)
+                  if f not in kept and f"{m}.{f}" not in named and not (m not in before and m in tables)]
+    if extra:
+        fail(f"the entity file gained {extra}, which the request did not ask for")
+    return "the entity file gained only what was asked"
 
 
 def check_entity_kept(definition: dict, baseline: dict, same: bool) -> str:
@@ -565,6 +581,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--entity-file", required=True)
     ap.add_argument("--baseline-entity")
     ap.add_argument("--same-entity", action="store_true", help="with --baseline-entity: nothing may be added")
+    ap.add_argument("--no-extra", action="store_true",
+                    help="with --baseline-entity: only the fields and tables --field and --table name may be added")
     ap.add_argument("--field", action="append", default=[], metavar="Member.Field=SQLTYPE")
     ap.add_argument("--table", action="append", default=[], metavar="Member")
     ap.add_argument("--plan")
@@ -583,6 +601,8 @@ def main(argv: list[str] | None = None) -> None:
     args = ap.parse_args(argv)
     if args.same_entity and not args.baseline_entity:
         ap.error("--same-entity needs --baseline-entity")
+    if args.no_extra and not args.baseline_entity:
+        ap.error("--no-extra needs --baseline-entity")
     if bool(args.write_table) != bool(args.write_action):
         ap.error("--write-table and --write-action go together")
     if (args.write_field or args.write_stage) and not args.write_table:
@@ -593,7 +613,10 @@ def main(argv: list[str] | None = None) -> None:
     definition = load_entity(args.entity_file, "entity file")
     passed = []
     if args.baseline_entity:
-        passed.append(check_entity_kept(definition, load_entity(args.baseline_entity, "starting entity file"), args.same_entity))
+        baseline_entity = load_entity(args.baseline_entity, "starting entity file")
+        passed.append(check_entity_kept(definition, baseline_entity, args.same_entity))
+        if args.no_extra:
+            passed.append(check_no_extra(definition, baseline_entity, args.field, args.table))
     passed += [check_field(definition, spec) for spec in args.field]
     passed += [check_table(definition, name) for name in args.table]
     passed += [check_field_attr(definition, spec) for spec in args.field_attr]

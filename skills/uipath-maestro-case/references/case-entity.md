@@ -72,9 +72,8 @@ fields.
   It creates the three standard tables, `<Name>Case`,
   `<Name>CaseComment` and `<Name>CaseDocument`, with their standard fields
   only: `<Name>Case` holds only `CaseId`, which is reserved, so an
-  `.entityWrite` needs a custom field first. A field the request reads or
-  writes that the entity lacks (a status, an amount): declare it in the same
-  call (custom fields rule below).
+  `.entityWrite` needs a custom field first: declare the fields the request
+  names in the same call (custom fields rule below).
   Reads of the standard fields work at once (`=vars.ClaimCase.CaseId`).
 
   `case compile` writes the entity's resource file,
@@ -98,8 +97,14 @@ fields.
   `STRICT_CASE_ENTITY_*` table and field checks need `uip`
   `TODO(MST-20641-uip-strict)`+; an older `uip` does not run them, so a clean
   `--strict` there proves nothing about the tables. Check both first, as the
-  versions rule says, against these floors; below them, stop as for an
-  absent entity.
+  versions rule says, against these floors; below them, stop and tell the
+  user to upgrade the SDK or `uip` to the floor. Never call the entity
+  absent: it may exist.
+
+  Declare a field or table only when the user asks for one, or names data
+  the entity lacks (a status, an amount to store). A read or write of a
+  field `check` reports unknown (`ENTITY_FIELD_UNKNOWN`) is a wrong name
+  first: use a field the message lists before declaring a new one.
 
   ```ts
   casePlan('claims').caseEntity('Claim', {
@@ -136,8 +141,12 @@ fields.
     `UpdateTime`, `RecordOwner`, `Version`, nor a standard field of that
     table; unique without letter case. A table key follows the same rule, is
     never `Case`, `CaseComment` or `CaseDocument`, and with `<Name>` before
-    it makes at most 64 characters (`ClaimPayment`: 12). A refused declaration is
-    `CASE_ENTITY_FIELD_INVALID` / `CASE_ENTITY_TABLE_INVALID`, naming it.
+    it makes at most 64 characters (`ClaimPayment` is 12 characters).
+  - Also refused: an option the type does not take (`precision` on `text`),
+    `length` together with `max: true`, `min` above `maxValue`, a non-whole
+    `min` or `maxValue` on `integer`, and a bound beyond ±9007199254740991.
+    A refused declaration is `CASE_ENTITY_FIELD_INVALID` /
+    `CASE_ENTITY_TABLE_INVALID`, naming it.
   - Choice sets, file fields, relations to other entities and changes to an
     existing field (type, length, rename, removal) are not authorable: stop
     and tell the user to make them in the Case Designer's entity editor.
@@ -189,8 +198,9 @@ fields.
   Fabric expression: never write the `datafabric[...]` form by hand. A read
   inside a `=jsonString:` value is refused. Put reads in task inputs and
   conditions only: not in an `.entityWrite` value and not in a task output
-  `assign` (plain or `=js:`), where the read is null at run time (seen on
-  alpha); read it into a task input first. A read of a field the table
+  `assign` (plain or `=js:`), where the read is null at run time (observed
+  on alpha, 2026-12; neither `check` nor `--strict` reports it); read it into
+  a task input first. A read of a field the table
   lacks compiles but reads nothing; only `check` reports it
   (`ENTITY_FIELD_UNKNOWN`), so run `check` before every compile.
 
@@ -244,7 +254,8 @@ fields.
   table, declared ones included. A value is a string, finite number or
   boolean, a whole `taskOutput('Stage', 'Task', 'output')` (stored as
   `=js:vars.<id>`), or an `=js:` or `=metadata.` expression. Never a table
-  read (`'=vars.ClaimCase.Priority'`): at run time it is written as text. A
+  read (`'=vars.ClaimCase.Priority'`): at run time it is written as text
+  (observed on alpha, 2026-12; neither `check` nor `--strict` reports it). A
   literal its column cannot hold (text into a `decimal`) warns
   `ENTITY_WRITE_VALUE_TYPE` and is written as given: give the column's type.
   Several writes on one task are stored in call order.
@@ -292,6 +303,7 @@ fields.
   | `CASE_ENTITY_FIELD_INVALID` / `CASE_ENTITY_TABLE_INVALID` | Fix the field or table the message names (custom fields rule) |
   | `CASE_ENTITY_FIELD_CONFLICT` (warning) | The entity file has that field or table in another shape, and keeps it: declare it as the file has it, or use another name |
   | `CASE_ENTITY_FILE_INVALID` | The entity file is unreadable, not a case entity, or changed during compile: compile again; if it stays, never edit it by hand: the user restores it |
+  | `CASE_ENTITY_FILE_NOT_PLAIN` | The entity file, or a folder on its path, is a link: never write through it; the user replaces it with a plain file or folder |
   | `CASE_ENTITY_FILE_MISSING` (warning) | The entity was made in the Designer, but the solution lacks its file: download the solution from Studio Web (`uip solution download`), then decompile and compile again |
   | `ENTITY_WRITE_VALUE_TYPE` (warning) | A literal does not suit its column: give a number for `decimal`/`integer`, `true`/`false` for `boolean`, text for `date`/`datetime` |
   | `STRICT_CASE_ENTITY_RESOURCE_MISSING` (warning) / `STRICT_CASE_ENTITY_RESOURCE_KEY_MISMATCH` (`validate --strict`, `uip` 1.209.0+; an older `uip` does not check the file, so a clean `--strict` there is no proof it exists) | The entity's resource file is missing from the solution, or has another key: run `case compile` again inside the solution; for a key mismatch, pass the key the message names |
