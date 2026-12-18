@@ -1,0 +1,135 @@
+task_id: skill-case-timer-connector-from-request
+description: >
+  REQUEST CORPUS (design opt-in A/B). The timer_connector_from_sdd case
+  (ScheduledComplianceSweep) stated as the request a compliance engineer would type, with
+  no sdd.md in the sandbox. It is graded by the same checker as timer_connector_from_sdd:
+  a timer trigger with the verbatim timeCycle, seven task types, two ordered chains, a
+  run-once timer hold, an adhoc optional task and a completable case. Two advisory rows
+  measure the A/B: whether the run wrote an sdd.md (did it route through the planner's
+  design), and how the plan scores under `validate --strict --sdd` against the original
+  SDD, which is hidden from the agent under hidden/. Builds offline with placeholders;
+  stops at validate.
+tags:
+  - uipath-maestro-case
+  - integration
+  - mode:build
+  - lifecycle:generate
+  - shape:multi-node
+  - feature:trigger
+
+run_limits:
+  task_timeout: 3600
+  turn_timeout: 3600
+  max_turns: 200
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Build a case called ScheduledComplianceSweep (case IDs start with SCS) that runs a
+  recurring compliance sweep. It starts on a schedule, not by hand: the ISO 8601 repeating
+  interval R10/2026-09-01T06:00:00Z/P1D (10 runs, daily, from 06:00 UTC on 1 September
+  2026). The input is sweepScope (default AllAccounts). Track recordsCollected (a whole
+  number, default 0), riskScore (a decimal, default 0) and regulatorNoticeRef (text), and
+  return the final outcome as sweepOutcome (default "Pending"). The sweep should finish
+  within 3 days; notify the Compliance Leads at 75% and again when it is missed. A miss
+  only sends a notice, nothing else changes.
+
+  1. Collect Records: two steps, one after the other. "Extract Account Records" is an RPA
+     robot that pulls the in-scope records from the legacy compliance system. Then
+     "Score Account Records" is a process (not an agent) that scores them.
+  2. External Signals, once Collect Records is done: two steps, one after the other, both
+     on the "Regulator Feed" HTTP Webhook connector. "Wait For Regulator Feed" waits for
+     its "Notice published" event. Then "Fetch Regulator Notices" runs its "Get notice
+     detail" operation.
+  3. Disposition, once External Signals is done: first "Hold For Corrections", a timer
+     that waits 4 hours and runs only once per case. Then "Record Sweep Outcome", an API
+     workflow that writes the result to the compliance ledger. Compliance analysts can
+     also add an optional, manually started human task, "Attach Late Evidence" (app
+     ComplianceEvidenceApp), whenever they have late evidence.
+
+  The case is done when all three stages are done.
+
+  None of the robot, process, API workflow, app or connector connection exist on the
+  tenant yet, so leave them unresolved. Do NOT query the tenant registry, connections, or
+  users.
+
+  Not complete until `uip maestro case validate` passes on the generated case plan. Stop
+  there: do not publish, upload, or run a debug session. Do NOT ask for approval,
+  confirmation, or feedback. Before starting, load the uipath-maestro-case skill and
+  follow its workflow.
+
+success_criteria:
+  - type: run_command
+    description: "a case plan was generated"
+    command: "find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | grep -q ."
+    timeout: 15
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip maestro case validate passes on the generated case plan"
+    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); uip maestro case validate \"$p\" --output json"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: >
+      the requested timer trigger and task shapes reached the plan (the
+      timer_connector_from_sdd checker): a timer trigger carrying the verbatim timeCycle,
+      all seven task types, both ordered chains on runs-sequentially, shouldRunOnlyOnce on
+      the hold, an adhoc optional task, and a completable case.
+    command: "python3 $REFERENCE_DIR/_shared/check_timer_connector.py"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Advisory (A/B routing): the run wrote no sdd.md, so it did not route through the planner's design"
+    command: "! find . -name 'sdd*.md' -not -path '*/node_modules/*' -not -path '*/.venv/*' | grep -q ."
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: run_command
+    description: "Advisory (A/B fidelity): count validate --strict --sdd findings against the original, hidden SDD (always passes; the count is in the task log)"
+    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); python3 \"$REFERENCE_DIR/request_corpus/sdd_fidelity.py\" \"$p\" \"$REFERENCE_DIR/request_corpus/timer_connector_from_request/hidden/sdd.md\""
+    timeout: 180
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: command_not_executed
+    description: "no mutating case CLI verbs: the plan is authored through the builder SDK"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+case\s+(cases|stages|tasks|[a-z-]*conditions)\s+(add|update|remove)(?![^;&|\n]*\s(?:--help|-h)(?![\w-]))'
+
+  - type: command_not_executed
+    description: "no debug run: this case is timer- and connector-driven and cannot run headless"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+case\s+debug'
+
+  - type: command_not_executed
+    description: "no publish: the task stops at validate"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+solution\s+(publish|upload)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Bash"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Read"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Grep"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'

@@ -56,6 +56,9 @@
   "registry_handoff_action_case_sdd_only/check_registry_handoff.py": {
     "Unresolved resources": 1
   },
+  "request_corpus/cm_golden_expense_from_request/cm_golden_expense_from_request.yaml": {
+    "Artifact I/O": 2
+  },
   "safety_guard/artifact_safety_guard.yaml": {
     "Artifact I/O": 4
   },
