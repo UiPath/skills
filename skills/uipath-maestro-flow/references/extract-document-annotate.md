@@ -4,12 +4,12 @@
 
 An Extract document node's test documents each carry an annotation: the values the document should yield, which the node's evaluations score against. This file says how to decide those values. [evaluate.md](evaluate.md#annotating-an-extract-document-nodes-test-documents) says how to download and upload them; read it first and follow it for every command.
 
-The taxonomy is a fixed input here. `schema.json` gives the groups, the fields, each field's type and each field's instructions. To change a group, a field, a type or an instruction, stop annotating and use [extract-document-taxonomy.md](extract-document-taxonomy.md).
+The taxonomy is a fixed input here. `schema.json` gives the groups, each group's instructions (its `description`), the fields, each field's type and each field's instructions. To change a group, a field, a type or an instruction, stop annotating and use [extract-document-taxonomy.md](extract-document-taxonomy.md).
 
 ## The loop
 
 1. **Download** the node's dataset into a new folder ([Get the documents](#get-the-documents)).
-2. **Read `schema.json` and [extract-document-value-forms.md](extract-document-value-forms.md)**: each field's type, instructions and options, and the form its values take. Then read each document ([Read a document](#read-a-document)).
+2. **Read `schema.json` and [extract-document-value-forms.md](extract-document-value-forms.md)**: each group's instructions, each field's type, instructions and options, and the form its values take. Then read each document ([Read a document](#read-a-document)).
 3. **Fill** every annotation that has no values, one document at a time ([Fill an annotation](#fill-an-annotation)).
 4. **Review** every annotation in scope, whoever filled it ([Review an annotation](#review-an-annotation)).
 5. **Check every value's form, then the whole folder** ([Check before upload](#check-before-upload)).
@@ -78,7 +78,7 @@ Change a value only when you can name the page that shows it is wrong. When the 
 1. **Keep the shape.** Change values only. Keep every key the file came with, add no key other than those of an empty `output` you build ([Fill an annotation](#fill-an-annotation)), and keep each group an array or an object as `schema.json` declares it. Adding or removing a record in a repeated group is allowed; each record carries every field of the group.
 2. **Absent means null.** If the document does not state a value, write `null`. Do not infer, calculate, combine or default a value unless the field's instructions or the node's prompt ask for it; then derive it only from what the document says.
 3. **The field's instructions and the node's prompt win.** Where an instruction in `schema.json`, or the node's prompt in `schema.json`'s `prompt`, when it has one, disagrees with a rule in this file, follow the instruction. The node's extractor is given the same instructions, and the annotation is the answer it is scored against.
-4. **Document-level and line-level fields stay apart.** A value printed once in a header or footer belongs to a field of a document-level group. Do not copy it into every record of a line-level group unless that field's instructions say the header value applies to each line. If they do not say, leave the line-level field null and record a judgement call.
+4. **Document-level and line-level fields stay apart.** A value printed once in a header or footer belongs to a field of a document-level group. Do not copy it into every record of a line-level group unless that field's instructions, or its group's instructions, tie the header value to each record. If neither does, leave the line-level field null and record a judgement call.
 5. **Write each value in its field's form, yourself**, as [extract-document-value-forms.md](extract-document-value-forms.md) says for its type. The form matters as much as the value: a monetary value without its currency code, or a date in the printed order, scores as wrong even when the reading is right. That file also says how to read an ambiguous date and which currency a monetary value takes.
 
 ## Check before upload
