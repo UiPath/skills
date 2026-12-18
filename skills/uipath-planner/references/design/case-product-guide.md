@@ -134,12 +134,12 @@ The case, each stage, and each task move through gates driven by **rules** in di
 
 | Gate | Marks complete | Legal WHEN rules |
 |---|---|---|
-| Stage entry | — | `case-entered` (first stage only), `selected-stage-completed`, `selected-stage-exited`, `wait-for-connector`, `user-selected-stage`, `sla-status-change` |
+| Stage entry | — | `case-entered` (first stage only), `selected-stage-completed`, `selected-stage-exited`, `selected-tasks-completed` (rule 7), `wait-for-connector`, `user-selected-stage`, `sla-status-change` |
 | Stage completion | Yes | `required-tasks-completed`, `wait-for-connector` |
 | Stage exit | No | `selected-tasks-completed`, `wait-for-connector` |
 | Task entry | — | `current-stage-entered`, `selected-tasks-completed`, `wait-for-connector`, `sla-status-change`, `adhoc`, `runs-sequentially` |
 | Case completion | Yes | `required-stages-completed`, `wait-for-connector` |
-| Case exit | No | `selected-stage-completed`, `selected-stage-exited`, `wait-for-connector` |
+| Case exit | No | `selected-stage-completed`, `selected-stage-exited`, `selected-tasks-completed` (rule 7), `wait-for-connector` |
 
 1. Tasks have NO exit or completion conditions — a task completes when its own work finishes; downstream gates key off `required-tasks-completed` / `selected-tasks-completed`.
 2. `Marks Complete: Yes` pairs only with `required-*` rules (or `wait-for-connector`), and `Marks Complete: No` pairs only with `selected-*` rules (or `wait-for-connector`). Never author a crossed pair: the schema, `validate` and the Case Designer all accept one, so nothing downstream catches it. Completion must track the stage's required set; a `selected-tasks-completed` completion row completes the stage as soon as its named tasks finish, including a task on a guarded branch.
@@ -151,6 +151,7 @@ The case, each stage, and each task move through gates driven by **rules** in di
    - an unguarded stage exit (`No`, empty IF) sharing its WHEN with a guarded completion (`Yes` + IF) always fires first and the stage never completes — the exit carries the completion's inverse IF.
 
    Both validator-enforced.
+7. **A stage-entry or case-exit `selected-tasks-completed` is for a task in another stage that the request names**, never a default. It needs uip 1.210.0-dev.10619 or later: an older uip refuses it on a stage entry (`CASE_MGMT_RULE_SLOT_MISMATCH`). Its run-time routing is unproven, and the case skill reports the row as `Unverified:`. Otherwise gate on `selected-stage-completed` / `selected-stage-exited` or a shared variable.
 
 ### Exit types
 
@@ -230,7 +231,7 @@ Task-entry mode is exclusive — one mode, one rule, never combined:
 - Structure mirrors the mode in the stage's task sets: a strict chain is consecutive single-task sets; parallel-after-predecessor siblings share one set. Never duplicate `selected-tasks-completed("<previous>")` to express simple order.
 - **The first task of an ordered run is in the run.** "A, then B, then C": A, B and C are each `sequential` with `runs-sequentially`. Wrong: A on `current-stage-entered` because it starts first.
 - **Siblings after one predecessor stay siblings whatever they do.** "After A, B listens for a confirmation event while C tracks its deadline": A is one set; B and C share the next set, each `parallel-after-predecessor` with `runs-sequentially` — the race below, armed once A completes. Wrong: B and C each gated on `selected-tasks-completed("A")`.
-- `selected-tasks-completed` selects only non-`adhoc` tasks in the SAME stage.
+- On a task entry or stage exit, `selected-tasks-completed` selects only non-`adhoc` tasks in the SAME stage. On a stage entry or case exit the CLI accepts a non-`adhoc` task from any stage; use one only as rule 7 allows.
 - A task with no entry condition never starts — validate accepts the omission silently.
 - Race (confirmation vs timeout/cancel/withdrawal) → listener + clock armed while the obligation is pending; downstream work gated on the winning fact.
 - Conditional-branch stages (mutually-exclusive tasks, one per outcome, all `Required: No`): add ONE required convergence task whose entry is an OR over every branch — one `selected-tasks-completed("<branch>")` row each — plus a `current-stage-entered` + inverse-guard row for the no-branch path. `required-tasks-completed` then resolves on every path.

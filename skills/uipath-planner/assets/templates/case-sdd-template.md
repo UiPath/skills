@@ -184,7 +184,7 @@ an SLA lane names the SLA, the response, and why it interrupts or not. -->
 
 | WHEN | IF | Interrupting | Display Name |
 |------|-----|-------------|--------------|
-| <case-entered \| selected-stage-completed("StageName") \| selected-stage-exited("StageName") \| user-selected-stage \| wait-for-connector \| api-event("<Business Event Name>") \| sla-status-change("<SLA target>","<SLA Title>") for a breach \| sla-status-change("<SLA target>","<SLA Title>","<At-Risk Escalation Display Name>") for at-risk> | <conditionExpression or —> | <Yes \| No> | <label or —> |
+| <case-entered \| selected-stage-completed("StageName") \| selected-stage-exited("StageName") \| selected-tasks-completed("TaskName") (product guide rule 7) \| user-selected-stage \| wait-for-connector \| api-event("<Business Event Name>") \| sla-status-change("<SLA target>","<SLA Title>") for a breach \| sla-status-change("<SLA target>","<SLA Title>","<At-Risk Escalation Display Name>") for at-risk> | <conditionExpression or —> | <Yes \| No> | <label or —> |
 
 #### Stage Exit Conditions
 
@@ -270,7 +270,7 @@ the exact stage display name — never the case name. -->
 <!-- WHEN + Marks Case Complete pairing is schema-constrained: Yes normally uses `required-stages-completed`;
 selected-stage rules are for non-completing exits (alternate dispositions: Withdrawn / Rejected /
 Cancelled — required when the case has ≥1 secondary stage, else high review item `Alt-disposition exits
-missing`). `api-event("<Name>")` is legal with either Marks value (§ Business Events). ≥1 Yes row always. Display Name defaulting (every condition table in this SDD): carry the
+missing`); `selected-tasks-completed("TaskName")` too (product guide rule 7). `api-event("<Name>")` is legal with either Marks value (§ Business Events). ≥1 Yes row always. Display Name defaulting (every condition table in this SDD): carry the
 author's value verbatim; blank → `Entry Rule {N}` / `Complete Rule {N}` / `Exit Rule {N}` by table kind,
 N 1-based per label kind — never invent a label otherwise. -->
 
