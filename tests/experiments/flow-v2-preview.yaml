@@ -45,8 +45,10 @@ defaults:
         - E2E_PROCESS_KEY
         - E2E_LONG_PROCESS_KEY
       extra_mounts:
-        # uip login state. Same destination nightly.yaml uses; do not "fix" it.
-        - ~/.uipath:/.uipath:rw
+        # Read-only seed, never the live login: the first pre_run below copies
+        # it to a container-private /.uipath, as smoke.yaml does. See
+        # tests/docker/seed-uipath-auth.sh.
+        - ~/.uipath:/.uipath-host:ro
         # Repo root. Narrowing plugins.path to preview/ drops the automatic
         # repo-root mount this experiment otherwise relies on for plugin
         # discovery. (No criterion shells out to $SKILLS_REPO_PATH any more —
@@ -65,6 +67,10 @@ defaults:
     ignore_patterns: []
 
   pre_run:
+    # Runs before each task's own pre_run, so a task's setup scripts already see
+    # the login.
+    - command: "seed-uipath-auth"
+      timeout: 30
     # Link the image's @uipath/maestro-builder-sdk and connector registry into the workspace,
     # the same setup nightly.yaml runs. Unconditional here: a preview run always
     # authors through the SDK. Replaces the old in-sandbox `npm install`, which the
