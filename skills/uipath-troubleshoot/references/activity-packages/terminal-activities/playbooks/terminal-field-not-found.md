@@ -12,7 +12,7 @@ What this looks like:
   - Telemetry: 479 faulted jobs, mostly **Set Field at Position** (408) and **Set Field** (48). The rest are **Get Field**, **Get Field at Position** and reads.
 - `Terminal error: FieldTooMany` is the opposite case: more than one field matched a **Set Field** or **Get Field** label.
 - `Terminal error: InvalidCoordinates` (37 jobs) is related. **Get Text at Position** or **Get Screen Area** was given a `Row`/`Column`/`Length` outside the screen size.
-- The stack ends in `TerminalSession.HandleException` and `TerminalSession.OnFaultedCallback`. The session rethrows the child's exception after closing the connection. The faulted activity is the one named in the workflow stack.
+- The stack ends in `TerminalSession.HandleException` and `TerminalSession.OnFaultedCallback`. The session rethrows the child's exception, closing the connection first unless it is kept open for reuse. The faulted activity is the one named in the workflow stack.
 
 How fields are matched:
 - A 3270/5250 screen is made of **fields**. Protected fields are labels and display-only values. Unprotected fields are where typing is allowed. The host decides which fields are unprotected on each screen, and it can protect a field it normally lets you type into, for example in display or inquiry mode.

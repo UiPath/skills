@@ -1,0 +1,28 @@
+{
+  "Result": "Success",
+  "Code": "JobList",
+  "Pagination": {
+    "Returned": 1,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Key": "314176d2-78e7-49eb-ae64-51b58e029592",
+      "State": "Faulted",
+      "ProcessName": "ClaimsAgingReport",
+      "ReleaseKey": "1869ace7-5253-43a2-8dc5-2051c5ea417e",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "Manual",
+      "Type": "Unattended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-17T06:32:02.547Z",
+      "EndTime": "2026-12-17T06:32:20.177Z",
+      "CreationTime": "2026-12-17T06:31:01.907Z"
+    }
+  ]
+}

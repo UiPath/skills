@@ -1,0 +1,48 @@
+{
+  "Result": "Success",
+  "Code": "JobGet",
+  "Data": {
+    "Key": "c847d394-fb41-46ad-961d-61935b8fe332",
+    "StartTime": "2026-12-17T06:30:59.067Z",
+    "EndTime": "2026-12-17T06:31:11.630Z",
+    "State": "Faulted",
+    "JobPriority": "Normal",
+    "SpecificPriorityValue": 45,
+    "Release": {
+      "Key": "4a1e2f42-6c51-4065-8d07-6821580fbebc"
+    },
+    "Source": "Manual",
+    "SourceType": "Manual",
+    "BatchExecutionKey": "b8b0a3a1-e13b-4eda-a25f-893c638f5006",
+    "Info": "The specified existing connection is disconnected | ResultCode=NotConnected | ConnectionStatus=Disconnected\r\n\r\nin Main.xaml\r\n    at TerminalSession \"Claims system session\"\r\n    at Sequence \"Body\"\r\n    at ForEach`1 \"For each claim\"\r\n    at Sequence \"Pending Claims Review\"\r\n    at Main \"Main\"\r\n\r\nUiPath.Terminal.Data.TerminalConnectionException: The specified existing connection is disconnected | ResultCode=NotConnected | ConnectionStatus=Disconnected\r\n   at UiPath.Terminal.Activities.TerminalSession.BeginExecute(NativeActivityContext context, AsyncCallback callback, Object state)\r\n   at UiPath.Terminal.Activities.AsyncNativeActivity.Execute(NativeActivityContext context)\r\n   at System.Activities.NativeActivity.InternalExecute(ActivityInstance instance, ActivityExecutor executor, BookmarkManager bookmarkManager)\r\n   at System.Activities.Runtime.ActivityExecutor.ExecuteActivityWorkItem.ExecuteBody(ActivityExecutor executor, BookmarkManager bookmarkManager, Location resultLocation)",
+    "CreationTime": "2026-12-17T06:30:58.520Z",
+    "ReleaseName": "PendingClaimsReview",
+    "Type": "Unattended",
+    "EnvironmentVariables": "",
+    "OutputArguments": "{}",
+    "HostMachineName": "MOCK-HOST",
+    "HasMediaRecorded": false,
+    "HasVideoRecorded": false,
+    "RuntimeType": "Unattended",
+    "RequiresUserInteraction": false,
+    "ReleaseVersionId": 32596336,
+    "EntryPointPath": "Main.xaml",
+    "OrganizationUnitId": 1908624,
+    "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+    "Reference": "",
+    "ProcessType": "Process",
+    "EntryPointType": "Process",
+    "Machine": {
+      "Key": "d1b97b70-280e-4fe5-ae0f-bada2f103a0a"
+    },
+    "ResumeOnSameContext": false,
+    "LocalSystemAccount": "UIPATH\\replacement_user",
+    "OrchestratorUserIdentity": "original_email@test.com",
+    "RemoteControlAccess": "None",
+    "LastModificationTime": "2026-12-17T06:31:11.630Z",
+    "JobError": {},
+    "ErrorCode": "Robot",
+    "TraceId": "c847d394fb4146ad961d61935b8fe332",
+    "Id": 90953571
+  }
+}

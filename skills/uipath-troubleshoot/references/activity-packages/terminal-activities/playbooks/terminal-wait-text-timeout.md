@@ -14,7 +14,7 @@ What this looks like:
   - 2.6.0: `Terminal error: Timout wainting for '<text>'`;
   - 2.5.0 and earlier: a bare `Terminal error: Timeout` on the Wait activity.
   - The prefix is localized (`ターミナルエラー`, `终端错误`, `Terminalfehler`); the quoted text is the activity's `Text` value.
-- The stack ends in `TerminalSession.HandleException` and `TerminalSession.OnFaultedCallback`. The session rethrows the child's exception after closing the connection. The faulted activity is the Wait activity named in the workflow stack.
+- The stack ends in `TerminalSession.HandleException` and `TerminalSession.OnFaultedCallback`. The session rethrows the child's exception, closing the connection first unless it is kept open for reuse. The faulted activity is the Wait activity named in the workflow stack.
 - Telemetry: 1,253 faulted jobs, 1,198 of them on Wait Screen Text. Typical waited texts are sign-on completion messages, menu titles and transaction screen titles.
 
 How the wait works:
