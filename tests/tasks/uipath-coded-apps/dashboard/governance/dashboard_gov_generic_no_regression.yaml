@@ -49,13 +49,16 @@ success_criteria:
     pass_threshold: 1.0
 
   # Gate closed: generic governance uses the Insights-API metrics and does NOT
-  # drift into the AgentTraces runtime-governance family.
+  # drift into the AgentTraces runtime-governance family. Both AgentTraces methods
+  # are forbidden by exact name in code (comments ignored), so an agent's own
+  # getGovernance* helper or a note naming the methods passes.
   - type: run_command
     description: "Metric modules use Governance.getPolicyTraces + getOperationSummary; no drift into the AgentTraces runtime-governance family"
     command: >
       python3 $REFERENCE_DIR/_shared/check_dashboard.py
       --min-metrics 2 --require-substr "getPolicyTraces" --require-substr "getOperationSummary"
-      --forbid-substr "getGovernance" --forbid-substr "parseGovernanceSpans"
+      --forbid-code-substr "getGovernanceDecisions" --forbid-code-substr "getGovernanceSummary"
+      --forbid-substr "parseGovernanceSpans"
     timeout: 30
     expected_exit_code: 0
     weight: 3.0
