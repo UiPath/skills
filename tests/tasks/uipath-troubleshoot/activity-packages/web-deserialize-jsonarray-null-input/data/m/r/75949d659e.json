@@ -1,0 +1,28 @@
+{
+  "Result": "Success",
+  "Code": "JobList",
+  "Pagination": {
+    "Returned": 1,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Key": "399fdab3-8603-4b65-a5f4-020d2cf232be",
+      "State": "Faulted",
+      "ProcessName": "VendorAllowlistCheck",
+      "ReleaseKey": "2fb69de3-f0f2-4eeb-9cd7-555cd6d482d3",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "Manual",
+      "Type": "Unattended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-15T07:19:04.673Z",
+      "EndTime": "2026-12-15T07:19:06.480Z",
+      "CreationTime": "2026-12-15T07:18:34.087Z"
+    }
+  ]
+}

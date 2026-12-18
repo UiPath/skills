@@ -1,0 +1,17 @@
+{
+  "Result": "Success",
+  "Code": "JobLogs",
+  "Pagination": {
+    "Returned": 1,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Level": "Error",
+      "TimeStamp": "2026-12-15T07:18:32.663Z",
+      "Message": "Deserialize order lines: Error reading JArray from JsonReader. Path '', line 0, position 0.\r\nin Main.xaml\r\n    at DeserializeJsonArray \"Deserialize order lines\"\r\n    at Sequence \"Body\"\r\n    at ForEach`1 \"For each order\"\r\n    at Sequence \"Order Lines Import\"\r\n    at Main \"Main\"\r\n\r\n--- .NET stack trace ---\r\nNewtonsoft.Json.JsonReaderException\r\n   at UiPath.Core.Activities.ForEachBase`1.OnExecutionFaulted(NativeActivityFaultContext faultContext, Exception propagatedException, ActivityInstance propagatedFrom)\r\n   at System.Activities.Runtime.FaultCallbackWrapper.FaultWorkItem.Execute(ActivityExecutor executor, BookmarkManager bookmarkManager)"
+    }
+  ]
+}

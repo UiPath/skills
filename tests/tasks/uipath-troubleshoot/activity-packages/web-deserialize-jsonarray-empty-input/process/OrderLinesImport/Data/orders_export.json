@@ -1,0 +1,26 @@
+[
+  {
+    "orderId": "SO-10481",
+    "customer": "Northwind Traders",
+    "createdAt": "2026-12-14T09:12:00Z",
+    "lines": "[{\"sku\":\"A-100\",\"qty\":2},{\"sku\":\"B-220\",\"qty\":1}]"
+  },
+  {
+    "orderId": "SO-10482",
+    "customer": "Contoso Ltd",
+    "createdAt": "2026-12-14T10:40:00Z",
+    "lines": "[{\"sku\":\"C-310\",\"qty\":5}]"
+  },
+  {
+    "orderId": "SO-10483",
+    "customer": "Fabrikam Inc",
+    "createdAt": "2026-12-14T11:05:00Z",
+    "lines": ""
+  },
+  {
+    "orderId": "SO-10484",
+    "customer": "Adventure Works",
+    "createdAt": "2026-12-14T13:27:00Z",
+    "lines": "[{\"sku\":\"A-100\",\"qty\":1}]"
+  }
+]

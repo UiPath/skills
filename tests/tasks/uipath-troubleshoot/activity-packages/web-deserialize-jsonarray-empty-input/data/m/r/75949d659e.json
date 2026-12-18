@@ -1,0 +1,28 @@
+{
+  "Result": "Success",
+  "Code": "JobList",
+  "Pagination": {
+    "Returned": 1,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Key": "b7d9a353-2649-4ced-ae3f-9748ca26fee9",
+      "State": "Faulted",
+      "ProcessName": "OrderLinesImport",
+      "ReleaseKey": "cdc80f4a-ab53-437a-bc34-c415b3192e5d",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "Manual",
+      "Type": "Unattended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-15T07:18:31.237Z",
+      "EndTime": "2026-12-15T07:18:33.423Z",
+      "CreationTime": "2026-12-15T07:18:30.823Z"
+    }
+  ]
+}

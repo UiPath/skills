@@ -1,0 +1,24 @@
+{
+  "@odata.context": "https://erp.example.com/odata/$metadata#Suppliers",
+  "@odata.count": 3,
+  "value": [
+    {
+      "SupplierId": "SUP-0091",
+      "Name": "Globex Components",
+      "Country": "DE",
+      "Active": true
+    },
+    {
+      "SupplierId": "SUP-0107",
+      "Name": "Initech",
+      "Country": "US",
+      "Active": true
+    },
+    {
+      "SupplierId": "SUP-0122",
+      "Name": "Umbrella Supply",
+      "Country": "NL",
+      "Active": false
+    }
+  ]
+}

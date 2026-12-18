@@ -1,0 +1,48 @@
+{
+  "Result": "Success",
+  "Code": "JobGet",
+  "Data": {
+    "Key": "b7d9a353-2649-4ced-ae3f-9748ca26fee9",
+    "StartTime": "2026-12-15T07:18:31.237Z",
+    "EndTime": "2026-12-15T07:18:33.423Z",
+    "State": "Faulted",
+    "JobPriority": "Normal",
+    "SpecificPriorityValue": 45,
+    "Release": {
+      "Key": "cdc80f4a-ab53-437a-bc34-c415b3192e5d"
+    },
+    "Source": "Manual",
+    "SourceType": "Manual",
+    "BatchExecutionKey": "74e51e6b-cc18-454b-8c9c-98e5aaece471",
+    "Info": "Error reading JArray from JsonReader. Path '', line 0, position 0.\r\n\r\nin Main.xaml\r\n    at DeserializeJsonArray \"Deserialize order lines\"\r\n    at Sequence \"Body\"\r\n    at ForEach`1 \"For each order\"\r\n    at Sequence \"Order Lines Import\"\r\n    at Main \"Main\"\r\n\r\nNewtonsoft.Json.JsonReaderException: Error reading JArray from JsonReader. Path '', line 0, position 0.\r\n   at UiPath.Core.Activities.ForEachBase`1.OnExecutionFaulted(NativeActivityFaultContext faultContext, Exception propagatedException, ActivityInstance propagatedFrom)\r\n   at System.Activities.Runtime.FaultCallbackWrapper.FaultWorkItem.Execute(ActivityExecutor executor, BookmarkManager bookmarkManager)",
+    "CreationTime": "2026-12-15T07:18:30.823Z",
+    "ReleaseName": "OrderLinesImport",
+    "Type": "Unattended",
+    "EnvironmentVariables": "",
+    "OutputArguments": "{}",
+    "HostMachineName": "MOCK-HOST",
+    "HasMediaRecorded": false,
+    "HasVideoRecorded": false,
+    "RuntimeType": "Unattended",
+    "RequiresUserInteraction": false,
+    "ReleaseVersionId": 32343576,
+    "EntryPointPath": "Main.xaml",
+    "OrganizationUnitId": 1908624,
+    "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+    "Reference": "",
+    "ProcessType": "Process",
+    "EntryPointType": "Process",
+    "Machine": {
+      "Key": "d1b97b70-280e-4fe5-ae0f-bada2f103a0a"
+    },
+    "ResumeOnSameContext": false,
+    "LocalSystemAccount": "UIPATH\replacement_user",
+    "OrchestratorUserIdentity": "original_email@test.com",
+    "RemoteControlAccess": "None",
+    "LastModificationTime": "2026-12-15T07:18:33.423Z",
+    "JobError": {},
+    "ErrorCode": "Robot",
+    "TraceId": "b7d9a35326494cedae3f9748ca26fee9",
+    "Id": 90306934
+  }
+}

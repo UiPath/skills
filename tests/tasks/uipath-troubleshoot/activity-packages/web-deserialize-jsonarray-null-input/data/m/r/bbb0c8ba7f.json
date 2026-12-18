@@ -1,0 +1,48 @@
+{
+  "Result": "Success",
+  "Code": "JobGet",
+  "Data": {
+    "Key": "399fdab3-8603-4b65-a5f4-020d2cf232be",
+    "StartTime": "2026-12-15T07:19:04.673Z",
+    "EndTime": "2026-12-15T07:19:06.480Z",
+    "State": "Faulted",
+    "JobPriority": "Normal",
+    "SpecificPriorityValue": 45,
+    "Release": {
+      "Key": "2fb69de3-f0f2-4eeb-9cd7-555cd6d482d3"
+    },
+    "Source": "Manual",
+    "SourceType": "Manual",
+    "BatchExecutionKey": "2a21f521-760c-4713-b0fb-a1f918b2277c",
+    "Info": "Value cannot be null. (Parameter 's')\r\n\r\nin Main.xaml\r\n    at DeserializeJsonArray \"Deserialize approved vendors\"\r\n    at Sequence \"Vendor Allowlist Check\"\r\n    at Main \"Main\"\r\n\r\nSystem.ArgumentNullException: Value cannot be null. (Parameter 's')\r\n   at System.IO.StringReader..ctor(String s)\r\n   at Newtonsoft.Json.Linq.JArray.Parse(String json, JsonLoadSettings settings)\r\n   at UiPath.Web.Activities.DeserializeJsonArray.Execute(CodeActivityContext context)\r\n   at System.Activities.CodeActivity.InternalExecute(ActivityInstance instance, ActivityExecutor executor, BookmarkManager bookmarkManager)\r\n   at System.Activities.Runtime.ActivityExecutor.ExecuteActivityWorkItem.ExecuteBody(ActivityExecutor executor, BookmarkManager bookmarkManager, Location resultLocation)",
+    "CreationTime": "2026-12-15T07:18:34.087Z",
+    "ReleaseName": "VendorAllowlistCheck",
+    "Type": "Unattended",
+    "EnvironmentVariables": "",
+    "OutputArguments": "{}",
+    "HostMachineName": "MOCK-HOST",
+    "HasMediaRecorded": false,
+    "HasVideoRecorded": false,
+    "RuntimeType": "Unattended",
+    "RequiresUserInteraction": false,
+    "ReleaseVersionId": 32343579,
+    "EntryPointPath": "Main.xaml",
+    "OrganizationUnitId": 1908624,
+    "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+    "Reference": "",
+    "ProcessType": "Process",
+    "EntryPointType": "Process",
+    "Machine": {
+      "Key": "d1b97b70-280e-4fe5-ae0f-bada2f103a0a"
+    },
+    "ResumeOnSameContext": false,
+    "LocalSystemAccount": "UIPATH\replacement_user",
+    "OrchestratorUserIdentity": "original_email@test.com",
+    "RemoteControlAccess": "None",
+    "LastModificationTime": "2026-12-15T07:19:06.480Z",
+    "JobError": {},
+    "ErrorCode": "Robot",
+    "TraceId": "399fdab386034b65a5f4020d2cf232be",
+    "Id": 90306939
+  }
+}

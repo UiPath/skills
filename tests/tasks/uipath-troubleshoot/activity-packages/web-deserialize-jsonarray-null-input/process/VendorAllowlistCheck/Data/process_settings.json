@@ -1,0 +1,6 @@
+{
+  "region": "EMEA",
+  "approvedVendorList": "[\"Globex Components\",\"Initech\",\"Umbrella Supply\"]",
+  "maxInvoiceAmount": 25000,
+  "currency": "EUR"
+}
