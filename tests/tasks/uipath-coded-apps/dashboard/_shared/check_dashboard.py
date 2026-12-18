@@ -246,7 +246,9 @@ def main() -> None:
     for s in args.forbid_substr:
         check(s not in code_surface,
               f"Forbidden substring present in metric modules / generated code: {s!r}")
-    code_only = TS_STRING_OR_COMMENT_RE.sub(lambda m: m.group(1) or " ", code_surface)
+    code_only = "\n".join(TS_STRING_OR_COMMENT_RE.sub(lambda m: m.group(1) or " ",
+                                                      p.read_text(encoding="utf-8", errors="ignore"))
+                          for p in scan_files)
     for s in args.forbid_code_substr:
         check(s not in code_only, f"Forbidden substring present in code (comments ignored): {s!r}")
     if args.forbid_sourcetype_filter:

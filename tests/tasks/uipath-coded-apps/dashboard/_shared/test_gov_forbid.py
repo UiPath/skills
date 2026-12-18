@@ -2,23 +2,27 @@
 an agent's own getGovernance* helper or a comment that names the gated methods."""
 import json
 import os
-import re
 import shlex
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+import yaml
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHECKER = os.path.join(HERE, "check_dashboard.py")
 TASK = os.path.join(HERE, "..", "governance", "dashboard_gov_generic_no_regression.yaml")
 # The criterion's checker flags, read from the shipped task yaml.
-FLAGS = shlex.split(re.search(r"check_dashboard\.py\s+(.*?)\n\s+timeout:", Path(TASK).read_text(), re.S).group(1))
+with open(TASK) as f:
+    COMMAND = next(c["command"] for c in yaml.safe_load(f)["success_criteria"]
+                   if "--forbid-code-substr" in c.get("command", ""))
+FLAGS = shlex.split(COMMAND.split("check_dashboard.py", 1)[1])
 
 INSIGHTS = "export const fetchData = () => governance.getPolicyTraces(s).then(() => governance.getOperationSummary(s))\n"
 
 
-def run(extra: str) -> int:
+def run(extra: str, widget: str = "") -> int:
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         files = {
@@ -26,7 +30,7 @@ def run(extra: str) -> int:
             "uipath.json": json.dumps({k: "" for k in ("scope", "orgName", "tenantName", "baseUrl", "clientId")}),
             "vite.config.ts": "uipathCodedApps()",
             "intent.json": json.dumps({"schemaVersion": 2, "metrics": [{"name": "denials"}, {"name": "verdicts"}]}),
-            "src/dashboard/widgets/Denials.tsx": "",
+            "src/dashboard/widgets/Denials.tsx": widget,
             "metrics/denials.ts": INSIGHTS + extra,
             "metrics/verdicts.ts": INSIGHTS,
         }
@@ -54,3 +58,7 @@ def test_summary_call_fails():
 
 def test_bracket_access_fails():
     assert run("const r = await traces['getGovernanceSummary'](s)\n") == 1
+
+
+def test_comment_open_in_other_file_fails():
+    assert run("/* unclosed\n", "const r = await traces.getGovernanceDecisions(s) */\n") == 1
