@@ -140,28 +140,27 @@ success_criteria:
     description: "Rename landed: Adjustments/Penalty Fee present"
     path: "taxonomy_before_delete.json"
     includes: ["Adjustments", "Penalty Fee"]
-    weight: 2.0
+    weight: 1.0
     pass_threshold: 1.0
 
   - type: file_matches_regex
-    description: "No group or field is still named Charges, Late Fee or Surcharge (group instructions may mention them)"
+    description: "No group or field name still contains Charges, Late Fee or Surcharge (group instructions may mention them)"
     path: "taxonomy_before_delete.json"
-    pattern: '"name"\s*:\s*"(Charges|Late Fee|Surcharge)"'
+    pattern: '"name"\s*:\s*"[^"]*(Charges|Late Fee|Surcharge)[^"]*"'
     must_match: false
-    weight: 2.0
+    weight: 1.0
     pass_threshold: 1.0
 
   - type: json_check
     description: "change-type took effect: the Discount field is now type Number"
     path: "taxonomy_before_delete.json"
     assertions:
-      # `Data.dataset || dataset || @`: accept any save shape. We don't control
-      # how the agent writes the file — it may store the full `get-taxonomy`
-      # response (root has `Data.dataset`), its Data object (root has `dataset`)
-      # or just the unwrapped dataset (root IS the
+      # `Data.dataset || @`: accept either save shape. We don't control how the
+      # agent writes the file — it may store the full `get-taxonomy` response
+      # (root has `Data.dataset`) or just the unwrapped dataset (root IS the
       # dataset). `@` is the JMESPath current node, so this resolves the field
       # whichever way it was saved.
-      - expression: "(Data.dataset || dataset || @).label_groups[].label_defs[].moon_form[?name=='Discount'][].kind | [0]"
+      - expression: "(Data.dataset || @).label_groups[].label_defs[].moon_form[?name=='Discount'][].kind | [0]"
         operator: equals
         expected: "Number"
     weight: 2.0
