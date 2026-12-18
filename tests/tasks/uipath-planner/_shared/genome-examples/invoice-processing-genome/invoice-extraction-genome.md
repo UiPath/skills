@@ -36,9 +36,9 @@ One RPA project, three entry points. The intake entry point runs every 15 minute
 
 ### Queues
 
-| Queue | One item is | Item fields | Unique reference | Retries | Added by | Worked by |
-|-------|-------------|-------------|------------------|---------|----------|-----------|
-| AP_InvoiceIntake | one invoice | as in the process genome's Handoffs row 1 | *[Inferred: process D1]* | *[Inferred: process D2]* | step 3 | component 1 |
+| Queue | One item is | Item fields | Unique reference | Retries | Retention | Added by | Worked by |
+|-------|-------------|-------------|------------------|---------|-----------|----------|-----------|
+| AP_InvoiceIntake | one invoice | as in the process genome's Handoffs row 1 | *[Inferred: process D1]* | *[Inferred: process D2]* | — | step 3 | component 1 |
 
 ### Credentials
 
