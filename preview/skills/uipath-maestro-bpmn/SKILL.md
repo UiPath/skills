@@ -4,7 +4,7 @@ description: "UiPath Maestro BPMN / Process Orchestration (`.bpmn`, `.bpmn.ts`):
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
-<!-- CANONICAL — edit here, not in UiPath/flow-builder-sdk. Why: docs/SKILLS_PROMOTION_PLAN.md in that repo. -->
+<!-- PREVIEW FORK of skills/uipath-maestro-bpmn, for the version 7 preview of @uipath/maestro-builder-sdk. Edit here; the promoted skill is under skills/. -->
 
 # UiPath Maestro BPMN — TypeScript Builder SDK
 
