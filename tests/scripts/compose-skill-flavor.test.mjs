@@ -424,7 +424,7 @@ test("Studio Web inherits API Workflow authoring guidance and applies its host c
   const override = readFileSync(overridePath, "utf8");
   assert.match(
     canonical,
-    /description: "UiPath API Workflow assistant — author, run, validate, package, publish, deploy, and troubleshoot JSON workflows/,
+    /description: "UiPath API Workflow: authoring\/editing workflow JSON/,
   );
   assert.match(
     canonical,
