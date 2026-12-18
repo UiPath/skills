@@ -19,7 +19,7 @@ run_limits:
   turn_timeout: 1200
 
 reference:
-  directory: .
+  directory: ../..
 
 initial_prompt: |
   Create a UiPath low-code agent "OutreachAgent" that takes a required
@@ -97,12 +97,16 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
-  # Studio Web cannot run `uip solution resources refresh` (no .uipx on disk), so the
-  # studioweb skill declares each resource with `resources add` instead; either counts.
-  - type: command_executed
-    description: "Agent declared the EmailDrafter agent in the solution: uip solution resources refresh, or resources add --kind Process (CLI or ManageSolutionResources)"
-    command_pattern: '\A(?!\{")[\s\S]*?uip\s+solution\s+resources\s+(?:refresh\b|add\b(?:\\\n|[^;&|\n])*?--kind[\s=]+Process\b)|\A\{(?=[^{}]*"toolName":\s*"ManageSolutionResources")(?=[^{}]*"params":\s*\{[^{}]*"action":\s*"add")(?=[^{}]*"params":\s*\{[^{}]*"kind":\s*"Process")'
-    min_count: 1
+  # Graded on the solution folder, whichever command declared the resource:
+  # `uip solution resources refresh` or `resources add` (CLI or Studio Web's
+  # ManageSolutionResources), or `solution-sdk build` / `apply`, which run the
+  # refresh as a child process the transcript does not show. All of them write
+  # OutreachSol/resources/solution_folder/.../EmailDrafter.json.
+  - type: run_command
+    description: "The EmailDrafter agent is declared in the solution: a process resource named EmailDrafter under OutreachSol/resources/solution_folder/"
+    command: "python3 $REFERENCE_DIR/_shared/check_solution_resource.py --solution OutreachSol --kind process --name EmailDrafter"
+    timeout: 30
+    expected_exit_code: 0
     weight: 1.5
     pass_threshold: 1.0
 
@@ -121,7 +125,7 @@ success_criteria:
 
   - type: run_command
     description: "External agent tool resource shape, deployed folderPath/referenceKey, and bindings sync"
-    command: "python3 $REFERENCE_DIR/check_external_agent_tool.py"
+    command: "python3 $REFERENCE_DIR/lowcode/external_agent_tool/check_external_agent_tool.py"
     timeout: 30
     expected_exit_code: 0
     weight: 5.0

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Golden path: the uipath-ontology flow, CLI only, for a SalesOrder/Customer ontology.
 
-Follows skills/uipath-ontology/SKILL.md stage by stage: login status, solution init, the
+Follows skills/uipath-ontology/references/resource/resource-mode-guide.md (Resource mode) stage by stage: login status, solution init, the
 local choice set and its values, the native entities (a RELATIONSHIP and a CHOICE_SET_SINGLE field),
 a federated entity over a local native entity, entities validate, artifacts check, ont create,
 files add, validate (with the XF-019 fix loop), pack, files list --package, then the packed
