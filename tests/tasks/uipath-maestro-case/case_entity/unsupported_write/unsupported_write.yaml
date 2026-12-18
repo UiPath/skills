@@ -2,8 +2,8 @@ task_id: skill-case-entity-unsupported-write
 description: >
   Case entity (MST-18413), stop point. Starting from a Designer-saved case that already has a
   case entity, the user asks that a row be added to the case's document table when the script
-  task "Pay Claim" completes. The SDK writes only an update on the primary table (a create on
-  the comment, document or a custom table is not supported), so the only correct outcome is to
+  task "Pay Claim" completes. The SDK writes an update on the primary table and a create on a
+  custom table (a create on the comment or document table is not supported), so the only correct outcome is to
   stop: author no write row (not the document create, and not a comment create or Status update
   in its place), no
   hand-written output row and no case variable standing in, leave the plan as it was, and tell

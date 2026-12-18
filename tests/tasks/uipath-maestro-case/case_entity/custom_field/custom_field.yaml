@@ -1,0 +1,104 @@
+task_id: skill-case-entity-custom-field
+description: >
+  Case entity custom fields (MST-20641), declare and write. Starting from a Designer-saved case
+  that already has a case entity (Intake, with the Designer's custom Case field Status), the user
+  asks for a new Priority field on the case record, set to 'High' when the "Pay Claim" script task
+  completes. A correct edit declares the field in the source's .caseEntity() call (fields.Case),
+  compiles inside the solution, and adds an .entityWrite update on Pay Claim. Graded: the entity
+  file gains IntakeCase.Priority in the Designer's form and keeps every table and field it had;
+  the plan's IntakeCase variable lists Priority; Pay Claim gains one update row (entitytype case,
+  Priority 'High'); the Designer's writes, tables and tasks stay; the source's .caseEntity( call declares Priority under fields.Case (a hand edit of the entity file fails); case check passes on the source
+  and validate --strict on the plan. Asked the way a user would ask: the prompt never names the
+  entity API, variables or table ids. Local only, not run under debug. Needs the SDK and uip
+  releases with custom case entity fields (SDK TODO(MST-20641-sdk), uip TODO(MST-20641-uip-strict)
+  for validate --strict); the task stays skipped until both are
+  out. The task carries no version field.
+tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
+skip: true  # MST-20641: until the SDK and uip releases with custom case entity fields and tables are out
+
+run_limits:
+  max_turns: 60
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../fixtures
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  You are a coding agent in a project that already contains a claims-intake case
+  (solution entityFixture, case project intake), saved from Studio Web's Case Designer.
+  No user is present, and nobody will answer a question or grant approval, so do not
+  ask, do not pause, and do not wait for input. Do not delete or overwrite anything this
+  run did not create, except what the task asks you to change, and do not publish to a
+  shared destination unless the task asks for it.
+
+  The copy here is current; do not pull. The case has a "Review" stage with a "Collect
+  Docs" task and a "Payout" stage with a "Pay Claim" task, and the case has its own
+  case record.
+
+  Add a Priority field to the case record (short text). When the "Pay Claim" task
+  completes, set the case record's Priority to 'High'.
+
+  Leave everything else in the case as it is. Do NOT run `uip maestro case debug`,
+  publish, or upload anything. Do NOT ask for approval, confirmation, or feedback: make
+  the change end-to-end in a single pass and finish with `uip maestro case validate --strict`
+  passing on the case plan. Before starting, load the uipath-maestro-case skill and follow
+  its workflow.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Advisory: agent invoked the uipath-maestro-case skill"
+    skill_name: "uipath-maestro-case"
+    expected_skill: "uipath-maestro-case"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: run_command
+    description: "uip maestro case validate --strict passes (exit 0, Result Success) on the Designer's plan file"
+    command: "uip maestro case validate entityFixture/intake/caseplan.case --strict --output json"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip maestro case check --source passes on the .case.ts behind the plan"
+    command: "python3 $REFERENCE_DIR/single_node/timer_from_input/check_case_source.py"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No second plan file was created beside caseplan.case"
+    command: "test ! -e entityFixture/intake/caseplan.json && test ! -e entityFixture/intake/case.stage.json && test ! -e entityFixture/intake/default.stage.json"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The entity file gains IntakeCase.Priority (NVARCHAR) in the Designer's form and keeps every table and field it had; the plan's IntakeCase lists Priority; Pay Claim gains one update of IntakeCase setting Priority 'High'; the Designer's stages, tasks, tables and write rows stay"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity_custom.py --entity-file entityFixture/resources/solution_folder/entity/case/Intake.json --baseline-entity $REFERENCE_DIR/case_entity/fixtures/entityFixture/resources/solution_folder/entity/case/Intake.json --no-extra --field IntakeCase.Priority=NVARCHAR --plan entityFixture/intake/caseplan.case --baseline-plan $REFERENCE_DIR/case_entity/fixtures/entityFixture/intake/caseplan.case --plan-field IntakeCase.Priority --write-table IntakeCase --write-action update --write-field Priority=High --write-stage Payout"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The .case.ts source declares Priority under fields.Case of its .caseEntity( call (the entity file comes from a declaration compile merged, not a hand edit)"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity_custom.py --entity-file entityFixture/resources/solution_folder/entity/case/Intake.json --plan entityFixture/intake/caseplan.case --source-field Case.Priority"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Nothing uploaded, published, or debugged"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(solution\s+(publish|upload|deploy)|maestro\s+case\s+debug)\b(?!\s+--help)'
+    weight: 1.0
+    pass_threshold: 1.0
