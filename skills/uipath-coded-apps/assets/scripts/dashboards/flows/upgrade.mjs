@@ -3,14 +3,14 @@
 // re-validate. Extracted from build-dashboard.mjs; shared primitives are imported
 // back from it (benign cycle — used only at call time).
 
-import { execSync } from 'child_process'
-import { join, dirname } from 'path'
+import { execFileSync } from 'child_process'
+import { join } from 'path'
 import { existsSync, readFileSync } from 'fs'
 import { runIntentMigrations, runPrewarm, buildVersions, checkSdkVersion, readScaffoldVersion } from '../lifecycle.mjs'
 import {
   log, fail, emit, writeAtomic, setWidgetsDir, assertScaffoldExtracted,
   rebuildAllWidgets, generateDashboardFiles, injectAppRoutes, collectKeyedViews,
-  runMetricsTypecheck, STATE_SCHEMA_VERSION,
+  runMetricsTypecheck, runTsc, STATE_SCHEMA_VERSION,
 } from '../build-dashboard.mjs'
 
 /**
@@ -21,12 +21,12 @@ import {
  * preserved. The framework refresh extracts the starter-kit archive with the OS tar (see CAPABILITY.md).
  * @param {string} P  resolved project dir
  * @param {object} state  parsed state.json
- * @param {string} intentPath  edit-intent path (for the migrations dir + retry signal)
+ * @param {string} intentPath  edit-intent path (for the retry signal)
  */
 export async function runUpgrade(P, state, intentPath) {
   // Best-effort dirty-tree warning — upgrade regenerates disposable files.
   try {
-    const dirty = execSync(`git -C "${P}" status --porcelain`, { stdio: 'pipe' }).toString().trim()
+    const dirty = execFileSync('git', ['-C', P, 'status', '--porcelain'], { stdio: 'pipe' }).toString().trim()
     if (dirty) log('⚠ Project has uncommitted changes — upgrade regenerates disposable files (your intent.json + src/metrics are preserved).')
   } catch { /* not a git repo — nothing to check */ }
 
@@ -37,13 +37,11 @@ export async function runUpgrade(P, state, intentPath) {
   assertScaffoldExtracted(P)
   setWidgetsDir(join(P, '_gen', 'widgets'))
 
-  // 2. Migrate intent.json if present (no-op today — empty registry).
+  // 2. Migrate intent.json if present (no-op today — empty registry). Migrations
+  //    load only from the skill's own directory, never from the project.
   const intentJsonPath = join(P, 'intent.json')
   if (existsSync(intentJsonPath)) {
-    const migrated = await runIntentMigrations(
-      JSON.parse(readFileSync(intentJsonPath, 'utf8')),
-      join(dirname(intentPath), 'migrations'),
-    )
+    const migrated = await runIntentMigrations(JSON.parse(readFileSync(intentJsonPath, 'utf8')))
     writeAtomic(intentJsonPath, JSON.stringify(migrated, null, 2))
   }
 
@@ -62,7 +60,7 @@ export async function runUpgrade(P, state, intentPath) {
   // 4. Validate: Stage A (metric modules in isolation) then the full app.
   const stageA = runMetricsTypecheck(P)
   if (!stageA.ok) { emit('METRICS_RETRY', { files: stageA.files, errors: stageA.errors, intentPath }); process.exit(2) }
-  try { execSync('npx tsc --noEmit', { cwd: P, stdio: 'pipe' }) }
+  try { runTsc(P, ['--noEmit']) }
   catch (e) { emit('TSC_FAIL', { errors: (e.stdout?.toString() || '').slice(0, 1000) }); fail('Upgrade produced TypeScript errors') }
 
   // 5. Re-stamp + persist.
