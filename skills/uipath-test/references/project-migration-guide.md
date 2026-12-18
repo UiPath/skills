@@ -39,4 +39,14 @@ Back up, copy or move a project as a `.tmh` package; export and import are jobs 
 
 ## Format
 
-Test sets travel only as `.tmh`, so don't ask. Test cases and requirements can also go to Excel (`testcases export`, `requirements export`), and one test case to a PDF report (`testcases export --format pdf`, see SKILL.md Exports). "Export" with no format or purpose: ask.
+Test sets travel only as `.tmh`, so don't ask. Test cases and requirements can also go to Excel (`testcases export`, `requirements export`), and one test case to a PDF report (`testcases export --format pdf`, see Test case PDF below). "Export" with no format or purpose: ask.
+
+## Test case PDF
+
+`uip tm testcases export --format pdf --test-case-ids <TEST_CASE_ID>` writes one test case's PDF report.
+
+- Id: when the user gives a key, `uip tm testcases get --project-key <PROJECT_KEY> --test-case-key <KEY>` returns its `Id`; otherwise find it with `uip tm testcases list`.
+- One id only. Zero or several exit 3 `invalid_argument` before any request; for several test cases use the default `--format excel`.
+- The job is `TaskType: TestCasePdfExport` and the file `FileType: pdf`. Its `Instructions` use `export-jobs get … --object-type testCase`, then `attachment download … --object-type project`. `--wait --output-file <path>` does both.
+- `not_found` on this route means the server has no PDF export: tell the user, offer Excel.
+- 403 means a missing `TM.TestCases`/`TM.TestCases.Write` scope or, for a signed-in user, no Test Cloud licence (App Test Developer or App Tester); a client-credentials app needs only the scope. Report it, don't retry.
