@@ -24,7 +24,7 @@ V1_CONNECTION = '<uipath:input name="connectionId" type="string" value="=binding
 
 
 # Trimmed from skill-bpmn-outlook-trigger-inbox 2026-10-23.
-def _bpmn(connection: str, binding: str = BINDING, version: str = V2) -> str:
+def _bpmn(connection: str, binding: str = BINDING, version: str = V2, folder_id: str = FOLDER_ID) -> str:
     v2_config = '<uipath:intsvcActivityConfig version="v2" />' if version == V2 else ""
     v2_flag = (
         '<uipath:input name="activityConfigurationVersion" type="string" value="v2" />'
@@ -44,7 +44,7 @@ def _bpmn(connection: str, binding: str = BINDING, version: str = V2) -> str:
         '<uipath:input name="operation" type="string" value="EMAIL_RECEIVED" />'
         f"{v2_flag}</uipath:context>"
         '<uipath:input name="body" type="json" target="body"><![CDATA['
-        f'{{"queryParams":{{"parentFolderId":"{FOLDER_ID}"}}}}]]></uipath:input>'
+        f'{{"queryParams":{{"parentFolderId":"{folder_id}"}}}}]]></uipath:input>'
         "</uipath:event></bpmn:extensionElements><bpmn:messageEventDefinition />"
         "</bpmn:startEvent></bpmn:process></bpmn:definitions>"
     )
@@ -60,15 +60,16 @@ def project(tmp_path, monkeypatch):
         (folder / "OutlookTriggerInbox.bpmn").write_text(xml, encoding="utf-8")
         return queried
 
-    def resources_run(tail_args: list[str]) -> dict:
-        queried.append(tail_args[tail_args.index("--connection-id") + 1])
-        return {"Data": [{"Id": FOLDER_ID, "DisplayName": "Inbox"}]}
+    def inbox_folder_ids(connection_id: str, env=None, *, deadline: float) -> list[str]:
+        queried.append(connection_id)
+        return [FOLDER_ID]
 
     def no_default() -> tuple[str, str, str]:
         raise AssertionError("the bound connection must be checked, not the folder default")
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(grader, "_uip_resources_run", resources_run)
+    monkeypatch.setattr(grader, "grader_env", lambda: {})
+    monkeypatch.setattr(grader, "inbox_folder_ids", inbox_folder_ids)
     monkeypatch.setattr(grader, "_find_default_outlook_connection", no_default)
     return write
 
@@ -89,7 +90,7 @@ def test_checks_the_bound_connection(project, connection, version, capsys) -> No
     grader.check_folder_id_fresh()
 
     assert queried == [CONNECTION_ID]
-    assert "parentFolderId resolves on current connection" in capsys.readouterr().out
+    assert "Inbox id on the bound connection" in capsys.readouterr().out
 
 
 def test_connection_wins_over_connectionId(project) -> None:
@@ -117,4 +118,21 @@ def test_unresolvable_binding_fails(project, binding) -> None:
     project(_bpmn(V2_CONNECTION, binding))
 
     with pytest.raises(SystemExit, match="no resolvable Connection binding"):
+        grader.check_folder_id_fresh()
+
+
+@pytest.mark.parametrize(
+    ["folder_id", "reason"],
+    [
+        ("AAMkDrafts=", "is not the Inbox id"),
+        ("Posteingang", "is not the Inbox id"),
+        ("inbox", "displayName, not its id"),
+        (" Inbox ", "displayName, not its id"),
+    ],
+    ids=["another-folder", "localized-display-name", "display-name", "padded-display-name"],
+)
+def test_a_folder_id_other_than_the_inbox_fails(project, folder_id, reason) -> None:
+    project(_bpmn(V2_CONNECTION, folder_id=folder_id))
+
+    with pytest.raises(SystemExit, match=reason):
         grader.check_folder_id_fresh()

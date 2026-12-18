@@ -48,6 +48,8 @@ uip is connectors builder inspect --output json
 uip is connectors builder validate --checks rules
 ```
 
+`--fields-file` takes the field schema: its shapes are in [standard-resources.md "Bulk field authoring"](standard-resources.md#bulk-field-authoring----fields----fields-file), and `uip is connectors builder activity field schema` prints the accepted keys.
+
 When a change set mixes unrelated script edits, build each version from the original script and diff it, so only the intended lines move.
 
 Then publish, with no import. Check the CLI, then what the tenant has, and pass the next version:
@@ -74,18 +76,18 @@ uip is connectors publish --wait --version <NEXT_VERSION>  # otherwise
 
 Before every `publish`, ask the user (`AskUserQuestion`). Use these option labels as written. `<KEY>` is `custom-<ORG>-<SLUG>`. The tenant name (`Data.Tenant` in the login status output, SKILL.md step 0, with `--output json`) goes in the option's description:
 - **Publish `<KEY>` `<VERSION>` to your private tenant**
-- **Publish `<KEY>` `<VERSION>` to your private tenant, and Test** — publish, then follow [Publish and test](#publish-and-test)
+- **Publish and Test `<KEY>` `<VERSION>` in your private tenant** — publish, then follow [Publish and test](#publish-and-test)
 
-Offer no other option, and no decline option. Never publish without a yes; a yes covers that one publish. Any answer other than one of the two options is a no.
+When the connector is built for use in a flow, list the first option first and add ` (Recommended)` to its label: an unpublished connector cannot be used in the flow. Offer no other option, and no decline option. Never publish without a yes; a yes covers that one publish. Any answer other than one of the two options is a no.
 
 `--wait` is required on this route. With it, publishing a version the tenant already has fails with `versionNotNewer`. Without it, that publish ends as `SUCCESS` and publishes nothing.
 
-`--version` goes into the uploaded zip only; the folder is not changed. `publish` zips the folder and publishes it as `custom-{org}-{slug}`. `--connector-id` does nothing here.
-After `publish --wait` succeeds (and after the test, when the user picked the **and Test** option), ask the user: **Do you want to share the extension to Community?** — **Yes** or **No** (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md).
+`--version` goes into the uploaded zip. Once `--wait` sees the job succeed, the CLI also saves it as the folder's `element-metadata.json:latestVersion` and returns `Data.LatestVersionUpdated: true`, so do not bump the folder by hand. When it could not save it, `Data.LatestVersionHint` says what to do: check `uip is connectors publish-status <id>` for SUCCESS with no `VERSION_NOT_NEWER`, then set `latestVersion` by hand. Never re-publish the same version to save it; the tenant already has it and refuses it as not newer. `publish` zips the folder and publishes it as `custom-{org}-{slug}`. `--connector-id` does nothing here.
+After `publish --wait` succeeds (and after the test, when the user picked the **Publish and Test** option), ask the user: **Do you want to share the extension to Community?** — **Yes** or **No** (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md).
 
 ## Publish and test
 
-Only when the user picked the **and Test** option. Start after `publish --wait` ends in `SUCCESS`; if the publish fails, stop and report it.
+Only when the user picked the **Publish and Test** option. Start after `publish --wait` ends in `SUCCESS`; if the publish fails, stop and report it.
 
 ```bash
 # 1. Create a connection on the published connector.
@@ -135,6 +137,7 @@ uip is resources run script --connection-id <CONNECTION_ID> \
      --reference '{"scriptRef":"listUsers"}' --lookup-value id --lookup-names name
    ```
    `--reference-object` and `--reference-path` are legacy only.
+   A lookup that depends on another field uses `reference.query` or `body` ([scripts.md §Dependent lookup](scripts.md#dependent-lookup)). It replaces the V1 `{parent}`-in-path pattern.
 3. **Parameters are `query` or `multipart`.** A path value (`{id}`) is a `query` input, named as the method declares it, not always `id` ([scripts.md](scripts.md) rule 6); the script sends it the way the vendor accepts it (for `/contacts/{id}`, in the URL). Headers, body shaping and constants go in the script. A `multipart` parameter is a file input (Rule 9).
 4. **`--has-ceql` adds a `where` query input.** The script must apply it.
 5. **No hooks and no system resources.** `auth system create` is refused; there is no hook on an activity and no `--global` hook. Put the logic in the script.
@@ -142,6 +145,8 @@ uip is resources run script --connection-id <CONNECTION_ID> \
    - a missing `standard-resources/` or `hooks/` folder: this route has neither;
    - CB-039 on `auth.js`, "No method or lookup uses script 'auth'": the platform runs it, no method does;
    - CB-021, no `provisionAuthValidation` resource: the auth script's `test` stage does that work.
+
+   The community catalog's validate step ([community-submit-guide.md](community-submit-guide.md)) reports the last two as review findings too, not failures: CB-021 under the `connector-rules` gate, and the unused `auth.js` under `connector-format` ("no scriptRef names this script"). Leave them.
 
    Fix every other error and warning. The rule set checks the `v4/` files (each activity names an object and a method that exist, each `scriptRef` names a script file, each script is one the engine can run) and the ANS script rules (all warnings): ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003, a vendor call that sends `context.request?.headers`, directly, spread or through a helper; ANS-004, a built failure that is not in the failure shape. For what the rules do not cover, check by hand:
    - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;

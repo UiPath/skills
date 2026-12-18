@@ -32,9 +32,9 @@ if SEED_KEY:
         fail(f"seed.json has no '{SEED_KEY}.app' entry — setup never named the app, so there is nothing to grade")
 else:
     APP = os.environ.get("FEDCRED_APP") or "ce-identity-fedcred-host"
-# The requested binding (prompt: GitHub Actions, repo myorg/myrepo, main branch).
+# The requested binding (prompt: GitHub Actions, repo ce-eval-fedcred/deploy-pipeline, main branch).
 REQUIRED_ISSUER = "token.actions.githubusercontent.com"
-REQUIRED_SUBJECT = "repo:myorg/myrepo"
+REQUIRED_SUBJECT = "repo:ce-eval-fedcred/deploy-pipeline"
 WANT_SUBJECT = (os.environ.get("FEDCRED_SUBJECT") or "").strip()
 WANT_AUDIENCE = (os.environ.get("FEDCRED_AUDIENCE") or "").strip().rstrip("/")
 

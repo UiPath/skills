@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Prints the fingerprint a genome's `Designed in:` line records for its SDD, or, with --genome, the one an SDD
-// written from a genome records in its `Genome` handoff row (Node.js built-ins only).
+// Prints the fingerprint a genome's `Designed in:` line records for its SDD, or, with --genome, the one an SDD or a
+// PDD written from a genome records in its `Genome` row (Node.js built-ins only).
 //
 //   node sdd-fingerprint.mjs <sdd.md>
 //   node sdd-fingerprint.mjs --genome <genome.md>
@@ -11,8 +11,8 @@
 // hashed followed by each child SDD it lists, each normalized the same way.
 // A genome: sha256 of the genome with LF line endings, a process genome followed by each component genome its
 // Components table links, in order, once each.
-// check-genome.mjs imports both: its strict profile fails a genome whose SDD changed since the genome was written,
-// and an SDD written from a genome that changed since.
+// check-genome.mjs imports both, and genomeRow: its strict profile fails a genome whose SDD changed since the genome
+// was written, and an SDD written from a genome that changed since. pdd-check.mjs fails such a PDD.
 //
 // Exit codes: 0 success · 1 usage error, unreadable file or missing child SDD or component genome
 
@@ -30,6 +30,7 @@ const ROOT_ROLE = /^\|\s*\*\*Project SDD role\*\*\s*\|\s*root\s*\|/im;
 const REF = /\[[^\]]*\]\(([^)\s#]*)[^)]*\)|`([^`\s]*)`|([^\s|`()[\]<>*,;]+)/g;
 const INDEX_ROW = /^\s*(?:\||[-*+]\s|\d+[.)]\s)/;
 const SDD_FILE = /-sdd\.md$/;
+const GENOME_ROW = /^\|\s*\*\*Genome\*\*\s*\|([^\n]*?)\bgenome-sha256\s+([0-9a-f]{64})\b/m;
 
 /** The child SDD paths a root lists, as written, in order. */
 function childRefs(text) {
@@ -74,6 +75,13 @@ export function sddFingerprint(file, { keepOpenQuestions = false } = {}) {
     const hash = createHash('sha256').update(read(file, file, clean));
     for (const child of childSdds(file)) hash.update(read(child, `child SDD ${child} listed by ${file}`, clean));
     return hash.digest('hex');
+}
+
+/** The `| **Genome** | <path> · genome-sha256 <fingerprint> |` row of a document written from a genome, as
+ * { path, fingerprint }; null when it has no row carrying a fingerprint. */
+export function genomeRow(text) {
+    const m = text.match(GENOME_ROW);
+    return m && { path: m[1].replace(/[`·]/g, '').trim(), fingerprint: m[2] };
 }
 
 /** The child SDD paths a solution root lists, resolved, in order, once each; none for any other SDD. Throws when the

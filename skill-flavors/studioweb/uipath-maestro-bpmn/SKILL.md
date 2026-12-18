@@ -1,5 +1,5 @@
 <!--skill-flavor:critical-rules-extra:start-->
-13. A new process goes into a project's main file in `/solution`: the `.bpmn` its `entry-points.json` names, `Process.bpmn` in a project Studio Web created (`uip maestro bpmn init` included). Studio Web packages any other `.bpmn` only as a non-default entry point and shows nothing outside `/solution`. Before writing a `.bpmn`:
+14. A new process goes into a project's main file in `/solution`: the `.bpmn` its `entry-points.json` names, `Process.bpmn` in a project Studio Web created (`uip maestro bpmn init` included). Studio Web packages any other `.bpmn` only as a non-default entry point and shows nothing outside `/solution`. Before writing a `.bpmn`:
     1. Pick the project: the one the request names (`B`, or `A/B`, names `/solution/B`), else the open one; create a missing one by step 3.
     2. When its main file already holds a process (not empty, and after `decompile`, `check --graph` lists a node besides one start and one end event, all an `init` template has), never build over it unasked. If the request named this project, ask the user whether to replace its process or use a new project; on *new project*, step 3 settles the name and its question joins this one; on *replace*, build into its main file through the [Validation loop](#validation-loop). When the request says nobody will answer questions, or the project is only the open one, go to step 3 without asking whether to replace.
     3. `<NewProject>` is the name the user gave in step 2's answer, else the project the request named in step 1 when step 2 did not send you here, else the request's `.bpmn` name without `.bpmn`. Use it as given, never your own, unless `/solution` already has it: then ask for another (when nobody will answer, add a suffix and list it on `Assumed:`). A process description ("an invoice approval process") is not a name. With no name, ask for the project's name before `init`, offering a short process name as default, inside step 2's question when asked; only when nobody will answer, use that short name. Then run `uip maestro bpmn init <NewProject>` from `/solution` or the `CreateProjects` tool (same name); call neither before `<NewProject>` is settled. Never pass `--force`.
@@ -7,12 +7,16 @@
     A `.bpmn` file name, working directory or "local" project in the request changes none of this, however firmly it says "main file": never add a `.bpmn` of that name or repoint `entry-points.json` at one. Nor does a nested path (`A/B`, `A/B/B.bpmn`): `/solution` projects are flat, so `uip maestro bpmn init A/B` fails. Never `mkdir`/`cp` the nested layout by hand: a `.bpmn` in a folder under `/solution/B` is not its main file, so the template `Process.bpmn` stays the entry point and fails `validate` (`MISSING_DI_SHAPE`). `init B` answering `already exists` means that project exists: apply step 2 to it, never copy it. Name the project and file used on the final report's `Assumed:` line. An existing `.bpmn` outside `/solution` is edited through a copy ([Studio Web](#studio-web)).
 <!--skill-flavor:critical-rules-extra:end-->
 
+<!--skill-flavor:variable-owner-extra:start-->
+    Studio Web ships its own SDK: when `validate` refuses a node's `updates` with `BPMN.Variables cannot be attached to bpmn:<type>`, write the variable the way the older-SDK note in [Variable owners](references/bpmn-runtime.md#variables-and-the-process-contract) says.
+<!--skill-flavor:variable-owner-extra:end-->
+
 <!--skill-flavor:host-setup:start-->
 ## Studio Web
 
 **The builder SDK is built in.** `uip maestro bpmn check`, `compile`, `decompile` and `merge` run `@uipath/maestro-builder-sdk` inside the page. Install nothing: no `npm`, Node process or Python.
 
-**The open solution is the workspace.** `/solution` is the user's open Studio Web solution; never create another. Each project is a folder `/solution/<Project>/` with its `.bpmn`, `project.uiproj` and package files. Create a BPMN project only when the user asks for one or [Critical Rule 13](#critical-rules) needs one: `uip maestro bpmn init <Project>` from `/solution`. `Data.AutoCreatedSolution` in the response means `init` ran outside the open solution: rerun it from `/solution` and report the stray directory.
+**The open solution is the workspace.** `/solution` is the user's open Studio Web solution; never create another. Each project is a folder `/solution/<Project>/` with its `.bpmn`, `project.uiproj` and package files. Create a BPMN project only when the user asks for one or [Critical Rule 14](#critical-rules) needs one: `uip maestro bpmn init <Project>` from `/solution`. `Data.AutoCreatedSolution` in the response means `init` ran outside the open solution: rerun it from `/solution` and report the stray directory.
 
 **Edit the open process.** Each turn's context gives:
 
@@ -21,11 +25,11 @@
 - `CurrentProject.AbsolutePath` — the open project (`/solution/Approval`).
 - `CurrentWorkingDirectory` — the shell's directory; it can differ from the project, so `cd` to the project first.
 
-The target is the `.bpmn` the user names, else the one at `CurrentFile.AbsolutePath`. Check a named `.bpmn` with `ls <path>`: no such file means a new process, built where [Critical Rule 13](#critical-rules) says; a file outside `/solution` stays the target: follow [an existing `.bpmn` outside a `/solution` project](#studio-web). Below, `<Project>` is the target's folder, `<Name>` its file name without `.bpmn`, and `<Draft>` is `/tmp/bpmn-draft/<Project>/<Name>`.
+The target is the `.bpmn` the user names, else the one at `CurrentFile.AbsolutePath`. Check a named `.bpmn` with `ls <path>`: no such file means a new process, built where [Critical Rule 14](#critical-rules) says; a file outside `/solution` stays the target: follow [an existing `.bpmn` outside a `/solution` project](#studio-web). Below, `<Project>` is the target's folder, `<Name>` its file name without `.bpmn`, and `<Draft>` is `/tmp/bpmn-draft/<Project>/<Name>`.
 
 **The target `.bpmn` is the single source of truth.** The user can change it on the canvas between turns, so never reuse a `.bpmn.ts` from an earlier turn: decompile a fresh one every turn.
 
-**Drafts live in two places.** `/solution/<Project>/.flow-sdk/` keeps `<Name>.bpmn.ts`, the undo copy `original/<Name>.bpmn` and the `registry prepare` output. `<Draft>/baseline/` and `<Draft>/edited/` hold throw-away copies, rebuilt each turn; a page reload clears `/tmp`.
+**Where drafts live.** `/solution/<Project>/.flow-sdk/` keeps `<Name>.bpmn.ts`, the undo copy `original/<Name>.bpmn` and the `registry prepare` output. `<Draft>/baseline/`, `<Draft>/edited/` and, for a business rule added in an edit, `<Draft>/scratch/` hold throw-away copies, rebuilt each turn; a page reload clears `/tmp`.
 
 **An existing `.bpmn` outside a `/solution` project** (mounted, for example under `/sandbox`, or loose in `/tmp`) has no `project.uiproj`. Outside `/solution` and `/tmp`, file tools, `cp` and `validate` reach it; `decompile`, `compile`, `merge` and `node` answer `ENOENT`, `the builder SDK works only on files under /solution and /tmp` or `path is outside /solution and /tmp`. Ignore the hint to pass a copy under `/solution`: copying it into a project fails (`binary writes are not supported`). Edit a copy:
 
@@ -73,7 +77,7 @@ For an unavailable command a reference gives, use this guide's Studio Web route;
 
 <!--skill-flavor:workflow-scaffold:start-->
 1. Find the project and its main file before you write a `.bpmn`
-   ([Critical Rule 13](#critical-rules)).
+   ([Critical Rule 14](#critical-rules)).
 2. Keep the source at `/solution/<Project>/.flow-sdk/<Name>.bpmn.ts`, and run
    every command from `/solution/<Project>`.
 <!--skill-flavor:workflow-scaffold:end-->
@@ -99,12 +103,13 @@ For an unavailable command a reference gives, use this guide's Studio Web route;
    says when to lay out the diagram. `compile` writes no diagram; `merge` keeps the target's shapes.
    The project holds exactly one `<Name>.bpmn`, the target; compile straight over it only when it
    is empty. A requested main file `<X>.bpmn` changes nothing: build into the target, never
-   copy or compile to `<X>.bpmn` beside it ([Critical Rule 13](#critical-rules)).
+   copy or compile to `<X>.bpmn` beside it ([Critical Rule 14](#critical-rules)).
 <!--skill-flavor:workflow-compile:end-->
 
 <!--skill-flavor:workflow-merge:start-->
 8. Every change is a targeted edit of the target, so every change goes through
-   the merge pipeline of the [Validation loop](#validation-loop).
+   the merge pipeline of the [Validation loop](#validation-loop). A request that asks
+   only for a tidy-up has no edit to merge: the Validation loop gives its steps.
 <!--skill-flavor:workflow-merge:end-->
 
 <!--skill-flavor:api-index-location:start-->
@@ -137,7 +142,7 @@ uip maestro bpmn merge <Draft>/edited/<Name>.bpmn --original <Name>.bpmn --basel
 # 4. The package files, then the product's own check on the file the canvas shows
 uip maestro bpmn refresh . --output json
 uip maestro bpmn validate <Name>.bpmn --output json
-# 5a. Only when step 1 seeded a template, the target was empty, or the user chose *replace*: lay out the whole diagram, then run step 4 again
+# 5a. Only when step 1 seeded a template, the target was empty, the user chose *replace*, or the user asks for a tidy-up: lay out the whole diagram, then run step 4 again
 uip maestro bpmn format <Name>.bpmn --relayout
 # 5b. Only when step 4 reports BPMN_PARSE_ERROR with No diagrams found, MISSING_DI_SHAPE or MISSING_DI_EDGE: add the missing shapes, then run step 4 again
 uip maestro bpmn format <Name>.bpmn
@@ -163,9 +168,16 @@ uip maestro bpmn format <Name>.bpmn
 - **A template or a replaced process takes step 5a** (Studio Web's Tidy up of the whole
   diagram), then step 4, after the merge: step 1's source has no node besides one start
   event and at most one end event (as Studio Web or `init` writes it), or the user chose
-  *replace* (Critical Rule 13 step 2), so no user layout exists and step 5b changes nothing.
-  If `format` rejects `--relayout` (`unknown option`), run it with no flag. Never pass
-  `--relayout` on any other process: it moves every shape the user placed.
+  *replace* (Critical Rule 14 step 2), so no user layout exists and step 5b changes nothing.
+  A tidy-up request also takes step 5a (Critical Rule 5). When the request asks only for a
+  tidy-up, there is no source edit: `merge` would write the target back unchanged and the
+  `diff -q` check would stop the turn, so run only the `mkdir` line and step 1's `cp` line
+  (the undo copy), then step 5a, then step 4. A tidy-up asked for with an edit runs step 5a
+  after the edit's step 4. If `format` rejects
+  `--relayout` (`unknown option`), run it with no flag: that CLI lays out the whole diagram
+  again, so on a tidy-up request tell the user it dropped pools, lanes and colors. Never set
+  coordinates by hand, and never pass `--relayout` on any other process: it moves every shape
+  the user placed.
 - **An empty target** gives `decompile` nothing to read. Write
   `.flow-sdk/<Name>.bpmn.ts` from [Minimal shape](references/minimal-shape.md), run step 2,
   compile it straight to `<Name>.bpmn`, then run step 5a and step 4.

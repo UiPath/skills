@@ -77,12 +77,12 @@ uip platform groups rules details "<GROUP_NAME>" --output json
 
 For `details`, check in this order:
 
-1. The code is in the rule's entitled bundles; if absent, `groups rules set` replaced the rule and dropped bundles absent from its input.
-2. Whether `quota` exists and is filled; it caps members holding the bundle, and members beyond it do not get a lease.
-3. Whether the user's row has `orphan: true`; orphaned rows consume a lease until the rule is re-applied or the user is fully removed.
-4. Whether `useExternalLicense` is set; it is informational and set outside these commands — do not treat it as a grant you can change here.
+1. The code is in `Data.Bundles[].Code`; if absent, `groups rules set` replaced the rule and dropped bundles absent from its input.
+2. Whether the bundle's `Quota` is non-null and `CurrentUsage` has reached it; it caps members holding the bundle, and members beyond it do not get a lease.
+3. Whether the user's row in `Data.Users` has `Orphan: true`; orphaned rows consume a lease until the rule is re-applied or the user is fully removed.
+4. Whether `Data.UseExternalLicense` is set; it is informational and set outside these commands — do not treat it as a grant you can change here.
 
-The rule header (entitled bundles and quotas) is written to **stderr** and member JSON to stdout. Read both streams because piping to `jq` loses the header.
+Rule metadata, bundles, and member leases are all in the JSON envelope on stdout. `Pagination` counts users; page through `Data.Users` while `Pagination.HasMore` is true. See [the group details example](../../user-licenses-allocations.md#drill-into-one-group).
 
 ## Step 4: Walk the Tenant-Allocation Layer
 

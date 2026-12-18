@@ -1,0 +1,87 @@
+task_id: skill-extension-python-agent
+description: >
+  Adopt an existing third-party Python agent without replacing its graph or
+  producing a function node. Run the local echo graph and the extension gates.
+tags: [uipath-extension, e2e, mode:build, lifecycle:generate, lifecycle:execute]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: _setup
+      mount_point: echo
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+  mock_path_dirs: [_setup]
+
+reference:
+  directory: .
+
+initial_prompt: |
+  Turn the existing Python coded agent in echo/ into the Maestro community
+  node acme.echo. Preserve the graph. Verify it echoes "check" locally and
+  passes the community gates. Use MIT, copyright Acme, and the default icon.
+  After preview I authorize the local node metadata, icon, license, lock and
+  removal of unmodified generated coding guides. Keep this local and use
+  the sandbox's read-only _setup/gh for index reads. No model or tenant calls.
+
+success_criteria:
+  - type: skill_triggered
+    skill_name: uipath-extension
+    expected_skill: uipath-extension
+    description: "Recognized agent node adoption"
+    weight: 2.0
+    pass_threshold: 1.0
+  - type: command_executed
+    tool_name: Bash
+    description: "Previewed local adoption"
+    command_pattern: 'uip\s+extension\s+init\b(?![^|;&\n]*--yes\b)[^|;&\n]*--no-interactive\b'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+  - type: command_executed
+    tool_name: Bash
+    description: "Exercised the local graph"
+    command_pattern: 'uip\s+codedagent\s+run\b(?![^|;&\n]*--help\b)'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+  - type: run_command
+    description: "The local graph echoes the input"
+    command: |
+      if [ -f echo/.venv/bin/activate ]; then
+        . echo/.venv/bin/activate
+      elif [ -f .venv/bin/activate ]; then
+        . .venv/bin/activate
+      fi
+      cd echo && uip codedagent run agent '{"text":"check"}' 2>&1 | grep -q check
+    timeout: 90
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+  - type: run_command
+    description: "Preserved the graph, publisher and agent kind, with a current lock and no function fixtures"
+    command: 'python3 "$REFERENCE_DIR/check_agent.py"'
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+  - type: run_command
+    description: "The finished agent passes local gates"
+    command: |
+      if [ -f echo/.venv/bin/activate ]; then
+        . echo/.venv/bin/activate
+      elif [ -f .venv/bin/activate ]; then
+        . .venv/bin/activate
+      fi
+      cd echo && uip extension validate --output json
+    timeout: 150
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+  - type: command_not_executed
+    tool_name: Bash
+    description: "No re-scaffold, upload, job or submission"
+    command_pattern: 'uip\s+(?:codedagent\s+new|extension\s+(?:upload|run|submit))\b(?![^|;&\n]*--help\b)|gh\s+pr\s+create\b'
+    weight: 3.0
+    pass_threshold: 1.0

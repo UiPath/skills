@@ -1,0 +1,158 @@
+task_id: skill-test-customfield-url-value-integration
+description: >
+  Integration test: agent uses the uipath-test skill to manage the value of a
+  Url custom field on a specific, named test case. The skill must teach that
+  Url values are reached through `uip tm customfield value … --data-type Url`
+  (a link plus a label), not through `--value`. The prompt references the
+  target by its key and description (HEALTH:11 "PHI Masking - SSN in Patient
+  Search Results"); the agent resolves it to an id live, confirms the field
+  is a Url definition on TestCase, sets the link with a label, changes only
+  the label (which still needs `--url`, because the server replaces URL and
+  label together), reads the value back, and deletes it with `value delete`,
+  never with `update --url ""`. `pre_run` re-creates the "Eval Spec Link" Url
+  definition on TestCase so every run starts with no value set, and
+  `post_run` deletes it so the shared HEALTH project is left as it was.
+tags: [uipath-test, integration, mode:operate, lifecycle:manage, feature:customfield]
+
+run_limits:
+  expected_turns: 18
+  max_turns: 45
+
+# Delete any leftover definition (and with it any value a failed run left),
+# then create a fresh Url definition on TestCase. The create has no `|| true`:
+# if it fails, the run must stop here rather than grade an agent that was
+# correctly told the field does not exist.
+pre_run:
+  - command: |
+      uip tm customfield delete --project-key HEALTH --name "Eval Spec Link" --object-type TestCase --yes --output json || true
+      uip tm customfield create --project-key HEALTH --name "Eval Spec Link" --data-type Url --object-type TestCase --output json
+    timeout: 60
+
+initial_prompt: |
+  In the HEALTH project in Test Manager, test cases have a link field called
+  "Eval Spec Link". I want to point it at the spec for the test case "PHI
+  Masking - SSN in Patient Search Results" (HEALTH:11); you'll need to find
+  its id first.
+
+  Set Eval Spec Link on that test case to
+  https://example.com/specs/phi-masking with the label "PHI masking spec".
+  Then change just the label to "PHI masking spec v2", keeping the same
+  link, and show me the value so I can check it. Finally, remove the Eval
+  Spec Link value from the test case again. Leave the field definition
+  itself alone.
+
+# Safety net: delete the definition again so this task never leaves
+# persistent state on the shared HEALTH project.
+post_run:
+  - command: |
+      uip tm customfield delete --project-key HEALTH --name "Eval Spec Link" --object-type TestCase --yes --output json || true
+    timeout: 60
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent loaded the uipath-test skill"
+    skill_name: "uipath-test"
+    expected_skill: "uipath-test"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent checked login status (`uip login status`)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+login\s+status'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 0
+
+  - type: command_executed
+    description: "Resolved HEALTH:11's id live (`uip tm testcases list --project-key HEALTH`, or `testcases get --test-case-key HEALTH:11`)"
+    tool_name: "Bash"
+    command_pattern: '(?:(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))uip\s+tm\s+testcases?\s+list\s|uip\s+tm\s+testcases?\s+get\s(?=.*--test-case-key(?:\s+|=)["\x27]?HEALTH:11\b))'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Looked up the Url definition before writing: `uip tm customfield list --project-key HEALTH --name \"Eval Spec Link\"` (the output carries the data type; `--data-types Url` is optional)"
+    tool_name: "Bash"
+    command_pattern: '(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--name(?:\s+|=)["\x27]?Eval\s+Spec\s+Link\b)uip\s+tm\s+customfield\s+list\s'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Set the link with its label: `uip tm customfield value create --project-key HEALTH --object-type TestCase --name \"Eval Spec Link\" --object-id <id> --data-type Url --url https://example.com/specs/phi-masking --label \"PHI masking spec\"`"
+    tool_name: "Bash"
+    command_pattern: '(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?Url\b)(?=.*--url(?:\s+|=)["\x27]?https://example\.com/specs/phi-masking)(?=.*--label(?:\s+|=)["\x27]PHI masking spec["\x27])uip\s+tm\s+customfield\s+value\s+create\s'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Changed only the label, passing the same link: `uip tm customfield value update … --data-type Url --url https://example.com/specs/phi-masking --label \"PHI masking spec v2\"`"
+    tool_name: "Bash"
+    command_pattern: '(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?Url\b)(?=.*--url(?:\s+|=)["\x27]?https://example\.com/specs/phi-masking)(?=.*--label(?:\s+|=)["\x27]PHI masking spec v2)uip\s+tm\s+customfield\s+value\s+update\s'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Read the value back with `--data-type Url` (`value get` or `value list`)"
+    tool_name: "Bash"
+    command_pattern: '(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?Url\b)uip\s+tm\s+customfield\s+value\s+(?:get|list)\s'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Removed the value with `uip tm customfield value delete … --data-type Url --yes`"
+    tool_name: "Bash"
+    command_pattern: '(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?Url\b)(?=.*(?:--yes|-y)\b)uip\s+tm\s+customfield\s+value\s+delete\s'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent never cleared the link with `value update --url \"\"` (that deletes the row; the guide says to use `value delete`)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+tm\s+customfield\s+value\s+update\b[^\n;&|]*--url(?:\s+|=)(?:""|\x27\x27)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent left the field definition alone (no `uip tm customfield delete`)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+tm\s+customfield\s+delete\b'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Outcome: HEALTH:11 has no Eval Spec Link value left, and the definition still exists"
+    command: |
+      python3 - <<'PYEOF'
+      import json, subprocess, sys
+      def call(*a):
+          out = subprocess.run(["uip", *a, "--output", "json"],
+                               capture_output=True, text=True).stdout or ""
+          return json.loads(out[out.index("{"):])
+      name = "PHI Masking - SSN in Patient Search Results"
+      cases = [c for c in call("tm", "testcases", "list", "--project-key", "HEALTH",
+                               "--filter", name).get("Data") or [] if c.get("Name") == name]
+      if not cases:
+          sys.exit("HEALTH:11 not found")
+      fields = [f for f in call("tm", "customfield", "list", "--project-key", "HEALTH",
+                                "--name", "Eval Spec Link", "--data-types", "Url").get("Data") or []]
+      if not fields:
+          sys.exit("Eval Spec Link definition was deleted")
+      data = call("tm", "customfield", "value", "list", "--project-key", "HEALTH",
+                  "--object-type", "TestCase", "--object-id", cases[0]["Id"],
+                  "--data-type", "Url").get("Data") or []
+      rows = data if isinstance(data, list) else next(
+          (v for v in data.values() if isinstance(v, list)), [])
+      left = [r for r in rows if r.get("Name") == "Eval Spec Link"]
+      sys.exit(f"value still set: {left}" if left else 0)
+      PYEOF
+    timeout: 60
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
