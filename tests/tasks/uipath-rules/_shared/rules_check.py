@@ -39,7 +39,7 @@ POLICY = [
     ({"creditScore": 820, "income": 20000}, "Low"),
 ]
 NUMBER = r"-?\d+(?:\.\d+)?"
-UIPATH_NS = "http://uipath.com/schema/1.0/dmn/authoring"
+UIPATH_NS = "https://uipath.com/schema/1.0/dmn/extensions"
 # Which editor the designer opens the file in. `uip rules init` scaffolds `decision-table`, and
 # that is right for a rule that is one decision table: `decision-graph` opens it on the canvas
 # instead, a worse editor for the thing the user asked for. `validate` reports neither.

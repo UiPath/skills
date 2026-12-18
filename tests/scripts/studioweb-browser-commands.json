@@ -301,14 +301,39 @@
         "file": "references/public-coded-app.md",
         "command": "solution pack",
         "reason": "The pack/publish and upgrade blocks of the public app reference. Studio Web's host-scope note at the top of this file says these commands do not run here and are handed to the user to run on their machine."
+      },
+      {
+        "file": "references/environment-variables.md",
+        "command": "codedapp deploy",
+        "reason": "Deliberate Node-only steps for the developer's machine: the host-scope block says the codedapp CLI is not available in Studio Web, and this reference tells the user which command to run locally."
+      },
+      {
+        "file": "references/environment-variables.md",
+        "command": "codedapp init",
+        "reason": "Deliberate Node-only steps for the developer's machine: the host-scope block says the codedapp CLI is not available in Studio Web, and this reference tells the user which command to run locally."
+      },
+      {
+        "file": "references/environment-variables.md",
+        "command": "codedapp push",
+        "reason": "Deliberate Node-only steps for the developer's machine: the host-scope block says the codedapp CLI is not available in Studio Web, and this reference tells the user which command to run locally."
+      },
+      {
+        "file": "references/environment-variables.md",
+        "command": "function",
+        "reason": "Deliberate Node-only steps for the developer's machine: the host-scope block says the codedapp CLI is not available in Studio Web, and this reference tells the user which command to run locally."
+      },
+      {
+        "file": "references/environment-variables.md",
+        "command": "update",
+        "reason": "Deliberate Node-only steps for the developer's machine: the host-scope block says the codedapp CLI is not available in Studio Web, and this reference tells the user which command to run locally."
       }
     ],
     "ceiling": {
       "codedapp": 13,
-      "codedapp deploy": 32,
+      "codedapp deploy": 33,
       "codedapp init": 1,
       "codedapp pack": 16,
-      "codedapp publish": 24,
+      "codedapp publish": 23,
       "codedapp pull": 14,
       "codedapp push": 17,
       "function serve": 1,
@@ -349,11 +374,6 @@
         "file": "references/community-submit-guide.md",
         "command": "extension validate",
         "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
-      },
-      {
-        "file": "references/v4-flow.md",
-        "command": "is connectors versions",
-        "reason": "`uip is connectors versions` is not in the CLI catalog yet; it ships with the v4 publish change, and it is read as the bare `uip is connectors` until the catalog is refreshed."
       }
     ],
     "ceiling": {
@@ -366,30 +386,11 @@
   "uipath-documents": {
     "allow": [],
     "ceiling": {
-      "documents": 6,
-      "documents digitize get": 2,
-      "documents digitize pages get": 3,
-      "documents digitize start": 2,
-      "documents discovery capabilities list": 2,
-      "documents discovery digitization-engines get": 2,
-      "documents extraction start": 1,
-      "documents runs get": 2,
-      "documents uploads create": 2,
       "login": 2
     }
   },
   "uipath-extension": {
     "allow": [
-      {
-        "file": "SKILL.md",
-        "command": "codedagent",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
-      },
-      {
-        "file": "SKILL.md",
-        "command": "codedagent new",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
-      },
       {
         "file": "SKILL.md",
         "command": "extension",
@@ -407,11 +408,6 @@
       },
       {
         "file": "SKILL.md",
-        "command": "extension submit",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
-      },
-      {
-        "file": "SKILL.md",
         "command": "extension upload",
         "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
       },
@@ -422,17 +418,7 @@
       },
       {
         "file": "SKILL.md",
-        "command": "function",
-        "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
-      },
-      {
-        "file": "SKILL.md",
         "command": "function new",
-        "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
-      },
-      {
-        "file": "SKILL.md",
-        "command": "login",
         "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
       },
       {
@@ -456,34 +442,44 @@
         "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
       },
       {
-        "file": "references/coded-agent-node-guide.md",
-        "command": "extension",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
-      },
-      {
-        "file": "references/coded-agent-node-guide.md",
-        "command": "extension init",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
-      },
-      {
-        "file": "references/coded-agent-node-guide.md",
-        "command": "extension run",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
-      },
-      {
-        "file": "references/coded-agent-node-guide.md",
+        "file": "references/community-submit-guide.md",
         "command": "extension submit",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
       },
       {
-        "file": "references/coded-agent-node-guide.md",
-        "command": "extension upload",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+        "file": "references/dependency-allow-list-guide.md",
+        "command": "extension submit",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
       },
       {
-        "file": "references/coded-agent-node-guide.md",
-        "command": "extension validate",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+        "file": "references/javascript-node-guide.md",
+        "command": "function new",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/javascript-node-guide.md",
+        "command": "function run",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/python-function-node-guide.md",
+        "command": "function init",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/python-function-node-guide.md",
+        "command": "function new",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/python-function-node-guide.md",
+        "command": "function run",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/python-function-node-guide.md",
+        "command": "function setup",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
       }
     ],
     "ceiling": {}
@@ -491,23 +487,11 @@
   "uipath-feedback": {
     "allow": [],
     "ceiling": {
-      "admin": 1,
-      "api-workflow": 1,
-      "codedapp": 1,
-      "df": 1,
       "feedback send": 6,
-      "gov": 1,
       "login": 1,
       "login status": 4,
-      "maestro bpmn": 1,
-      "maestro case": 1,
-      "maestro flow": 1,
-      "rpa": 1,
       "rpa run": 1,
       "rpa validate": 1,
-      "solution": 1,
-      "tasks": 1,
-      "tm": 1,
       "tools list": 1
     }
   },
@@ -560,7 +544,7 @@
       "rpa pack": 1,
       "rpa packages inspect": 1,
       "rpa run": 4,
-      "rpa uia": 2,
+      "rpa uia": 1,
       "rpa validate": 1
     }
   },
@@ -693,15 +677,12 @@
       "maestro": 1,
       "maestro flow": 21,
       "maestro flow eval": 16,
-      "maestro flow eval sets download": 1,
-      "maestro flow eval sets upload": 2,
       "solution pack": 2
     }
   },
   "uipath-mcp-servers": {
     "allow": [],
     "ceiling": {
-      "agenthub mcp check": 1,
       "login": 1,
       "mcp serve": 2
     }
@@ -1014,18 +995,23 @@
   "uipath-ontology": {
     "allow": [
       {
-        "file": "references/legacy/ontology-modes-guide.md",
+        "file": "references/resource/resource-mode-guide.md",
         "command": "df",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "references/legacy/ontology-modes-guide.md",
+        "file": "references/resource/resource-mode-guide.md",
         "command": "login",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "references/legacy/ontology-modes-guide.md",
+        "file": "references/resource/resource-mode-guide.md",
         "command": "login status",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "df",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
@@ -1034,42 +1020,42 @@
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "references/legacy/ontology-modes-guide.md",
+        "file": "references/resource/resource-mode-guide.md",
         "command": "ont files",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "references/legacy/ontology-modes-guide.md",
+        "file": "references/resource/resource-mode-guide.md",
         "command": "solution pack",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "references/artifacts-guide.md",
+        "file": "references/resource/artifacts-guide.md",
         "command": "login",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "references/entity-guide.md",
+        "file": "references/resource/entity-guide.md",
         "command": "df",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "references/entity-guide.md",
+        "file": "references/resource/entity-guide.md",
         "command": "df choice-set-values",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "references/entity-guide.md",
+        "file": "references/resource/entity-guide.md",
         "command": "login",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "references/errors-guide.md",
+        "file": "references/resource/errors-guide.md",
         "command": "login",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "references/relationships-guide.md",
+        "file": "references/resource/relationships-guide.md",
         "command": "df entities",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       }
@@ -1271,6 +1257,11 @@
         "file": "references/remote-session-guide.md",
         "command": "rpa remote configure",
         "reason": "The Studio Web build of this file opens with a host-scope note that remote sessions do not exist in Studio Web and no command in it may run there; remote-target setup and Live Authoring's Remote View run only through the local uip CLI and desktop UiPath Studio."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "rpa remote exec",
+        "reason": "Common Rule 12a is a safety rule: it names `uip rpa remote exec` only to require the user's yes before each call and to keep robot text out of it, and routes to remote-session-guide.md, whose Studio Web build says remote sessions do not exist there. It never tells the agent to run the command."
       }
     ],
     "ceiling": {
@@ -1398,6 +1389,16 @@
         "reason": "Prose: names where `config.bundlePath` points for an app `codedapp init` scaffolded, not an instruction to run it."
       },
       {
+        "file": "references/pack-build-guide.md",
+        "command": "update",
+        "reason": "Node-CLI-only reference: the Package format section is about `solution pack`, which Studio Web never runs; updating the CLI is how a pack gets a newer catalog of resource metadata."
+      },
+      {
+        "file": "references/scenarios/failure-modes.md",
+        "command": "update",
+        "reason": "The row is for a failed `solution pack`, which runs only on the Node CLI; Studio Web publishes the solution itself."
+      },
+      {
         "file": "references/develop-solution.md",
         "command": "tools install",
         "reason": "Node-CLI-only note: `Data.ResourcesPending` comes from `projects add` / `import`, which Studio Web does not use; the tool install it names applies to the Node CLI."
@@ -1418,7 +1419,7 @@
       "function init": 1,
       "login": 6,
       "login status": 5,
-      "login tenant set": 4,
+      "login tenant set": 3,
       "maestro flow": 1,
       "rpa build": 2,
       "rpa pack": 1,

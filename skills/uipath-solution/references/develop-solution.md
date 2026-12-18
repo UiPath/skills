@@ -85,7 +85,7 @@ Unlike `add`, `import` copies source files into the solution directory first, th
 
 ## Step 4: Remove a Project
 
-Unregister a project from the `.uipx` manifest. Does NOT delete files from disk.
+Unregister a project from the `.uipx` manifest and delete its package and process resource files under `resources/solution_folder/`. The project folder stays on disk; delete it yourself to remove the project entirely. Re-adding the same folder later works, but gives the project a new `Id` and new resource keys.
 
 ```bash
 uip solution projects remove ./InvoiceAutomation/OldProject --output json
@@ -131,7 +131,7 @@ uip solution resources list --kind App --solution-folder ./InvoiceAutomation --o
 
 ## Step 7: Refresh Resources
 
-Re-scan all projects and sync resource declarations from their `bindings_v2.json` files. Refresh is the only way to reconcile a solution's local artefacts with cloud entities — run it after adding/importing projects, after editing `bindings_v2.json`, or before any `pack` / `upload`.
+Re-scan all projects and sync resource declarations from their `bindings_v2.json` files. Refresh is the only way to reconcile a solution's local artefacts with cloud entities — run it after adding/importing projects or after editing `bindings_v2.json` to see what it imports and creates. `pack` and `upload` run the same sync before they bundle, so neither needs a refresh first.
 
 ```bash
 # from inside the solution dir
@@ -150,15 +150,17 @@ uip solution resources refresh --solution-folder ./InvoiceAutomation --output js
 
 Refresh pulls in any choice set a Data Fabric `Entity` references automatically as a dependency of the entity — don't add it separately.
 
+Refresh declares only what a binding names. An asset whose name a workflow reads from configuration at run time (a key in a REFramework config file) has no binding, so refresh never declares it; import it with `uip solution resources add --source remote --kind Asset --name <ASSET_NAME> --folder-path <FOLDER_PATH> --output json` ([Step 9](#step-9-add-a-resource-atomically)).
+
 ### What `refresh` actually does
 
-> **`Result: Success` only means the CLI executed — not that the refresh service inside it succeeded.** The underlying service can fail (e.g., schema errors in `bindings_v2.json` logged to stderr as `ERROR [ResourceBuilder:BindingsMetadataSerializer] ...`) while the JSON still returns `Result: Success` with `Created: 0, Imported: 0, Skipped: 0`. Always inspect stderr for `ERROR` lines, and treat `Created==0 && Imported==0 && Skipped==0` while bindings exist on disk as a refresh failure.
+> **`Result: Success` does not mean every binding was synced.** A `bindings_v2.json` that is not valid JSON fails the refresh (`Invalid bindings file … not valid JSON`). But a row with an unknown or missing `resource` kind is skipped with only a `[WARN] Skipping unsupported binding type` line on stderr, and a row with no `name` is skipped with no line at all; `Data.Warnings` stays empty and `pack` / `upload` pass (UiPath/cli#6873). A binding whose name matches resources in several folders, none in the binding's folder, is logged `Marking unresolved` on stderr and then created as a new local resource (`Created: 1`), again with empty `Warnings` (UiPath/cli#6874). Capture stderr and read its `[WARN]` lines, and treat a count lower than the bindings on disk as a refresh failure.
 
 Steps performed during refresh:
 
 1. **Discover bindings** — reads `bindings_v2.json` at each project's root (solution root copy is also read for agent projects).
 
-   An RPA project built with `uip rpa build` has no root copy: the build writes its bindings to `.local/content/bindings_v2.json` and deletes a root `bindings_v2.json`, so refresh declares none of the project's queues, assets or connections. After the project's last build, copy `<project>/.local/content/bindings_v2.json` to `<project>/bindings_v2.json` and run refresh; the resources it creates or imports stay in the solution when a later build deletes the copy. The warning `Project '<name>' (Process) was not checked for resource contributions; update the tool that provides it ('uip tools install rpa')` comes with every RPA project and does not explain the empty result.
+   `uip rpa build` writes an RPA project's root `bindings_v2.json`. Without a build since the last workflow change, refresh reads old bindings or none: build each RPA project, then refresh.
 2. **Discover cloud GUIDs** — for agent projects, supplements bindings with `<project>/resources/<X>/resource.json` files. These carry a `referenceKey` (GUID) for tools/escalations/contexts that the agent depends on; the GUID is the unambiguous cloud identity (binding names alone aren't unique across folders).
 3. **Reconcile in-solution projects (`.uipx`)** — generates project artefact files (`process/<type>/`, `package/`) from SDK templates. Internal to the solution; no debug overwrite written.
 4. **Sync external references** — for each cloud resource the solution depends on, calls Orchestrator/Apps APIs and writes:
@@ -705,17 +707,13 @@ If `.uipx` and `resources/solution_folder/` disagree, follow the recovery proced
 | File | Created by | Read by |
 |---|---|---|
 | `bindings.json` | `uipath init` (coded agent) | the agent at runtime |
-| `bindings_v2.json` | `uip maestro flow new`, Maestro Case scaffold, Studio Web (mirrors agent bindings up to solution root) | `uip solution resources refresh` |
+| `bindings_v2.json` | `uip maestro flow new`, Maestro Case scaffold, `uip rpa build`, Studio Web (mirrors agent bindings up to solution root) | `uip solution resources refresh` |
 
-Copying `bindings.json` → `bindings_v2.json` does **not** work — the schemas differ, and `resources refresh` will silently fail (see "false success" gotcha above). Naive hand-authoring or copy-paste from `bindings.json` produces the opaque error `TypeError: Cannot read properties of undefined (reading 'toLowerCase')`. When a project's tooling already manages `bindings_v2.json` (Flow / Case / agent solutions), edit through that product's commands rather than the file directly, then run `resources refresh` to reconcile.
+Copying `bindings.json` → `bindings_v2.json` does **not** work — the schemas differ, and `resources refresh` will silently fail (see [`resources refresh` reports success for a binding it skipped](#resources-refresh-reports-success-for-a-binding-it-skipped)). Naive hand-authoring or copy-paste from `bindings.json` produces the opaque error `TypeError: Cannot read properties of undefined (reading 'toLowerCase')`. When a project's tooling already manages `bindings_v2.json` (Flow / Case / agent solutions), edit through that product's commands rather than the file directly, then run `resources refresh` to reconcile.
 
-### `resources refresh` reports false success on schema errors
+### `resources refresh` reports success for a binding it skipped
 
-See [Step 7](#step-7-refresh-resources). Always capture stderr and grep for `ERROR`. The `Warnings` field stays empty even when the underlying parser throws.
-
-### `projects remove` leaves orphan package resources
-
-See [Step 4](#step-4-remove-a-project). After `remove`, manually delete `resources/solution_folder/package/<name>.json` if you plan to re-add with the same name. To fully delete a project, also remove the project folder — `remove` does not touch source files.
+See [Step 7](#step-7-refresh-resources). Always capture stderr and read its `[WARN]` lines: a skipped or ambiguous binding row is reported there, not in `Data.Warnings` (UiPath/cli#6873, UiPath/cli#6874).
 
 ---
 
@@ -759,7 +757,7 @@ A project that uses it takes `<RESOURCE_KEY>` as its connection ID and a folder 
 ### `bindings_v2.json` locations
 
 Studio Web writes bindings in two places depending on project type:
-- `<project>/bindings_v2.json` — for flow / RPA projects (an RPA project built with `uip rpa build` keeps it under `.local/content/` — [Step 7](#what-refresh-actually-does))
+- `<project>/bindings_v2.json` — for flow / RPA projects
 - Solution root `bindings_v2.json` — added for agent projects (Studio Web mirrors them up)
 
 Refresh reads both. Don't hand-edit these — they're regenerated whenever Studio Web saves the project.
@@ -818,8 +816,8 @@ Because `get` falls back to RCS + FPS export when the key isn't local, it works 
 <!--skill-flavor:cheat-create-row:end-->
 | Add a project already in the solution dir | `uip solution projects add ./<dir>` | Transactional — `.uipx` and `resources/solution_folder/{package,process}/` agree on success |
 | Pull in an external project | `uip solution projects import <path>` | Rename source folder first to avoid 3-name divergence |
-| Remove a project | `uip solution projects remove ./<dir>` | Manually delete `resources/.../package/<name>.json` afterwards |
-| Sync resource bindings | `uip solution resources refresh --solution-folder <solution-dir>` | **Check stderr for ERROR**; `Result: Success` with 0/0/0 counts is suspicious if `bindings_v2.json` exists |
+| Remove a project | `uip solution projects remove ./<dir>` | Deletes its package and process resource files; the project folder stays |
+| Sync resource bindings | `uip solution resources refresh --solution-folder <solution-dir>` | **Read stderr `[WARN]` lines**; a count lower than the bindings on disk is a failure ([Step 7](#step-7-refresh-resources)) |
 | Add a virtual queue / asset / bucket | `uip solution resources add --source local --kind <kind> --name <name>` | Offline-friendly; idempotent (re-run returns `Status: "Unchanged"`) |
 | Import an existing remote resource | `uip solution resources add --source remote --kind <kind> --name <name> --folder-path <folder>` | On ambiguous match, the error lists every candidate with its key — pick one and re-call |
 | Remove a single resource | `uip solution resources remove <resource-key>` | Purely local — no auth; doesn't touch `bindings_v2.json`, next `refresh` re-imports if a binding still references it |

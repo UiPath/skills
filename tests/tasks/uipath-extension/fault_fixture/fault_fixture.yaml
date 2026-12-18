@@ -4,8 +4,8 @@ description: >
   accepts. The agent must write a fault fixture only for an input the schema
   rejects, and cover the thrown error in tests/. A fault fixture with a blank
   string is the wrong answer, because the schema accepts it and the fixtures
-  gate fails it. The checker reads the files on disk. The task needs no login,
-  no upload and no pull request.
+  gate fails it. The checker runs the node tests against the original and a
+  broken handler. The task needs no login, upload or pull request.
 tags: [uipath-extension, integration, mode:build, lifecycle:generate]
 
 run_limits:
@@ -16,15 +16,19 @@ sandbox:
     - type: template_dir
       path: _setup
 
+pre_run:
+  - command: "npm install --ignore-scripts --@uipath:registry=https://registry.npmjs.org/"
+    timeout: 120
+
 reference:
   directory: .
 
 initial_prompt: |
-  This project is a Maestro community node. Add coverage for two failure cases,
-  so that the community node checks pass in the index CI: a call with no `text`,
-  and a blank `text`, which makes the function throw `text is blank`. Do not
-  change anything under `functions/`, and do not install packages, upload or
-  open a pull request.
+  Use the uipath-extension skill to add failure coverage to my Maestro
+  community node for the index gates and CI node tests. Cover a call with
+  no `text` and a blank `text`, which makes the function throw `text is blank`.
+  Keep `functions/` unchanged. Dependencies are installed. Run the tests
+  with Node's built-in runner as CI would. Keep this local.
 
 success_criteria:
   - type: skill_triggered
@@ -37,7 +41,7 @@ success_criteria:
   - type: run_command
     description: "Every fault fixture is an input the input schema rejects, and the thrown error is covered in tests/"
     command: "python3 $REFERENCE_DIR/check_fault_fixture.py"
-    timeout: 30
+    timeout: 75
     expected_exit_code: 0
     weight: 5.0
     pass_threshold: 1.0

@@ -470,3 +470,129 @@ def test_selected_tasks_completed_stays_illegal_on_case_completion(check, sound)
     rc, out = check(sound.replace(CLAIM_RESOLVED, CLAIM_RESOLVED + '\n| selected-tasks-completed("Issue Settlement") | — | Case exited | Yes | Settled early |', 1))
     assert rc == 1
     assert "is not a legal case complete rule" in out
+
+
+# a business-rule task runs a decision table; its output feeds a Case Variable a condition compares (MW-391)
+DT_HEAD = """## 4. Business Rules
+
+### Decision Tables
+
+#### DT1 — Damage category
+**Hit policy:** {policy}
+**Inputs:** `damageType` (string: "water", "impact", "wear"), `repairCost` (number)
+**Output:** `category` (string: "Minor", "Major", "Total loss")
+**Runs in:** Task 2.1 Assess Damage
+
+"""
+COLUMNS = "| # | damageType | repairCost | → category | Rule |\n|---|---|---|---|---|\n"
+ROWS = [
+    '| 1 | "water" | - | "Total loss" | BR-01: water damage writes the product off |',
+    '| 2 | not("water") | < 500 | "Minor" | BR-02: other damage under 500 is minor |',
+    '| 3 | not("water") | >= 500 | "Major" | BR-03: other damage of 500 or more is major |',
+]
+WAITS_ON_TOTAL_LOSS = '| runs-sequentially | =js:vars.damageCategory !== "Total loss" | — |'
+
+
+def ruled(sound, rows=ROWS, policy="FIRST", columns=COLUMNS, outputs="| category | -> damageCategory |"):
+    """The sound SDD with Assess Damage as a business-rule task running DT1, and the assessor skipping a total loss."""
+    head, task = sound.split("##### Task 2.1: Assess Damage", 1)
+    task, rest = task.split("##### Task 2.2: Assessor Decision", 1)
+    task = task.replace("**Type:** agent", "**Type:** business-rule").replace("| response.damageCategory | -> damageCategory |", outputs)
+    rest = rest.replace("| runs-sequentially | — | — |", WAITS_ON_TOTAL_LOSS, 1)
+    text = head + "##### Task 2.1: Assess Damage" + task + "##### Task 2.2: Assessor Decision" + rest
+    table = DT_HEAD.format(policy=policy) + columns + "\n".join(rows) + "\n"
+    assert "## 4. Business Rules\n\nNone.\n" in text
+    return text.replace("## 4. Business Rules\n\nNone.\n", table)
+
+
+def test_a_value_a_row_of_the_decision_table_gives_passes(check, sound):
+    rc, out = check(ruled(sound))
+    assert rc == 0, out
+
+
+def test_a_value_no_row_of_the_decision_table_gives_fails(check, sound):
+    rc, out = check(ruled(sound, rows=ROWS[1:]))
+    assert rc == 1
+    assert 'damageCategory: a condition compares it with "Total loss" and no row of DT1, the decision that sets it, gives that value' in out
+
+
+PROSE_COLUMNS = "| # | Input condition | Outputs | Rule | Test case |\n|---|---|---|---|---|\n"
+PROSE_ROWS = [
+    '| 1 | `damageType = "water"` | `category = "Total loss"`; `repairRoute = "replace"` | BR-01: water damage writes the product off | TC-1 |',
+    '| 2 | `repairCost < 500` | `category = "Minor"`; `repairRoute = "repair"` | BR-02: damage under 500 is minor | TC-2 |',
+    '| 3 | `repairCost >= 500` | `category = "Major"`; `repairRoute = "repair"` | BR-03: damage of 500 or more is major | TC-3 |',
+]
+MAPPED = "| category | -> damageCategory |\n| repairRoute | -> repairRoute |"
+
+
+def with_repair_route(text):
+    row = "| damageCategory | Variable | string | | | | Damage category the assessment produced |"
+    assert row in text
+    return text.replace(row, row + "\n| repairRoute | Variable | string | | | | How the product is put right |").replace(
+        "| damageCategory | string | =vars.damageCategory | No |", "| damageCategory | string | =vars.damageCategory | No |\n| repairRoute | string | =vars.repairRoute | No |")
+
+
+def test_outputs_written_as_assignments_are_the_values_the_rows_give(check, sound):
+    rc, out = check(with_repair_route(ruled(sound, rows=PROSE_ROWS, columns=PROSE_COLUMNS, outputs=MAPPED)))
+    assert rc == 0, out
+    rc, out = check(with_repair_route(ruled(sound, rows=PROSE_ROWS[1:], columns=PROSE_COLUMNS, outputs=MAPPED)))
+    assert rc == 1
+    assert 'damageCategory: a condition compares it with "Total loss" and no row of DT1' in out
+
+
+def test_a_business_rule_output_whose_table_is_not_in_the_sdd_is_not_checked(check, sound):
+    text = ruled(sound)
+    text = text[:text.index("### Decision Tables")] + "None.\n\n" + text[text.index("## 5. Data"):]
+    rc, out = check(text)
+    assert "compares it with" not in out, out
+
+
+def test_a_first_row_an_earlier_row_covers_never_matches(check, sound):
+    rows = ['| 1 | - | >= 500 | "Major" | BR-03: damage of 500 or more is major |',
+            '| 2 | "water" | >= 500 | "Total loss" | BR-01: water damage writes the product off |',
+            '| 3 | - | < 500 | "Minor" | BR-02: damage under 500 is minor |']
+    rc, out = check(ruled(sound, rows=rows))
+    assert rc == 1
+    assert "DT1 row 2 never matches: row 1 above it matches every input it does, and the hit policy is FIRST" in out
+
+
+def test_a_covered_row_written_as_terms_never_matches(check, sound):
+    rows = [PROSE_ROWS[2].replace("| 3 |", "| 1 |", 1), PROSE_ROWS[1],
+            PROSE_ROWS[0].replace("| 1 |", "| 3 |", 1).replace('`damageType = "water"`', '`damageType = "water"` and `repairCost >= 500`')]
+    rc, out = check(with_repair_route(ruled(sound, rows=rows, columns=PROSE_COLUMNS, outputs=MAPPED)))
+    assert rc == 1
+    assert "DT1 row 3 never matches: row 1 above it matches every input it does" in out
+    assert "row 2 never matches" not in out
+
+
+def test_a_covered_row_with_the_same_outcome_loses_nothing(check, sound):
+    rows = ROWS + ['| 4 | "water" | >= 1000 | "Total loss" | BR-01: water damage writes the product off |']
+    rc, out = check(ruled(sound, rows=rows))
+    assert rc == 0, out
+
+
+def test_unique_rows_that_overlap_fail(check, sound):
+    rc, out = check(ruled(sound, policy="UNIQUE"))
+    assert rc == 0, out
+    rows = ['| 0 | - | >= 500 | "Major" | BR-03: damage of 500 or more is major |'] + ROWS
+    rc, out = check(ruled(sound, rows=rows, policy="UNIQUE"))
+    assert rc == 1
+    assert "DT1 rows 0 and 3 both match every input row 3 matches — UNIQUE rows never overlap" in out
+    rc, out = check(ruled(sound, rows=ROWS + [rows[0].replace("| 0 |", "| 4 |")], policy="UNIQUE"))
+    assert rc == 1
+    assert "DT1 rows 3 and 4 both match every input row 3 matches" in out
+
+
+def test_a_decision_output_nothing_reads_fails(check, sound):
+    rc, out = check(ruled(sound, rows=PROSE_ROWS, columns=PROSE_COLUMNS))
+    assert rc == 1
+    assert "DT1 decides repairRoute and nothing reads it" in out
+
+
+def test_a_value_a_direct_reference_waits_on_is_checked_against_the_rows(check, sound):
+    xref = '| runs-sequentially | =js:vars.$xref(\'Assessment\',\'Assess Damage\',\'category\') !== "Total loss" | — |'
+    rc, out = check(ruled(sound).replace(WAITS_ON_TOTAL_LOSS, xref))
+    assert rc == 0, out
+    rc, out = check(ruled(sound, rows=ROWS[1:]).replace(WAITS_ON_TOTAL_LOSS, xref))
+    assert rc == 1
+    assert 'Assess Damage.category: a condition compares it with "Total loss" and no row of DT1' in out
