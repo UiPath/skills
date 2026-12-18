@@ -133,6 +133,11 @@ differs on a conversational agent (no title placeholders), and what decompile
 does not carry back yet:
 [agent-resources.md](agent-resources.md#voice-and-conversational-agents).
 
+Give a conversational agent no `guardrails`: conversational agents do not
+support guardrails yet, and newer SDKs' `check` rejects them
+(`FLOW_AGENT_CONVERSATIONAL_GUARDRAILS`). Guardrails run on inline agents
+([inline-agent.md](inline-agent.md#guardrails)).
+
 ## Evidence boundary
 
 The whole family is `AvailableOnTenant: false` today — the definitions are
