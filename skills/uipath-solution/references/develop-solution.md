@@ -218,6 +218,17 @@ When a name (e.g. `orders` queue) exists in multiple cloud folders, refresh pref
 
 The placeholder `solution_folder` (and `.`) in a binding's folder field means "no folder" / tenant scope — they're not real cloud folders.
 
+A binding to a resource in another folder imports a **copy**. Deploy installs it in the deployment folder, the solution's processes use it, and later changes to the original never reach it. Newer CLIs list each import a run makes in `Data.ImportedResources` (`Kind`, `Type`, `Name`, `Key`, `Folder`, `Version`, `Linkable`) on `resources refresh`, `pack`, `upload`, `projects add` / `import`, with one `Data.Warnings` line each (also on stderr). A later run that imports nothing lists nothing.
+
+With `Linkable: false`, the copy is the only option. If the user wants the original and `Linkable` is `true`, follow the warning's commands. Pass the imported resource's `Name` as the positional argument and the original name to `--name`. In this example, the solution already has a `Billing` resource, so it imports `Billing` from `Shared` as `Billing_1`.
+
+```bash
+uip solution deploy config get <package-name> -d config.json
+uip solution deploy config link config.json 'Billing_1' --name 'Billing' --folder-path 'Shared'
+```
+
+For a new deployment, pass `--config-file config.json` to `deploy run`. For an upgrade, **keep only the resource being changed** in the file before passing `--config-file config.json` to `deploy upgrade`. Every resource left in the file is applied as written.
+
 ### Repointing a connection leaves the old resource behind
 
 Repointing a connector activity to a *different* connection (a different connection GUID) does **not** update the existing connection resource in place. Refresh is import-only, so it imports the new connection as a new resource and leaves the old one alone. Because both carry the same connection display name, the newcomer gets suffixed:
@@ -239,6 +250,11 @@ uip solution resources remove <old-resource-key> --solution-folder <dir> --outpu
 ```
 
 This is intentional. Refresh never removes resources, so it cannot silently drop something you added on purpose. The trade-off is that a repoint needs one manual `remove`.
+
+Until then, a deploy config link on the old `<name>` reaches no process: a connection link applies only through a process whose connection binding carries that resource's key, and the binding now carries `<name>_1`'s. Deploy still reports `Success`. Link `<name>_1`, or remove `<name>` and repoint as above. Newer CLIs warn in both places:
+
+- `resources refresh` (in `Data.Warnings`) and `pack` (on stderr), on every full refresh while both exist: `The project's connection (key <KEY>) is "<name>_1" in the solution, not "<name>" … a deploy config link on it reaches no process.` Do what it says.
+- `deploy run` / `deploy upgrade` with `--config-file`, after the deploy (in `Data.Warnings` and on stderr): `The deploy did not apply the link of connection '<name>' …`. The deploy is not undone; fix the solution, then pack, publish and upgrade. Read the connection a process uses with `uip or processes get <PROCESS_KEY> --folder-path <FOLDER_PATH> --all-fields --output json` (`ResourceOverwrites`).
 
 > A connection can be `Enabled` and pingable and still not be importable: the Resource Catalog is indexed per folder, so `refresh` may warn `Connection <guid> not found in Resource Catalog in the required folder "<folder>"` and import nothing. Membership in `uip is connections list` does not guarantee a connection is refresh-resolvable from a given `folderPath`.
 
@@ -356,7 +372,10 @@ A local stub starts from the kind's defaults: a queue has automatic retry on, `m
 
 Only queues, assets, buckets and connections can be virtual (created by the deploy); a connection is created as its `authenticationType` says ([Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources)). Processes, apps, indexes and entities must already exist. `resources add --source local` does **not** enforce this: it prints `Result: Success` and writes a stub for any kind, and the deploy fails later. Catch it early:
 
-- Refresh does not check a stub `add --source local` wrote: it skips one that covers a binding, and an unbound process or app gets only the unused-declaration warning. Its `Link it before deploy: uip solution deploy config link <file> "<name>" --name <existing-name>` warning comes only for a stub refresh mints itself from a binding the Resource Catalog lacks: link that resource at deploy with `deploy config link` ([Link to an Existing Orchestrator Resource](pack-and-deploy.md#link-to-an-existing-orchestrator-resource)), or import it with `--source remote`. A connection never gets that warning: a declared connection gets `Connection <key> not found in Resource Catalog`, expected until the deploy creates it.
+- Refresh does not check a stub `add --source local` wrote: it skips one that covers a binding, and an unbound process or app gets only the unused-declaration warning. For a binding the Resource Catalog lacks, refresh warns `<kind> "<name>" not found in Resource Catalog.` (older CLIs: `not found in Orchestrator.`) and then, by kind:
+  - **Kind deploy can create or link** (process, queue, asset, bucket, …): writes a stub; when the kind is linkable it adds `Link it before deploy: uip solution deploy config link <file> '<name>' --name <existing-name>`. Link that resource at deploy with `deploy config link` ([Link to an Existing Orchestrator Resource](pack-and-deploy.md#link-to-an-existing-orchestrator-resource)), or import it with `--source remote`.
+  - **Kind deploy can neither create nor link** (an app binding without a type, appVersion, trigger, entity, …): newer CLIs write nothing and add `Not added: …`; deploy succeeds without it. Do not create a local stub for it. Check whether the catalog lists it yet (`uip solution resources list --kind <kind> --source remote --search '<name>' --output json`) and refresh again once it does. A stub an older refresh already wrote gets `Resource in the solution: … Remove it: uip solution resources remove '<key>'`; remove it before pack.
+  - A connection never gets these: a declared connection gets `Connection <key> not found in Resource Catalog`, expected until the deploy creates it.
 - A local connection's stub needs an `authenticationType`, a `connectorKey` and a `pollingInterval` before deploy accepts it; a stub from an older CLI lacks them, and the rule for spotting and patching one is in [Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources).
 - For a kind Orchestrator owns, confirm the target exists first: `uip solution resources list --source remote --kind <kind> --output json`.
 
