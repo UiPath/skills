@@ -155,6 +155,7 @@ Run these exactly as `check` or the page prints them; the table says what each f
   Several `--resolve` flags (and `--object` beside them) compose in one invocation, and so do several `-f` flags.
 - `--folder-key <key>` takes the place of `--folder-path` on the resource forms; never both.
 - A lookup that `--resolve` cannot list (its collection path holds a `{...}` placeholder, or it is a child collection) is handed as a file: the page prints the one `uip is resources run list ...` command that makes it, then `--records <field>=<file>`.
+- `registry prepare --help` still lists `--resolve` (and `--connection-id`) as not implemented: `--resolve` works, in all three families, so run the command `check` prints; `--connection-id` is the one that is not built.
 - A failed `prepare` writes nothing.
   Never work around a refusal with `rawNode`, an edit of the emitted `.flow`, or a hand-written lock file.
 

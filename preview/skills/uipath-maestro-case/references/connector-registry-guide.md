@@ -49,7 +49,9 @@ export default casePlan('notify-lookup')
 - `lookup` is imported from `@uipath/maestro-builder-sdk`, not from `/case`. The page from `registry describe` lists the fields that take a lookup, the names each is matched by, and the helpers (`.byEmail(v)`, `.byId(v)`).
 - A lookup stands as the whole value of a connector input, or as an element of a list input. Anywhere else (a task input of another kind, an option, a key) is refused.
 - An identity field (the lookup's own id) takes a plain input: write the id as text, with no `lookup`.
-- Until the ledger has the value, `check` reports the token as unresolved with the command that fills it, and `compile` leaves the value out. The command's `--resolve` option is listed as not implemented in this build's help, so run what the finding prints, and when it refuses, replace the token with the id the user gives and say so.
+- Until the ledger has the value, `check` reports the token as unresolved with the command that fills it, and `compile` leaves the value out. Run the command the finding prints, from the project folder that holds the `.case.ts`: `--resolve` works for Case, though the command's own `--help` still lists it as not implemented.
+  When the tenant cannot list a collection, `prepare` names the `--records <FIELD>=<FILE>` form: hand it the saved output of `uip is resources run list …`.
+  When `prepare` reports no matching record, the value is absent on that connection: say so and leave the task blank with `.unresolved('connector')`; never replace the token with an id the user types.
 
 ## Connector waits and event triggers
 

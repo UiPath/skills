@@ -47,7 +47,7 @@ warning [LEDGER_ROW_MISSING] start: the connection "<CONNECTION_NAME>" in the fo
 
 Run each printed command as `uip maestro registry prepare …`, then `check` again.
 The answers go to the resolution ledger (`.flow-sdk/registry/resolved.json`); `compile` and `check` read them with no network.
-(This build's `registry prepare --help` lists `--resolve` as not implemented, although `check` prints it and the package handles it; if `prepare` refuses it, report the lookup as unresolved rather than pasting an id.)
+(`registry prepare --help` still lists `--resolve` as not implemented; it works, so run what `check` prints. If `prepare` reports no matching record, report the lookup as unresolved rather than pasting an id.)
 Do not paste ids into `where`: a pasted id becomes invalid after a connection move.
 
 `check` does not validate `where` keys or `filters[].field` against the event's vocabulary in this build: a wrong-case or unknown filter field compiles into the `filterExpression` as written, and the platform silently drops a field it does not know, so the deployed trigger would fire on events the filter should exclude.
