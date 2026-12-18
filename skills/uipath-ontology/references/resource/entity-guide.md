@@ -49,7 +49,7 @@ Record an `ENTITY_SOURCE` per entity. What the user gives is authoritative.
 
 Entity definitions already confirmed in the saved model (`input/model.md`) are used verbatim. Otherwise ask before changing anything the user stated. The schema and mapping follow the entity and field names exactly (case-sensitive). Every `$(column)` in the mapping is a field of the entity named in that mapping's `table:`, or a system field.
 
-Preview the full schema (entities, fields, choice sets and values) before every create.
+Show the full schema (entities, fields, choice sets and values) before every create. Do not wait for a reply: the model is already confirmed. Ask only when a create changes a confirmed name or type.
 
 ---
 
