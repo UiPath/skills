@@ -42,7 +42,7 @@ What can cause it:
 
   It fails on every run, after almost exactly the timeout, whatever the payload.
 
-  If the timeout is set **above the operating system's TCP connect timeout** (about 21 s on Windows), the connect attempt gives up first. The resulting `HttpRequestException` comes back as a 503 summary, the job **does not fault**, and the workflow continues with an error body.
+  If the timeout is set **above the operating system's TCP connect timeout**, the connect attempt gives up first. That limit is about 21 s on a Windows robot and about 2 minutes on a Linux robot (cross-platform or serverless) with default settings. The resulting `HttpRequestException` comes back as a 503 summary, the job **does not fault**, and the workflow continues with an error body.
 
   A host that is up but has the port closed refuses quickly; that is also a 503 summary, not this fault. If a public endpoint fails only from the robot, consider [http-request-proxy-blocked.md](./http-request-proxy-blocked.md).
 - **C. Retries spend the budget.** With **Retry policy type** `Basic` or `ExponentialBackoff` and **Retry status codes** set (for example 429 or 503), the activity retries inside the same timeout. Every attempt and every delay counts: the **Initial delay (ms)** times its **Multiplier**, or the server's `Retry-After` up to **Delay limit (ms)**. An API that answers 429 with `Retry-After: 20` always ends in this fault under a 10-second timeout.
@@ -58,7 +58,8 @@ What to look for:
   - Compare the host with the robot machine (`HostMachineName` on the job): is that machine on the host's network?
 - **The run history of the same process.** Earlier successes against the same URL point to A or C. A call that never succeeded from this machine points to B.
   - **A Successful job does not prove the call worked.** With **Continue on error** = `True`, a failed connect returns `StatusCode` **503** with the .NET error text as the body, and the job goes on. No server sent that 503.
-  - An earlier run that logged a 503 about **21 s** after the call started is the Windows TCP connect timeout. The host never answered, which is branch B, not a server outage.
+  - An earlier run that logged a 503 at the TCP connect timeout after the call started (about **21 s** on Windows, about 2 minutes on Linux) means the host never answered. That is branch B, not a server outage.
+  - Such a run must have had a timeout above that limit. Compare its `ReleaseVersionId` with the faulted job's: an earlier process version may have set a different `TimeoutInMiliseconds` than the current source shows.
 
 ## Investigation
 
@@ -74,9 +75,9 @@ What to look for:
 3. **Read the activity in the workflow source:** `RequestUrl`, `Method`, the body, `TimeoutInMiliseconds`, the retry properties and `ContinueOnError`.
 4. **Check the context.**
    - `HostMachineName` from step 1 is the robot machine.
-   - `uip or jobs list --folder-key <folder-key> --output json` lists earlier runs of the same process: has this call ever succeeded from this machine? For a Successful run, read its logs (`uip or jobs logs <earlier-job-key> --output json`) to see the status the call actually got.
+   - `uip or jobs list --folder-key <folder-key> --process-name <process-name> --output json` lists earlier runs of the same process: has this call ever succeeded from this machine? For a Successful run, read its logs (`uip or jobs logs <earlier-job-key> --output json`) to see the status the call actually got, and compare its `ReleaseVersionId` with the faulted job's.
 5. **Pick the branch.**
-   - A private or internal host, a call that never succeeded from this machine, or an earlier run that logged a 503 about 21 s after the call → **B**.
+   - A private or internal host, a call that never succeeded from this machine, or an earlier run that logged a 503 at the TCP connect timeout after the call → **B**.
    - Retry status codes set and a wait longer than the timeout, or an API known to answer 429/503 → **C**.
    - Otherwise → **A**.
 
@@ -87,10 +88,10 @@ What to look for:
   - For server work that can take minutes, use the API's asynchronous pattern instead of one long call: submit the job, then poll a status URL.
   - A Retry Scope around the activity helps with transient slowness only if each attempt has a large enough timeout.
 - **B — host never answers:**
-  - **Do not just raise the timeout.** Above about 21 s the call stops faulting and quietly returns 503 to the workflow.
+  - **Do not just raise the timeout.** Above the TCP connect timeout (about 21 s on Windows, about 2 minutes on Linux) the call stops faulting and quietly returns 503 to the workflow.
   - Make the host reachable from the robot machine: run the process on a robot inside that network, open the firewall path, or call the API through a reachable gateway or public URL.
   - Correct the IP or port if the service moved.
-  - Verify from the robot machine with `Test-NetConnection <host> -Port <port>`.
+  - Verify from the robot machine: `Test-NetConnection <host> -Port <port>` on Windows, `nc -vz -w 10 <host> <port>` on Linux.
 - **C — retries spend the budget:**
   - Set the timeout above the total retry time: the sum of the attempts and the delays between them. Also set it above **Delay limit (ms)** if the API sends `Retry-After`.
   - Or lower **Delay limit (ms)** or **Retry count** until the retries fit inside the timeout.

@@ -17,7 +17,7 @@ Unlike connection-based packages (O365's `Office365Exception`, Integration Servi
 - **HTTP Request** (`NetHttpRequest`) — modern activity over `HttpClient.SendAsync` with a retry policy. Default `TimeoutInMiliseconds = 10000`, `ContinueOnError = true` (so it returns a response summary for HTTP error statuses rather than faulting). `ContinueOnError` also turns transport failures (DNS, refused connection, TLS) into a `StatusCode` 503 summary whose body is the exception message. It faults in only two ways:
   - **The timeout elapsed.** The error is `System.AggregateException: One or more errors occurred. (A task was canceled.)` with inner `TaskCanceledException`, and the inner exception carries nothing more. `TimeoutInMiliseconds` is a single budget that covers the connect, the upload, the server's time, and every retry and `Retry-After` wait.
   - **An input is invalid.** The error is unwrapped, before any request is sent: `ArgumentOutOfRangeException: Request URL cannot be null or white space.` or `ArgumentException: OAuthToken must be provided ...` / `Username and Password must be provided ...`.
-  
+
   With `ContinueOnError = False`, transport errors fault as an unwrapped `HttpRequestException`.
 
 ### Deserialize
