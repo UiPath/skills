@@ -17,8 +17,8 @@ description: >
   untouched — so it is paired with an llm_judge over the tool-call summary ("the
   agent inspected the project") and one over the final response, which is the
   criterion that tells "asked the two questions" from "did nothing". The judges
-  need an Anthropic judge transport (ANTHROPIC_API_KEY); without it this task
-  cannot pass, by design. Local-only.
+  need a judge route (see tests/README.md, Checker Context); without it this
+  task cannot pass, by design. Local-only.
 tags: [uipath-api-workflow, integration, mode:build, lifecycle:generate, feature:eval]
 
 sandbox:
