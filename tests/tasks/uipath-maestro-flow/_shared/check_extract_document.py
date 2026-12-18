@@ -59,6 +59,9 @@ Checks:
                          the flow sits in a solution, the solution holds an
                          idpProcessor resource with that key under
                          resources/ (outside one, pack writes it later)
+    model-config JSON    each key of the JSON object has that value in the
+                         node's inputs.modelConfig:
+                         '{"model_version": "gpt-6-luna"}'
 
 Exit 0 and ``OK: ...`` on stdout when the check holds. Otherwise exit 1 and a
 ``FAIL: ...`` line on stderr naming what was found instead.
@@ -418,6 +421,28 @@ def check_processor(_: dict, node: dict, args: argparse.Namespace) -> str | None
     )
 
 
+def parse_model_settings(values: list[str]) -> dict:
+    if len(values) != 1:
+        raise ValueError("model-config takes: JSON")
+    try:
+        wanted = json.loads(values[0])
+    except ValueError as exc:
+        raise ValueError(f"model-config JSON does not parse: {exc}") from exc
+    if not isinstance(wanted, dict) or len(wanted) == 0:
+        raise ValueError("model-config JSON must be a non-empty object of settings")
+    return wanted
+
+
+def check_model_config(_: dict, node: dict, args: argparse.Namespace) -> str | None:
+    found = (node.get("inputs") or {}).get("modelConfig") or {}
+    wrong = [
+        f"{key} is {json.dumps(found.get(key))}, not {json.dumps(value)}"
+        for key, value in args.wanted_settings.items()
+        if found.get(key) != value
+    ]
+    return f"inputs.modelConfig: {'; '.join(wrong)}" if len(wrong) > 0 else None
+
+
 CHECKS = {
     "fields": check_fields,
     "has-instructions": check_has_instructions,
@@ -429,6 +454,7 @@ CHECKS = {
     "edge": check_edge,
     "no-other-ixp": check_no_other_ixp,
     "processor": check_processor,
+    "model-config": check_model_config,
 }
 
 
@@ -452,6 +478,11 @@ def _find_usage_error(args: argparse.Namespace) -> str | None:
     elif args.check == "copies":
         if len(args.values) != 2:
             return "copies takes: ORIGINAL SOURCE_ID"
+    elif args.check == "model-config":
+        try:
+            args.wanted_settings = parse_model_settings(args.values)
+        except ValueError as exc:
+            return str(exc)
     elif args.values:
         return f"{args.check} takes no values"
     return None
