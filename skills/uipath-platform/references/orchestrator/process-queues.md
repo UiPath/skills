@@ -217,7 +217,7 @@ Note: `get-last-retry` uses the item `Key` field (shared across retries), not `U
 
 ## Review Cycle
 
-When queue items fail, a reviewer can inspect them and decide whether to retry, abandon, or delete.
+When queue items fail, a reviewer can inspect them and decide whether to retry them (review status `Retried`) or delete them.
 
 ### Assign a Reviewer
 
@@ -288,9 +288,8 @@ Items progress through these states:
 
 ```
 New --> InProgress --> Successful
-                  --> Failed (retryable via ApplicationException)
-                  --> Abandoned (manually abandoned)
-                  --> Retried (auto-retry created a new attempt)
+                  --> Failed (retryable via ApplicationException) --> Retried (auto-retry or a reviewer created a new attempt)
+                  --> Abandoned (In Progress past the tenant's threshold, 24 hours by default)
                   --> Deleted
 ```
 

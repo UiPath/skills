@@ -37,7 +37,7 @@ Queue items progress through defined states. Understanding the lifecycle is crit
                                   └─────────────┘
 
 Other states:
-  ABANDONED — item was In Progress but robot disconnected (timeout)
+  ABANDONED — item In Progress past the tenant's threshold (24 hours by default)
   DELETED   — manually removed from queue
 ```
 
@@ -49,7 +49,7 @@ Other states:
 | New | In Progress | `Get Transaction Item` activity |
 | In Progress | Successful | `Set Transaction Status` → Success |
 | In Progress | Failed | `Set Transaction Status` → Failed |
-| In Progress | Abandoned | Robot disconnected/crashed while processing |
+| In Progress | Abandoned | No status set within the tenant's threshold (24 hours by default), e.g. the robot crashed |
 | Failed | New (Retried) | Auto-retry enabled, retry count < max |
 | New | Deleted | Manual deletion from Orchestrator UI |
 
