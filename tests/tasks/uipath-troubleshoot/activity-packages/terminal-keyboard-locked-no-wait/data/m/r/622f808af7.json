@@ -1,0 +1,48 @@
+{
+  "Result": "Success",
+  "Code": "JobGet",
+  "Data": {
+    "Key": "b03b0581-eca3-4bdd-89bd-df9799f3f0e7",
+    "StartTime": "2026-12-16T12:24:00.280Z",
+    "EndTime": "2026-12-16T12:24:23.220Z",
+    "State": "Faulted",
+    "JobPriority": "Normal",
+    "SpecificPriorityValue": 45,
+    "Release": {
+      "Key": "214cc924-0414-4ffd-82e0-d0d56247826a"
+    },
+    "Source": "Manual",
+    "SourceType": "Manual",
+    "BatchExecutionKey": "ee48c6d3-f5b1-4eee-9ecf-35677739b981",
+    "Info": "Terminal error: KeyboardLocked\r\n\r\nin Main.xaml\r\n    at TerminalSetFieldAtPosition \"Enter claim number\"\r\n    at Sequence \"Body\"\r\n    at ForEach`1 \"For each claim\"\r\n    at Sequence \"Do\"\r\n    at TerminalSession \"Claims system session\"\r\n    at Sequence \"Claim Status Lookup\"\r\n    at Main \"Main\"\r\n\r\nSystem.Exception: Terminal error: KeyboardLocked\r\n   at UiPath.Terminal.Activities.TerminalSession.HandleException(Exception ex, Boolean continueOnError)\r\n   at UiPath.Terminal.Activities.TerminalSession.OnFaultedCallback(NativeActivityFaultContext faultContext, Exception exception, ActivityInstance source)\r\n   at System.Activities.Runtime.FaultCallbackWrapper.FaultWorkItem.Execute(ActivityExecutor executor, BookmarkManager bookmarkManager)",
+    "CreationTime": "2026-12-16T12:23:29.807Z",
+    "ReleaseName": "ClaimStatusLookup",
+    "Type": "Unattended",
+    "EnvironmentVariables": "",
+    "OutputArguments": "{}",
+    "HostMachineName": "MOCK-HOST",
+    "HasMediaRecorded": false,
+    "HasVideoRecorded": false,
+    "RuntimeType": "Unattended",
+    "RequiresUserInteraction": false,
+    "ReleaseVersionId": 32503312,
+    "EntryPointPath": "Main.xaml",
+    "OrganizationUnitId": 1908624,
+    "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+    "Reference": "",
+    "ProcessType": "Process",
+    "EntryPointType": "Process",
+    "Machine": {
+      "Key": "d1b97b70-280e-4fe5-ae0f-bada2f103a0a"
+    },
+    "ResumeOnSameContext": false,
+    "LocalSystemAccount": "UIPATH\\replacement_user",
+    "OrchestratorUserIdentity": "original_email@test.com",
+    "RemoteControlAccess": "None",
+    "LastModificationTime": "2026-12-16T12:24:23.220Z",
+    "JobError": {},
+    "ErrorCode": "Robot",
+    "TraceId": "b03b0581eca34bdd89bddf9799f3f0e7",
+    "Id": 90725936
+  }
+}

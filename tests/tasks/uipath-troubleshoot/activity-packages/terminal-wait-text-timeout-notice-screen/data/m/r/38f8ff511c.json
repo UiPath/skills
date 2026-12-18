@@ -1,0 +1,47 @@
+{
+  "Result": "Success",
+  "Code": "JobLogs",
+  "Pagination": {
+    "Returned": 7,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:25:02.653Z",
+      "Message": "MorningClaimsReport execution ended"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:25:02.406Z",
+      "Message": "Morning claims report finished"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:25:01.012Z",
+      "Message": "Claim CLM-1006: PENDING DOCUMENTS"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:24:58.986Z",
+      "Message": "Claim CLM-1005: PAID"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:24:57.026Z",
+      "Message": "Claim CLM-1002: PENDING REVIEW"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:24:49.521Z",
+      "Message": "Morning claims report for 2026-12-16, claims: 3"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:24:49.501Z",
+      "Message": "MorningClaimsReport execution started"
+    }
+  ]
+}

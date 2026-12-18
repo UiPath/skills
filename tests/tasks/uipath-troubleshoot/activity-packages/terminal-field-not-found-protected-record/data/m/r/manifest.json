@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "_doc": "Faithful-replay mock rules. First match wins; specific rules precede generic ones.",
+  "rules": [
+    {
+      "match": "or jobs logs 4cc07c2e-5255-4b30-a423-9a119a0ccc6c --level Error",
+      "file": "c4e4df7687.json"
+    },
+    {
+      "match": "or jobs logs 4cc07c2e-5255-4b30-a423-9a119a0ccc6c",
+      "file": "0be34f0d15.json"
+    },
+    {
+      "match": "or jobs get 4cc07c2e-5255-4b30-a423-9a119a0ccc6c",
+      "file": "d4b211c180.json"
+    },
+    {
+      "match": "or jobs history 4cc07c2e-5255-4b30-a423-9a119a0ccc6c",
+      "file": "5e2727669c.json"
+    },
+    {
+      "match": "traces spans get --job-key 4cc07c2e-5255-4b30-a423-9a119a0ccc6c",
+      "file": "ea697413c6.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --state Faulted --process-name PolicyAddressUpdate",
+      "file": "2572ef87a5.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --state Successful --process-name PolicyAddressUpdate",
+      "file": "1fdabf230a.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --process-name PolicyAddressUpdate",
+      "file": "7d08997619.json"
+    },
+    {
+      "match": "or folders get 5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "file": "eeda8e2704.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --state Faulted",
+      "file": "2d6da35ca2.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --state Successful",
+      "file": "ce614bf919.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "file": "8841370b44.json"
+    },
+    {
+      "match": "or jobs list --all-folders",
+      "file": "6d9bb86851.json"
+    },
+    {
+      "match": "or jobs list",
+      "file": "75949d659e.json",
+      "exit_code": 3
+    },
+    {
+      "match": "docsai ask",
+      "passthrough": true
+    }
+  ],
+  "unmocked_default": {
+    "response": "{\"Result\": \"Success\", \"Code\": \"Empty\", \"Data\": []}\n",
+    "exit_code": 0,
+    "_doc": "Empty result for any unmatched read-only uip query."
+  }
+}

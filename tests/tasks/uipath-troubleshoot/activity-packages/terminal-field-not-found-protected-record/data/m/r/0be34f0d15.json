@@ -1,0 +1,57 @@
+{
+  "Result": "Success",
+  "Code": "JobLogs",
+  "Pagination": {
+    "Returned": 9,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:23:51.089Z",
+      "Message": "PolicyAddressUpdate execution ended"
+    },
+    {
+      "Level": "Error",
+      "TimeStamp": "2026-12-16T12:23:50.868Z",
+      "Message": "Enter street: Terminal error: FieldNotFound\r\nin Main.xaml\r\n    at TerminalSetFieldAtPosition \"Enter street\"\r\n    at Sequence \"Body\"\r\n    at ForEach`1 \"For each address change\"\r\n    at Sequence \"Do\"\r\n    at TerminalSession \"Claims system session\"\r\n    at Sequence \"Policy Address Update\"\r\n    at Main \"Main\"\r\n\r\n--- .NET stack trace ---\r\nSystem.Exception\r\n   at UiPath.Terminal.Activities.TerminalSession.HandleException(Exception ex, Boolean continueOnError)\r\n   at UiPath.Terminal.Activities.TerminalSession.OnFaultedCallback(NativeActivityFaultContext faultContext, Exception exception, ActivityInstance source)\r\n   at System.Activities.Runtime.FaultCallbackWrapper.FaultWorkItem.Execute(ActivityExecutor executor, BookmarkManager bookmarkManager)"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:23:50.550Z",
+      "Message": "Policy 7741023: CLM0417 POLICY 7741023 IN USE BY TERMINAL T0388 - DISPLAY ONLY"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:23:46.972Z",
+      "Message": "Policy 7741022: address saved"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:23:44.540Z",
+      "Message": "Policy 7741022: CLM0401 ENTER CHANGES AND PRESS PF5"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:23:41.189Z",
+      "Message": "Policy 7741021: address saved"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:23:38.731Z",
+      "Message": "Policy 7741021: CLM0401 ENTER CHANGES AND PRESS PF5"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:23:31.081Z",
+      "Message": "Address changes to apply: 4"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:23:31.060Z",
+      "Message": "PolicyAddressUpdate execution started"
+    }
+  ]
+}

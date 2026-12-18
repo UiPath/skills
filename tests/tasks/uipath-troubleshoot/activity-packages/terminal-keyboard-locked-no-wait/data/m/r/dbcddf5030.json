@@ -1,0 +1,47 @@
+{
+  "Result": "Success",
+  "Code": "JobLogs",
+  "Pagination": {
+    "Returned": 7,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:22:24.501Z",
+      "Message": "ClaimStatusLookup execution ended"
+    },
+    {
+      "Level": "Error",
+      "TimeStamp": "2026-12-16T12:22:24.245Z",
+      "Message": "Enter claim number: Terminal error: Timeout\r\nin Main.xaml\r\n    at TerminalSetFieldAtPosition \"Enter claim number\"\r\n    at Sequence \"Body\"\r\n    at ForEach`1 \"For each claim\"\r\n    at Sequence \"Do\"\r\n    at TerminalSession \"Claims system session\"\r\n    at Sequence \"Claim Status Lookup\"\r\n    at Main \"Main\"\r\n\r\n--- .NET stack trace ---\r\nSystem.Exception\r\n   at UiPath.Terminal.Activities.TerminalSession.HandleException(Exception ex, Boolean continueOnError)\r\n   at UiPath.Terminal.Activities.TerminalSession.OnFaultedCallback(NativeActivityFaultContext faultContext, Exception exception, ActivityInstance source)\r\n   at System.Activities.Runtime.FaultCallbackWrapper.FaultWorkItem.Execute(ActivityExecutor executor, BookmarkManager bookmarkManager)"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:22:18.919Z",
+      "Message": "Claim CLM-1003: PENDING REVIEW, amount 980.40"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:22:14.958Z",
+      "Message": "Claim CLM-1002: PENDING REVIEW, amount 980.40"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:22:12.938Z",
+      "Message": "Claim CLM-1001: APPROVED, amount 1,250.00"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:22:04.985Z",
+      "Message": "Claims to check: 6"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:22:04.970Z",
+      "Message": "ClaimStatusLookup execution started"
+    }
+  ]
+}

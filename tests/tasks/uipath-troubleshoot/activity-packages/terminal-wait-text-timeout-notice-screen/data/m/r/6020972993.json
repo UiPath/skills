@@ -1,0 +1,37 @@
+{
+  "Result": "Success",
+  "Code": "JobLogs",
+  "Pagination": {
+    "Returned": 5,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:31:13.427Z",
+      "Message": "MorningClaimsReport execution ended"
+    },
+    {
+      "Level": "Error",
+      "TimeStamp": "2026-12-16T12:31:13.167Z",
+      "Message": "Wait for main menu: Terminal error: Timeout waiting for 'MAIN MENU' | ResultCode=Timeout | ConnectionStatus=Connected\r\nin Main.xaml\r\n    at TerminalWaitScreenText \"Wait for main menu\"\r\n    at Sequence \"Try\"\r\n    at TryCatch \"Collect claim statuses\"\r\n    at Sequence \"Do\"\r\n    at TerminalSession \"Claims system session\"\r\n    at Sequence \"Morning Claims Report\"\r\n    at Main \"Main\"\r\n\r\n--- .NET stack trace ---\r\nUiPath.Terminal.Data.TerminalConnectionException\r\n   at UiPath.Terminal.Activities.TerminalSession.HandleException(Exception ex, Boolean continueOnError)\r\n   at UiPath.Terminal.Activities.TerminalSession.OnFaultedCallback(NativeActivityFaultContext faultContext, Exception exception, ActivityInstance source)\r\n   at System.Activities.Runtime.FaultCallbackWrapper.FaultWorkItem.Execute(ActivityExecutor executor, BookmarkManager bookmarkManager)"
+    },
+    {
+      "Level": "Error",
+      "TimeStamp": "2026-12-16T12:31:12.875Z",
+      "Message": "Terminal screen:\r\n  CLMS01                     CLAIMS ADMINISTRATION SYSTEM             16/12/2026\r\n                                                                                \r\n  SYSTEM NOTICE                                                                 \r\n                                                                                \r\n                                                                                \r\n                                                                                \r\n       The claims system will be unavailable on Saturday from 22:00 to 23:30    \r\n       for scheduled maintenance. Work in progress is saved automatically.      \r\n                                                                                \r\n       Direct questions to the service desk, extension 4410.                    \r\n                                                                                \r\n                                                                                \r\n                                                                                \r\n                                                                                \r\n                                                                                \r\n                                                                                \r\n                                                                                \r\n                                                                                \r\n                                                                                \r\n                                                                                \r\n                                                                                \r\n                                                                                \r\n                                                                                \r\n  PRESS ENTER TO CONTINUE                                                       \r\n"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:30:39.108Z",
+      "Message": "Morning claims report for 2026-12-16, claims: 3"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T12:30:39.092Z",
+      "Message": "MorningClaimsReport execution started"
+    }
+  ]
+}

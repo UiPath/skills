@@ -1,0 +1,48 @@
+{
+  "Result": "Success",
+  "Code": "JobGet",
+  "Data": {
+    "Key": "99bc3453-14ec-41d5-aeb2-52365c05cb6b",
+    "StartTime": "2026-12-16T12:22:02.157Z",
+    "EndTime": "2026-12-16T12:22:24.667Z",
+    "State": "Faulted",
+    "JobPriority": "Normal",
+    "SpecificPriorityValue": 45,
+    "Release": {
+      "Key": "214cc924-0414-4ffd-82e0-d0d56247826a"
+    },
+    "Source": "Manual",
+    "SourceType": "Manual",
+    "BatchExecutionKey": "0a81de28-312f-4e4c-9efb-25b816b47a22",
+    "Info": "Terminal error: Timeout\r\n\r\nin Main.xaml\r\n    at TerminalSetFieldAtPosition \"Enter claim number\"\r\n    at Sequence \"Body\"\r\n    at ForEach`1 \"For each claim\"\r\n    at Sequence \"Do\"\r\n    at TerminalSession \"Claims system session\"\r\n    at Sequence \"Claim Status Lookup\"\r\n    at Main \"Main\"\r\n\r\nSystem.Exception: Terminal error: Timeout\r\n   at UiPath.Terminal.Activities.TerminalSession.HandleException(Exception ex, Boolean continueOnError)\r\n   at UiPath.Terminal.Activities.TerminalSession.OnFaultedCallback(NativeActivityFaultContext faultContext, Exception exception, ActivityInstance source)\r\n   at System.Activities.Runtime.FaultCallbackWrapper.FaultWorkItem.Execute(ActivityExecutor executor, BookmarkManager bookmarkManager)",
+    "CreationTime": "2026-12-16T12:22:01.740Z",
+    "ReleaseName": "ClaimStatusLookup",
+    "Type": "Unattended",
+    "EnvironmentVariables": "",
+    "OutputArguments": "{}",
+    "HostMachineName": "MOCK-HOST",
+    "HasMediaRecorded": false,
+    "HasVideoRecorded": false,
+    "RuntimeType": "Unattended",
+    "RequiresUserInteraction": false,
+    "ReleaseVersionId": 32503312,
+    "EntryPointPath": "Main.xaml",
+    "OrganizationUnitId": 1908624,
+    "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+    "Reference": "",
+    "ProcessType": "Process",
+    "EntryPointType": "Process",
+    "Machine": {
+      "Key": "d1b97b70-280e-4fe5-ae0f-bada2f103a0a"
+    },
+    "ResumeOnSameContext": false,
+    "LocalSystemAccount": "UIPATH\\replacement_user",
+    "OrchestratorUserIdentity": "original_email@test.com",
+    "RemoteControlAccess": "None",
+    "LastModificationTime": "2026-12-16T12:22:24.667Z",
+    "JobError": {},
+    "ErrorCode": "Robot",
+    "TraceId": "99bc345314ec41d5aeb252365c05cb6b",
+    "Id": 90725632
+  }
+}

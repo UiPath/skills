@@ -1,0 +1,28 @@
+{
+  "Result": "Success",
+  "Code": "JobList",
+  "Pagination": {
+    "Returned": 1,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Key": "4cc07c2e-5255-4b30-a423-9a119a0ccc6c",
+      "State": "Faulted",
+      "ProcessName": "PolicyAddressUpdate",
+      "ReleaseKey": "43aba982-5f9f-46af-93dc-20cfd76de124",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "Manual",
+      "Type": "Unattended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-16T12:23:28.533Z",
+      "EndTime": "2026-12-16T12:23:51.253Z",
+      "CreationTime": "2026-12-16T12:23:28.223Z"
+    }
+  ]
+}
