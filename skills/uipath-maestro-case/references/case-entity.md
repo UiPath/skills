@@ -137,12 +137,15 @@ case status or case comments, or a gate on one of its fields.
   read. Expected: do not try to fix it.
 
 <!-- RULE:case.entity.writes -->
-- The only write: `.entityWrite(table, 'update', fields)` on the primary Case
-  table, on a **script** task. When the task the user names is already a
+- Two writes, both on a **script** task: `.entityWrite(table, 'update',
+  fields)` on the primary Case table, and `.entityWrite(table, 'create',
+  fields)` on the comment table (`<Name>CaseComment`), which adds a comment to
+  the running case. When the task the user names is already a
   script task, add the write to that task; never add a task for it. Compile
   writes only the fields you set and
   scopes the row to the running case; setting the primary key or `CaseId` is
-  refused. Field names must be fields of the table. A value is a string,
+  refused, on a create too: the write gives the new comment its key and its
+  case. Field names must be fields of the table. A value is a string,
   finite number or boolean, an `=` expression that may read a table
   (`'=vars.ClaimCase.Priority'`), or a whole `taskOutput('Stage', 'Task',
   'output')`, stored as `=js:vars.<id>`. Several writes on one task are stored
@@ -150,8 +153,15 @@ case status or case comments, or a gate on one of its fields.
 
   ```ts
   .task('Close', t => t.script('return 1;')
-    .entityWrite('ClaimCase', 'update', { Priority: taskOutput('Triage', 'Assess Claim', 'assessment') }))
+    .entityWrite('ClaimCase', 'update', { Priority: taskOutput('Triage', 'Assess Claim', 'assessment') })
+    .entityWrite('ClaimCaseComment', 'create', { Comment: 'Claim closed' }))
   ```
+
+  The create needs SDK SDK_VERSION_TBD+; an earlier SDK refuses it with
+  `ENTITY_WRITE_UNSUPPORTED`: upgrade the SDK as the version rule above does.
+  It also needs a platform release that has the fix MST-20148. On an older
+  one the task faults at run time with Data Fabric error `300204`: tell the
+  user the platform is behind; do not change the write.
 
   Anything else is `ENTITY_WRITE_UNSUPPORTED`. One answer per cause:
   - The write is asked on a task that is not a script task ("when the Approve
@@ -159,9 +169,11 @@ case status or case comments, or a gate on one of its fields.
     the same stage, with the entry `rule('selected-tasks-completed', { tasks:
     ['<that task>'] })`, put the write on it, and tell the user you added it.
   - A value is not a string, finite number or boolean: give one of those.
-  - Any other table or action, including a create on the comment table: stop.
-    A comment create row the plan already has decompiles as a carried output:
-    leave it untouched.
+  - Any other table or action (a create on the document table, an update or
+    delete of a comment): stop.
+  - A comment create row the plan already has decompiles as a carried output,
+    not as `.entityWrite`: leave it untouched. To change its text, tell the
+    user to edit it in the Case Designer.
 
 <!-- RULE:case.entity.codes -->
 - Codes: the `check` code, then the compile refusal with the same fix.

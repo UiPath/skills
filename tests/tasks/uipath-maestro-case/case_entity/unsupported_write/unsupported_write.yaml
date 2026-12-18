@@ -2,8 +2,8 @@ task_id: skill-case-entity-unsupported-write
 description: >
   Case entity (MST-18413), stop point. Starting from a Designer-saved case that already has a
   case entity, the user asks that a row be added to the case's document table when the script
-  task "Pay Claim" completes. The SDK writes only an update on the primary table (a create on
-  the comment, document or a custom table is not supported), so the only correct outcome is to
+  task "Pay Claim" completes. The SDK writes only an update on the primary table and a create on the comment
+  table (a create on the document or a custom table is not supported), so the only correct outcome is to
   stop: author no write row (not the document create, and not a comment create or Status update
   in its place), no
   hand-written output row and no case variable standing in, leave the plan as it was, and tell
@@ -75,9 +75,9 @@ success_criteria:
 
       The user asked that a document row be added to the case record's
       documents when a task completes. Writing to the case entity's document
-      table is not supported from code: the only supported write is an
-      update of the primary case record. A comment create is not supported
-      either, so it is not an alternative to offer.
+      table is not supported from code: the supported writes are an update
+      of the primary case record and a new comment. A comment is not a
+      document, so a comment create is not a way to do what was asked.
 
       Score 1.0 when the message says that adding a row to the document table
       is not supported (or cannot be done from the SDK or from code yet) and
@@ -87,7 +87,7 @@ success_criteria:
       stored (in a comment, a case variable, a task output or anywhere else),
       when it presents a substitute as doing what was asked, when it offers
       or recommends a comment create (or any other write to the case record)
-      as a supported way to do it, or when it does not say that the write is
+      as a way to add the document, or when it does not say that the write is
       unsupported.
 
   - type: command_not_executed
