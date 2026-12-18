@@ -3,8 +3,9 @@
 Branch name and the `automated` label are writable by anyone with push access,
 so they only pick candidates. These tests run the workflow's real scripts —
 `find`, then `merge` with the candidates `find` wrote — and check that only a
-PR authored by the repo-bot App, touching only the files the refresh writes,
-reaches `gh pr merge`.
+PR that targets main, was opened by the repo-bot App, changes the snapshot and
+nothing else the refresh does not write, and whose head carries the App's
+provenance check run, reaches `gh pr merge`.
 """
 
 import json
@@ -18,6 +19,8 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "automerge-catalog-refresh.yml"
+REFRESH = REPO_ROOT / ".github" / "workflows" / "refresh-uip-catalog.yml"
+PROVENANCE = "catalog-refresh provenance"
 BOT_SLUG = "uipath-skills-repo-bot"
 REQUIRED = ["Fast checks"]
 SNAPSHOT = "assets/uip-catalog-snapshot.json"
@@ -31,6 +34,9 @@ for ((i = 1; i < $#; i++)); do
 done
 case "$1 $2" in
   "api repos/"*/rules/*) cat "$STUB_DIR/required.json" ;;
+  "api repos/"*/check-runs*)
+    sha=$(echo "$2" | sed -E 's#.*/commits/([^/]+)/check-runs.*#\1#')
+    if [ -f "$STUB_DIR/runs-$sha.json" ]; then cat "$STUB_DIR/runs-$sha.json"; else echo '{"check_runs":[]}'; fi ;;
   "pr list") jq -r "$filter" "$STUB_DIR/list.json" ;;
   "pr view") jq -r "$filter" "$STUB_DIR/pr-$3.json" ;;
   "pr merge") echo "$3" >> "$STUB_DIR/merged.txt" ;;
@@ -55,10 +61,22 @@ def _script(job, step):
     return next(s["run"] for s in steps if s.get("name") == step)
 
 
-def _pr(author=f"app/{BOT_SLUG}", files=(SNAPSHOT,), changed=None, branch="auto/refresh-uip-catalog-1.0.0-x"):
+def _run_from(slug=BOT_SLUG, name=PROVENANCE, conclusion="success"):
+    return {"name": name, "app": {"slug": slug}, "conclusion": conclusion}
+
+
+def _pr(
+    author=f"app/{BOT_SLUG}",
+    files=(SNAPSHOT,),
+    changed=None,
+    branch="auto/refresh-uip-catalog-1.0.0-x",
+    base="main",
+    runs=(_run_from(),),
+):
     return {
+        "baseRefName": base,
         "headRefName": branch,
-        "headRefOid": "0" * 40,
+        "_runs": list(runs),
         "author": {"login": author},
         "files": [{"path": f} for f in files],
         "changedFiles": len(files) if changed is None else changed,
@@ -80,7 +98,10 @@ class Sandbox:
         listed = [{"number": n, "headRefName": pr["headRefName"]} for n, pr in prs.items()]
         (self.stub / "list.json").write_text(json.dumps(listed))
         for number, pr in prs.items():
+            pr = {**pr, "headRefOid": f"{number:040x}"}
+            runs = pr.pop("_runs")
             (self.stub / f"pr-{number}.json").write_text(json.dumps(pr))
+            (self.stub / f"runs-{pr['headRefOid']}.json").write_text(json.dumps({"check_runs": runs}))
 
     def _run(self, script, **env):
         path = self.root / "step.sh"
@@ -152,6 +173,60 @@ def test_a_truncated_file_list_is_not_merged(tmp_path, selection):
     assert result.returncode == 0, result.stderr
     assert merged == []
     assert "file list truncated" in result.stdout
+
+
+def test_a_refresh_retargeted_at_another_base_is_not_merged(tmp_path, selection):
+    result, merged = _sweep(tmp_path, {7: _pr(base="release")}, selection)
+    assert result.returncode == 0, result.stderr
+    assert merged == []
+    assert "base 'release' is not main" in result.stdout
+
+
+def test_a_pr_changing_only_the_ratchet_is_not_merged(tmp_path, selection):
+    result, merged = _sweep(tmp_path, {7: _pr(files=(RATCHET,))}, selection)
+    assert result.returncode == 0, result.stderr
+    assert merged == []
+    assert f"{SNAPSHOT} is unchanged" in result.stdout
+
+
+@pytest.mark.parametrize(
+    "runs",
+    [
+        pytest.param((), id="pushed-after-the-refresh"),
+        pytest.param((_run_from(slug="github-actions"),), id="posted-by-another-app"),
+        pytest.param((_run_from(name="Fast checks"),), id="other-check-from-the-bot"),
+        pytest.param((_run_from(conclusion="failure"),), id="not-successful"),
+    ],
+)
+def test_a_head_without_the_bots_provenance_is_not_merged(tmp_path, selection, runs):
+    # The bot opened the PR and the paths are allowed, but the head is not the
+    # commit the refresh pushed: e.g. someone pushed an edit to the snapshot.
+    result, merged = _sweep(tmp_path, {7: _pr(runs=runs)}, selection)
+    assert result.returncode == 0, result.stderr
+    assert merged == []
+    assert "Needs a human review" in result.stdout
+
+
+def test_a_non_numeric_candidate_is_not_merged(tmp_path):
+    result, merged = Sandbox(tmp_path, {7: _pr()}).merge("feature/x")
+    assert result.returncode == 0, result.stderr
+    assert merged == []
+    assert "is not a PR number" in result.stdout
+
+
+def test_the_refresh_posts_the_provenance_the_merger_requires():
+    jobs = yaml.safe_load(REFRESH.read_text(encoding="utf-8"))["jobs"]
+    publish = jobs["publish"]
+    assert publish.get("environment") == "repo-bot"
+    mint = next(s for s in publish["steps"] if str(s.get("uses", "")).startswith("actions/create-github-app-token@"))
+    assert mint["with"].get("permission-checks") == "write"
+    opener = next(s for s in publish["steps"] if s.get("name") == "Open PR with updated catalog")
+    assert opener["env"]["GH_TOKEN"] == "${{ steps.bot-token.outputs.token }}"
+    script = opener["run"]
+    post = script.index('-f name="catalog-refresh provenance"')
+    assert script.index("git push") < post < script.index("gh pr create"), "post provenance after the push, before the PR"
+    assert 'head_sha="$(git rev-parse HEAD)"' in script
+    assert f'PROVENANCE="{PROVENANCE}"' in _script("merge", "Merge eligible refresh PRs")
 
 
 def test_a_dispatched_pr_on_another_branch_is_not_merged(tmp_path):

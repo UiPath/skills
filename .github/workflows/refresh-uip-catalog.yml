@@ -188,7 +188,8 @@ jobs:
       # `pull_request:` workflows, so the verb gate and smoke tests would never
       # run on it. issues:write covers the label calls (labels live under
       # Issues — a token without it fails with `HTTP 404 .../labels`, which
-      # broke this workflow for a month from 2026-06-30).
+      # broke this workflow for a month from 2026-06-30). checks:write posts
+      # the provenance check run the auto-merger requires [CA-190].
       - name: Mint repo-bot token
         id: bot-token
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
@@ -198,6 +199,7 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
           permission-issues: write
+          permission-checks: write
 
       - name: Open PR with updated catalog
         env:
@@ -239,6 +241,18 @@ jobs:
             fi
           }
           trap cleanup_branch EXIT
+
+          # Provenance [CA-190]: mark the exact commit this job pushed. The
+          # auto-merger merges only a head carrying this check run from the
+          # repo-bot App, so a commit anyone pushes later (a maintainer's
+          # edit included) leaves the PR for human review. The name must
+          # match PROVENANCE in automerge-catalog-refresh.yml.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" \
+            -f name="catalog-refresh provenance" \
+            -f head_sha="$(git rev-parse HEAD)" \
+            -f status=completed -f conclusion=success \
+            -f "output[title]=Pushed by refresh-uip-catalog.yml" \
+            -f "output[summary]=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
 
           # Ensure the `automated` label exists before referencing it on the
           # PR. The label is the join key the auto-merger uses to identify
