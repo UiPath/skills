@@ -116,6 +116,9 @@ make from syntax alone. Exact signatures remain in the generated API.
   `STRICT_BINDINGS_TASK_ABSENT` there (a CLI false positive): keep the quick
   form and do not add an app to silence it.
 
+- An app in the same solution takes `folder: 'solution_folder'`:
+  [Action App folder](action-app-binding.md).
+
 <!-- RULE:case.action.designer-outputs -->
 - The Case Designer gives an action task that opens an app three outputs
   besides the app's own fields: `Action`, the outcome the assignee picked,
