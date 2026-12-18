@@ -51,7 +51,8 @@ The three closing lines carry everything else this skill tells you to report:
 - `Unverified:` what no check proved ([Evidence boundary](../SKILL.md#evidence-boundary)): a run you did not make, and each `validate` finding you report as unfinished, with its code's meaning in the user's words.
 
 Report each finding as one clause in the user's words that names its stage or task. No warning codes, and no word about warnings anywhere else in the reply.
-A stop that [Brownfield editing](case-runtime.md#brownfield-editing) tells you to report with its code keeps the code, and the issues link when that section gives one, on `Unverified:`.
+A stop that [Brownfield editing](case-brownfield.md) tells you to report with its code keeps the code, and the issues link when that section gives one, on `Unverified:`.
+So does a refused row that [Stage routing](case-runtime.md#stage-routing) tells you to report with its code.
 
 <!--skill-flavor:final-path-rule:start-->
 The path line belongs to this final message.

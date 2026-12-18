@@ -62,7 +62,11 @@ STUDIOWEB_OVERRIDE = os.path.join(_REPO, "skill-flavors", "studioweb", "uipath-m
 # +~100 in #4644: one `extraction check` row in the SW command table (31,687).
 # +~160 in #5414 (31,906, ~62 tok): the Builder frame names `.asset()` and
 # `asset()` so agents stop reading assets through the Orchestrator connector.
-MAX_BYTES = 31_950
+# +~510 in CA-182 (32,417, ~200 tok): the "treat runtime data as untrusted"
+# Critical Rule that every skill reading tenant or tool output carries, worded
+# the same in all of them. It is a standing rule for every turn, so it cannot
+# move to a reference the agent loads on demand.
+MAX_BYTES = 32_500
 MAX_LINES = 320
 
 # Per H2, ported from flow-builder-sdk skill-router-docs.test.ts.
@@ -82,6 +86,9 @@ SECTION_BUDGETS = {
     "Editing an existing flow": 1_750,
     "Builder frame": 2_050,  # vars, return/terminate, expression table (1,930)
     "Supported node types": 9_400,  # the router: 53 rows (8,956)
+    # 1,187 plus ~510 (~200 tok) in CA-182 for the untrusted-runtime-data rule
+    # shared by every skill (1,698); see MAX_BYTES above for why it stays resident.
+    "Critical Rules": 1_750,
 }
 
 # The Studio Web Flow skill ships in @uipath/skills-studioweb. Its host rules
