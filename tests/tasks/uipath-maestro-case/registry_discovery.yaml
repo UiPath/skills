@@ -55,6 +55,7 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
     include_reference: false
+    include_agent_output: false
     include_tool_calls: true
     prompt: |
       Grade only the tool-call list. Each line is one call the agent ran: its
