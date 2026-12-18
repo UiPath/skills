@@ -6,6 +6,8 @@ instead of ending the run."""
 
 from __future__ import annotations
 
+import functools
+import json
 import re
 import sys
 from pathlib import Path
@@ -90,11 +92,82 @@ def passes_confidence(script: str, agent: str) -> bool:
     return decides
 
 
-def only_control_between(g, source: str, target: str, blocked) -> bool:
-    """Every step between ``source`` and ``target`` is routing, so no route has an
-    apply step of its own before they meet."""
+def only_control_between(g, source: str, target: str, blocked, status: bool = False) -> bool:
+    """Every step between ``source`` and ``target`` is routing (or, with ``status``,
+    a status script), so no route has an apply step of its own before they meet."""
     between = {n for n in g.reachable(source, blocked) if g.reaches(n, target, blocked)} - {target}
-    return all(g.type_of(n).startswith(CONTROL) for n in between)
+    return all(g.type_of(n).startswith(CONTROL) or (status and status_of(g, n) is not None) for n in between)
+
+
+LITERAL = r"'[^'\\]*'|\"[^\"\\]*\"|-?\d+(?:\.\d+)?|true|false|null"
+
+
+def same_quotes(literal: str) -> str:
+    """``literal`` with a double-quoted string written single-quoted; other types keep their form."""
+    return f"'{literal[1:-1]}'" if literal.startswith('"') else literal
+
+
+@functools.cache
+def status_of(g, node_id: str) -> str | None:
+    """The literal a script step only returns (``return 'ready';``), when neither its
+    id, its label nor that literal names an apply or a placeholder; otherwise None."""
+    if g.type_of(node_id) != SCRIPT:
+        return None
+    code = re.sub(r"/\*.*?\*/|//[^\n]*", "", script_of(g, node_id), flags=re.S)
+    found = re.fullmatch(rf"\s*return\s+({LITERAL})\s*;?\s*", code)
+    named = json.dumps([node_id, (g.nodes[node_id].get("display") or {}).get("label"), found and found.group(1)])
+    if not found or re.search(r"apply|applied|todo|placeholder", named, re.I):
+        return None
+    return same_quotes(found.group(1))
+
+
+def after(g, node_id: str, values: frozenset) -> frozenset:
+    """``values`` (variable, literal) once ``node_id`` ran: a literal update, or a status
+    script's own output, sets the variable; any other write makes the value unknown."""
+    known, literal = dict(values), status_of(g, node_id)
+    for update in ((g.flow.get("variables") or {}).get("variableUpdates") or {}).get(node_id, []):
+        expression = str((update.get("expression") or {}).get("expression", "")).strip()
+        if re.fullmatch(LITERAL, expression):
+            known[update.get("variableId")] = same_quotes(expression)
+        elif literal is not None and expression == f"$vars.{node_id}.output":
+            known[update.get("variableId")] = literal
+        else:
+            known.pop(update.get("variableId"), None)
+    return frozenset(known.items())
+
+
+STATUS_TEST = re.compile(rf"\s*(?:\$vars\.(\w+)\s*([!=]==?)\s*({LITERAL})|({LITERAL})\s*([!=]==?)\s*\$vars\.(\w+))\s*")
+
+
+def status_port(g, node_id: str, values: frozenset) -> str | None:
+    """The port a decision ``$vars.<v> === <literal>`` (``==``, ``!==``, ``!=``,
+    either order) takes when ``values`` knows ``<v>``; None when it cannot tell."""
+    inputs = g.nodes.get(node_id, {}).get("inputs") or {}
+    test = STATUS_TEST.fullmatch(str(inputs.get("expression", ""))) if g.type_of(node_id) == DECISION else None
+    if not test:
+        return None
+    var, op, literal = test.group(1, 2, 3) if test.group(1) else test.group(6, 5, 4)
+    known = dict(values)
+    if var not in known:
+        return None
+    return "true" if (known[var] == same_quotes(literal)) == op.startswith("=") else "false"
+
+
+def status_walk(g, starts, blocked=()) -> set:
+    """(node, values) states reachable from ``starts``, following at each decision
+    only the port ``status_port`` picks when it can tell."""
+    seen, frontier = set(starts), list(starts)
+    while frontier:
+        node, values = frontier.pop()
+        port = status_port(g, node, values)
+        for e in g.edges_from(node, port):
+            if e.get("targetPort") == CONTINUE_PORT or e["targetNodeId"] in blocked:
+                continue
+            state = (e["targetNodeId"], after(g, e["targetNodeId"], values))
+            if state not in seen:
+                seen.add(state)
+                frontier.append(state)
+    return seen
 
 
 def scripts_after(g, body, agent: str, people) -> list[str]:
@@ -144,14 +217,24 @@ def main() -> None:
 
         # One apply step both routes reach. A route may record something first,
         # but at least one route must reach it with nothing but routing between,
-        # or each route has an apply step of its own.
+        # or each route has an apply step of its own. Status scripts may also sit
+        # between when, following the literals they set, the confident route and
+        # a review outcome still reach that step.
+        everywhere = status_walk(g, [(loop, frozenset())])
+        confident = {n for n, _ in status_walk(g, [s for s in everywhere if s[0] in gates], people)}
+        outcomes_reach = {
+            id(e): {n for n, _ in status_walk(g, [(t, after(g, t, v)) for n, v in everywhere if n == p])}
+            for p in people for e in g.edges_from(p) if e["sourcePort"] != ERROR_PORT for t in [e["targetNodeId"]]
+        }
         shared = [
             n for n in body - set(people) - set(gates) - {agent}
             if not g.type_of(n).startswith(CONTROL)
             and any(g.reaches(gate, n, blocked=people) for gate in gates)
             and any(g.reaches(p, n) for p in people)
             and (any(only_control_between(g, gate, n, people) for gate in gates)
-                 or any(only_control_between(g, p, n, ()) for p in people))
+                 or any(only_control_between(g, p, n, ()) for p in people)
+                 or (status_of(g, n) is None and n in confident and any(n in r for r in outcomes_reach.values())
+                     and any(only_control_between(g, gate, n, people, status=True) for gate in gates)))
         ]
         if not shared:
             fail("no single step in the loop body is reached by both the confident route and the reviewer's approval")
@@ -164,6 +247,7 @@ def main() -> None:
                 e for e in outcomes
                 if (e["targetNodeId"] == loop and e.get("targetPort") == CONTINUE_PORT)
                 or (e["targetNodeId"] not in shared and not set(shared) & g.reachable(e["targetNodeId"]))
+                or not set(shared) & outcomes_reach[id(e)]
             ]
             if not skips:
                 fail(f"every review outcome of {p} reaches {shared[0]}: a rejected item is still applied")
