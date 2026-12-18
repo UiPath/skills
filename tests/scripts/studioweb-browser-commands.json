@@ -1389,6 +1389,16 @@
         "reason": "Prose: names where `config.bundlePath` points for an app `codedapp init` scaffolded, not an instruction to run it."
       },
       {
+        "file": "references/pack-build-guide.md",
+        "command": "update",
+        "reason": "Node-CLI-only reference: the Package format section is about `solution pack`, which Studio Web never runs; updating the CLI is how a pack gets a newer catalog of resource metadata."
+      },
+      {
+        "file": "references/scenarios/failure-modes.md",
+        "command": "update",
+        "reason": "The row is for a failed `solution pack`, which runs only on the Node CLI; Studio Web publishes the solution itself."
+      },
+      {
         "file": "references/develop-solution.md",
         "command": "tools install",
         "reason": "Node-CLI-only note: `Data.ResourcesPending` comes from `projects add` / `import`, which Studio Web does not use; the tool install it names applies to the Node CLI."
