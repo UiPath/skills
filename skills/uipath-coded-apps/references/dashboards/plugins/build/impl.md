@@ -221,9 +221,9 @@ export const fetchDetail: MetricFn = async (sdk) => {
 - Confirmation → Stage 2
 
 **Stage 2 — setup details (only what the confirmation didn't already answer):**
-- Confirmation already contains a client ID → carry it as the plan's `clientId`, continue to Phase 4
+- Confirmation already contains a client ID → carry it as the plan's `clientId`, run **Existing client** (below), continue to Phase 4
 - Confirmation already says to create one (e.g. "build it, create the app") → create the OAuth app (below), continue to Phase 4
-- `clientId` already known (provided earlier, or in an existing project's `intent.json`) → continue to Phase 4, ask nothing
+- `clientId` already known (provided earlier, or in an existing project's `intent.json`) → run **Existing client** (below), continue to Phase 4; ask only if it finds scopes to change
 - Otherwise → ask ONE short structured-choice question (SKILL.md Rule 18 — this is a short turn, safe for the question tool):
 
   *"How should I set up the OAuth app this dashboard signs in with?"*
@@ -231,22 +231,21 @@ export const fetchDetail: MetricFn = async (sdk) => {
   | Option | Meaning |
   |--------|---------|
   | **Create one for me (Recommended)** | Run the external-app create command, then build |
-  | **I'll paste an existing client ID** | Wait for the ID, write it into intent.json, then build |
+  | **I'll paste an existing client ID** | Wait for the ID, run **Existing client** (below), write it into intent.json, then build |
 
   A free-text reply (including a pasted ID, or a late change request) always remains valid and takes precedence.
 
 Never re-ask for anything the user already provided. The same pattern applies to deploy (see `plugins/deploy/impl.md`): present the deploy plan as text → free-text confirm → then the pin question only if the confirmation didn't already settle it.
 
-**Creating the OAuth app:** Run this single command. `--redirect-uri` takes **comma-separated** values — register BOTH the local dev server and the org portal base, so login works in dev and after deploy:
+**Creating the OAuth app:** Run this single command. Register only the local dev server as redirect URI (`http://localhost:25173`). Deploy registers the deployed app's URL on the client.
 
-- `http://localhost:25173` — local dev server
-- `<CLOUD_URL>/<ORG>/portal_` — deployed app base; `<CLOUD_URL>` and `<ORG>` are the `cloudUrl` (`Data.BaseUrl`) and `orgName` (`Data.Organization`) extracted in Phase 1, so they track the logged-in environment (e.g. `https://cloud.uipath.com/acme/portal_`)
+Dashboards only read: use the `.Read` variant of every scope that has one.
 
 ```bash
 uip admin external-apps create "UiPath Dashboard - <DASHBOARD_NAME>" \
   --non-confidential \
-  --redirect-uri "http://localhost:25173,<CLOUD_URL>/<ORG>/portal_" \
-  --user-scope "OR.Assets,OR.Jobs,OR.Folders,OR.Buckets,OR.Execution,OR.Tasks,OR.Queues,OR.Users,Insights,Insights.RealTimeData,Traces.Api,PIMS" \
+  --redirect-uri "http://localhost:25173" \
+  --user-scope "OR.Assets.Read,OR.Jobs.Read,OR.Folders.Read,OR.Buckets.Read,OR.Execution.Read,OR.Tasks.Read,OR.Queues.Read,Insights,Insights.RealTimeData,Traces.Api,PIMS" \
   --output json
 ```
 
@@ -257,14 +256,30 @@ The runtime-governance metrics (`AgentTraces.getGovernanceDecisions`/`getGoverna
 ```bash
 uip admin external-apps create "UiPath Dashboard - <DASHBOARD_NAME>" \
   --non-confidential \
-  --redirect-uri "http://localhost:25173,<CLOUD_URL>/<ORG>/portal_" \
-  --user-scope "OR.Assets,OR.Jobs,OR.Folders,OR.Buckets,OR.Execution,OR.Tasks,OR.Queues,OR.Users,PIMS" \
+  --redirect-uri "http://localhost:25173" \
+  --user-scope "OR.Assets.Read,OR.Jobs.Read,OR.Folders.Read,OR.Buckets.Read,OR.Execution.Read,OR.Tasks.Read,OR.Queues.Read,PIMS" \
   --output json
 ```
 
 > **Insights metrics need the Insights scopes.** The minimal fallback drops `Insights,Insights.RealTimeData` — every agent **and** Maestro Insights/SLA metric (`agent-*`, `trace-*`, `case-sla-*`, `top-*`, `*-status-timeline`, `element-latency-stats`) returns 403 under it. `PIMS` is kept in the minimal set so plain Maestro `getAll` metrics (e.g. `cases-running-above`) still work. Use the minimal set only when the environment rejects the Insights scopes; the Insights-based metrics will be unavailable.
 
-If both fail: direct the user to `<CLOUD_URL>/<ORG>/portal_/adminui/#/externalApps` to create one manually and paste back the client ID. Do not proceed without `clientId`.
+If both fail: direct the user to `<CLOUD_URL>/<ORG>/portal_/adminui/#/externalApps` to create a non-confidential app manually, with the user scopes from the first command above and redirect URI `http://localhost:25173`, and paste back the client ID. Do not proceed without `clientId`.
+
+**Existing client:** Identity grants only scope names registered on the client, by exact name: a client registered with `OR.Jobs` rejects a request for `OR.Jobs.Read` with `invalid_scope`. Read the client:
+
+```bash
+uip admin external-apps get <CLIENT_ID> --output json
+```
+
+Compare its user scopes with the `--user-scope` list of the first create command above. If they already match, continue. Otherwise tell the user which scopes would be added and removed, and ask before changing the client. With a yes, replace its scopes with that list (`--user-scope` replaces the whole list):
+
+```bash
+uip admin external-apps update <CLIENT_ID> \
+  --user-scope "OR.Assets.Read,OR.Jobs.Read,OR.Folders.Read,OR.Buckets.Read,OR.Execution.Read,OR.Tasks.Read,OR.Queues.Read,Insights,Insights.RealTimeData,Traces.Api,PIMS" \
+  --output json
+```
+
+Replacing removes the client's other scopes, which breaks any other app that signs in with it. If the user says the client is shared, offer to create a dedicated dashboard client instead. If the user declines both or the update fails (it needs org admin rights), stop and report: the dashboard cannot sign in with this client.
 
 ---
 

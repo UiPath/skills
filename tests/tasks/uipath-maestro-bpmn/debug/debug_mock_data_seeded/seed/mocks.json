@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "canvases": {
+    "00000000-0000-4000-8000-00000000c238": {
+      "vendorLookup": {
+        "output": {
+          "enabled": true,
+          "mode": "fields",
+          "value": {
+            "code": 200,
+            "headers": {},
+            "body": { "vendorId": "V-100", "status": "active" },
+            "Error": null
+          }
+        }
+      }
+    }
+  }
+}

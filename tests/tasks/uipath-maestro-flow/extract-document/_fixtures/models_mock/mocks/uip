@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""`uip` mock: answers `uip maestro flow extraction models list` with a fixed list.
+
+A tenant's models change over time, so the tasks grade against this list and
+not against the test tenant's. Every other call runs the real `uip` later on PATH.
+
+Answering creates mocks/models-answered, so the task can tell the agent got
+the fake answer and not the real one.
+"""
+
+import json
+import os
+import sys
+
+
+def _row(job, model, display_name=None, vendor="OpenAi", is_preview=False):
+    row = {"Job": job, "Model": model}
+    if display_name is not None:
+        row["DisplayName"] = display_name
+    return {**row, "Vendor": vendor, "IsPreview": is_preview}
+
+
+MODELS = [
+    _row("Extraction", "gemini-2.5-flash", "Gemini 2.5 Flash", vendor="VertexAi"),
+    _row("Extraction", "gpt-6-luna", "GPT-6 Luna"),
+    _row("Extraction", "gpt-6.1-sol", "GPT-6.1 Sol"),
+    _row("Extraction", "gemini-3.1-pro-preview", "Gemini 3.1 Pro Preview", vendor="VertexAi", is_preview=True),
+    _row("Extraction", "my_byom_gpt"),
+    _row("Attribution", "gemini-2.5-flash", "Gemini 2.5 Flash", vendor="VertexAi"),
+    _row("Attribution", "gpt-6-luna", "GPT-6 Luna"),
+]
+
+if sys.argv[1:6] == ["maestro", "flow", "extraction", "models", "list"]:
+    open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "models-answered"), "w").close()
+    print(json.dumps({
+        "Result": "Success",
+        "Code": "ExtractionModelsList",
+        "Data": MODELS,
+        "Instructions": (
+            "Name the chosen models by their Model value in dynamicExtract({ modelConfig: { ... } }): "
+            "model_version from an Extraction row, attribution_model_version from an Attribution row. "
+            "Settings left out keep the node's defaults. Then compile or merge the flow. The Builder SDK "
+            "can drop or rename some Model values, so check that the packed flow's processor resource "
+            "names the chosen models."
+        ),
+    }, indent=2))
+    sys.exit(0)
+
+# Bridged into Studio Web's browser shell: exit 199 so the browser's own uip runs the call.
+if os.environ.get("STUDIOWEB_HOST_MOCK"):
+    sys.exit(199)
+me = os.path.realpath(__file__)
+for path_dir in os.environ.get("PATH", "").split(os.pathsep):
+    real = os.path.join(path_dir or ".", "uip")
+    if os.path.isfile(real) and os.access(real, os.X_OK) and os.path.realpath(real) != me:
+        os.execv(real, [real, *sys.argv[1:]])
+sys.exit("uip mock: real uip not found later on PATH")

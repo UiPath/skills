@@ -37,7 +37,7 @@ Two families. Classify correctly — misclassification either wastes retries on 
 |---|---|---|
 | Handle/classify failure or compensate | **Try/Catch** | Wrap each externally interacting unit whose failure is handled differently, at step, transaction, or process level; not assignments/control flow. |
 | Branch on UI presence | **Check App State** | Only when absence changes the next action, typically an optional popup. Not a guard before acting on the same element, page-load wait, or check that only throws for a later activity; use that activity's timeout and not-found failure (UIA package guide, *Unnecessary Check App State*). |
-| Retry flaky action with success check | **Retry Scope** | Add a Condition verifying success; keep Action idempotent. |
+| Retry flaky action with success check | **Retry Scope** | Add a Condition verifying success; keep Action idempotent. To exempt business failures from retry use `StopRetryingOnBusinessException` (§5), not a loop with Try/Catch. |
 | Reject bad input before work | **Fail-fast** + `Throw New BusinessRuleException` | Validate all inputs up front (§7). |
 | Tolerate expected non-critical failure | **`ContinueOnError=True`** | Narrow use only (§6); never data/critical writes. |
 | Centralized final logging/screenshot | **Global Exception Handler** | One per project; not a local Try/Catch replacement (§8). |
@@ -105,6 +105,7 @@ Properties (`NumberOfRetries`, `RetryInterval`, `ContinueOnError`, `LogRetriedEx
 5. Modern UI Automation `Click` / `Type Into` have built-in **Verify execution** retry; prefer it for one UI step and Retry Scope for multi-step blocks. In modern design, `Check App State` cannot be directly in Condition; store its `State` to a Boolean and reference it.
 6. In Orchestration Processes, Retry Scope and `Delay` are unsupported in `Main`; wrap them in `No Persist Scope`.
 7. Attempts are nearly invisible by default: `LogRetriedExceptions=False`, and enabled `RetriedExceptionsLogLevel` defaults to `Trace`, below usual Orchestrator logging. Enable it and choose the level intentionally, or log attempt count yourself.
+8. `BusinessRuleException` is retried like any other exception: the whole Action reruns and `RetryInterval` elapses between attempts. Set `StopRetryingOnBusinessException` to `True` to end the scope on its first occurrence, with no further attempt and no wait; the exception propagates (with `ContinueOnError` also `True` it is logged at Trace and the scope exits). Other exceptions and a `False` Condition keep retrying. It is not a project setting and is written to the workflow only when set.
 
 ## 6. ContinueOnError
 

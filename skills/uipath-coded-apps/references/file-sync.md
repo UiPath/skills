@@ -77,6 +77,8 @@ The command uploads the contents of the build directory (default: `dist/`) to St
 
 Alongside the build output, `push` uploads the app's source files from the project root (dotfiles and the build directory itself excepted). Files matched by the app's `.gitignore` or by a `.uipignore` are skipped. `.uipignore` uses the same `.gitignore` syntax (for example `fixtures/` or `*.map`) and is the one ignore file shared with `uip solution upload`; the build directory is always uploaded whole. The older `.uipathignore` name is still read but deprecated — rename it to `.uipignore`.
 
+`.env` files are never pushed. When the project has a `.env.example` (or `.env.template`), push reads it and adds its `UIPATH_APPS_*` names and values to the app resource's environment variables in the solution, so the deploy wizard lists what can be configured; it only adds names the solution does not have yet, and never changes a value set in Studio Web. See [environment-variables.md](environment-variables.md).
+
 The `--ignore-resources` flag skips importing referenced resources (connections, assets) that may be declared in the app.
 
 ## Pull Workflow
@@ -99,10 +101,10 @@ uip codedapp pull --target-dir ./my-app
 
 ### Handling File Conflicts
 
-By default, `pull` prompts before overwriting existing local files:
+By default, `pull` asks before overwriting existing local files. Where it cannot ask, as in an agent shell, it lists the files it would replace and stops. Show the user that list, and pass `--overwrite` only after they agree to lose their local changes:
 
 ```bash
-# Overwrite without prompting
+# Only after the user agrees
 uip codedapp pull --overwrite
 ```
 
@@ -147,8 +149,8 @@ npm install
 npm run build
 uip codedapp push
 
-# Developer B pulls latest
-uip codedapp pull --overwrite
+# Developer B pulls latest (asks before replacing local edits)
+uip codedapp pull
 ```
 
 ## Environment Variables
@@ -159,6 +161,8 @@ uip codedapp pull --overwrite
 
 Authentication is handled by `uip login` and the coded app CLI. **NEVER** read, print, source, or manually set cached access-token environment variables.
 
+These are CLI settings. The app's own per-deployment values are the `UIPATH_APPS_*` environment variables in [environment-variables.md](environment-variables.md).
+
 ## Troubleshooting
 
 | Problem | Solution |
@@ -166,7 +170,7 @@ Authentication is handled by `uip login` and the coded app CLI. **NEVER** read, 
 | `Not authenticated` | Run `uip login` |
 | `Project not found` | Verify the project ID exists in Studio Web |
 | `dist/ directory not found` | Run `npm run build` before pushing |
-| File conflict on pull | Use `--overwrite` to force, or manually resolve |
+| File conflict on pull | Show the user the files pull would replace. Pass `--overwrite` only after they agree, or resolve by hand |
 | `UIPATH_PROJECT_ID` not saved | Check `.env` file permissions; set it manually |
 | `Project ID is required` on the first push | You cannot answer the prompts. Pass `--solution-name <name> --project-name <name>` |
 | `a project ID is already set by …` | `--solution-name` / `--project-name` were passed with a project ID already set. Drop the flags to push to that project, or remove `UIPATH_PROJECT_ID` from `.env` to create a new solution |

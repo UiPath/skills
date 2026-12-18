@@ -9,8 +9,8 @@
 // module-evaluation time, so the live bindings are resolved by call time.)
 
 import { readFileSync, existsSync, unlinkSync } from 'fs'
-import { join } from 'path'
-import { pathToFileURL } from 'url'
+import { join, dirname } from 'path'
+import { pathToFileURL, fileURLToPath } from 'url'
 import { execSync } from 'child_process'
 import { createConnection } from 'net'
 import { emit, log, writeAtomic, SKILL_VERSION, INTENT_SCHEMA_VERSION, MIN_SDK_VERSION, DASHBOARD_PORT } from './build-dashboard.mjs'
@@ -50,15 +50,19 @@ export function scaffoldDrift(state, scaffoldVersion) {
   return stamped === scaffoldVersion ? null : { from: stamped, to: scaffoldVersion }
 }
 
+// Shipped intent migrations (see runIntentMigrations).
+const SHIPPED_MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'migrations')
+
 /**
  * Apply intent-schema migrations in sequence from intent.schemaVersion up to target.
- * Registry: assets/scripts/migrations/intent-v<N>-to-v<N+1>.mjs (empty today — framework
+ * Registry: assets/scripts/dashboards/migrations/intent-v<N>-to-v<N+1>.mjs (empty today — framework
  * so a future schema bump is a drop-in file, not a refactor). Pure migrate(intent) functions.
+ * Only the skill's own directory is trusted: a project folder may come from someone else.
  * @param {object} intent
- * @param {string} migrationsDir
+ * @param {string} [migrationsDir=SHIPPED_MIGRATIONS_DIR]  test hook: pass only trusted, skill-shipped dirs, never a project folder
  * @param {number} [targetVersion=INTENT_SCHEMA_VERSION]
  */
-export async function runIntentMigrations(intent, migrationsDir, targetVersion = INTENT_SCHEMA_VERSION) {
+export async function runIntentMigrations(intent, migrationsDir = SHIPPED_MIGRATIONS_DIR, targetVersion = INTENT_SCHEMA_VERSION) {
   let v = intent.schemaVersion ?? 1
   while (v < targetVersion) {
     const file = join(migrationsDir, `intent-v${v}-to-v${v + 1}.mjs`)
