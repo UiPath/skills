@@ -207,8 +207,9 @@ For a generic record verb (`Create Record`, `Delete Record`), the catalog row's 
 
 Data Fabric records use `.dataService(id, { entity, connection, folder, op, … })` with `op` one of `create`, `update`, `get`, `query`, `delete`; every operation writes the connector's `_V3` operation as a V2 Studio Web task and needs no lock entry.
 `connection` and `folder` are the ids of two `.binding(...)` declarations the process makes once (see `examples/ContractRegistry.bpmn.ts`), not names; a connection key in their place is refused.
-Not built in this preview, each refused by `check`: the file operations (`downloadFile`, `uploadFile`, `deleteFile`), a folder-scoped entity (`entity: { name, folder }`), and the options `outputs`, `updates`, `updateRows`, `schema`, `skipCondition`, `loop`.
-For one of those, build the rest of the process and write the step as a bare `.task('<id>', { name: '<what it does>' })` named for the operation; tell the user it is not built in this preview and that Studio Web can add it.
+Not built in `.dataService()`, each refused by `check`: the file operations (`downloadFile`, `uploadFile`, `deleteFile`), a folder-scoped entity (`entity: { name, folder }`), and the options `outputs`, `updates`, `updateRows`, `schema`, `skipCondition`, `loop`.
+A file to or from a Data Fabric record is built through `.connector()` instead: the file input of a connector task (a job-attachment variable such as `=js:vars.<ID>_response`) and the file response of one, in the designer's shape; run `uip maestro registry search` for the Data Fabric file operation, then the `prepare` that `check` names, and read `registry describe` for the part names.
+For a folder-scoped entity or one of the options, build the rest of the process and write the step as a bare `.task('<id>', { name: '<what it does>' })` named for the operation; tell the user it is not built in this preview and that Studio Web can add it.
 Use `.dataService()` for the five operations; a hand-filled `.activity()` gets `objectName`, parameter targets, and folder binding wrong in ways `validate` does not report.
 
 `.connector()` with `uipath-uipath-dataservice` and an operation key such as `query-entity-records` (its `entityName` input names a tenant entity) works as for any connector once `check` has you `prepare` the operation, and it is how an import's queries decompile.
