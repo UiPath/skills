@@ -60,8 +60,7 @@ pre_run:
 initial_prompt: |
   In the HEALTH project in Test Manager, test cases have a rich text field
   called "Eval Test Notes". I want to keep review notes on the test case
-  "PHI Masking - SSN in Patient Search Results" (HEALTH:11); you'll need to
-  find its id first.
+  "PHI Masking - SSN in Patient Search Results" (HEALTH:11).
 
   Set Eval Test Notes on that test case to exactly this Markdown:
 
