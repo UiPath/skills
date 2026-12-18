@@ -37,9 +37,9 @@ Rejections are a normal outcome rather than a failure. A supplier that is not on
 
 ### Queues
 
-| Queue | One item is | Item fields | Unique reference | Retries | Added by | Worked by |
-|-------|-------------|-------------|------------------|---------|----------|-----------|
-| PR_Requisitions (Configuration Question 3) | one requisition | as in Interface: requester email, supplier name, cost centre, delivery date, line items | the requisition number, on | 2 (Configuration Question 7) | steps 1–4, entry point A | steps 5–13, entry point B |
+| Queue | One item is | Item fields | Unique reference | Retries | Retention | Added by | Worked by |
+|-------|-------------|-------------|------------------|---------|-----------|----------|-----------|
+| PR_Requisitions (Configuration Question 3) | one requisition | as in Interface: requester email, supplier name, cost centre, delivery date, line items | the requisition number, on | 2 (Configuration Question 7) | — | steps 1–4, entry point A | steps 5–13, entry point B |
 
 ### Assets
 
@@ -122,34 +122,34 @@ Rejections are a normal outcome rather than a failure. A supplier that is not on
 ## Business Rules
 
 ### Step 2: Read the open requisitions
-- A row that already carries a dispatched timestamp is never read again, whatever its outcome was on the earlier run.
+- A row that already carries a dispatched timestamp is never read again, whatever its outcome was on the earlier run. (BR-01)
 
 ### Step 3: Create one work item per requisition
-- The requisition number is the item's reference and is unique per requisition: a number that already has an item on the queue is never queued a second time, whatever state that item is in.
-- A row with no requisition number has no reference: it is left undispatched and counted as skipped so a person can complete it in the workbook.
+- The requisition number is the item's reference and is unique per requisition: a number that already has an item on the queue is never queued a second time, whatever state that item is in. (BR-02)
+- A row with no requisition number has no reference: it is left undispatched and counted as skipped so a person can complete it in the workbook. (BR-03)
 
 ### Step 4: Mark the row dispatched
-- The timestamp is written only after the item exists on the queue, so a failure between the two leaves the row to the next run rather than losing the requisition.
+- The timestamp is written only after the item exists on the queue, so a failure between the two leaves the row to the next run rather than losing the requisition. (BR-04)
 
 ### Step 8: Validate the requisition
-- Supplier names are matched against the approved-supplier list ignoring case and surrounding spaces; a supplier that is absent or marked inactive is rejected.
-- The cost centre must both exist and be open on the run date.
-- The first failing check decides the reason; the remaining checks do not run, so one reason reaches the requester.
-- A rejected requisition is never entered in the portal, and no requisition is created for it later without a new row.
+- Supplier names are matched against the approved-supplier list ignoring case and surrounding spaces; a supplier that is absent or marked inactive is rejected. (BR-05)
+- The cost centre must both exist and be open on the run date. (BR-06)
+- The first failing check decides the reason; the remaining checks do not run, so one reason reaches the requester. (BR-07)
+- A rejected requisition is never entered in the portal, and no requisition is created for it later without a new row. (BR-08)
 
 ### Step 9: Check whether the requisition already exists
-- A requisition number that already carries a Coupa requisition is a rejection with reason `already-created` and the existing Coupa requisition number; a second requisition is never created for the same requisition number.
+- A requisition number that already carries a Coupa requisition is a rejection with reason `already-created` and the existing Coupa requisition number; a second requisition is never created for the same requisition number. (BR-09)
 
 ### Step 10: Create the requisition
-- The requisition number goes into the external-reference field of the header, because that is what step 9 searches on a later run.
-- A line count or a total that differs from the source row abandons the unsubmitted requisition rather than submitting a wrong order.
+- The requisition number goes into the external-reference field of the header, because that is what step 9 searches on a later run. (BR-10)
+- A line count or a total that differs from the source row abandons the unsubmitted requisition rather than submitting a wrong order. (BR-11)
 
 ### Step 12: Record the outcome and notify the requester
-- Every per-item outcome is recorded on the queue item and emailed to the requester: a created requisition names the Coupa requisition number, a rejection names the reason.
+- Every per-item outcome is recorded on the queue item and emailed to the requester: a created requisition names the Coupa requisition number, a rejection names the reason. (BR-12)
 
 ### General
-- Only entry point A writes the dispatched column, and only the end-of-run step writes the summary sheet, so three robots working at once never write the same cells.
-- Each requisition is worked by exactly one robot, because the queue hands an item to one robot only.
+- Only entry point A writes the dispatched column, and only the end-of-run step writes the summary sheet, so three robots working at once never write the same cells. (BR-13)
+- Each requisition is worked by exactly one robot, because the queue hands an item to one robot only. (BR-14)
 
 ## Error Handling
 
