@@ -113,6 +113,9 @@ BASELINES_PCT: dict[str, int] = {
     # Measured as uipath-idp 2026-11-26 and 2026-12-02 on claude-opus-5-5 with this gate (max_turns: 1, full positive
     # set), two runs: actions/runs/45847215739 and 46836992096.
     "uipath-documents": 100,  # 25/25
+    # Measured 2026-12-10 on claude-opus-5-5 with this gate (max_turns: 1, full positive set), two runs:
+    # actions/runs/48519241030 and 48521141061.
+    "uipath-mobile": 100,  # 40/40
 }
 
 DROP_PP = 10
@@ -213,13 +216,15 @@ def main() -> int:
                 file=sys.stderr,
             )
 
-        # ACTIVATION_GATE_KEEP_DIR keeps each row's task.json (the agent's transcript) after the temp dir goes.
+        # ACTIVATION_GATE_KEEP_DIR keeps the run dir after the temp dir goes. The workflow
+        # scrubs it (.github/scripts/scrub-run-artifacts.py) before publishing; the scrub
+        # needs the whole run dir, run.json included. Sandboxes and installs are left out.
         keep = os.environ.get("ACTIVATION_GATE_KEEP_DIR")
         if keep and run_dir.is_dir():
-            for task_json in run_dir.rglob("task.json"):
-                target = Path(keep) / skill / task_json.relative_to(run_dir)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(task_json, target)
+            shutil.copytree(
+                run_dir, Path(keep) / skill, dirs_exist_ok=True, symlinks=True,
+                ignore=shutil.ignore_patterns("artifacts", "node_modules", ".venv"),
+            )
 
         suite_json = run_dir / "default" / f"skill-activation-gate-{skill}" / "suite.json"
         if not suite_json.is_file():

@@ -1,0 +1,16 @@
+Usage: uip mobile gestures swipe [options] [ref]
+
+Swipe on the screen, or inside one element, then return the new screen
+
+Arguments:
+  ref                   Element to swipe inside. Element ref from the table of
+                        the latest 'screens get', such as e5
+
+Options:
+  --session <name>      Session name: up to 64 letters, digits, '-' and '_'
+  --description <text>  What the action does for the test step
+  --direction <name>    The way the finger moves: 'up' shows what is further
+                        down (choices: "up", "down", "left", "right")
+  --state-dir <path>    Folder that holds the session folders (default:
+                        ~/.uipath/mobile)
+  -h, --help            display help for command

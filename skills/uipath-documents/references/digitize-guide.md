@@ -19,10 +19,10 @@ This guide covers the digitize commands, the engines and the digitize result. Wh
 |---|---|
 | "It's in Japanese / Arabic / Chinese" / "Use another OCR engine" | `uip documents discovery digitization-engines get --kind ocr --output json`, pick the engine whose `Description` covers the script, then digitize with `--ocr-engine <ENGINE>`. The default `auto` already picks an engine per page by its alphabet, so on a run started with `auto` a named engine rarely changes the text. Check first that the text is really wrong: `--output json` prints non-ASCII characters as `\uXXXX` escapes, so parse the JSON, or read the text with `--output-file`. |
 | "The PDF's text is garbled" / "OCR the PDF instead of its text layer" | Digitize with `--apply-ocr-on-pdf always`. `never` reads the text layer only, so a scanned page yields no text. |
-| "The reading order is wrong" / "The table's rows or columns are wrong" / "Keep the merged cells" / "I need the form structure" | Digitize with `--layout-engine uipath --apply-ocr-on-pdf always` (off by default; the layout engine is accepted only with `always`, for an image too). Use it when the words are right but the layout is not: reading order, table rows and columns, merged cells (`rowspan`, `colspan`), forms (written as tables), page numbers mixed into the text. When the words themselves are wrong, change the OCR instead (the two rows above). |
+| "The reading order is wrong" / "The table's rows or columns are wrong" / "Keep the merged cells" / "I need the form structure" | Digitize with `--layout-engine uipath --apply-ocr-on-pdf always` (off by default; pass it with `always`, for an image too). Use it when the words are right but the layout is not: reading order, table rows and columns, merged cells (`rowspan`, `colspan`), forms (written as tables), page numbers mixed into the text. When the words themselves are wrong, change the OCR instead (the two rows above). |
 | "Only pages 2 to 4" | Add `--page-range 2-4` (syntax `1-3,5,8-`; the order given is the order digitized). |
-| "Plain text of the whole document" / "The DOM of every page" / "Save it to a file" | `uip documents digitize get "<RUN_ID>" --format <text\|markdown\|dom> --folder-path "<FOLDER_PATH>" [--output-file "<OUTPUT_PATH>"] --output json`. `markdown` is the run's `Result.Markdown`. |
-| "Give me page 3" / "Where is this word on the page?" | `uip documents digitize pages get 3 --run-id "<RUN_ID>" --format <text\|markdown\|dom> --folder-path "<FOLDER_PATH>" --output json`. `dom` holds the page's sections (paragraphs, tables) and each word with its box; how to read a box is in [Document and page formats](#document-and-page-formats). |
+| "Plain text of the whole document" / "The DOM of every page" / "Save it to a file" | `uip documents digitize get "<RUN_ID>" --format <text\|markdown\|dom> [--folder-path "<FOLDER_PATH>"] [--output-file "<OUTPUT_PATH>"] --output json`. `markdown` is the run's `Result.Markdown`. |
+| "Give me page 3" / "Where is this word on the page?" | `uip documents digitize pages get 3 --run-id "<RUN_ID>" --format <text\|markdown\|dom> [--folder-path "<FOLDER_PATH>"] --output json`. `dom` holds the page's sections (paragraphs, tables) and each word with its box; how to read a box is in [Document and page formats](#document-and-page-formats). |
 
 ## Engines
 
@@ -35,7 +35,7 @@ uip documents discovery digitization-engines get [--kind <ocr|layout>] --output 
 ## digitize start
 
 ```bash
-uip documents digitize start --document-id "<DOCUMENT_ID>" --folder-path "<FOLDER_PATH>" [--page-range <RANGE>] [--ocr-engine <ENGINE>] [--apply-ocr-on-pdf <auto|always|never>] [--layout-engine uipath] [--wait] [--timeout <SECONDS>] --output json
+uip documents digitize start --document-id "<DOCUMENT_ID>" [--folder-path "<FOLDER_PATH>"] [--page-range <RANGE>] [--ocr-engine <ENGINE>] [--apply-ocr-on-pdf <auto|always|never>] [--layout-engine uipath] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 Starts one run and prints the run envelope ([Results Guide § Run envelope](results-guide.md#run-envelope)). Start it with `--wait` (SKILL.md Critical Rule 5).
@@ -53,7 +53,7 @@ Starts one run and prints the run envelope ([Results Guide § Run envelope](resu
 |---|---|---|
 | `--ocr-engine <engine>` | `auto` | An `Engine` from `discovery digitization-engines get --kind ocr`. `auto` picks per page by the page's alphabet and is reported as `auto` in `Data.Engine.Ocr.Engine`. |
 | `--apply-ocr-on-pdf <mode>` | `auto` | Whether PDF pages go through OCR. `auto` reads the text layer where a page has one and OCRs the rest; `always` OCRs every page (for a PDF whose text layer is wrong); `never` reads the text layer only, so a scanned page yields no text. Images are always OCR'd. Pass the value in lowercase. The run reports it capitalized in `Data.Engine.Ocr.ApplyOcrOnPdf` (`always` comes back as `Always`), and the option rejects that form. |
-| `--layout-engine <engine>` | none | Only `uipath`. Reads the page's layout: the text follows the printed reading order, tables get accurate rows and columns with `rowspan` and `colspan` on merged cells, forms come as tables, and page numbers and running headers move to `<!-- marginalia: … -->`. Figures are tagged in the DOM only. Without it, tables are still HTML `<table>`, with no spans. Pass it together with `--apply-ocr-on-pdf always`, for an image too: any other mode answers `settings-invalid`. On a PDF with a text layer the words then come from OCR. |
+| `--layout-engine <engine>` | none | Only `uipath`. Use it when tables, forms, sections or the reading order need to be right: the text follows the printed reading order, tables get rows and columns with `rowspan` and `colspan` on merged cells, forms come as tables, and content outside the main text, usually page numbers, comes as comments. Without it, tables are still HTML `<table>`, with no spans. Pass it together with `--apply-ocr-on-pdf always`, for an image too. |
 
 **Run options:**
 
@@ -68,8 +68,8 @@ Starts one run and prints the run envelope ([Results Guide § Run envelope](resu
 ## Read the document or a page
 
 ```bash
-uip documents digitize get "<RUN_ID>" --format <text|markdown|dom> --folder-path "<FOLDER_PATH>" [--output-file "<OUTPUT_PATH>"] [--wait] [--timeout <SECONDS>] --output json
-uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format <text|markdown|dom> --folder-path "<FOLDER_PATH>" [--output-file "<OUTPUT_PATH>"] --output json
+uip documents digitize get "<RUN_ID>" --format <text|markdown|dom> [--folder-path "<FOLDER_PATH>"] [--output-file "<OUTPUT_PATH>"] [--wait] [--timeout <SECONDS>] --output json
+uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format <text|markdown|dom> [--folder-path "<FOLDER_PATH>"] [--output-file "<OUTPUT_PATH>"] --output json
 ```
 
 **`digitize get`** reads the whole digitized document; **`digitize pages get`** reads one page of it. Both only read: neither starts a run.
@@ -83,6 +83,10 @@ uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format <tex
 | `--wait`, `--timeout <seconds>` (`digitize get`) | Poll the run until it is final, then read the document. A `Failed` run prints as on `runs get`; a wait that runs out is `TimeoutError` with the `runs get` command in `Instructions`. |
 
 `Data` without `--output-file`: `{ RunId, Format, Content }`, plus `Page` from `digitize pages get`. With it: `Path` and `SizeBytes` in place of `Content`.
+
+<!--skill-flavor:output-file-location-extra:start-->
+
+<!--skill-flavor:output-file-location-extra:end-->
 
 A digitization still running answers `run-not-final` (`Retry: RetryLater`; pass `--wait` to `digitize get`, or wait with `runs get --wait`); a failed one answers `run-failed`; a page outside the digitization answers `page-range-invalid`.
 
@@ -137,3 +141,4 @@ Reading a box in the DOM:
 | `digitize pages get` shows the wrong page after `--page-range 5-6` | Page numbers count within the digitization, from 1 in the order digitized | Page `1` is the file's page 5; map back from the range you passed. |
 | `digitize get` or `digitize pages get` answers `run-not-final` | The run is still going | Add `--wait` to `digitize get`, or run `runs get --wait` first (SKILL.md Critical Rule 5). |
 | `settings-invalid` on `digitize start` | An unknown engine, `--layout-engine` without `--apply-ocr-on-pdf always`, or a malformed `--page-range` | The detail in `Instructions` names which. For an engine, re-read `discovery digitization-engines get` (Rule 1). |
+| `digitize get` or `digitize pages get` answers `run-not-found` for an extraction `RunId` | An extraction run has no digitization to read | Start a digitize run for the text or the DOM. |

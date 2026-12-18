@@ -19,7 +19,7 @@ Define an autonomous agent with optional resources.
     rules: [{ $ruleType: 'always', applyTo: 'inputAndOutput' }] }] }))
 ```
 
-`tools` also accepts `mcp`, `a2a`, `clientside`, `httpRequest`, and `function` kinds ([agent-resources.md](agent-resources.md#tool-kinds)); attach memory with the CLI, not `inlineAgent` ([agent-resources.md](agent-resources.md#memory)); use `escalation` with `variant: 'quick-form'` for an inline form. Set `mode: 'advanced'` to select the Advanced harness.
+`tools` also accepts `mcp`, `a2a`, `clientside`, `httpRequest`, and `function` kinds ([agent-resources.md](agent-resources.md#tool-kinds)); attach memory with the CLI, not `inlineAgent` ([agent-resources.md](agent-resources.md#memory)); use `escalation` with `variant: 'quick-form'` for an inline form. Set `mode: 'advanced'` to select the advanced harness ([Advanced harness](#advanced-harness)).
 
 ## Model and answer judgment
 
@@ -77,10 +77,11 @@ Record each entity before `compile`; `check` prints the `prepare` to run. Compil
 uip maestro registry prepare --entity Ticket --folder-path Shared --output json
 ```
 
-- Omit `folder` for a tenant-level entity. Without `--folder-path`, `prepare` searches every folder and records the entity only when exactly one matches.
+- An agent reads entities in a folder or in the solution only. A tenant-level entity (one in no folder) is refused: `FLOW_AGENT_ENTITY_TENANT_LEVEL` at compile, `AGENT_ENTITY_SET_INVALID` at `flow validate`. Use an entity that is in a folder; a flow step can still read a tenant-level one ([data-fabric.md](data-fabric.md)). If the user named a tenant-level entity, stop and tell them; do not pick another entity.
+- Without `--folder-path`, `prepare` searches every folder and records the entity only when exactly one matches.
 - An entity the solution authors (`uip df entities create <Name> --local`): write `{ name: '<Name>' }` and, from the Flow project folder, run `uip maestro registry prepare --entity <Name> --resource-source local --output json`. `--resource-source local` records the solution's entity; without it, a tenant entity of the same name makes `prepare` refuse with `RESOURCE_AMBIGUOUS`. Do not look it up on the tenant. See [An entity the solution authors itself](data-fabric.md#an-entity-the-solution-authors-itself).
 - `RESOURCE_UNRESOLVED`: no recorded row, or one older than 24 hours. Run the `prepare` command the message prints. For an entity the solution authors, add `--resource-source local` to it.
-- `FLOW_AGENT_ENTITY_ROW_INCOMPLETE`: the row lacks a field the set needs, and the message names it: the entity type, the resource key (a solution entity) or the entity id (a tenant-level entity). The row predates `prepare` recording it, or `prepare` warned that it could not read the entity. Run the `prepare` the message prints. For an entity the solution authors, add `--resource-source local` to it.
+- `FLOW_AGENT_ENTITY_ROW_INCOMPLETE`: the row lacks a field the set needs, and the message names it: the entity type or the resource key (a solution entity). The row predates `prepare` recording it, or `prepare` warned that it could not read the entity. Run the `prepare` the message prints. For an entity the solution authors, add `--resource-source local` to it.
 - A federated entity (one that reads an external source) needs a value for each required input, or compile refuses with `FLOW_AGENT_ENTITY_INPUT_MISSING` naming them. A string is literal text, sent as written: `inputs: { account_id: '42' }`. A flow reference binds an agent input, which compile declares for you: `inputs: { account_id: input('accountId') }`. `FLOW_AGENT_ENTITY_INPUT_UNKNOWN` means the entity does not take that input. `FLOW_AGENT_ENTITY_INPUT_VARIABLE` means the reference is not a single one (compute the value in a script step and reference that), or the agent is a voice or conversational agent, which takes literal text only.
 - Related entities are not added for you. List each entity the agent should reach; `uip df entities get <id> --output json` shows an entity's Relationship fields.
 - `FLOW_AGENT_ENTITIES_TOO_MANY` (more than 5) and `FLOW_AGENT_ENTITY_DUPLICATE` are refused at compile. `items: []` compiles to an empty set, which is what the canvas saves before an entity is picked.
@@ -126,10 +127,24 @@ Headless local live mode calls a real model but substitutes a reachable model an
 
 Compile emits the node plus a stable `<source>/agent.json` sidecar. Prompt variables use `{{input.<name>}}`; `inputs` binds those names to flow references and `returns` declares what the agent hands back.
 
-## Guardrails and harness mode
+## Guardrails
 
 `guardrails` is Agent Builder's own array, carried on the node and sidecar. Each rail is `$guardrailType: 'custom'` (with `rules`) or `'builtInValidator'` (with `validatorType` + `validatorParameters`), plus `id`, `name`, `selector: { scopes: ['Agent'|'Llm'|'Tool'] }`, an `action` (`block` with a reason, `filter` over fields, or `log` with a severity), and `enabledForEvals`.
 
 Custom rules are `$ruleType: 'word' | 'number' | 'boolean'` over a field selector, or `'always'`. A rail without scopes or with an empty rules array can never fire; `check` rejects both. File-capable built-in validators take an extra `validatorParameters` entry `{ $parameterType: 'enum', id: 'detectionScope', value: 'Text' | 'Files' | 'Both' }`, determining whether the validator reads text, run files, or both. Inline agents inherit standalone low-code behavior unchanged; the sidecar is a projected `agent.json`. Scope coverage, caps, and recipes live in the low-code guardrails files guide of [/uipath:uipath-agents](/uipath:uipath-agents).
 
-`mode: 'standard' | 'advanced'` selects the harness; naming it selects the node's 1.3 definition (omitting it keeps 1.2 byte-identically) and sets the sidecar's `settings.mode`. Guardrail/harness behavior is runtime-side; offline rungs prove only emitted shape.
+Guardrail behavior is runtime-side; offline rungs prove only emitted shape.
+
+## Advanced harness
+
+`mode: 'standard' | 'advanced'` selects the harness and is written to the sidecar's `settings.mode`; it does not change the node's version. The advanced harness gives the agent a file workspace, subagents (`task`), and optional JavaScript (`eval`).
+
+<!--skill-flavor:advanced-harness-sdk-version:start-->
+**`mode` on `conversationalAgent` and the `FLOW_AGENT_ADVANCED_GUARDRAILS` check need an `@uipath/maestro-builder-sdk` that has them;** `mode` on `inlineAgent` needs no upgrade. Check that `grep -rlw FLOW_AGENT_ADVANCED_GUARDRAILS` on the installed SDK's `dist` finds a file; an SDK without it refuses `mode` on `conversationalAgent` at compile (`FLOW_UNKNOWN_OPTION`) and does not report guardrails on an advanced agent. If it finds nothing, upgrade the copy in use: in a workspace with its own `node_modules` copy (used before the global one), else the global one. If it still finds nothing, leave `mode` off `conversationalAgent`, and tell the user advanced mode on a conversational agent cannot be set from source with this SDK yet.
+<!--skill-flavor:advanced-harness-sdk-version:end-->
+
+1. **Set `mode: 'advanced'` only when the request asks for an advanced agent.** On a tenant without advanced agents the run fails at start with "Advanced Mode is not enabled". If you see that error, drop `mode` and tell the user.
+2. **No `guardrails` on an advanced agent.** The run fails at start; `check` reports the pair (`FLOW_AGENT_ADVANCED_GUARDRAILS`).
+3. **Memory spaces do not apply.** An advanced agent ignores a memory space attached with `uip agent memory add`. Its workspace (`/memory/`) lasts one job, or one conversation for a conversational agent, so it is not memory across runs.
+
+Harness behavior is runtime-side; offline rungs prove only emitted shape.

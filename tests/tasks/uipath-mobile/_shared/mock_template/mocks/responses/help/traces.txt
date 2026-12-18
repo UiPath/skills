@@ -1,0 +1,17 @@
+Usage: uip mobile traces [options] [command]
+
+The step trace of a test run on a device session: one file per test step, as a
+web autonomous run writes it
+
+Options:
+  -h, --help            display help for command
+
+Commands:
+  start [options]       Start the trace of a test run on an open session: step 1
+                        is open, and every action is recorded in the open step
+  checkpoint [options]  Close the open step of the trace with its result and
+                        write its step file; the next step is then open
+  finish [options]      Finish the trace: write the step file of a step left
+                        open when it has an action, and the list of every step
+                        file
+  help [command]        display help for command

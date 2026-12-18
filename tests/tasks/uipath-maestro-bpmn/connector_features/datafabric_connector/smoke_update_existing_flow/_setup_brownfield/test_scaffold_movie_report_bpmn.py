@@ -10,6 +10,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 from scaffold_movie_report_bpmn import splice_query_task  # noqa: E402
 
 BPMN = "{http://www.omg.org/spec/BPMN/20100524/MODEL}"
+CONN_ID = "6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f"
+FOLDER_KEY = "d2b7e4a1-9c3f-4e8b-a6d5-1f0e2c3b4a59"
 
 # uip 1.208: start event wired to an implicit end event.
 INIT_START_TO_END = """<?xml version="1.0" encoding="UTF-8"?>
@@ -95,20 +97,25 @@ def _flows(process):
 
 @pytest.mark.parametrize("init_xml", [INIT_START_TO_END, INIT_START_ONLY], ids=["start-to-end", "start-only"])
 def test_splices_query_between_start_and_end(init_xml):
-    process = _process(splice_query_task(init_xml, "conn-id", "folder-key"))
+    process = _process(splice_query_task(init_xml, CONN_ID, FOLDER_KEY))
 
-    assert _flows(process) == [
-        ("Flow_Query_End", "Task_Query", "_Implicit_EndEvent"),
-        ("Flow_Start_Query", "Event_start", "Task_Query"),
-    ]
-    assert [o.text for o in process.find(f"{BPMN}startEvent").findall(f"{BPMN}outgoing")] == ["Flow_Start_Query"]
-    assert [i.text for i in process.find(f"{BPMN}endEvent").findall(f"{BPMN}incoming")] == ["Flow_Query_End"]
-    assert process.find(f"{BPMN}sendTask").get("id") == "Task_Query"
+    (start,) = process.findall(f"{BPMN}startEvent")
+    (task,) = process.findall(f"{BPMN}sendTask")
+    (end,) = process.findall(f"{BPMN}endEvent")
+    flows = {flow_id: (source, target) for flow_id, source, target in _flows(process)}
+    into_task = [f for f, (s, t) in flows.items() if (s, t) == (start.get("id"), task.get("id"))]
+    out_of_task = [f for f, (s, t) in flows.items() if (s, t) == (task.get("id"), end.get("id"))]
+
+    assert len(flows) == 2 and len(into_task) == 1 and len(out_of_task) == 1
+    assert [o.text for o in start.findall(f"{BPMN}outgoing")] == into_task
+    assert [i.text for i in task.findall(f"{BPMN}incoming")] == into_task
+    assert [o.text for o in task.findall(f"{BPMN}outgoing")] == out_of_task
+    assert [i.text for i in end.findall(f"{BPMN}incoming")] == out_of_task
 
 
 def test_both_init_shapes_give_the_same_process():
     def shape(init_xml):
-        process = _process(splice_query_task(init_xml, "conn-id", "folder-key"))
+        process = _process(splice_query_task(init_xml, CONN_ID, FOLDER_KEY))
         return [(child.tag, child.get("id")) for child in process], _flows(process)
 
     assert shape(INIT_START_TO_END) == shape(INIT_START_ONLY)
@@ -116,4 +123,4 @@ def test_both_init_shapes_give_the_same_process():
 
 def test_refuses_init_without_start_event():
     with pytest.raises(SystemExit):
-        splice_query_task(INIT_START_ONLY.replace('id="Event_start"', 'id="Event_other"'), "conn-id", "folder-key")
+        splice_query_task(INIT_START_ONLY.replace('id="Event_start"', 'id="Event_other"'), CONN_ID, FOLDER_KEY)

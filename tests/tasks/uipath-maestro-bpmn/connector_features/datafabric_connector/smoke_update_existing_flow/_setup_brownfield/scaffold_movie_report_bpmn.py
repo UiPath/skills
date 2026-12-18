@@ -102,9 +102,19 @@ QUERY_TASK_XML = """    <bpmn:sendTask id="Task_Query" name="Movie Report Query"
       <bpmn:incoming>Flow_Start_Query</bpmn:incoming>
       <bpmn:outgoing>Flow_Query_End</bpmn:outgoing>
     </bpmn:sendTask>
+    <bpmn:endEvent id="Event_end">
+      <bpmn:incoming>Flow_Query_End</bpmn:incoming>
+    </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_Start_Query" sourceRef="Event_start" targetRef="Task_Query" />
-    <bpmn:sequenceFlow id="Flow_Query_End" sourceRef="Task_Query" targetRef="_Implicit_EndEvent" />
-"""
+    <bpmn:sequenceFlow id="Flow_Query_End" sourceRef="Task_Query" targetRef="Event_end" />
+  </bpmn:process>"""
+
+INIT_FLOW_PATTERNS = (
+    r"\s*<bpmn:(?:incoming|outgoing)>[^<]*</bpmn:(?:incoming|outgoing)>",
+    r"\s*<bpmn:endEvent\b.*?</bpmn:endEvent>",
+    r"\s*<bpmn:sequenceFlow\b[^>]*/>",
+    r"\s*<bpmndi:BPMNDiagram\b.*?</bpmndi:BPMNDiagram>",
+)
 
 VARIABLES_XML = (
     '<uipath:variables version="v1">'
@@ -177,27 +187,25 @@ def main():
 def splice_query_task(text: str, conn_id: str, folder_key: str) -> str:
     text = with_implicit_end(text)
 
-    # `uip maestro bpmn init` boilerplate: manual start -> implicit end,
-    # empty <uipath:variables>/<uipath:bindings>. Splice the connector node
-    # in between and populate the two extension blocks. Every replaced
-    # string is asserted present first so a CLI boilerplate change fails
-    # loudly here instead of silently producing a broken fixture.
+    for pattern in INIT_FLOW_PATTERNS:
+        text = re.sub(pattern, "", text, flags=re.DOTALL)
+
+    leftover = re.search(r"<bpmn:(?:endEvent|sequenceFlow|incoming|outgoing)\b", text)
+    if leftover or '<bpmn:startEvent id="Event_start"' not in text:
+        print("FAIL: unexpected uip maestro bpmn init layout: "
+              + (f"{leftover.group(0)!r} left after stripping init's flow" if leftover
+                 else "no start event with id 'Event_start'"),
+              file=sys.stderr)
+        sys.exit(1)
+
     replacements = [
         ('<uipath:variables version="v1" />', VARIABLES_XML),
         ('<uipath:bindings version="v1" />', bindings_xml(conn_id, folder_key)),
         (
-            "<bpmn:outgoing>_Implicit_EndEvent_Flow</bpmn:outgoing>",
-            "<bpmn:outgoing>Flow_Start_Query</bpmn:outgoing>",
+            "</bpmn:startEvent>",
+            "  <bpmn:outgoing>Flow_Start_Query</bpmn:outgoing>\n    </bpmn:startEvent>",
         ),
-        (
-            "<bpmn:incoming>_Implicit_EndEvent_Flow</bpmn:incoming>",
-            "<bpmn:incoming>Flow_Query_End</bpmn:incoming>",
-        ),
-        (
-            '<bpmn:sequenceFlow id="_Implicit_EndEvent_Flow" sourceRef="Event_start" '
-            'targetRef="_Implicit_EndEvent" />',
-            QUERY_TASK_XML.rstrip("\n"),
-        ),
+        ("\n  </bpmn:process>", "\n" + QUERY_TASK_XML),
     ]
 
     for old, new in replacements:

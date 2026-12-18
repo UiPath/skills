@@ -7,9 +7,11 @@ Removing it must cascade all the way out of the solution:
     caseplan task -> caseplan bindings[] -> bindings_v2 resources[]
                   -> resources/solution_folder/ declarations
 
-`uip solution resources refresh` is additive-only, so the last hop only happens
-if the agent runs `uip solution resources remove`. Everything else can look
-correct while the declarations linger.
+`uip solution resources refresh` is additive-only, so the last hop needs an
+explicit removal (`uip solution resources remove`, or a tool that runs it).
+Everything else can look correct while the declarations linger. On CLI 1.207.0,
+`resources remove` on the fixture deletes exactly the two ORPHANED files below
+and nothing else, so this end state is the same whichever route removed them.
 
 Also guards the opposite failure: the case project's own package +
 caseManagement declarations are absent from bindings_v2.json by design and MUST

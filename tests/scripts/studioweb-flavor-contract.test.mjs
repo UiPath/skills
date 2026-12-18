@@ -368,7 +368,7 @@ test("the default uipath-planner keeps its task tools (the guard is not vacuous)
 // folder, so each planner check script call fails there (coder_eval studio-web
 // run 2026-11-30_09-22-20: 54 of 55 calls). The studioweb planner gives the
 // checks as reading steps in SKILL.md § Check and names none of the scripts.
-const PLANNER_CHECK_SCRIPTS = ["scope-check.mjs", "case-sdd-check.mjs", "case-draft-parity.mjs", "check-genome.mjs"];
+const PLANNER_CHECK_SCRIPTS = ["scope-check.mjs", "case-sdd-check.mjs", "case-draft-parity.mjs", "check-genome.mjs", "pdd-check.mjs"];
 // The SDD templates name br-coverage.mjs inside HTML comments, where a flavor
 // block cannot sit, so the studioweb planner drops only its command.
 const BR_COVERAGE_COMMAND = "scripts/br-coverage.mjs";
@@ -587,7 +587,7 @@ test("the studioweb Flow siblings name no classic Flow instruction", (t) => {
 // local `.uipx` to refresh and no connector markdown files. It must name none
 // of those.
 const BPMN_TERMINAL_ONLY = [
-  "npm install",
+  "npm ",
   "npx flow-sdk",
   "resources refresh --solution-folder",
   "uip solution upload <",
@@ -681,12 +681,12 @@ test("the default Case skill keeps its terminal commands (the guard is not vacuo
 // Studio Web runs a project from its main file (PO.Frontend PackagingUtil.ts
 // `project.mainFileId`), so a new process written as a second `<Name>.bpmn`,
 // a nested project or under the eval harness's `/sandbox` never runs (coder_eval
-// studio-web runs 2026-11-16, PR #4808). Rule 13 states the precondition up
+// studio-web runs 2026-11-16, PR #4808). Rule 14 states the precondition up
 // front; the default flavor, where `init` writes `<Name>.bpmn`, must not carry it.
 test("the studioweb BPMN skill finds the project before writing and never builds over an existing process", (t) => {
   const skill = readFileSync(join(buildStudioweb(t), "uipath-maestro-bpmn", "SKILL.md"), "utf8");
 
-  assert.match(skill, /^13\. A new process goes into a project's main file in `\/solution`/m);
+  assert.match(skill, /^14\. A new process goes into a project's main file in `\/solution`/m);
   assert.match(skill, /never build over it/);
   assert.match(skill, /ask the user whether to replace its process or use a new project/);
   assert.match(skill, /run `uip maestro bpmn init <NewProject>` from `\/solution`/);
@@ -701,7 +701,7 @@ test("the studioweb BPMN skill finds the project before writing and never builds
   assert.match(skill, /`\/solution` projects are flat/);
 });
 
-test("the default BPMN skill carries no Studio Web Rule 13", (t) => {
+test("the default BPMN skill carries no Studio Web Rule 14", (t) => {
   const skill = readFileSync(join(buildDefault(t), "uipath-maestro-bpmn", "SKILL.md"), "utf8");
 
   assert.doesNotMatch(skill, /^1\d\. A new process goes into/m);

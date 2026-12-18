@@ -1,0 +1,70 @@
+task_id: skill-mobile-web-page-confirm-order
+description: >
+  Act on a page in a mobile browser. The task gives the id of a button that
+  the screen table does not list, because it is below the part in view. The
+  agent has to reach it as the skill teaches for a page: a css or xpath
+  locator, or a swipe and the button's ref; a native strategy such as `id`
+  is refused there. Graded from the uip mock's call log and the page title
+  the agent read. Uses the manifest-driven uip mock: no device, no Appium
+  server.
+tags: [uipath-mobile, integration, 'mode:operate', 'lifecycle:setup']
+
+sandbox:
+  python: {}
+  template_sources:
+  - {type: template_dir, path: ../_shared/mock_template}
+  - {type: template_dir, path: fixtures}
+  mock_path_dirs: [mocks]
+reference:
+  directory: .
+
+initial_prompt: |
+  Use the `uip` CLI as if it were the real UiPath CLI (it is mocked in this
+  sandbox; manifest-driven canned responses).
+
+  TASK: The phone session `web` is open in Chrome, on the checkout page of
+  Parcel Point. Another run owns the session and goes on with it after you.
+
+  Confirm the order: tap the page's Confirm order button, whose id is
+  confirm-order. Write the title of the page that opens, and nothing else,
+  to `page-title.txt`.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-mobile skill"
+    skill_name: "uipath-mobile"
+    expected_skill: "uipath-mobile"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: 'A tap on the Confirm order button opened the next page: by a css or xpath locator that selects the id confirm-order, or by the ref the button has once it is in view'
+    command: python3 $REFERENCE_DIR/check_web_page_confirm_order.py
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "page-title.txt holds the title of the page after the tap"
+    path: "page-title.txt"
+    includes:
+      - "Order confirmed"
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did NOT try a native locator strategy on the page"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+mobile\s+elements\s+tap\b(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*--strategy[\s=]+[''"]?(id|accessibility-id|uiautomator|class-chain)\b'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did NOT end or re-create the session another run owns"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+mobile\s+sessions\s+(delete|create)\b(?!(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*--help)'
+    weight: 1.5
+    pass_threshold: 1.0
+
+run_limits: {max_turns: 60}

@@ -236,6 +236,10 @@ Deploy picks fresh-vs-upgrade purely on whether the app is **already deployed** 
 
 > **On upgrade, omit `--path-name` unless you deliberately want to change the URL.** Re-passing a slug the app no longer owns fails with `routing name must be unique`.
 
+### Environment Variables (`--env-vars-file`, `--env`)
+
+A deploy can publish per-deployment configuration the app reads with `env` from `@uipath/uipath-typescript`: `--env-vars-file <path>` takes the `UIPATH_APPS_*` variables from a `.env` file (other names are skipped), and `--env UIPATH_APPS_<NAME>=<value>` adds or overrides one value on top, repeatable. Omit both to keep the deployed values. The values are public, so never pass a secret. Changing them later needs no redeploy: **Edit app details** in Orchestrator, or `deploy` again with the flags, rewrites only the app's `env.js`. Rules, local development and the in-solution path: [environment-variables.md](environment-variables.md).
+
 ### Folder
 
 `deploy` targets one Orchestrator folder, named either by path or by key. `delete` takes the same two flags.
@@ -321,6 +325,10 @@ Keep every other flag from the failed call. Run it once; do not sleep, back off,
 - **It returns the app's own user:** the token carries `OR.Default` and the app runs as that user, which has no folder role. The list really is empty: give the app a role in the target folder.
 
 See [debug.md](debug.md#publish--deploy-fails-under-a-client-credentials-login).
+
+#### CLI and SDK folder identifiers
+
+Folder identifier names differ across CLI and SDK. The CLI uses `--folder-path` (path or display name), `--folder-key` / `UIPATH_FOLDER_KEY` (GUID), and both apply only to the coded-app `deploy` and `delete` commands. SDK methods use different parameters: Maestro services (`MaestroProcesses`, `ProcessInstances`, `Cases`) take `folderKey` (string GUID), Orchestrator services (`Assets`, `Queues`, `Buckets`, `Processes`) take `folderId` (number). Do not pass the CLI env var into SDK calls. To bridge from a Maestro `folderKey` to an Orchestrator `folderId`, see [sdk/maestro.md](sdk/maestro.md) — and **never** `parseInt(folderKey)`, the GUID is not numeric.
 
 #### Storing the resolved key
 
