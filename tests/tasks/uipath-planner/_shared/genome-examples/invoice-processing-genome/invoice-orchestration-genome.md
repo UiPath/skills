@@ -33,9 +33,9 @@ Each queue item on the intake queue starts one instance of this process. The ins
 
 ### Queues
 
-| Queue | One item is | Item fields | Unique reference | Retries | Added by | Worked by |
-|-------|-------------|-------------|------------------|---------|----------|-----------|
-| AP_InvoiceIntake | one invoice, one process instance each | as in the process genome's Handoffs row 1 | *[Inferred: process D1]* | *[Inferred: process D2]* | component 2 | steps 1–8 |
+| Queue | One item is | Item fields | Unique reference | Retries | Retention | Added by | Worked by |
+|-------|-------------|-------------|------------------|---------|-----------|----------|-----------|
+| AP_InvoiceIntake | one invoice, one process instance each | as in the process genome's Handoffs row 1 | *[Inferred: process D1]* | *[Inferred: process D2]* | — | component 2 | steps 1–8 |
 
 ### Storage buckets
 
