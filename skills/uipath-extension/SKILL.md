@@ -1,6 +1,6 @@
 ---
 name: uipath-extension
-description: "UiPath Maestro Extensions community nodes (`uip extension`, uipath-extensions.json). Use first for community node gates and publishing, even for a function without a node manifest. Adopt JS/TS or Python functions and coded agents, update icons, add tests and fixtures, upload and run dev builds, release to a tenant folder or submit to the community index. Plain functions →uipath-functions. Agent logic →uipath-agents. Authoring .flow files →uipath-maestro-flow."
+description: "UiPath Maestro community-node lifecycle (`uip extension init|validate|upload|run|submit`) for adopted JavaScript functions or Python coded agents, not plain development, agent work, or `.flow` authoring."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 

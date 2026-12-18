@@ -104,10 +104,9 @@ def test_frontmatter_identity_and_redirects():
     # the planner owns every PDD and SDD at the trigger; this skill builds from one when it is invoked for it
     assert "An SDD or PDD becomes an ontology resource when this skill is invoked for it" in m["description"]
     assert "even from an SDD or PDD" not in m["description"]
-    assert "plain language" in m["when_to_use"]
     assert "Always invoke to build or update an ontology" not in m["description"]
-    assert "data model" in m["when_to_use"] and "SDD" not in m["when_to_use"]
-    assert len(m["description"]) + len(m["when_to_use"]) + 1 <= 1536
+    # triggers live in the description alone: the skill listing shows no when_to_use
+    assert "when_to_use" not in m and "data layer" in m["description"]
 
 
 def test_skill_md_routes_resource_mode_to_its_guide():
@@ -643,14 +642,14 @@ def test_planner_hands_ontology_requests_to_the_skill():
     fm = frontmatter(read(SKILLS / "uipath-planner/SKILL.md"))
     assert "a process data model .ofn+SHACL→uipath-ontology" in fm["description"]
     assert "ontology, even from a PDD/SDD" not in fm["description"]
-    assert "but not an ontology" not in fm["when_to_use"]
+    assert "when_to_use" not in fm
     row = next(l for l in read(SKILLS / "uipath-planner/references/shared/skill-mapping-guide.md").splitlines()
                if "`uipath-ontology`'s Data-model mode" in l)
     # the row routes here, and names the path as this skill now does: Resource mode, no longer "Legacy ... by name"
     assert "| `uipath-ontology` |" in row
     assert "Resource mode" in row and "when the user invokes the ontology skill for it" in row and "egacy" not in row
-    # the skill listing keeps only the first 1536 chars of description + when_to_use
-    assert len(fm["description"]) <= 1024 and len(fm["description"]) + len(fm["when_to_use"]) + 1 <= 1536
+    # the skill listing keeps only the first 1536 chars of description + when_to_use; the description stands alone
+    assert len(fm["description"]) <= 1024
 
 
 def test_review_does_not_wait_for_login():

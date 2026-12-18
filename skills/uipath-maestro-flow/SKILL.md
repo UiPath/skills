@@ -1,6 +1,6 @@
 ---
 name: uipath-maestro-flow
-description: "UiPath Maestro Flow (`.flow` / `.flow.ts`): annotate Extract document test documents or ground truth in Studio Web, including teammate conflicts; build, edit, run, debug, fix, or evaluate flows (UiPath Flow / Maestro Automate). TypeScript builder SDK (`@uipath/maestro-builder-sdk`): nodes, triggers, schedules, connectors, document extraction (published IXP models, or the Extract document node with an inline taxonomy), inline agents, HITL, chat/voice flows, bindings, brownfield edits, and the check/compile/validate loop. Operate: upload, publish, deploy, debug a real run, trigger a process, job status/traces, pause/resume/cancel/retry an instance. Diagnose: incidents, runtime variables, validate/run mismatches. Evaluate: eval sets, evaluators, simulations, eval runs. Case plans (`caseplan.case` / `caseplan.json`)→uipath-maestro-case; BPMN (`.bpmn`, `.bpmn.ts`)→uipath-maestro-bpmn. For raw IXP labelling or prompt tuning outside a Flow→uipath-ixp; standalone agents→uipath-agents; C#/XAML→uipath-rpa."
+description: "UiPath Maestro Flow (.flow/.flow.ts): build, edit, run, debug, fix, and evaluate flows with the TypeScript SDK (nodes, triggers, connectors, IXP extraction, HITL), including Maestro Automate and Extract annotations; publish, manage flow runs, and debug flow incidents and runtime variables. Case plans, BPMN, multi-project planning, or RPA belong elsewhere."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 

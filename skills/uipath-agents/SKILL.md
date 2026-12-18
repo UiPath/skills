@@ -1,7 +1,6 @@
 ---
 name: uipath-agents
-description: "UiPath Agents of all types — end-to-end work: build, integrate with UiPath Products (e.g., Orchestrator, Flow, Maestro), design with UiPath Tools (e.g., Agent Builder/Studio Web), deploy, and configure/validate. Covers Coded Agents (e.g., LangGraph, LlamaIndex, OpenAI Agents) and Low-Code Agents (`agent.json` / Agent Builder). For deterministic Coded Functions — Python or JS/TS (`uip function`, `uipath.json` functions map, no agent runtime/LLM)→uipath-functions."
-when_to_use: "Must use when user mentions or implies any Agent lifecycle phase - e.g., auth, design, scaffold, Studio Web sync, flow integration, editing, pack/deploy/version bump, eval, debug, tracing, guardrails, memory spaces, bindings, attachments. Example requests: 'create/build a UiPath agent', 'build a low-code / Agent Builder agent', 'add agent memory spaces', 'build a coded / Python agent (LangGraph / LlamaIndex / OpenAI Agents)', 'scaffold an agent project', 'use a Maestro Flow as an agent tool', 'run / debug / evaluate / deploy my agent'."
+description: "UiPath agent lifecycle work: build, scaffold, configure, integrate, debug, evaluate, deploy, and validate coded (LangGraph, LlamaIndex, OpenAI Agents) or low-code (Agent Builder/agent.json) agents, including Studio Web, Maestro, memory, bindings, and guardrails. Route deterministic Python/JS/TS functions to uipath-functions instead."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion, WebFetch
 user-invocable: true
 ---

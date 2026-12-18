@@ -1,7 +1,6 @@
 ---
 name: uipath-feedback
-description: "UiPath bug reports and improvement suggestions via `uip feedback send`. Use for 'report issue', 'send feedback', 'file a bug', or the /uipath-feedback command. For investigating an error rather than reporting one→uipath-troubleshoot."
-when_to_use: "User says 'this is broken', 'this isn't working', 'report a bug', 'send feedback', 'something is wrong', 'file an issue', 'this crashed', 'wrong result' about a UiPath product, CLI, or skill. Also fires on the /uipath-feedback slash command."
+description: "UiPath feedback: send a confirmed, sanitized bug report or improvement suggestion with `uip feedback send`. Route here when the user explicitly wants to report, file, or send feedback—or invokes `/uipath-feedback`—about a UiPath product, CLI, or skill, including described breakage. For diagnosing or fixing an error without reporting it, →uipath-troubleshoot."
 allowed-tools: Bash, Read, Write, Glob, Grep, AskUserQuestion
 user-invocable: true
 ---

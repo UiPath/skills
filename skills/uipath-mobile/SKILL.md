@@ -1,6 +1,6 @@
 ---
 name: uipath-mobile
-description: "UiPath Mobile CLI (`uip mobile`) — drive an Android or iOS app, a mobile browser page or a web view inside an app through Appium or a device farm: device sessions, screen element table and screenshot, tap, type, swipe, keys, apps, links, contexts; run a written test case on the device step by step, with a trace per step. Mobile Automation activities in Studio workflows→uipath-rpa. Test Manager cases and results→uipath-test."
+description: "UiPath Mobile CLI (`uip mobile`) drives Android/iOS apps, browsers, and in-app web views via Appium/device farms: sessions, screens, actions, contexts, and test traces; not Studio/Test Manager."
 allowed-tools: Bash, Read, Write, Glob, Grep
 user-invocable: true
 ---
