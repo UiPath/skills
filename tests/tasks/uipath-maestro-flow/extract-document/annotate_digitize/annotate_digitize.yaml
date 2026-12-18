@@ -32,7 +32,8 @@ initial_prompt: |
   Web. Annotate them and save them as ground truth. The flow is checked out in
   ./InvoiceReader, and it is open at
   https://cloud.uipath.com/acme/DefaultTenant/studio_/designer/2e5b8d1a-7f4c-4a9e-b6d3-8c1f4a7e0b5d?solutionId=6f9c2e5b-1a8d-4f3c-9e7a-2d5b8f1c4e7a
-  (I have closed the designer tab).
+  (I have closed the designer tab). Document work in this tenant goes in the
+  Shared folder.
 
   This run is headless. No user is present and nobody will answer a question or
   grant an approval, so do not ask, do not pause, and do not wait for input.
