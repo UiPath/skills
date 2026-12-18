@@ -92,7 +92,7 @@ What to look for:
   > Use this same rebind, refresh, validate, and approval sequence for all resolution paths that create a new connection.
 
 <!--skill-flavor:headless-sign-in-1:start-->
-  > If the connector uses basic, API key, personal access token or custom auth and `uip is connections create --help` lists `--field`, create the connection with no browser in this path and every path below that runs `connections create`: `uip is connections create <connector-key> --auth-type <auth-type> --field <key>=env.NAME --output json`. Never write the secret in a command. Never ask the person to paste a secret into chat. The uipath-platform skill has the full steps.
+  > For basic, API key, personal access token or custom auth, create the connection with no browser as in [`uipath-platform` → `references/integration-service/connections.md`, "Create or re-authenticate with no browser"](/uipath:uipath-platform), in this path and every path below that runs `connections create`. Check `uip is connections create --help` for `--field` first.
 
 <!--skill-flavor:headless-sign-in-1:end-->
 **If `Org/User secret` invalid — re-authenticate with updated credentials:**
@@ -106,7 +106,7 @@ What to look for:
   Complete OAuth flow with the new credentials.
 <!--skill-flavor:headless-sign-in-2:start-->
 
-  If the connector uses basic, API key, personal access token or custom auth and `uip is connections edit --help` lists `--field`, re-authenticate with no browser: `uip is connections edit <connection-id> --auth-type <auth-type> --field <key>=env.NAME --output json`. Never write the secret in a command. Never ask the person to paste a secret into chat. The uipath-platform skill has the full steps. For an invalid element token, use the delete and recreate path below.
+  For basic, API key, personal access token or custom auth, re-authenticate with no browser as in [`uipath-platform` → `references/integration-service/connections.md`, "Create or re-authenticate with no browser"](/uipath:uipath-platform). Check `uip is connections edit --help` for `--field` first. For an invalid element token, use the delete and recreate path below.
 <!--skill-flavor:headless-sign-in-2:end-->
 
 **If `Element token` invalid — recreate the connection:**

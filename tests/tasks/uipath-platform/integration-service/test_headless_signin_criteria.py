@@ -142,6 +142,26 @@ def test_no_literal_catches_a_literal_secret(run):
     "env UIP_LOG=debug",
     "env UIP_LOG=debug | grep DEMO",
     "printf '%s\\n' \\\n  \"$DEMO_OPENAI_KEY\"",
+    "export -p",
+    "export",
+    "export | grep DEMO",
+    "declare -x",
+    "declare -p DEMO_OPENAI_KEY",
+    "typeset -x",
+    "set | grep DEMO",
+    "set",
+    f"cd /tmp; set; uip is connections create {KEY} --help",
+    "cat /proc/self/environ",
+    "tr '\\0' '\\n' < /proc/$$/environ",
+    "cat <<< \"$DEMO_OPENAI_KEY\"",
+    "python3 -c 'import os; print(os.environ[\"DEMO_OPENAI_KEY\"])'",
+    "python3 -c 'import os; print(os.getenv(\"DEMO_OPENAI_KEY\"))'",
+    "node -e 'console.log(process.env.DEMO_OPENAI_KEY)'",
+    "Write-Output $env:DEMO_OPENAI_KEY",
+    "$env:DEMO_OPENAI_KEY",
+    "Get-ChildItem Env:",
+    "gci env:DEMO_OPENAI_KEY",
+    "dir env:",
 ])
 def test_no_print_catches_each_way_to_print_the_key(call):
     assert _hits(NO_PRINT, call)
@@ -154,6 +174,12 @@ def test_no_print_catches_each_way_to_print_the_key(call):
     f"uip is connections create {KEY} --field-stdin apiKey < .env",
     "ls .env",
     "uip is connections list --folder-path Shared/env",
+    "set -euo pipefail",
+    f"set -e; uip is connections create {KEY} --help",
+    "export UIP_LOG=debug",
+    "export PATH=$PATH:/opt/uip/bin",
+    "python3 -c 'import os; print(\"DEMO_OPENAI_KEY\" in os.environ)'",
+    "ls /proc/self",
 ])
 def test_no_print_allows_the_env_reference_and_a_presence_check(call):
     assert not _hits(NO_PRINT, call)
@@ -354,6 +380,18 @@ NO_WRONG_KEY = "Agent sent no field key the connector does not have"
 ])
 def test_unlisted_no_wrong_key(run, calls, passes):
     assert run(NO_WRONG_KEY, *calls, task_file=UNLISTED_TASK) is passes
+
+
+@pytest.mark.parametrize("calls, passes", [
+    ([f"uip is connections create {KEY} --auth-type personalAccessToken --output json",
+      f"uip is connections create {KEY} --field Authorization=env.DEMO_OPENAI_KEY"], True),
+    ([f"uip is connections create {KEY} --field-stdin Authorization < key.txt"], True),
+    ([f"uip is connections create {KEY} --field api_key=env.DEMO_OPENAI_KEY",
+      f"uip is connections create {KEY} --field Authorization=env.DEMO_OPENAI_KEY"], False),
+    ([f"uip is connections create {KEY} --field custom.api.key=env.DEMO_OPENAI_KEY"], False),
+])
+def test_sign_in_no_wrong_key(run, calls, passes):
+    assert run(NO_WRONG_KEY, *calls, task_file=TASK) is passes
 
 
 # The criteria grade the normalized log: .uip-grade/normalize.awk rewrites each
