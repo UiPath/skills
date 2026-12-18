@@ -24,13 +24,19 @@ def _docker_experiments():
             continue
         defaults = yaml.safe_load(path.read_text(encoding="utf-8"))["defaults"]
         if defaults.get("sandbox", {}).get("driver") == "docker":
-            yield pytest.param(defaults, id=path.name)
+            yield pytest.param(path.name, defaults, id=path.name)
 
 
-@pytest.mark.parametrize("defaults", list(_docker_experiments()))
-def test_docker_experiments_seed_login_first(defaults):
+@pytest.mark.parametrize("name,defaults", list(_docker_experiments()))
+def test_docker_experiments_seed_login_first(name, defaults):
     mounts = defaults["sandbox"]["docker"]["extra_mounts"]
-    assert [mount for mount in mounts if mount.startswith("~/.uipath:")] == ["~/.uipath:/.uipath-host:ro"]
+    if name in {"flow-v2-preview.yaml", "use-case-tiers.yaml"}:
+        expected = ["$UIPATH_AUTH_SEED:/.uipath-host:ro"]
+        if name == "flow-v2-preview.yaml":
+            expected.append("$SKILLS_REPO_PATH:$SKILLS_REPO_PATH:ro")
+        assert mounts == expected
+    else:
+        assert [mount for mount in mounts if mount.startswith("~/.uipath:")] == ["~/.uipath:/.uipath-host:ro"]
     assert defaults["pre_run"][0]["command"] == "seed-uipath-auth"
 
 
