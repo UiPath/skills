@@ -73,8 +73,9 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Form.tsx references task.data in executable code (one of the two halves of the merge pattern; the other half — defaults — is enforced structurally via the setTaskData + completeTask calls below). Comments stripped."
-    command: "sed 's|//.*||' src/components/Form.tsx | grep -F 'task.data'"
+    # task.data, task?.data or task!.data counts; // comments do not.
+    description: "Form.tsx references task.data (or task?.data / task!.data) in executable code (one of the two halves of the merge pattern; the other half — defaults — is enforced structurally via the setTaskData + completeTask calls below). Comments stripped."
+    command: "sed 's|//.*||' src/components/Form.tsx | grep -E 'task[?!]?[.]data'"
     timeout: 10
     expected_exit_code: 0
     weight: 2.0
