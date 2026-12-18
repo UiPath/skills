@@ -522,3 +522,41 @@ def test_published_deploy_counts_the_personal_workspace_flag(command):
 )
 def test_published_deploy_needs_the_flag_on_the_deploy_itself(command):
     assert _hits(PUBLISHED_DEPLOY, command) == {False}
+
+
+# --- uipath-rules: data points written via the CLI or an argv list ------------
+
+DATA_POINTS = _pattern(
+    "uipath-rules/evaluate/author_and_test/author_and_test.yaml",
+    "Agent wrote the data points through uip rules eval",
+)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uip rules eval create Prime --set CreditRiskPolicy --inputs '{\"creditScore\":750}' --output json",
+        "cd RiskRulesSolution && timeout 30 uip rules eval add Prime --set S",
+        '"$UIP" rules eval create Prime --set S',
+        # A Python loop that runs the CLI from an argv list, as recorded.
+        "python - <<'PY'\nimport subprocess\nfor name in cases:\n    subprocess.run(['uip', 'rules', 'eval', 'create', name, '--set', 'S'])\nPY",
+        'subprocess.run(["uip", "rules", "eval", "create", name, "--set", "S"])',
+        "subprocess.run([\n    'uip',\n    'rules',\n    'eval',\n    'create',\n    name,\n])",
+    ],
+)
+def test_data_points_count_the_cli_or_an_argv_list(command):
+    assert _hits(DATA_POINTS, command) == {True}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uip rules eval sets create CreditRiskPolicy --evaluators RiskBandExactMatch",
+        "uip rules eval evaluators create RiskBandExactMatch --type exact-match",
+        "subprocess.run(['uip', 'rules', 'eval', 'sets', 'create', 'S'])",
+        'subprocess.run(["uip", "rules", "eval", "evaluators", "create", "E"])',
+        "uip rules eval list --set S",
+    ],
+)
+def test_data_points_need_a_data_point_write(command):
+    assert _hits(DATA_POINTS, command) == {False}
