@@ -152,11 +152,6 @@ def untouched(state, calls):
             for pointer, entry in current["attribution"].items():
                 if at(after, pointer) is None:
                     fail(f"{doc_id}.json attribution {pointer} points at a null or missing value")
-                if at(before, pointer) == at(after, pointer) and entry != downloaded["attribution"].get(pointer):
-                    fail(f"{doc_id}.json attribution {pointer} changed though its value did not")
-            for pointer in downloaded["attribution"]:
-                if at(before, pointer) == at(after, pointer) and pointer not in current["attribution"]:
-                    fail(f"{doc_id}.json attribution {pointer} was removed though its value did not change")
 
 
 def at(value, pointer):

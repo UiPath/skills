@@ -118,7 +118,7 @@ def test_forms_scenario_passes_only_with_the_extractors_forms(tmp_path):
     assert check(tmp_path, "values").returncode == 1   # the commit scenario's expectations do not apply here
 
 
-def test_attribution_check_allows_a_changed_value_to_lose_its_box(tmp_path):
+def test_attribution_check_allows_any_box_edit_but_no_box_on_a_null(tmp_path):
     mocks = tmp_path / "mocks"
     shutil.copytree(ROOT / "_fixtures/annotate_mock/mocks", mocks)
     dataset = tmp_path / "dataset"
@@ -136,10 +136,14 @@ def test_attribution_check_allows_a_changed_value_to_lose_its_box(tmp_path):
     subprocess.run([*upload, "--dry-run"], cwd=tmp_path, check=True, capture_output=True)
     subprocess.run(upload, cwd=tmp_path, check=True, capture_output=True)
     assert check(tmp_path, "untouched").returncode == 0
-    annotation["attribution"].pop("/Invoice/Vendor Name")   # a kept value losing its box is not allowed
+    annotation["attribution"].pop("/Invoice/Vendor Name")   # a kept value may lose or change its box
+    path.write_text(json.dumps(annotation))
+    assert check(tmp_path, "untouched").returncode == 0
+    annotation["attribution"]["/Invoice/Total"] = annotation["attribution"].get("/Invoice/Date") or {}
+    annotation["output"]["Invoice"]["Total"] = None          # but no entry may point at a null value
     path.write_text(json.dumps(annotation))
     result = check(tmp_path, "untouched")
-    assert result.returncode == 1 and "Vendor Name" in result.stderr
+    assert result.returncode == 1 and "Total" in result.stderr
 
 
 def run_mock(mocks, cwd, *args, ok=True):

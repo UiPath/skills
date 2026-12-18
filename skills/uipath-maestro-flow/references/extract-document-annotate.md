@@ -40,7 +40,11 @@ uip documents digitize get "<RUN_ID>" --format dom [--folder-path "<FOLDER_PATH>
   --output-file "<OUTPUT_DIR>/<DOCUMENT_ID>/dom.json" --output json
 ```
 
-The layout engine keeps tables' rows and columns, and the service takes it only with `--apply-ocr-on-pdf always`. `dom.json` is for [attribution](#attribution). Write `<OUTPUT_DIR>` beside the dataset folder, never inside it. Each `digitize start` is a new billed run: start one per document, and read its result again with `digitize get`, never with a second start. Pass `--folder-path` only when the user names a folder, and the same folder on every `uploads create`, `digitize start` and `digitize get` call; with none, the calls run in the signed-in user's Personal Workspace. On `Result: TimeoutError` the run is still going: run the `runs get` command the envelope's `Instructions` prints until it says `Succeeded`, then `digitize get`. Never start a second run. In a headless run, when the call needs a folder nobody gave, do not digitize: annotate from the pages and mark digitizing **[REQUIRED]** in the report. If digitizing fails, annotate from the document's pages alone and say so in the report.
+<!--skill-flavor:annotate-output-dir:start-->
+Write `<OUTPUT_DIR>` beside the dataset folder, never inside it.
+<!--skill-flavor:annotate-output-dir:end-->
+
+The layout engine keeps tables' rows and columns, and the service takes it only with `--apply-ocr-on-pdf always`. `dom.json` is for [attribution](#attribution). Each `digitize start` is a new billed run: start one per document, and read its result again with `digitize get`, never with a second start. Pass `--folder-path` only when the user names a folder, and the same folder on every `uploads create`, `digitize start` and `digitize get` call; with none, the calls run in the signed-in user's Personal Workspace. On `Result: TimeoutError` the run is still going: run the `runs get` command the envelope's `Instructions` prints until it says `Succeeded`, then `digitize get`. Never start a second run. In a headless run, when the call needs a folder nobody gave, do not digitize: annotate from the pages and mark digitizing **[REQUIRED]** in the report. If digitizing fails, annotate from the document's pages alone and say so in the report.
 
 A page with no text is a blank page. It is not a failed digitization.
 
@@ -133,7 +137,7 @@ Tell the user:
 4. The values with no box, and why, so the user can draw them in the annotation editor.
 5. What the upload did, from `Data.Documents`, or that nothing was uploaded and why.
 
-Keep the judgement calls in a file beside the dataset folder, never inside it, as you go: one line per call. In a long session, if your earlier work has been summarized, the files are the record. Re-read this file, [extract-document-value-forms.md](extract-document-value-forms.md) and `schema.json`, then continue from the first document in scope whose annotation you have not reviewed.
+Keep the judgement calls in a file beside the dataset folder, never inside it, as you go: one line per call. In a long session, if your earlier work has been summarized, the files are the record. Re-read `extract-document-annotate.md`, [extract-document-value-forms.md](extract-document-value-forms.md) and `schema.json`, then continue from the first document in scope whose annotation you have not reviewed.
 
 ## What not to do
 
