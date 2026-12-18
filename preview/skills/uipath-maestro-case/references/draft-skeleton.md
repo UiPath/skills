@@ -137,8 +137,7 @@ export default casePlan("<CASE_ID_FROM_SEED>")
     .exitWhen(rule("required-tasks-completed"), { displayName: "Archived", marksStageComplete: true })
     .task("Archive the claim [API workflow]", (t) => t.unresolved("api-workflow").required()
       .entryWhen(rule("current-stage-entered"))))
-  .completeWhen(rule("required-stages-completed"), { displayName: "Claim closed" })
-  .build();
+  .completeWhen(rule("required-stages-completed"), { displayName: "Claim closed" });
 ```
 
 The first comment line of the file, the `casePlan` id, `.schemaVersion`, `.identifier`, `.caseApp` and the trigger are the ones the decompiled seed carries. It checks clean, compiles, and validates with one `TASK_NOT_CONFIGURED` warning per box: a trigger, five stages, six blank boxes, two routed outcomes and a closing stage.
@@ -148,7 +147,7 @@ The first comment line of the file, the `casePlan` id, `.schemaVersion`, `.ident
 <!--skill-flavor:draft-steps:start-->
 1. Scaffold as steps 1 and 2 of the [Workflow](../SKILL.md#workflow) say: `uip solution init`, then `uip maestro case init` from inside the solution dir, and the package.
    `<project>/<plan>` below is the plan `case init` seeded.
-2. Seed `<Name>.case.ts` by decompiling that plan, as step 5 of the Workflow says. Then rewrite the chain between `.trigger(...)` and `.build()` as the skeleton, in one write.
+2. Seed `<Name>.case.ts` by decompiling that plan, as step 5 of the Workflow says. Then rewrite the rest of the chain after `.trigger(...)` as the skeleton, in one write.
    Keep the first comment line (the stamp), the case id, `.schemaVersion(...)`, `.name(...)`, `.identifier(...)`, `.caseApp(...)` and the trigger.
    Replace the trigger only for a schedule or an outside event.
 3. Run the loop from the solution dir.

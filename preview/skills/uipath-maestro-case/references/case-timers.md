@@ -19,8 +19,7 @@ Wait-for-timer task values read from a case input. Exact signatures: `TimerSpecD
          .exitWhen(rule('required-tasks-completed'), { marksStageComplete: true })
          .task('Hold', (t) =>
            t.waitForTimer({ duration: '=js:vars.holdFor' }).required().entryWhen(rule('current-stage-entered'))))
-     .completeWhen(rule('required-stages-completed'))
-     .build();
+     .completeWhen(rule('required-stages-completed'));
    ```
    Seeded source (SKILL.md step 5): splice the `.input(...)`, `.stage(...)`
    and `.completeWhen(...)` calls into the decompiled chain, binding the input

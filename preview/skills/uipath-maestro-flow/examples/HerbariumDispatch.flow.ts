@@ -28,8 +28,7 @@ export default flow('herbarium-dispatch')
     priority: 'Normal',
   }))
   .step('recordDispatch', script(recordDispatch))
-  .return({ receipt: out('recordDispatch') })
-  .build();
+  .return({ receipt: out('recordDispatch') });
 
 function recordDispatch() {
   return "catalogued specimen HERB-204";

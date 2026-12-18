@@ -75,8 +75,7 @@ export default bpmn('Process_1')
     { when: '=js:vars.itemsBelowReorder > 0', label: 'Below reorder point', body: (b) => b.task('raiseOrders', { name: 'Raise purchase orders [API workflow]' }) },
     { otherwise: true, label: 'Stock is fine', body: (b) => b.task('logCount', { name: 'Log the stock count [Execute script]' }) },
   ])
-  .endEvent('done', { name: 'Stock checked' })
-  .build();
+  .endEvent('done', { name: 'Stock checked' });
 ```
 
 It compiles to three bare `bpmn:task` boxes, a timer start, an exclusive gateway with a condition and a default, a join, and an end event.
@@ -106,8 +105,7 @@ It compiles to three bare `bpmn:task` boxes, a timer start, an exclusive gateway
         .onTimer('PT1H', { interrupting: false }, (h) => h.task('chasePayroll', { name: 'Chase payroll [Connector]' }).endEvent('chased', { name: 'Payroll chased' }))),
   ])
   .task('welcome', { name: 'Welcome the hire [Connector]', loop: { collection: '=js:vars.teams', itemVar: 'team' } })
-  .endEvent('done', { name: 'Onboarded' })
-  .build();
+  .endEvent('done', { name: 'Onboarded' });
 ```
 
 `createByHand` rejoins at `confirmAccounts`, so the first branch reaches `setup_join` on one flow.

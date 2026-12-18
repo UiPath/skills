@@ -32,5 +32,4 @@ export default flow('report-mailer')
     },
     { connection: 'Reports Mailbox', folder: 'Shared' },
   ))
-  .return({ sent: true })
-  .build();
+  .return({ sent: true });

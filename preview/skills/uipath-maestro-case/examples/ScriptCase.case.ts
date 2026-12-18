@@ -30,5 +30,4 @@ export default casePlan('ScriptCase')
           .entryWhen(rule('current-stage-entered')),
       ),
   )
-  .completeWhen(rule('required-stages-completed'))
-  .build();
+  .completeWhen(rule('required-stages-completed'));

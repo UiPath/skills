@@ -29,8 +29,7 @@ export default flow('kiln-review')
     outcomes: ['Fire', 'Hold'],
   }))
   .step('recordDecision', script(recordDecision))
-  .return({ decision: out('recordDecision') })
-  .build();
+  .return({ decision: out('recordDecision') });
 
 function recordDecision($vars: FlowVars) {
   const action = $vars.reviewFiring.output.Action;

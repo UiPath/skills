@@ -27,5 +27,4 @@ export default flow('oral-history-digest')
   .return({
     summary: out('summarizeInterview', 'content.Text'),
     citations: out('summarizeInterview', 'content.Citations'),
-  })
-  .build();
+  });

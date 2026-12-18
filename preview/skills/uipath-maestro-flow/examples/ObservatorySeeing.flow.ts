@@ -42,8 +42,7 @@ export default flow('observatory-seeing')
   // Success path — reached only when the call actually succeeded.
   .step('describe', script(describe))
   .return({ viewingFrom: out('describe', 'line'), source: lit('live') })
-
-  .build();
+;
 
 // Read the DECLARED field (`body.results`) and index it in JS; reading
 // `body.results.sunset` through $vars would not resolve (declaration stops at

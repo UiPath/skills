@@ -135,6 +135,5 @@ export default bpmn('claims-nightly')
   // Every exit of the body appended to claimResults; sequential, so none was lost.
   .scriptTask('aggregate', { name: 'Total the results', script: 'return vars.claimResults.length;' })
   .plainTask('sendSummary', { name: 'Send summary to finance', element: 'bpmn:sendTask' })
-  .endEvent('done', { name: 'Night complete' })
-  .build();
+  .endEvent('done', { name: 'Night complete' });
 ```

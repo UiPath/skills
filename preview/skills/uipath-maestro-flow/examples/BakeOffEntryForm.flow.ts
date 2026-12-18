@@ -19,8 +19,7 @@ export default flow('bake-off-entry-form')
   .output({ confirmation: types.string })
   .trigger(formTrigger())
   .step('confirmEntry', script(confirmEntry))
-  .return({ confirmation: out('confirmEntry') })
-  .build();
+  .return({ confirmation: out('confirmEntry') });
 
 function confirmEntry($vars: FlowVars) {
   return $vars.start.output.bakerName + " entered " + $vars.start.output.category + " with " + String($vars.start.output.servings) + " servings";

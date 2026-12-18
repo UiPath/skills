@@ -48,8 +48,7 @@ export default flow('club-directory')
   .return({
     headline: out('headline', 'text'),
     firstContact: js`$vars.groups.output[0].mail`,
-  })
-  .build();
+  });
 
 function headline($vars: FlowVars) {
   return { text: $vars.groups.output.length + ' clubs; first up: '

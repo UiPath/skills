@@ -41,8 +41,7 @@ export default bpmn('claims-review')
     },
   ])
   .scriptTask('performAction', { name: 'Settle claim', script: 'return { settled: true };' })
-  .endEvent('endActioned', { name: 'Claim settled' })
-  .build();
+  .endEvent('endActioned', { name: 'Claim settled' });
 ```
 
 The empty confident and approved arms emit `confidenceGate_join` before `performAction`, joining auto and approved-review routes; the rejected arm ends and cannot reach it.

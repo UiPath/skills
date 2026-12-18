@@ -49,8 +49,7 @@ export default bpmn('invoice-batch')
   .choose('policyGate', [
     { when: '=js:vars.policySatisfied == false', label: 'Policy missed', body: (b) => b.endEvent('endFailed', { name: 'Batch failed' }) },
     { otherwise: true, label: 'Policy met', body: (b) => b.endEvent('endCompleted', { name: 'Batch completed' }) },
-  ])
-  .build();
+  ]);
 ```
 
 `loop: { collection, itemVar }` on sub-process options is the multi-instance marker. `sequential: true` runs one at a time so each append sees the preceding list (see [Getting results to `aggregate`](#getting-results-to-aggregate)). Name the loop the way Studio Web does: `itemVar: 'iterator[0]'`, `iterator[1]` for the first loop nested inside it, and the next unused index for each further connected loop: every connected loop, ancestor, descendant or sibling, has its own index. Expressions (`set`, conditions, and `outputs`) read the item as `iterator[0].item` and its 1-based position as `iterator[0].loopCounter`.

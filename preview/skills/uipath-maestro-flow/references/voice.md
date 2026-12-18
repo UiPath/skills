@@ -16,8 +16,7 @@ export default flow('support-line')
     callContext: out('start', 'callContext'),
     voice: { model: 'gemini-3.1-flash-live-preview', persona: 'Kore' },
   }))
-  .step('hangUp', endCall({ callContext: out('start', 'callContext') }))
-  .build();
+  .step('hangUp', endCall({ callContext: out('start', 'callContext') }));
 
 // Outbound: the flow places the call.
 .step('dial', createOutgoingCall({ from: input('callerNumber'), to: input('customerPhone') }))

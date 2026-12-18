@@ -29,8 +29,7 @@ export default flow('planetarium-confirmation')
     folder: 'Shared',
   }))
   .step('recordConfirmation', script(recordConfirmation))
-  .return({ confirmation: out('recordConfirmation') })
-  .build();
+  .return({ confirmation: out('recordConfirmation') });
 
 function recordConfirmation($vars: FlowVars) {
   return "confirmed " + $vars.start.output.reservationCode + ": " + $vars.awaitConfirmation.output.subject;

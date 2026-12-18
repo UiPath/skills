@@ -20,8 +20,7 @@ export default flow('support-chat')
     conversationId: out('start', 'conversationId'),
     exchangeId: out('listen', 'conversationContext.latestExchangeId'),
     content: 'Anything else I can help with?',
-  }))
-  .build();
+  }));
 ```
 
 ## At a glance

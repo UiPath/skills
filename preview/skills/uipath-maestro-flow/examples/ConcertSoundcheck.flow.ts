@@ -45,8 +45,7 @@ export default flow('concert-soundcheck')
   .step('verdict', script(verdict))
 
   .return({ verdict: out('verdict') })
-
-  .build();
+;
 
 function micCount($vars: FlowVars) {
   return $vars.mics.live === $vars.mics.expected ? "all mics live" : ($vars.mics.expected - $vars.mics.live) + " mic(s) dead";

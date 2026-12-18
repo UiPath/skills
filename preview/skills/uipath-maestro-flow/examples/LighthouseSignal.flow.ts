@@ -21,8 +21,7 @@ export default flow('lighthouse-signal')
   }))
   .step('cooldown', delay({ duration: 'PT2S' }))
   .step('recordSignal', script(recordSignal))
-  .return({ report: out('recordSignal') })
-  .build();
+  .return({ report: out('recordSignal') });
 
 function recordSignal($vars: FlowVars) {
   return "station " + $vars.start.output.station + ": " + String($vars.readSignal.output.body.signal || "unknown");

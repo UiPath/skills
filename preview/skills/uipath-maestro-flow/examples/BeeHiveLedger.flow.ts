@@ -53,8 +53,7 @@ export default flow('bee-hive-ledger')
     record: { byId: input('draftId') },
   }))
   .step('noteLedger', script(noteLedger))
-  .return({ ledgerNote: out('noteLedger') })
-  .build();
+  .return({ ledgerNote: out('noteLedger') });
 
 function noteLedger($vars: FlowVars) {
   return "hive " + $vars.start.output.hiveTag + " inspected on " + $vars.start.output.inspectedOn;

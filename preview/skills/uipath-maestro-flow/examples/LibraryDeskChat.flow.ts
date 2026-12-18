@@ -34,5 +34,4 @@ export default flow('library-desk-chat')
     exchangeId: out('listen', 'exchangeId'),
     content: 'Ask again any time — the desk is open until six.',
   }))
-  .return({ answered: out('answer') })
-  .build();
+  .return({ answered: out('answer') });

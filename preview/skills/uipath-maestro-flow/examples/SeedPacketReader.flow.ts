@@ -64,8 +64,7 @@ export default flow('seed-packet-reader')
     schema: sowingTaxonomy,
   }), { label: 'Extract sowing details' })
   .step('summarize', script(summarize))
-  .return({ summary: out('summarize') })
-  .build();
+  .return({ summary: out('summarize') });
 
 function summarize($vars: FlowVars) {
   const extracted = $vars.extractSowing.output;

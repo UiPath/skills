@@ -55,8 +55,7 @@ export default bpmn('claim-worker')
     { when: '=js:vars.itemOutcome == "failure"', label: 'Failure', body: (b) => b.activity('setFailed', 'Orchestrator.SetTransactionStatus', { name: 'Mark failed', inputs: { QueueItem: '=js:vars.item', Status: 'Failed', Reason: '=js:vars.failureReason' } }).endEvent('endFailed', { name: 'Item failed' }) },
     { when: '=js:vars.itemOutcome == "defer"', label: 'Defer', body: (b) => b.activity('postpone', 'Orchestrator.PostponeTransactionItem', { name: 'Postpone item', inputs: { QueueItem: '=js:vars.item', PostponeDate: '=js:new Date(Date.now() + 3600000).toISOString()' } }).endEvent('endPostponed', { name: 'Item postponed' }) },
     { otherwise: true, label: 'Success', body: (b) => b.activity('setSuccessful', 'Orchestrator.SetTransactionStatus', { name: 'Mark successful', inputs: { QueueItem: '=js:vars.item', Status: 'Successful' } }).endEvent('endSucceeded', { name: 'Item succeeded' }) },
-  ])
-  .build();
+  ]);
 ```
 
 Each outcome arm BEGINS with the activity that marks the transaction.

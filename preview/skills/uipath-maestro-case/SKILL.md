@@ -29,7 +29,8 @@ A draft, or the shape before the build, goes to [Draft first](#draft-first).
 2. `uip maestro case` runs the `@uipath/maestro-builder-sdk` package (the version 7 preview): `npm ls -g @uipath/maestro-builder-sdk` shows the installed version, and `uip` names the missing or too old package when it cannot run a verb. A source is read, never run: code that computes at load time (a loop that builds stages, a call to a helper from another module) is refused by name, so write the chain out. Write `<Name>.case.ts` in the solution dir (the working directory after step 1), beside the Case project folder, not inside it; no `package.json` is needed.
 <!--skill-flavor:workflow-scaffold:end-->
 3. If the request requires `tasks/tasks.md`, write it before code and treat explicit stage/task rules, required flags, routing, and unresolved resources as authoritative and pre-approved.
-4. Import from `@uipath/maestro-builder-sdk/case`; default-export a chain ending in `.build()`.
+4. Import from `@uipath/maestro-builder-sdk/case`; default-export a chain that ends with its last builder call.
+   The SDK still accepts a trailing `.build()` from an older source and ignores it, and `decompile` does not print it.
 <!--skill-flavor:workflow-build:start-->
 5. Seed the source by decompiling the plan `case init` seeded (`caseplan.case`, or an older `caseplan.json`) instead of hand-writing the skeleton: `uip maestro case decompile <project>/<plan> -o <Name>.case.ts`. It carries the case id, `.name`, `.identifier` and the trigger the product already assigned (`entry-points.json` references that trigger id), and a stamp on its first line that names the plan. Write the chain into that file and keep the stamp line. Compile back into that same `<plan>`, never a second plan beside it: pack and debug read only one. A decompile prints no `preserveCaseJson(...)`; a source that already ends with one keeps it as it is. For shape, copy the closest staged `examples/*.case.ts`.
 6. Run `uip maestro case check <Name>.case.ts` before every compile, gate edits included (`skipWhen`, a rule `expression`); fix every error (non-zero exit) first. For instance, `check` reports a `vars.<id>` read of an undeclared variable as `EXPR_UNDECLARED_REF`, a variable `type` that is not a case type as `CASE_MGMT_VARIABLE_TYPE_UNKNOWN` (error) or `CASE_MGMT_VARIABLE_TYPE_ALIAS` (warning, `number` for `double`), and a connector connection with no answer as a warning with a `fix` line ([Connector registry guide](references/connector-registry-guide.md)). Text output prints no codes: add `--json` to see them. Editing an existing plan, add `--baseline <plan-as-it-was>` so defects the plan already had on stages and tasks you did not touch do not fail the check ([Brownfield](references/case-runtime.md#check-only-what-you-changed-check---baseline)).
@@ -114,8 +115,7 @@ export default casePlan('loan-approval')
     .entryWhen(rule('selected-stage-completed', { stage: 'Review' }), { displayName: 'After review' })
     .exitWhen(rule('required-tasks-completed'), { marksStageComplete: true })
     .task('Notify', t => t.process('notify').required().entryWhen(rule('current-stage-entered'))))
-  .completeWhen(rule('required-stages-completed'), { displayName: 'Case resolved' })
-  .build();
+  .completeWhen(rule('required-stages-completed'), { displayName: 'Case resolved' });
 ```
 
 Connector rules: [Connector events](references/connector-event-guide.md).

@@ -49,8 +49,7 @@ export default flow('invoice-intake')
       done: at(1696, 144),
       onFailure: at(448, 528), end: at(640, 528), // below the container, not beside its body
     },
-  })
-  .build();
+  });
 ```
 
 Rules:

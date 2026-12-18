@@ -9,8 +9,7 @@ Signature: `.trigger(scheduled({ every: string }))`.
 ```ts
 export default flow('nightly')
   .trigger(scheduled({ every: 'R/P1D' }))
-  .step('rollup', script({ code: 'return { ok: true };' }))
-  .build();
+  .step('rollup', script({ code: 'return { ok: true };' }));
 ```
 
 ## At a glance

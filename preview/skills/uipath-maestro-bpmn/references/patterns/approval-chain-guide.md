@@ -67,8 +67,7 @@ export default bpmn('vendor-onboarding')
     { otherwise: true, label: 'Rejected', body: (b) => b },
   ])
   .plainTask('notifyRejected', { name: 'Tell requester it was rejected', element: 'bpmn:sendTask' })
-  .endEvent('rejected', { name: 'Request rejected' })
-  .build();
+  .endEvent('rejected', { name: 'Request rejected' });
 ```
 
 | Node | Builder | Role |

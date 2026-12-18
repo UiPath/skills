@@ -16,8 +16,7 @@ export default flow('festival-map-scaffold')
   .output({ note: types.string })
   .step('drawLegend', mock())
   .step('announceDraft', script(announceDraft))
-  .return({ note: out('announceDraft') })
-  .build();
+  .return({ note: out('announceDraft') });
 
 function announceDraft($vars: FlowVars) {
   return "festival map draft: " + $vars.start.output.mapName;

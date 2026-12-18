@@ -99,8 +99,7 @@ export default flow('archive-card-intake')
   .step('deliver', http({
     method: 'POST', url: 'https://catalog.example.test/cards', managed: true,
     body: out('extract'),
-  }))
-  .build();
+  }));
 ```
 
 ## Downstream output

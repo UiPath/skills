@@ -21,8 +21,7 @@ export default flow('workshop-inventory')
     returns: { missingTools: 'integer' },
   }))
   .step('formatCount', script(formatCount))
-  .return({ report: out('formatCount') })
-  .build();
+  .return({ report: out('formatCount') });
 
 function formatCount($vars: FlowVars) {
   return "missing tools: " + String($vars.countTools.output.missingTools);

@@ -6,7 +6,7 @@
  * arrive through the `subflow(child, { … })` map (keyed by the child's own input
  * names) and results leave through the child's `.return()`.
  *
- *   - A child is declared as a `flow(...)` WITHOUT `.build()`, ABOVE its callers.
+ *   - A child is declared as a `flow(...)` that ends at `.return(...)`, ABOVE its callers.
  *   - Read a subflow's output BY NAME: `out('step', 'field')`, never bare
  *     `out('step')` (a subflow publishes an OBJECT of its declared outputs).
  *   - Children nest: a child may itself run a subflow.
@@ -56,8 +56,7 @@ export default flow('recipe-scaler')
     sugar: out('scaleSugar', 'scaled'),
     headline: out('headline', 'line'),
   })
-
-  .build();
+;
 
 function scale($vars: FlowVars) {
   return Math.round($vars.start.output.grams * $vars.start.output.factor);

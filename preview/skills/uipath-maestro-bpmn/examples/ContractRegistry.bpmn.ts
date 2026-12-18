@@ -74,5 +74,4 @@ export default bpmn('ContractRegistry')
         { name: 'retrievedRecord', type: 'json', var: 'retrievedRecord', source: '=js:vars.get_response' },
       ],
     },
-  })
-  .build();
+  });

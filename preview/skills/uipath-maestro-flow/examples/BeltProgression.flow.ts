@@ -49,8 +49,7 @@ export default flow('belt-progression')
         .step('unknownRank', script(unknownRank))
         .return({ nextGrading: out('unknownRank') }),
   )
-
-  .build();
+;
 
 function whiteNext() {
   return "yellow: 8 basic forms";

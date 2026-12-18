@@ -29,5 +29,4 @@ export default casePlan('HttpRequestSingleCase')
           .entryWhen(rule('current-stage-entered')),
       ),
   )
-  .completeWhen(rule('required-stages-completed'))
-  .build();
+  .completeWhen(rule('required-stages-completed'));

@@ -39,5 +39,4 @@ export default flow('pottery-studio-callback')
     maxIterations: 4,
   }))
   .step('hangUp', endCall({ callContext: out('dial', 'callContext') }))
-  .return({ callSummary: out('talk') })
-  .build();
+  .return({ callSummary: out('talk') });

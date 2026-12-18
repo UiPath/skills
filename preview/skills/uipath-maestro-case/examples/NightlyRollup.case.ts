@@ -30,5 +30,4 @@ export default casePlan('nightly-rollup')
         t.rpa('RollupWorker', { folder: 'Shared' }).required().entryWhen(rule('current-stage-entered')),
       ),
   )
-  .completeWhen(rule('required-stages-completed'))
-  .build();
+  .completeWhen(rule('required-stages-completed'));

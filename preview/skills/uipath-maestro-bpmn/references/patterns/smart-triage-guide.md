@@ -56,8 +56,7 @@ export default bpmn('smart-triage')
     { when: '=js:vars.routeCategory == "Billing"', label: 'Billing', body: (b) => b.task('handleBilling').endEvent('routedBilling', { name: 'Billing routed' }) },
     { when: '=js:vars.routeCategory == "Technical"', label: 'Technical', body: (b) => b.task('handleTechnical').endEvent('routedTechnical', { name: 'Technical routed' }) },
     { otherwise: true, label: 'Spam', body: (b) => b.task('handleSpam').endEvent('routedSpam', { name: 'Spam discarded' }) },
-  ])
-  .build();
+  ]);
 ```
 
 The load-bearing line is where `route` sits: AFTER `confGate`, not inside either of its arms.

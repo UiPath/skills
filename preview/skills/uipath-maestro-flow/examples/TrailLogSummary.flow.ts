@@ -71,5 +71,4 @@ export default flow('trail-log-summary')
   }))
 
   .return({ perBand: out('perBand') })
-
-  .build();
+;

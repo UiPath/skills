@@ -65,8 +65,7 @@ export default flow('gallery-submission')
   ])
 
   .return({ outcome: v('decision'), note: v('curatorReply') })
-
-  .build();
+;
 
 function wallSpace($vars: FlowVars) {
   return Math.round(($vars.start.output.widthCm * $vars.start.output.heightCm) / 100) + " dm2 of wall";

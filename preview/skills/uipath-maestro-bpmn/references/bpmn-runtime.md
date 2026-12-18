@@ -248,8 +248,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
         { name: 'tier', type: 'string', var: 'tier', source: '=js:vars.rule_businessRuleResponse.eligibility.tier', custom: true },
       ],
     })
-    .endEvent('done')
-    .build();
+    .endEvent('done');
   ```
   An existing process is a brownfield edit (`bpmn.brownfield.merge`): decompile it, replace the node's `.businessRule(...)` call with this `.activity(...)` call (or, when the node is already `.activity(...)`, copy the moved rows onto its `outputRows`), add the `.bindings()` and `.vars()` entries it uses that the source does not declare (`EXPR_UNDECLARED_REF`), and `merge`.
 <!--skill-flavor:business-rule-update-merge:end-->
@@ -388,8 +387,7 @@ Operation choice and the author → check → prepare → check → compile loop
     .var('total', 'number')
     .startEvent('start', { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:1' }] } })
     .subProcess('box', (sp) => sp.startEvent('boxStart').endEvent('boxEnd'), { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.total', custom: true }] } })
-    .endEvent('done', { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.total' }] } })
-    .build();
+    .endEvent('done', { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.total' }] } });
   ```
 
   `decompile` writes `updateRows` only for a second `BPMN.Variables` mapping after the payload.

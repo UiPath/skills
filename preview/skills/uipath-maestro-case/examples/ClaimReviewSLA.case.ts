@@ -78,5 +78,4 @@ export default casePlan('claim-review-sla')
         displayName: 'Notify Manager + Ops Leadership',
       }),
     ],
-  })
-  .build();
+  });

@@ -31,8 +31,7 @@ export default flow('archive-card-extract')
     result: tmpl`could not extract archive card: ${err('extractCard', 'detail')}`,
   }))
   .step('readCard', script(readCard))
-  .return({ result: out('readCard') })
-  .build();
+  .return({ result: out('readCard') });
 
 function readCard($vars: FlowVars) {
   const doc = $vars.extractCard.output.ExtractionResult.ResultsDocument || {};

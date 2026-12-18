@@ -38,8 +38,7 @@ export default flow('doorbell-log')
   // a webhook's body is whatever the caller sent.
   .step('readPing', script(readPing))
   .return({ entry: out('readPing', 'entry') })
-
-  .build();
+;
 
 function readPing($vars: FlowVars) {
   var raw = $vars.start.output.request_body;

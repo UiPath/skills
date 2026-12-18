@@ -22,5 +22,4 @@ export default flow('fossil-catalog-enrich')
     ],
     enableWebSearchGrounding: false,
   }))
-  .return({ result: out('labelSpecimens') })
-  .build();
+  .return({ result: out('labelSpecimens') });

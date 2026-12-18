@@ -97,8 +97,7 @@ export default flow("<FLOW_ID_FROM_STUB>")
   .loop("eachAttachment", input("attachments"), (body) => body
     .step("scan", mock(), { label: "Scan attachment [RPA workflow]" }))
   .step("log", mock(), { label: "Log the request [Script]" })
-  .return({})
-  .build();
+  .return({});
 ```
 
 The flow id and name are the ones `init` seeds (the manual trigger is the default). It checks and compiles with 0 warnings: a trigger, eight mock boxes, a switch with a default arm, a labelled branch, a loop, and an end.

@@ -33,8 +33,7 @@ export default flow('meteor-shower-pages')
     { limit: 50 },
   )
   .step('reportPages', script(reportPages))
-  .return({ pagesRead: out('reportPages') })
-  .build();
+  .return({ pagesRead: out('reportPages') });
 
 function reportPages($vars: FlowVars) {
   return "read " + String($vars.page - 1) + " page(s) of sightings";

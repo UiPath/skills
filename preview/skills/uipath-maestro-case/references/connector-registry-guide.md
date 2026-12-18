@@ -43,8 +43,7 @@ export default casePlan('notify-lookup')
       }, { connection: 'Team Slack', folder: 'Shared' })
       .required()
       .entryWhen(rule('current-stage-entered'))))
-  .completeWhen(rule('required-stages-completed'))
-  .build();
+  .completeWhen(rule('required-stages-completed'));
 ```
 
 - `lookup` is imported from `@uipath/maestro-builder-sdk`, not from `/case`. The page from `registry describe` lists the fields that take a lookup, the names each is matched by, and the helpers (`.byEmail(v)`, `.byId(v)`).

@@ -9,8 +9,7 @@ export default bpmn('notify')
   .var('status', 'string')
   .startEvent('start')
   .task('record', { set: { status: 'ready' } })
-  .endEvent('done')
-  .build();
+  .endEvent('done');
 ```
 
 In sequence mode each element continues to the next, so a process written top to bottom has no `.sequenceFlow()`; branch with `.choose()`, attach handlers in an activity's body, and read `bpmn check --graph` to see the wiring that resulted.
@@ -35,6 +34,5 @@ export default bpmn('approval')
   .sequenceFlow('start', 'approve')
   .sequenceFlow('approve', 'approved')
   .eventSubProcess('failures', { error: true }, (h) =>
-    h.task('record', { set: { outcome: '=js:"FAILED: " + JSON.parse(vars.failures_Error).message' } }).endEvent('recorded', { name: 'Failure recorded' }))
-  .build();
+    h.task('record', { set: { outcome: '=js:"FAILED: " + JSON.parse(vars.failures_Error).message' } }).endEvent('recorded', { name: 'Failure recorded' }));
 ```

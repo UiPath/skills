@@ -28,8 +28,7 @@ export default flow('tide-table-converter')
     returns: { metres: 'number' },
   }))
   .step('formatReading', script(formatReading))
-  .return({ reading: out('formatReading') })
-  .build();
+  .return({ reading: out('formatReading') });
 
 function formatReading($vars: FlowVars) {
   return String($vars.start.output.heightFeet) + " ft = " + String($vars.toMetres.output.metres) + " m";

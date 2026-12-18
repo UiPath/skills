@@ -51,5 +51,4 @@ export default casePlan('permit-issuance')
           .entryWhen(rule('runs-sequentially')),
       { lane: 2 }),
   )
-  .completeWhen(rule('required-stages-completed'))
-  .build();
+  .completeWhen(rule('required-stages-completed'));

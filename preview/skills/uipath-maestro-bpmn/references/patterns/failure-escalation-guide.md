@@ -51,8 +51,7 @@ export default bpmn('payroll-run')
             .endEvent('endOps', { name: 'Operations alerted' }),
       },
     ]),
-  )
-  .build();
+  );
 ```
 
 The net is written last, after the main path's end event, and nothing names it: where it sits is what it guards.

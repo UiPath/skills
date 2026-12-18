@@ -11,14 +11,14 @@ Signature: `subflow(childFlow, { childInput: expression, ... })`.
 const child = flow('normalize').input({ raw: types.string })
   .output({ clean: types.string })
   .step('trim', script(trim, { returns: { clean: 'string' } }))
-  .return({ clean: out('trim', 'clean') });          // no .build() on a child
+  .return({ clean: out('trim', 'clean') });          // a child ends at .return(...)
 export default flow('parent').input({ text: types.string }).output({ clean: types.string })
-  .step('normalized', subflow(child, { raw: input('text') })).return({ clean: out('normalized', 'clean') }).build();
+  .step('normalized', subflow(child, { raw: input('text') })).return({ clean: out('normalized', 'clean') });
 
 function trim($vars: FlowVars) { return { clean: String($vars.start.output.raw).trim() }; }
 ```
 
-A child is declared with `const` ABOVE the flow that runs it and ends at `.return(...)`, with no `.build()`.
+A child is declared with `const` ABOVE the flow that runs it and ends at `.return(...)`.
 Read the child's own inputs with `input(...)` in an expression slot, or as `$vars.start.output.<name>` in a script function: the compiler renames the child's start node when it copies the child under the caller's step (the compiled `.flow` shows the name; it was `start2` here), so never hand-write the renamed name, which changes whenever the flow does.
 A script body written as a string that splices `input(...)` with a ``js`` template cannot be read from a child (`check`: "is a read, which a later stage reads"): use the function form.
 See [`manual-trigger.md`](manual-trigger.md).

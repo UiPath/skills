@@ -41,5 +41,4 @@ export default flow('field-trip-quick-form')
   }), [
     { value: 'Approve', body: (b) => b.return({ outcome: lit('approved'), note: out('review', 'note') }) },
     { value: 'Revise', body: (b) => b.return({ outcome: lit('sent back for revision'), note: out('review', 'note') }) },
-  ])
-  .build();
+  ]);

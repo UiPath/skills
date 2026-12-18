@@ -76,7 +76,7 @@ import { flow, script, input, out, types } from '@uipath/maestro-builder-sdk';
 export default flow('hello').name('Hello')
   .input({ name: types.string }).output({ greeting: types.string })
   .step('greet', script({ code: 'return `Hello ${$vars.start.output.name}`;' }))
-  .return({ greeting: out('greet') }).build();
+  .return({ greeting: out('greet') });
 ```
 
 ## Lifecycle
@@ -132,7 +132,7 @@ The turn ends with [`gate-reply-template.md`](references/gate-reply-template.md)
 
 ## Builder frame
 
-Use `flow(id)`, declarations, nodes, `.return(...)`, and `.build()`. The `start` step is the manual trigger's default name and carries the flow's inputs; outputs return to the caller only on success.
+Use `flow(id)`, declarations, nodes, and `.return(...)`; a source ends with its last builder call. The SDK still accepts a trailing `.build()` from an older source and ignores it, and `decompile` does not print it. The `start` step is the manual trigger's default name and carries the flow's inputs; outputs return to the caller only on success.
 
 - `.var(name, types.*, default?)` declares state written/read by multiple steps; `.input` and `.output` are the caller contract. A step writes a var with `{ updates: { name: <expr> } }`. Inputs, outputs and vars allow only `types.string`, `types.number`, `types.boolean`, `types.object`, `types.array`, and `types.file`; `float`, `double`, `date`, `datetime`, and `jsonSchema` are refused: [variable types](references/author.md#variable-types). Orchestrator assets are not built in this preview (no `.asset()`/`asset()`): never read one through the Orchestrator connector; report it under Open questions.
 - `.return(...)` ends a PATH; `.terminate(...)` ends the RUN. In a `.parallel` arm, terminate aborts sibling arms, while return lets them continue.

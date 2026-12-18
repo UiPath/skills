@@ -32,8 +32,7 @@ export default flow('issue-lookup')
   // A 404, or any connector failure, lands here instead of faulting the run.
   .onError((h) => h.return({ outcome: tmpl`notfound:${input('issueId')}` }))
   .step('report', script(report))
-  .return({ outcome: out('report') })
-  .build();
+  .return({ outcome: out('report') });
 
 function report($vars: FlowVars) {
   const issue = $vars.getIssue.output;

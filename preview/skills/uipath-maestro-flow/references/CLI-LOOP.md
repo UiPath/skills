@@ -21,7 +21,7 @@ Do not mix loops or use one mode as the other's probe; their output layouts and 
 A source is read, never run.
 The SDK parses the `.flow.ts` and evaluates a static subset: builder chains, constants, small helper functions, and `map` over static values work.
 Code that computes at load time does not (a loop that pushes steps, a value read from the environment or a file, a network call); `check` and `compile` refuse it by name (`SOURCE_NOT_STATIC` and the `SOURCE_HELPER_*` codes).
-The package entry modules hold types and stubs: a script that imports the builders and calls `.build()` itself does nothing useful, and nothing needs it.
+The package entry modules hold types and stubs: a script that imports the builders and runs them itself does nothing useful, and nothing needs it.
 Use Flow Branch, Switch, Loop, and action nodes for runtime decisions and work; use a native `if` or `for` only for deliberate author-time graph generation that stays inside the static subset.
 
 When editing an existing Flow, edit the supplied `.flow.ts`, preserve existing step names and unaffected wiring, and route an edge through an inserted step rather than retaining the old bypass.

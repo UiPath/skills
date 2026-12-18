@@ -36,5 +36,4 @@ export default casePlan('intake-binding')
         t.rpa('Handler', { folder: 'Shared' }).required().entryWhen(rule('current-stage-entered')),
       ),
   )
-  .completeWhen(rule('required-stages-completed'))
-  .build();
+  .completeWhen(rule('required-stages-completed'));

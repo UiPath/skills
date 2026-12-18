@@ -31,8 +31,7 @@ export default flow('greenhouse-watering')
         .step('hold', script(hold))
         .return({ action: out('hold') }),
   )
-
-  .build();
+;
 
 function water($vars: FlowVars) {
   return "watered: moisture " + $vars.start.output.moisture + " is below " + $vars.start.output.threshold;

@@ -10,7 +10,7 @@ variable rows ([below](#other-variable-updates-on-a-trigger)).
 ```ts
 export default flow('lookup').input({ id: types.string }).output({ value: types.string })
   .step('read', script({ code: 'return $vars.start.output.id;' }))
-  .return({ value: out('read') }).build();
+  .return({ value: out('read') });
 ```
 
 Choose this trigger only when something will supply each run's inputs. A local
@@ -46,7 +46,7 @@ you hand-write a `$vars.…` string in a child script string.
 
 The default start node accepts on-demand caller input; omit `.trigger(...)`.
 
-Signature: `flow(id).input({...}).step(...).build()`.
+Signature: `flow(id).input({...}).step(...)`.
 
 Choose it when a caller, test, or another process should start each run.
 
@@ -97,8 +97,7 @@ export default flow('refund-intake')
   })
   .output({ summary: types.string })
   .step('summarize', script(summarize, { returns: 'string' }))      // shared body
-  .return({ summary: out('summarize') })
-  .build();
+  .return({ summary: out('summarize') });
 
 function summarize($vars: FlowVars) { return 'refund of ' + $vars.refundAmount; }
 ```

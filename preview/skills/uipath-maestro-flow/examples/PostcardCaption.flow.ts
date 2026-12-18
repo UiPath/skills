@@ -38,8 +38,7 @@ export default flow('postcard-caption')
   // can honestly assert.
   .step('render', script(render))
   .return({ caption: out('render') })
-
-  .build();
+;
 
 function render($vars: FlowVars) {
   return "[" + String($vars.write.output.tone) + "] " + String($vars.write.output.caption);

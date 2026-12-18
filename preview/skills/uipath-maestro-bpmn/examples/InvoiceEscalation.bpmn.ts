@@ -31,7 +31,7 @@
  * passed, and the graph printer was what showed `approve` with no outgoing flow.
  * `check` now warns `DEAD_END` for that shape.
  *
- * Three rules the file relies on, all enforced by `.build()`:
+ * Three rules the file relies on, all enforced when the source is compiled:
  *
  *   - In a `sequence` scope, consecutive elements are wired in order, an element with
  *     an explicit outgoing flow is left alone, and an element nothing leads into is
@@ -165,5 +165,4 @@ export default bpmn('invoice-escalation')
         body: (b) => b.task('flagUnknown', { name: 'Flag for finance', set: { outcome: '=js:"FAILED: " + JSON.parse(vars.failures_Error).message' } }).endEvent('unhandled', { name: 'Escalated to finance' }),
       },
     ]),
-  )
-  .build();
+  );

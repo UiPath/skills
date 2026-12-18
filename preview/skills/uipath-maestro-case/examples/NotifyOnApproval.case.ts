@@ -57,5 +57,4 @@ export default casePlan('notify-on-approval')
           .entryWhen(rule('current-stage-entered')),
       ),
   )
-  .completeWhen(rule('required-stages-completed'))
-  .build();
+  .completeWhen(rule('required-stages-completed'));

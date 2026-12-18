@@ -30,5 +30,4 @@ export default flow('harbour-radio-line')
     voice: { model: 'gemini-3.1-flash-live-preview', persona: 'Kore' },
   }))
   .step('hangUp', endCall({ callContext: out('start', 'callContext') }))
-  .return({ callSummary: out('greet') })
-  .build();
+  .return({ callSummary: out('greet') });

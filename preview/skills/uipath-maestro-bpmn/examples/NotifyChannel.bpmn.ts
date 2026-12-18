@@ -30,5 +30,4 @@ export default bpmn('notify-channel')
   )
   .endEvent('done', { name: 'Done' })
   .sequenceFlow('start', 'post')
-  .sequenceFlow('post', 'done')
-  .build();
+  .sequenceFlow('post', 'done');

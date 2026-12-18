@@ -89,8 +89,7 @@ export default bpmn('vendor-docs')
           ]),
     },
   ])
-  .endEvent('received', { name: 'Document received' })
-  .build();
+  .endEvent('received', { name: 'Document received' });
 ```
 
 `.race()` is the event-based gateway.

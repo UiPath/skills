@@ -22,8 +22,7 @@ export default flow('neighborhood-walk-planner')
     returns: { RouteName: 'string' },
   }))
   .step('recordRoute', script(recordRoute))
-  .return({ route: out('recordRoute') })
-  .build();
+  .return({ route: out('recordRoute') });
 
 function recordRoute($vars: FlowVars) {
   return "route: " + String($vars.planWalk.output.RouteName);

@@ -17,8 +17,7 @@ export default flow('expense-request')
   })
   .trigger(formTrigger())
   .step('assess', script({ code: 'return $vars.start.output.invoiceAmount > 500;' }))
-  .return({})
-  .build();
+  .return({});
 ```
 
 ## At a glance
@@ -30,8 +29,7 @@ submitted values ARE the flow's inputs.
 export default flow('expense')
   .input({ amount: types.number, reason: types.string })
   .trigger(formTrigger())
-  .step('log', script({ code: 'return $vars.start.output.amount;' }))
-  .build();
+  .step('log', script({ code: 'return $vars.start.output.amount;' }));
 ```
 
 Locally `--input` supplies the values; no rung renders a form.

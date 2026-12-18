@@ -23,5 +23,4 @@ export default flow('bird-count-lookup')
     inputs: { reserve: input('reserve') },
     returns: { ObservedBirds: 'integer' },
   }))
-  .return({ count: out('lookupCount', 'ObservedBirds') })
-  .build();
+  .return({ count: out('lookupCount', 'ObservedBirds') });

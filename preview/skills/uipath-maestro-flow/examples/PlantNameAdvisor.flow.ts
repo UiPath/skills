@@ -24,8 +24,7 @@ export default flow('plant-name-advisor')
     returns: { commonName: 'string' },
   }))
   .step('recordName', script(recordName))
-  .return({ answer: out('recordName') })
-  .build();
+  .return({ answer: out('recordName') });
 
 function recordName($vars: FlowVars) {
   return "plant: " + String($vars.identifyPlant.output.commonName);

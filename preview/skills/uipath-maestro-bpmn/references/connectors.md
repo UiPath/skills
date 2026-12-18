@@ -58,8 +58,7 @@ export default bpmn('create-issue')
     { connection: 'Jira Prod', folder: 'Shared' })
   .endEvent('done')
   .sequenceFlow('start', 'createIssue')
-  .sequenceFlow('createIssue', 'done')
-  .build();
+  .sequenceFlow('createIssue', 'done');
 ```
 
 Use declared names, flat (`fields.project.key`) or naturally nested (`fields: { project: { key } }`); both target the same wire slot.
