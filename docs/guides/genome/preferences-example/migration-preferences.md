@@ -43,7 +43,7 @@ The standards the build follows beyond the genome.
    - Format: one report per solution, as an HTML page and an Excel file, shaped as [handoff-report-example.html](handoff-report-example.html), whose opening comment says how to fill it: a tab per report, each with a filter, in UiPath's Apollo light and dark themes. Two Markdown files beside them: the Overview, and the open items (Deployment open items and the TODO list).
    - Reports, in this order:
      1. Overview: a one-page description of the process: how the source works, what it was migrated to and why.
-     2. Workflow map: each source process and component to its UiPath workflow file.
+     2. Workflow map: each source process and component to its UiPath workflow file, with the file's status: Pending TODOs while it has TODOs left, else Pending live validation until it has been validated on the live application, then Done. A workflow that drives no application goes from Pending TODOs straight to Done. A legend above the table says what each status means.
      3. Design decisions: each with its reason.
      4. Defect register: each source defect carried over, with its source file and migrated workflow.
      5. TODO list: only what the migration could not do and a person must do, with the source place (file, process or component, step), the migrated place (project, workflow file, activity) and why; every TODO left in a project.
