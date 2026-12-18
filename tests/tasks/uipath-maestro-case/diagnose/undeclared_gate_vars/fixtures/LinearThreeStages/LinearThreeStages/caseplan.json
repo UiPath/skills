@@ -260,7 +260,6 @@
               "elementId": "Stage_Qn7tBz-tQn7tBz4Wm",
               "isRequired": true,
               "shouldRunOnlyOnce": true,
-              "skipCondition": "=vars.skipReview",
               "entryConditions": [
                 {
                   "id": "cNv6Wk3Tp8",
@@ -269,7 +268,8 @@
                     [
                       {
                         "id": "rJm9Yz4Bn5",
-                        "rule": "current-stage-entered"
+                        "rule": "current-stage-entered",
+                        "conditionExpression": "=js:!(vars.skipReview)"
                       }
                     ]
                   ]
