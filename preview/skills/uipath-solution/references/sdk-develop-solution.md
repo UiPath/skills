@@ -139,7 +139,16 @@ resources/solution_folder/process/webApp/<AppName>.json
 
 Plus debug overwrites for the App and its codeBehindProcess. The App's `spec.version` must match the cloud Apps service `semVersion` (current published) — otherwise Studio Web's Health Analyzer flags "App is no longer available".
 
-A binding to a resource in another folder imports a **copy**: deploy installs it in the deployment folder, the solution's processes use it, and later changes to the original never reach it. Newer CLIs list each import a run makes in `Data.ImportedResources` (`Kind`, `Type`, `Name`, `Key`, `Folder`, `Version`, `Linkable`) on `resources refresh`, `pack`, `upload`, `projects add` / `import`, with one `Data.Warnings` line each (also on stderr). A later run that imports nothing lists nothing. When the user means the original and `Linkable` is `true`, link it at deploy with the route the warning prints (`deploy config get`, `deploy config link <file> '<name>' --name '<name>' --folder-path '<folder>'`, then `--config-file` on `deploy run` / `deploy upgrade`); with `Linkable: false` the copy is the only option.
+A binding to a resource in another folder imports a **copy**. Deploy installs it in the deployment folder, the solution's processes use it, and later changes to the original never reach it. Newer CLIs list each import a run makes in `Data.ImportedResources` (`Kind`, `Type`, `Name`, `Key`, `Folder`, `Version`, `Linkable`) on `resources refresh`, `pack`, `upload`, `projects add` / `import`, with one `Data.Warnings` line each (also on stderr). A later run that imports nothing lists nothing.
+
+With `Linkable: false`, the copy is the only option. If the user wants the original and `Linkable` is `true`, follow the warning's commands. Pass the imported resource's `Name` as the positional argument and the original name to `--name`. In this example, the solution already has a `Billing` resource, so it imports `Billing` from `Shared` as `Billing_1`.
+
+```bash
+uip solution deploy config get <package-name> -d config.json
+uip solution deploy config link config.json 'Billing_1' --name 'Billing' --folder-path 'Shared'
+```
+
+For a new deployment, pass `--config-file config.json` to `deploy run`. For an upgrade, **keep only the resource being changed** in the file before passing `--config-file config.json` to `deploy upgrade`. Every resource left in the file is applied as written.
 
 ### Repointing a connection leaves the old resource behind
 
