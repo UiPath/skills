@@ -88,7 +88,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Every migrated field, and nothing else: display names as field names, without the DU `Items - ` prefix on the two table columns that carry it, the document-type group, a repeating group for the multi-valued field and one for the table, the mapped types, ft-boolean for the Yes/No classification field only; the special_fields field is left out"
+    description: "Every migrated field, and nothing else: display names as field names, without the DU `Items - ` prefix on the two table columns that carry it, the document-type group, a repeating group for the multi-valued field and one for the table, the mapped types, ft-monetary-quantity for the two money fields only, ft-boolean for the Yes/No classification field only; the special_fields field is left out"
     command: >-
       python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills fields --only
       '[{"name": "Account Number", "group": "water bill", "type": "ft-exact-text"},
@@ -97,7 +97,7 @@ success_criteria:
       {"name": "Bill Date", "group": "water bill", "type": "ft-date"},
       {"name": "Due Date", "group": "water bill", "type": "ft-date"},
       {"name": "Reading Date", "group": "water bill", "type": "ft-date"},
-      {"name": "Amount Due", "group": "water bill", "type": "ft-number"},
+      {"name": "Amount Due", "group": "water bill", "type": "ft-monetary-quantity"},
       {"name": "Support Phone", "group": "water bill", "type": "ft-exact-text"},
       {"name": "Previous Reading", "group": "water bill", "type": "ft-number"},
       {"name": "Tariff", "group": "water bill", "repeats": false},
@@ -108,7 +108,7 @@ success_criteria:
       {"name": "Meter Numbers", "group": "water bill > Meter Numbers", "type": "ft-exact-text", "repeats": true},
       {"name": "Charge Description", "group": "water bill > Items", "type": "ft-exact-text", "repeats": true},
       {"name": "Usage", "group": "water bill > Items", "type": "ft-number", "repeats": true},
-      {"name": "Charge Amount", "group": "water bill > Items", "type": "ft-number", "repeats": true}]'
+      {"name": "Charge Amount", "group": "water bill > Items", "type": "ft-monetary-quantity", "repeats": true}]'
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0

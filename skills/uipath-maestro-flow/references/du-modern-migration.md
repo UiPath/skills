@@ -86,7 +86,7 @@ Values are the DU service's own: `Section` is `headers`, `items` or `special_fie
 | Field of any other `Section` (`special_fields`) | Not migrated. The report lists it. |
 | Classification field | Field in the document-type group, after the regular fields, typed by its own Choice, or by `ft-boolean` for a Yes/No pair ([Classification fields](#classification-fields)). |
 | Field order | `Ordinal` order, as the definition lists them. Groups: the document-type group, its continuation groups ([Field count](#field-count)), the multi-valued groups, then `Items`. |
-| Overall instructions | `prompt`: `Extract the fields below from <DOC_TYPE>.`, then the project `Description`, then the type `Description`, each as written and only when not empty, then the shared post-processing sentence when there is one ([Post-processing](#post-processing)), joined by single spaces. |
+| Overall instructions | `prompt`: `Extract the fields below from <DOC_TYPE>.`, then the project `Description`, then the type `Description`, each as written and only when not empty, then the shared post-processing sentence when there is one ([Post-processing](#post-processing)), joined by single spaces. Project with several document types: leave out the project `Description` sentences that are only about another type, rewording nothing, and report them. |
 | Objects | `"additionalProperties": false` and a `required` list naming every property, on the root, on each plain group and on each repeating group's `items`, as [The document](extract-document-taxonomy.md#the-document) example shows. |
 
 ### Field types
@@ -94,7 +94,7 @@ Values are the DU service's own: `Section` is `headers`, `items` or `special_fie
 | DU `Type` | Field type (`$ref`) | Sentence added to the instructions |
 |---|---|---|
 | `string` | `ft-exact-text` | none |
-| `number` | `ft-number` | none |
+| `number` | `ft-number`; `ft-monetary-quantity` for a money field | none |
 | `date` | `ft-date` | none |
 | `phone` | `ft-exact-text` | `A phone number.` |
 | `id-no` | `ft-exact-text` | `An identifier.` |
@@ -113,7 +113,7 @@ Values are the DU service's own: `Section` is `headers`, `items` or `special_fie
 Two fixed choices:
 
 - **Text is `ft-exact-text`, never `ft-inferred-text`.** A DU modern extractor returns the text printed on the page.
-- **`number` stays `ft-number`, amounts included.** DU numbers carry no currency, and `ft-monetary-quantity` changes the value's format (`12.11 USD`). Offer `ft-monetary-quantity` once, in step 4 ([Steps](#steps)), for each `number` field whose name says it holds money (amount, total, price, cost, fee, charge, tax, balance, or a currency); switch only the fields the user agrees to. When nobody can answer, keep `ft-number` and list the offer under Open questions as **[OPTIONAL]**.
+- **A money field is `ft-monetary-quantity`, without asking:** a `number` field whose name says it holds money (amount, total, price, cost, fee, charge, tax, balance, or a currency). Every other `number` stays `ft-number`. `ft-monetary-quantity` changes the value's format (`12.11 USD`): report it.
 
 ### Post-processing
 
@@ -160,7 +160,7 @@ When the document type has a classification field typed `ft-boolean` ([Classific
 
 ### Instructions
 
-Each field's `description` is one short sentence you write from the field name and the document type (`The order number on the shipping notice.`), then the sentences from [Field types](#field-types) in this order: type, `MultiLine`, `DmyParsing`, `PostProcessing` ([Post-processing](#post-processing)), class list. DU modern has no field instructions, so add nothing else: no formats, values or examples the definition does not give. The report says these sentences were written by you.
+Each field's `description` is one short sentence you write from the field name alone, never naming the document type (`The order number.`), then the sentences from [Field types](#field-types) in this order: type, `MultiLine`, `DmyParsing`, `PostProcessing` ([Post-processing](#post-processing)), class list. DU modern has no field instructions, so add nothing else: no formats, values or examples the definition does not give. The report says these sentences were written by you.
 
 Every `description` and the `prompt` stay within 4096 characters ([Instructions](extract-document-taxonomy.md#instructions)). A class list that passes it: drop the class descriptions (the `enum`, or the value list, keeps every value) and report it. A `Use one of these values:` list that still passes it without descriptions: stop and ask; headless, stop and report it.
 
@@ -195,28 +195,28 @@ A `shipping notice` type described as `Notice sent with each delivery.`, in a pr
         "additionalProperties": false,
         "required": ["Order Number", "Ship Date", "Consignee", "Gross Weight", "Package Count", "Carrier", "Hazardous"],
         "properties": {
-          "Order Number": { "$ref": "#/$defs/ft-exact-text", "description": "The order number on the shipping notice. An identifier." },
-          "Ship Date": { "$ref": "#/$defs/ft-date", "description": "The date the order was shipped. Dates are written month-day-year." },
-          "Consignee": { "$ref": "#/$defs/ft-exact-text", "description": "The consignee named on the shipping notice." },
-          "Gross Weight": { "$ref": "#/$defs/ft-number", "description": "The gross weight on the shipping notice. If several values qualify, take the largest one." },
-          "Package Count": { "$ref": "#/$defs/ft-number", "description": "The number of packages on the shipping notice. If the value appears more than once, take the one that fits this field best." },
-          "Carrier": { "$ref": "#/$defs/ft-carrier", "description": "The carrier that moves the order. Road: Truck or van; Air: Air freight." },
-          "Hazardous": { "$ref": "#/$defs/ft-boolean", "description": "Whether the shipment holds hazardous goods. true: Dangerous goods declared." }
+          "Order Number": { "$ref": "#/$defs/ft-exact-text", "description": "The order number. An identifier." },
+          "Ship Date": { "$ref": "#/$defs/ft-date", "description": "The ship date. Dates are written month-day-year." },
+          "Consignee": { "$ref": "#/$defs/ft-exact-text", "description": "The consignee." },
+          "Gross Weight": { "$ref": "#/$defs/ft-number", "description": "The gross weight. If several values qualify, take the largest one." },
+          "Package Count": { "$ref": "#/$defs/ft-number", "description": "The package count. If the value appears more than once, take the one that fits this field best." },
+          "Carrier": { "$ref": "#/$defs/ft-carrier", "description": "The carrier. Road: Truck or van; Air: Air freight." },
+          "Hazardous": { "$ref": "#/$defs/ft-boolean", "description": "Whether it is hazardous. true: Dangerous goods declared." }
         }
       },
       "shipping notice > Tracking Numbers": {
         "type": "array",
         "description": "One entry per value of Tracking Numbers.",
         "items": { "type": "object", "additionalProperties": false, "required": ["Tracking Numbers"], "properties": {
-          "Tracking Numbers": { "$ref": "#/$defs/ft-exact-text", "description": "A tracking number on the shipping notice." }
+          "Tracking Numbers": { "$ref": "#/$defs/ft-exact-text", "description": "A tracking number." }
         } }
       },
       "shipping notice > Items": {
         "type": "array",
         "description": "One entry per row of the shipping notice table.",
         "items": { "type": "object", "additionalProperties": false, "required": ["Item Code", "Quantity"], "properties": {
-          "Item Code": { "$ref": "#/$defs/ft-exact-text", "description": "The item code of the row." },
-          "Quantity": { "$ref": "#/$defs/ft-number", "description": "The quantity of the row." }
+          "Item Code": { "$ref": "#/$defs/ft-exact-text", "description": "The item code." },
+          "Quantity": { "$ref": "#/$defs/ft-number", "description": "The quantity." }
         } }
       }
     },
@@ -287,7 +287,7 @@ Report a name these rules changed under Changed by rule. The existing flow's sol
 1. **Find the project.** Run `list`, then `get "<PROJECT>"` with the name or id the user gave ([Read the project](#read-the-project)). Apply [Stop conditions](#stop-conditions).
 2. **Check the node is available,** before any conversion work: `uip maestro flow extraction check --output json`. Apply [Stop conditions](#stop-conditions).
 3. **Read the definition** with `get-taxonomy` ([Read the project](#read-the-project)) and read it whole.
-4. **Choose document types.** One type: migrate it, with nothing to ask or list. Several: ask which to migrate, list them all, and suggest starting with one; headless, migrate every type and list that choice under Open questions as **[REQUIRED]**. Make the `ft-monetary-quantity` offer ([Field types](#field-types)) in the same question, or on its own for one type, when a field qualifies; headless, keep `ft-number`.
+4. **Choose document types.** One type: migrate it, with nothing to ask or list. Several: ask which to migrate, list them all, and suggest starting with one; headless, migrate every type and list that choice under Open questions as **[REQUIRED]**.
 5. **Convert** each chosen type by [Conversion rules](#conversion-rules) into a complete `schema`: `prompt`, every group, and `$defs` with the six built-in types plus each Choice ([The document](extract-document-taxonomy.md#the-document)).
 6. **Write the nodes** in the [target flow](#target-flow) through [The loop](extract-document-node.md#the-loop), steps 2 to 7 (its step 1, the tenant check, is step 2 here): the input, steps and outputs of [Names in the flow](#names-in-the-flow); one `dynamicExtract()` step per type, chained one after another; each node's result returned as its own flow output ([Returning the result](extract-document-node.md#returning-the-result)). `check`, then `compile` or `merge`, then `validate` must return `Valid`.
 <!--skill-flavor:du-modern-upload-step:start-->
@@ -298,7 +298,7 @@ Report a name these rules changed under Changed by rule. The existing flow's sol
 
 ## Final report
 
-End with [author.md](author.md#completion-output)'s completion output, in its order, with the block below right after its item 2, **What was built**. Its item 6, **Open questions**, also lists each choice you made because the request left it open and nobody could answer: every document type migrated, when the project has several (**[REQUIRED]**); the flow name and the `ft-monetary-quantity` offer (**[OPTIONAL]**). What a rule in this guide settles is not an open question. Report each node's processor as [The loop](extract-document-node.md#the-loop), step 8, says. Drop the lines marked as conditional when they do not apply.
+End with [author.md](author.md#completion-output)'s completion output, in its order, with the block below right after its item 2, **What was built**. Its item 6, **Open questions**, also lists each choice you made because the request left it open and nobody could answer: every document type migrated, when the project has several (**[REQUIRED]**); the flow name (**[OPTIONAL]**). What a rule in this guide settles is not an open question. Report each node's processor as [The loop](extract-document-node.md#the-loop), step 8, says. Drop the lines marked as conditional when they do not apply.
 
 ```markdown
 DU modern migration of <PROJECT_NAME>: <N> of <T> document types migrated.
@@ -321,8 +321,9 @@ Changed by rule:                                                        <- "Chan
 - <PROJECT_NAME> as a folder name: `<FOLDER_NAME>`; new solution `<SOLUTION_NAME>`.   <- only when a Target flow name rule changed a name; the solution part only for a new solution
 <!--skill-flavor:du-modern-report-name:end-->
 - <FIELD_NAME> (<DOC_TYPE>): classes <TRUE_CLASS> and <FALSE_CLASS> became a Boolean, <TRUE_CLASS> true and <FALSE_CLASS> false.   <- one line per Yes/No pair
+- Money fields (<DOC_TYPE>) typed `ft-monetary-quantity`, their values now with a currency (`12.11 USD`): <FIELD_LIST>.   <- one line per type, when it has a money field
 - Table columns (<DOC_TYPE>) without the DU `Items - ` prefix: <OLD_NAME> → <NEW_NAME>; <OLD_NAME> → <NEW_NAME>.   <- one line per type, when a column was shortened
-- <each name fix, duplicate suffix, Choice key suffix, continuation group, table over 25 columns, Choice over 128 classes, dropped class descriptions, post-processing value not shared because the `prompt` would pass 4096 characters>.   <- one line each
+- <each name fix, duplicate suffix, Choice key suffix, continuation group, table over 25 columns, Choice over 128 classes, dropped class descriptions, project `Description` sentences left out of a type's `prompt`, post-processing value not shared because the `prompt` would pass 4096 characters>.   <- one line each
 
 Not migrated:
 - Trained models and labelled documents: the node does not train.
@@ -362,7 +363,7 @@ Next: <WHAT_THE_USER_DOES>.
 
 - Creating an IXP project, or a published-model node, for a migration request, including when `extraction check` fails.
 - Asking for sample documents, or reading them to choose types, before converting.
-- Typing DU text as `ft-inferred-text`, or a DU number as `ft-monetary-quantity` without the user's yes.
+- Typing DU text as `ft-inferred-text`, a money field as `ft-number`, or any other `number` as `ft-monetary-quantity`.
 - "Improving" a display name, or adding, removing or renaming a class, beyond the [Names](#names) and [Classification fields](#classification-fields) rules, including from what sample documents show.
 - A multi-valued `headers` field as a plain field, or `items` columns in the document-type group.
 - A Choice `enum` without its closing `null`.
