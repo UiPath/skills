@@ -10,11 +10,23 @@ import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from check_extract_document import BUILT_IN_TYPES, EXTRACT_NODE_TYPE, main  # noqa: E402
+from check_extract_document import BUILT_IN_SHAPES, BUILT_IN_TYPES, EXTRACT_NODE_TYPE, main  # noqa: E402
 
 NODE_ID = "extractInvoice1"
 FILE_INPUT = {"id": "invoice", "direction": "in", "type": "file", "triggerNodeId": "start"}
-ALL_DEFS = {t: {} for t in BUILT_IN_TYPES}
+# The built-in field types as extract-document-taxonomy.md's example writes them.
+ALL_DEFS = {
+    "ft-exact-text": {"title": "Exact Text", "type": ["string", "null"], "format": "verbatim"},
+    "ft-inferred-text": {"title": "Inferred Text", "type": ["string", "null"]},
+    "ft-date": {"title": "Date", "type": ["string", "null"], "format": "date"},
+    "ft-number": {"title": "Number", "type": ["string", "null"], "format": "decimal"},
+    "ft-monetary-quantity": {"title": "Monetary Quantity", "type": ["string", "null"], "format": "monetary"},
+    "ft-boolean": {"title": "Boolean", "type": ["boolean", "null"]},
+}
+TAXONOMY_GUIDE = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "..", "..", "..", "..", "skills", "uipath-maestro-flow", "references", "extract-document-taxonomy.md",
+)
 
 
 def _field(ref, description="Read it from the page."):
@@ -345,9 +357,366 @@ def test_defs_only_refuses_any_other_type(write, capsys):
     assert "$defs also has ft-text" in capsys.readouterr().err
 
 
+def test_defs_with_keys_needs_each_key(write, capsys):
+    write(_flow(schema=_schema(defs={**ALL_DEFS, "ft-tier": {}})))
+    assert _run("defs", "ft-tier") == 0
+    assert _run("defs", "ft-tier", "ft-rate") == 1
+    assert "$defs is missing ft-rate" in capsys.readouterr().err
+
+
+def test_defs_only_with_keys_allows_just_those_keys(write, capsys):
+    write(_flow(schema=_schema(defs={**ALL_DEFS, "ft-tier": {}, "ft-paperless": {}})))
+    assert _run("defs", "--only", "ft-tier", "ft-paperless") == 0
+    assert _run("defs", "--only", "ft-tier", "ft-boolean", "ft-paperless") == 0
+    assert _run("defs", "--only", "ft-tier") == 1
+    assert "$defs also has ft-paperless, which is not a built-in field type or a listed key" in (
+        capsys.readouterr().err
+    )
+
+
+def test_defs_refuses_a_key_given_twice(write):
+    write(_flow(schema=_schema(defs={**ALL_DEFS, "ft-tier": {}})))
+    assert _run("defs", "ft-tier", "ft-tier") == 2
+
+
+def test_built_in_shapes_match_the_taxonomy_guide():
+    with open(TAXONOMY_GUIDE, encoding="utf-8") as f:
+        example = f.read().split("```json", 1)[1].split("```", 1)[0]
+    defs = json.loads(example)["outputSchema"]["$defs"]
+    assert {k: (tuple(v["type"]), v.get("format")) for k, v in defs.items()} == BUILT_IN_SHAPES
+    assert defs == ALL_DEFS
+
+
+@pytest.mark.parametrize(
+    ("key", "entry", "messages"),
+    [
+        (
+            "ft-boolean",
+            {"title": "Boolean", "type": ["string", "null"], "enum": ["Yes", "No", None]},
+            [
+                '$defs ft-boolean has type ["string", "null"], not ["boolean", "null"]',
+                '$defs ft-boolean has an enum ["Yes", "No", null]; a built-in field type has none',
+            ],
+        ),
+        ("ft-boolean", {"type": ["string", "null"]}, ['$defs ft-boolean has type ["string", "null"], not ["boolean", "null"]']),
+        ("ft-exact-text", {"title": "Exact Text", "type": ["string", "null"]}, ['$defs ft-exact-text has format none, not "verbatim"']),
+        (
+            "ft-inferred-text",
+            {"title": "Inferred Text", "type": ["string", "null"], "format": "verbatim"},
+            ['$defs ft-inferred-text has format "verbatim", not none'],
+        ),
+        ("ft-date", {"title": "Date", "type": "string", "format": "date"}, ['$defs ft-date has type "string", not ["string", "null"]']),
+        ("ft-number", [], ["$defs ft-number is [], not an object"]),
+    ],
+    ids=["boolean-as-choice", "boolean-as-string", "exact-text-without-format", "inferred-text-with-format",
+         "date-not-nullable", "number-not-an-object"],
+)
+def test_defs_fails_a_redefined_built_in(write, capsys, key, entry, messages):
+    write(_flow(schema=_schema(defs={**ALL_DEFS, key: entry})))
+    assert _run("defs") == 1
+    err = capsys.readouterr().err
+    for message in messages:
+        assert message in err
+    assert _run("defs", "--only") == 1
+
+
+def test_defs_ignores_the_order_of_a_built_in_type_list(write):
+    write(_flow(schema=_schema(defs={**ALL_DEFS, "ft-boolean": {"title": "Boolean", "type": ["null", "boolean"]}})))
+    assert _run("defs", "--only") == 0
+
+
+TIER_ENUM = ["Home", "Shop", "Plant", None]
+
+
+def _choice_schema(tier_ref="ft-tier", tier_def=None, extra_groups=None):
+    """A taxonomy with one Choice field, Tier, and a plain field typed by a built-in type."""
+    groups = {
+        "bill": {
+            "description": "The bill.",
+            "properties": {"Tier": _field(tier_ref), "Account": _field("ft-exact-text")},
+        },
+        **(extra_groups or {}),
+    }
+    if tier_def is None:
+        tier_def = {"title": "Tier", "type": ["string", "null"], "enum": TIER_ENUM}
+    return _schema(groups=groups, defs={**ALL_DEFS, "ft-tier": tier_def})
+
+
+def _choice(**entry):
+    return json.dumps([{"name": "Tier", "enum": TIER_ENUM, **entry}])
+
+
+def test_choice_passes_the_exact_enum_with_title_key_and_group(write, capsys):
+    write(_flow(schema=_choice_schema()))
+    assert _run("choice", _choice()) == 0
+    assert _run("choice", _choice(title="Tier", key="ft-tier", group="bill")) == 0
+    assert "OK: choice" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "enum",
+    [
+        ["Shop", "Home", "Plant", None],
+        ["Home", "Shop", "Plant"],
+        ["Home", "Shop", "Plant", "Other", None],
+        ["Home", "Shop", "Factory", None],
+        [None, "Home", "Shop", "Plant"],
+    ],
+    ids=["reordered", "no-null", "extra-class", "renamed-class", "null-first"],
+)
+def test_choice_fails_any_other_enum(write, capsys, enum):
+    write(_flow(schema=_choice_schema(tier_def={"title": "Tier", "type": ["string", "null"], "enum": enum})))
+    assert _run("choice", _choice()) == 1
+    err = capsys.readouterr().err
+    assert f"$defs ft-tier has enum {json.dumps(enum)}, not {json.dumps(TIER_ENUM)}" in err
+
+
+def test_choice_fails_a_field_typed_by_a_built_in_type(write, capsys):
+    write(_flow(schema=_choice_schema(tier_ref="ft-inferred-text")))
+    assert _run("choice", _choice()) == 1
+    assert "'bill > Tier' is typed ft-inferred-text, a built-in field type, not a Choice" in capsys.readouterr().err
+
+
+def test_choice_fails_a_ref_to_no_defs_entry(write, capsys):
+    write(_flow(schema=_choice_schema(tier_ref="ft-tiers")))
+    assert _run("choice", _choice()) == 1
+    assert "'bill > Tier' has $ref \"#/$defs/ft-tiers\", which names no $defs entry" in capsys.readouterr().err
+
+
+def test_choice_names_a_wrong_title_and_key(write, capsys):
+    write(_flow(schema=_choice_schema()))
+    assert _run("choice", _choice(title="Tariff", key="ft-tariff")) == 1
+    err = capsys.readouterr().err
+    assert "'bill > Tier' uses $defs key ft-tier, not ft-tariff" in err
+    assert '$defs ft-tier has title "Tier", not "Tariff"' in err
+
+
+def test_choice_fails_a_missing_field_or_one_in_another_group(write, capsys):
+    write(_flow(schema=_choice_schema()))
+    assert _run("choice", json.dumps([{"name": "Rate", "enum": TIER_ENUM}])) == 1
+    assert "'Rate' names no field" in capsys.readouterr().err
+    assert _run("choice", _choice(group="bill > Items")) == 1
+    assert "'bill > Items > Tier' names no field" in capsys.readouterr().err
+
+
+def test_choice_asks_for_a_group_when_two_fields_share_the_name(write, capsys):
+    second = {"bill (2)": {"description": "More.", "properties": {"Tier": _field("ft-tier")}}}
+    write(_flow(schema=_choice_schema(extra_groups=second)))
+    assert _run("choice", _choice()) == 1
+    assert "'Tier' names 2 fields; give its group" in capsys.readouterr().err
+    assert _run("choice", _choice(group="bill (2)")) == 0
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "not json",
+        "[]",
+        '{"name": "Tier", "enum": ["Home", null]}',
+        '[{"enum": ["Home", null]}]',
+        '[{"name": "Tier"}]',
+        '[{"name": "Tier", "enum": []}]',
+        '[{"name": "Tier", "enum": ["Home", 3]}]',
+        '[{"name": "Tier", "enum": ["Home", null], "title": 1}]',
+        '[{"name": "Tier", "enum": ["Home", null], "type": "ft-tier"}]',
+    ],
+    ids=["not-json", "empty", "object", "no-name", "no-enum", "empty-enum", "number-in-enum", "number-title", "unknown-key"],
+)
+def test_malformed_choice_value_is_a_usage_error(write, value):
+    write(_flow(schema=_choice_schema()))
+    assert _run("choice", value) == 2
+
+
+def test_choice_takes_one_value(write):
+    write(_flow(schema=_choice_schema()))
+    assert _run("choice") == 2
+    assert _run("choice", _choice(), _choice()) == 2
+
+
+DU_MIGRATION_TASK = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "extract-document", "du_modern_migration", "du_modern_migration.yaml"
+)
+
+
+def test_prompt_passes_the_exact_text(write):
+    write(_flow())
+    assert _run("prompt", "Extract the invoice.") == 0
+
+
+def test_prompt_fails_any_other_text(write, capsys):
+    write(_flow())
+    assert _run("prompt", "Extract the invoice") == 1
+    assert 'the prompt is "Extract the invoice.", not "Extract the invoice"' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("values", [[], ["one", "two"]], ids=["none", "two"])
+def test_prompt_takes_one_value(write, values):
+    write(_flow())
+    assert _run("prompt", *values) == 2
+
+
+def test_group_passes_its_description_and_kind(write):
+    write(_flow())
+    assert (
+        _run(
+            "group",
+            '[{"key": "Invoice", "description": "The invoice header.", "repeats": false},'
+            ' {"key": "Line Items", "repeats": true}]',
+        )
+        == 0
+    )
+
+
+def test_group_names_a_wrong_description_a_wrong_kind_and_a_missing_group(write, capsys):
+    write(_flow())
+    assert (
+        _run(
+            "group",
+            '[{"key": "Invoice", "description": "The invoice."}, {"key": "Line Items", "repeats": false},'
+            ' {"key": "Taxes", "repeats": true}]',
+        )
+        == 1
+    )
+    err = capsys.readouterr().err
+    assert 'group "Invoice" has description "The invoice header.", not "The invoice."' in err
+    assert 'group "Line Items" is a table' in err
+    assert 'no group "Taxes" (groups: ["Invoice", "Line Items"])' in err
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "{",
+        "[]",
+        '{"key": "Invoice"}',
+        '[{"key": "Invoice"}]',
+        '[{"description": "x"}]',
+        '[{"key": "Invoice", "repeats": "no"}]',
+        '[{"key": "Invoice", "name": "x"}]',
+    ],
+    ids=["not-json", "empty", "object", "key-only", "no-key", "string-repeats", "unknown-key"],
+)
+def test_malformed_group_value_is_a_usage_error(write, value):
+    write(_flow())
+    assert _run("group", value) == 2
+
+
+def test_order_passes_groups_and_fields_in_the_listed_order(write):
+    write(_flow())
+    assert (
+        _run("order", '{"groups": ["Invoice", "Line Items"], "fields": {"Invoice": ["Vendor Name", "Total"]}}') == 0
+    )
+
+
+def test_order_fails_groups_out_of_order(write, capsys):
+    write(_flow())
+    assert _run("order", '{"groups": ["Line Items", "Invoice"]}') == 1
+    assert 'the groups come in the order ["Invoice", "Line Items"], not ["Line Items", "Invoice"]' in (
+        capsys.readouterr().err
+    )
+
+
+def test_order_fails_fields_out_of_order_and_names_a_missing_one(write, capsys):
+    write(_flow())
+    assert (
+        _run("order", '{"fields": {"Invoice": ["Total", "Vendor Name"], "Line Items": ["Quantity", "Price"]}}') == 1
+    )
+    err = capsys.readouterr().err
+    assert 'the fields of "Invoice" come in the order ["Vendor Name", "Total"], not ["Total", "Vendor Name"]' in err
+    assert 'the fields of "Line Items" do not include ["Price"]' in err
+
+
+def test_order_names_a_missing_group(write, capsys):
+    write(_flow())
+    assert _run("order", '{"fields": {"Taxes": ["Rate"]}}') == 1
+    assert 'no group "Taxes"' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "{",
+        "{}",
+        '["Invoice"]',
+        '{"groups": []}',
+        '{"groups": "Invoice"}',
+        '{"fields": {"Invoice": []}}',
+        '{"rows": []}',
+    ],
+    ids=["not-json", "empty", "array", "empty-groups", "string-groups", "empty-fields", "unknown-key"],
+)
+def test_malformed_order_value_is_a_usage_error(write, value):
+    write(_flow())
+    assert _run("order", value) == 2
+
+
+def _returning_flow(name="invoiceData", expression=f"$vars.{NODE_ID}.output.result.output"):
+    flow = _flow()
+    flow["nodes"].append(
+        {
+            "id": "end",
+            "type": "core.control.end",
+            "outputs": {name: {"source": {"type": "jsExpression", "expression": expression}}},
+        }
+    )
+    return flow
+
+
+def test_output_passes_when_an_end_node_returns_the_result_by_that_name(write):
+    write(_returning_flow())
+    assert _run("output", "invoiceData") == 0
+
+
+@pytest.mark.parametrize(
+    "flow",
+    [_returning_flow(name="data"), _returning_flow(expression=f"$vars.{NODE_ID}.output"), _flow()],
+    ids=["other-name", "other-source", "no-end-node"],
+)
+def test_output_fails_another_name_another_source_or_no_end_node(write, capsys, flow):
+    write(flow)
+    assert _run("output", "invoiceData") == 1
+    assert f"no End node returns $vars.{NODE_ID}.output.result.output as invoiceData" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("values", [[], ["a", "b"]], ids=["none", "two"])
+def test_output_takes_one_name(write, values):
+    write(_returning_flow())
+    assert _run("output", *values) == 2
+
+
+def test_file_ref_with_a_name_checks_the_input_id(write, capsys):
+    write(_flow())
+    assert _run("file-ref", "invoice") == 0
+    assert _run("file-ref", "document") == 1
+    assert "reads no declared file input named document" in capsys.readouterr().err
+    assert _run("file-ref", "invoice", "document") == 2
+
+
+def test_negative_lookahead_needs_dotall_to_see_past_a_line_break(write):
+    phone = _field("ft-exact-text", "The phone.\nAs printed.")
+    write(_flow(schema=_schema(groups={"Invoice": {"properties": {"Phone": phone}}})))
+    assert _run("fields", '[{"name": "Phone", "instructions_matches": "^(?!.*As printed)"}]') == 0
+    assert _run("fields", '[{"name": "Phone", "instructions_matches": "(?s)^(?!.*As printed)"}]') == 1
+
+
+def test_du_migration_negative_lookaheads_span_lines():
+    with open(DU_MIGRATION_TASK, encoding="utf-8") as f:
+        commands = [c.get("command", "") for c in yaml.safe_load(f)["success_criteria"]]
+    patterns = [
+        entry["instructions_matches"]
+        for words in map(shlex.split, commands)
+        if "fields" in words
+        for entry in json.loads(words[-1])
+        if "(?!" in entry.get("instructions_matches", "")
+    ]
+    assert patterns
+    assert [p for p in patterns if not p.startswith("(?s)")] == []
+
+
 def test_only_applies_to_fields_and_defs(write):
     write(_flow())
     assert _run("has-instructions", "--only") == 2
+    assert _run("choice", "--only", _choice()) == 2
 
 
 def test_checks_without_values_refuse_them(write):
