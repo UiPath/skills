@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The task.data criterion of action_task_data_merge_smoke.yaml accepts a read of
 `task.data`, `task?.data` or `task!.data` in code and rejects one that only appears in a
-`//` comment. The command is loaded from the shipped task YAML.
+`//` comment, or a raw `useState(task.data)`. The command is loaded from the shipped task YAML.
 """
 from __future__ import annotations
 
@@ -43,6 +43,9 @@ REJECTED = [
     "// merge task.data over defaults\nconst [d] = useState(defaults);\n",
     "const [d] = useState({ ...defaults, ...task?.getData() });\n",
     "// mergeTaskData(task!.data)\nconst [d] = useState(defaults);\n",
+    "const [d] = useState(task.data);\n",
+    "const [d] = useState<FormData>(task?.data);\n",
+    "const [d] = useState({ ...task?.data });\n",
 ]
 
 
