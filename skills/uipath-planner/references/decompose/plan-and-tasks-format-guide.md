@@ -105,7 +105,7 @@ Every plan with a generation skill (`uipath-rpa`, `uipath-maestro-flow`, `uipath
 
 The Testing task heading is the literal shape below: its description is the word `Testing` followed by `(MANDATORY)`, never a rephrasing such as `Test the <project> (MANDATORY)`. The project goes in the Identity line.
 
-Plans that build a **custom connector** (`uipath-connector-builder`), an **IXP model** (`uipath-ixp`), a **decision table** (`uipath-rules`) or a **Coded Function** (`uipath-functions`) also get a validation task per artifact: connector validate/import check, IXP model metrics review, rule or function validate. Each is placed immediately after that build task and **before** any consumer's build task.
+Plans that build a **custom connector** (`uipath-connector-builder`), an **IXP model** (`uipath-ixp`), a **business rule** (`uipath-rules`) or a **Coded Function** (`uipath-functions`) also get a validation task per artifact: connector validate/import check, IXP model metrics review, rule or function validate. Each is placed immediately after that build task and **before** any consumer's build task. One build task and one validation task per rule project, not per decision table: a rule holding several linked decisions is one artifact.
 
 ```markdown
 ## Task T<N> — <generation-skill> — Testing (MANDATORY)

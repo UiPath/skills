@@ -31,7 +31,7 @@ writes every node 96 × 96 on one row at y = 144 (an agent node's `ui.size` is
 (never on a merged or `.layout()` file), and in a `.layout()` give each agent
 node `dim(288, 96)` and each container at least `dim(560, 320)`;
 <!--skill-flavor:compile-layout-sdk-upgrade:start-->
-or upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+or upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:compile-layout-sdk-upgrade:end-->
 
 Add nodes in the `.flow.ts` source and recompile; `compile` positions them. A node added to the `.flow` outside `compile` (a hand edit) lands at `layout.nodes[<id>].position` 0,0: on a file without an author-chosen layout, run `format` and confirm every `layout.nodes` entry has a distinct position. With an author-chosen layout, skip `format` and place the nodes in source with `.layout()` (below), then recompile.
@@ -73,7 +73,7 @@ Rules:
 3. **Name every node, or none.** A missing entry falls back to compile's one-row placeholder, which lands on top of your layout. A key that names no node is dropped with a `LAYOUT_UNKNOWN_KEY` warning (an SDK older than 6.115.0 fails `compile` on it); remove it.
 4. **Never `format` a file whose source sets `.layout()`.** `format` re-lays out every node and discards the source's positions, exactly as it does to a merged brownfield file.
 <!--skill-flavor:layout-sdk-version:start-->
-5. **`at` and `dim` need `@uipath/maestro-builder-sdk` 6.36.0 or later** — check that `dist/api-index.md` in the SDK copy in use lists them. If not, upgrade that copy: run `npm install @uipath/maestro-builder-sdk@latest` in a workspace with its own `node_modules` copy (used before the global one), else run `npm install -g @uipath/maestro-builder-sdk@latest`; or write `{ position: { x, y } }` with optional `size: { width, height }`.
+5. **`at` and `dim` need `@uipath/maestro-builder-sdk` 6.36.0 or later** — check that `dist/api-index.md` in the SDK copy in use lists them. If not, upgrade that copy: in a workspace with its own `node_modules` copy (used before the global one), else the global one; or write `{ position: { x, y } }` with optional `size: { width, height }`.
 <!--skill-flavor:layout-sdk-version:end-->
 
 ## Refresh solution resources first
@@ -132,6 +132,7 @@ Operational constraints:
 - **`Debug polling timed out after <N>s` is not a failure.** The run continues server-side. Take `instanceId` from stderr and poll `uip maestro flow debug-instance status <INSTANCE_ID> --output json`.
 <!--skill-flavor:operate-debug-wait:end-->
 - **An RPA step does not run under a headless debug** ([rpa-workflow.md](rpa-workflow.md#evidence-boundary)).
+- **A flow that starts on a connector event replays the newest matching event.** It does not wait, and inputs do not change the event. Cause the event first, then debug ([event-trigger.md](event-trigger.md#debugging-an-event-started-flow)).
 <!--skill-flavor:operate-debug-scratch-copy:start-->
 - **Every process and connection node must resolve.** Missing tenant resources (a placeholder process key, a stub connection) prevent provisioning and starting; `Data.missingResources` names them although `check` and `validate` pass. To debug the rest, debug a scratch copy without those nodes, delete it afterward, and report the run as the copy's.
 <!--skill-flavor:operate-debug-scratch-copy:end-->

@@ -448,6 +448,18 @@ spelled per case-data-and-time-guide.md § External names. -->
 |----------|------|--------|------------------------|---------------|
 | <resource name> | <process \| rpa \| flow-process \| business-rule \| function> | <folder path or <UNRESOLVED>> | <processOrchestrationId or the resource's registry id (+version), or <UNRESOLVED>> | <task names> |
 
+### Business Rules
+
+<!-- Every BusinessRules project the case evaluates, so the build gets a rule project of its own. One row per
+project, not per decision: a rule holds one decision table or several linked decisions and its `.dmn` holds them
+all. Decisions and their tables: §4 Business Rules. The key a `business-rule` task binds with is the deployed
+rule's — the build reads it from `tasks describe --type business-rule`, so this table never names it.
+A rule already deployed is a `### Processes & RPA` row with Type `business-rule` instead. Empty: `> None.` -->
+
+| Project | Decisions | Called from | Skill |
+|---|---|---|---|
+| <PROJECT_NAME> | <DECISION_IDS_AND_NAMES> | <BUSINESS_RULE_TASK_ID> | `uipath-rules` |
+
 ### Child Cases
 
 | Child Case | Folder | Resource ID | Identifier Prefix | Wait for Completion | Used By Tasks |

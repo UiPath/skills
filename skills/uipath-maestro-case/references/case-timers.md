@@ -8,11 +8,28 @@ Wait-for-timer task values read from a case input. Exact signatures: `TimerSpecD
 1. New timer whose duration comes from case input: write `=js:vars.<id>`, form
    Case Designer saves when variable picked.
    ```ts
+   import { casePlan, manualTrigger, rule } from '@uipath/maestro-builder-sdk/case';
+
    const manual = manualTrigger();
-   // ... casePlan(...).trigger(manual)
-   .input({ holdFor: { type: 'string', default: 'PT10S' } }, { from: manual })
-   .stage('Wait', (s) => s.task('Hold', (t) => t.waitForTimer({ duration: '=js:vars.holdFor' })))
+   export default casePlan('timer-hold')
+     .trigger(manual)
+     .input({ holdFor: { type: 'string', default: 'PT10S' } }, { from: manual })
+     .stage('Wait', (s) =>
+       s.required().entryWhen(rule('case-entered'))
+         .exitWhen(rule('required-tasks-completed'), { marksStageComplete: true })
+         .task('Hold', (t) =>
+           t.waitForTimer({ duration: '=js:vars.holdFor' }).required().entryWhen(rule('current-stage-entered'))))
+     .completeWhen(rule('required-stages-completed'))
+     .build();
    ```
+   Seeded source (SKILL.md step 5): splice the `.input(...)`, `.stage(...)`
+   and `.completeWhen(...)` calls into the decompiled chain, binding the input
+   to the seeded trigger (`{ from: trigger1 }`; its plan id is `trigger_1`).
+   A seeded stage with no tasks (newer `case init`) is replaced by the
+   example's stage, never kept beside it: an empty required stage fails
+   `validate --strict` and never completes. Keep a seeded `.completeWhen`
+   instead of adding a second, and keep the `casePlan` id, `.name`,
+   `.identifier` and `preserveCaseJson(...)`.
 2. `<id>` is input's `inputOutputs` id (trigger output's `var`), not display
    name. New `.case.ts` with unique input names: id equals name. Two inputs
    sharing a name get distinct ids (`producer`, `producer2`): give inputs

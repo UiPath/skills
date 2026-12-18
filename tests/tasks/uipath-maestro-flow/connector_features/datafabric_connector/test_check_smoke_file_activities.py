@@ -17,6 +17,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 CHECKER = Path(__file__).resolve().parent / "check_smoke_file_activities.py"
 ENTITY = "FlowCodeEvalEntity"
 DS = "uipath.connector.uipath-uipath-dataservice."
@@ -90,17 +92,23 @@ def test_raw_unconfigured_create_fails_and_is_named_as_unconfigured(tmp_path: Pa
     assert "createRecord (create-entity-record)" in r.stderr
 
 
-def test_nested_body_object_still_fails_on_required_fields(tmp_path: Path) -> None:
+@pytest.mark.parametrize("suffix", ["", "-preview-"])
+def test_nested_body_object_still_fails_on_required_fields(tmp_path: Path, suffix: str) -> None:
     # The 2026-08-31 22:43 SDK artifact: a forged overlay nested the body under `body`.
     create = _configured("createRecord", "create-entity-record",
                          body={"body": {"title": "t", "description": "d", "score": 42.5}})
-    _write(tmp_path, _file_nodes(create))
+    nodes = _file_nodes(create)
+    for node in nodes:
+        if node["type"].startswith(DS):
+            node["type"] += suffix
+    _write(tmp_path, nodes)
     r = _run(tmp_path)
     assert r.returncode == 1
     assert "create body missing required fields" in r.stderr
 
 
-def test_v3_tenant_entity_in_query_and_field_in_body_passes(tmp_path: Path) -> None:
+@pytest.mark.parametrize("suffix", ["", "-preview-", "-unknown-"])
+def test_v3_tenant_entity_in_query_and_field_in_body_passes(tmp_path: Path, suffix: str) -> None:
     # SDK V3 compile: entity in `queryParameters`, `_fieldName` in `bodyParameters`, no `pathParameters`.
     tenant = {"entityScope": "tenant", "tenantEntityName": ENTITY}
     nodes = [
@@ -116,6 +124,9 @@ def test_v3_tenant_entity_in_query_and_field_in_body_passes(tmp_path: Path) -> N
                     query={**tenant, "recordId": "=js:$vars.createRecord.output.Id"}, body={"_fieldName": "file1"}),
         {"id": "end", "type": "core.control.end"},
     ]
+    for node in nodes:
+        if node["type"].startswith(DS):
+            node["type"] += suffix
     _write(tmp_path, nodes)
     r = _run(tmp_path)
-    assert r.returncode == 0, r.stderr
+    assert r.returncode == (1 if suffix == "-unknown-" else 0), r.stderr

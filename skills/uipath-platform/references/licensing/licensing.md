@@ -14,7 +14,7 @@ Manage UiPath organization licensing: tenant allocations, user/group bundles, co
 
 All commands emit `{Result, Code, Data, ...}`. `Code` identifies the payload (`TenantLicenses`, `UserLicensesSet`, `GroupRules`, `LicensesConsumablesSummary`, `UserUsageList`, `TopUpStarted`, `TenantFolderOutcomeBilling`, etc.). Paginated commands add `Pagination`; increment `--offset` by `--limit` until `Returned < Limit`.
 
-Save responses by redirecting stdout only: `uip platform ... --output json > available.json`. Never send `2>&1` into the artifact: `groups rules details` writes its rule summary to stderr, which would precede the JSON and make the file unparsable. Capture stderr separately when needed (`2> details.err`). Each artifact must be one raw, independently parseable envelope, never assembled from other command output.
+Save responses by redirecting stdout only: `uip platform ... --output json > available.json`. Keep diagnostic logs separate from JSON; capture stderr separately when needed (`2> details.err`). `groups rules details` returns rule metadata, `Data.Bundles`, and `Data.Users` in the envelope, with no separate rule summary on stderr. Each artifact must be one raw, independently parseable envelope, never assembled from other command output.
 
 ## Workflow References
 

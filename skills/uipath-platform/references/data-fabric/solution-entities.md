@@ -294,37 +294,19 @@ An entity project emits no package of its own — its definition resource under
 `resources/solution_folder/entity/native/` is the deployable payload, so pack
 validates the project rather than building it.
 
-**Studio Web cannot import Entity projects.** It leaves them out of the cloud
-copy of the solution that `uip solution upload` and `uip maestro flow debug`
-create, so the Entity project is not editable in the browser, and a
-`solution download` will not contain it.
+**Studio Web imports Entity projects.** `uip solution upload` and
+`uip maestro flow debug` send the Entity project with the rest of the solution,
+and Studio Web keeps it in the cloud copy.
 
-**`flow debug` works once per solution, then fails.** The first
-`uip maestro flow debug` creates the cloud solution and provisions the entity
-into a `Debug_<project>` folder, so that run reads and writes records normally.
-Every later run overwrites that same cloud solution, which Studio Web does not
-support for a solution with an Entity project — from the second run on, the
-debug fails. Tell the user before they rely on it:
+**`flow debug` runs as often as needed.** Each run provisions the entity into a
+`Debug_<project>` folder, so the flow reads and writes records normally, and
+overwrites the same cloud solution, Entity project included.
 
-- **To debug repeatedly, use the UiPath extension for VS Code**, which debugs
-  the local solution and handles Entity projects.
-- Use `uip maestro flow debug` only for a single check of a fresh solution.
-- To ship, `uip solution pack` / `publish` / `deploy run` is unaffected — the
-  entity is created in the deployment's folder and the flow binds to it.
-
-Two consequences worth knowing before you reach for `upload`:
-
-- **An Entity-only solution has nothing to upload.** Omitting every project
-  would leave an empty cloud solution reported as a success, so `upload`
-  fails instead. That is a real shape — `entities create Product --local`
-  with no other project scaffolds exactly it. Ship it with
-  `uip solution pack` / `publish`, which is the path that deploys the
-  entity anyway.
-- **Upload the directory, not a prebuilt `.uis`.** The `.uis` bytes pass
-  through untouched, so nothing can omit a project from one; an archive
-  that already holds an Entity project is refused up front rather than sent
-  to fail with a bare `20039`. `uip solution upload <solution-dir>` is the
-  form that omits and reports.
+If an upload fails with `20039` and
+`This type of project has no import functionality implemented`, that Studio Web
+does not import Entity projects yet, so debug cannot run there. Shipping with
+`uip solution pack` / `publish` / `deploy run` is unaffected: the entity is
+created in the deployment's folder and the flow binds to it.
 <!--skill-flavor:local-shipping:end-->
 
 ---
