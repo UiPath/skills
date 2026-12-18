@@ -243,7 +243,9 @@ uip agent refresh "<AGENT_NAME>" --output json
 uip agent validate "<AGENT_NAME>" --output json
 
 # Refresh solution resources — imports the App binding from bindings_v2.json into the solution.
-uip solution resources refresh --output json
+<!--skill-flavor:escalation-refresh-command:start-->
+# refresh the solution's resources with the uipath-solution skill
+<!--skill-flavor:escalation-refresh-command:end-->
 ```
 
 After refresh, confirm the four solution-level app files exist under `resources/solution_folder/`:

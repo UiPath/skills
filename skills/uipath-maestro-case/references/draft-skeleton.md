@@ -149,7 +149,7 @@ The header lines, the trigger and the last line are the ones the decompiled seed
 ## Steps
 
 <!--skill-flavor:draft-steps:start-->
-1. Scaffold as steps 1 and 2 of the [Workflow](../SKILL.md#workflow) say: `uip solution init`, then `uip maestro case init` from inside the solution dir, and the SDK.
+1. Scaffold as steps 1 and 2 of the [Workflow](../SKILL.md#workflow) say: the solution created for a Case project with the `uipath-solution` skill, then `uip maestro case init` from inside the solution dir, the register hand-off for the Case project right after it, and the SDK.
    `<project>/<plan>` below is the plan `case init` seeded.
 2. Seed `<Name>.case.ts` by decompiling that plan, as step 5 of the Workflow says. Then rewrite the chain between `.trigger(...)` and `.build()` as the skeleton, in one write.
    Keep the first comment line, the case id, `.schemaVersion(...)`, `.name(...)`, `.identifier(...)`, the trigger and the trailing `preserveCaseJson(...)`.
@@ -172,11 +172,11 @@ The header lines, the trigger and the last line are the ones the decompiled seed
 4. **Upload it, so the user sees it on the canvas**, unless the request forbids upload or tenant calls:
 
    ```bash
-   uip solution resources refresh --solution-folder "<SolutionDir>" --output json
+   # refresh "<SolutionDir>"'s resources with the uipath-solution skill, then:
    uip solution upload "<SolutionDir>" --output json
    ```
 
-   `<SolutionDir>` is the solution `uip solution init` made. The gate reply carries the returned `Data.DesignerUrl`.
+   `<SolutionDir>` is the solution created in step 1. The gate reply carries the returned `Data.DesignerUrl`.
    After a gate reply that said `, uploaded`, upload the folder that [After the answer](#after-the-answer) names instead.
    Studio Web renames a new solution whose name is taken. When `Data.Response.Name` differs from `<Solution>`, say that name in the reply's one sentence.
    Do not ask first when this run created the solution: a draft request authorizes the upload that shows it. A skeleton names no assignee, so the [recipient list](case-runtime.md#action-recipients-and-the-go-live-trap) is empty.
@@ -273,11 +273,11 @@ Copy nothing from it into `<SolutionDir>` but the one plan file named below, and
 
   ```bash
   uip maestro case compile <Name>.case.ts -o "<Data.ExtractedTo>/<project>/<plan>"
-  uip solution resources refresh --solution-folder "<Data.ExtractedTo>" --output json
+  # refresh "<Data.ExtractedTo>"'s resources with the uipath-solution skill, then:
   uip solution upload "<Data.ExtractedTo>" --output json
   ```
 
-  This takes the place of the two commands of step 4 and of the [final report](final-report-template.md#upload-the-built-case).
+  This takes the place of the two steps of step 4 and of the [final report](final-report-template.md#upload-the-built-case).
 
 When an earlier gate uploaded and the last one did not, skip this check: the local plan is the newer one. Do not upload again until the user says to replace the Studio Web copy.
 <!--skill-flavor:draft-cloud-copy:end-->

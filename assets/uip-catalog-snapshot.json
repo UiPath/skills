@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-17T04:07:38Z",
-  "cli_version": "1.210.0-dev.10730",
+  "generated_at": "2026-12-18T04:07:56Z",
+  "cli_version": "1.210.0-dev.10795",
   "verbs": [
     "admin",
     "admin audit",
@@ -772,6 +772,10 @@
     "is connectors publish",
     "is connectors publish-status",
     "is connectors swagger",
+    "is connectors test-connections",
+    "is connectors test-connections create",
+    "is connectors test-connections delete",
+    "is connectors test-connections list",
     "is connectors versions",
     "is resources",
     "is resources describe",
