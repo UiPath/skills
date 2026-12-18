@@ -157,7 +157,7 @@ jobs:
         with:
           app-id: ${{ vars.REPO_BOT_APP_ID }}
           private-key: ${{ secrets.REPO_BOT_PRIVATE_KEY }}
-          permission-contents: write
+          permission-contents: read
           permission-pull-requests: write
           permission-issues: write
 

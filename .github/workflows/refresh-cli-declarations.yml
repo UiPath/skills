@@ -148,14 +148,22 @@ jobs:
           name: refresh
           path: ${{ runner.temp }}/refresh
 
-      # `build` ran npm, so its artifact and its paths list are untrusted. The
-      # allowlist comes from this checkout's declarations instead.
+      # `build` ran npm, so its artifact and its paths list are untrusted. Each
+      # check reads this checkout, not the build job:
+      # - the allowlist comes from this checkout's declarations;
+      # - a snapshot may change only its Data, and a generated-block file only
+      #   inside its block, with each marker present once;
+      # - after applying, every generator re-runs from the applied snapshot and
+      #   must leave each block as it is, so block text the snapshot would not
+      #   render (and the generator's shape checks would not pass) is refused.
       - name: Apply the refreshed files
         run: |
           set -euo pipefail
           python3 scripts/refresh-cli-declarations.py --writable > "$RUNNER_TEMP/writable.txt"
+          python3 scripts/refresh-cli-declarations.py --verify-artifact "$RUNNER_TEMP/refresh/files"
           python3 scripts/apply-refresh-files.py --from "$RUNNER_TEMP/refresh/files" \
             --allow-file "$RUNNER_TEMP/writable.txt" > "$RUNNER_TEMP/applied.txt"
+          python3 scripts/refresh-cli-declarations.py --check-generated
           cat "$RUNNER_TEMP/applied.txt"
 
       # App token, not GITHUB_TOKEN, so the PR triggers the `pull_request:`
@@ -166,7 +174,7 @@ jobs:
         with:
           app-id: ${{ vars.REPO_BOT_APP_ID }}
           private-key: ${{ secrets.REPO_BOT_PRIVATE_KEY }}
-          permission-contents: write
+          permission-contents: read
           permission-pull-requests: write
           permission-issues: write
 
