@@ -133,9 +133,11 @@ overrides:
   # Two description overlaps kept on purpose: Maestro Flow and Maestro BPMN share their SDK/operate/diagnose
   # vocabulary (they differ by artifact, .flow vs .bpmn), and MCP servers and A2A agents are both Agent Gateway
   # registrations. On 477 held-out activation prompts across four harnesses the other skill of the pair fired on 2 of
-  # 145 flow/bpmn and 0 of 110 mcp/a2a runs, so the lexical overlap is reported, not warned. The finding is raised
-  # on the first skill of each pair. The flow/bpmn overlap is already on main; the mcp/a2a one is new with the
-  # shorter descriptions.
+  # 145 flow/bpmn and 0 of 110 mcp/a2a runs, so the lexical overlap is reported, not warned. The rule raises the
+  # finding on the alphabetically later skill of a pair (maestro-flow, mcp-servers), so the paths name those two.
+  # The flow/bpmn overlap is already on main; the mcp/a2a one is new with the shorter descriptions. Overrides match
+  # rule + path only, so this also reports (does not warn on) any other overlap raised on these two files; narrow it
+  # to the two pairs once skill-linter can match a finding's key (the other skill).
   - paths: ["skills/uipath-maestro-flow/SKILL.md", "skills/uipath-mcp-servers/SKILL.md"]
     rules: {XSKILL-DESC-OVERLAP: info}
   - paths: ["skills/uipath-maestro-bpmn/**"]
