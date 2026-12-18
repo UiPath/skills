@@ -675,7 +675,15 @@ test("both Flow flavors ask before optional Slack setup and preserve a publishab
     assert.match(fallback, /Slack is not enabled/);
     assert.match(fallback, /nonblank channel/);
     assert.match(fallback, /branch.*whitespace-only channel.*both paths/i);
+    assert.match(fallback, /headless.*pending.*do not add the mock/i);
+    assert.doesNotMatch(fallback, /simulated connection/);
   }
+});
+
+test("the studioweb Flow skill keeps its own optional Slack decline carve-outs", (t) => {
+  const skill = readFileSync(join(buildStudioweb(t), "uipath-maestro-flow/SKILL.md"), "utf8");
+  assert.match(skill, /If none is enabled for \[optional Slack delivery\][^\n]*ask whether to connect\. Only if the user explicitly declines/);
+  assert.match(skill, /`mock\(\)` only for capabilities the search proved absent or when the user declines optional Slack setup/);
 });
 
 test("the studioweb Flow skill names no terminal-only command", (t) => {
