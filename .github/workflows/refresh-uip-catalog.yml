@@ -186,16 +186,18 @@ jobs:
 
       # App token, not GITHUB_TOKEN: a PR opened by GITHUB_TOKEN fires no
       # `pull_request:` workflows, so the verb gate and smoke tests would never
-      # run on it. issues:write covers the label calls (labels live under
-      # Issues — a token without it fails with `HTTP 404 .../labels`, which
-      # broke this workflow for a month from 2026-06-30).
+      # run on it. The token only opens the PR and labels it: git pushes with
+      # the checkout's GITHUB_TOKEN, so contents stays read. issues:write
+      # covers the label calls (labels live under Issues — a token without it
+      # fails with `HTTP 404 .../labels`, which broke this workflow for a
+      # month from 2026-06-30).
       - name: Mint repo-bot token
         id: bot-token
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
         with:
           app-id: ${{ vars.REPO_BOT_APP_ID }}
           private-key: ${{ secrets.REPO_BOT_PRIVATE_KEY }}
-          permission-contents: write
+          permission-contents: read
           permission-pull-requests: write
           permission-issues: write
 

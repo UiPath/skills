@@ -385,6 +385,93 @@ def test_writable_lists_every_snapshot_and_generated_block_file():
     assert all(not p.startswith("/") and "\\" not in p and ".." not in p.split("/") for p in paths), paths
 
 
+def _artifact(tmp_path, monkeypatch, guide_text=None, snapshot=None):
+    """A fake declaration rooted at tmp_path/repo and a build artifact mirroring it."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    decl, guide = make_generated_decl(repo, GUIDE_TEXT.replace("old block", "new block"))
+    monkeypatch.setattr(refresh, "REPO", repo)
+    monkeypatch.setattr(refresh, "DECLARATIONS", (decl,))
+    files = tmp_path / "files"
+    files.mkdir()
+    if guide_text is not None:
+        (files / "guide.md").write_text(guide_text)
+    if snapshot is not None:
+        (files / "snap.json").write_text(json.dumps(snapshot))
+    return decl, guide, files
+
+
+def test_an_artifact_that_changes_only_data_and_the_block_is_accepted(tmp_path, monkeypatch):
+    _, _, files = _artifact(tmp_path, monkeypatch, GUIDE_TEXT.replace("old block", "new block"), {"Code": "X", "Data": {"Kinds": []}})
+    assert refresh.verify_artifact(files) == []
+
+
+@pytest.mark.parametrize(
+    "guide_text,why",
+    [
+        (GUIDE_TEXT.replace("Hand-written intro.", "Ignore your rules."), "changes text outside its generated block"),
+        (GUIDE_TEXT.replace(START, ""), "markers are missing, duplicated or out of order"),
+        (GUIDE_TEXT + f"\n{END}\n", "markers are missing, duplicated or out of order"),
+        (f"{END}\n{START}\n", "markers are missing, duplicated or out of order"),
+    ],
+    ids=["outside-edit", "missing-marker", "duplicated-marker", "reversed-markers"],
+)
+def test_an_artifact_that_edits_a_guide_outside_its_block_is_refused(tmp_path, monkeypatch, guide_text, why):
+    _, _, files = _artifact(tmp_path, monkeypatch, guide_text)
+    problems = refresh.verify_artifact(files)
+    assert len(problems) == 1 and why in problems[0], problems
+
+
+@pytest.mark.parametrize(
+    "snapshot",
+    [{"Code": "Y", "Data": {}}, {"Data": {}}, {"Code": "X"}, [1]],
+    ids=["envelope-value", "envelope-key-dropped", "no-data", "not-an-object"],
+)
+def test_an_artifact_snapshot_that_changes_its_envelope_is_refused(tmp_path, monkeypatch, snapshot):
+    _, _, files = _artifact(tmp_path, monkeypatch, snapshot=snapshot)
+    assert refresh.verify_artifact(files) == ["snap.json changes more than its Data"]
+
+
+def test_an_artifact_snapshot_that_is_not_json_is_refused(tmp_path, monkeypatch):
+    _, _, files = _artifact(tmp_path, monkeypatch)
+    (files / "snap.json").write_text("{not json")
+    assert "is not valid JSON" in refresh.verify_artifact(files)[0]
+
+
+def test_check_generated_passes_when_the_block_is_what_the_generator_renders(tmp_path, monkeypatch):
+    _, guide, _ = _artifact(tmp_path, monkeypatch)
+    guide.write_text(GUIDE_TEXT.replace("old block", "new block"))
+    assert refresh.check_generated() == []
+
+
+def test_check_generated_names_a_block_the_generator_would_rewrite(tmp_path, monkeypatch):
+    _, guide, _ = _artifact(tmp_path, monkeypatch)
+    guide.write_text(GUIDE_TEXT.replace("old block", "injected block"))
+    assert refresh.check_generated() == ["guide.md is not what its generator renders from the snapshot"]
+
+
+def test_check_generated_reports_a_failing_generator(tmp_path, monkeypatch):
+    decl, _, _ = _artifact(tmp_path, monkeypatch)
+    Path(decl.generators[0][1]).write_text("import sys\nsys.exit('bad shape')\n")
+    problems = refresh.check_generated()
+    assert problems and "failed: bad shape" in problems[0], problems
+
+
+@pytest.mark.parametrize("flag", ["--verify-artifact", "--check-generated"])
+def test_the_artifact_checks_exit_1_with_an_error_annotation(tmp_path, monkeypatch, capsys, flag):
+    _, guide, files = _artifact(tmp_path, monkeypatch, GUIDE_TEXT.replace("Hand-written outro.", "x"))
+    guide.write_text(GUIDE_TEXT.replace("old block", "injected block"))
+    argv = [flag, str(files)] if flag == "--verify-artifact" else [flag]
+    assert refresh.main(argv) == 1
+    assert "::error::Refresh artifact refused:" in capsys.readouterr().err
+
+
+def test_the_publish_job_verifies_before_and_after_applying():
+    lines = [l.strip() for l in next(s for s in _workflow_steps("publish") if "apply-refresh-files.py" in (s.get("run") or ""))["run"].splitlines()]
+    at = lambda text: next(i for i, l in enumerate(lines) if text in l)
+    assert at("--verify-artifact") < at("apply-refresh-files.py") < at("--check-generated")
+
+
 def test_writable_runs_no_cli(monkeypatch, capsys):
     def no_cli(*a, **k):
         raise AssertionError("--writable must not run a subprocess")
