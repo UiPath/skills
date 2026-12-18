@@ -29,7 +29,7 @@ Check one file at a time with `uip ont artifacts check <PATH>`. The file name de
 
 1. Schema (`{name}.ofn`): classes, properties, labels and comments.
 2. Mapping (`{name}-mapping.yarrrml.yml`): one block per class over the local entity, using the entity and field names exactly as created.
-3. Summary and context, only when they add value.
+3. Summary and context, each only when the user supplies one or asks for one.
 4. Constraints (`{name}-constraints.ttl`), only when supplied or asked for: one shape per rule, over terms the schema declares.
 
 Every term in a later file must exist in the schema.
