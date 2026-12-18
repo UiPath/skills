@@ -133,7 +133,7 @@ Each command takes `--folder-path` or `--folder-key`, never both. Exception: `li
 A deployed rule is held by the Business Rules service, or still by Orchestrator when it was deployed before rules moved there; each row's `Source` (`BusinessRules` or `Orchestrator`) says which. `get`, `versions`, `describe` and `list --all-folders` find a rule in either. `list` on one folder shows the service's rules there, or Orchestrator's when the service holds none in that folder. When it leaves Orchestrator's rules out, it says so on stderr: read those by name with `get`, or find them with `list --all-folders`.
 <!--skill-flavor:deployed-rules:end-->
 
-Binding a rule into a process, workflow, or case belongs to that artifact's skill.
+Binding a rule into a process, workflow, or case belongs to that artifact's skill. A solution decides through the deployed rule, never a copy of it: never re-code a table's rows in a script, an agent prompt, or a workflow condition. Maestro BPMN calls it with `.businessRule()` (`uipath-maestro-bpmn`), a case with its business-rule task (`uipath-maestro-case`). A Flow has no business-rule step, so when a Flow's Extract document node reads the rule's document inputs, a BPMN process starts that Flow and then calls the rule with its result. `describe` gives the inputs to map and the decision-keyed outputs to read.
 
 A rule whose inputs carry `uipath:fromDocument` is fed by document extraction: before building the solution, check those inputs on the user's sample ([Inputs Guide](references/inputs-guide.md)), and read them in the solution with an Extract document node per source document, never by parsing the file in a script.
 
