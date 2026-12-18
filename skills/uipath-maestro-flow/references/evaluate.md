@@ -138,7 +138,7 @@ uip maestro flow eval sets download --project-id <project-id> --solution-id <sol
   --output-dir ./dataset --output json
 ```
 
-Leave out `--node-id` when the project has one Extract document node: download uses it and returns its `Data.NodeId`. With several, or a wrong id, it fails with `Data.Nodes` listing each node's `NodeId`, `Name` and `FlowPath`; pass the one the user means as `--node-id <node-id>`, and ask when the names don't say. If the CLI says `--node-id` is required, it predates this: pass the Extract document step's id from the `.flow`. `upload` reads the node from `manifest.json` and takes no `--node-id`.
+Leave out `--node-id` when the project has one Extract document node: download uses it and returns its `Data.NodeId`. With several, or a wrong id, it fails with `Data.Nodes` listing each node's `NodeId`, `Name` and `FlowPath`; pass the one the user means as `--node-id <node-id>` (a node's unique name works too), and ask when the names don't say. If the CLI says `--node-id` is required, it predates this: pass the Extract document step's id from the `.flow`. `upload` reads the node from `manifest.json` and takes no `--node-id`.
 
 <!--skill-flavor:eval-annotate-ids:start-->
 Run `uip login` first. Take `<project-id>` and `<solution-id>` from the Studio Web designer URL, `.../designer/<project-id>?solutionId=<solution-id>`; ask for it when they are not in the request. They are Studio Web's ids, not the local `.uipx` `SolutionId`.
