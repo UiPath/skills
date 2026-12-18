@@ -369,13 +369,14 @@ def test_selected_tasks_completed_is_legal_on_stage_entry_and_case_exit():
     # cli#7222 (uip 1.210.0-dev.10619): a task from another stage gates a stage entry or a Marks No case exit.
     when = 'selected-tasks-completed("Validate Claim")'
     _, output = _run_checker(_gate_sdd(when, f"| {when} | — | No | Withdrawn |"))
-    assert "'selected-tasks-completed'" not in output, output
+    assert "'selected-tasks-completed' is not a legal stage-entry rule" not in output, output
+    assert "'selected-tasks-completed' is not legal for case-exit exit" not in output, output
 
 
 def test_selected_tasks_completed_stays_illegal_on_case_completion():
     when = 'selected-tasks-completed("Validate Claim")'
     _, output = _run_checker(_gate_sdd("case-entered", f"| {when} | — | Yes | Settled early |"))
-    assert "'selected-tasks-completed'" in output, output
+    assert "'selected-tasks-completed' is not legal for case-exit completion (Marks=Yes)" in output, output
 
 
 def test_return_to_origin_accepts_both_completing_triggers():
