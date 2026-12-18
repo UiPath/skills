@@ -299,7 +299,7 @@ flow-merge: warning: the merged edge route1@case-case_1 -> review1@input leaves 
 
 `node "<id>" spells <bindings.NAME> but the original has no binding row for it, … merge writes the row …` is a repair, not a failure: the original lacked a row Studio Web needs to publish. Keep it; `validate` is the check.
 
-`the round trip appends End "<id>" after …` is benign: compile caps a path that simply stops and does not change behavior. A `.openTails()` flow gets it only after a human task, and only on an SDK without builder-sdk#2569; see [A path without an End stays open](#a-path-without-an-end-stays-open).
+`the round trip appends End "<id>" after …` is benign: compile caps a path that simply stops and does not change behavior. A `.openTails()` flow gets it only after a human task, on an SDK older than builder-sdk#2569; see [hitl.md](hitl.md#delivery-fields-and-routing).
 
 `agent "<id>" carries its prompts, model and settings on the node (embedded) …` means configuration is in `.flow`, not `<source>/agent.json`; merge keeps it embedded and applies node edits (input, output, label).
 From SDK 6.117.2, merge also writes a prompt, model or settings edit to an embedded agent onto the node and prints `flow-merge: carried the agent.json edit onto embedded agent "<id>"`.
@@ -402,7 +402,7 @@ Grid and rules: [`operate.md`](operate.md#lay-out-from-source-instead-layout-at-
 
 ## A path without an End stays open
 
-Designer-built flows, and flows built with the retired CLI node commands, may end at a step without an End. `decompile` emits `.openTails()` near the top of the root and every subflow chain; leave it. It preserves open paths; removing it adds End nodes. Adding after an open tail makes the new step the open tail. To return outputs, end with `.return({ ... })`; an open path maps no outputs. A human task with no outgoing edge stays open too, as Studio Web saves it, and `check` warns `HITL_NO_EXIT` (`flow validate` warns `HITL_COMPLETED_UNWIRED`); add a step or `.return({})` after it to wire it (an SDK with builder-sdk#2569; an older one caps it with an End).
+Designer-built flows, and flows built with the retired CLI node commands, may end at a step without an End. `decompile` emits `.openTails()` near the top of the root and every subflow chain; leave it. It preserves open paths; removing it adds End nodes. Adding after an open tail makes the new step the open tail. To return outputs, end with `.return({ ... })`; an open path maps no outputs. A human task with no outgoing edge: see [hitl.md](hitl.md#delivery-fields-and-routing).
 
 Name added Ends uniquely and use existing End `{ version }`: `.return({ ... }, { name: 'endSummary', version: '<END_VERSION>' })`. `name: 'end'` collides with an unnamed existing End, which becomes `end2` without warning.
 
