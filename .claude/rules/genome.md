@@ -48,9 +48,14 @@ Paths are relative to the skill folder.
 | `build` start, verb rules, read plan | `references/build-guide.md` (§ Start, § Verb Rules, § Read Plan) |
 | `prepare`: the build's questions, asked as far as the user answers them, and the readiness file with the answers, the rest, the build's tasks and the decisions still open | `references/prepare-guide.md` |
 | What each genome section means at build | `references/genome-reading-guide.md` |
-| Execution: phases, target project resolution, skill groups, owning-skill contract, acceptance verdicts | `references/execution-guide.md` |
-| Configuration and scaffolding questions, autonomous runs | `references/configuration-questions-guide.md` |
-| A build in parts: lead agent, brief, ledgers, resuming | `references/execution-parts-guide.md` |
+| Execution: phases, target project resolution, skill groups, owning-skill contract, self-check and integration review, acceptance verdicts | `references/execution-guide.md` |
+| A process genome's solution and projects, retired and folded components, handoff wiring, solution pack | `references/process-build-guide.md` |
+| Library components: placement, build and pack, consumers | `references/library-build-guide.md` |
+| Building into an existing project; a change build | `references/existing-project-guide.md` |
+| Creating the platform resources; a coded app's local run | `references/platform-resources-guide.md` |
+| Deploy on the user's answer | `references/deploy-guide.md` |
+| Configuration and scaffolding questions, autonomous runs (a catalogue: each section headed by its condition) | `references/configuration-questions-guide.md` |
+| A complex genome's build in parts: lead agent, brief, ledgers, resuming | `references/execution-parts-guide.md` |
 | Transactional shape at build: split questions, the projects a `Decided:` chain names | `references/transactional-execution-guide.md` |
 | REFramework at build: a consumer project on the template's surfaces | `references/reframework-build-guide.md` |
 | Migration: preflight, catalogs, credentials, source steps | `references/source-migration-guide.md`; source and pack resolution: `references/source-frameworks-guide.md` |
@@ -61,8 +66,8 @@ Paths are relative to the skill folder.
 | Test components at build | `references/test-execution-guide.md` |
 | Refactor of a UiPath source: contract, build questions, plan, run modes, cutover | `references/refactor-guide.md` |
 | Data Fabric entities from a logical data model (an `.ofn` in OWL 2 QL plus its SHACL constraints file, the process's data layer): what an `Ontology:` line means at build and the hand-off to `uipath-ontology`'s Data-model mode, which owns the pipeline (`skills/uipath-ontology/references/data-model/`) | `references/genome-reading-guide.md` § Platform Dependencies |
-| Open items for the target environment | `references/open-items-guide.md` |
-| Completion report and hand-off folder | `references/completion-report-guide.md` |
+| Open items for the target environment (a catalogue: a section per service) | `references/open-items-guide.md` |
+| Completion report and hand-off folder, the Hand-off answer | `references/completion-report-guide.md`; what a full hand-off adds: `references/handoff-files-guide.md` |
 | Package doc and tool errata (temporary) | `references/package-doc-errata-guide.md` |
 | Offline definition workarounds (temporary) | `references/offline-definition-workarounds-guide.md` |
 
@@ -114,7 +119,7 @@ Each row is one fact written in both skills. A change to either side changes the
 | An attach before acting is no step; an attach that falls back to a launch is one open step; an attach whose result the process uses is a check | `references/shared/extracted-genome-guide.md` § Source Constructs, "An attach before acting is no step" | `references/composite-interactions-guide.md` § Actions without a control, "Attach, or open when not open" and "Attach before acting" |
 | One BusinessRules project per rule, whatever the number of decisions in it | `references/shared/component-placement-guide.md` § Per-task component placement, rule 2 | `references/genome-reading-guide.md` § Build With and Components, **A business rule is one project per rule** |
 | Framework migration pack resolution | `references/extract/source-frameworks-guide.md` § Other frameworks — the framework migration pack | `references/source-frameworks-guide.md` § Other frameworks — the framework migration pack |
-| Running in parts: lead agent, brief and rulings, ledgers and resuming, read plans, return check, ownership, the two-at-once cap, cached waits | `references/shared/extraction-parts-guide.md` § Running in Parts items 1–8: the core, with the lead agent's model as the default | `references/execution-parts-guide.md` § Running in Parts items 1–8: the core, with the smaller model, the no-subagents option and its review, and the status script |
+| Running in parts: lead agent, brief and rulings, ledgers and resuming, read plans, return check, ownership, the two-at-once cap | `references/shared/extraction-parts-guide.md` § Running in Parts items 1–8: the core, with the lead agent's model as the default | `references/execution-parts-guide.md` § Running in Parts items 1–8: the core, with the smaller model, one session for a simple or medium build, the no-subagents option and its review, and the status script |
 
 ## Paired edits
 

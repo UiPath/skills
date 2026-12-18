@@ -80,12 +80,3 @@ An authored genome has no export, so its targets are captured, not migrated. Whe
 4. **Runs** follow § Runs, on the Healing pass answer.
 
 Where the answer is Neither, each UI activity gets the owning skill's placeholder target, and the report lists every placeholder with the live check it owes.
-
-## Anti-patterns
-
-1. **Deriving the target spec before exploring a reachable application, or exploring it without writing the notes.** The offline migration then goes back to the application for the windows, the clean start, the input method and the grid shapes, and the spec ships the rules the driver would have corrected (§ Exploring).
-2. **Starting the offline migration on a reachable application without a contract probe.** A wrong contract then validates and builds in every file it reaches, and only the healing pass finds it (§ Contract probe).
-3. **Submitting, saving or confirming outside the runs, or running them when the user did not allow it or on data the user did not name** (§ Driving the application, § Runs).
-4. **Taking a step's success for a healed target** — a fallback, an empty read, a wrong pick — **or a family sample on a comparable instance for a check of every target** (§ Live healing pass).
-5. **Fixing a failing element in the workflow by hand, or with the create command**, instead of in its spec entry through the run's target tool, whose replace keeps the links ([ui-target-migration-guide.md § Object Repository identity](ui-target-migration-guide.md) rule 4).
-6. **Running the automation's own start, sign-in, log-off or process kills against a session the user keeps open, or writing a change only the instance needs into the project** (§ Runs).
