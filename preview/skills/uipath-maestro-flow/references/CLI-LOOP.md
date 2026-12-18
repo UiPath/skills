@@ -30,7 +30,8 @@ If given only raw `.flow` JSON, decompile it ([brownfield.md](brownfield.md)); t
 ## Installing the package
 
 <!--skill-flavor:install-package:start-->
-Skip the install when the SDK is already installed: `npm ls -g @uipath/maestro-builder-sdk` lists it, or a prepared workspace has `node_modules/@uipath/maestro-builder-sdk` (a workspace copy is used before a global one).
+Skip the install only when version 7 or later of the SDK is already installed: `npm ls -g @uipath/maestro-builder-sdk` lists a `7.` version, or a prepared workspace has `node_modules/@uipath/maestro-builder-sdk` whose `package.json` `version` starts with `7.` or higher (a workspace copy is used before a global one).
+A copy older than 7 is the previous SDK, not this preview: install version 7 as below, and when a workspace copy older than 7 shadows it, tell the user which version the workspace holds instead of authoring against it.
 Every `uip maestro flow` authoring verb (`check`, `compile`, `decompile`, `merge`) and every `uip maestro registry` verb runs from the installed package, so all of them refuse until it is installed; the package cannot bootstrap itself.
 
 Install the preview of `@uipath/maestro-builder-sdk` 7 (a `7.0.0-alpha.N` release, dist-tag `alpha`) globally, once per machine, so the workspace needs no `package.json` or `node_modules/`:
