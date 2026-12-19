@@ -480,6 +480,26 @@
         "file": "references/python-function-node-guide.md",
         "command": "function setup",
         "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/tenant-catalog-guide.md",
+        "command": "extension",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/tenant-catalog-guide.md",
+        "command": "login",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/tenant-catalog-guide.md",
+        "command": "login status",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/tenant-catalog-guide.md",
+        "command": "login tenant set",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
       }
     ],
     "ceiling": {}
