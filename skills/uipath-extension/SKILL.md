@@ -1,12 +1,12 @@
 ---
 name: uipath-extension
-description: "UiPath Maestro Extensions community nodes (`uip extension`, uipath-extensions.json). Use first for community node gates and publishing, even for a function without a node manifest. Adopt JS/TS or Python functions and coded agents, update icons, add tests and fixtures, upload and run dev builds, release to a tenant folder or submit to the community index. Plain functions →uipath-functions. Agent logic →uipath-agents. Authoring .flow files →uipath-maestro-flow."
+description: "UiPath Maestro Extensions community nodes (`uip extension`, uipath-extensions.json). Use first for community node gates and publishing, even for a function without a node manifest. Adopt JS/TS or Python functions and coded agents, update icons, add tests and fixtures, upload and run dev builds, release to a tenant folder or submit to the community index. Search the tenant catalog and install, upgrade or uninstall nodes. Plain functions →uipath-functions. Agent logic →uipath-agents. Authoring .flow files →uipath-maestro-flow."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
 # UiPath Extension
 
-Use this skill for Maestro Extensions community nodes, `uipath-extensions.json`, adoption plans and community-index gates.
+Use this skill for Maestro Extensions community nodes, `uipath-extensions.json`, adoption plans, community-index gates and the tenant catalog.
 
 <!--skill-flavor:host-scope:start-->
 <!--skill-flavor:host-scope:end-->
@@ -20,6 +20,8 @@ Route by the user's goal. An existing function can be a community node candidate
 | Python function | `pyproject.toml` and a function entry point | [Python function nodes](references/python-function-node-guide.md) |
 | Python coded agent | `pyproject.toml` and an agent entry point | [Coded agent nodes](references/coded-agent-node-guide.md) |
 
+To find, install, upgrade or uninstall a published node in a tenant, read the [tenant catalog guide](references/tenant-catalog-guide.md). It needs no local project.
+
 Check the declared kind in `pyproject.toml`, the entry points and the source when uncertain. Both Python kinds can have `main.py`. A folder with `app/element/element.json` is a connector even if it contains `package.json`. Route connector authoring and submission to `uipath-connector-builder`. For standalone function development use `uipath-functions`, for agent logic or evaluation use `uipath-agents`, and for a `.flow` use `uipath-maestro-flow`.
 
 ## Critical Rules
@@ -27,7 +29,7 @@ Check the declared kind in `pyproject.toml`, the entry points and the source whe
 1. **Keep the requested scope.** Default to local work. A check, preview or request for advice grants no permission to apply changes, upload, run a remote job or open a PR. For a check only, go straight to [validation](#validate). For a run of an existing process, go straight to [destinations](#destinations). Ask about the destination only when a requested external action is ambiguous.
 2. **Preserve existing projects.** Inspect the project and working tree first. Only scaffold in an empty location for a new project. `init` adopts an existing project. Use `uip extension`, never a standalone `uipath-extensions` command or a dependency on the extension SDK or gate library.
 3. **Preview before adoption.** Always use `--no-interactive` without `--yes` for the preview. An interactive prompt can write after its last answer. Show proposed edits and removals. Require explicit approval covering that plan before applying it. A refusal, cancellation, empty plan with `ConfirmationRequired` or changed plan means stop and resolve it first. Never infer approval from an error, a retry or a previous unrelated action.
-4. **Separate external actions.** Only upload or start a job on the requested target with the user's authorization. A policy PR, node PR and deployment each need their own permission. Always show the node PR dry run and get approval for that plan before opening or updating the PR. If `upload` or `submit` needs adoption, return to the local preview. Never use `--yes` to bypass it.
+4. **Separate external actions.** Only upload or start a job on the requested target with the user's authorization. A policy PR, node PR, deployment and tenant catalog change (`install`, `upgrade`, `uninstall`) each need their own permission. Always show the node PR dry run and get approval for that plan before opening or updating the PR. If `upload` or `submit` needs adoption, return to the local preview. Never use `--yes` to bypass it.
 5. **Use the author's identity.** Preserve the supplied `<publisher>.<name>` for every kind, including agents. Each part uses lowercase letters, digits and single hyphens. The package `uipath-extensions.<publisher>.<name>` is at most 100 characters. Reserve `uipath` for authorized UiPath submissions. Never switch to it to get around a refusal.
 6. **Check dependencies before adding them.** For a blocked function dependency read the [dependency guide](references/dependency-allow-list-guide.md). Never silently substitute a package or open a policy PR. Agent dependencies follow the agent guide.
 7. **Verify behavior separately.** A gate pass does not prove that a handler runs. For implementation work run the relevant local checks in the kind guide, assert expected outputs and cover handler failures. Avoid real side effects, paid calls and live credentials unless authorized. Report untested behavior.
@@ -68,6 +70,7 @@ Stop after local verification unless asked to proceed. Confirm the active login,
 | Run an existing process | `uip extension run --input '<INPUT_JSON>' --output json` defaults to the dev process. For a release specify its `--folder-path` or `--folder-key`. Check job status and `Data.Job.Output` against the expected result. |
 | Release upload | `uip extension upload --release --folder-path "<FOLDER_PATH>" --yes --output json` runs the gates first. Use exactly one folder path or key, never `--feed-id`. Verify the uploaded version. |
 | Register or update a node | Follow [community submission](references/community-submit-guide.md) for the dry run, fork, version and maintainer rules. |
+| Find or manage a node in a tenant | Follow the [tenant catalog guide](references/tenant-catalog-guide.md) for `search`, `view`, `outdated`, `install`, `upgrade` and `uninstall`. |
 
 If `run` is unavailable, check `upload --help` for legacy `--run --input`. Use that fallback only when both upload and run are authorized. Legacy output keys may have a leading capital.
 
