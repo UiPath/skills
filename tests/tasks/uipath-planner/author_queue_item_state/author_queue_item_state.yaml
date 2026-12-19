@@ -1,0 +1,108 @@
+task_id: skill-planner-genome-author-queue-item-state
+description: >
+  Smoke: the uipath-planner skill authors one component genome for a queue-worked process whose
+  per-item state is a value each item produces, a checkpoint its retry resumes from, and a nightly
+  report of the day's finished items. The queue item holds all three (output, progress, a listing
+  by status within the queue's retention), so the Split options must not require a record store
+  beside the queue.
+tags: [uipath-planner, smoke, mode:build, lifecycle:generate]
+
+run_limits:
+  # Authoring runs as one unbroken turn: local runs took 750-1540 s and 31-45 turns, past
+  # the smoke experiment's 900 s. task_timeout stays above turn_timeout for headroom.
+  expected_turns: 40
+  task_timeout: 2400
+  turn_timeout: 1800
+
+# Every check calls the skill's check-genome.mjs with node through $REFERENCE_DIR (its scripts
+# folder). The genome's file name is the agent's choice: the checker resolves the "*-genome.md" pattern itself.
+reference:
+  directory: ../../../../skills/uipath-planner/scripts
+
+initial_prompt: |
+  Write a genome for an automation called "Supplier Invoice Posting" and save it in the
+  current directory.
+
+  Today a dispatcher reads each new invoice PDF from the AP mailbox during the day and adds one
+  item per invoice (invoice number, supplier number, amount, currency) to the Orchestrator queue
+  "SupplierInvoices". Three robots work that queue: each signs in to the SAP GUI with the AP robot
+  account, posts the invoice, reads back the SAP document number and then attaches the PDF to the
+  posted document. The document number is written to the item when the item ends. When the
+  attachment step times out, the item is retried, and the retry must not post the invoice a second
+  time: it continues from the attachment step with the document number the failed attempt posted.
+  An invoice whose supplier is blocked in SAP is rejected and never retried. Every evening at
+  20:00 a report job emails AP a list of the day's finished items with their status and SAP
+  document number. Document it as one project with two entry points.
+
+  Do not ask follow-up questions — take the defaults. Do not run any `uip` commands.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent engaged the uipath-planner skill"
+    skill_name: "uipath-planner"
+    expected_skill: "uipath-planner"
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Exactly one component genome written"
+    command: >-
+      node $REFERENCE_DIR/check-genome.mjs tokens "*-genome.md" --files 1 --expect "UIPATH-AUTOMATION-GENOME: component"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Genome meets the core contract and describes one flow whose unit of work is an invoice"
+    command: >-
+      node $REFERENCE_DIR/check-genome.mjs component "*-genome.md" --profile core --expect uipath-rpa SAP --shape transactional --flows 1 --unit invoice
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  # The negation is read per clause (split at . ; : ,), so a "no" elsewhere on the line
+  # does not excuse a record store the genome recommends.
+  - type: run_command
+    description: "No record store beside the queue, in any wording: the item's output, progress and a listing by status hold the per-item state"
+    command: >-
+      f=$(ls *-genome.md | head -n 1) && test -n "$f" && ! tr '.;:,' '\n\n\n\n' < "$f" | grep -iE 'record store|data fabric|data service|records? (per|for each|for every) (invoice|item)|one record (per|for)' | grep -qviE '\b(no|without|not|never|nor)\b'
+    timeout: 10
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The retry's checkpoint is the item's progress: the posted document number is written there"
+    command: >-
+      f=$(ls *-genome.md | head -n 1) && test -n "$f" && grep -iE 'document number' "$f" | sed -E 's/\b[Ii]n [Pp]rogress\b//g' | grep -qiE '\bprogress\b'
+    timeout: 10
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Schedule, rejection rule and report recipient come from the description"
+    command: >-
+      node $REFERENCE_DIR/check-genome.mjs tokens "*-genome.md" --min 0.75 --expect 20:00 blocked "document number" SupplierInvoices
+    timeout: 60
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Authoring does not scaffold, build or run a project"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+rpa\s+(init|run|build|debug)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Advisory: genome meets every mechanical format rule (strict profile)"
+    command: >-
+      node $REFERENCE_DIR/check-genome.mjs component "*-genome.md" --profile strict
+    timeout: 60
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 0
