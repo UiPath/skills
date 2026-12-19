@@ -330,7 +330,7 @@
     ],
     "ceiling": {
       "codedapp": 13,
-      "codedapp deploy": 33,
+      "codedapp deploy": 30,
       "codedapp init": 1,
       "codedapp pack": 16,
       "codedapp publish": 23,
