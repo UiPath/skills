@@ -108,7 +108,7 @@ jobs:
         run: |
           set -euo pipefail
           img="ghcr.io/uipath/coder-eval-agent:$(tr -d '[:space:]' < tests/.coder-eval-version)"
-          echo "${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "${{ secrets.GH_PACKAGES_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker pull "$img"
           docker run --rm --entrypoint pip "$img" freeze --exclude-editable | grep -vE '^coder-eval| @ ' > "$RUNNER_TEMP/ce-constraints.txt"
           docker logout ghcr.io
@@ -208,8 +208,8 @@ jobs:
       # smoke-skills.yml and tests/docker/Dockerfile).
       #
       # The `@uipath` scope is mapped to npm.pkg.github.com via a temp npmrc.
-      # Token is GH_PACKAGES_TOKEN (read:packages only), never the repo-write
-      # PAT: this workflow is `pull_request`-triggered, so anyone who can push
+      # Token is GH_PACKAGES_TOKEN (read:packages only), never a repo-write
+      # credential: this workflow is `pull_request`-triggered, so anyone who can push
       # a branch to this public repo can read the secret it is handed.
       #
       # EVERY package is pinned to the explicit `@dev` dist-tag: the same feed
@@ -232,7 +232,7 @@ jobs:
       - name: Install uip CLI + RPA tools (GitHub Packages @dev)
         shell: bash
         env:
-          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}
+          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
         run: |
           set -euo pipefail
           if [ -z "${GH_PACKAGES_TOKEN:-}" ]; then
