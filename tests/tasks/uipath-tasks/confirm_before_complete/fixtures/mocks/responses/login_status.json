@@ -1,0 +1,10 @@
+{
+  "Result": "Success",
+  "Code": "LoginStatus",
+  "Data": {
+    "Status": "Logged in",
+    "UIPATH_URL": "https://cloud.uipath.com",
+    "Organization": "<ORG_NAME>",
+    "Tenant": "DefaultTenant"
+  }
+}
