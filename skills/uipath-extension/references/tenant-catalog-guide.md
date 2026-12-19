@@ -1,6 +1,6 @@
 # Tenant catalog
 
-Find community nodes in the active tenant and manage their installations. These commands need a login and no local project. Check `uip extension --help` first. An older CLI lacks them, and `install` arrived after the other four. If a verb is missing, say so and stop. Never substitute another verb for it.
+Find community nodes in the active tenant and manage their installations. These commands need a login and no local project. Check `uip extension --help` first. An older CLI lacks them, and `install` arrived after the other five. If a verb is missing, say so and stop. Never substitute another verb for it.
 
 ## Confirm the target
 
@@ -34,7 +34,7 @@ Every change needs explicit approval for that node, version and tenant. Show the
 - `install` uses the latest catalog version unless `--version` is set. Use it when `InstalledVersion` is null, or when another user holds the latest version and `upgrade` finds nothing newer.
 - `upgrade` needs an install record and a newer version. Without a record it fails and names `install`.
 - When `Major` is true the change can break flows that use the node. The command stops until `--version <version>` names the target. Tell the user about the risk and get approval for that version.
-- Function and agent changes apply to the caller's personal workspace. Connector installs and upgrades apply to the whole tenant, so get approval for that scope. `uninstall` rejects connectors. Route their removal to Integration Service.
+- Function and agent changes apply to the caller's personal workspace. Connector installs and upgrades apply to the whole tenant, so get approval for that scope. `uninstall` rejects connectors. Tell the user to remove a connector on the Integration Service page of the tenant.
 - `uninstall` removes every version from the caller's workspace only. Another user's record stays, so `view` can still show an installed version afterwards. Report that as expected.
 
 ## Read the result
@@ -43,7 +43,7 @@ A success has `Confirmed: true`, `Status`, `PreviousVersion`, `InstalledVersion`
 
 | Outcome | Action |
 |---|---|
-| `confirmation_required` | Approval is missing. Show the plan and wait. |
+| `ErrorCode: confirmation_required` | Approval is missing. Show the plan and wait. |
 | Message says the change may have applied | The service gave no clear answer. Run `view` before any retry. Never repeat the change blindly. |
 | `No installation found` | For `upgrade` on a catalog node use `install`. Otherwise recheck the id with `search`. |
 | HTTP 401 | Ask the user to run `uip login`. |
