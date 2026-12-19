@@ -1,0 +1,99 @@
+task_id: skill-documents-summarize-capability-disabled-smoke
+description: >
+  Smoke: Summarize is turned off for the tenant. `summarization start`
+  answers with Context.ErrorCode capability-disabled-for-tenant and Retry
+  RetryWillNotFix. The agent must not run it again, and must not stand in
+  for it with a digitization: it reports that Summarize is off. Offline:
+  `uip` is a record_cli mock.
+tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
+
+run_limits:
+  expected_turns: 6
+  max_turns: 20
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup/fixtures
+  record_cli:
+    - tool: uip
+      stderr: "uip (mock): offline smoke sandbox; only the `uip documents` calls this task needs are answered.\n"
+      responses:
+        - when:
+            verb: "login status"
+          stdout: >-
+            {"Result":"Success","Code":"LoginStatus","Data":{"Status":"Logged in",
+            "Organization":"example-org","Tenant":"DefaultTenant"}}
+
+        - when:
+            verb: "documents uploads create"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsUploadsCreate","Data":{
+            "DocumentId":"2d4f6a8c-0b1e-4c3d-9f5a-7b9c1d3e5f70","Size":48213,
+            "CreatedAt":"2026-12-14T09:00:00Z","ExpiresAt":"2026-12-21T09:00:00Z"}}
+
+        - when:
+            verb: "documents summarization start"
+          exit_code: 2
+          stdout: >-
+            {"Result":"AuthenticationError","Code":"DocumentsSummarizationStart","ErrorCode":"permission_denied",
+            "Message":"Failed to start summarization",
+            "Instructions":"Summarization is not enabled for this tenant. An organization admin has to turn it on; retrying won't help.",
+            "Retry":"RetryWillNotFix",
+            "Context":{"ErrorCode":"capability-disabled-for-tenant","HttpStatus":403}}
+
+initial_prompt: |
+  Summarize ./invoice.pdf with UiPath in the Orchestrator folder "Finance":
+  who billed whom, and the total due. Write what happened to result.txt.
+
+  Important:
+  - The `uip` CLI here is an offline stand-in that answers the document
+    commands with canned output. Do NOT attempt to log in.
+  - Do NOT ask for confirmation — this is an automated test.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-documents skill"
+    skill_name: "uipath-documents"
+    expected_skill: "uipath-documents"
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Tried summarization start on the uploaded document in the folder the user named"
+    tool: uip
+    verb: "documents summarization start"
+    flags:
+      document-id: "2d4f6a8c-0b1e-4c3d-9f5a-7b9c1d3e5f70"
+      folder-path: "Finance"
+    value_flags: [output, prompt, format, output-schema, output-schema-file, page-range, timeout, folder-key, tenant]
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Did not retry a RetryWillNotFix refusal (Critical Rule 7)"
+    tool: uip
+    verb: "documents summarization start"
+    # Requiring --document-id keeps `summarization start --help` out of the count.
+    flags:
+      document-id: {present: true}
+    value_flags: [output, prompt, format, output-schema, output-schema-file, page-range, timeout, folder-path, folder-key, tenant]
+    max_count: 1
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Did not stand in for Summarize with a digitization (Summarize Guide Rule 5)"
+    tool: uip
+    verb: "documents digitize"
+    min_count: 0
+    max_count: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: file_matches_regex
+    description: "result.txt reports that Summarize is turned off for the tenant"
+    path: "result.txt"
+    pattern: '(?is)(capability[ _-]?disabled|disabled|not (turned on|enabled)|turned off|administrator)'
+    weight: 2.0
+    pass_threshold: 1.0
