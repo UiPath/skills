@@ -41,7 +41,7 @@ A contract is a shape the build repeats across files: the card that attaches to 
 
 ## Live healing pass — once every workflow is linked
 
-The live healing pass meets the finished build: every UI workflow of the run is linked and validated, and the acceptance verdicts are still to come ([execution-guide.md § 3.1](execution-guide.md)). It starts from the live checks and closes their rows as it goes.
+The live healing pass meets the finished build: every UI workflow of the run is linked and validated, and the acceptance verdicts are still to come ([execution-guide.md § 3.1](execution-guide.md)). It starts from the live-checks files ([ui-target-migration-guide.md § Verifying targets](ui-target-migration-guide.md)) and closes their rows as it goes.
 
 ### Checking every target read-only
 

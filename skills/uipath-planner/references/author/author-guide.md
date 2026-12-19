@@ -55,7 +55,7 @@ Count the buildable projects the description implies and apply [genome-format-gu
 
 ## Step 5 — Infer complexity
 
-Never ask ([genome-format-guide.md § Complexity](../shared/genome-format-guide.md)). Signals:
+Never ask. Once the genome's sections are drafted (Step 6), the rating is the one [genome-format-guide.md § Complexity](../shared/genome-format-guide.md) gives from what the genome lists; the signals below give the first rating before then:
 
 | Signal | Complexity |
 |---|---|

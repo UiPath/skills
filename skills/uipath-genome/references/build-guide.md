@@ -1,6 +1,6 @@
 # Build Guide — the `build` verb
 
-`build` turns a genome into the automation it specifies: it asks the configuration questions, builds every component through its owning skill, wires them, gives each acceptance criterion a verdict and ends with the hand-off folder. Building a genome extracted from a UiPath source is a **refactor**, or a **change build** when its Source Map has an `Approved change` row; one extracted from another framework's export is a **migration**. The procedure is [execution-guide.md](execution-guide.md); this guide holds the verb's rules and its read plan.
+`build` turns a genome into the automation it specifies: it asks the configuration questions, builds every component through its owning skill, wires them, gives each acceptance criterion a verdict and ends with the hand-off folder. A genome with an `Approved change` row is a **change build**; otherwise one extracted from a UiPath source is a **refactor**, and one extracted from another framework's export a **migration** ([SKILL.md § Setup](../SKILL.md), Build mode). The procedure is [execution-guide.md](execution-guide.md); this guide holds the verb's rules and its read plan.
 
 ## Start
 
@@ -24,7 +24,7 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 
 ## Read Plan
 
-**How a read is done.** A file named alone is read whole, never grepped or skimmed. `guide.md § Section` is that section in full, opened by its heading. A file read by sections is read in two steps: Grep `^## ` (or `^### `) on it with line numbers, then Read only the sections whose heading names a condition that holds or that the work in hand needs, each from its heading line to the next heading's (Read with offset and limit) — [configuration-questions-guide.md](configuration-questions-guide.md), [open-items-guide.md](open-items-guide.md), [test-execution-guide.md](test-execution-guide.md), [live-application-guide.md](live-application-guide.md), [composite-interactions-guide.md](composite-interactions-guide.md) § Patterns, and a framework selectors guide's per-technology tables, read for the technologies the source recorded with the rules around them whole. A guide no row reaches stays closed. Every turn resends the whole context, so each phase reads only what its rows name for the conditions that hold; the genome facts of [SKILL.md § Setup](../SKILL.md) and the answers so far decide them. Simple, medium and complex are the genome's Complexity.
+**How a read is done.** A file named alone is read whole, never grepped or skimmed. `guide.md § Section` is that section in full, opened by its heading. A file read by sections is read in two steps: Grep `^## ` (or `^### `) on it with line numbers, then Read only the sections whose heading names a condition that holds or that the work in hand needs, each from its heading line to the next heading's (Read with offset and limit) — [configuration-questions-guide.md](configuration-questions-guide.md), [open-items-guide.md](open-items-guide.md), [test-execution-guide.md](test-execution-guide.md), [live-application-guide.md](live-application-guide.md), [composite-interactions-guide.md](composite-interactions-guide.md) § Patterns, and a framework selectors guide's per-technology tables, read for the technologies the source recorded with the rules around them whole. A guide no row reaches stays closed. Every turn resends the whole context, so each phase reads only what its rows name for the conditions that hold; the genome facts of [SKILL.md § Setup](../SKILL.md) and the answers so far decide them.
 
 | Phase | Condition | Read |
 |---|---|---|
@@ -38,7 +38,6 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 | start | a Build With or Components row names a retired skill | [genome-reading-guide.md § Build With and Components](genome-reading-guide.md), before the skills are invoked |
 | build, once answered | — | [completion-report-guide.md](completion-report-guide.md); the owning skill's reads every file needs from the first one on |
 | build | the first file of a kind: XAML workflow, coded file, UI activity, test case | the owning skill's mandatory reads for that kind, before that file ([execution-guide.md § 2.2](execution-guide.md) step 2) |
-| build | Hand-off answer full | [handoff-files-guide.md](handoff-files-guide.md) |
 | build | process genome | [process-build-guide.md](process-build-guide.md), before the first project |
 | build | a Rationale opens `Retired:` or `Folded into` | [process-build-guide.md § Retired and folded components](process-build-guide.md) |
 | build | a library component, or a Shared steps common library | [library-build-guide.md](library-build-guide.md), before the first project |
@@ -50,8 +49,8 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 | build | UI activities | [ui-verification-guide.md](ui-verification-guide.md) |
 | build | test components | [test-execution-guide.md](test-execution-guide.md), by sections |
 | build | a REFramework consumer project | [reframework-build-guide.md](reframework-build-guide.md), before its group is planned |
-| build | complex | [execution-parts-guide.md](execution-parts-guide.md), before the groups are planned |
-| build | simple or medium, resuming after a pause or a compaction | [execution-parts-guide.md](execution-parts-guide.md) § Running in Parts item 3 and § What a Build Adds item 4 |
+| build | the build's estimate passes one context's ceiling ([execution-guide.md § 2.1](execution-guide.md)) | [execution-parts-guide.md](execution-parts-guide.md), before the groups are planned |
+| build | a one-session build resuming after a pause or a compaction | [execution-parts-guide.md](execution-parts-guide.md) § Running in Parts item 3 and § What a Build Adds item 4 |
 | build | Live application names a reachable application | [live-application-guide.md](live-application-guide.md), by sections: a migration before the target spec is written, an authored genome before its first UI group |
 | build | a doc or tool [package-doc-errata-guide.md](package-doc-errata-guide.md) corrects | that doc's row with the doc; the § Tools rows for the tools in use |
 | end | the target environment needs setup | [open-items-guide.md](open-items-guide.md), by sections |

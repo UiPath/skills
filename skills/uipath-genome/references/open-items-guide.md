@@ -26,6 +26,7 @@ Rules:
 7. **A project file holds that project's own steps** in the same sections: its assets, its process and triggers, its Others items.
 8. **Others holds every setup step outside UiPath's services.** Network access is one item listing every host the robot must reach — each target system's hosts, the identity and API endpoints behind it, the hosts a desktop client calls itself, or a line saying the build does not know them (a client can have its hosts built in rather than configured), the mail relay with its port — taken from the build's configuration answers and Target Applications, as values to set per environment. Robot machine setup is Others too: the applications installed and signed in (from Target Applications), the UiPath browser extension and its settings (allowed in incognito mode when the automation runs the browser incognito), accounts and permissions inside a target system, certificates.
 10. **Behaviour the design rests on that no run against a tenant showed and no owning skill states is a Verify first step**, in the section of its service: a queue transaction held open, a reference filter, a listing by item state, a call to an entity that does not exist yet. The step says what to run on a test robot and what to expect; a failure there changes the design, not a setting. Behaviour an owning skill states is built as it states, never left to the tenant.
+11. **A change build's open items upgrade the deployed automation, never deploy it again.** A deployed solution moves to the new version through `uipath-solution`'s upgrade of a deployed solution, which keeps its configuration; a package deployed without a solution has its process moved to the new package version through `uipath-platform`, its settings left as they are. Every configured value and binding override the deployed process holds stays, since the next run reads them. A component the change withdraws is retired, with its processes and triggers, once the upgraded automation runs ([existing-project-guide.md § A change build](existing-project-guide.md)); Access names the folder the automation already runs in; and Triggers neither creates nor switches on a trigger that exists, changing only the triggers the change names.
 
 ## Always-present sections — every file
 
@@ -36,7 +37,7 @@ Rules:
     ## Access
     Give the automation a folder and the robots that run it.
 
-    - [ ] <Create or choose the folder **`<folder>`** | Name the new folder the solution's deployment creates, **`<folder>`**, and the folder it goes under, `<parent folder>`; once the deployment has created it, give it these>.
+    - [ ] <Create or choose the folder **`<folder>`** | Name the new folder the solution's deployment creates, **`<folder>`**, and the folder it goes under, `<parent folder>`; once the deployment has created it, give it these | Use the folder **`<folder>`** the deployed automation runs in; it exists, so nothing is created>.
       - Robot accounts: `<accounts>` (unattended)
       - Machines: `<machine or machine template>`
       - Roles: `<roles>` for the people who operate the automation
@@ -47,6 +48,8 @@ Rules:
     - [ ] Publish the library **`<Library>`** version `<version>` to the `<feed>` feed. Do this before the projects that use it.
     - [ ] Deploy **`<package or solution>`** version `<version>` to the folder `<folder>`.
       - A solution deployment also creates the queues and assets the solution declares, the assets with the values its deploy configuration gives. The sections below then check their settings.
+    - [ ] Upgrade the deployed **`<solution or process>`** in the folder `<folder>` to version `<version>`, keeping its configured values and binding overrides. <A change build, in place of the Deploy step.>
+    - [ ] Retire **`<process>`** and its triggers <at the point rule 11 gives>. <A change build that withdraws a component.>
     - [ ] Pack **`<project>`** with the analyzer rule `<rule>` ignored, as the build did: <why the project breaches it>. A governance policy that disables the rule replaces this step. <Only when the build accepted an analyzer error.>
     - [ ] Mark the test cases of **`<project>`** Publishable in Studio, then pack it: a test package carries only Publishable test cases. <Only when the build left them in progress.>
 
@@ -75,7 +78,7 @@ Rules:
     - [ ] Install the UiPath extension in `<browser>` on the robot machines and allow it to run in incognito mode. <Only when the automation opens the browser in incognito.>
 
     ## Triggers
-    Create the triggers last, switched off, and switch each on once every step above is done: once a trigger is on, the automation starts running.
+    Create the triggers last, switched off, and switch each on once every step above is done: once a trigger is on, the automation starts running. <A change build: only the triggers the change names, as rule 11 states.>
 
     - [ ] Create **`<TriggerName>`**, switched off.
       - Process: `<process>`

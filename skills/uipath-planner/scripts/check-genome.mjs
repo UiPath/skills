@@ -154,6 +154,7 @@ const UNFILLED_REFERENCE = /\{\{ref:[^}\n]*\}\}/g;
 export const OUTCOME_ROWS = new Set(["Success", "Business exception", "System exception", "Postponed"]);
 // the genome format's minimum Workflow steps and Acceptance Criteria per complexity, a component genome's.
 // core gates only on the floor every genome meets (the simple minimum); the per-complexity minimum is strict.
+// The step minimum per complexity holds for an extracted genome only: an authored one counts its steps in its rating.
 const CORE_FLOOR = 3;
 const MIN_STEPS_BY_COMPLEXITY = { simple: 3, medium: 5, complex: 8 };
 const MIN_CRITERIA_BY_COMPLEXITY = { simple: 3, medium: 5, complex: 7 };
@@ -886,7 +887,7 @@ export function approvedChangeItems(cell) {
   const out = { own: items(), groups: new Map(), problems: [] };
   const head = cell.match(/^\S+ \([^)]+\): (.*)$/);
   if (!head) {
-    out.problems.push("it does not open with the change request and the design it was written from, `CR-3 (<design path>): `");
+    out.problems.push("it does not open with the change request's ID as one word and, in brackets, the file that states the change (its SDD, the folder of pages, or the ticket), `CR-3 (<path>): `");
     return out;
   }
   const parts = head[1].split(/\bcomponent (\d+):\s*/);
@@ -938,7 +939,7 @@ function checkChangeItems(items, text, where, r) {
 function checkApprovedChange(change, text, r, components = null) {
   if (change === undefined) return;
   for (const problem of change.problems) {
-    r.strict(`Approved change row: ${problem} — write it as \`<change request> (<design path>): changed 4, 7; new 14; withdrawn 9; rules BR-03; criteria 5\`, a process genome's items in one \`component <n>: ….\` group per component`);
+    r.strict(`Approved change row: ${problem} — write it as \`<change request ID> (<SDD, pages folder or ticket path>): changed 4, 7; new 14; withdrawn 9; rules BR-03; criteria 5\`, a process genome's items in one \`component <n>: ….\` group per component`);
   }
   checkChangeItems(change.own, text, "this genome", r);
   if (components === null) {
@@ -1020,7 +1021,8 @@ function checkComponent(path, a, partOf, shape = true, library = false, processE
   library = library || /^Not transactional:[^\n]*\blibrar(y|ies)\b/i.test(sectionBody(text, "Transactional Shape").trim());
   const r = new Report(a.profile, a.shapeChecks === "gate");
   const level = complexityOf(text);
-  const minSteps = MIN_STEPS_BY_COMPLEXITY[level] ?? a.minSteps;
+  const extracted = Boolean(sectionBody(text, "Source Map").trim());
+  const minSteps = extracted ? MIN_STEPS_BY_COMPLEXITY[level] ?? a.minSteps : CORE_FLOOR;
   const withdrawn = withdrawnComponent(text);
   // a withdrawn component keeps every criterion withdrawn, so it has no floor
   checkCommon(path, text, "component", COMPONENT_SECTIONS, r, withdrawn ? 0 : MIN_CRITERIA_BY_COMPLEXITY[level] ?? a.minCriteria, withdrawn ? 0 : CORE_FLOOR);
