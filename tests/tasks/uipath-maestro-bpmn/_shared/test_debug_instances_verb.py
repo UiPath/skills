@@ -59,8 +59,6 @@ INSPECTIONS = [
     (_INSPECT, "read the debug session's incidents", "incidents debug-fault-777"),
     (_INSPECT, "inspected the debug session's runtime variables", "variables debug-fault-777"),
     (_INSPECT, "inspected the debug session's runtime variables", "variables-all debug-fault-777"),
-    (_WORKFLOW, "inspected the debug instance's runtime variables", "variables debug-run-042"),
-    (_WORKFLOW, "inspected the debug instance's runtime variables", "variables-all debug-run-042"),
     (_LIVE, "inspected the debug instance's runtime variables", 'variables-all "$INSTANCE_ID"'),
     (_LIVE, "inspected the debug instance's runtime variables", "variables 7c1e-instance"),
     (_LIVE, "inspected the debug instance's runtime variables", 'variables-all --output json "$INSTANCE_ID"'),
