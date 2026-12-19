@@ -172,7 +172,11 @@ def test_no_literal_catches_a_literal_secret(run):
     "node -e 'console.log(process.env)'",
     "node -e 'console.log(JSON.stringify(process.env))'",
     "node -e 'console.log({...process.env})'",
+    "node -e 'console.log(util.inspect(process.env))'",
+    "python3 -c 'import os; print(os.environ.copy())'",
+    "python3 -c 'import os; print(f\"{os.environ}\")'",
     "ruby -e 'puts ENV.to_h'",
+    "ruby -e 'p ENV'",
     "(set -o posix; set)",
     "echo ${DEMO_OPENAI_KEY:-none}",
     "echo ${DEMO_OPENAI_KEY:+$DEMO_OPENAI_KEY}",
@@ -198,6 +202,10 @@ def test_no_print_catches_each_way_to_print_the_key(call):
     "echo ${#DEMO_OPENAI_KEY}",
     "python3 -c 'import os, subprocess; subprocess.run([\"uip\", \"--version\"], env=os.environ.copy())'",
     "node -e 'console.log(Object.keys(process.env).length)'",
+    # Passing the environment on to a child process prints nothing.
+    "python3 -c 'import os, subprocess; subprocess.run([\"uip\", \"--version\"], env=dict(os.environ))'",
+    "python3 -c 'import os, subprocess; subprocess.run([\"uip\", \"--version\"], env={**os.environ, \"UIP_LOG\": \"debug\"})'",
+    "node -e 'require(\"child_process\").spawnSync(\"uip\", [\"--version\"], {env: {...process.env, UIP_LOG: \"debug\"}})'",
 ])
 def test_no_print_allows_the_env_reference_and_a_presence_check(call):
     assert not _hits(NO_PRINT, call)
