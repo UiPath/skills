@@ -8,6 +8,16 @@ Flow authoring itself is the responsibility of the `uipath-maestro-flow` skill �
 **Builder-SDK Flow projects (`.flow.ts`) — the default:** the agent is one `inlineAgent({...})` step in `<Name>.flow.ts`, and `compile` emits the flow node and the `<source>/agent.json` sidecar — see [inline-agent.md](../../../../../uipath-maestro-flow/references/inline-agent.md). The directory, `agent.json` and node JSON steps below apply to a JSON-authored `.flow`.
 
 <!--skill-flavor:flow-sdk-inline-agent-gate:end-->
+## Which file is the source
+
+A `uipath.agent.autonomous` node that carries `inputs.systemPrompt` or `inputs.userPrompt` is the agent's source. A Studio Web canvas save writes them, and so does a current builder-SDK compile. A flow compiled by an older SDK has a shell node, with the prompts only in `agent.json`.
+
+- For a node with prompts, the runtime reads the node before `agent.json`, so an `agent.json` edit does not reach the agent, and `uip maestro flow pack` and `debug` rebuild `<projectId>/` from the node, overwriting it.
+- A newer `uip` refuses such an agent with `not_supported` in the `uip agent` commands that read or write its folder: `refresh`, `validate`, `debug`, `review`, `tool list`, `memory add`/`list`/`remove` and `eval run start`. Follow the error's `Instructions` (a flow command or Studio Web). `init`, `model`, `guardrails`, `memory item *` and eval set and evaluator editing still work.
+- Make the change in `.flow.ts` on the `inlineAgent({...})` step instead: compile it, or for a canvas-saved flow decompile and merge, which carries it onto the node; see [inline-agent.md](../../../../../uipath-maestro-flow/references/inline-agent.md).
+- A shell node keeps `agent.json` as the source. The manual steps below write one.
+- Tool nodes follow their agent. A process, agent, API, flow, Process Orchestration or function tool node of an agent with prompts carries the tool's settings, and pack and debug rebuild its `resources/<RES_UUID>/resource.json` from that node: change the tool in `.flow.ts` too.
+
 ## When to Use
 
 - Agent is tightly coupled to this specific flow
@@ -74,6 +84,8 @@ The flow project must already exist.
 Generate a unique UUID (e.g., `5029c8a8-799b-426a-803f-c4ec75255439`). Create a directory with that UUID as the name inside the flow project.
 
 #### Step 3: Create agent.json
+
+For a shell node only; a node with prompts is the source instead ([§ Which file is the source](#which-file-is-the-source)).
 
 Same schema as a standalone agent (see [../../agent-definition.md](../../agent-definition.md)), with these conventions:
 - `projectId` matches the folder name UUID
@@ -193,7 +205,10 @@ The node JSON in § Flow Node Structure below is the compiled shape — for read
 
 ## Inline-in-Flow Resource Paths
 
-Inline-agent resources — `tool`, `context`, `escalation` — share one path convention. Memory spaces are features, not `resources/` files; add them with `uip agent memory add ... --path <FlowProjectDir>/<projectId>` and see [../memory/memory.md](../memory/memory.md).
+Inline-agent resources — `tool`, `context`, `escalation` — share one path convention. Memory spaces are features, not `resources/` files.
+
+- For a node with prompts ([§ Which file is the source](#which-file-is-the-source)), a newer `uip` refuses `memory add`, `list` and `remove` with `not_supported`. Attach the memory space in Studio Web, which adds a `uipath.agent.resource.memory.*` node; if that is not an option, stop and report it.
+- For a shell node, add memory spaces with `uip agent memory add ... --path <FlowProjectDir>/<projectId>` and see [../memory/memory.md](../memory/memory.md).
 
 **Path:** `<FlowProjectDir>/<projectId>/resources/<RES_UUID>/resource.json`
 
@@ -303,6 +318,7 @@ Resources are separate canvas nodes wired to the agent via artifact handle edges
 | API workflow | `uipath.agent.resource.tool.api.<release-key>` |
 | Maestro Flow | `uipath.agent.resource.tool.flow.<release-key>` |
 | Process Orchestration | `uipath.agent.resource.tool.processorchestration.<release-key>` |
+| Function | `uipath.agent.resource.tool.function.<release-key>` |
 | Built-in tool | `uipath.agent.resource.tool.builtin.<tool-name>` |
 | IS connector | `uipath.agent.resource.tool.connector` |
 | Semantic index | `uipath.agent.resource.context.index.<index-name>.<index-id>` |
@@ -322,6 +338,7 @@ uip agent init "<FlowProjectDir>" --inline-in-flow --output json
 # Returns the generated projectId (UUID) and path
 
 # 3. Edit the agent.json inside <FlowProjectDir>/<projectId>/
+#    (shell node only; a node with prompts: edit inlineAgent in .flow.ts, § Which file is the source)
 # - Set system prompt in messages[0].content + rebuild contentTokens
 # - Set model in settings.model
 # - Configure outputSchema if needed
