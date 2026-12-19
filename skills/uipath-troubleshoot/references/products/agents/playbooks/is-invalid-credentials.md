@@ -91,6 +91,10 @@ What to look for:
 
   > Use this same rebind, refresh, validate, and approval sequence for all resolution paths that create a new connection.
 
+<!--skill-flavor:headless-sign-in-1:start-->
+  > For basic, API key, personal access token or custom auth, create the connection with no browser as in [`uipath-platform` → `references/integration-service/connections.md`, "Create or re-authenticate with no browser"](/uipath:uipath-platform), in this path and every path below that runs `connections create`. Check `uip is connections create --help` for `--field` first.
+
+<!--skill-flavor:headless-sign-in-1:end-->
 **If `Org/User secret` invalid — re-authenticate with updated credentials:**
 
   On the external system, regenerate the client secret. Then:
@@ -100,6 +104,10 @@ What to look for:
   ```
 
   Complete OAuth flow with the new credentials.
+<!--skill-flavor:headless-sign-in-2:start-->
+
+  For basic, API key, personal access token or custom auth, re-authenticate with no browser as in [`uipath-platform` → `references/integration-service/connections.md`, "Create or re-authenticate with no browser"](/uipath:uipath-platform). Check `uip is connections edit --help` for `--field` first. For an invalid element token, use the delete and recreate path below.
+<!--skill-flavor:headless-sign-in-2:end-->
 
 **If `Element token` invalid — recreate the connection:**
 

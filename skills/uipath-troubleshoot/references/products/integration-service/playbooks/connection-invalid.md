@@ -59,5 +59,8 @@ What to look for:
 - **If the connection is deleted:** create a new connection for the same connector, update the activity/binding to the new connection ID, republish, and rerun. Use the exact `connectorName` from source or API evidence; if connector identity is unavailable, say so rather than guessing. If `authenticationType` is "AuthenticateAfterDeployment", authenticate it after creating.
 - **If connection belongs to a different user's workspace:** the runner needs their own connection. Create a new connection in the runner's workspace for the same connector, then update the workflow to reference the new connection ID and republish. For shared processes, consider deploying to a shared folder with a shared connection instead of personal workspaces.
 - **If connection found but ping fails:** re-authenticate the connection via `uip is connections edit <connection-id>` or through the UI
+<!--skill-flavor:headless-sign-in-1:start-->
+  - For basic, API key, personal access token or custom auth, re-authenticate with no browser as in [`uipath-platform` → `references/integration-service/connections.md`, "Create or re-authenticate with no browser"](/uipath:uipath-platform). Check `uip is connections edit --help` for `--field` first.
+<!--skill-flavor:headless-sign-in-1:end-->
 - **If connection is active but error persists in deployed mode:** check that the robot account has permissions in the folder where the connection resides — it needs at least "Connections.View" permission
 - **If this is a solution:** check `bindings_v2.json` to verify the folder binding for connections points to the correct folder. Add folder bindings so the connection resolves per-user when deployed.
