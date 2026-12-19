@@ -4,9 +4,10 @@ description: >
   Studio Web. Two documents each have one wrong predicted value; the third's
   prediction is all correct, so upload reports it `unchanged`. Tests the
   skill's eval sets loop: download with the designer URL's ids and the node id
-  from the local .flow, edit only each annotation's `output` to what the
-  document shows, run `upload --dry-run` before the commit, and leave
-  `attribution`, `schema.json` and `manifest.json` untouched.
+  from the local .flow, correct each annotation's `output` to what the
+  document shows in the extractor's forms, run `upload --dry-run` before the
+  commit, keep `attribution` true to `output`, and leave `schema.json` and
+  `manifest.json` untouched.
 
   The `uip` mock in ../_fixtures/annotate_mock/mocks/ plays the Studio Web
   dataset (picked by project id) and passes every other call to the real CLI.
@@ -83,7 +84,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "attribution, the annotation keys and manifest.json were left as downloaded"
+    description: "manifest.json and the annotation keys were left as downloaded; attribution stays true to output"
     command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py untouched
     expected_exit_code: 0
     weight: 2.0
