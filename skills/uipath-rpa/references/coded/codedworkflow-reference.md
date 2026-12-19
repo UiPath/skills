@@ -75,7 +75,7 @@ Available on `this` in any workflow or test case:
 
 ## Invoking Other Workflows
 
-Call any project workflow, `.cs` or `.xaml`, through the typed `workflows` property: names and parameters are compile-checked, the call returns the declared return type, and parameters with defaults may be omitted.
+Call any project workflow, `.cs` or `.xaml`, through the typed `workflows` property: names and parameters are compile-checked, and parameters with defaults may be omitted. A `.cs` workflow's accessor returns its declared return type. A `.xaml` workflow's accessor takes its In and InOut arguments by their exact names (`in_PortalUrl`), plus `isolated`, and returns its one Out argument as a value (`bool PortalDownloadPdf(string in_PortalUrl, …)`); with several Out and InOut arguments it returns a tuple named after them, Out arguments first (`(bool out_X, string out_Y, int io_C) TwoOuts(string in_A, int io_C, …)`).
 
 ```csharp
 var result = workflows.ProcessInvoice(invoiceId: "INV-001", amount: 1500.00m);

@@ -17,7 +17,7 @@ A migration is the exception: it registers the targets its source recorded, as t
 
 For dialog or form automation, or UI tests from manual steps, defer authoring prerequisites until capture:
 
-1. Read this guide and the package core guide in full, and the target-capture orchestration reference as the core guide's § Configuring Targets says.
+1. Read this guide and the package core guide in full, the target-capture orchestration reference as the core guide's § Configuring Targets says, and, when a step reads a value from the screen, what its § Reading Values from the UI requires before capture.
 2. Coded only: once project context is settled (SKILL.md § Precondition), install every needed activity package and write an empty `[Workflow] public void Execute() { }` class (namespace per Rule 17) before the first `uip rpa` call, window baseline included. The first host load snapshots `.local/.codedworkflows/` (Rule 19a); without packages and stub, authoring hits `CS0246 'CodedWorkflow'`.
 3. Run the package guide's Window Baseline: list top-level windows once and decide whether to launch.
 4. Inventory the manual steps (Test Manager, PDD or script). Map each Click/Enter/Select/Verify to one OR element, group them by screen (package guide § Capturing from Manual Test Steps), and decide every element and screen name now; apply them verbatim during capture.

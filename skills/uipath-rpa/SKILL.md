@@ -17,7 +17,7 @@ Any UiPath coded (C#) or XAML project work, from creation to publishing.
 ## Precondition: Project Context
 
 <!--skill-flavor:project-context-precondition:start-->
-Before this session's first `.xaml`/`.cs` `Write`/`Edit`, check the project's `.claude/rules/project-context.md`; missing or stale → [environment-setup.md § Project Context Discovery](references/environment-setup.md#project-context-discovery). Dispatch its discovery agent at most once per session and wait for it; it writes the context files: do not re-read or rewrite them.
+Before this session's first `.xaml`/`.cs` `Write`/`Edit`, unless the task's own material names the files to change and their contracts, check the project's `.claude/rules/project-context.md`; missing or stale → [environment-setup.md § Project Context Discovery](references/environment-setup.md#project-context-discovery). Dispatch its discovery agent at most once per session and wait for it; it writes the context files: do not re-read or rewrite them.
 <!--skill-flavor:project-context-precondition:end-->
 
 ## Project and Mode

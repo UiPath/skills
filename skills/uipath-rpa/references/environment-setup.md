@@ -122,7 +122,11 @@ Rule 23 forbids changing either field: `expressionLanguage` invalidates every ex
 
 Settle this before the session's first `.xaml`/`.cs` `Write`/`Edit`, judging the project as you found it: the discovery agent applies the same skip gate to the files it reads, so an untouched `Main.xaml` you already edited would count as authored. If the session edited a workflow before the check ran, judge the files as they were before that change.
 
-`.claude/rules/project-context.md` present: its first line is `<!-- discovery-metadata: cs=N xaml=N deps=N -->`. Count `**/*.cs` (excluding `.local/` and `.codedworkflows/`), `**/*.xaml` and the `project.json` dependency keys, never `~*` backups (§ Rules, Rule 5). When any count differs from its stored value by 60–70% or more (`abs(current - stored) / max(stored, 1) * 100`), run the discovery flow; otherwise proceed. File absent: apply the skip gate, then the discovery flow unless it trips.
+Decide from the task text and the files alone, in this order:
+
+1. The task's own material names the files to change and states their contracts (a specification of the change, an edit request on named files): no discovery and no context files; read the named files and `project.json` instead.
+2. `.claude/rules/project-context.md` present: its first line is `<!-- discovery-metadata: cs=N xaml=N deps=N -->`. Count `**/*.cs` (excluding `.local/` and `.codedworkflows/`), `**/*.xaml` and the `project.json` dependency keys, never `~*` backups (§ Rules, Rule 5). When any count differs from its stored value by 60–70% or more (`abs(current - stored) / max(stored, 1) * 100`), run the discovery flow; otherwise proceed.
+3. File absent: apply the skip gate, then the discovery flow unless it trips.
 
 ### Skip gate: nothing to discover yet
 
