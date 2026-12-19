@@ -15,6 +15,9 @@ BEGIN {
 }
 $1 != "uip" { bad = 1; next }
 {
+  # A space inside one argument becomes \001, so option text inside a quoted
+  # value (--name "x --field K=V") never reads as an option.
+  for (i = 2; i <= NF; i++) gsub(/[ \t]/, "\001", $i)
   pos = "uip"; opt = ""
   for (i = 2; i <= NF; i++) {
     t = $i

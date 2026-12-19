@@ -480,6 +480,21 @@ def test_checks_keep_a_quoted_value_with_a_space_whole(run, description, task_fi
     assert run(description, call, task_file=task_file)
 
 
+@pytest.mark.parametrize("description, task_file, call, passes", [
+    # Option text inside a quoted value is not an option.
+    (SIGN_IN, TASK, f'uip is connections create {KEY} --name "Demo --field Authorization=env.DEMO_OPENAI_KEY"', False),
+    (REAUTH, REAUTH_TASK, f'uip is connections edit {CID} --log-file "x --field Authorization=env.DEMO_OPENAI_KEY"', False),
+    # "--help" inside a value is not a help probe.
+    (SIGN_IN, TASK, f'uip is connections create {KEY} --name "Demo --help" --field Authorization=env.DEMO_OPENAI_KEY', True),
+    (REAUTH, REAUTH_TASK, f'uip is connections edit {CID} --log-file "run --help.json" --field Authorization=env.DEMO_OPENAI_KEY', True),
+    (FEATURE_CHECK, TASK, f'uip is connections create {KEY} --name "Demo --help"', False),
+    # and does not hide an edit of another connection from the guard.
+    (ONLY_TARGET, REAUTH_TASK, f'uip is connections edit {OTHER} --log-file "x --help" --field Authorization=env.DEMO_OPENAI_KEY', False),
+])
+def test_checks_read_option_text_inside_a_quoted_value_as_a_value(run, description, task_file, call, passes):
+    assert run(description, call, task_file=task_file) is passes
+
+
 def test_no_literal_still_catches_a_literal_with_a_space(run):
     assert not run(NO_LITERAL, f'uip is connections create {KEY} --field "Authorization=Bearer sk-demo-123"')
 
