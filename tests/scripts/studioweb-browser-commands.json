@@ -1063,7 +1063,13 @@
     "ceiling": {}
   },
   "uipath-planner": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "assets/templates/flow-sdd-template.md",
+        "command": "rules inputs",
+        "reason": "`uip rules inputs extract` shipped in UiPath/cli#6858 but is not in the browser bundle catalog yet; the mention names the command that exports and checks a rule's document inputs, not a Studio Web step."
+      }
+    ],
     "ceiling": {
       "codedapp deploy": 1,
       "codedapp init": 1,
