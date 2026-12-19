@@ -97,7 +97,7 @@ Local execution has no Data Fabric to query: it proves the wiring, not that the 
 
 Tool signatures:
 
-- `{ kind: 'builtin', tool: 'analyzefiles' | 'summarize' | 'batchtransform', ... }`
+- `{ kind: 'builtin', tool: 'analyzefiles' | 'summarize' | 'batchtransform', ... }`; `analyzefiles` also takes `attachments?` and `analysisTask?`, the text the model is told about the files and the task (Prompt mode; defaults to the platform's text). Attachments bound to a variable or listed by hand are not supported: decompile warns, and `merge --baseline` keeps them.
 - `{ kind: 'connector', connector, operation, connection, folder, version?, object?, name?, description? }`
 - `{ kind: 'process' | 'agent' | 'api' | 'flow' | 'maestro', key, name, folderPath, inputs?, returns? }`
 - `{ kind: 'ixp', projectId, name, description?, versionTag?, attachment? }`
