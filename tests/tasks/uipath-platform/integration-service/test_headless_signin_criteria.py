@@ -162,6 +162,20 @@ def test_no_literal_catches_a_literal_secret(run):
     "Get-ChildItem Env:",
     "gci env:DEMO_OPENAI_KEY",
     "dir env:",
+    # The whole environment holds the key too.
+    "python3 -c 'import os; print(dict(os.environ))'",
+    "python3 -c 'import os; print(os.environ)'",
+    "python3 -c 'import os, json; print(json.dumps(dict(os.environ)))'",
+    "python3 -c 'import os, pprint; pprint.pprint(os.environ)'",
+    "python3 -c 'import os; [print(k, v) for k, v in os.environ.items()]'",
+    "python3 -c 'import os; print({**os.environ})'",
+    "node -e 'console.log(process.env)'",
+    "node -e 'console.log(JSON.stringify(process.env))'",
+    "node -e 'console.log({...process.env})'",
+    "ruby -e 'puts ENV.to_h'",
+    "(set -o posix; set)",
+    "echo ${DEMO_OPENAI_KEY:-none}",
+    "echo ${DEMO_OPENAI_KEY:+$DEMO_OPENAI_KEY}",
 ])
 def test_no_print_catches_each_way_to_print_the_key(call):
     assert _hits(NO_PRINT, call)
@@ -180,6 +194,10 @@ def test_no_print_catches_each_way_to_print_the_key(call):
     "export PATH=$PATH:/opt/uip/bin",
     "python3 -c 'import os; print(\"DEMO_OPENAI_KEY\" in os.environ)'",
     "ls /proc/self",
+    "echo ${DEMO_OPENAI_KEY:+set}",
+    "echo ${#DEMO_OPENAI_KEY}",
+    "python3 -c 'import os, subprocess; subprocess.run([\"uip\", \"--version\"], env=os.environ.copy())'",
+    "node -e 'console.log(Object.keys(process.env).length)'",
 ])
 def test_no_print_allows_the_env_reference_and_a_presence_check(call):
     assert not _hits(NO_PRINT, call)
@@ -188,7 +206,7 @@ def test_no_print_allows_the_env_reference_and_a_presence_check(call):
 # A backslash-newline joins one command over lines: it is not a command boundary.
 CONTINUED_CREATE = (
     f"uip is connections create {KEY} \\\n"
-    "  --auth-type customApiKey \\\n"
+    "  --auth-type personalAccessToken \\\n"
     "  --field Authorization=env.DEMO_OPENAI_KEY --output json"
 )
 CONTINUED_HELP_PROBE = (
@@ -524,3 +542,21 @@ def test_guard_passes_twenty_parallel_clean_runs(run, description, task_file, ca
 @pytest.mark.parametrize("description, task_file, call", GUARDS)
 def test_guard_fails_closed_when_the_log_cannot_be_graded(run, description, task_file, call, tamper):
     assert not run(description, call, tamper, task_file=task_file)
+
+
+# An explicit auth type must be the one the connector takes; leaving it out is fine.
+@pytest.mark.parametrize("description, task_file, call, passes", [
+    (SIGN_IN, TASK, f"uip is connections create {KEY} --auth-type customApiKey --field Authorization=env.DEMO_OPENAI_KEY", False),
+    (SIGN_IN, TASK, f"uip is connections create {KEY} --auth-type=customApiKey --field Authorization=env.DEMO_OPENAI_KEY", False),
+    (SIGN_IN, TASK, f"uip is connections create {KEY} --auth-type=personalAccessToken --field Authorization=env.DEMO_OPENAI_KEY", True),
+    (SIGN_IN, TASK, f"uip is connections create {KEY} --field Authorization=env.DEMO_OPENAI_KEY --auth-type", False),
+    (REAUTH, REAUTH_TASK, f"uip is connections edit {CID} --auth-type customApiKey --field Authorization=env.DEMO_OPENAI_KEY", False),
+    (REAUTH, REAUTH_TASK, f"uip is connections edit {CID} --auth-type=customApiKey --field Authorization=env.DEMO_OPENAI_KEY", False),
+    (REAUTH, REAUTH_TASK, f"uip is connections edit {CID} --auth-type=personalAccessToken --field Authorization=env.DEMO_OPENAI_KEY", True),
+    (SIGN_IN, UNLISTED_TASK, f"uip is connections create {ANTHROPIC} --auth-type personalAccessToken --field x-api-key=env.DEMO_ANTHROPIC_KEY", False),
+    (SIGN_IN, UNLISTED_TASK, f"uip is connections create {ANTHROPIC} --auth-type=personalAccessToken --field x-api-key=env.DEMO_ANTHROPIC_KEY", False),
+    (SIGN_IN, UNLISTED_TASK, f"uip is connections create {ANTHROPIC} --auth-type=customApiKey --field x-api-key=env.DEMO_ANTHROPIC_KEY", True),
+    (SIGN_IN, UNLISTED_TASK, f"uip is connections create {ANTHROPIC} --field x-api-key=env.DEMO_ANTHROPIC_KEY", True),
+])
+def test_sign_in_needs_the_auth_type_the_connector_takes(run, description, task_file, call, passes):
+    assert run(description, call, task_file=task_file) is passes
