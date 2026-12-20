@@ -87,10 +87,10 @@ As the task needs: [project structure](references/environment-setup.md#designing
 uip rpa packages versions --package-id <PackageId> --include-prerelease --project-dir "<PROJECT_DIR>" --output json
 ```
 
-The version is the user's choice: never install or upgrade silently. Ask one question covering every package absent or older than its latest stable (a newer prerelease alone asks nothing), offering latest stable (recommended), a newer prerelease (may hold activities the stable lacks) and an installed package's current version; name options crossing a major version. A version the user or plan named is the answer. Install in one call:
+The version is the user's choice: never install or upgrade silently. Ask one question covering every package absent or older than its latest stable (a newer prerelease alone asks nothing), offering latest stable (recommended), a newer prerelease (may hold activities the stable lacks) and an installed package's current version; name options crossing a major version. A version the user or plan named is the answer. Install in one call, one `--packages` per package:
 
 ```bash
-uip rpa packages install --packages 'id=<PackageId>,version=<CHOSEN_VERSION>' --project-dir "<PROJECT_DIR>" --output json
+uip rpa packages install --packages 'id=<PackageId>,version=<CHOSEN_VERSION>' --packages 'id=<OtherPackageId>,version=<CHOSEN_VERSION>' --project-dir "<PROJECT_DIR>" --output json
 ```
 
 ### Step 2 — Find activity docs
