@@ -55,7 +55,7 @@ Use this for connectors with basic, API key, personal access token or custom aut
 | 0, `ConnectionAuthorizationPending` | The auth type needs a browser. No value was sent | Follow [Wait for a browser sign-in](#wait-for-a-browser-sign-in). |
 | 1, `not_supported` | You sent a value to an auth type that needs a browser. It was not used | Give the person `Data.AuthUrl`, then follow [Wait for a browser sign-in](#wait-for-a-browser-sign-in) if `Data.SessionId` is set. |
 | 1, `not_enabled` | Not available on this tenant | Use the browser flow. |
-| 1, `rate_limited` | Too many tries, or 5 wrong credentials in 15 minutes (`Message` says which) | Wait `Data.RetryAfterSeconds`. Do not loop. After a wrong-credential lockout, fix the credential first. |
+| 1, `rate_limited` | Too many tries, or too many wrong credentials in a short time (`Message` says which) | Wait `Data.RetryAfterSeconds`. Do not loop. After a wrong-credential lockout, fix the credential first. |
 | 1, `timeout`, or `Instructions` say "result is unknown" (a gateway timeout, a 5xx or a lost connection) | The result is not known | Do not run the sign-in again. Check it with `list` or `ping` as in step 7. |
 | 1, `execution_failed` with `Retry: RetryWillNotFix` | A pending sign-in failed | Ask the person to check every value. Then run it once more. |
 | 1, `server_error` with `Retry: RetryWillNotFix` | Re-authentication only: the connection took the new credential but is not enabled | Do not send the credential again. Ping the connection as in step 7. If it stays not enabled, give `SessionId` and `TraceId` to the person. |
