@@ -4,7 +4,7 @@ The two live phases of a migration's UI targets ([ui-target-migration-guide.md](
 
 ## Driving the application
 
-1. **Drive it yourself, read-only, outside the healing pass's runs.** Open pages, menus and lists, type into a field to make a popup appear, and cancel out; never submit, save or confirm. Where a step the run does not take blocks the way — a sign-in, since the run never types a password, or a page reached only through a step that writes — ask the user to get past that step, then carry on.
+1. **Drive it yourself, read-only, outside the healing pass's runs.** Open pages, menus and lists, type into a field to make a popup appear, and cancel out; never submit, save or confirm. A sign-in is passed by the automation's own sign-in workflow, run locally once its targets are captured and it validates, reading the credential from its asset (a sign-in changes no data); before that workflow exists (a migration's exploration), or where no asset the build may read holds the credential, the user signs in. The secret is never typed on a command line or written to a file. Where another step the run does not take blocks the way — a page reached only through a step that writes — ask the user to get past that step, then carry on.
 2. **Leave the machine as it was.** Record the window baseline before driving and close only the windows the build opened, as the owning skill's run procedure prescribes; never close what the Live application answer says must stay open.
 3. **Use the UIA package's live capabilities** — driver default, attribute listing, selector evaluator, target validation, snapshot reload, element-interaction probes ([selector-translation-guide.md](selector-translation-guide.md) rule 15) — with their syntax routed from the package guide. Stale refs are normal: every capture re-mints them, a driver-default call can invalidate the refs of the capture it read from, and a click that re-renders a widget (a search box or prompt moving into a popup) invalidates its refs too; re-capture rather than retry.
 4. **A comparable instance is checked through copies.** Copy the definition to a scratch file, give the copy that instance's scope, and run the validator against the copy with values present on that screen for its selector variables — the project's own definitions and scope are never pointed at the other instance.
@@ -55,7 +55,7 @@ Walk the read-only rows of the live checks screen by screen:
 
 ### Runs — only on the user's yes
 
-Where the Healing pass answer allows it, after the read-only check, on the instance and the data the answer named — the runs enter and change data in the systems the automation drives:
+Where the Healing pass answer allows it, once the targets are checked (a migration's read-only check, an authored genome's validation on capture), on the instance and the data the answer named — the runs enter and change data in the systems the automation drives:
 
 1. **Run the workflows and test cases the answer covers,** those the `run` rows name first, through the owning skill's debug-run procedure, with the run's settings pointing at the named instance.
 2. **What the runs need only for the instance and the session they run on goes into a copy of the project, never into the project.** The copy attaches to the session the user opened in place of the automation's own start, sign-in, log-off and process kills of an application the Live application answer says must stay open; runs on an instance the export did not come from use records found there read-only, kept as a set of their own beside the migrated rows, never over them; a delivery to a system the runs must not reach is skipped. Each such change is marked in the copy. A fix for what the migration got wrong goes into the project, a target's through its spec entry, and the copy takes it again. Every change is classified as one or the other before it is applied.
@@ -77,6 +77,7 @@ An authored genome has no export, so its targets are captured, not migrated. Whe
 1. **Drive it** as § Driving the application items 1–4 state; exploration's notes and the contract probe are a migration's.
 2. **Capture each target in the project of the build** through the owning skill's target-capture procedure, the screen in the state the step needs, so it registers in that project's Object Repository; item 5's scratch project holds probes only.
 3. **Validate each captured target's strict selector** with target validation; one that does not resolve, or resolves another node, is captured again.
-4. **Runs** follow § Runs, on the Healing pass answer.
+4. **Read the data a step parses from the screen before writing the parsing**: the text a list, table or page gives the driver, saved to the working folder in every form the genome names that the application shows now (each record type, a row with and without an optional field, a later page), and the parsing tested against those copies. A form the application does not show now is a live check the report lists.
+5. **Runs** follow § Runs, on the Healing pass answer.
 
 Where the answer is Neither, each UI activity gets the owning skill's placeholder target, and the report lists every placeholder with the live check it owes.
