@@ -64,7 +64,7 @@ XAML Rules 4c–4d, 16–21a, 24–25b: [xaml-basics-and-rules.md § Critical Ru
 
 ### XAML Rules 22–23
 
-22. **[XAML] In the turn before the first XAML `Write`/`Edit`, Read [xaml-basics-and-rules.md](references/xaml/xaml-basics-and-rules.md) whole** and each [common-pitfalls.md](references/xaml/common-pitfalls.md) section whose heading names an activity, property or feature you will author (Grep `^## ` a turn earlier; unsure → read it): `validate` cannot see those gotchas.
+22. **[XAML] In the turn before the first XAML `Write`/`Edit`, Read [xaml-basics-and-rules.md](references/xaml/xaml-basics-and-rules.md) whole** and each [common-pitfalls.md](references/xaml/common-pitfalls.md) section whose heading names an activity, property or feature you will author (Grep `^## ` a turn earlier; unsure → read it): `validate` cannot see those gotchas. An activity chosen after that turn: its section in the turn that reads its card entry or its doc ([§ Step 2](#step-2--find-activity-docs)).
 23. **[XAML]** Never change an existing `expressionLanguage` or `targetFramework`: every workflow depends on them. To convert: [environment-setup.md § Project Conversion](references/environment-setup.md#project-conversion-expressionlanguage--targetframework).
 
 ### Turns, Plans, Errors
@@ -95,7 +95,7 @@ uip rpa packages install --packages 'id=<PackageId>,version=<CHOSEN_VERSION>' --
 
 ### Step 2 — Find activity docs
 
-Read `{PROJECT_DIR}/.local/docs/packages/{PackageId}/activities/<Activity>.md` directly; a failed Read is the existence check. `Glob`/`Grep` skip the gitignored `.local/`, so their miss proves nothing: `ls` the exact directory. Absent → the closest version under `references/activity-docs/{PackageId}/`.
+Read `{PROJECT_DIR}/.local/docs/packages/{PackageId}/activities/<Activity>.md` directly; a failed Read is the existence check. `Glob`/`Grep` skip the gitignored `.local/`, so their miss proves nothing: `ls` the exact directory. Absent → the closest version under `references/activity-docs/{PackageId}/`. In XAML, read in the same turn the [common-pitfalls.md](references/xaml/common-pitfalls.md) section whose heading names the activity or its kind, unless already read (Get Queue Items: § Queue Activity Gotchas).
 
 ## Completion Output
 
