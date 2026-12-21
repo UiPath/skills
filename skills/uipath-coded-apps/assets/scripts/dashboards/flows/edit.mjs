@@ -12,6 +12,7 @@ import {
   generateViewFile, generateDashboardFiles, injectAppRoutes, collectKeyedViews,
   writeKeyedViewIfRowLink, rebuildAllWidgets, runMetricsTypecheck, runTsc,
   widgetGetsDetailView, toPascalCase, hashContent, STATE_SCHEMA_VERSION,
+  metricCodeFieldErrors, stateWidgetErrors, WIDGET_KEY_RE,
 } from '../build-dashboard.mjs'
 
 /**
@@ -80,6 +81,9 @@ export async function runIncrementalEdit(editIntent, intentPath) {
     )
   }
 
+  const stateErrors = stateWidgetErrors(state)
+  if (stateErrors.length) fail(`Invalid .dashboard/state.json:\n${stateErrors.map(e => '  • ' + e).join('\n')}`)
+
   // The starter kit must still be extracted in the project (the widget generator
   // templates live in <proj>/_gen/widgets). Verify + point the generator at them —
   // without this, ADD/CHANGE/REBUILD crash at widgetsDir().
@@ -103,6 +107,7 @@ export async function runIncrementalEdit(editIntent, intentPath) {
   for (const [i, o] of ops.entries()) {
     if (o.op === 'REMOVE' || o.op === 'CHANGE') {
       if (!o.target) { violations.push(`ops[${i}] ${o.op}: missing target`); continue }
+      if (!WIDGET_KEY_RE.test(o.target)) { violations.push(`ops[${i}] ${o.op}: invalid target ${JSON.stringify(o.target)}`); continue }
       const widgetPath = join(P, 'src', 'dashboard', 'widgets', `${o.target}.tsx`)
       const currentContent = existsSync(widgetPath) ? readFileSync(widgetPath, 'utf8') : null
       const stored = state.widgets?.[o.target]
@@ -112,6 +117,7 @@ export async function runIncrementalEdit(editIntent, intentPath) {
       }
       if (o.op === 'CHANGE') {
         const metricRef = resolveChangeMetric(stored, o.target, o.delta)
+        violations.push(...metricCodeFieldErrors(metricRef).map(e => `ops[${i}] CHANGE "${o.target}": ${e}`))
         const rel = metricRef.module ?? `metrics/${metricRef.name}.ts`
         const provided = existsSync(join(intentDir, rel))
         const existing = existsSync(join(P, 'src', 'metrics', basename(rel)))
@@ -122,6 +128,8 @@ export async function runIncrementalEdit(editIntent, intentPath) {
     }
     if (o.op === 'ADD') {
       if (!o.metric?.name) { violations.push(`ops[${i}] ADD: missing metric`); continue }
+      const fieldErrors = metricCodeFieldErrors(o.metric)
+      if (fieldErrors.length) { violations.push(...fieldErrors.map(e => `ops[${i}] ADD: ${e}`)); continue }
       let addEntry = null
       try { addEntry = resolveMetric(o.metric).entry } catch (e) { violations.push(`ops[${i}] ADD "${o.metric.name}": ${e.message}`) }
       const rel = o.metric.module ?? `metrics/${o.metric.name}.ts`

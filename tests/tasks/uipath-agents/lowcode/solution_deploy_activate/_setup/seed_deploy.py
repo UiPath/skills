@@ -24,7 +24,10 @@ Writes ``deploy_seed.json`` (consumed by ``check_deploy_activate.py`` and
 ``cleanup_deploy.py``):
 
     {"solution_name": "EchoSol1a2b3c4d", "package_version": "1.0.0",
-     "uuid8": "1a2b3c4d"}
+     "uuid8": "1a2b3c4d", "solution_id": "<the minted SolutionId>"}
+
+``solution_id`` lets ``check_solution_kept.py --seed`` tell a kept solution from
+a re-created one.
 """
 
 from __future__ import annotations
@@ -98,7 +101,8 @@ def main() -> int:
 
     ensure_parent_folder(PARENT_FOLDER_PATH)
 
-    seed = {"solution_name": name, "package_version": VERSION, "uuid8": suffix}
+    seed = {"solution_name": name, "package_version": VERSION, "uuid8": suffix,
+            "solution_id": doc["SolutionId"]}
     Path("deploy_seed.json").write_text(json.dumps(seed, indent=2))
     print(f"seed_deploy.py: seeded {name} (version {VERSION})")
     return 0

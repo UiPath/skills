@@ -1388,17 +1388,24 @@ def test_a_process_mark_naming_a_missing_process_entry_fails_strict(process_tree
 SPLIT_ONLY = "a dispatcher and a performer alone are ONE uipath-rpa component"
 
 
-def test_process_genome_of_a_dispatcher_and_performer_alone_fails_strict_only(check_process):
-    def two_rpa_rows(text):
-        rows = re.findall(r"^\| [123] \|.*$", text, flags=re.M)
-        text = text.replace(rows[0], "| 1 | Invoice Dispatcher | RPA process | `uipath-rpa` | [invoice-orchestration-genome.md](invoice-processing-genome/invoice-orchestration-genome.md) | Queues one item per invoice |")
-        text = text.replace(rows[1], "| 2 | Invoice Performer | RPA process | `uipath-rpa` | [invoice-extraction-genome.md](invoice-processing-genome/invoice-extraction-genome.md) | Works one queue item |")
-        return text.replace(rows[2] + "\n", "")
+def two_rpa_rows(text):
+    """the process example's Components table cut to a dispatcher and a performer"""
+    rows = re.findall(r"^\| [123] \|.*$", text, flags=re.M)
+    text = text.replace(rows[0], "| 1 | Invoice Dispatcher | RPA process | `uipath-rpa` | [invoice-orchestration-genome.md](invoice-processing-genome/invoice-orchestration-genome.md) | Queues one item per invoice |")
+    text = text.replace(rows[1], "| 2 | Invoice Performer | RPA process | `uipath-rpa` | [invoice-extraction-genome.md](invoice-processing-genome/invoice-extraction-genome.md) | Works one queue item |")
+    return text.replace(rows[2] + "\n", "")
 
+
+def test_process_genome_of_a_dispatcher_and_performer_alone_fails_strict_only(check_process):
     assert SPLIT_ONLY not in check_process(transform=two_rpa_rows)[1]
     rc, out = check_process(profile="strict")
     assert rc == 1
     assert SPLIT_ONLY in out
+
+
+def test_extracted_process_genome_of_a_dispatcher_and_performer_alone_passes(check_process):
+    source_map = "\n## Source Map\n\n| Row | Value |\n|---|---|\n| Source framework | UiPath |\n"
+    assert SPLIT_ONLY not in check_process(profile="strict", transform=lambda t: two_rpa_rows(t) + source_map)[1]
 
 
 def test_process_example_has_no_dispatcher_performer_finding(check_process):

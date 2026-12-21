@@ -33,6 +33,7 @@ from ah_cli import (  # noqa: E402
     items,
     load_seed,
     succeeded,
+    set_deadline,
     uip_json,
 )
 
@@ -204,6 +205,7 @@ CHECKS = {
 
 
 def main(argv: list[str]) -> int:
+    set_deadline(285)  # its pre_run/criterion timeout is 300 s
     if len(argv) != 2 or argv[1] not in CHECKS:
         print(f"usage: {argv[0]} {{{'|'.join(CHECKS)}}}", file=sys.stderr)
         return 2

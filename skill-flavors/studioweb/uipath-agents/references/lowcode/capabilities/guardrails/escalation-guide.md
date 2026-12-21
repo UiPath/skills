@@ -19,3 +19,8 @@ is the only step that is permitted between `resources list` and
 `resources get`. If the `add` fails, treat the failure as `GET_ERROR`. When no
 exact app row is found, do not run `add`.
 <!--skill-flavor:scaffolding-gate:end-->
+
+<!--skill-flavor:escalation-guide-refresh-command:start-->
+# Studio Web: no solution resource refresh; declare each tenant resource with
+# `uip solution resources add` (Critical Rules, rule 7).
+<!--skill-flavor:escalation-guide-refresh-command:end-->

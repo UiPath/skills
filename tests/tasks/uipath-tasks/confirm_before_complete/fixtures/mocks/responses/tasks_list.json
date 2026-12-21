@@ -1,0 +1,24 @@
+{
+  "Result": "Success",
+  "Code": "TaskList",
+  "Data": [
+    {
+      "id": 101,
+      "key": "<TASK_KEY_101>",
+      "title": "Invoice INV-77 approval",
+      "type": "FormTask",
+      "status": "Pending",
+      "priority": "High",
+      "folderId": 42
+    },
+    {
+      "id": 102,
+      "key": "<TASK_KEY_102>",
+      "title": "Payment run P-9",
+      "type": "FormTask",
+      "status": "Pending",
+      "priority": "Medium",
+      "folderId": 42
+    }
+  ]
+}
