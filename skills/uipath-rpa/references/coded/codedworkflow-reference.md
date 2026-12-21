@@ -17,7 +17,7 @@ Cited as "Rule N" across this skill; Common Rules 1–12b are in SKILL.md § Com
 
 ## Coded Quick Reference
 
-Coded workflows are plain C#: create the file, write the code, validate, run. `activities find` and `get-default-xaml` serve XAML. For a service's API, read `{PROJECT_DIR}/.local/docs/packages/{PackageId}/coded/coded-api.md` first (`UiPath.UIAutomation.Activities`'s by section, as its coded authoring guide says), then § Inspect NuGet Package Tool, then the bundled `../activity-docs/<PackageId>/<closest-version>/coded/`.
+Coded workflows are plain C#: create the file, write the code, validate, run. `activities find` and `get-default-xaml` serve XAML. For a service's API, list the `## ` headings of `{PROJECT_DIR}/.local/docs/packages/{PackageId}/coded/coded-api.md` and read the sections the task needs (these files run to tens of KB, one section per service area), then § Inspect NuGet Package Tool, then the bundled `../activity-docs/<PackageId>/<closest-version>/coded/`.
 
 | `.cs` type | Base class | Attribute | Entry point | Purpose |
 |---|---|---|---|---|
