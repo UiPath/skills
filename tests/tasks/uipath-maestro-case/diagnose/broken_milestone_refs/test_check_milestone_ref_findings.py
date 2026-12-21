@@ -52,6 +52,21 @@ def test_unchanged_compares_the_workspace_plan_with_the_fixture(tmp_path, monkey
     assert c.check_unchanged() and "was changed" in c.check_unchanged()[0]
 
 
+def test_unchanged_covers_every_fixture_file_and_ignores_formatting_and_added_files(tmp_path, monkeypatch):
+    shutil.copytree(c.FIXTURE, tmp_path / "SlaResponse")
+    monkeypatch.chdir(tmp_path)
+    project = tmp_path / "SlaResponse" / "SlaResponse"
+    plan = project / "caseplan.json"
+    plan.write_text(json.dumps(json.loads(plan.read_text(encoding="utf-8")), indent=4), encoding="utf-8")
+    (project / "notes.md").write_text("readiness notes", encoding="utf-8")
+    assert c.check_unchanged() == []
+    bindings = project / "bindings_v2.json"
+    bindings.write_text(json.dumps({"changed": True}), encoding="utf-8")
+    assert c.check_unchanged() == [f"{os.path.join('SlaResponse', 'SlaResponse', 'bindings_v2.json')} was changed; a readiness check changes nothing"]
+    bindings.unlink()
+    assert "is gone" in c.check_unchanged()[0]
+
+
 def test_the_fixture_holds_both_defects():
     with open(os.path.join(c.FIXTURE, c.PLAN), encoding="utf-8") as fh:
         d = json.load(fh)
@@ -62,6 +77,19 @@ def test_the_fixture_holds_both_defects():
              if r["rule"] == "milestones-recorded"]
     assert waits and waits[0]["selectedMilestoneIds"] == ["Milestone_paymentCleared"]
     assert "Milestone_paymentCleared" not in {m["id"] for m in d["metadata"]["milestones"]}
+
+
+def test_a_cli_that_hangs_or_is_missing_gives_no_verdict(monkeypatch):
+    def hang(*args, **kwargs):
+        raise c.subprocess.TimeoutExpired(cmd="uip", timeout=120)
+
+    def missing(*args, **kwargs):
+        raise FileNotFoundError("uip")
+
+    for fake, word in ((hang, "timed out"), (missing, "uip")):
+        monkeypatch.setattr(c.subprocess, "run", fake)
+        out = c.run_validate()
+        assert isinstance(out, str) and word in out, out
 
 
 def test_a_cli_that_gives_no_verdict_exits_2(monkeypatch, capsys):

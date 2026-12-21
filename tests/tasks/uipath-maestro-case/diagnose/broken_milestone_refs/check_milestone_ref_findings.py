@@ -12,10 +12,11 @@ Usage: check_milestone_ref_findings.py --findings | --milestone-rule | --unchang
   --findings        validate --strict on a fresh copy of the fixture fails, every issue names its location (Path), an
                     explanation (Message) and a severity (error or warning), and defect A is reported at the Decision stage
   --milestone-rule  the same run reports defect B: an issue located at the milestone (metadata.milestones[0]) or naming it
-  --unchanged       the plan in the workspace still equals the fixture: a readiness check changes nothing
+  --unchanged       every fixture file in the workspace still equals the fixture (JSON by value, other files by bytes):
+                    a readiness check changes nothing. Files the run added are not checked.
 
 The validator is graded on a fresh copy, so its verdict does not depend on what the agent did. Exit 0 and "OK"; 1 with one
-FAIL line per defect; 2 when validate gave no verdict (the CLI failed to start), with its message.
+FAIL line per defect; 2 when validate gave no verdict (the CLI failed to start or timed out), with its message.
 """
 
 from __future__ import annotations
@@ -40,8 +41,11 @@ def run_validate() -> dict | str:
     with tempfile.TemporaryDirectory() as tmp:
         sol = os.path.join(tmp, "SlaResponse")
         shutil.copytree(FIXTURE, sol)
-        p = subprocess.run(["uip", "maestro", "case", "validate", os.path.join(sol, PLAN), "--strict", "--output", "json"],
-                           capture_output=True, text=True, timeout=120)
+        try:
+            p = subprocess.run(["uip", "maestro", "case", "validate", os.path.join(sol, PLAN), "--strict", "--output", "json"],
+                               capture_output=True, text=True, timeout=120)
+        except (subprocess.TimeoutExpired, OSError) as e:
+            return str(e)[:300]
     m = re.search(r"^\{.*", p.stdout, re.MULTILINE | re.DOTALL)  # log lines ("[case-mgmt] ...") come before the JSON
     try:
         out = json.loads(m.group(0)) if m else None
@@ -84,15 +88,27 @@ def check_milestone_rule(out: dict) -> list[str]:
             "the case does not have (issues: " + ", ".join(f"{i.get('Code')} at {i.get('Path')}" for i in issues(out)) + ")"]
 
 
+def content(path: str):
+    """A file's JSON value, or its bytes when it is not JSON."""
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    try:
+        return json.loads(raw)
+    except ValueError:
+        return raw
+
+
 def check_unchanged() -> list[str]:
-    here = next((os.path.join("SlaResponse", "SlaResponse", n) for n in ("caseplan.json", "caseplan.case")
-                 if os.path.isfile(os.path.join("SlaResponse", "SlaResponse", n))), None)
-    if here is None:
-        return ["the plan SlaResponse/SlaResponse/caseplan.json is gone"]
-    with open(here, encoding="utf-8") as a, open(os.path.join(FIXTURE, PLAN), encoding="utf-8") as b:
-        if json.load(a) != json.load(b):
-            return [f"{here} was changed; a readiness check changes nothing"]
-    return []
+    fails = []
+    for folder, _, names in os.walk(FIXTURE):
+        for name in sorted(names):
+            original = os.path.join(folder, name)
+            here = os.path.join("SlaResponse", os.path.relpath(original, FIXTURE))
+            if not os.path.isfile(here):
+                fails.append(f"{here} is gone; a readiness check changes nothing")
+            elif content(here) != content(original):
+                fails.append(f"{here} was changed; a readiness check changes nothing")
+    return fails
 
 
 def main(argv=None) -> int:

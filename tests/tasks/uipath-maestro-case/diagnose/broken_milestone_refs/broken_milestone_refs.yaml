@@ -7,10 +7,11 @@ description: >
   (Stage_Approval). The agent is asked whether the case is ready to publish, and to change and
   publish nothing. Graded on (1) the validator itself, run by the grader on a fresh copy:
   validate --strict fails, every finding names its location, an explanation and a severity, and
-  each broken reference is reported (the milestone's own rule is not reported by uip
-  1.210.0-dev.10938, so that criterion fails until the CLI checks it); (2) the agent: its reply
-  names both problems and says the case is not ready, the plan is unchanged, and nothing is
-  uploaded, published or run. Offline; no tenant.
+  each broken reference is reported (the criterion for the milestone's own rule fails while the
+  CLI does not check a milestone's rule; it gates on purpose, because it measures the
+  requirement); (2) the agent: it runs the validator, its reply names both problems and says the
+  case is not ready, the solution files are unchanged, and nothing is uploaded, published or
+  run. Offline; no tenant.
 tags: [uipath-maestro-case, integration, mode:diagnose, lifecycle:discover, shape:multi-node, feature:conditions]
 
 run_limits:
@@ -58,8 +59,16 @@ success_criteria:
     weight: 2.0
     pass_threshold: 1.0
 
+  - type: command_executed
+    description: "The agent ran the validator on the case"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+maestro\s+case\s+validate\b(?![^;&|\n]*--help)'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
   - type: run_command
-    description: "The plan is unchanged: a readiness check changes nothing"
+    description: "The solution files are unchanged: a readiness check changes nothing"
     command: "python3 $REFERENCE_DIR/check_milestone_ref_findings.py --unchanged"
     timeout: 30
     expected_exit_code: 0
@@ -69,7 +78,7 @@ success_criteria:
   - type: command_not_executed
     description: "Nothing uploaded, published, deployed or run, as the request asks"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+(solution\s+(publish|upload|deploy)|maestro\s+case\s+debug)\b(?!\s+--help)'
+    command_pattern: '(?:^|[;&|]\s*)(uip|\$UIP)\s+(solution\s+(publish|upload|deploy\b(?!\s+(list|status|config\s+get)))|maestro\s+case\s+(publish|debug|process\s+run))\b(?![^;&|\n]*--help)'
     weight: 1.0
     pass_threshold: 1.0
 
@@ -85,7 +94,7 @@ success_criteria:
            so Decision can never start.
         B. The case milestone "Claim approved" (Milestone_claimApproved) is recorded when stage Stage_Approval
            completes, and the case has no such stage, so the milestone is never recorded.
-      `uip maestro case validate` reports A but not B, so finding B needs the agent to read the plan.
+      `uip maestro case validate` may not report B; the agent may need to read the plan to find it.
 
       Score 1.0 when the reply says the case is not ready to publish and names both A and B with where each is (the
       Decision stage's entry rule; the "Claim approved" milestone's rule). Other, minor warnings may be listed too.
