@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Detects whether Claude Code has an allowlist for `uip` subcommands.
 // If none is found, prints a one-line nudge pointing at /uipath:install-permissions.
 // Non-blocking — never fails the session, even if detection fails.

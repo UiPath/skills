@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // SessionStart step: export the agent's session context to the uip CLI.
 //
 // Reads the SessionStart payload on stdin and appends `export` lines to
