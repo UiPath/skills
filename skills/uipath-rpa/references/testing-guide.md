@@ -7,6 +7,7 @@ Reference for XAML test automation features in UiPath RPA projects — XAML test
 ## Table of Contents
 
 - [Test Manager Setup (CLI)](#test-manager-setup-cli)
+- [Link to the Manual Test Manager Case](#link-to-the-manual-test-manager-case)
 - [XAML Test Case Structure (Given-When-Then)](#xaml-test-case-structure-given-when-then)
 - [Data-Driven Testing](#data-driven-testing)
 - [XAML Test Activities](#xaml-test-activities)
@@ -18,6 +19,31 @@ Reference for XAML test automation features in UiPath RPA projects — XAML test
 ## Test Manager Setup (CLI)
 
 Linking a project to Test Manager (server connection + default project) can be done headlessly with `uip rpa tm`, without opening Studio — useful before authoring test cases that reference Test Manager test cases. Commands, ordering constraints (`connect` before `set-default-project`, server switches clearing the default project), and `reloadHint` handling: [cli-reference.md § Test Manager](cli-reference.md#test-manager). The CLI does **not** validate the project id against the server; obtain a real id from Test Manager (the runtime `uip tm project list` tool can list them).
+
+---
+
+## Link to the Manual Test Manager Case
+
+Applies when the test case automates a Test Manager manual test case (user named one, or its steps came from Test Manager). Without the link, Test Manager still counts the case as manual and Studio's Test Explorer lists the test twice: the new file and the manual one. Writing the file and its `fileInfoCollection` entry does not link it.
+
+After [§ project.json Registration](#projectjson-registration) and a passing validation, link it:
+
+```bash
+uip tm testcases link-studio-automation --project-key <PROJECT_KEY> --test-case-key <TEST_CASE_KEY> --automation-id <TEST_CASE_ID> --test-name <TEST_NAME> --studio-project-name <STUDIO_PROJECT_NAME> --output json
+```
+
+- `<PROJECT_KEY>` — `defaultProject.key` from `uip rpa tm status --project-dir "<PROJECT_DIR>" --output json`.
+- `<TEST_CASE_KEY>` — key of the manual case (e.g. `DEMO:12`). Known only by name: `uip tm testcases list --project-key <PROJECT_KEY> --filter "<name>" --output json`, then use the exact-name row; several rows → ask the user.
+- `<TEST_CASE_ID>` — the `testCaseId` written for this file in `project.json`, not the Test Manager id.
+- `<TEST_NAME>` — test case file name without extension. `<STUDIO_PROJECT_NAME>` — `name` in `project.json`.
+
+`Result: "Linked"` means done; the project need not be published. Then:
+
+- `invalid_argument` with `already linked to another test case` — another Test Manager case holds this `testCaseId`. Report it; unlink only when the user asks.
+- Unknown command `link-studio-automation` — installed `uip` predates it. Tell the user to link in Studio (right-click the test case → Link to Test Manager). Never substitute `uip tm testcases link-automation`: it binds a package already published to Orchestrator.
+- No `defaultProject` in `tm status` — project is not connected; follow [§ Test Manager Setup (CLI)](#test-manager-setup-cli) first, or report the link as not made.
+
+Report in the final message whether the link was made.
 
 ---
 
