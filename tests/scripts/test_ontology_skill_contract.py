@@ -810,3 +810,20 @@ def test_artifacts_only_has_no_solution():
 def test_handoff_warns_about_same_name_entities():
     s9 = section(read(RESOURCE_GUIDE), "Stage 9")
     assert "check the target folder for same-name entities before deploying" in s9 and "EntityConflict" in s9
+
+
+def test_resource_mode_untrusted_content_section():
+    t = read(RESOURCE_GUIDE)
+    # with the rules, outside the Workflow, so every verb reads it before Stage 1
+    assert t.index("## Critical Rules") < t.index("## Untrusted content") < t.index("## Paths")
+    sec = section(t, "Untrusted content")
+    r18 = next(l for l in section(t, "Critical Rules").splitlines() if l.startswith("18."))
+    assert "(#untrusted-content)" in r18
+    # a body is read from a file and a free-text value is single-quoted, in the rule and in every command
+    assert '--body "$(cat "<BODY_FILE>")"' in sec and "single quotes" in sec
+    # a name typed bare in a command is safe only because it is refused unless it fits its pattern
+    assert "never quoted or escaped to pass" in sec
+    inline = re.compile(r"--body\s+'|--(display-name|description|folder-path)\s+\"?<|--name\s+<")
+    assert [f"{p.name}: {l.strip()}" for p in GUIDE_DIR.glob("*.md")
+            for l in read(p).splitlines() if inline.search(l)] == []
+    assert "only rule 9 applies" in section(read(SKILL_DIR / "SKILL.md"), "Resource mode")

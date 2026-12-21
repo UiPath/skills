@@ -233,8 +233,8 @@ SKILLS_REPO_PATH=$(cd .. && pwd) .venv/bin/coder-eval run \
 Flow v2 authoring path rather than a mix of both generations. Flow, Case and BPMN
 have all been promoted: their trees live in `skills/uipath-maestro-{flow,case,bpmn}`
 (the default catalog, so `nightly.yaml` runs them too), and
-`preview/skills/uipath-maestro-{flow,case,bpmn}` are relative symlinks to them so this
-arm keeps loading all three. The preview root also holds the next generation of
+`preview/skills/uipath-maestro-{flow,case,bpmn}` are real folders, forks of them for the
+version 7 preview of `@uipath/maestro-builder-sdk`, so this arm loads those forks. The preview root also holds the next generation of
 `uipath-solution` (not a symlink, not promoted yet), so this arm loads it as its
 solution skill. It routes between two authoring paths: the `uip solution` commands of
 today's skill (agents, RPA and other solutions with no Flow, Case or BPMN project) and
