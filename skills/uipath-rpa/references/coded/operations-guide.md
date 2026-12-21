@@ -211,17 +211,10 @@ Before writing C# in a project that already holds `.cs` files, learn its convent
 
 For any `uiAutomation.*` code. Read the UIA package guide (`{PROJECT_DIR}/.local/docs/packages/UiPath.UIAutomation.Activities/ui-automation-guide.md`) in full first (Rule 7); target configuration, indication fallback and multi-step flows are in the target-capture orchestration reference it mandates. Configure every missing target first, through `uia-configure-target`, then write the code with real descriptor paths; never call the internal `uip rpa uia` CLIs outside that flow, which skips selector improvement and OR registration. Runtime selector recovery: [uia-policies-catalog.md § Runtime Selector Failure Recovery](../uia-policies-catalog.md#runtime-selector-failure-recovery).
 
-Finding descriptors, in order:
-
-1. Read `ObjectRepository.cs`. A missing file, or an empty `public static class Descriptors { }`, means Studio has not generated it, not that nothing is registered: regenerate it (below) before concluding anything. Member names are not OR names verbatim and the app segment is not always the app name (package guide § Descriptor Naming): re-read the file before deciding a descriptor is missing.
-2. Inspect UI Library or descriptor packages in `project.json` (`*.Descriptors`, `*.UILibrary`) with `uip rpa packages inspect` (it checks the local cache); not found → read the `.metadata` files under `~/.nuget/packages/<package-name>/<version>/contentFiles/any/any/.objects/`. An `.objects/` subfolder without `.metadata` is no valid app.
-3. Still missing: capture with `uia-configure-target`; for elements that appear only after interaction (a form opened by a click), the indication commands (UIA docs), run from the project directory.
-4. UITask (ScreenPlay) only for genuinely brittle selectors, never first.
-5. Selector-only targets (`TargetAppModel` + `Target.FromSelector`, selectors captured by the UIA CLI) only where the package's coded authoring guide § Selector-Only Targets allows (no Object Repository by design, or runtime-computed selectors); never a hand-typed selector or a raw URL/BrowserType `TargetAppModel`.
+Find each descriptor in the order the package's coded authoring guide § Finding Descriptors gives, which also says how to regenerate a missing or stale `ObjectRepository.cs` and how its member names are derived.
 
 - Every Object Repository target is `Descriptors.<App>.<Screen>.<Element>`, with `using <ProjectNamespace>.ObjectRepository;` (descriptors from a UI Library package: `using <PackageNamespace>.ObjectRepository;`); without it, `CS0103: The name 'Descriptors' does not exist`. Never the `string target` overloads (`app.TypeInto("First Name Input", …)`) or a constants class of OR names because `ObjectRepository.cs` is missing: regenerate it. String overloads are for names computed at run time.
-- After capture, re-read `ObjectRepository.cs` and find the reference IDs `uia-configure-target` returned to get the exact paths. Per-file `validate` regenerates it once a `[Workflow]`/`[TestCase]` `.cs` exists on disk: `uip rpa validate --file-path "<FILE>.cs" --project-dir "<PROJECT_DIR>" --output json`, then read it. Service accessors and `workflows.*` do not refresh this way (Rule 19a). `uip rpa get-object-repository --project-dir "<PROJECT_DIR>" --output json` lists OR names, not C# members.
-- Each `UiTargetApp` from `Open`/`Attach` is bound to its screen: an element of another screen fails with `"Target name 'X' is not part of the current screen."`.
+- A selector-only `TargetAppModel` is never built from a raw URL or `BrowserType`.
 - Re-read `.objects/` metadata after an Object Repository reset; never reuse an earlier AppVersion reference.
 
 ## Add a Dependency
@@ -245,7 +238,7 @@ Choose each version with SKILL.md § Resolving Packages & Activity Docs, Step 1,
 | Service property not available | missing package | § Add a Dependency |
 | Timeout | the first headless call on a cold NuGet cache takes 30–90 s | `--timeout 600` |
 | "Cannot select item. It was not found among existing items" | the `Item` matches no option (text or casing) | read the control's `items` through the interact CLI (SelectItem usage guide, routed from the UIA package guide § Documentation) and pass one verbatim; `TypeInto` only for type-ahead combos or controls the guide's probe finds not select-drivable |
-| `packages inspect` cannot find a UI Library package | private or local feed | `--nupkg-path`, or the `.metadata` files (§ Configure UI Targets, step 2) |
+| `packages inspect` cannot find a UI Library package | private or local feed | `--nupkg-path`, or the `.metadata` files under `~/.nuget/packages/<package-name>/<version>/contentFiles/any/any/.objects/`; an `.objects/` subfolder without `.metadata` is no valid app |
 | `CS0103` on an `Execute` default value | defaults are copied verbatim into the generated `*+Activity.cs` wrapper, where class consts and fields are out of scope | self-contained literals (`"output"`, `2`, `null`), never a const, static or member |
 | `CS1737: Optional parameters must appear after all required parameters` in `WorkflowRunnerService` | an In default with an InOut parameter without one | § Add a Workflow File, step 3 |
 | An argument default ignored: `""` arrives | `--input-arguments key=` passes an empty string, which overrides the default | omit the flag |
