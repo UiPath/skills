@@ -118,6 +118,7 @@ Failure output: `Result: "Failure"`, `ErrorCode`, `Message`, `Instructions`, exi
 - `The solution already has its own asset "<NAME>", which a binding with no folder would read instead of the tenant's` / `The solution already has an asset "<NAME>", and without the Resource Catalog it cannot be told to be the tenant's import` — `--source remote` without `--folder-path`: pass `--folder-path` (from `Instructions` when it names one), or `uip login` and run again, or pick another `<name>`.
 - `No asset "<NAME>" found in tenant folder "<FOLDER>"` (`not_found`), `Asset "<NAME>" … is of type <TYPE>, not <type>`, `<N> assets named "<NAME>" of type <type> exist in the tenant` — `--source remote` only; follow `Instructions` (another `--folder-path`, `--type`, or `--source local`).
 - `<path> is not a bindings file: …; nothing was changed` / `document.metadata in <path> is not an object` — fix that file first.
+- `The solution's resources could not be read: …` — fix the solution's resource files and run again; a missing session or Resource Catalog only makes the solution step `Pending`.
 - `<file> changed while the command ran; nothing was written` (also from `delete`, `Retry: RetryLater`) — another editor saved the file: run the command again.
 
 ## `uip api-workflow assets delete`
