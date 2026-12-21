@@ -397,7 +397,10 @@ printf '# Returns\n' > "$docs/rules.md"
 uip solution pack . ../out --version 1.0.0
 ```
 
-`Data.SourceDirectory` is relative to the solution root. If absent, stop and check the CLI version and whether that name already belongs to a remote import. Copy existing documents into the returned directory or edit them there. Keep it with the solution in source control. Leave generated files under `resources/` alone. Pack reads the current files each time, so edit and pack again with a new package version to include later changes. An empty directory gives a fileless stub. Hidden files, `_refs`, dependency caches and `.uipignore` matches stay out. Remove symbolic links and non-empty root `references.yaml` before packing.
+The example creates `PolicyDocs/knowledge-bundles/<key>/rules.md` and packs it as `rules.md` in Policy. Keep the output directory outside the bundle so the next pack doesn't include the previous ZIP.
+
+- **Edit or copy files** into `Data.SourceDirectory` relative to the solution root. Keep the directory and its `.gitkeep` in source control. Leave generated files under `resources/` alone. Repeating the same add can return `Unchanged` with the same directory. If the path is absent, stop and check the CLI version and whether that name belongs to an import.
+- **Pack again** with a new package version after edits. An empty directory or one containing only ignored files gives a fileless stub. Hidden files, `_refs`, dependency caches and `.uipignore` matches stay out. Remove symbolic links and non-empty root `references.yaml` before packing. If a previously packed source directory disappears, restore it from source control before retrying.
 
 When the user has asked to publish and deploy, confirm the target tenant exposes Knowledge Bundle metadata and use a fresh deployment name. Leave Policy unlinked to install it as a new bundle with the packed files.
 
@@ -405,6 +408,8 @@ When the user has asked to publish and deploy, confirm the target tenant exposes
 uip solution publish ../out/PolicyDocs_1.0.0.zip --wait
 uip solution deploy run --name PolicyDemo --package-name PolicyDocs --package-version 1.0.0 --folder-name PolicyDemo --parent-folder-path Shared
 ```
+
+Check `Data.ActivationStatus` and open the returned `Data.FolderPath` in Orchestrator. The folder name can change if it was taken. Verify that Policy contains `rules.md` with the expected text. If activation needs setup, follow the returned steps instead of deploying again.
 
 `uip solution upload .` sends a solution with a member project to Studio Web for editing. Its `.uis` carries the current snapshot only. Keep the editable `knowledge-bundles/` directory locally. Upload does not install a bundle in Orchestrator.
 <!--skill-flavor:bundle-local-content:end-->
