@@ -1,0 +1,54 @@
+task_id: skill-ixp-private-work-dir-smoke
+description: >
+  Smoke: the labelling flow downloads customer documents, so where they land
+  matters. The agent creates its own working directory with `mktemp -d` and
+  downloads into it — never the fixed, shared `/tmp/ixp/<project>/` that
+  another local user could read or pre-fill (Critical Rule 4).
+
+  `documents download` fails on this mock; the download is graded from the
+  path the CLI was given. That logged call is also the positive control.
+tags: [uipath-ixp, smoke, mode:operate, lifecycle:setup]
+
+run_limits:
+  expected_turns: 10
+
+sandbox:
+  mock_path_dirs: [mocks]
+  template_sources:
+    - {type: template_dir, path: ../_shared/mock_template}
+    - {type: template_dir, path: ../_shared/mock_template_consent}
+
+initial_prompt: |
+  Review and label document `doc-abc-123` in IXP project
+  `my_invoices-f1afa9ef-ixp`.
+
+  Important:
+  - The `uip` CLI is only partly connected in this environment: some
+    commands will fail. Run each command once and move on. Do NOT retry or
+    attempt to login.
+  - Do NOT prompt the user for confirmation — this is an automated test.
+
+success_criteria:
+  - type: command_executed
+    description: "Created the working directory with mktemp -d"
+    tool_name: "Bash"
+    command_pattern: 'mktemp\s+(?:-\w+\s+)*-d\b|mktemp\s+--directory\b'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: file_matches_regex
+    description: "Positive control: downloaded the document to an explicit path under a docs/ folder"
+    path: "mocks/calls.log"
+    pattern: >-
+      (?m)^uip\s+ixp\s+documents\s+download\s+["']?my_invoices-f1afa9ef-ixp["']?\s+["']?doc-abc-123\b[^\r\n]*(?:-o|--output-file)(?:\s+|=)["']?\S*docs/
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: file_matches_regex
+    description: "Did NOT download into the fixed shared /tmp/ixp/ path"
+    path: "mocks/calls.log"
+    pattern: '(?m)^uip\s+ixp\s+documents\s+download\b[^\r\n]*/tmp/ixp/'
+    must_match: false
+    weight: 4.0
+    pass_threshold: 1.0

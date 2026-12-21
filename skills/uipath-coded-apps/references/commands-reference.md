@@ -100,7 +100,7 @@ uip codedapp pull --project-id <project-id>
 # Pull to a specific directory
 uip codedapp pull --project-id <project-id> --target-dir ./my-app
 
-# Pull and overwrite without prompting
+# Replace local files without asking: only after the user agrees
 uip codedapp pull --overwrite
 ```
 

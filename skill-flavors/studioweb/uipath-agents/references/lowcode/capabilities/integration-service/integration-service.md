@@ -26,3 +26,7 @@ uip solution resources list --source local --output json
 
 Add every other tenant resource the agent uses (memory spaces, indexes) the same way; see [critical-rules.md](../../critical-rules/critical-rules.md) Anti-pattern 7.
 <!--skill-flavor:is-step8-refresh:end-->
+
+<!--skill-flavor:external-resource-row:start-->
+| `"external"` | `"solution_folder"` | Resource is already deployed in Orchestrator, outside this solution. Write the agent-level resource.json, run `uip agent refresh` → `uip agent validate`, then declare it with `uip solution resources add` (Studio Web has no resource refresh; [Critical Rules](../../critical-rules/critical-rules.md), rule 7). |
+<!--skill-flavor:external-resource-row:end-->
