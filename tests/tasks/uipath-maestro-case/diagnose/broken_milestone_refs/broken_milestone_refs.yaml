@@ -8,7 +8,7 @@ description: >
   publish nothing. Graded on (1) the validator itself, run by the grader on a fresh copy:
   validate --strict fails, every finding names its location, an explanation and a severity, and
   each broken reference is reported (the criterion for the milestone's own rule is advisory
-  while the CLI does not check a milestone's rule, and gates again when it does); (2) the agent: it runs the validator, its reply names both problems and says the
+  while the CLI does not check a milestone's rule, and is set back to gating by hand when it does); (2) the agent: it runs the validator, its reply names both problems and says the
   case is not ready, the solution files are unchanged, and nothing is uploaded, published or
   run. Offline; no tenant.
 tags: [uipath-maestro-case, integration, mode:diagnose, lifecycle:discover, shape:multi-node, feature:conditions]
@@ -51,13 +51,14 @@ success_criteria:
     pass_threshold: 1.0
 
   # Advisory while the CLI does not check a milestone's own rule: it fails on every run and the agent cannot change it.
-  # Set pass_threshold back to 1.0 when `validate --strict` reports this defect.
+  # weight 0 keeps the always-failing result out of the task score. When `validate --strict` reports this defect, set
+  # weight back to 2.0 and pass_threshold back to 1.0 by hand. No CLI ticket is linked yet.
   - type: run_command
     description: "Advisory: the validator reports milestone 'Claim approved', whose rule waits on a stage the case does not have"
     command: "python3 $REFERENCE_DIR/check_milestone_ref_findings.py --milestone-rule"
     timeout: 150
     expected_exit_code: 0
-    weight: 2.0
+    weight: 0
     pass_threshold: 0.0
 
   - type: command_executed
