@@ -52,7 +52,8 @@ a `**Type:**` outside the task types, an SLA Response Map row that breaks the te
 off the template's six cells or permission keys, an action task's `**HITL Implementation:**` that is not
 `Action App: <title>` or names another task, a Tasks-table Activation Mode that differs from its task block's, a
 value a condition waits on that nothing writes or no row of its decision table gives, a decision-table row that
-never matches or overlaps a `UNIQUE` row, and a decision output nothing reads.
+never matches or overlaps a `UNIQUE` row, a decision output nothing reads, and an
+`external` Case Identifier filled from a trigger's own event id.
 
 Draft repairs — the only changes beside the template's rules and the rules above:
 1. `user-selected-stage` repair per case-product-guide.md § Repairing a `user-selected-stage` lane; wording such as
@@ -150,6 +151,8 @@ CONFORMANCE CHECKLIST — 21 items.
      Buttons tables. Every value a condition compares a `business-rule` output with is given by a row of its
      decision table; under `FIRST` an exception row sits above every row that matches the same input; every
      decision-table output is mapped to a variable something reads (business-rules-guide.md § 2a).
+     An `external` Case Identifier reads the business key every trigger that reports the item
+     carries, never a trigger's event or message id (case-product-guide.md § Triggers).
  Structure and liveness
  11. Every task Entry Condition, Stage Entry and Stage Exit table has a body row; some stage enters on
      `case-entered`; Case Triggers has a row; Case Exit Conditions has a Marks `Yes` row and no two identical

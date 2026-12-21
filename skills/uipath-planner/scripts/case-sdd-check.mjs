@@ -17,7 +17,8 @@
 // a task's Activation Mode is the same in its Tasks table row and its block; every value a condition compares a
 // Case Variable with is one its Default, a button, an Outputs row or a row of the decision table a business-rule task
 // runs writes; every decision table row can match (no FIRST row sits below a row that covers it) and no UNIQUE row
-// overlaps another; every decision table output is read. Exit 1 with one FAIL line per defect.
+// overlaps another; every decision table output is read; an external Case Identifier
+// is never filled from a trigger's own event id. Exit 1 with one FAIL line per defect.
 import { existsSync, readFileSync } from "node:fs";
 
 const TASK_TYPES = new Set([
@@ -358,6 +359,17 @@ if (declared.size && undeclared.length) fails.push(`=vars not declared in § Cas
 const produced = new Set([...text.matchAll(/->\s*([A-Za-z]\w*)/g), ...text.matchAll(/\b([A-Za-z]\w*)\s*=\s*(?!=)/g)].map((m) => m[1]));
 const unproduced = [...refs].filter((r) => { const v = declared.get(r); return v && v.cat !== "In" && !v.def && !v.trig && !produced.has(r); }).sort();
 if (unproduced.length) fails.push(`variable(s) consumed but never produced: ${unproduced.join(", ")} — give each a source trigger, a default, or a task output '-> <name>'`);
+
+// the Case Identifier is the business item's key, never a trigger's own event id (case-product-guide.md § Triggers):
+// each event would open a case of its own
+{
+  const source = text.match(/^\|\s*Case Identifier\s*\|\s*Type:\s*`?external`?[^|]*?Source:\s*([^|]*)\|/m)?.[1] ?? "";
+  const EVENT_ID = /\b(?:event|message|msg|notification|trigger)\.id\b|\b(?:event|message|msg|notification|trigger)_?id\b|\.(?:eventId|messageId)\b/i;
+  for (const [, name] of source.matchAll(/vars\.([A-Za-z]\w*)/g)) {
+    const row = text.match(new RegExp(`^\\|\\s*\`?${name}\`?\\s*\\|\\s*(?:In|Out|Variable)\\s*\\|[^|]*\\|[^|]*\\|\\s*([^|]*?)\\s*\\|`, "m"));
+    if (row && EVENT_ID.test(row[1])) fails.push(`Case Identifier: ${name} is filled from a trigger's own event id (${row[1].trim().slice(0, 60)}) — every event then opens a case of its own; read the business key each trigger's payload carries (an order or claim number), and make a later event for an open case a wait inside it (case-product-guide.md § Triggers)`);
+  }
+}
 
 // §10 Extraction and Intake Tests (sdd-writing-guide.md § Step 2, §10): a design with an extraction model tests the
 // model on sample documents against an accuracy target; a design a trigger hands a file tests its intake, five scenarios
