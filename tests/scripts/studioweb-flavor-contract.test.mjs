@@ -234,7 +234,8 @@ test("the built studioweb member skills name `uipath-solution` only in allowlist
 
   const matched = new Map(STUDIOWEB_MENTION_ALLOWLIST.map((entry) => [entry, []]));
   const unexpected = [];
-  for (const hit of lines(output, (line) => line.includes("uipath-solution"))) {
+  // The homepage pointer is the one sanctioned hand-off; the domain-skills test above pins its exact wording.
+  for (const hit of lines(output, (line) => line.includes("uipath-solution") && !line.includes(HOMEPAGE_POINTER))) {
     const entry = STUDIOWEB_MENTION_ALLOWLIST.find((e) => e.file === hit.file && hit.text.includes(e.text));
     if (entry) matched.get(entry).push(hit);
     else unexpected.push(`${hit.file}:${hit.line}: ${hit.text.trim().slice(0, 160)}`);
