@@ -24,7 +24,7 @@ The rows name the reads every build of this kind needs; read other references on
 
 | Turn | One message |
 |---|---|
-| **T1 — Context** | SKILL.md § Precondition: skip gate first, the discovery subagent only when it does not trip (a tripped gate leaves T3 nothing to wait for). In parallel: Read `project.json` and the target `.xaml`; the card and pitfalls Greps of greenfield T1; `packages versions` for every package the edit uses; recall memory; off-card `activities find`. |
+| **T1 — Context** | [environment-setup.md § Skip gate](environment-setup.md#skip-gate-nothing-to-discover-yet) first, the discovery subagent only when it does not trip (a tripped gate leaves T3 nothing to wait for). In parallel: Read `project.json` and the target `.xaml`; the card and pitfalls Greps of greenfield T1; `packages versions` for every package the edit uses; recall memory; off-card `activities find`. |
 | **T2 — Vet** | Read [xaml/xaml-basics-and-rules.md](xaml/xaml-basics-and-rules.md) whole (Rule 22) and the card entries, matching pitfalls sections, editing-catalog entries and off-card docs the edit needs; ask the package version question when one is due. |
 | **T3 — Edit** | Only after T1's discovery result has arrived or the gate tripped. Batch `Edit`s, each anchored on its own block (same-file edits serialize; overlapping anchors fail); `packages install` at the versions T2 settled. |
 | **T4 — Gate** | Greenfield T4's chain over every edited file. |
