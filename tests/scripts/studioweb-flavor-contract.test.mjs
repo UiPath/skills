@@ -101,13 +101,12 @@ test("the studioweb solution skill creates or opens a solution when none is open
   assert.match(section, /End your turn once `init` or `open` succeeds; do not carry on with the user's request/);
   assert.match(section, /Autopilot's instructions then say so: "No solution is open: you are on the Studio Web homepage"\. That is the only signal/);
   assert.match(section, /Never decide it from `\/solution` yourself/);
-  assert.match(section, /To pin or unpin a solution, find its id with `uip solution list`, then run `uip solution pin <id>` or `uip solution unpin <id>`\. Never open it for that\./);
-  assert.match(section, /^ *uip solution pin <solution-id> --output json$/m);
-  assert.match(section, /^ *uip solution unpin <solution-id> --output json$/m);
+  assert.match(section, /To pin or unpin a solution, find its id with `uip solution list`, then pin or unpin it in place; never open it for that\./);
+  assert.match(section, /^ *uip solution pin <solution-id> --location <local\|cloud> --output json$/m);
+  assert.match(section, /^ *uip solution unpin <solution-id> --location <local\|cloud> --output json$/m);
   assert.match(section, /you stay on the homepage/);
   assert.match(section, /one solution per request/);
   assert.match(section, /`limit-reached`.*tell the user which solutions are pinned.*unpin only one they name/);
-  assert.doesNotMatch(section, /Do nothing else on the homepage/);
   assert.match(section, /do nothing but these: create, find, open, pin or unpin a solution/);
   assert.doesNotMatch(skill, /never create another/);
   assert.doesNotMatch(readFileSync(join(output, "uipath-solution", "references", "develop-solution.md"), "utf8"), /never create another/);
