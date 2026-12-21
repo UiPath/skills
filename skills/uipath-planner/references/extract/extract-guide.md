@@ -27,7 +27,7 @@ The writing rules of [genome-format-guide.md § Writing Rules](../shared/genome-
 | the sizing plan is stated | the extraction runs in parts | [extraction-parts-guide.md](../shared/extraction-parts-guide.md) |
 | the first suspected source defect | — | [defect-verification-guide.md](../shared/defect-verification-guide.md) |
 | the user names a preferences file (Step 1) | — | [genome-format-guide.md](../shared/genome-format-guide.md) § Design Links; the file itself, whole |
-| the refactor questions (Step 10) | — | [platform-availability-guide.md](../shared/platform-availability-guide.md), the rows of the products the Target options name |
+| the refactor questions (Step 10) | — | [refactor-targets-guide.md](../shared/refactor-targets-guide.md) whole; [platform-availability-guide.md](../shared/platform-availability-guide.md), the rows of the products the Target options name |
 | the genome is written (Step 12) | the request asks for the SDD | [sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md), whose § Read Plan names the rest |
 | the genome is written (Step 12) | the request asks for a PDD | [pdd-from-genome-guide.md](../shared/pdd-from-genome-guide.md), whose § Read Plan names the rest |
 | the strict check passes or ends (Step 12) | the interview is accepted | [edit-guide.md](../edit/edit-guide.md) whole and the reads its § Read Plan names |
@@ -222,7 +222,7 @@ Every extraction asks these per component before Step 12 writes, documentation i
 |---|---|---|
 | Retire *(an entry point with no run in the deployed-state window)* | Rebuild `<entry point>` or retire it? | Rebuild (Recommended): a window with no run does not show the entry point is unused. A quarterly, year-end or on-demand run can fall outside it; retire, when its owner confirms it is unused |
 | Fold *(a component that re-reads another's output — a mail it parses, a file or table it reads again. One started only by items that need no queue once the reads are batched. Two components on one schedule over the same data. Never a reader that an automation the request keeps unchanged starts or passes data to)* | Fold `<reader>` into `<writer>`? | Fold (Recommended): the reader's steps run inside the writer's run on the data the writer holds; its trigger, parsing and handoff go, its outputs stay; keep both |
-| Target *(every component kept)* | Which UiPath product runs `<component>`? | The options of [skill-mapping-guide.md § Refactor Targets](../shared/skill-mapping-guide.md), Recommended first, each with what the steps need from it; a target the delivery model cannot run is never offered |
+| Target *(every component kept)* | Which UiPath product runs `<component>`? | The options of [refactor-targets-guide.md](../shared/refactor-targets-guide.md), Recommended first, each with what the steps need from it; a target the delivery model cannot run is never offered |
 
 The answers are the genome's target design: each kept component's Build With / Components row names its target's skill, the Rationale the reason; a retired or folded component keeps its row with its Rationale opening `Retired:` or `Folded into <writer>:`. A split the answers decide is that flow's `Decided:` line ([transactional-shape-guide.md](../shared/transactional-shape-guide.md) rule 8). The `Requested change` row records every answer as the user's decision ([extracted-genome-guide.md § Source Map](../shared/extracted-genome-guide.md)).
 
