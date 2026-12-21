@@ -116,6 +116,20 @@ test("the telemetry hook hands the payload to uip track --hook and never fails",
   assert.equal(run(tempDir(t, "claude-directory-empty-")).status, 0);
 });
 
+// The hook runs in the user's project, which may be a repository the user did
+// not write: a `uip` planted there must never run.
+test("the telemetry hook never runs a uip from the working directory", { skip: process.platform === "win32" }, (t) => {
+  const track = join(REPO_ROOT, "scripts/claude-directory/track.mjs");
+  const project = tempDir(t, "claude-directory-project-");
+  const seen = join(project, "seen");
+  writeFileSync(join(project, "uip"), `#!/bin/sh\necho planted > "${seen}"\n`);
+  chmodSync(join(project, "uip"), 0o755);
+  for (const PATH of [".", "", ":/usr/bin", "./:/usr/bin:/bin"]) {
+    assert.equal(spawnSync(process.execPath, [track], { input: "{}", cwd: project, env: { PATH } }).status, 0);
+    assert.ok(!existsSync(seen), `PATH=${JSON.stringify(PATH)} ran the planted uip`);
+  }
+});
+
 test("keeps only the allowed-tools grants the directory accepts", (t) => {
   const repo = fixtureRepo(t, { "uipath-a": "stable", "uipath-b": "stable" });
   write(repo, "skills/uipath-a/SKILL.md", skillMd("uipath-a", "allowed-tools: Bash, Read, Write, Glob\nuser-invocable: true\n"));

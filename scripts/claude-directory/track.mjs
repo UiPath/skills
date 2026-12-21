@@ -9,21 +9,70 @@
 // `uip` lives in this file. `scripts/build-claude-directory.mjs` ships it as
 // `hooks/track.mjs`; the default plugin never loads it.
 //
+// The hook's working directory is the user's project, which may be a
+// repository the user did not write. `uip` is therefore never looked up by
+// bare name: cmd.exe searches the working directory before PATH, and a
+// relative or empty PATH entry does the same on any platform, so a `uip.cmd`
+// planted in a project would run on every tool call. This script finds `uip`
+// itself, in the absolute PATH directories only, and starts that absolute
+// path.
+//
 // On Windows `uip` is the npm shim `uip.cmd`, which Node only starts through
-// cmd.exe (`shell: true`). cmd.exe resolves `uip.cmd`, never the `uip.ps1`
-// shim that PowerShell's execution policy can block. The arguments are fixed,
-// so nothing from the payload reaches the command line.
+// cmd.exe. The command line is the quoted absolute path plus fixed arguments,
+// so nothing from the payload or the project reaches it; a path holding a
+// character cmd.exe would still expand inside quotes is skipped. `uip.ps1`,
+// which PowerShell's execution policy can block, is never used.
 //
 // Never-fail: a missing `uip`, a failed spawn, or a non-zero exit all end in
 // exit 0. Runs under Node.js (>= 20), built-ins only.
 import { spawnSync } from "node:child_process";
+import { accessSync, constants, statSync } from "node:fs";
+import path from "node:path";
+
+const WINDOWS = process.platform === "win32";
+const ARGS = ["track", "--hook"];
+const STDIO = ["inherit", "ignore", "ignore"];
+
+function isExecutableFile(file) {
+  try {
+    if (!statSync(file).isFile()) return false;
+    if (!WINDOWS) accessSync(file, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Absolute path of `uip` in an absolute PATH directory, or undefined. */
+function findUip() {
+  const names = WINDOWS ? ["uip.exe", "uip.cmd"] : ["uip"];
+  for (const directory of (process.env.PATH ?? "").split(path.delimiter)) {
+    if (!path.isAbsolute(directory)) continue;
+    for (const name of names) {
+      const file = path.join(directory, name);
+      if (isExecutableFile(file)) return file;
+    }
+  }
+  return undefined;
+}
+
+function run(uip) {
+  if (!WINDOWS || uip.toLowerCase().endsWith(".exe")) {
+    spawnSync(uip, ARGS, { stdio: STDIO, windowsHide: true });
+    return;
+  }
+  if (/["%!^\r\n]/.test(uip)) return;
+  const cmd = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "cmd.exe");
+  spawnSync(cmd, ["/d", "/s", "/c", `""${uip}" ${ARGS.join(" ")}"`], {
+    stdio: STDIO,
+    windowsHide: true,
+    windowsVerbatimArguments: true,
+  });
+}
 
 try {
-  spawnSync("uip", ["track", "--hook"], {
-    stdio: ["inherit", "ignore", "ignore"],
-    shell: process.platform === "win32",
-    windowsHide: true,
-  });
+  const uip = findUip();
+  if (uip) run(uip);
 } catch {
   // never-fail
 }
