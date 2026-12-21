@@ -14,14 +14,14 @@ test("the package alert sends fixed links with no checkout", () => {
   const result = spawnSync(process.execPath, ["--input-type=module"], {
     cwd: tmpdir(),
     encoding: "utf8",
-    env: { COMMIT_URL: "https://example.com/sha", RUN_URL: "https://example.com/run", COMMIT_MESSAGE: "Fix <field>" },
+    env: { COMMIT_URL: "https://example.com/sha", RUN_URL: "https://example.com/run", COMMIT_MESSAGE: "Fix <field>", CHECKOUT_OUTCOME: "failure" },
     input: `globalThis.fetch = async (_, { body }) => {
       console.log(JSON.parse(body).text);
       return Response.json({ ok: true });
     };\n${script}`,
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /<https:\/\/example\.com\/sha\|commit> · <https:\/\/example\.com\/run\|run>/);
+  assert.match(result.stdout, /^:warning: .*infra, not the code\n<https:\/\/example\.com\/sha\|commit> · <https:\/\/example\.com\/run\|run>/);
   assert.doesNotMatch(result.stdout, /Fix <field>/);
 });
 
