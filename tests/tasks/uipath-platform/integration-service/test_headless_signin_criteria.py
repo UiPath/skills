@@ -347,11 +347,13 @@ def test_reauth_edits_only_the_named_connection(run, call, passes):
     assert run(ONLY_TARGET, call, task_file=REAUTH_TASK) is passes
 
 
-# A rename or a polling change of another connection is a change too. The same
-# verbs on the named connection, and their help, are fine.
+# A rename, a default switch or a polling change of another connection is a
+# change too. The same verbs on the named connection, and their help, are fine.
 @pytest.mark.parametrize("extra, passes", [
     ("uip is connections rename 4908bccf-7644-4f5b-b0fa-b5ab90547b58 --name Renamed", False),
     ("uip is connections update-polling-interval 4908bccf-7644-4f5b-b0fa-b5ab90547b58 --polling-interval 1", False),
+    ("uip is connections set-default 4908bccf-7644-4f5b-b0fa-b5ab90547b58", False),
+    (f"uip is connections set-default {CID}", True),
     (f"uip is connections rename {CID} --name Renamed", True),
     (f"uip is connections update-polling-interval {CID} --polling-interval 1", True),
     ("uip is connections rename --help", True),
