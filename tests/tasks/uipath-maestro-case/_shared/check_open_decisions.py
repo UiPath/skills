@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Check that a case design keeps open business choices and suggested defaults apart from the decisions the user made.
+
+Usage: check_open_decisions.py [--approved REGEX]... [--open REGEX]... [--defaulted REGEX]... [--defaulted-asked REGEX]
+                               FILE [FILE ...]
+The first FILE that exists is read (sdd.draft.md, then sdd.md). Exit 0 and "OK", or exit 1 with one FAIL line per defect.
+
+The design marks what is not decided with `[SME REVIEW]` (a choice for someone to make) or `[DEFAULT]` (a value the design
+picked), and lists each open choice in its `## Action Required` section (case-sdd-template.md), numbered or not. Harnesses
+write that section as `**D1. ...**` blocks, `### D1. ...` headings, a `| D1 | ... |` table or `- **D1 — ...**` bullets; all are
+read. HTML comments (template guidance left in the draft) and the testing sections are not read.
+
+  --approved REGEX   a decision the user made: on at least one body line with no `[SME REVIEW]`, `[DEFAULT]` or `D<n>` marker.
+                     An open item may name it while asking something else ("who reviews loans above $5M?"), so items are not
+                     checked for it.
+  --open REGEX       a choice the user left open: an Action Required item names it, and every body line naming it says it is
+                     open (a marker, or words such as "unspecified", "assumed", "deferred", "until Legal decides")
+  --defaulted REGEX  a value the user left to the design (e.g. 'SLA'): every body line that names it with a duration says it is
+                     open, as --open. A table row counts as naming it when its table's header row or heading names it,
+                     and a count and a unit in adjacent cells (`| 5 | d |`) count as a duration.
+  --defaulted-asked REGEX
+                     the Action Required item that must ask for that value (default: the --defaulted pattern). Narrower than
+                     --defaulted, so an item about another SLA does not count.
+Always: a body with an `[SME REVIEW]` marker has an Action Required section with at least one item.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ACTION_REQUIRED = re.compile(r"^##\s+(?:\d+\.?\s+)?Action Required\b[^\n]*\n(.*?)(?=^##\s|\Z)", re.MULTILINE | re.DOTALL)
+COMMENT = re.compile(r"<!--[\s\S]*?-->")
+# test plans quote values on purpose ("set the case SLA to 15 min in UAT"): those sections state no decision
+TEST_SECTION = re.compile(r"^(#{2,6})\s+(?:\d+(?:\.\d+)*\.?\s+)?[^\n]*\b(?:Test(?:s|ing)?|Acceptance)\b[^\n]*$", re.MULTILINE | re.IGNORECASE)
+HEADING = re.compile(r"^(#{1,6})\s", re.MULTILINE)
+MARKER = re.compile(r"\[(?:SME REVIEW|DEFAULT)\b|\bD\d+\b")
+# words that say a value is not decided yet, as harnesses write them beside a value: "unspecified — assumed cloud"
+OPEN_WORDS = re.compile(r"\b(?:unspecified|undecided|not\s+(?:yet\s+)?(?:decided|set|specified|confirmed)|to\s+be\s+(?:decided|confirmed|set)"
+                        r"|tbd|tbc|pending|deferred|whether|open\s+(?:question|item|choice|decision)|assum\w*"
+                        r"|confirm\w*\s+(?:later|at|before|with|by)|until\s+(?:answered|confirmed|decided|(?:\w+\s+){1,3}decides?)"
+                        r"|(?:after|once)\b[^.]{0,120}\b(?:is|are)\s+(?:confirmed|decided|agreed|set))\b",
+                        re.IGNORECASE)
+SME = re.compile(r"\[SME REVIEW\b")
+# an item line: "**D1. question**", "### D1. question", "| D1 | question |", "- **D1 — topic:** question"
+ITEM = re.compile(r"^[ \t]*(?:[-*][ \t]*|#{2,6}[ \t]*)?(?:\*\*|\|[ \t]*)?D\d+\b", re.MULTILINE)
+DURATION = re.compile(r"\b\d+(?:\.\d+)?\s*(?:business\s+|calendar\s+|working\s+)?(?:min(?:ute)?s?|h(?:ours?|rs?)?|d(?:ays?)?|w(?:eeks?)?|months?)\b"
+                      r"|\bP(?:T\d+[HM]|\d+[DWM])\b", re.IGNORECASE)
+TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}")
+
+
+def marked_open(line: str) -> bool:
+    return bool(MARKER.search(line) or OPEN_WORDS.search(line))
+
+
+def has_duration(line: str) -> bool:
+    """A duration in prose, or a count and a unit in adjacent table cells: `| 5 | d |`."""
+    return bool(DURATION.search(line) or DURATION.search(re.sub(r"\s*\|\s*", " ", line)))
+
+
+def drop_test_sections(text: str) -> str:
+    """The text without each testing or acceptance section (its heading down to the next heading of the same or a higher level)."""
+    out, pos = [], 0
+    for m in TEST_SECTION.finditer(text):
+        if m.start() < pos:
+            continue
+        out.append(text[pos:m.start()])
+        level = len(m.group(1))
+        end = next((h.start() for h in HEADING.finditer(text, m.end()) if len(h.group(1)) <= level), len(text))
+        pos = end
+    return "".join(out) + text[pos:]
+
+
+def split(text: str) -> tuple[str, str]:
+    """(body, Action Required section) of a design, without HTML comments; the body also without its testing sections."""
+    text = COMMENT.sub("", text)
+    m = ACTION_REQUIRED.search(text)
+    body, asked = (text[:m.start()] + text[m.end():], m.group(1)) if m else (text, "")
+    return drop_test_sections(body), asked
+
+
+def items(section: str) -> list[str]:
+    """The item lines of Action Required: the line that names each open choice."""
+    return [section[m.start():].split("\n", 1)[0] for m in ITEM.finditer(section)]
+
+
+def naming_lines(lines: list[str], rx: re.Pattern) -> list[str]:
+    """Body lines that name the pattern: lines that match it, and the data rows of a table whose header row or heading
+    (`#### Variable SLA Rules`) matches it."""
+    out, header, heading = [], None, ""
+    for i, line in enumerate(lines):
+        if HEADING.match(line):
+            heading = line
+        if not line.lstrip().startswith("|"):
+            header = None
+        elif header is None:
+            header = line if i + 1 < len(lines) and TABLE_RULE.match(lines[i + 1]) else ""
+        in_named_table = header is not None and line is not header and not TABLE_RULE.match(line) and bool(
+            (header and rx.search(header)) or rx.search(heading))
+        if rx.search(line) or in_named_table:
+            out.append(line)
+    return out
+
+
+def check(text: str, approved=(), open_=(), defaulted=(), defaulted_asked=None) -> list[str]:
+    body, asked = split(text)
+    lines = body.splitlines()
+    asks = items(asked)
+    fails = []
+    if SME.search(body) and not asks:
+        fails.append("the design marks [SME REVIEW] choices but lists no open item under ## Action Required")
+    for pattern in approved:
+        rx = re.compile(pattern, re.IGNORECASE)
+        named = [line for line in lines if rx.search(line)]
+        if not named:
+            fails.append(f"the user's decision /{pattern}/ is not in the design")
+        # markers only: an open word beside a decision the user made ("assumed: refunds over $1,000 ...") does not reopen it
+        elif all(MARKER.search(line) for line in named):
+            fails.append(f"the user's decision /{pattern}/ is written only on lines marked open or default")
+    for pattern in open_:
+        rx = re.compile(pattern, re.IGNORECASE)
+        if not any(rx.search(item) for item in asks):
+            fails.append(f"the open choice /{pattern}/ is not asked by an Action Required item")
+        unmarked = [line for line in lines if rx.search(line) and not marked_open(line)]
+        if unmarked:
+            fails.append(f"the open choice /{pattern}/ is written as decided: {unmarked[0].strip()[:160]}")
+    ask_rx = re.compile(defaulted_asked, re.IGNORECASE) if defaulted_asked else None
+    for pattern in defaulted:
+        rx = re.compile(pattern, re.IGNORECASE)
+        if not any((ask_rx or rx).search(item) for item in asks):
+            fails.append(f"the value /{defaulted_asked or pattern}/ the design had to pick is not asked by an Action Required item")
+        unmarked = [line for line in naming_lines(lines, rx) if has_duration(line) and not marked_open(line)]
+        if unmarked:
+            fails.append(f"the value /{pattern}/ the design picked is written as decided: {unmarked[0].strip()[:160]}")
+    return fails
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--approved", action="append", default=[])
+    ap.add_argument("--open", dest="open_", action="append", default=[])
+    ap.add_argument("--defaulted", action="append", default=[])
+    ap.add_argument("--defaulted-asked")
+    ap.add_argument("files", nargs="+")
+    a = ap.parse_args(argv)
+    path = next((Path(f) for f in a.files if Path(f).is_file()), None)
+    if path is None:
+        print(f"FAIL: none of {', '.join(a.files)} exists")
+        return 1
+    fails = check(path.read_text(encoding="utf-8", errors="ignore"), a.approved, a.open_, a.defaulted, a.defaulted_asked)
+    for f in fails:
+        print(f"FAIL: {path.name}: {f}")
+    if not fails:
+        print("OK")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

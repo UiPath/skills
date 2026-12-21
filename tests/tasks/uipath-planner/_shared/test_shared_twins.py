@@ -28,3 +28,15 @@ def test_sdd_check_twins_are_identical() -> None:
         "(tests/tasks/uipath-maestro-case/_shared/ and "
         "tests/tasks/uipath-planner/_shared/) or collapse the duplication"
     )
+
+
+def test_check_open_decisions_twins_are_identical() -> None:
+    """The planner design task and the case build-from-a-conversation task grade drafts with the same checker."""
+    case_copy = TASKS_ROOT / "uipath-maestro-case" / "_shared" / "check_open_decisions.py"
+    planner_copy = TASKS_ROOT / "uipath-planner" / "_shared" / "check_open_decisions.py"
+    assert case_copy.is_file(), f"missing twin: {case_copy}"
+    assert planner_copy.is_file(), f"missing twin: {planner_copy}"
+    assert case_copy.read_bytes() == planner_copy.read_bytes(), (
+        "check_open_decisions.py twins have drifted — apply the change to BOTH copies "
+        "(tests/tasks/uipath-maestro-case/_shared/ and tests/tasks/uipath-planner/_shared/)"
+    )
