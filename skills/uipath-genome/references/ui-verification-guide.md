@@ -4,7 +4,7 @@ A UI activity waits for its target up to its timeout and fails with "element not
 
 ## Verification — a property of the activity, not another activity
 
-Every composite pattern ([composite-interactions-guide.md](composite-interactions-guide.md)) owes a verify sub-step. **A verify sub-step is normally not a separate activity.** UI Automation activities carry post-action verification natively (`VerifyOptions` on Click, Hover, Keyboard Shortcuts and Type Into), and that is where a migration's verification belongs: a Check Element / Check App State activity in its place adds an activity and a target that must be guessed, reviewed and healed like any other.
+Every composite pattern ([composite-interactions-guide.md](composite-interactions-guide.md)) owes a verify sub-step. **A verify sub-step is normally not a separate activity.** UI Automation activities carry post-action verification natively (`VerifyOptions` on Click, Hover, Keyboard Shortcuts and Type Into), and that is where a migration's verification belongs: a Check Element / Check App State activity in its place adds an activity and a target that must be guessed, reviewed and healed like any other. A migrated project whose Check-activity count approaches its Click count, or that has hundreds of Check activities and no `VerifyOptions`, has this defect everywhere, not once.
 
 Decide each check the genome states with one question: **does the outcome change what the automation does next?**
 

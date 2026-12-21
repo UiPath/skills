@@ -125,7 +125,7 @@ Rules:
     - [ ] Create the entity **`<Entity>`** in <the folder `<folder>` | the tenant> and give `<accounts>` <read | read and write> access to it.
 
       ```json
-      <the entity's definition, in the JSON file format that `uip df entities create --file` accepts>
+      <ENTITY_DEFINITION_JSON>
       ```
     - [ ] Load the records into **`<Entity>`** from the files in the folder `<records folder>` next to this file, one command per file: `uip df records insert <entity-id> --file <file>`. Then check each data set's record count against `<counts file>` in the same folder.
       - Data sets with no records yet: `<names>`. Their test cases show as failed in Test Manager until a record is added.

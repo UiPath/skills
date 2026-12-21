@@ -38,7 +38,7 @@ Source clicked a date field off-centre (its first segment) and typed the whole d
 
 ### Menu / tree path
 
-`A\|B\|C` from a menu root, levels revealed by hover or click.
+`A|B|C` from a menu root, levels revealed by hover or click.
 
 - **Naive mapping that fails:** one click on the root, or on the leaf caption anywhere on the page
 - **Build:** One click (or hover, as the application notes record) per level, each re-resolving its target after the previous level rendered; levels are separate activities, never one target with the leaf text. Each revealed level is usually a *new popup of the same type*, and a label can repeat across groups of one level, so a level entry is scoped to its own popup (the newest one) or to its group header, never matched page-wide by text. The last level gets a verify (the page or dialog the leaf opens). A desktop tree or tab control that takes `SelectItem` (settled as for an option list) selects a node by its caption, not by its path: a level whose caption is unique in the control is that select, any other stays a click. Menu roots that appear in several source windows reuse one element

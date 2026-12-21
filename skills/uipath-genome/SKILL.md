@@ -17,7 +17,6 @@ Two verbs: `build`, and `prepare`, which asks the build's questions on the machi
    - **Component genomes** — a process genome's Components table links; a library component is the one whose Type cell says library.
    - **Extracted** — the genome has a `## Source Map` that is not the stub. **Source framework** — the Source Map's `Source framework` row; a component genome with a `Part of:` line takes it from its process genome. **Build mode** — a Source Map with an `Approved change` row: a change build; otherwise not extracted: a build; extracted from a UiPath source: a refactor; from another framework: a migration, or a refactor when the request asks for one. An extracted genome whose row names no framework: ask the user which framework the source is.
    - **Transactional** — the Transactional Shape is not the stub.
-   - **Complexity** — `simple`, `medium` or `complex`, from the Complexity section; a process genome's own level, not its components'.
    - **Test components** — a Components Type cell reading "Test-case group…", or `Test case:` steps.
    - **Packaging** — the process genome's Deployment "Packaging and route" line.
    - **Answers beside it** — the SDD and the readiness file beside the genome, read as answers whether or not the genome carries a `Designed in:` line, an SDD for its Action Required section alone ([configuration-questions-guide.md](references/configuration-questions-guide.md) rule 4a).
