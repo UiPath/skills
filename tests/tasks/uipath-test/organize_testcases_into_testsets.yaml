@@ -18,7 +18,7 @@ run_limits:
 pre_run:
   - command: |
       python3 - <<'PYEOF'
-      import json, subprocess, datetime
+      import json, subprocess, datetime, time
       P = "CLAIM"
       SRC_PREFIX, SET_PREFIX = "EVFX-ORG-SRC-TC", "EVFX-ORG-SET-"
       SRC = [f"{SRC_PREFIX}{i}" for i in (1, 2, 3)]
@@ -32,19 +32,33 @@ pre_run:
           except Exception:
               return {}
 
-      def source_cases():
+      def key_no(c):
+          return int(c["TestCaseKey"].split(":")[1])
+
+      def source_cases(dedupe=False):
           data = call("tm", "testcases", "list", "--project-key", P,
                       "--filter", SRC_PREFIX).get("Data") or []
-          return {c.get("Name"): c for c in data}
+          out = {}
+          for c in sorted(data, key=key_no):
+              if c.get("Name") in out:
+                  # The prompt says exactly three cases match, so a duplicate (two runs seeding at the
+                  # same moment) would make the agent ask which to use. Keep the lowest key, delete the rest.
+                  if dedupe:
+                      call("tm", "testcases", "delete", "--project-key", P,
+                           "--test-case-key", c["TestCaseKey"], "--yes")
+                  continue
+              out[c.get("Name")] = c
+          return out
 
-      have = source_cases()
+      have = source_cases(dedupe=True)
       created = 0
       for name in SRC:
           if name not in have:
               call("tm", "testcases", "create", "--project-key", P, "--name", name)
               created += 1
       if created:
-          have = source_cases()
+          time.sleep(8)  # settle a concurrent create, then drop duplicates
+          have = source_cases(dedupe=True)
       missing = [n for n in SRC if n not in have]
       print(f"SEED: {len(SRC) - len(missing)}/{len(SRC)} source case(s) present "
             f"({created} created this run)")
