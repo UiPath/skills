@@ -40,7 +40,8 @@ MARKER = re.compile(r"\[(?:SME REVIEW|DEFAULT)\b|\bD\d+\b")
 # words that say a value is not decided yet, as harnesses write them beside a value: "unspecified — assumed cloud"
 OPEN_WORDS = re.compile(r"\b(?:unspecified|undecided|not\s+(?:yet\s+)?(?:decided|set|specified|confirmed)|to\s+be\s+(?:decided|confirmed|set)"
                         r"|tbd|tbc|pending|deferred|whether|open\s+(?:question|item|choice|decision)s?|action\s+required|assum\w*"
-                        r"|confirm\w*\s+(?:later|at|before|with|by)|until\s+(?:answered|confirmed|decided|(?:\w+\s+){1,3}decides?)"
+                        r"|confirm\w*\s+(?:later|at|before|with|by)|until\s+(?:answered|confirmed|decided)"
+                        r"|(?:until|unless)\s+(?:\w+\s+){1,3}(?:decides?|approves?|confirms?|sets?|agrees?)"
                         r"|(?:after|once)\b[^.]{0,120}\b(?:is|are)\s+(?:confirmed|decided|agreed|set))\b",
                         re.IGNORECASE)
 SME = re.compile(r"\[SME REVIEW\b")
