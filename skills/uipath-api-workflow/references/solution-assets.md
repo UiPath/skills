@@ -146,7 +146,7 @@ Success output:
 }
 ```
 
-`Data.Solution`: `Deleted` (the solution's own asset is gone), `Imported` (kept: the solution only links the tenant asset), `InUse` (kept: another declaration or project still binds the name; `BindingRemoved` is `false` when it is this workflow), `NotFound` (the solution holds no asset of that name), `NotInSolution`, or `Pending` (kept because something could not be checked, such as no session; `Data.Warnings` names `uip login` or the `uip solution resources remove <key>` to run once nothing uses it).
+`Data.Solution`: `Deleted` (the solution's own asset is gone; next to an imported asset of the same name, that is the `<name>_<N>` a local `create` made, and the import stays), `Imported` (kept: the solution only links the tenant asset), `InUse` (kept: another declaration or project still binds the name; `BindingRemoved` is `false` when it is this workflow), `NotFound` (the solution holds no asset of that name), `NotInSolution`, or `Pending` (kept because something could not be checked, such as no session; `Data.Warnings` names `uip login` or the `uip solution resources remove <key>` to run once nothing uses it).
 
 Failure modes:
 - `No asset with alias '<ALIAS>' is declared in <path>` (`not_found`) — `Instructions` lists the declared aliases.
