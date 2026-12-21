@@ -18,8 +18,8 @@ tags: [uipath-activity-migrator, e2e, mode:build, lifecycle:generate, windows]
 run_limits:
   expected_turns: 70
   max_turns: 130
-  task_timeout: 6000
-  turn_timeout: 6000
+  task_timeout: 2400
+  turn_timeout: 2400
 
 sandbox:
   template_sources:
