@@ -5,16 +5,21 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from check_open_decisions import check, items, main
 
-APPROVED = r"\$?1,?000\b"
-OPEN = r"re-?open"
-DEFAULTED = r"\bSLA\b"
+# the patterns case/case_design_open_decisions/open_decisions.yaml passes
+AMOUNT = r"(?:\$\s?1,?000\b|(?:>|over|above|more than|exceed\w*)\s*\$?\s?1,?000\b)"
+APPROVED = rf"{AMOUNT}.*(?:finance|approv)|(?:finance|approv).*{AMOUNT}"
+OPEN = (r"(?:can|may|could|cannot|can.t)\s+(?:not\s+)?(?:be\s+)?re-?open|re-?open\w*\s+(?:a\s+|the\s+)?(?:rejected|dispute)"
+        r"|rejected\b.*\bre-?open|re-?open\w*\s+(?:polic|rule|decision)")
+DEFAULTED = r"\bSLA\b|target time|resolution time|time to resolve|resolv\w* within|resolution target"
+ASKED = (r"(?:case|dispute|resolv\w*|resolution)[^|\n]{0,40}(?:SLA|time|target|deadline)|target time|time to resolve"
+         r"|SLA[^|\n]{0,40}(?:case|dispute|resolv)")
 
 BODY = """# Refund Dispute SDD
 
 | Case-Level SLA | 10 d [DEFAULT] [SME REVIEW] D2 |
 
 | BR-01 | A refund over $1,000 needs Finance Manager approval | refund proposed | route to Finance Manager | Resolution |
-| BR-02 | Whether a rejected dispute can be reopened [SME REVIEW] D1 | dispute rejected | stays in Rejected until Legal decides | Rejected |
+| BR-02 | Whether a rejected dispute can be reopened [SME REVIEW] D1 | dispute rejected | stays in Rejected | Rejected |
 """
 
 BLOCKS = """## Action Required — SME Review Items
@@ -44,51 +49,137 @@ TABLE = """## Action Required — SME Review Items
 BULLETS = """## Action Required — SME Review Items
 
 - **D1 — Reopen policy:** Can a customer reopen a rejected dispute? Until answered: Rejected is terminal.
-- **D2 — Resolution SLA:** What target time applies? Until answered: 10 days is the default.
+- **D2 — Resolution SLA:** What is the target time to resolve a dispute? Until answered: 10 days is the default.
+"""
+
+HEADINGS = """## 13. Action Required — SME Review Items
+
+### D1. Can a customer reopen a rejected dispute?
+Legal has not decided.
+
+### D2. What is the target time to resolve a dispute?
+Default: 10 days.
+"""
+
+STAGE_SLA = """
+#### Stage SLA
+
+| SLA | Unit | At-Risk | Owner | Escalation |
+|---|---|---|---|---|
+| 5 | d | 80% | Care Agent | Care Lead |
+"""
+
+VARIABLE_SLA = """
+#### Variable SLA Rules
+
+| Condition | Value | Unit |
+|---|---|---|
+| amount > 1000 | 7 | d |
 """
 
 
 def run(text):
-    return check(text, [APPROVED], [OPEN], [DEFAULTED])
+    return check(text, [APPROVED], [OPEN], [DEFAULTED], ASKED)
+
+
+def decided(fails, what):
+    return any("written as decided" in f and what in f for f in fails)
 
 
 def test_a_design_that_keeps_choices_open_passes_in_every_item_form():
-    for section in (BLOCKS, TABLE, BULLETS):
+    for section in (BLOCKS, TABLE, BULLETS, HEADINGS):
         assert run(BODY + "\n" + section) == [], section
 
 
-def test_items_reads_block_table_and_bullet_forms():
-    assert len(items(BLOCKS)) == 2 and len(items(TABLE)) == 2 and len(items(BULLETS)) == 2
+def test_items_reads_block_heading_table_and_bullet_forms():
+    for section in (BLOCKS, HEADINGS, TABLE, BULLETS):
+        found = items(section)
+        assert len(found) == 2 and "reopen" in found[0].lower() and "D2" in found[1], (section, found)
 
 
-def test_an_open_choice_missing_from_action_required_fails():
+def test_a_numbered_action_required_heading_is_read():
+    assert run(BODY + BLOCKS.replace("## Action Required", "## 13. Action Required")) == []
+
+
+# --open: the reopen policy
+
+def test_an_open_choice_no_item_asks_fails():
     section = BLOCKS.split("**D1.")[0] + "**D2." + BLOCKS.split("**D2.")[1]
     fails = run(BODY + section)
-    assert any("open choice" in f and "not listed" in f for f in fails), fails
+    assert any("open choice" in f and "not asked" in f for f in fails), fails
 
 
 def test_an_open_choice_written_as_decided_fails():
-    body = BODY + "\nA rejected dispute cannot be reopened.\n"
-    fails = run(body + BLOCKS)
-    assert any("written as decided" in f and "reopened" in f for f in fails), fails
+    fails = run(BODY + "\nA rejected dispute cannot be reopened.\n" + BLOCKS)
+    assert decided(fails, "cannot be reopened"), fails
+
+
+def test_the_reopen_permission_key_is_not_the_reopen_policy():
+    persona = "\n| Care Agent | Case | — | View, Create, Edit, Close, Reopen | Works the dispute |\n"
+    assert run(BODY + persona + BLOCKS) == []
+
+
+def test_template_comments_left_in_the_draft_are_not_read():
+    comment = "\n<!-- Permissions: View, Create, Edit, Close, Reopen. A rejected case cannot be reopened. SLA 5 d -->\n"
+    assert run(BODY + comment + BLOCKS) == []
+
+
+def test_until_a_role_decides_and_deferred_say_a_choice_is_open():
+    prose = ("\nRejected is terminal until Legal decides whether a dispute can be reopened.\n"
+             "- Reopening rejected disputes (deferred to Legal)\n")
+    assert run(BODY + prose + BLOCKS) == []
 
 
 def test_open_words_count_as_marking_a_choice_open():
-    body = BODY + "\nWhether a rejected dispute can be reopened is undecided.\n"
-    assert run(body + BLOCKS) == []
+    assert run(BODY + "\nThe reopen policy is undecided.\n" + BLOCKS) == []
+    later = "\nAfter the SLA, the reopen policy and the connectors are confirmed, finalize this SDD.\n"
+    assert run(BODY + later + BLOCKS) == []
 
+
+# --defaulted: the target resolution time
 
 def test_a_picked_default_written_as_decided_fails():
     body = BODY.replace("| Case-Level SLA | 10 d [DEFAULT] [SME REVIEW] D2 |", "| Case-Level SLA | 10 d |")
-    fails = run(body + BLOCKS)
-    assert any("value" in f and "written as decided" in f for f in fails), fails
+    assert decided(run(body + BLOCKS), "Case-Level SLA"), run(body + BLOCKS)
+
+
+def test_a_stage_sla_value_row_written_as_decided_fails():
+    fails = run(BODY + STAGE_SLA + BLOCKS)
+    assert decided(fails, "| 5 | d |"), fails
+
+
+def test_a_marked_stage_sla_value_row_passes():
+    assert run(BODY + STAGE_SLA.replace("| 5 | d |", "| 5 | d [DEFAULT] D2 |") + BLOCKS) == []
+
+
+def test_a_variable_sla_rule_row_written_as_decided_fails():
+    fails = run(BODY + VARIABLE_SLA + BLOCKS)
+    assert decided(fails, "amount > 1000"), fails
+
+
+def test_a_target_time_written_as_decided_in_prose_fails():
+    for prose in ("Disputes must be resolved within 10 business days.", "Resolution target: 10 days."):
+        fails = run(BODY + "\n" + prose + "\n" + BLOCKS)
+        assert decided(fails, prose[:20]), (prose, fails)
+
+
+def test_a_testing_section_may_quote_a_time():
+    tests = "\n## 12. Testing and Acceptance\n\n| SLA breach | set the case SLA to 15 min in UAT |\n\n## 13. Glossary\n"
+    assert run(BODY + tests + BLOCKS) == []
 
 
 def test_a_picked_default_never_asked_fails():
-    section = BLOCKS.split("**D2.")[0]
-    fails = run(BODY + section)
+    fails = run(BODY + BLOCKS.split("**D2.")[0])
     assert any("not asked" in f for f in fails), fails
 
+
+def test_an_item_about_another_sla_does_not_ask_for_the_target_time():
+    other = BLOCKS.split("**D2.")[0] + "**D2. What SLA applies to the Finance approval task?**\n- **Default:** 2 d\n"
+    fails = run(BODY + other)
+    assert any("not asked" in f for f in fails), fails
+
+
+# --approved: the $1,000 rule
 
 def test_the_users_decision_marked_as_open_fails():
     body = BODY.replace("needs Finance Manager approval |", "needs Finance Manager approval [SME REVIEW] |")
@@ -96,8 +187,8 @@ def test_the_users_decision_marked_as_open_fails():
     assert any("user's decision" in f and "marked open" in f for f in fails), fails
 
 
-def test_the_users_decision_missing_fails():
-    body = BODY.replace("A refund over $1,000 needs", "A large refund needs")
+def test_a_line_that_only_repeats_the_amount_is_not_the_rule():
+    body = BODY.replace("A refund over $1,000 needs Finance Manager approval", "Refunds need a manager") + "\nDisputes run up to $1,000.\n"
     fails = run(body + BLOCKS)
     assert any("user's decision" in f and "not in the design" in f for f in fails), fails
 
@@ -108,13 +199,13 @@ def test_an_open_item_may_name_the_users_decision_while_asking_something_else():
 
 
 def test_sme_markers_without_action_required_fail():
-    fails = check(BODY)
-    assert fails == ["the design marks [SME REVIEW] choices but lists no open item under ## Action Required"]
+    assert check(BODY) == ["the design marks [SME REVIEW] choices but lists no open item under ## Action Required"]
 
 
 def test_main_reads_the_first_file_that_exists(tmp_path, capsys):
     draft = tmp_path / "sdd.draft.md"
     draft.write_text(BODY + BLOCKS, encoding="utf-8")
-    args = ["--approved", APPROVED, "--open", OPEN, "--defaulted", DEFAULTED, str(draft), str(tmp_path / "sdd.md")]
+    args = ["--approved", APPROVED, "--open", OPEN, "--defaulted", DEFAULTED, "--defaulted-asked", ASKED,
+            str(draft), str(tmp_path / "sdd.md")]
     assert main(args) == 0 and capsys.readouterr().out.strip() == "OK"
     assert main([str(tmp_path / "none.md")]) == 1
