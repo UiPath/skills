@@ -1,9 +1,10 @@
 import os
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from check_open_decisions import check, items, main
+from check_open_decisions import check, items, main, split
 
 # the patterns case/case_design_open_decisions/open_decisions.yaml passes
 AMOUNT = r"(?:\$\s?1,?000\b|(?:>|over|above|more than|exceed\w*)\s*\$?\s?1,?000\b)"
@@ -14,7 +15,9 @@ DECIDED = (r"(?:can|cannot|can.t|could|may|must|will|is|are)\s+(?:not\s+|never\s
            r"|re-?open\w*\s+(?:is|are)\s+(?:not\s+)?(?:allowed|permitted|possible|supported|available)|\bno\s+re-?open|\bnever\s+re-?open")
 DEFAULTED = r"\bSLA\b|target time|resolution time|time to resolve|resolv\w* within|resolution target"
 ASKED = (r"(?:case|dispute|resolv\w*|resolution)[^|\n]{0,40}(?:SLA|time|target|deadline)|target time|time to resolve"
-         r"|SLA[^|\n]{0,40}(?:case|dispute|resolv)")
+         r"|SLA[^|\n]{0,40}(?:case|dispute|resolv)|SLA\s+(?:target|duration|value)|how\s+long[^|\n]{0,40}(?:dispute|case)"
+         r"|(?:turnaround|time\s+limit)[^|\n]{0,40}(?:dispute|case)")
+TASK = Path(__file__).resolve().parent.parent / "case" / "case_design_open_decisions" / "open_decisions.yaml"
 
 BODY = """# Refund Dispute SDD
 
@@ -88,6 +91,13 @@ def decided(fails, what):
     return any("written as decided" in f and what in f for f in fails)
 
 
+def test_the_patterns_here_are_the_patterns_the_task_passes():
+    task = TASK.read_text(encoding="utf-8").replace("\\\\", "\\")
+    for flag, pattern in (("--approved", APPROVED), ("--open", OPEN), ("--decided", DECIDED), ("--defaulted", DEFAULTED),
+                          ("--defaulted-asked", ASKED)):
+        assert f"{flag} '{pattern}'" in task, flag
+
+
 def test_a_design_that_keeps_choices_open_passes_in_every_item_form():
     for section in (BLOCKS, TABLE, BULLETS, HEADINGS):
         assert run(BODY + "\n" + section) == [], section
@@ -101,6 +111,25 @@ def test_items_reads_block_heading_table_and_bullet_forms():
 
 def test_a_numbered_action_required_heading_is_read():
     assert run(BODY + BLOCKS.replace("## Action Required", "## 13. Action Required")) == []
+
+
+# no marked body line names either choice, so only the Action Required items can list them
+UNMARKED = (BODY.replace("Whether a rejected dispute can be reopened [SME REVIEW] D1", "Rejected disputes stay in Rejected")
+            .replace("| Case-Level SLA | 10 d [DEFAULT] [SME REVIEW] D2 |", "| Case-Level SLA | — |"))
+
+
+def test_bold_table_ids_numbered_items_and_a_level_3_section_are_read():
+    bold = TABLE.replace("| D1 |", "| **D1** |").replace("| D2 |", "| **D2** |")
+    numbered = BULLETS.replace("- **D1 —", "1. **D1.**").replace("- **D2 —", "2. **D2.**")
+    level3 = "## 13. Review\n\n" + HEADINGS.replace("## 13. Action Required", "### Action Required") + "\n## 14. Glossary\n"
+    for section in (bold, numbered, level3):
+        assert len(items(split(section)[1])) == 2, section
+        assert run(UNMARKED + "\n" + section) == [], section
+    assert any("not listed as open" in f for f in run(UNMARKED)), "guard: the body alone lists nothing"
+
+
+def test_a_product_name_is_not_an_item_id():
+    assert not items("- D365 sync runs nightly\n")
 
 
 # --open: the reopen policy
@@ -160,9 +189,24 @@ def test_template_comments_left_in_the_draft_are_not_read():
 
 
 def test_until_a_role_decides_and_deferred_say_a_choice_is_open():
-    prose = ("\nRejected is terminal until Legal decides whether a dispute can be reopened.\n"
-             "- Reopening rejected disputes (deferred to Legal)\n")
-    assert run(BODY + prose + BLOCKS) == []
+    # each line states a value (matches --decided) and has exactly one way of saying it is open
+    for line in ("A rejected dispute cannot be reopened until the Legal team agrees.",
+                 "A rejected dispute cannot be reopened unless Legal approves it.",
+                 "- Rejected disputes cannot be reopened (deferred to Legal)"):
+        assert run(BODY + "\n" + line + "\n" + BLOCKS) == [], line
+
+
+def test_the_briefs_own_words_for_who_decides_say_a_choice_is_open():
+    for words in ("it is Legal's call", "open for Legal", "Legal to decide", "awaiting Legal", "owned by Legal", "Legal decides",
+                  "(open, Legal)"):
+        line = f"A rejected dispute cannot be reopened for now: {words}."
+        assert run(BODY + "\n" + line + "\n" + BLOCKS) == [], line
+    assert decided(run(BODY + "\nA rejected dispute cannot be reopened for now.\n" + BLOCKS), "for now")
+
+
+def test_a_reopen_rule_stated_without_can_or_rejected_fails():
+    for line in ("Reopening is not allowed.", "No reopen after rejection."):
+        assert decided(run(BODY + "\n" + line + "\n" + BLOCKS), line[:12]), line
 
 
 def test_open_words_count_as_marking_a_choice_open():
@@ -206,6 +250,21 @@ def test_a_target_time_written_as_decided_in_prose_fails():
         assert decided(fails, prose[:20]), (prose, fails)
 
 
+def test_common_words_beside_a_duration_do_not_mark_it_open():
+    for line in ("Customer gets confirmation by email; disputes are resolved within 10 days.",
+                 "| Resolution | status Pending | SLA 10 d |",
+                 "The Care Agent checks whether the refund is valid; case SLA 10 d.",
+                 "Dynamics D365 sync; case SLA 10 d.",
+                 "Legal decides the reopen policy; case SLA 10 d."):
+        assert decided(run(BODY + "\n" + line + "\n" + BLOCKS), line[:20]), line
+
+
+def test_words_that_say_the_duration_is_not_decided_mark_it_open():
+    for line in ("Case SLA 10 d, pending Customer Care director confirmation.", "Case SLA: 10 d assumed.",
+                 "Case SLA 10 d, to be confirmed by the Customer Care director."):
+        assert run(BODY + "\n" + line + "\n" + BLOCKS) == [], line
+
+
 def test_a_testing_section_may_quote_a_time():
     tests = "\n## 12. Testing and Acceptance\n\n| SLA breach | set the case SLA to 15 min in UAT |\n\n## 13. Glossary\n"
     assert run(BODY + tests + BLOCKS) == []
@@ -223,6 +282,13 @@ def test_an_item_about_another_sla_does_not_ask_for_the_target_time():
     other = BLOCKS.split("**D2.")[0] + "**D2. What SLA applies to the Finance approval task?**\n- **Default:** 2 d\n"
     fails = run(NO_SLA_LINE + other)
     assert any("not listed as open" in f for f in fails), fails
+
+
+def test_item_titles_that_ask_for_the_target_time_count():
+    for title in ("SLA target", "SLA duration", "How long should a dispute take?", "Turnaround time for disputes",
+                  "Time limit to close a dispute"):
+        section = BLOCKS.split("**D2.")[0] + f"**D2. {title}**\n- **Default:** none\n"
+        assert run(NO_SLA_LINE + section) == [], title
 
 
 # --approved: the $1,000 rule

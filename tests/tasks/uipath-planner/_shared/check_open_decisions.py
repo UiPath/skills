@@ -20,7 +20,8 @@ read. HTML comments (template guidance left in the draft) and the testing sectio
                      "assumed"). Lines that only mention the choice are never failed: harnesses say "still open" in too many
                      ways to list (live runs: "open decisions", "remain open", "unless Legal approves").
   --defaulted REGEX  a value the user left to the design (e.g. 'SLA'): it is listed as open (as --open, matched by
-                     --defaulted-asked), and every body line that names it with a duration carries a marker or open words.
+                     --defaulted-asked), and every body line that names it with a duration carries a marker or words that say the
+                     value is not decided ("assumed", "to be confirmed"; not "pending" or "whether" alone).
                      A table row counts as naming it when its table's header row or heading names it, and a count and a unit
                      in adjacent cells (`| 5 | d |`) count as a duration.
   --defaulted-asked REGEX
@@ -36,22 +37,31 @@ import re
 import sys
 from pathlib import Path
 
-ACTION_REQUIRED = re.compile(r"^##\s+(?:\d+\.?\s+)?Action Required\b[^\n]*\n(.*?)(?=^##\s|\Z)", re.MULTILINE | re.DOTALL)
+ACTION_REQUIRED = re.compile(r"^(#{2,3})\s+(?:\d+(?:\.\d+)*\.?\s+)?Action Required\b[^\n]*\n", re.MULTILINE)
 COMMENT = re.compile(r"<!--[\s\S]*?-->")
 # test plans quote values on purpose ("set the case SLA to 15 min in UAT"): those sections state no decision
 TEST_SECTION = re.compile(r"^(#{2,6})\s+(?:\d+(?:\.\d+)*\.?\s+)?[^\n]*\b(?:Test(?:s|ing)?|Acceptance)\b[^\n]*$", re.MULTILINE | re.IGNORECASE)
 HEADING = re.compile(r"^(#{1,6})\s", re.MULTILINE)
-MARKER = re.compile(r"\[(?:SME REVIEW|DEFAULT)\b|\bD\d+\b")
+# D<n> is an open item's id: one or two digits, so a product name (D365) is not one
+MARKER = re.compile(r"\[(?:SME REVIEW|DEFAULT)\b|\bD\d{1,2}\b")
 # words that say a value is not decided yet, as harnesses write them beside a value: "unspecified — assumed cloud"
-OPEN_WORDS = re.compile(r"\b(?:unspecified|undecided|not\s+(?:yet\s+)?(?:decided|set|specified|confirmed)|to\s+be\s+(?:decided|confirmed|set)"
-                        r"|tbd|tbc|pending|deferred|whether|open\s+(?:question|item|choice|decision)s?|action\s+required|assum\w*"
-                        r"|confirm\w*\s+(?:later|at|before|with|by)|until\s+(?:answered|confirmed|decided)"
-                        r"|(?:until|unless)\s+(?:\w+\s+){1,3}(?:decides?|approves?|confirms?|sets?|agrees?)"
-                        r"|(?:after|once)\b[^.]{0,120}\b(?:is|are)\s+(?:confirmed|decided|agreed|set))\b",
-                        re.IGNORECASE)
+_OPEN = (r"unspecified|undecided|not\s+(?:yet\s+)?(?:decided|set|specified|confirmed)|to\s+be\s+(?:decided|confirmed|set)"
+         r"|tbd|tbc|deferred|open\s+(?:question|item|choice|decision)s?|action\s+required|assum\w*"
+         r"|confirm(?:ed|s)?\s+(?:later|at|before|with|by)|until\s+(?:answered|confirmed|decided)"
+         r"|(?:until|unless)\s+(?:\w+\s+){1,3}(?:decides?|approves?|confirms?|sets?|agrees?)"
+         r"|(?:after|once)\b[^.]{0,120}\b(?:is|are)\s+(?:confirmed|decided|agreed|set)"
+         r"|pending\s+(?:\w+\s+){0,4}(?:approval|confirmation|decision|review|sign-?off|answer|input)")
+# who still decides, as the brief says it: "Legal's call", "open for Legal", "Legal to decide", "awaiting Legal"
+_OWNER = (r"\w+['’]s\s+(?:call|decision)|owned\s+by|awaiting|awaits|open\s+for|\w+\s+to\s+decide|\w+\s+(?:decides|owns)"
+          r"|pending|whether")
+OPEN_WORDS = re.compile(rf"\b(?:{_OPEN}|{_OWNER})\b|\(open\b", re.IGNORECASE)
+# beside a duration only the words that say the VALUE is not decided count: "status Pending", "checks whether the refund
+# is valid" and "Legal decides" on the same line say nothing about the duration
+VALUE_OPEN_WORDS = re.compile(rf"\b(?:{_OPEN})\b", re.IGNORECASE)
 SME = re.compile(r"\[SME REVIEW\b")
-# an item line: "**D1. question**", "### D1. question", "| D1 | question |", "- **D1 — topic:** question"
-ITEM = re.compile(r"^[ \t]*(?:[-*][ \t]*|#{2,6}[ \t]*)?(?:\*\*|\|[ \t]*)?D\d+\b", re.MULTILINE)
+# an item line: "**D1. question**", "### D1. question", "| D1 | question |", "| **D1** | question |",
+# "- **D1 — topic:** question", "1. **D1.** question"
+ITEM = re.compile(r"^[ \t]*(?:[-*][ \t]*|\d+\.[ \t]+|#{2,6}[ \t]*)?(?:\|[ \t]*)?(?:\*\*)?D\d{1,2}\b", re.MULTILINE)
 DURATION = re.compile(r"\b\d+(?:\.\d+)?\s*(?:business\s+|calendar\s+|working\s+)?(?:min(?:ute)?s?|h(?:ours?|rs?)?|d(?:ays?)?|w(?:eeks?)?|months?)\b"
                       r"|\bP(?:T\d+[HM]|\d+[DWM])\b", re.IGNORECASE)
 TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}")
@@ -59,6 +69,10 @@ TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}")
 
 def marked_open(line: str) -> bool:
     return bool(MARKER.search(line) or OPEN_WORDS.search(line))
+
+
+def value_marked_open(line: str) -> bool:
+    return bool(MARKER.search(line) or VALUE_OPEN_WORDS.search(line))
 
 
 def has_duration(line: str) -> bool:
@@ -83,8 +97,13 @@ def split(text: str) -> tuple[str, str]:
     """(body, Action Required section) of a design, without HTML comments; the body also without its testing sections."""
     text = COMMENT.sub("", text)
     m = ACTION_REQUIRED.search(text)
-    body, asked = (text[:m.start()] + text[m.end():], m.group(1)) if m else (text, "")
-    return drop_test_sections(body), asked
+    if not m:
+        return drop_test_sections(text), ""
+    # down to the next heading of the same or a higher level; an item heading (`### D1. ...`) does not end the section
+    level = len(m.group(1))
+    end = next((h.start() for h in HEADING.finditer(text, m.end())
+                if len(h.group(1)) <= level and not ITEM.match(text, h.start())), len(text))
+    return drop_test_sections(text[:m.start()] + text[end:]), text[m.end():end]
 
 
 def items(section: str) -> list[str]:
@@ -144,7 +163,7 @@ def check(text: str, approved=(), open_=(), defaulted=(), defaulted_asked=None, 
         rx = re.compile(pattern, re.IGNORECASE)
         if not listed_open(ask_rx or rx, asks, lines):
             fails.append(f"the value /{defaulted_asked or pattern}/ the design had to pick is not listed as open")
-        unmarked = [line for line in naming_lines(lines, rx) if has_duration(line) and not marked_open(line)]
+        unmarked = [line for line in naming_lines(lines, rx) if has_duration(line) and not value_marked_open(line)]
         if unmarked:
             fails.append(f"the value /{pattern}/ the design picked is written as decided: {unmarked[0].strip()[:160]}")
     return fails
