@@ -150,7 +150,7 @@ uip solution resources refresh --solution-folder ./InvoiceAutomation --output js
 
 Refresh pulls in any choice set a Data Fabric `Entity` references automatically as a dependency of the entity — don't add it separately.
 
-**Bundle exception:** only explicit `resources refresh` re-exports a known bundle. Pack and upload keep the snapshot selected with `resources add --version` and import only missing bundles. Refresh exports each bundle once, using a literal digest pinned by its consuming Version sub-binding (legacy inline for older packages) or `latest` when none is pinned. A changed snapshot counts as `Imported`; an identical digest counts as `Skipped`. Its local name and file are preserved. See [Select a bundle snapshot](#select-a-bundle-snapshot) to choose a version with `add`.
+**Bundle exception:** only explicit `resources refresh` re-exports a known remote bundle. It leaves local knowledge bundle files alone. Pack and upload keep the snapshot selected with `resources add --version` and import only missing bundles. Refresh exports each remote bundle once, using a literal digest pinned by its consuming Version sub-binding (legacy inline for older packages) or `latest` when none is pinned. A changed snapshot counts as `Imported`; an identical digest counts as `Skipped`. Its local name and file are preserved. See [Select a bundle snapshot](#select-a-bundle-snapshot) to choose a version with `add`.
 
 Refresh declares only what a binding names. An asset whose name a workflow reads from configuration at run time (a key in a REFramework config file) has no binding, so refresh never declares it; import it with `uip solution resources add --source remote --kind Asset --name <ASSET_NAME> --folder-path <FOLDER_PATH> --output json` ([Step 9](#step-9-add-a-resource-atomically)).
 
@@ -357,6 +357,8 @@ A local stub starts from the kind's defaults: a queue has automatic retry on, `m
 
 ### Select a bundle snapshot
 
+For an existing Orchestrator bundle, use the remote import below. For a new knowledge bundle, see [Install a new knowledge bundle](#install-a-new-knowledge-bundle).
+
 1. Check `uip solution resources add --help` for `--version` before selecting a version explicitly: the option is preview only. If the option or tenant bundle support is unavailable, stop and report that requirement.
 <!--skill-flavor:bundle-version-discovery:start-->
 2. Discover snapshots with `uip or kb versions <BUNDLE_KEY> --folder-path <FOLDER_PATH> --output json` or `uip or skill-bundles versions <BUNDLE> --folder-path <FOLDER_PATH> --output json`, or use a selector supplied by the user.
@@ -376,13 +378,36 @@ When a project's bindings already declare a Version sub-binding, its choice take
 
 If a bundle binding has no matching catalog resource in its folder, refresh creates a stub with no files and warns: `<kind> "<name>" not found in Orchestrator. Link it before deploy: uip solution deploy config link <file> "<name>" --name <existing-name>`. At deploy, link that stub to an existing bundle or install it as an empty bundle.
 
-Choose **Link to existing** with `uip solution deploy config link <config> <bundle-resource> --name <existing-bundle> --folder-path <folder>`, then pass that config to deploy. Choose **Install/Create new** by leaving the bundle resource unlinked; `uip solution deploy config unlink <config> <bundle-resource>` removes an existing link. This applies to both knowledge and skill bundles. Install uses the carried snapshot; a fileless placeholder creates an empty bundle. `resources add --source local` creates only that stub: it cannot attach a local directory for pack.
+Choose **Link to existing** with `uip solution deploy config link <config> <bundle-resource> --name <existing-bundle> --folder-path <folder>`, then pass that config to deploy. Choose **Install/Create new** by leaving the bundle resource unlinked; `uip solution deploy config unlink <config> <bundle-resource>` removes an existing link. This applies to both knowledge and skill bundles. Install uses the carried snapshot; a fileless placeholder creates an empty bundle. A local skill bundle stays fileless. Linking uses an existing target without publishing the packaged files to it.
+
+Deploy validation warns if a linked target lacks the packaged snapshot's digest. It does not check every consumer selector. On a fresh activation, a consumer whose requested version is missing may fall back to `latest` even without that warning. Knowledge bundles with non-empty `references.yaml` cannot be packaged.
+
+### Install a new knowledge bundle
 
 <!--skill-flavor:bundle-local-content:start-->
-To carry local files with the existing commands, publish them to Orchestrator with `uip or kb publish` or `uip or skill-bundles publish`, then import the bundle remotely.
-<!--skill-flavor:bundle-local-content:end-->
+Create the bundle in the solution first. No Orchestrator bundle needs to exist. Here is a Bash example with `jq` for a new solution. In an existing solution, start at the `resources add` command in its root.
 
-A linked bundle that lacks the selected version makes its agents use `latest`; deploy validation reports a warning. Knowledge bundles with non-empty `references.yaml` cannot be packaged.
+```bash
+set -eo pipefail
+set -C  # Keep existing documents intact
+uip solution init PolicyDocs
+cd PolicyDocs
+docs=$(uip solution resources add --source local --kind knowledgeBundle --name Policy --output json | jq -er '.Data.SourceDirectory')
+printf '# Returns\n' > "$docs/rules.md"
+uip solution pack . ../out --version 1.0.0
+```
+
+`Data.SourceDirectory` is relative to the solution root. If absent, stop and check the CLI version and whether that name already belongs to a remote import. Copy existing documents into the returned directory or edit them there. Keep it with the solution in source control. Leave generated files under `resources/` alone. Pack reads the current files each time, so edit and pack again with a new package version to include later changes. An empty directory gives a fileless stub. Hidden files, `_refs`, dependency caches and `.uipignore` matches stay out. Remove symbolic links and non-empty root `references.yaml` before packing.
+
+When the user has asked to publish and deploy, confirm the target tenant exposes Knowledge Bundle metadata and use a fresh deployment name. Leave Policy unlinked to install it as a new bundle with the packed files.
+
+```bash
+uip solution publish ../out/PolicyDocs_1.0.0.zip --wait
+uip solution deploy run --name PolicyDemo --package-name PolicyDocs --package-version 1.0.0 --folder-name PolicyDemo --parent-folder-path Shared
+```
+
+`uip solution upload .` sends a solution with a member project to Studio Web for editing. Its `.uis` carries the current snapshot only. Keep the editable `knowledge-bundles/` directory locally. Upload does not install a bundle in Orchestrator.
+<!--skill-flavor:bundle-local-content:end-->
 
 `--version` for another kind or with `--source local` fails with `invalid_argument`. An unknown selector is reported by Orchestrator; do not rewrite it or retry with a guessed selector.
 

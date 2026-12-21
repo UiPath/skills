@@ -37,5 +37,5 @@ Add two projects to the open solution, sync resources, and verify:
 <!--skill-flavor:bundle-version-discovery:end-->
 
 <!--skill-flavor:bundle-local-content:start-->
-Publishing local bundle files is unavailable in the browser CLI. Ask the user to publish them with the full CLI, then import that bundle remotely.
+Studio Web receives a snapshot. To author a new knowledge bundle from files, use the full CLI with the local solution, keep the editable directory there and deploy the package with the bundle unlinked. The browser has no copy of that directory.
 <!--skill-flavor:bundle-local-content:end-->

@@ -8,7 +8,7 @@ user-invocable: true
 
 # UiPath Bundles — `uip or kb` and `uip or skill-bundles`
 
-A bundle is a folder-scoped Orchestrator entity holding a versioned file tree. Versions are immutable and numbered (v1, v2, …). Content is addressed by hash, so transfers move only what changed. Each kind has its own command group, and the two lifecycles differ where it matters most:
+A bundle is a folder-scoped Orchestrator entity holding a versioned file tree. Versions are immutable and numbered (v1, v2, …). Content is addressed by hash, so transfers move only what changed. The following table covers direct Orchestrator commands. For files that should ship with a solution, see [Knowledge files in a solution](#knowledge-files-in-a-solution).
 
 | | Knowledge bundle | Skill bundle |
 |---|---|---|
@@ -19,6 +19,16 @@ A bundle is a folder-scoped Orchestrator entity holding a versioned file tree. V
 | Later versions | Only by merging a reviewed change proposal | `publish` from a workspace |
 | Reads take | A version number or `latest` | A number, a tag, a `sha256:` tree digest, or `latest` |
 | Only here | Change proposals, `share`, `build` | Version tags |
+
+## Knowledge files in a solution
+
+<!--skill-flavor:solution-authoring:start-->
+When the goal is to create a **new knowledge bundle at solution deployment**, start in the solution root. No Orchestrator bundle or checkout is needed. Use `uip solution resources add --source local --kind knowledgeBundle --name Policy --output json`. Read `Data.SourceDirectory`, stop if it is absent, and put the documents in that solution-relative directory. Keep it in source control. Leave the generated resource files alone.
+
+Run `uip solution pack . ../out --version 1.0.0` to snapshot the current files. An empty directory gives an empty bundle. Hidden files, `_refs`, dependency caches and `.uipignore` matches stay out. Symbolic links and non-empty root `references.yaml` are unsupported. When the user requests publication and deployment, use `solution publish` then `solution deploy run`, leaving the bundle unlinked. The tenant must expose Knowledge Bundle metadata. Studio Web upload carries the snapshot only and does not deploy it.
+<!--skill-flavor:solution-authoring:end-->
+
+Link to an existing bundle to use it without publishing files to it. Local skill bundle stubs carry no files. The preflight and version rules below apply to the direct Orchestrator commands.
 
 ## Critical Rules
 
