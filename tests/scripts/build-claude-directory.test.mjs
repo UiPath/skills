@@ -32,6 +32,7 @@ function fixtureRepo(t, statuses = { "uipath-stable": "stable", "uipath-preview"
   const skills = Object.fromEntries(Object.entries(statuses).map(([name, status]) => [name, { status }]));
   write(repo, "assets/skill-status.json", JSON.stringify({ skills }));
   write(repo, ".claude-plugin/plugin.json", JSON.stringify({ name: "uipath", skills: "./skills/" }));
+  write(repo, ".claude-plugin/icon.png", "icon");
   write(repo, ".claude-plugin/marketplace.json", "{}");
   write(repo, "hooks/hooks.json", "{}");
   write(repo, "commands/install-permissions.md", "# Install permissions\n");
@@ -51,6 +52,7 @@ const read = (root, relativePath) => readFileSync(join(root, ...relativePath.spl
 test("ships stable skills and the plugin root, never hooks or repository files", (t) => {
   const { edition } = build(t, fixtureRepo(t));
   assert.deepEqual([...edition.files.keys()].sort(), [
+    ".claude-plugin/icon.png",
     ".claude-plugin/plugin.json",
     "LICENSE",
     "README.md",

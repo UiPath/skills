@@ -9,8 +9,10 @@
  * image. This build reduces the marker-free default tree to what it accepts:
  *
  * - Only skills marked `stable` in `assets/skill-status.json` ship.
- * - The plugin root is `.claude-plugin/plugin.json`, `commands/`, `README.md`,
- *   and `LICENSE`: no `hooks/`, other hosts' manifests, or repository tooling.
+ * - The plugin root is `.claude-plugin/plugin.json`, `.claude-plugin/icon.png`,
+ *   `commands/`, `README.md`, and `LICENSE`: no `hooks/`, other hosts'
+ *   manifests, or repository tooling. The directory takes the listing icon
+ *   from `.claude-plugin/icon.png`: a square PNG, 512 to 2048 px a side.
  * - `allowed-tools` keeps only Read, Grep, Glob, and LS; a line left empty is
  *   removed.
  * - A refused file under an `examples/` or `templates/` directory is read by
@@ -38,7 +40,7 @@ const ACCEPTED_NAMES = new Set(["LICENSE"]);
 const ACCEPTED_TOOLS = new Set(["Read", "Grep", "Glob", "LS"]);
 const CONVERTED_DIRS = new Set(["examples", "templates"]);
 const OMITTED_DIRS = new Set(["scripts", "fixtures"]);
-const ROOT_FILES = [".claude-plugin/plugin.json", "README.md", "LICENSE"];
+const ROOT_FILES = [".claude-plugin/plugin.json", ".claude-plugin/icon.png", "README.md", "LICENSE"];
 const ROOT_TREES = ["commands"];
 const MANIFEST = ".claude-plugin/plugin.json";
 
