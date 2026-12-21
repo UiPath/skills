@@ -134,6 +134,10 @@ def test_open_words_count_as_marking_a_choice_open():
     assert run(BODY + "\nThe reopen policy is undecided.\n" + BLOCKS) == []
     later = "\nAfter the SLA, the reopen policy and the connectors are confirmed, finalize this SDD.\n"
     assert run(BODY + later + BLOCKS) == []
+    # codex, live run 2026-12-21: plural "open decisions" and "recorded under Action Required"
+    codex = ("\nNo settled rule is omitted. Legal's reopen decision and the resolution-time target are open decisions, "
+             "recorded under Action Required.\n")
+    assert run(BODY + codex + BLOCKS) == []
 
 
 # --defaulted: the target resolution time
