@@ -25,8 +25,10 @@ def _host(tmp_path):
     return src
 
 
-def _run(*args, sync_seconds="0"):
+def _run(*args, sync_seconds="0", home=None):
     env = {**os.environ, "SEED_UIPATH_AUTH_SYNC_SECONDS": sync_seconds}
+    if home is not None:
+        env["HOME"] = str(home)
     return subprocess.run(["sh", str(SCRIPT), *map(str, args)], capture_output=True, text=True, timeout=30, env=env)
 
 
@@ -40,6 +42,14 @@ def test_copies_the_login_owner_only(tmp_path):
     assert (dst / ".auth").read_text(encoding="utf-8") == LOGIN
     assert (dst / "config.json").exists()
     assert _mode(dst) == 0o700 and _mode(dst / ".auth") & 0o077 == 0
+
+
+def test_default_destination_is_the_home_login(tmp_path):
+    """uip refuses a walked-up .uipath/.auth it did not save (CA-296), so the copy must be the home login."""
+    src, home = _host(tmp_path), tmp_path / "home"
+    home.mkdir()
+    assert _run(src, home=home).returncode == 0
+    assert (home / ".uipath" / ".auth").read_text(encoding="utf-8") == LOGIN
 
 
 def test_changing_the_copy_leaves_the_host_login_alone(tmp_path):

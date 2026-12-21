@@ -463,7 +463,7 @@ jobs:
       #
       # Reuse the same ROPC helper as the nightly workflow. It writes the
       # standard ~/.uipath/.auth file. The smoke experiment mounts it read-only
-      # and each Docker sandbox copies it to its own /.uipath
+      # and each Docker sandbox copies it to its own $HOME/.uipath
       # (tests/docker/seed-uipath-auth.sh).
       - name: Mint UiPath Alpha bot token (ROPC)
         env:
