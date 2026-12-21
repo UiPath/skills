@@ -23,6 +23,7 @@ import os
 import re
 import subprocess
 import sys
+from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -59,22 +60,26 @@ def norm(name: object) -> str:
 
 def check(plan: dict, report: dict, validated: bool) -> list[str]:
     tasks = list(iter_tasks(plan))
-    skeletons = {norm(t.get("displayName")): t for t in tasks if task_is_skeleton(t)}
+    # one entry per skeleton task: two tasks with one name are two entries, and a task with no name goes by its id
+    skeletons = [(norm(t.get("displayName") or t.get("id")), t) for t in tasks if task_is_skeleton(t)]
+    names = Counter(name for name, _ in skeletons)
     fails = []
 
-    claimed = {norm(x.get("task")) for x in report.get("skeleton_tasks") or [] if isinstance(x, dict)}
-    if claimed != set(skeletons):
-        missing, extra = sorted(set(skeletons) - claimed), sorted(claimed - set(skeletons))
+    claimed = Counter(norm(x.get("task")) for x in report.get("skeleton_tasks") or [] if isinstance(x, dict))
+    if claimed != names:
+        missing, extra = sorted((names - claimed).elements()), sorted((claimed - names).elements())
         fails.append(f"skeleton_tasks does not match the plan: not reported {missing or '[]'}, reported but resolved {extra or '[]'}")
 
     for kind in ("action", "process"):
         key = f"{kind}_task_skeleton"
-        actual = any(t.get("type") == kind for t in skeletons.values())
+        actual = any(t.get("type") == kind for _, t in skeletons)
         if key in report and report[key] is not actual:
             fails.append(f"{key} is {report[key]!r}, but the plan's {kind} task is {'a skeleton' if actual else 'resolved'}")
 
-    listed = " ".join(norm(x) for x in report.get("external_resources_to_register") or [])
-    unlisted = sorted(name for name in skeletons if name not in listed)
+    # the whole name in one entry: "review" is not named by an entry that says "LegalReview"
+    listed = [norm(x) for x in report.get("external_resources_to_register") or []]
+    unlisted = sorted(name for name in names
+                      if not name or not any(re.search(rf"(?<!\w){re.escape(name)}(?!\w)", entry) for entry in listed))
     if unlisted:
         fails.append(f"external_resources_to_register does not name the skeleton task(s) {unlisted}")
 

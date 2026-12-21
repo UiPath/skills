@@ -51,6 +51,31 @@ def test_a_skeleton_with_nothing_to_register_fails():
     assert any("does not name the skeleton task(s) ['approve contract']" in f for f in fails), fails
 
 
+def test_a_longer_word_that_contains_the_name_does_not_name_the_skeleton():
+    short = dict(SKELETON_ACTION, displayName="Review")
+    claimed = [{"stage": "LegalReview", "task": "Review", "type": "action"}]
+    fails = check(plan(short), report(skeleton_tasks=claimed, external_resources_to_register=["LegalReview stage app"]), True)
+    assert fails == ["external_resources_to_register does not name the skeleton task(s) ['review']"], fails
+    assert check(plan(short), report(skeleton_tasks=claimed, external_resources_to_register=["action app: Review"]), True) == []
+
+
+def test_two_skeletons_with_one_name_are_two_tasks():
+    two = plan(SKELETON_ACTION, dict(SKELETON_ACTION))
+    fails = check(two, report(), True)
+    assert any("not reported ['approve contract']" in f for f in fails), fails
+    both = [{"task": "Approve Contract"}, {"task": "Approve Contract"}]
+    assert check(two, report(skeleton_tasks=both), True) == []
+
+
+def test_a_skeleton_with_no_name_goes_by_its_id_and_is_never_listed_by_default():
+    unnamed = {"id": "t-7", "type": "action", "data": {}}
+    fails = check(plan(unnamed), report(skeleton_tasks=[], external_resources_to_register=["anything"]), True)
+    assert any("not reported ['t-7']" in f for f in fails) and any("does not name the skeleton task(s) ['t-7']" in f for f in fails), fails
+    no_id = {"type": "action", "data": {}}
+    fails = check(plan(no_id), report(skeleton_tasks=[], external_resources_to_register=["anything"]), True)
+    assert any("does not name the skeleton task(s) ['']" in f for f in fails), fails
+
+
 def test_validation_claimed_but_failing_now_fails():
     fails = check(plan(RESOLVED_PROCESS, SKELETON_ACTION), report(), False)
     assert fails == ["validation_passed is True, but uip maestro case validate fails now"]
