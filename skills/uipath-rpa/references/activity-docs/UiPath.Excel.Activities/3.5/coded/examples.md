@@ -227,10 +227,10 @@ namespace MyProject
             using var workbook = excel.UseExcelFile("report.xlsx");
 
             // Save the entire workbook as PDF
-            workbook.SaveAsPdf(@"C:\Output\report.pdf", PdfSaveQuality.StandardQuality);
+            workbook.SaveAsPdf("C:\\Output\\report.pdf", PdfSaveQuality.StandardQuality);
 
             // Save as a different Excel format
-            workbook.SaveAs(@"C:\Output\report_copy.xlsx", ExcelSaveAsType.OpenXmlWorkbook);
+            workbook.SaveAs("C:\\Output\\report_copy.xlsx", ExcelSaveAsType.OpenXmlWorkbook);
         }
     }
 }

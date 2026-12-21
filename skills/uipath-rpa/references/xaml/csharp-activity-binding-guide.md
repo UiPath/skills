@@ -96,7 +96,7 @@ Which properties exist on a given activity, the `<Activity>.md` lookup order, an
 <ui:StartProcess DisplayName="Start server">
   <ui:StartProcess.FileName>
     <InArgument x:TypeArguments="x:String">
-      <CSharpValue x:TypeArguments="x:String">System.Environment.GetEnvironmentVariable("LOCALAPPDATA") + @"\MyApp\start.cmd"</CSharpValue>
+      <CSharpValue x:TypeArguments="x:String">System.Environment.GetEnvironmentVariable("LOCALAPPDATA") + "\\MyApp\\start.cmd"</CSharpValue>
     </InArgument>
   </ui:StartProcess.FileName>
 </ui:StartProcess>

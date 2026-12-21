@@ -24,7 +24,7 @@ namespace MyProject
                     .WithTo(new List<string> { "recipient@example.com" })
                     .WithSubject("Monthly Report")
                     .WithBody("Please find the report attached.")
-                    .WithAttachments(new List<string> { @"C:\Reports\report.pdf" })
+                    .WithAttachments(new List<string> { "C:\\Reports\\report.pdf" })
             );
 
             Log("Email sent successfully.");
@@ -270,7 +270,7 @@ namespace MyProject
             foreach (MailMessage message in messages)
             {
                 // Save as Unicode .msg file
-                mail.Outlook().SaveMail(message, @"C:\SavedMails",
+                mail.Outlook().SaveMail(message, "C:\\SavedMails",
                     saveAsType: ESaveMessageAsType.OutlookMessageFormatUnicode,
                     replaceExisting: true);
 
@@ -412,7 +412,7 @@ namespace MyProject
                     .WithSubject("Automated Report")
                     .WithBody("<h1>Report</h1><p>See attachment.</p>")
                     .WithHtmlBody(true)
-                    .WithAttachments(new List<string> { @"C:\Reports\report.pdf" })
+                    .WithAttachments(new List<string> { "C:\\Reports\\report.pdf" })
                     .WithSender("Automation Bot", "sender@gmail.com")
             );
 
