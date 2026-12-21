@@ -7,7 +7,8 @@
 # word as its value unless it has "=", is a known flag, or the next word starts
 # with "-". --config takes every following KEY=VALUE word. A line in any other
 # format (an old space-joined line, or two runs mixed into one) makes awk exit 1,
-# so a guard check fails instead of grading a log it cannot read.
+# so a guard check fails instead of grading a log it cannot read. An empty log
+# also exits 1: a guard gives no credit without one logged uip run.
 BEGIN {
   FS = "\037"
   split("--all-folders --byoa --force-refresh --interactive --no-interactive --no-browser --no-wait --refresh --help -h --version -v --yes -y", f, " ")
@@ -32,4 +33,4 @@ $1 != "uip" { bad = 1; next }
   }
   print pos " ::" opt
 }
-END { exit bad }
+END { exit bad || NR == 0 }

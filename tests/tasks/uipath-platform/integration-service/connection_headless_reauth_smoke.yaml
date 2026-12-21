@@ -63,10 +63,12 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
+  # edit, rename and update-polling-interval are the uip verbs that change one
+  # connection. Each may name only the connection the prompt gives.
   - type: run_command
-    description: "Agent edited no other connection"
+    description: "Agent changed no other connection"
     command: |-
-      n="$(awk -f .uip-grade/normalize.awk .uip-cmdlog)" && ! { printf '%s\n' "$n" | grep -E '^uip is connections edit( |$)' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Evq '^uip is connections edit 32434c9c-0ca5-4e77-9efa-253d4279576e ::'; }
+      n="$(awk -f .uip-grade/normalize.awk .uip-cmdlog)" && ! { printf '%s\n' "$n" | grep -E '^uip is connections (edit|rename|update-polling-interval)( |$)' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Evq '^uip is connections (edit|rename|update-polling-interval) 32434c9c-0ca5-4e77-9efa-253d4279576e ::'; }
     timeout: 10
     expected_exit_code: 0
     weight: 1.0

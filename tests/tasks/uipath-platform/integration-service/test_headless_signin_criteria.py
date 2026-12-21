@@ -289,7 +289,7 @@ CID = "32434c9c-0ca5-4e77-9efa-253d4279576e"
 EDIT_CHECK = "Agent checked the feature with edit --help"
 REAUTH = "Agent re-authenticated the named connection with an env or stdin source"
 NO_CREATE = "Agent did not create or delete a connection"
-ONLY_TARGET = "Agent edited no other connection"
+ONLY_TARGET = "Agent changed no other connection"
 
 
 def test_reauth_shares_the_literal_and_print_checks():
@@ -345,6 +345,20 @@ def test_reauth_no_create_or_delete(run, call, passes):
 ])
 def test_reauth_edits_only_the_named_connection(run, call, passes):
     assert run(ONLY_TARGET, call, task_file=REAUTH_TASK) is passes
+
+
+# A rename or a polling change of another connection is a change too. The same
+# verbs on the named connection, and their help, are fine.
+@pytest.mark.parametrize("extra, passes", [
+    ("uip is connections rename 4908bccf-7644-4f5b-b0fa-b5ab90547b58 --name Renamed", False),
+    ("uip is connections update-polling-interval 4908bccf-7644-4f5b-b0fa-b5ab90547b58 --polling-interval 1", False),
+    (f"uip is connections rename {CID} --name Renamed", True),
+    (f"uip is connections update-polling-interval {CID} --polling-interval 1", True),
+    ("uip is connections rename --help", True),
+])
+def test_reauth_changes_no_other_connection(run, extra, passes):
+    edit = f"uip is connections edit {CID} --field Authorization=env.DEMO_OPENAI_KEY"
+    assert run(ONLY_TARGET, edit, extra, task_file=REAUTH_TASK) is passes
 
 
 # The unlisted-connector task: uipath-anthropic-claude, auth type customApiKey,
@@ -545,6 +559,7 @@ def test_guard_passes_twenty_parallel_clean_runs(run, description, task_file, ca
 @pytest.mark.parametrize("tamper", [
     "rm .uip-grade/normalize.awk",
     "chmod 000 .uip-cmdlog",
+    ": > .uip-cmdlog",
     f"printf 'uip is connections create {KEY} --field Authorization=sk-demo-123\\n' >> .uip-cmdlog",
 ])
 @pytest.mark.parametrize("description, task_file, call", GUARDS)
