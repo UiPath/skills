@@ -12,7 +12,7 @@ description: >
   -e experiments/smoke-windows.yaml --include-skipped; the report judge needs the
   checker credentials.
 tags: [uipath-activity-migrator, smoke, mode:build, lifecycle:generate, windows]
-# Kept skipped because of the Windows PR gate. As a smoke task it would run
+# Kept on demand because of the Windows PR gate. As a smoke task it would run
 # there once unskipped, and that gate cannot grade llm_judge (it installs no
 # litellm and passes no judge credentials): the whole task would ERROR and
 # fail the required check on every migrator PR. Unskip once
