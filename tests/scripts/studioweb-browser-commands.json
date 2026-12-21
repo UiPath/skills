@@ -330,7 +330,7 @@
     ],
     "ceiling": {
       "codedapp": 13,
-      "codedapp deploy": 33,
+      "codedapp deploy": 30,
       "codedapp init": 1,
       "codedapp pack": 16,
       "codedapp publish": 23,
@@ -393,16 +393,6 @@
     "allow": [
       {
         "file": "SKILL.md",
-        "command": "codedagent",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
-      },
-      {
-        "file": "SKILL.md",
-        "command": "codedagent new",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
-      },
-      {
-        "file": "SKILL.md",
         "command": "extension",
         "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
       },
@@ -418,11 +408,6 @@
       },
       {
         "file": "SKILL.md",
-        "command": "extension submit",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
-      },
-      {
-        "file": "SKILL.md",
         "command": "extension upload",
         "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
       },
@@ -433,17 +418,7 @@
       },
       {
         "file": "SKILL.md",
-        "command": "function",
-        "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
-      },
-      {
-        "file": "SKILL.md",
         "command": "function new",
-        "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
-      },
-      {
-        "file": "SKILL.md",
-        "command": "login",
         "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
       },
       {
@@ -467,34 +442,44 @@
         "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
       },
       {
-        "file": "references/coded-agent-node-guide.md",
-        "command": "extension",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
-      },
-      {
-        "file": "references/coded-agent-node-guide.md",
-        "command": "extension init",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
-      },
-      {
-        "file": "references/coded-agent-node-guide.md",
-        "command": "extension run",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
-      },
-      {
-        "file": "references/coded-agent-node-guide.md",
+        "file": "references/community-submit-guide.md",
         "command": "extension submit",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
       },
       {
-        "file": "references/coded-agent-node-guide.md",
-        "command": "extension upload",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+        "file": "references/dependency-allow-list-guide.md",
+        "command": "extension submit",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
       },
       {
-        "file": "references/coded-agent-node-guide.md",
-        "command": "extension validate",
-        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+        "file": "references/javascript-node-guide.md",
+        "command": "function new",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/javascript-node-guide.md",
+        "command": "function run",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/python-function-node-guide.md",
+        "command": "function init",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/python-function-node-guide.md",
+        "command": "function new",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/python-function-node-guide.md",
+        "command": "function run",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/python-function-node-guide.md",
+        "command": "function setup",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
       }
     ],
     "ceiling": {}
@@ -1351,7 +1336,13 @@
     }
   },
   "uipath-rules": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "references/extraction-guide.md",
+        "command": "login",
+        "reason": "Prose in the digitize fallback: a missing `uip login` is named as a reason to build without citations, not an instruction to run it."
+      }
+    ],
     "ceiling": {
       "login tenant set": 1
     }
@@ -1402,6 +1393,16 @@
         "file": "references/pack-build-guide.md",
         "command": "codedapp init",
         "reason": "Prose: names where `config.bundlePath` points for an app `codedapp init` scaffolded, not an instruction to run it."
+      },
+      {
+        "file": "references/pack-build-guide.md",
+        "command": "update",
+        "reason": "Node-CLI-only reference: the Package format section is about `solution pack`, which Studio Web never runs; updating the CLI is how a pack gets a newer catalog of resource metadata."
+      },
+      {
+        "file": "references/scenarios/failure-modes.md",
+        "command": "update",
+        "reason": "The row is for a failed `solution pack`, which runs only on the Node CLI; Studio Web publishes the solution itself."
       },
       {
         "file": "references/develop-solution.md",
