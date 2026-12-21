@@ -236,7 +236,7 @@ Pack and upload keep the imported snapshot. If a member binds the bundle, the ne
 
 ### Install a new knowledge bundle
 
-Start in the solution folder created by `apply`. Run `uip solution resources add --source local --kind knowledgeBundle --name Policy --output json`, verify the result and declare the new resource with `rawResource`. Put documents in `Data.SourceDirectory` relative to the solution root. Keep that directory in source control and leave generated resource files alone.
+Start in the solution folder created by `apply`. Run `uip solution resources add --source local --kind knowledgeBundle --name Policy --output json`, verify the result and declare the new resource with `rawResource`. Put documents in `Data.SourceDirectory` relative to the solution root. Keep that directory and its `.gitkeep` in source control. Leave generated resource files alone. Write the package outside the bundle so the next pack doesn't include the previous ZIP.
 
 Follow the [file rules and deployment steps](develop-solution.md#install-a-new-knowledge-bundle) for the existing solution. Pack snapshots the current files. Studio Web upload carries the snapshot only. Leave the resource unlinked to install its content, or link it to an existing bundle without publishing files to it. An empty directory gives a fileless stub.
 
