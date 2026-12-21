@@ -53,6 +53,32 @@ A `types.file` input becomes an upload field whose value is a reference to the
 file, not its content ([author.md](author.md#variable-types)).
 The form takes no title, description or accepted file types.
 
+## The form's link
+
+A deployed form trigger has a production link: the page where a person fills
+in the form and submits it. When the user asks for it, read it from
+Orchestrator:
+
+```bash
+uip or triggers list --type form --folder-path "<FOLDER_PATH>" --output json
+```
+
+1. Hand over the entry's `Url`. `uip or triggers get <TRIGGER_KEY> --type
+   form --folder-path "<FOLDER_PATH>" --output json` returns one entry.
+2. `<FOLDER_PATH>` is the folder the solution was deployed to: `FolderPath`
+   in the deploy result, or the solution's folder in
+   `uip or folders list --output json`.
+3. An empty list means the flow is not deployed in that folder yet. A
+   deployment can finish after publish returns: check again once it has.
+4. `Url` is `null` on a standalone Orchestrator, which has no form page to
+   link to. Say so.
+5. If `uip` rejects `--type form`, it predates form triggers. Tell the user
+   to copy the link in Orchestrator: the deployed folder → **Triggers** →
+   **Form triggers** → **Copy form URL**.
+
+Never compose the link from parts, and never tell the user the form has no
+link.
+
 ## Evidence boundary
 
 No local rung renders a form — `--input` supplies the values locally, so a
