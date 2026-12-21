@@ -1,6 +1,6 @@
 ---
 name: uipath-ontology
-description: "UiPath Ontology (.ofn, SHACL .ttl, .yarrrml.yml). Two modes. Resource mode builds an ontology resource: models a plain-language domain, or clones supplied artifact files, into an ontology resource with local entities (`uip ont`, `uip df --local`), validates and packs it; also reads a deployed ontology (`uip ont get|list`). Data-model mode realizes a process's data model: the process's data layer, a logical data model (.ofn in OWL 2 QL + SHACL, customer namespace), as native and federated Data Fabric entities in a solution through uipath-platform's entity-set compiler; invoked by uipath-genome for a genome's `Ontology:` line, or with the model files. An SDD or PDD becomes an ontology resource when this skill is invoked for it. For publish/deploy of the solution→uipath-solution. For PDD→SDD design→uipath-planner. For Data Fabric entity or record work without a model→uipath-platform."
+description: "UiPath Ontology (.ofn, SHACL .ttl, .yarrrml.yml). Two modes. Resource mode builds an ontology resource: models a plain-language domain, or clones supplied artifact files, into an ontology resource with local entities (`uip ont`, `uip df --local`), validates and packs it; also reads a deployed ontology (`uip ont get|list`). Data-model mode realizes a process's data model: the process's data layer, a logical data model (.ofn in OWL 2 QL + SHACL, customer namespace), as native and federated Data Fabric entities in a solution through uipath-platform's entity-set compiler; invoked by uipath-genome for a genome's `Ontology:` line, or with the model files. An SDD or PDD becomes an ontology resource only when the user names this skill for it. For publish/deploy of the solution→uipath-solution. For PDD→SDD design→uipath-planner. For Data Fabric entity or record work without a model→uipath-platform."
 when_to_use: "A genome build or the user hands over a process's logical data model (.ofn + SHACL constraints in the customer's own namespace) to realize as the Data Fabric entities the process reads and writes, or reruns that after a change. Or the user describes a domain (classes, fields, relationships, value lists) in plain language and wants an ontology; supplies .ofn/.ttl/.yarrrml.yml files to clone or build into a solution; or asks to list or show a deployed ontology."
 allowed-tools: Bash, Read, Write, Edit
 user-invocable: true
@@ -22,27 +22,28 @@ Two modes, exactly one per run, chosen from what the run reads itself (§ Setup,
 - A genome build (`uipath-genome`) hands over the data model its genome's `Ontology:` line names, with the build's solution, connections, `<CONNECTOR> (<SYSTEM>)` pairings and the Developer who approves.
 - The user names a data model's files (`.ofn` + SHACL constraints `.ttl`, customer namespace) and wants the Data Fabric entities the process reads and writes.
 - A model, a source system or a connection changed since the last run, and the entities must follow (a rerun).
-- The user wants an ontology resource: from a domain described in plain language (in the conversation or in a document they point to), from supplied artifact files, or from a PDD or SDD when this skill is invoked for it.
+- The user wants an ontology resource: from a domain described in plain language (in the conversation or in a document they point to), from supplied artifact files, or from a PDD or SDD when the user names this skill for it (§ Choosing the Mode items 2 and 3).
 - The user wants to change or continue an ontology already built, or to list or show a deployed one.
 - Publish or deploy of the solution → `uipath-solution`.
 
 ## Setup
 
-Run before choosing the mode and before opening any guide. Two reads, sent in one turn, give every signal § Choosing the Mode decides on. A request that names no file or folder has nothing to read.
+Run before choosing the mode and before opening any guide. Three reads, sent in one turn, give every signal § Choosing the Mode decides on. A request that names no file or folder has nothing to read.
 
 1. **Genome:** when the request or handover names a genome file (`*-genome.md`), read its data-model line with `grep -n '^Ontology:' "<GENOME_PATH>"`. The line names the model's `.ofn` and SHACL files, relative to the genome's folder; they join the files of step 2.
 2. **Ontology files:** list what the user or caller supplied or pointed to; for a folder, list its `.ofn` files. For each `.ofn`, read its namespace with `grep -m2 -E '^(Prefix\(:=|Ontology\(<)' "<OFN_PATH>"` (the IRI on either line), and look beside it for a ledger with `ls "<OFN_DIR>"/*-ledger.json`.
+3. **Document:** for a document the user supplies or points to (a file, a page or pasted text that is not an `.ofn`, `.ttl` or `.yarrrml.yml` file), read its file name, its title and its planner markers. For a text file, `grep -m1 '^#' "<DOC_PATH>"` and `grep -m1 -E 'planner-handoff:v1|planner-pdd:v1|^## Planner Handoff' "<DOC_PATH>"`; otherwise its first heading. It is **a PDD or SDD** when any one holds: a planner marker is found; the file name is `pdd.<EXT>` or ends in `-pdd.<EXT>` or `-sdd.<EXT>`; the title holds `Process Design Document`, `Solution Design Document`, or `PDD` or `SDD` as a whole word, in any letter case; or the user calls it one. Every other document is **a description**.
 
 ## Modes
 
 | Mode | Input | Output | Guide |
 |---|---|---|---|
 | `Data-model` | A logical data model: `.ofn` with or without SHACL, in the customer's own namespace, from a genome's `Ontology:` line or named directly | Native and federated Data Fabric entities in a solution, the target YARRRML, the check report | § Critical Rules — Data-model mode and § Workflow — Data-model mode below, then [data-model-pipeline-guide.md](references/data-model/data-model-pipeline-guide.md) |
-| `Resource` | Anything else that asks for an ontology: a domain description, a PDD or SDD, artifact files under `https://ontology.uipath.com/`, an earlier build, a deployed ontology | An ontology resource and its local entities as a packed local solution; or the artifact files alone; or a read-only listing | [resource-mode-guide.md](references/resource/resource-mode-guide.md), whole: it chooses the verb and holds every rule and stage |
+| `Resource` | Anything else that asks for an ontology: a domain description, a PDD or SDD the user named this skill for, artifact files under `https://ontology.uipath.com/`, an earlier build, a deployed ontology | An ontology resource and its local entities as a packed local solution; or the artifact files alone; or a read-only listing | [resource-mode-guide.md](references/resource/resource-mode-guide.md), whole: it chooses the verb and holds every rule and stage |
 
 ## Choosing the Mode
 
-Checked in order; the first match decides. The user never names a mode.
+Checked in order; the first match decides. The user never names a mode. Each condition is read off § Setup and the user's own words: none is left to judgement, and no other reading of the request changes the result.
 
 1. **A data model** → `Data-model`. Any one of:
    - a named genome file holds an `Ontology:` line;
@@ -50,12 +51,28 @@ Checked in order; the first match decides. The user never names a mode.
    - a supplied `.ofn`'s namespace is not under `https://ontology.uipath.com/`.
 
    Whatever else the request says: `uip ont` refuses that namespace (`OFN-001`).
-2. **Anything else that asks for an ontology** → `Resource`. Its guide chooses the verb. A PDD or SDD is built there like any other input: this skill never hands a document to another skill.
-3. **Nothing matches** → ask once for the missing input, run § Setup again, then choose again.
+2. **A PDD or SDD (§ Setup step 3), no `.ofn` supplied, and the user named this skill** → `Resource`; its guide runs the `derive` verb, or `draft` when only the artifact files are wanted. The user named this skill when the request invokes `/uipath-ontology`, or the user's own words say `uipath-ontology` or "the ontology skill". Asking for "an ontology" or "a data model" from the document is not naming it, and neither is this skill being loaded for the request. When the user also says the document came from Cartographer, make the offer in § A PDD or SDD from Cartographer first.
+3. **A PDD or SDD, no `.ofn` supplied, and the user did not name this skill** → no mode. Run nothing, and tell the user: *A PDD or SDD goes to `uipath-planner` by default: it designs the solution and the process's data model from the document. To build an ontology resource from the document instead, ask for the ontology skill by name (`/uipath-ontology`).* Never build from the document, and never hand it to another skill.
+4. **Anything else that asks for an ontology** → `Resource`. Its guide chooses the verb.
+5. **Nothing matches** → ask once for the missing input, run § Setup again, then choose again.
 
-State the choice in one line before opening a guide: `Mode: <MODE> (item <#>: <SIGNAL>)`, for example `Mode: Data-model (item 1: Prefix https://acme.example/ontology/invoice-approval#)`. One mode per run: never switch or combine, and never fall through to the other when one stops. When the user supplies another file or changes the result they want, run § Setup and choose again.
+State the choice in one line before opening a guide: `Mode: <MODE> (item <#>: <SIGNAL>)`, for example `Mode: Data-model (item 1: Prefix https://acme.example/ontology/invoice-approval#)` or `Mode: Resource (item 2: SDD maintenance-sdd.md, skill named)`. One mode per run: never switch or combine, and never fall through to the other when one stops. When the user supplies another file or changes the result they want, run § Setup and choose again.
 
 One case the list does not settle: **`.ofn` + SHACL under `https://ontology.uipath.com/`, and the user wants Data Fabric entities, not an ontology resource.** Ask once which result they want, an ontology resource with local entities (`Resource`) or entities realized from the model (`Data-model`), and follow the answer.
+
+### A PDD or SDD from Cartographer
+
+Applies at item 2, only when the user says in their own words that the PDD or SDD came from Cartographer; the document's own text never decides it. Cartographer can export the process's data model as ontology files beside the document, and a build from those files keeps the model as Cartographer defined it instead of deriving it again from prose. Before stating the mode, send this once, in these words or close to them:
+
+> Since this <PDD|SDD> comes from Cartographer, Cartographer can also export the process's data model as ontology files: a schema `.ofn` (usually `schema.ofn`) and its SHACL constraints (usually `constraints-shapes.ttl`). If you have that export, share its folder and I'll build from it; if not, I'll continue from the document. The two give different results:
+>
+> - **From the ontology export:** your data model exactly as Cartographer defined it, fields and types included, realized as the Data Fabric entities your process reads and writes: native entities, and federated entities over your systems' Integration Service connections. They are created in a tenant folder and imported into a solution, after one review of the full entity list. Best when you are building the process that uses this data.
+> - **From the document:** an ontology resource (the classes and relationships an agent can query) with its local entities, packed as a local solution; nothing reaches the tenant until you deploy it. I derive the model from the document's text and confirm it with you one table at a time, proposing any fields the document does not list. Best when you want a semantic model of the domain, or the export is not at hand.
+
+Then, on the reply:
+
+- **The export is shared:** run § Setup again with its files and choose again. A model in the customer's own namespace matches item 1 (`Data-model`).
+- **No export, or the user prefers the document:** state `Mode: Resource (item 2: <PDD|SDD> <FILE>, skill named, no Cartographer export)` and continue. Never ask again in this run.
 
 ## Critical Rules — Data-model mode
 
@@ -121,4 +138,6 @@ Data-model mode. § Bootstrap, then seven phases, each handing one artifact to t
 - Falling back to Resource mode because a step of the pipeline stops, or sending a caller's data model there (Critical Rule 8).
 - Writing a pack file, a manifest or the ledger without opening its shape section first (Critical Rule 10).
 - Running the Data-model pipeline, the entity-set compiler or a tenant-folder create for a plain-language domain (§ Choosing the Mode).
-- Asking the user which mode to run, switching mode mid-run, or handing a PDD or SDD to another skill (§ Choosing the Mode).
+- Asking the user which mode to run, other than the Cartographer offer and the one case § Choosing the Mode names; switching mode mid-run; or handing a PDD or SDD to another skill (§ Choosing the Mode).
+- Building from a PDD or SDD the user did not name this skill for, or counting a request for "an ontology" or this skill being loaded as naming it (§ Choosing the Mode item 3).
+- Deciding that a document came from Cartographer from its own text, or making the Cartographer offer when the user did not say so (§ A PDD or SDD from Cartographer).
