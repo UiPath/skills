@@ -94,10 +94,6 @@ Each step `N. **{Step name}**` keys its row in the Source Map's step table by nu
 
 The execution report's verdicts and a comparison of two runs cite each criterion by its number; a withdrawn criterion is not checked. **A criterion resting on a language model's answer** is checked as written: with a supplied or recorded answer (it tests the build, not the model), as an invariant whatever the model answers, or over several runs on an input whose right answer is computed outside the model — a miss there is a finding on the model, never on the build.
 
-## Complexity
-
-`simple | medium | complex`. The build sizes its run by its own estimate ([execution-guide.md § 2.1](execution-guide.md)), never by this level.
-
 ## Ambiguity Marker
 
 A line ending `*[Inferred: D<n>]*` is the writer's best interpretation where the source or the description was unclear, its Open Decisions entry the question about it. The build builds the line as written and lists every marked line it relied on in the report.

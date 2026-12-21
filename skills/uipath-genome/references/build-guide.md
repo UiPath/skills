@@ -42,7 +42,7 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 | build | a Rationale opens `Retired:` or `Folded into` | [process-build-guide.md § Retired and folded components](process-build-guide.md) |
 | build | a library component, or a Shared steps common library | [library-build-guide.md](library-build-guide.md), before the first project |
 | build | a reused Location, a library updated in place | [existing-project-guide.md](existing-project-guide.md), before the project first changes |
-| build | transactional | [transactional-execution-guide.md](transactional-execution-guide.md) § Projects from the split answers and § Groups and surfaces, before the first project |
+| build | transactional | [transactional-execution-guide.md](transactional-execution-guide.md) § Projects from the split answers and § Groups and surfaces, before the first project; § Shape Rules too, its § Every flow and each rule heading whose condition holds, when no split question read them |
 | build | Platform resources answer creates them; a coded app | [platform-resources-guide.md](platform-resources-guide.md) § Creating the resources; § A coded app's local run |
 | build | credential or Secret assets; a `uipath-maestro-case` component with a case SDD; an execution guide points into a section | [genome-reading-guide.md](genome-reading-guide.md) § Platform Dependencies; § Interface; that section |
 | build | the genome's Platform Dependencies hold a Data model objects table | [data-model-objects-guide.md § Every table](data-model-objects-guide.md#every-table), before the groups are planned |
