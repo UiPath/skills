@@ -111,11 +111,14 @@ Success output:
 Failure output: `Result: "Failure"`, `ErrorCode`, `Message`, `Instructions`, exit `1`. Every refusal comes before anything is written:
 - `Asset "<NAME>" is already declared in this workflow` — names compare ignoring case. Read it through its alias, or delete it first.
 - `Alias '<ALIAS>' is already declared in this workflow` / `Alias '<ALIAS>' is not a JavaScript identifier` / `--alias must not be empty` — pick another alias, or omit `--alias`.
-- `--value '<VALUE>' is not a valid <TYPE> value` — pass a value of `--type`.
+- `--value is not a valid <type> value` — pass a value of `--type` (the message does not repeat the value).
 - `--folder-path names a tenant folder, which only a remote asset has` / `--value sets the value of an asset the solution creates; a remote asset keeps its tenant value` — drop the flag, or change `--source`.
-- `The solution's asset "<NAME>" holds <TYPE> values, not <type>` — the solution already holds that name with another type: pass that type with `--type`, or pick another `<name>`.
+- `The solution's asset "<NAME>" holds <TYPE> values, not <type>` — the solution already holds that name with another type: pass that type with `--type`, or pick another `<name>`. `…, which $assets cannot read` (a Secret or Credential asset): pick another `<name>`.
+- `An activity already binds asset "<NAME>" from a tenant folder in <path>` — `--source local` only: pass `--source remote --folder-path <FOLDER>` from `Instructions`, or pick another `<name>`.
+- `The solution already has its own asset "<NAME>", which a binding with no folder would read instead of the tenant's` — `--source remote` without `--folder-path`: pass the `--folder-path` from `Instructions`, or pick another `<name>`.
 - `No asset "<NAME>" found in tenant folder "<FOLDER>"` (`not_found`), `Asset "<NAME>" … is of type <TYPE>, not <type>`, `<N> assets named "<NAME>" of type <type> exist in the tenant` — `--source remote` only; follow `Instructions` (another `--folder-path`, `--type`, or `--source local`).
-- `<path> is not a bindings file: …; nothing was changed` — fix `bindings_v2.json` first.
+- `<path> is not a bindings file: …; nothing was changed` / `document.metadata in <path> is not an object` — fix that file first.
+- `<file> changed while the command ran; nothing was written` (also from `delete`) — another editor saved the file: run the command again.
 
 ## `uip api-workflow assets delete`
 
