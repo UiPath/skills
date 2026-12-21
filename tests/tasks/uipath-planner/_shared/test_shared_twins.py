@@ -5,6 +5,7 @@ scoping — see ``tests/pytest.ini``): the planner suite grades design-lane
 SDDs with it, the maestro-case suite grades fixture SDDs. This test fails the
 moment the copies drift, so a change either lands in both or the duplication
 is collapsed on purpose.
+``check_open_decisions.py`` is a twin in the same way: both suites grade an SDD with it.
 
 Runs with no model and no tenant:
 
