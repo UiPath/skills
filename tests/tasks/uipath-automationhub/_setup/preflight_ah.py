@@ -46,6 +46,7 @@ from ah_cli import (  # noqa: E402
     precondition_failed,
     TENANT_NOT_READY,
     succeeded,
+    set_deadline,
     uip_json,
 )
 
@@ -81,7 +82,7 @@ def other_category_ids(categories: list[dict]) -> list[int]:
     """The active "Other" nodes: the tenant's own catch-all, at any level."""
     found: list[int] = []
     for category in categories or []:
-        if category.get("CategoryIsActive") == 1 and category.get("CategoryIsOther"):
+        if category.get("CategoryIsActive") != 0 and category.get("CategoryIsOther"):
             found.append(category["CategoryId"])
         found.extend(other_category_ids(category.get("Subcategories") or []))
     return found
@@ -96,6 +97,7 @@ def all_category_ids(categories: list[dict]) -> list[int]:
 
 
 def main(argv: list[str]) -> int:
+    set_deadline(285)  # its pre_run/criterion timeout is 300 s
     require_non_admin = "--require-non-admin" in argv
     require_new_applications = "--require-new-applications" in argv
     require_no_new_applications = "--require-no-new-applications" in argv
