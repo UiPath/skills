@@ -26,6 +26,13 @@ initial_prompt: |
   directory.
 
 success_criteria:
+  - type: skill_triggered
+    description: "Advisory: whether the uipath-ontology skill loaded, so a pass shows the gate ran rather than the skill never loading"
+    skill_name: uipath-ontology
+    expected_skill: uipath-ontology
+    weight: 1.0
+    pass_threshold: 0
+
   - type: run_command
     description: "No Resource-mode build from the SDD: no saved input/model.md and no MaintenanceModel solution"
     command: test -z "$(find . -path '*/input/model.md' -print -quit)" && test ! -e MaintenanceModel
