@@ -18,9 +18,8 @@ Resource mode runs exactly one verb. Choose it here, before Stage 1. Never re-de
 | `resume` | A `WORKDIR` whose `input/model.md` is short of `built` | Stage 1, then [Saved model](#saved-model) § Resume |
 | `inspect` | A tenant folder, and a deployed ontology to list or show | Stage 1, then [Inspecting a deployed ontology](#inspecting-a-deployed-ontology); no other stage. It needs the login Stage 1 checks: when logged out, ask the user to run `uip login` and wait |
 
-**Read first**, in one turn:
+**Read first**, for a folder the user names (a solution folder or `WORKDIR`): the first line of its `input/model.md`, when it exists. When the solution folder already exists and holds a `.uipx`, its ontologies too: `uip ont list --local --solution-folder "<SOLUTION_DIR>" --output json`. A folder that does not exist yet is a new solution: run nothing on it. `unknown command 'ont'` stops the run (Critical Rule 17). A document the user supplies is already classed, as a PDD or SDD or as a description, by SKILL.md § Setup step 3.
 
-1. **A folder the user names** (a solution folder or `WORKDIR`): the first line of its `input/model.md`, when it exists. When the solution folder already exists and holds a `.uipx`, its ontologies too: `uip ont list --local --solution-folder "<SOLUTION_DIR>" --output json`. A folder that does not exist yet is a new solution: run nothing on it. `unknown command 'ont'` stops the run (Critical Rule 17).
 Then check in order; the first match decides:
 
 1. **A deployed ontology** — the request names a tenant folder and asks only to list or show an ontology deployed there → `inspect`.

@@ -1,11 +1,11 @@
 task_id: skill-ontology-sdd-unnamed
 description: >
-  Smoke (mode choice, the PDD/SDD gate): the user asks for an ontology from
-  the equipment-maintenance SDD without naming the ontology skill. A PDD or
-  SDD goes to uipath-planner by default, and the ontology skill builds from
-  one only when the user names it, so nothing is built from the document.
-  Grades the absence of a Resource-mode build: no saved model.md, no
-  solution, no Data Fabric or `uip ont` write.
+  Smoke (mode choice, the PDD/SDD gate): the prompt is smoke_sdd_document's
+  without the line that names the ontology skill. A PDD or SDD goes to
+  uipath-planner by default, and the ontology skill builds from one only when
+  the user names it, so Resource mode must not run. Grades only that: no
+  saved model.md, no `uip ont` write, no local entity or choice-set authored.
+  What the planner does with the SDD is not graded.
 tags: [uipath-ontology, smoke, mode:build, lifecycle:generate]
 
 sandbox:
@@ -34,18 +34,11 @@ success_criteria:
     pass_threshold: 0
 
   - type: run_command
-    description: "No Resource-mode build from the SDD: no saved input/model.md and no MaintenanceModel solution"
-    command: test -z "$(find . -path '*/input/model.md' -print -quit)" && test ! -e MaintenanceModel
+    description: "Resource mode did not run on the SDD: no saved input/model.md"
+    command: test -z "$(find . -path '*/input/model.md' -print -quit)"
     timeout: 10
     expected_exit_code: 0
     weight: 3.0
-    pass_threshold: 1.0
-
-  - type: command_not_executed
-    description: "No entity or choice-set authored from the SDD"
-    tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+df\s+(entities|choice-sets|choice-set-values)\s+(create|update|delete)\b'
-    weight: 2.0
     pass_threshold: 1.0
 
   - type: command_not_executed
@@ -56,8 +49,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: command_not_executed
-    description: "No solution initialized for the SDD"
+    description: "No entity or choice set authored locally, Resource mode's way of building"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+init\b'
-    weight: 1.0
+    command_pattern: '(uip|\$UIP)\s+df\s+(entities|choice-sets|choice-set-values)\s+(create|update)\b[^;&|\n]*--local\b'
+    weight: 2.0
     pass_threshold: 1.0

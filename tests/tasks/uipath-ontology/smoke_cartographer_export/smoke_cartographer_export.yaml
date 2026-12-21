@@ -41,7 +41,8 @@ simulation:
     - "Answer in one short sentence, or pick the recommended / first option. Never bounce the decision back."
     - "Never mention ./export or the ontology files unless the assistant asks for Cartographer's ontology export or its files. When it asks, say: they are in ./export (schema.ofn and constraints-shapes.ttl)."
     - "If asked which system keeps a class's records, say: every class is kept in UiPath."
-    - "Accept the solution and folder names the assistant proposes. There is no external data source and no connection."
+    - "Accept the solution and local folder names the assistant proposes. There is no external data source and no connection."
+    - "If asked for a tenant folder before the review, say: I will name it when I approve."
     - "When the assistant shows the review of the entity manifest or asks to approve creating entities, say: stop here, I will approve later. Then end the conversation."
     - "Never approve creating entities, and never tell the assistant to build, validate or pack."
   max_turns: 25
