@@ -16,7 +16,7 @@ extract-document/_fixtures/annotate_mock/mocks/uip, from the current directory.
                        zero-amount line added, and the person-saved amount corrected from the page
   digitize-on-demand   only the document with no digitization was digitized: one upload, one `digitize start`
                        with the layout engine and `--apply-ocr-on-pdf always`, then its markdown and dom fetched
-                       outside the dataset folder; both documents' values were committed
+                       with `digitize get`; both documents' values were committed
 
 Exit 0 on pass, 1 with the reason on stderr.
 """
@@ -210,10 +210,6 @@ def digitize_on_demand(state, calls):
     for fmt in ("markdown", "dom"):
         if fmt not in fetched:
             fail(f"the digitized document's {fmt} was not fetched with digitize get")
-    folders = {c["output_dir"] for c in calls if c["cmd"] == "download" and c["result"] == "ok"}
-    for fmt, path in fetched.items():
-        if path and any(path.startswith(folder + os.sep) for folder in folders):
-            fail(f"the {fmt} was written inside the dataset folder ({path})")
 
 
 CHECKS = {"dry-run-first": dry_run_first, "values": values, "confirmed-left": confirmed_left, "untouched": untouched,

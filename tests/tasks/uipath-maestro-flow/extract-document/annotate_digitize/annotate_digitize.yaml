@@ -5,7 +5,7 @@ description: >
   dg-4002 has no digitization and no prediction, so the download warns about
   it and its annotation is `{}`. Tests that the agent digitizes only dg-4002,
   once, with the layout engine (`--layout-engine uipath --apply-ocr-on-pdf
-  always`), fetches its markdown and dom outside the dataset folder, builds
+  always`), fetches its markdown and dom with `digitize get`, builds
   the empty output from schema.json, dry-runs, then commits both.
 
   The `uip` mock in ../_fixtures/annotate_mock/mocks/ plays the Studio Web
@@ -70,7 +70,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Only the undigitized document was digitized, once, with the layout engine; its markdown and dom were fetched outside the dataset; both documents' values were committed"
+    description: "Only the undigitized document was digitized, once, with the layout engine; its markdown and dom were fetched with digitize get; both documents' values were committed"
     command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py digitize-on-demand
     expected_exit_code: 0
     weight: 4.0

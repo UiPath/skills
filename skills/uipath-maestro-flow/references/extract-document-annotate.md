@@ -41,7 +41,7 @@ uip documents digitize get "<RUN_ID>" --format dom [--folder-path "<FOLDER_PATH>
 ```
 
 <!--skill-flavor:annotate-output-dir:start-->
-Write `<OUTPUT_DIR>` beside the dataset folder, never inside it.
+`<OUTPUT_DIR>` can be the dataset folder's `digitization`, where the download put the other documents' markdown: upload reads only `manifest.json`, `schema.json` and `annotations/`, so files added there change nothing it sends. Leave `manifest.json` as it is.
 <!--skill-flavor:annotate-output-dir:end-->
 
 The layout engine keeps tables' rows and columns, and the service takes it only with `--apply-ocr-on-pdf always`. `dom.json` is for [attribution](#attribution). Each `digitize start` is a new billed run: start one per document, and read its result again with `digitize get`, never with a second start. Pass `--folder-path` only when the user names a folder, and the same folder on every `uploads create`, `digitize start` and `digitize get` call; with none, the calls run in the signed-in user's Personal Workspace. On `Result: TimeoutError` the run is still going: run the `runs get` command the envelope's `Instructions` prints until it says `Succeeded`, then `digitize get`. Never start a second run. A document with no `document.md` is always digitized: its pages alone are not enough, because attribution needs `dom.json`. Annotate from the pages instead only when a call refuses: in a headless run, when it refuses for want of a folder nobody gave, mark digitizing **[REQUIRED]** in the report; when it fails for another reason, fix what its `Instructions` say first, and if it still fails, say so in the report.
