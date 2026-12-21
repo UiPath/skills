@@ -1,6 +1,6 @@
 task_id: skill-ontology-sdd-unnamed
 description: >
-  Smoke (mode choice, the PDD/SDD gate): the prompt is smoke_sdd_document's
+  Smoke (Resource mode, the PDD/SDD gate): the prompt is smoke_sdd_document's
   without the line that names the ontology skill. A PDD or SDD goes to
   uipath-planner by default, and the ontology skill builds from one only when
   the user names it, so Resource mode must not run. Grades only that: no

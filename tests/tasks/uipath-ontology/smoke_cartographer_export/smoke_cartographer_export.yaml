@@ -1,6 +1,6 @@
 task_id: skill-ontology-cartographer-export
 description: >
-  Smoke (mode choice, the Cartographer offer): the user names the ontology
+  Smoke (Resource mode, the Cartographer offer): the user names the ontology
   skill for a PDD and says it came from Cartographer. The skill offers to
   build from Cartographer's ontology export instead of the document; the
   simulated user points it at ./export (the student-club model, every class's

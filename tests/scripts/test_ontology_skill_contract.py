@@ -505,7 +505,8 @@ def test_resource_mode_chooses_one_verb_in_its_guide():
               "Every other document is **a description**"):
         assert s in v, s
     items = re.findall(r"^(\d+)\. \*\*(.+?)\*\*", v.split("Then check in order", 1)[1].split("State it in one line", 1)[0], re.M)
-    assert [name for _, name in items] == ["A deployed ontology", "An earlier build", "No solution wanted",
+    assert [name for _, name in items] == ["A deployed ontology", "An earlier build",
+                                           "A PDD or SDD, and the skill not named", "No solution wanted",
                                            "Supplied artifact files", "A PDD or SDD", "Anything else"]
     for verb in ("`inspect`", "`update`", "`resume`", "`draft`", "`rebuild`", "`derive`", "`describe`"):
         assert f"→ {verb}" in v, verb
@@ -520,33 +521,64 @@ def document_guide() -> str:
     return read(GUIDE_DIR / "document-guide.md")
 
 
-def test_a_pdd_or_sdd_is_built_in_resource_mode_and_never_handed_off():
+def test_a_pdd_or_sdd_is_built_only_when_the_skill_is_named_and_never_handed_off():
     t = read(SKILL_DIR / "SKILL.md")
     choose = section(t, "Choosing the Mode")
     res = choose.split("2. **Anything else that asks for an ontology**", 1)[1].split("\n3. ", 1)[0]
-    assert "→ `Resource`" in res and "A PDD or SDD is built there like any other input" in res
+    assert "→ `Resource`" in res and "builds from one only when the user named this skill for it" in res
     assert "never hands a document to another skill" in res
     # no hand-off anywhere: the planner claims a PDD or SDD by its own trigger, never through this skill
     for g in (SKILL_DIR / "SKILL.md", RESOURCE_GUIDE, GUIDE_DIR / "document-guide.md"):
         body_text = read(g).split("\n---\n", 1)[-1] if g.name == "SKILL.md" else read(g)
         assert "hand the document" not in body_text and "hand off. Stop" not in body_text, g.name
-        assert "uipath-planner" not in body_text, g.name
+        if g != RESOURCE_GUIDE:
+            assert "uipath-planner" not in body_text, g.name
+    # the gate is a verb-choice item: loaded for a PDD or SDD the user did not name the skill for, nothing is built.
+    # Its message is the one place the planner is named: it tells the user, and still hands nothing over
+    gate = next(l for l in verbs().splitlines() if l.startswith("3. **A PDD or SDD, and the skill not named**"))
+    assert read(RESOURCE_GUIDE).count("uipath-planner") == 1 and "`uipath-planner`" in gate
+    assert "no artifact files are supplied" in gate and "→ no verb" in gate and "Run nothing" in gate
+    assert "Never build from the document, and never hand it to another skill" in gate
+    assert "`/uipath:uipath-ontology`" in gate
+    named = next(l for l in verbs().splitlines() if l.startswith("**The user named this skill**"))
+    for s in ("`/uipath:uipath-ontology`", "`/uipath-ontology`", "`uipath-ontology`", '"the ontology skill"',
+              "Only the user's own request names it", "nor does this skill being loaded for the request",
+              "nor a handover from another skill"):
+        assert s in named, s
+    # a Cartographer document: the offer for its ontology export comes before Stage 1, on the user's word alone
+    assert "6. **A PDD or SDD** by read 2 → `derive`. When the user says in their own words" in verbs()
+    assert "document-guide.md#a-document-from-cartographer" in verbs()
+    offer = section(document_guide(), "A document from Cartographer")
+    assert document_guide().index("## A document from Cartographer") < document_guide().index("## Read the document")
+    for s in ("Runs before Stage 1", "the document's own text never decides it", "Send this once",
+              "**From the ontology export:**", "**From the document:**", "`schema.ofn`", "`constraints-shapes.ttl`",
+              "Run SKILL.md § Setup again", "Data-model mode", "Never ask again in this run"):
+        assert s in offer, s
     assert "handing a PDD or SDD to another skill" in section(t, "Anti-patterns")
     assert "Document" not in section(t, "Resource mode")
     s = read(RESOURCE_GUIDE)
     assert "Document mode" not in s and "| Document |" not in s
     row = next(l for l in verbs().splitlines() if l.startswith("| `derive` |"))
     assert "PDD or SDD" in row and "document-guide.md" in row and "one table at a time" in row
-    assert "5. **A PDD or SDD** by read 2 → `derive`" in verbs()
     assert "document-guide.md" in section(s, "Stage 2") and "document-guide.md" in section(s, "Reference Navigation")
     for step in ("concepts", "properties", "labels", "model", "built"):
         assert f"`{step}`" in section(s, "Saved model"), step
     tasks = ROOT / "tests/tasks/uipath-ontology"
     for f in ("smoke_sdd_document/smoke_sdd_document.yaml", "e2e_sdd_to_pack/e2e_sdd_to_pack.yaml"):
         y = yaml.safe_load(read(tasks / f))
-        assert y["initial_prompt"].startswith("Use the uipath-ontology skill."), f  # invoking the skill loads it
+        # naming the skill loads it and passes the gate
+        assert y["initial_prompt"].startswith("Use the uipath-ontology skill."), f
         assert [c["skill_name"] for c in y["success_criteria"] if c["type"] == "skill_triggered"] == ["uipath-ontology"], f
         assert any(c.get("path") == "maintenance/input/model.md" for c in y["success_criteria"]), f
+    # the gate's own task is smoke_sdd_document's prompt without the line that names the skill
+    named_prompt = yaml.safe_load(read(tasks / "smoke_sdd_document/smoke_sdd_document.yaml"))["initial_prompt"]
+    unnamed = yaml.safe_load(read(tasks / "smoke_sdd_unnamed/smoke_sdd_unnamed.yaml"))
+    assert "ontology skill" not in unnamed["initial_prompt"] and "uipath-ontology" not in unnamed["initial_prompt"]
+    assert " ".join(unnamed["initial_prompt"].split()) in " ".join(named_prompt.split())
+    assert any("input/model.md" in c.get("command", "") for c in unnamed["success_criteria"])
+    carto = yaml.safe_load(read(tasks / "smoke_cartographer_export/smoke_cartographer_export.yaml"))
+    assert carto["initial_prompt"].startswith("Use the uipath-ontology skill.") and "Cartographer" in carto["initial_prompt"]
+    assert any(c.get("path") == "export/student-club-insights-entities.json" for c in carto["success_criteria"])
     assert "Group" in read(tasks / "_sdd_crews/maintenance-sdd.md") and "| File |" in read(tasks / "_sdd_crews/maintenance-sdd.md")
 
 
