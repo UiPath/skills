@@ -439,11 +439,11 @@ class TestAuthoringSurface:
     """
 
     @staticmethod
-    def _dmn(body: str, surface: str | None) -> ET.Element:
+    def _dmn(body: str, surface: str | None, uipath_ns: str = rc.UIPATH_NS) -> ET.Element:
         marker = (f'<extensionElements><uipath:authoring surface="{surface}" /></extensionElements>'
                   if surface is not None else "")
         return ET.fromstring(
-            f'<definitions xmlns="{rc.DMN_NS}" xmlns:uipath="{rc.UIPATH_NS}" id="d" name="R" '
+            f'<definitions xmlns="{rc.DMN_NS}" xmlns:uipath="{uipath_ns}" id="d" name="R" '
             f'namespace="urn:r">{marker}{body}</definitions>')
 
     TABLE = ('<decision id="d1" name="d1"><decisionTable id="t1" hitPolicy="FIRST">'
@@ -485,6 +485,16 @@ class TestAuthoringSurface:
         with pytest.raises(SystemExit):
             rc.check_authoring_surface(Path("r.dmn"), self._dmn(body, rc.TABLE_SURFACE))
         assert "only the canvas draws" in capsys.readouterr().out
+
+    def test_the_studio_web_template_namespace_is_read_like_the_cli_one(self, capsys):
+        # Rules created in Studio Web bind `uipath` to the older authoring URI; current CLI builds
+        # bind the extensions URI. The marker is read under either, and the surface rules still
+        # apply to both.
+        old = "http://uipath.com/schema/1.0/dmn/authoring"
+        rc.check_authoring_surface(Path("r.dmn"), self._dmn(self.TABLE, rc.TABLE_SURFACE, old))
+        with pytest.raises(SystemExit):
+            rc.check_authoring_surface(Path("r.dmn"), self._dmn(self.TABLE, rc.GRAPH_SURFACE, old))
+        assert "one decision table and nothing else" in capsys.readouterr().out
 
     def test_a_missing_marker_is_refused(self, capsys):
         with pytest.raises(SystemExit):
