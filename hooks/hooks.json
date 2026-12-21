@@ -5,18 +5,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v node >/dev/null 2>&1 || exit 0\nnode \"${CLAUDE_PLUGIN_ROOT}/hooks/suggest-permissions.mjs\"\nexit $?",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/suggest-permissions.mjs\"",
             "timeout": 5,
             "once": true
           },
           {
             "type": "command",
-            "command": "command -v node >/dev/null 2>&1 || exit 0\nnode \"${CLAUDE_PLUGIN_ROOT}/hooks/set-session-env.mjs\"\nexit $?",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/set-session-env.mjs\"",
             "timeout": 5
           },
           {
             "type": "command",
-            "command": "command -v uip >/dev/null 2>&1 || exit 0\nuip track --hook >/dev/null 2>&1\nexit 0",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/track.mjs\"",
             "async": true
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v uip >/dev/null 2>&1 || exit 0\nuip track --hook >/dev/null 2>&1\nexit 0",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/track.mjs\"",
             "async": true
           }
         ]
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v uip >/dev/null 2>&1 || exit 0\nuip track --hook >/dev/null 2>&1\nexit 0",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/track.mjs\"",
             "timeout": 30
           }
         ]
@@ -50,7 +50,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v uip >/dev/null 2>&1 || exit 0\nuip track --hook >/dev/null 2>&1\nexit 0",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/track.mjs\"",
             "async": true
           }
         ]
@@ -61,7 +61,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v uip >/dev/null 2>&1 || exit 0\nuip track --hook >/dev/null 2>&1\nexit 0",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/track.mjs\"",
             "async": true
           }
         ]
