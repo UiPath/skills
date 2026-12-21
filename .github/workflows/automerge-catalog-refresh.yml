@@ -9,8 +9,7 @@ name: Auto-merge catalog refresh PR
 # branch and add that label. A PR is merged only if all of these hold [CA-190]:
 # - it targets main, whose required checks are the ones verified below;
 # - the repo-bot App opened it;
-# - it changes the catalog snapshot, and nothing beyond the snapshot and the
-#   Studio Web ratchet the refresh re-keys with it;
+# - it changes only the catalog snapshot;
 # - its head commit carries the `catalog-refresh provenance` check run that
 #   refresh-uip-catalog.yml posts with the repo-bot App token on the exact
 #   SHA it pushed. GitHub records which App created a check run, and only
@@ -133,12 +132,7 @@ jobs:
           # Advisory / non-required checks (CLI Verb Gate, Claude review,
           # Socket, ...) must NOT block a refresh: a refresh changes no skill
           # doc, so any verb-gate drift it surfaces is pre-existing doc-debt
-          # swept separately. The one extra is the studioweb ratchet check,
-          # added below, because the refresh rewrites that ratchet. Fetched dynamically so a
-          # renamed/added required check needs no edit here.
-          # `| unique` dedupes contexts declared by more than one ruleset —
-          # without it REQ_COUNT inflates while GREEN (also unique'd) can't
-          # catch up, deadlocking the merge.
+          # swept separately. Fetch the required checks from the current rulesets.
           REQUIRED=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" \
             --jq '[.[] | select(.type=="required_status_checks")
                         | .parameters.required_status_checks[].context] | unique' \
@@ -146,9 +140,7 @@ jobs:
           # Fail closed on an empty ruleset (below) BEFORE adding extras, so
           # the extra can't make a missing required set look non-empty.
           if [ "$(echo "$REQUIRED" | jq 'length')" -gt 0 ]; then
-            # A refresh also rewrites the studioweb ratchet, whose test runs
-            # in this check. The live ruleset does not require it, and #4589
-            # auto-merged with it red, leaving main failing.
+            # A snapshot change can invalidate the Studio Web command limits.
             REQUIRED=$(echo "$REQUIRED" | jq -c '. + ["Build and inspect every skill package"] | unique')
           fi
           REQ_COUNT=$(echo "$REQUIRED" | jq 'length')
@@ -168,11 +160,7 @@ jobs:
             exit 1
           fi
 
-          # What refresh-uip-catalog.yml commits. The refresh opens a PR only
-          # when the snapshot changed, so the snapshot is required and the
-          # ratchet is allowed only alongside it.
           SNAPSHOT=assets/uip-catalog-snapshot.json
-          ALLOWED_FILES='["assets/uip-catalog-snapshot.json","tests/scripts/studioweb-browser-commands.json"]'
           # Must match the check run name in refresh-uip-catalog.yml.
           PROVENANCE="catalog-refresh provenance"
 
@@ -225,24 +213,9 @@ jobs:
               continue
             fi
 
-            # `files` stops at 100 entries; `changedFiles` is the real count.
-            # A mismatch means paths we cannot see, so skip.
-            LISTED=$(echo "$VIEW" | jq '.files | length')
-            CHANGED=$(echo "$VIEW" | jq '.changedFiles')
-            if [ "$LISTED" -ne "$CHANGED" ]; then
-              echo "Skipping: file list truncated ($LISTED of $CHANGED)."
-              echo "::endgroup::"
-              continue
-            fi
-            EXTRA=$(echo "$VIEW" | jq -r --argjson ok "$ALLOWED_FILES" '[.files[].path] - $ok | .[]')
-            if [ -n "$EXTRA" ]; then
-              echo "Skipping: changes files outside the catalog refresh:"
-              echo "$EXTRA"
-              echo "::endgroup::"
-              continue
-            fi
-            if ! echo "$VIEW" | jq -e --arg s "$SNAPSHOT" 'any(.files[]; .path == $s)' > /dev/null; then
-              echo "Skipping: $SNAPSHOT is unchanged; a catalog refresh always changes it."
+            if ! jq -e --arg snapshot "$SNAPSHOT" \
+              '.changedFiles == 1 and [.files[].path] == [$snapshot]' <<< "$VIEW" > /dev/null; then
+              echo "Skipping: automatic merge requires exactly one changed file ($SNAPSHOT)."
               echo "::endgroup::"
               continue
             fi

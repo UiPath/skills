@@ -1,12 +1,4 @@
-"""Dry runs of the catalog auto-merger against a stubbed `gh` [CA-190].
-
-Branch name and the `automated` label are writable by anyone with push access,
-so they only pick candidates. These tests run the workflow's real scripts —
-`find`, then `merge` with the candidates `find` wrote — and check that only a
-PR that targets main, was opened by the repo-bot App, changes the snapshot and
-nothing else the refresh does not write, and whose head carries the App's
-provenance check run, reaches `gh pr merge`.
-"""
+"""Exercise both catalog auto-merge paths with a stubbed GitHub CLI."""
 
 import json
 import os
@@ -149,7 +141,7 @@ def _sweep(tmp_path, prs, selection, **kw):
 
 @pytest.mark.parametrize("author", [f"app/{BOT_SLUG}", f"{BOT_SLUG}[bot]"])
 def test_a_bot_authored_catalog_refresh_is_merged(tmp_path, selection, author):
-    result, merged = _sweep(tmp_path, {7: _pr(author=author, files=(SNAPSHOT, RATCHET))}, selection)
+    result, merged = _sweep(tmp_path, {7: _pr(author=author)}, selection)
     assert result.returncode == 0, result.stderr
     assert merged == ["7"]
 
@@ -161,18 +153,17 @@ def test_a_human_authored_pr_on_the_refresh_branch_is_not_merged(tmp_path, selec
     assert "is not the repo-bot App" in result.stdout
 
 
-def test_a_bot_pr_that_also_changes_a_hook_is_not_merged(tmp_path, selection):
-    result, merged = _sweep(tmp_path, {7: _pr(files=(SNAPSHOT, "hooks/set-session-env.mjs"))}, selection)
+@pytest.mark.parametrize("files,changed", [
+    ((SNAPSHOT, RATCHET), 2),
+    ((SNAPSHOT, "hooks/set-session-env.mjs"), 2),
+    ((RATCHET,), 1),
+    ((SNAPSHOT,), 150),
+])
+def test_incomplete_or_non_snapshot_changes_require_review(tmp_path, selection, files, changed):
+    result, merged = _sweep(tmp_path, {7: _pr(files=files, changed=changed)}, selection)
     assert result.returncode == 0, result.stderr
     assert merged == []
-    assert "hooks/set-session-env.mjs" in result.stdout
-
-
-def test_a_truncated_file_list_is_not_merged(tmp_path, selection):
-    result, merged = _sweep(tmp_path, {7: _pr(changed=150)}, selection)
-    assert result.returncode == 0, result.stderr
-    assert merged == []
-    assert "file list truncated" in result.stdout
+    assert SNAPSHOT in result.stdout
 
 
 def test_a_refresh_retargeted_at_another_base_is_not_merged(tmp_path, selection):
@@ -180,13 +171,6 @@ def test_a_refresh_retargeted_at_another_base_is_not_merged(tmp_path, selection)
     assert result.returncode == 0, result.stderr
     assert merged == []
     assert "base 'release' is not main" in result.stdout
-
-
-def test_a_pr_changing_only_the_ratchet_is_not_merged(tmp_path, selection):
-    result, merged = _sweep(tmp_path, {7: _pr(files=(RATCHET,))}, selection)
-    assert result.returncode == 0, result.stderr
-    assert merged == []
-    assert f"{SNAPSHOT} is unchanged" in result.stdout
 
 
 @pytest.mark.parametrize(
