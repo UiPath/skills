@@ -89,6 +89,7 @@ OWNERS = {
     "PROMPT": "prompts_create_smoke.yaml",
     "PROMPTSET": "prompts_library_setup_integration.yaml",
     "PERFHIST": "perf_scenario_history_integration.yaml",
+    "TENV": "test_environment_variation_smoke.yaml",
 }
 
 
