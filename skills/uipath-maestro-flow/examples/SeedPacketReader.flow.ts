@@ -69,6 +69,9 @@ export default flow('seed-packet-reader')
 
 function summarize($vars: FlowVars) {
   const extracted = $vars.extractSowing.output;
-  return "type:" + String($vars.classifyPacket.output.ClassificationResult ?? "?")
+  // Classify answers with a processed document: one segment, which names the document type.
+  const classified = (($vars.classifyPacket.output || {}).result || {}).output || {};
+  const segment = (classified.segments || [])[0] || {};
+  return "type:" + String(segment.documentTypeName ?? "?")
     + " extracted:" + Object.keys(extracted ?? {}).length;
 }

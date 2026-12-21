@@ -87,7 +87,7 @@ Read documents first: relying only on the user's sentence misses actual fields a
 
 ## The document
 
-The written document has `prompt` (overall extraction instructions) and `outputSchema` (an OpenAI structured-outputs JSON Schema whose top-level `properties` are groups and `$defs` are field types). `config` is the node's copy of its own model settings (`inputs.modelConfig`): keep the one decompile printed for this step unchanged, and never copy another node's. A document with no `config` gets one built from the step's model settings at compile.
+The written document has `prompt` (overall extraction instructions) and `outputSchema` (an OpenAI structured-outputs JSON Schema whose top-level `properties` are groups and `$defs` are field types). `config` is the node's copy of its own model settings (`inputs.modelConfig`). Do not write or edit it: compile rebuilds it from those settings on every run and replaces one written in `schema`, and decompile leaves out a `config` that compile rebuilds. Change the model in `modelConfig`.
 
 Here's a worked invoice taxonomy example, which illustrates the format specification:
 
@@ -205,7 +205,7 @@ These limits are not enforced by `check` but improve extraction:
 ## What compile and merge do for you
 
 - **Stable ids:** Groups and fields carry `x-uipath-field-group-id` and `x-uipath-field-id`, used by annotations, evaluator settings, and taxonomy history. Compile keeps an id the source carries; for an entry with none it takes the id the overwritten `.flow` has for the same name (a group by its key, a field by its name within that group), else mints one; merge writes those ids into an existing flow with SDK 6.124.17 or later. Decompile prints every id, so a decompiled source already has them. An id belongs to one entry: never copy one onto a second group or field.
-- **Model settings:** A document with no `config` gets one built from `inputs.modelConfig`.
+- **Model settings:** Compile rebuilds the document's `config` from `inputs.modelConfig` on every run.
 - **Validation:** `check` refuses a non-schema or limit violation before anything is written ([When it refuses](#when-it-refuses)). Compile does not run `check`; run it first.
 - **The processor:** Compile and merge give the node its processor key and, inside a solution, write the processor's resource file with this taxonomy ([extract-document-node.md](extract-document-node.md#making-it-actually-extract)).
 - **Draft protection:** When someone left an editing session in Studio Web that was not valid yet, the node's schema carries that draft (`x-uipath-schema-editor-draft`, with the editor's problems in `x-uipath-schema-editor-issues`), and decompile prints both in the step's `schema`. Check for the draft yourself after every decompile, whatever the SDK version: while that key is in the step's `schema`, do not edit the schema and do not merge a change to it until the user, in this conversation, says what to do; report the draft and its issue messages first. Merge's own refusal (it writes nothing; every SDK at the 6.124.17 merge floor has it) is only the backstop. Deleting the `x-uipath-schema-editor-draft` key from the source throws the draft away; do it only when the user asked in this conversation. Headless or CI: leave the node unchanged, report the draft and the editor's issue messages, and stop; the request is not done. Do not repair a missing processor either: that writes `inputs.processorKey` into the node. Report it instead. Never hand-edit `inputs.schemaDocument` to bypass this.
@@ -214,7 +214,7 @@ These limits are not enforced by `check` but improve extraction:
 
 Decompile first, then edit the step's `schema` in place and keep the complete document. Preserve every existing id, including through renames: a renamed entry keeps its `x-uipath-field-id` (or `x-uipath-field-group-id`) on the new name, because matching by name would mint a new id and detach the annotations and evaluator settings stored against the old one. Preserve every existing group and field's `description`, type, and id exactly as decompiled; add information only in new groups, fields, or `prompt`. Keep all groups, `$defs`, and the overall prompt, because the `schema` replaces rather than patches. Never write from scratch over existing content; if the user wants a fresh start, first say what will be lost.
 
-To copy one node's taxonomy to another, give the target step the source step's `prompt` and `outputSchema`, and keep the target's own `config`, `fileRef`, label and processor: the target gets a processor of its own, never the source's key.
+To copy one node's taxonomy to another, give the target step the source step's `prompt` and `outputSchema`, and keep the target's own `modelConfig`, `fileRef`, label and processor: the target gets a processor of its own, never the source's key.
 
 ## Reading the output
 
