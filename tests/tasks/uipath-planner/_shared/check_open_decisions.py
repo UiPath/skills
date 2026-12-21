@@ -48,11 +48,14 @@ MARKER = re.compile(r"\[(?:SME REVIEW|DEFAULT)\b|\bD\d{1,2}\b")
 _OPEN = (r"unspecified|undecided|not\s+(?:yet\s+)?(?:decided|set|specified|confirmed)|to\s+be\s+(?:decided|confirmed|set)"
          r"|tbd|tbc|deferred|open\s+(?:question|item|choice|decision)s?|action\s+required|assum\w*"
          r"|confirm(?:ed|s)?\s+(?:later|at|before|with|by)|until\s+(?:answered|confirmed|decided)"
-         r"|(?:until|unless)\s+(?:\w+\s+){1,3}(?:decides?|approves?|confirms?|sets?|agrees?)"
+         r"|until\s+(?:\w+\s+){1,3}(?:decides?|approves?|confirms?|sets?|agrees?)"
+         # "unless Legal approves" alone is a decided gate; with a policy or rule as its object the choice is still open
+         r"|unless\s+(?:\w+\s+){1,3}(?:decides?|approves?|confirms?|sets?|agrees?)\s+(?:\w+\s+){0,3}(?:polic\w*|rules?|otherwise)"
          r"|(?:after|once)\b[^.]{0,120}\b(?:is|are)\s+(?:confirmed|decided|agreed|set)"
          r"|pending\s+(?:\w+\s+){0,4}(?:approval|confirmation|decision|review|sign-?off|answer|input)")
 # who still decides, as the brief says it: "Legal's call", "open for Legal", "Legal to decide", "awaiting Legal"
 _OWNER = (r"\w+['’]s\s+(?:call|decision)|owned\s+by|awaiting|awaits|open\s+for|\w+\s+to\s+decide|\w+\s+(?:decides|owns)"
+          r"|hasn.t\s+(?:yet\s+)?decided|(?:will|to|yet\s+to|has\s+to)\s+decide|decides?\b[^.]{0,20}\b(?:if|whether)"
           r"|pending|whether")
 OPEN_WORDS = re.compile(rf"\b(?:{_OPEN}|{_OWNER})\b|\(open\b", re.IGNORECASE)
 # beside a duration only the words that say the VALUE is not decided count: "status Pending", "checks whether the refund
@@ -62,7 +65,10 @@ SME = re.compile(r"\[SME REVIEW\b")
 # an item line: "**D1. question**", "### D1. question", "| D1 | question |", "| **D1** | question |",
 # "- **D1 — topic:** question", "1. **D1.** question"
 ITEM = re.compile(r"^[ \t]*(?:[-*][ \t]*|\d+\.[ \t]+|#{2,6}[ \t]*)?(?:\|[ \t]*)?(?:\*\*)?D\d{1,2}\b", re.MULTILINE)
-DURATION = re.compile(r"\b\d+(?:\.\d+)?\s*(?:business\s+|calendar\s+|working\s+)?(?:min(?:ute)?s?|h(?:ours?|rs?)?|d(?:ays?)?|w(?:eeks?)?|months?)\b"
+# a count in digits, or spelled out ("two weeks")
+_COUNT = (r"\d+(?:\.\d+)?\s*|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|fifteen|twenty|thirty"
+          r"|forty|sixty|ninety)\s+")
+DURATION = re.compile(rf"\b(?:{_COUNT})(?:business\s+|calendar\s+|working\s+)?(?:min(?:ute)?s?|h(?:ours?|rs?)?|d(?:ays?)?|w(?:eeks?)?|months?)\b"
                       r"|\bP(?:T\d+[HM]|\d+[DWM])\b", re.IGNORECASE)
 TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}")
 
