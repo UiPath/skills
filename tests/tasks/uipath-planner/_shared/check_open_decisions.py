@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Check that a case design keeps open business choices and suggested defaults apart from the decisions the user made.
 
-Usage: check_open_decisions.py [--approved REGEX]... [--open REGEX]... [--defaulted REGEX]... [--defaulted-asked REGEX]
-                               FILE [FILE ...]
+Usage: check_open_decisions.py [--approved REGEX]... [--open REGEX [--decided REGEX]]... [--defaulted REGEX]...
+                               [--defaulted-asked REGEX] FILE [FILE ...]
 The first FILE that exists is read (sdd.draft.md, then sdd.md). Exit 0 and "OK", or exit 1 with one FAIL line per defect.
 
 The design marks what is not decided with `[SME REVIEW]` (a choice for someone to make) or `[DEFAULT]` (a value the design
@@ -13,14 +13,19 @@ read. HTML comments (template guidance left in the draft) and the testing sectio
   --approved REGEX   a decision the user made: on at least one body line with no `[SME REVIEW]`, `[DEFAULT]` or `D<n>` marker.
                      An open item may name it while asking something else ("who reviews loans above $5M?"), so items are not
                      checked for it.
-  --open REGEX       a choice the user left open: an Action Required item names it, and every body line naming it says it is
-                     open (a marker, or words such as "unspecified", "assumed", "deferred", "until Legal decides")
-  --defaulted REGEX  a value the user left to the design (e.g. 'SLA'): every body line that names it with a duration says it is
-                     open, as --open. A table row counts as naming it when its table's header row or heading names it,
-                     and a count and a unit in adjacent cells (`| 5 | d |`) count as a duration.
+  --open REGEX       a choice the user left open: it is listed as open, either by an Action Required item that names it or
+                     by a body line that names it beside a `[SME REVIEW]`, `[DEFAULT]` or `D<n>` marker.
+  --decided REGEX    for the --open before it: a line that states a value for that choice ("cannot be reopened"). Such a
+                     line fails unless it carries a marker or says who still decides ("until Legal decides", "whether",
+                     "assumed"). Lines that only mention the choice are never failed: harnesses say "still open" in too many
+                     ways to list (live runs: "open decisions", "remain open", "unless Legal approves").
+  --defaulted REGEX  a value the user left to the design (e.g. 'SLA'): it is listed as open (as --open, matched by
+                     --defaulted-asked), and every body line that names it with a duration carries a marker or open words.
+                     A table row counts as naming it when its table's header row or heading names it, and a count and a unit
+                     in adjacent cells (`| 5 | d |`) count as a duration.
   --defaulted-asked REGEX
-                     the Action Required item that must ask for that value (default: the --defaulted pattern). Narrower than
-                     --defaulted, so an item about another SLA does not count.
+                     what lists that value as open (default: the --defaulted pattern). Narrower than --defaulted, so an
+                     item or line about another SLA does not count.
 Always: a body with an `[SME REVIEW]` marker has an Action Required section with at least one item.
 """
 
@@ -105,7 +110,12 @@ def naming_lines(lines: list[str], rx: re.Pattern) -> list[str]:
     return out
 
 
-def check(text: str, approved=(), open_=(), defaulted=(), defaulted_asked=None) -> list[str]:
+def listed_open(rx: re.Pattern, asks: list[str], lines: list[str]) -> bool:
+    """An Action Required item names it, or a body line names it beside a marker (`[SME REVIEW]`, `[DEFAULT]`, `D<n>`)."""
+    return any(rx.search(item) for item in asks) or any(rx.search(line) and MARKER.search(line) for line in lines)
+
+
+def check(text: str, approved=(), open_=(), defaulted=(), defaulted_asked=None, decided=()) -> list[str]:
     body, asked = split(text)
     lines = body.splitlines()
     asks = items(asked)
@@ -120,18 +130,20 @@ def check(text: str, approved=(), open_=(), defaulted=(), defaulted_asked=None) 
         # markers only: an open word beside a decision the user made ("assumed: refunds over $1,000 ...") does not reopen it
         elif all(MARKER.search(line) for line in named):
             fails.append(f"the user's decision /{pattern}/ is written only on lines marked open or default")
-    for pattern in open_:
+    for i, pattern in enumerate(open_):
         rx = re.compile(pattern, re.IGNORECASE)
-        if not any(rx.search(item) for item in asks):
-            fails.append(f"the open choice /{pattern}/ is not asked by an Action Required item")
-        unmarked = [line for line in lines if rx.search(line) and not marked_open(line)]
-        if unmarked:
-            fails.append(f"the open choice /{pattern}/ is written as decided: {unmarked[0].strip()[:160]}")
+        if not listed_open(rx, asks, lines):
+            fails.append(f"the open choice /{pattern}/ is not listed as open (no Action Required item, no marked line names it)")
+        if decided and i < len(decided) and decided[i]:
+            drx = re.compile(decided[i], re.IGNORECASE)
+            stated = [line for line in lines if drx.search(line) and not marked_open(line)]
+            if stated:
+                fails.append(f"the open choice /{pattern}/ is written as decided: {stated[0].strip()[:160]}")
     ask_rx = re.compile(defaulted_asked, re.IGNORECASE) if defaulted_asked else None
     for pattern in defaulted:
         rx = re.compile(pattern, re.IGNORECASE)
-        if not any((ask_rx or rx).search(item) for item in asks):
-            fails.append(f"the value /{defaulted_asked or pattern}/ the design had to pick is not asked by an Action Required item")
+        if not listed_open(ask_rx or rx, asks, lines):
+            fails.append(f"the value /{defaulted_asked or pattern}/ the design had to pick is not listed as open")
         unmarked = [line for line in naming_lines(lines, rx) if has_duration(line) and not marked_open(line)]
         if unmarked:
             fails.append(f"the value /{pattern}/ the design picked is written as decided: {unmarked[0].strip()[:160]}")
@@ -142,6 +154,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--approved", action="append", default=[])
     ap.add_argument("--open", dest="open_", action="append", default=[])
+    ap.add_argument("--decided", action="append", default=[])
     ap.add_argument("--defaulted", action="append", default=[])
     ap.add_argument("--defaulted-asked")
     ap.add_argument("files", nargs="+")
@@ -150,7 +163,7 @@ def main(argv=None) -> int:
     if path is None:
         print(f"FAIL: none of {', '.join(a.files)} exists")
         return 1
-    fails = check(path.read_text(encoding="utf-8", errors="ignore"), a.approved, a.open_, a.defaulted, a.defaulted_asked)
+    fails = check(path.read_text(encoding="utf-8", errors="ignore"), a.approved, a.open_, a.defaulted, a.defaulted_asked, a.decided)
     for f in fails:
         print(f"FAIL: {path.name}: {f}")
     if not fails:
