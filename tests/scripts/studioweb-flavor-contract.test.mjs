@@ -664,12 +664,15 @@ test("both Flow flavors ask before optional Slack setup and preserve a publishab
     const antiPatterns = read("references/author.md").split("## Anti-patterns")[1];
     assert.match(antiPatterns, /optional Slack delivery.*explicitly declines/i);
     const connections = readFileSync(join(root, "uipath-platform/references/integration-service/connections.md"), "utf8");
-    assert.match(connections, /optional Slack delivery.*ask.*before.*creat/i);
+    const optionalSetup = connections.split("\n").find((line) => /marks this connection optional/.test(line));
+    assert.match(optionalSetup ?? "", /ask.*before creating.*decline, return to the caller without creating/i);
+    assert.doesNotMatch(optionalSetup ?? "", /Slack|Flow/);
     const bindings = read("references/bindings.md");
     const start = bindings.indexOf("## Optional Slack delivery");
     assert.ok(start >= 0 && start < bindings.indexOf("uip is connections create"));
     const fallback = bindings.slice(start, bindings.indexOf("## No connection yet"));
     assert.match(fallback, /ask.*connect/i);
+    assert.match(fallback, /optional when the request makes posting conditional.*purpose is the Slack post is not optional/i);
     assert.match(fallback, /explicitly declines.*mock\(\)/i);
     assert.match(fallback, /slackChannel/);
     assert.match(fallback, /Slack is not enabled/);
