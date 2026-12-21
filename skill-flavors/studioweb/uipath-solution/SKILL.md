@@ -77,7 +77,7 @@ Studio Web runs the post-rename CLI — use the commands and flags as documented
 <!--skill-flavor:existing-solution:start-->
 ## When No Solution Is Open
 
-Everything above assumes the designer has a solution open at `/solution`. Only on the Studio Web homepage is none open, and Autopilot's instructions then say so: "No solution is open: you are on the Studio Web homepage". That is the only signal; in the designer, your context names the open solution in `CurrentSolution.SolutionName` instead. Never decide it from `/solution` yourself: Studio Web keeps no `.uipx` there, an empty solution looks the same, and `init` is refused in the designer. Until a solution is open, nothing else in this skill applies.
+The rest of this skill assumes the designer has a solution open at `/solution`. Only on the Studio Web homepage is none open, and Autopilot's instructions then say so: "No solution is open: you are on the Studio Web homepage". That is the only signal; in the designer, your context names the open solution in `CurrentSolution.SolutionName` instead. Never decide it from `/solution` yourself: Studio Web keeps no `.uipx` there, an empty solution looks the same, and `init` is refused in the designer. Until a solution is open, nothing else in this skill applies.
 
 - **To build something new, create a solution:**
 
@@ -85,7 +85,7 @@ Everything above assumes the designer has a solution open at `/solution`. Only o
   uip solution init --output json
   ```
 
-  Pass a name (`uip solution init "<Name>"`) only when the user gave one. When the user's words name a location ("a cloud solution", "in the Cloud workspace", "local", "on my machine"), pass `--location cloud` or `--location local`; their words always win. Otherwise pass no location: Studio Web uses its default name and the location the user chose in Studio Web, or the cloud when Local is unavailable (the result's `reason` says why; tell the user). Do not ask for either; Studio Web asks for a Local folder itself.
+  Pass a name (`uip solution init "<Name>"`) only when the user gave one. When the user's words name a location ("a cloud solution", "in the Cloud workspace", "local", "on my machine"), pass `--location cloud` or `--location local`; their words always win. Otherwise pass no location: Studio Web uses its default name and the location the user chose in Studio Web. Do not ask for either; Studio Web asks for a Local folder itself.
 - **To work on a solution that already exists, find it, then open it:**
 
   ```bash
@@ -95,6 +95,6 @@ Everything above assumes the designer has a solution open at `/solution`. Only o
 
   `list` searches both the Local and the cloud workspace (`--location local|cloud|all`, `--limit <n>`) and returns, for each solution, the projects in it that match. Open the one the user means, with the `--location` the result gives it; add `--project <project-id>` to open it on the project they named. When several solutions match and nothing in the request tells them apart, show the matches and ask which one; when exactly one matches, open it. A match with `autopilotAvailable: false` opens without Autopilot: tell the user its `reason` and open it only if they still want to.
 - **Ask only for what you cannot decide** from the request or a command's result.
-- **A failure status exits non-zero.** Report it to the user with its reason, and do not retry on your own except as below. `init` answers `read-only`, `declined`, `no-folder`, `local-unavailable` or `failed`. After `no-folder` or `local-unavailable`, never switch to the cloud silently: if you passed no location, rerun with `--location cloud` and tell the user it was created in the cloud and why; if the user named Local, tell them why and stop, and create it in the cloud only if they ask. `open` answers `declined`, `not-found`, `no-folder`, `local-unavailable` or `failed`; tell the user why and stop. When `open` succeeds with `autopilotAvailable: false`, tell the user its `reason`.
+- **A failure status exits non-zero.** Report it to the user with its reason, and do not retry on your own except as below. `init` answers `read-only`, `declined`, `no-folder`, `local-unavailable` or `failed`. After `no-folder` or `local-unavailable`, never switch to the cloud silently: if you passed no location, ask the user once, Cloud recommended, whether to create it in the cloud instead, and rerun with `--location cloud` only if they agree; if the user named Local, tell them why and stop, and create it in the cloud only if they ask. `open` answers `declined`, `not-found`, `no-folder`, `local-unavailable` or `failed`; tell the user why and stop. When `open` succeeds with `autopilotAvailable: false`, tell the user its `reason`.
 - **End your turn once `init` or `open` succeeds; do not carry on with the user's request.** Studio Web then opens the designer, and the same conversation continues there with the solution open at `/solution`: its projects are created as [Workflow](#workflow) lists, by the skill that owns each project type. Do nothing else on the homepage.
 <!--skill-flavor:existing-solution:end-->
