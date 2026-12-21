@@ -94,7 +94,15 @@ The rest of this skill assumes the designer has a solution open at `/solution`. 
   ```
 
   `list` searches both the Local and the cloud workspace (`--location local|cloud|all`, `--limit <n>`) and returns, for each solution, the projects in it that match. Open the one the user means, with the `--location` the result gives it; add `--project <project-id>` to open it on the project they named. When several solutions match and nothing in the request tells them apart, show the matches and ask which one; when exactly one matches, open it. When none matches, tell the user and offer to create one; run `init` only if they agree. A match with `autopilotAvailable: false` opens without Autopilot: tell the user its `reason` and open it only if they still want to.
+- **To pin or unpin a solution, find its id with `uip solution list`, then run `uip solution pin <id>` or `uip solution unpin <id>`. Never open it for that.**
+
+  ```bash
+  uip solution pin <solution-id> --output json
+  uip solution unpin <solution-id> --output json
+  ```
+
+  Pass the `--location local|cloud` that `list` gives the solution when the id alone could match both. The solution stays where it is and you stay on the homepage. Pin or unpin one solution per request; when the user names several, do the first and ask about the rest. When `pin` answers `limit-reached`, the pinned shelf is full: tell the user which solutions are pinned (the result lists them) and unpin only one they name, then pin again; never unpin one on your own. `already-pinned` and `not-pinned` mean nothing changed; say so.
 - **Ask only for what you cannot decide** from the request or a command's result.
 - **A failure status exits non-zero.** Report it to the user with its reason, and do not retry on your own except as below. `init` answers `read-only`, `declined`, `local-unavailable` or `failed`. After `declined` (the user closed the folder picker), tell the user nothing was created and stop; do not suggest the cloud. After `local-unavailable`, never switch to the cloud silently: if you passed no location, ask the user once, Cloud recommended, whether to create it in the cloud instead, and rerun with `--location cloud` only if they agree; if the user named Local, tell them why and stop, and create it in the cloud only if they ask. `open` answers `declined`, `not-found`, `no-folder`, `local-unavailable` or `failed`; tell the user why and stop. After `no-folder`, add that they must select the solution's folder again in the Local workspace. When `open` succeeds with `autopilotAvailable: false`, tell the user its `reason`.
-- **End your turn once `init` or `open` succeeds; do not carry on with the user's request.** Studio Web then opens the designer, and the same conversation continues there with the solution open at `/solution`: its projects are created as [Workflow](#workflow) lists, by the skill that owns each project type. Do nothing else on the homepage.
+- **End your turn once `init` or `open` succeeds; do not carry on with the user's request.** Studio Web then opens the designer, and the same conversation continues there with the solution open at `/solution`: its projects are created as [Workflow](#workflow) lists, by the skill that owns each project type. On the homepage, do nothing but these: create, find, open, pin or unpin a solution.
 <!--skill-flavor:existing-solution:end-->

@@ -269,6 +269,13 @@ test("the host-served list names no command the bundle already runs", () => {
   );
 });
 
+test("the host serves the homepage solution verbs the studioweb flavor names", () => {
+  const hostServed = JSON.parse(readFileSync(HOST_SERVED, "utf8"));
+  for (const command of ["solution list", "solution open", "solution pin", "solution unpin"]) {
+    assert.match(hostServed[command] ?? "", /homeSolutions\.ts/, `${command} must be listed as host-served`);
+  }
+});
+
 test("the built studioweb flavor mentions no new command the browser bundle cannot run", () => {
   const mentions = scanStudioweb();
   const ratchet = JSON.parse(readFileSync(RATCHET, "utf8"));
