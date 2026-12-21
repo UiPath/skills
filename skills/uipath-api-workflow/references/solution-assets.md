@@ -115,10 +115,10 @@ Failure output: `Result: "Failure"`, `ErrorCode`, `Message`, `Instructions`, exi
 - `--folder-path names a tenant folder, which only a remote asset has` / `--value sets the value of an asset the solution creates; a remote asset keeps its tenant value` — drop the flag, or change `--source`.
 - `The solution's asset "<NAME>" holds <TYPE> values, not <type>` — the solution already holds that name with another type: pass that type with `--type`, or pick another `<name>`. `…, which $assets cannot read` (a Secret or Credential asset): pick another `<name>`.
 - `An activity already binds asset "<NAME>" from a tenant folder in <path>` — `--source local` only: pass `--source remote --folder-path <FOLDER>` from `Instructions`, or pick another `<name>`.
-- `The solution already has its own asset "<NAME>", which a binding with no folder would read instead of the tenant's` — `--source remote` without `--folder-path`: pass the `--folder-path` from `Instructions`, or pick another `<name>`.
+- `The solution already has its own asset "<NAME>", which a binding with no folder would read instead of the tenant's` / `The solution already has an asset "<NAME>", and without the Resource Catalog it cannot be told to be the tenant's import` — `--source remote` without `--folder-path`: pass `--folder-path` (from `Instructions` when it names one), or `uip login` and run again, or pick another `<name>`.
 - `No asset "<NAME>" found in tenant folder "<FOLDER>"` (`not_found`), `Asset "<NAME>" … is of type <TYPE>, not <type>`, `<N> assets named "<NAME>" of type <type> exist in the tenant` — `--source remote` only; follow `Instructions` (another `--folder-path`, `--type`, or `--source local`).
 - `<path> is not a bindings file: …; nothing was changed` / `document.metadata in <path> is not an object` — fix that file first.
-- `<file> changed while the command ran; nothing was written` (also from `delete`) — another editor saved the file: run the command again.
+- `<file> changed while the command ran; nothing was written` (also from `delete`, `Retry: RetryLater`) — another editor saved the file: run the command again.
 
 ## `uip api-workflow assets delete`
 
@@ -149,7 +149,7 @@ Success output:
 }
 ```
 
-`Data.Solution`: `Deleted` (the solution's own asset is gone; next to an imported asset of the same name, that is the `<name>_<N>` a local `create` made, and the import stays), `Imported` (kept: the solution only links the tenant asset), `InUse` (kept: another declaration or project still binds the name; `BindingRemoved` is `false` when it is this workflow), `NotFound` (the solution holds no asset of that name), `NotInSolution`, or `Pending` (kept because something could not be checked, such as no session; `Data.Warnings` names `uip login` or the `uip solution resources remove <key>` to run once nothing uses it).
+`Data.Solution`: `Deleted` (the solution's own asset is gone; next to an imported asset of the same name, that is the `<name>_<N>` a local `create` made, and the import stays), `Imported` (kept: the solution only links the tenant asset; always the answer for a declaration made with `--folder-path`, which deletes no solution asset), `InUse` (kept: another declaration or project still binds the name; `BindingRemoved` is `false` when it is this workflow), `NotFound` (the solution holds no asset of that name), `NotInSolution`, or `Pending` (kept because something could not be checked, such as no session; `Data.Warnings` names `uip login` or the `uip solution resources remove <key>` to run once nothing uses it).
 
 Failure modes:
 - `No asset with alias '<ALIAS>' is declared in <path>` (`not_found`) — `Instructions` lists the declared aliases.
