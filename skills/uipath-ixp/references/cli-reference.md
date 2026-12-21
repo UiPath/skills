@@ -1,6 +1,6 @@
 # CLI Commands Reference
 
-All commands use the `uip ixp` prefix; append `--output json` when parsing output programmatically. Every irreversible command (all `delete`s and `fields change-type`) requires `-y, --yes` — the CLI never prompts, so pass `-y` only after the user explicitly approved that action on that entity (SKILL.md Critical Rule 24). Pass JSON options as files: `--updates-file`, `--fields-file`, or `--choices-file` (Critical Rule 5).
+All commands use the `uip ixp` prefix; append `--output json` when parsing output programmatically. Every irreversible command (all `delete`s and `fields change-type`) requires `-y, --yes` — the CLI never prompts, so pass `-y` only after the user explicitly approved that action on that entity (SKILL.md Critical Rule 24). `projects publish --tag`, `projects unpublish`, `projects untag`, and `deployments upgrade` take no `-y` at all, so for them that approval is the only gate. Pass JSON options as files: `--updates-file`, `--fields-file`, or `--choices-file` (Critical Rule 5).
 
 Instructions/prompts are at most **4096 characters** at every level; names/field types at most **64**; project names at most **116**; project/deployment titles at most **1024**. Exceeding a limit fails the whole call with `Result: ValidationError` and writes nothing. Shorten and retry; do not split one prompt across calls.
 
@@ -48,7 +48,7 @@ Other keys (`kind`, `flags`, `attribution_method`, `temperature`, `top_p`, `seed
 | Command | Contract |
 |---|---|
 | `uip ixp documents list <project-name> [-l <limit>] [--offset <n>] --output json` | Return paged `Data: { Documents: [{ DocumentId, AttachmentRef, Filename }], Total, Offset, Limit }`, rows under `Documents`, not a bare array. `AttachmentRef`/`Filename` may be null; `Filename` is original upload name. `-l, --limit` defaults 50, range 1-10000; `--offset` defaults 0, range 0-1000000. |
-| `uip ixp documents download <project-name> <document-id> -o <path> --output json` | Download original. **The CLI sets the extension from the server's content type** — for `Data.ContentType` `application/pdf` or `image/png\|jpeg\|gif\|tiff\|bmp`, it appends one to an extensionless `-o` or replaces a mismatched supported one; other types (for example `application/octet-stream`) leave path unchanged. Always use final `Data.Path`; no extension means unknown type. |
+| `uip ixp documents download <project-name> <document-id> -o <path> --output json` | Download original. **The CLI sets the extension from the server's content type** — for `Data.ContentType` `application/pdf` or `image/png\|jpeg\|gif\|tiff\|bmp`, it appends one to an extensionless `-o` or replaces a mismatched supported one; other types (for example `application/octet-stream`) leave path unchanged. Always use final `Data.Path`; no extension means unknown type. Always pass `-o` into `<work-dir>/docs/` (Critical Rule 4); never rely on the default path. |
 | `uip ixp documents upload <project-name> <file> --output json` | Upload one; see [Uploading documents](#uploading-documents-to-an-existing-project). |
 | `uip ixp documents delete <project-name> <document-id> -y --output json` | Irreversibly delete document and labellings, triggering retrain; `-y, --yes` required, CLI never prompts, and omission refuses/exits 1. |
 

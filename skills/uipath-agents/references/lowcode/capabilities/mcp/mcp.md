@@ -99,10 +99,12 @@ uip agent validate "<AGENT_NAME>" --output json
 
 # Refresh solution resources — resolves the mcpServer binding against AgentHub and writes
 # the solution-level reference file + debug_overwrites entry.
-uip solution resources refresh --output json
+<!--skill-flavor:mcp-refresh-command:start-->
+# refresh the solution's resources with the uipath-solution skill
+<!--skill-flavor:mcp-refresh-command:end-->
 ```
 
-After `uip solution resources refresh`, confirm the solution-level reference was created:
+After the refresh, confirm the solution-level reference was created:
 
 ```text
 resources/solution_folder/<McpServerKind>/<Type>/<slug>.json   # e.g. .../McpServer/Command/github-mcp.json

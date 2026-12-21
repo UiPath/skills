@@ -279,10 +279,11 @@ Set tags from the chosen **mode** (Step 2/4):
 - **Governance, pinned** → tags = `"governance,dashboard"`
 - **Governance, not pinned** → tags = `"governance"`
 
-Two flags differ from pack/publish — getting these wrong is the most common deploy failure:
+Three flags differ from pack/publish — getting these wrong is the most common deploy failure:
 
 - **No `--version` on deploy.** The CLI resolves the latest published version itself. Passing `--version` triggers a false `"...has not been published yet"` error.
 - **`--path-name` only on a FRESH deploy.** It sets the URL slug the first time. On an **upgrade** the routing name already exists — re-passing `--path-name` errors with `"routing name must be unique"`.
+- **`--folder-key`, never `--folder-path`.** Pass `deployment.folderKey` from Step 5, even when the user named the folder by path. This flow overrides SKILL.md Critical Rule 11's `--folder-path` form: the key is persisted and reused on upgrade.
 
 **Fresh deploy** (`deployment.systemName` was empty):
 
