@@ -106,7 +106,7 @@ The execution report's verdicts and a comparison of two runs cite each criterion
 
 ## Complexity
 
-`simple | medium | complex`. A process genome's own level is the one the build reads, not its components'.
+`simple | medium | complex`. The build sizes its run by its own estimate ([execution-guide.md § 2.1](execution-guide.md)), never by this level.
 
 ## Ambiguity Marker
 

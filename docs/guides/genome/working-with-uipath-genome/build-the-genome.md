@@ -90,7 +90,7 @@ It turns to you only when it needs you: a connection to sign in, a credential to
 | `parity/`, `checkpoints/` | For a test suite: which assertion stands for each checkpoint of the source |
 | `refactor-plan.md` | For a refactor: the decisions, the differences from the source and what is not proven until it runs |
 | `reports/` | For a rebuild: what became of each step's source defects, and what the cleanup removed |
-| `integration-check.md` | When the review of the projects against each other has more than a few findings; otherwise its findings are in the README |
+| `integration-check.md` | When the review of the projects against each other has more than five findings; otherwise its findings are in the README |
 
 Every acceptance criterion gets one of five verdicts:
 
