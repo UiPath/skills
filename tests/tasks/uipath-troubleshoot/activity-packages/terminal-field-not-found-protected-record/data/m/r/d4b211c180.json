@@ -1,0 +1,48 @@
+{
+  "Result": "Success",
+  "Code": "JobGet",
+  "Data": {
+    "Key": "4cc07c2e-5255-4b30-a423-9a119a0ccc6c",
+    "StartTime": "2026-12-16T12:23:28.533Z",
+    "EndTime": "2026-12-16T12:23:51.253Z",
+    "State": "Faulted",
+    "JobPriority": "Normal",
+    "SpecificPriorityValue": 45,
+    "Release": {
+      "Key": "43aba982-5f9f-46af-93dc-20cfd76de124"
+    },
+    "Source": "Manual",
+    "SourceType": "Manual",
+    "BatchExecutionKey": "b2e87651-9c85-4d29-a023-7eb3219bb106",
+    "Info": "Terminal error: FieldNotFound\r\n\r\nin Main.xaml\r\n    at TerminalSetFieldAtPosition \"Enter street\"\r\n    at Sequence \"Body\"\r\n    at ForEach`1 \"For each address change\"\r\n    at Sequence \"Do\"\r\n    at TerminalSession \"Claims system session\"\r\n    at Sequence \"Policy Address Update\"\r\n    at Main \"Main\"\r\n\r\nSystem.Exception: Terminal error: FieldNotFound\r\n   at UiPath.Terminal.Activities.TerminalSession.HandleException(Exception ex, Boolean continueOnError)\r\n   at UiPath.Terminal.Activities.TerminalSession.OnFaultedCallback(NativeActivityFaultContext faultContext, Exception exception, ActivityInstance source)\r\n   at System.Activities.Runtime.FaultCallbackWrapper.FaultWorkItem.Execute(ActivityExecutor executor, BookmarkManager bookmarkManager)",
+    "CreationTime": "2026-12-16T12:23:28.223Z",
+    "ReleaseName": "PolicyAddressUpdate",
+    "Type": "Unattended",
+    "EnvironmentVariables": "",
+    "OutputArguments": "{}",
+    "HostMachineName": "MOCK-HOST",
+    "HasMediaRecorded": false,
+    "HasVideoRecorded": false,
+    "RuntimeType": "Unattended",
+    "RequiresUserInteraction": false,
+    "ReleaseVersionId": 32503315,
+    "EntryPointPath": "Main.xaml",
+    "OrganizationUnitId": 1908624,
+    "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+    "Reference": "",
+    "ProcessType": "Process",
+    "EntryPointType": "Process",
+    "Machine": {
+      "Key": "d1b97b70-280e-4fe5-ae0f-bada2f103a0a"
+    },
+    "ResumeOnSameContext": false,
+    "LocalSystemAccount": "UIPATH\\replacement_user",
+    "OrchestratorUserIdentity": "original_email@test.com",
+    "RemoteControlAccess": "None",
+    "LastModificationTime": "2026-12-16T12:23:51.253Z",
+    "JobError": {},
+    "ErrorCode": "Robot",
+    "TraceId": "4cc07c2e52554b30a4239a119a0ccc6c",
+    "Id": 90725934
+  }
+}

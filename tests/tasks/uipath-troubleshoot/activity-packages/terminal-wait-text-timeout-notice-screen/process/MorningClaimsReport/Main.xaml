@@ -1,0 +1,197 @@
+<Activity mc:Ignorable="sap sap2010 sads" x:Class="Main" sap2010:ExpressionActivityEditor.ExpressionActivityEditor="C#" sap2010:WorkflowViewState.IdRef="ActivityBuilder_1"
+ xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+ xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib"
+ xmlns:sads="http://schemas.microsoft.com/netfx/2010/xaml/activities/debugger"
+ xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+ xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+ xmlns:sc="clr-namespace:System.Collections;assembly=System.Private.CoreLib"
+ xmlns:scg="clr-namespace:System.Collections.Generic;assembly=mscorlib"
+ xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib"
+ xmlns:ui="http://schemas.uipath.com/workflow/activities"
+ xmlns:uit="http://schemas.uipath.com/workflow/activities/terminal"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System.Activities</x:String>
+      <x:String>System.Activities.Statements</x:String>
+      <x:String>System.Activities.Expressions</x:String>
+      <x:String>System.Activities.Validation</x:String>
+      <x:String>System.Activities.XamlIntegration</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+      <x:String>Microsoft.VisualBasic.Activities</x:String>
+      <x:String>System</x:String>
+      <x:String>System.Collections</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.Collections.ObjectModel</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.Diagnostics</x:String>
+      <x:String>System.Drawing</x:String>
+      <x:String>System.IO</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>System.Net.Mail</x:String>
+      <x:String>System.Xml</x:String>
+      <x:String>System.Text</x:String>
+      <x:String>System.Xml.Linq</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+      <x:String>System.Windows.Markup</x:String>
+      <x:String>UiPath.Terminal</x:String>
+      <x:String>UiPath.Terminal.Activities</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>Microsoft.CSharp</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Linq</AssemblyReference>
+      <AssemblyReference>System.Core</AssemblyReference>
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>System.Data</AssemblyReference>
+      <AssemblyReference>System.Data.Common</AssemblyReference>
+      <AssemblyReference>System.Runtime.Serialization</AssemblyReference>
+      <AssemblyReference>System.ServiceModel</AssemblyReference>
+      <AssemblyReference>System.ServiceModel.Activities</AssemblyReference>
+      <AssemblyReference>System.Xaml</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>mscorlib</AssemblyReference>
+      <AssemblyReference>System.Drawing</AssemblyReference>
+      <AssemblyReference>System.Drawing.Primitives</AssemblyReference>
+      <AssemblyReference>System.Drawing.Common</AssemblyReference>
+      <AssemblyReference>System.Xml</AssemblyReference>
+      <AssemblyReference>System.Xml.Linq</AssemblyReference>
+      <AssemblyReference>PresentationFramework</AssemblyReference>
+      <AssemblyReference>WindowsBase</AssemblyReference>
+      <AssemblyReference>PresentationCore</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Terminal</AssemblyReference>
+      <AssemblyReference>UiPath.Terminal.Activities</AssemblyReference>
+      <AssemblyReference>System.Data.DataSetExtensions</AssemblyReference>
+      <AssemblyReference>System.Net.Mail</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="Morning Claims Report" sap2010:WorkflowViewState.IdRef="Sequence_1">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="s:String[]" Name="claimNumbers">
+        <Variable.Default>
+          <CSharpValue x:TypeArguments="s:String[]" sap2010:WorkflowViewState.IdRef="CSharpValue`1_1">new string[] { "CLM-1002", "CLM-1005", "CLM-1006" }</CSharpValue>
+        </Variable.Default>
+      </Variable>
+      <Variable x:TypeArguments="x:String" Name="claimStatus" />
+      <Variable x:TypeArguments="x:String" Name="screenText" />
+    </Sequence.Variables>
+    <ui:LogMessage DisplayName="Log report start" Level="Info" sap2010:WorkflowViewState.IdRef="LogMessage_1">
+      <ui:LogMessage.Message>
+        <InArgument x:TypeArguments="x:Object">
+          <CSharpValue x:TypeArguments="x:Object" sap2010:WorkflowViewState.IdRef="CSharpValue`1_2">"Morning claims report for " + DateTime.Today.ToString("yyyy-MM-dd") + ", claims: " + claimNumbers.Length</CSharpValue>
+        </InArgument>
+      </ui:LogMessage.Message>
+    </ui:LogMessage>
+    <uit:TerminalSession DisplayName="Claims system session" ContinueOnError="{x:Null}" ExistingConnection="{x:Null}" OutputConnection="{x:Null}" SSHPassword="{x:Null}" SSHUserName="{x:Null}" CloseConnection="True" DelayMS="1000" TimeoutMS="50000" sap2010:WorkflowViewState.IdRef="TerminalSession_1"
+                         ConnectionString="{}{'AttachExisting':false,'ConnectionProtocol':0,'ConnectionType':1,'EhllBasicMode':false,'EhllDll':null,'EhllEnhanced':true,'EhllFunction':'hllapi','EhllSession':'A','EnableSSL':false,'Host':'10.40.12.30','InProcessMode':false,'InternalEncoding':'ASCII','Mode':1,'Port':23,'Profile':null,'ProviderType':9,'ProxyHost':null,'ProxyPassword':null,'ProxyPort':0,'ProxyType':0,'ProxyUser':null,'ShowTerminal':false,'TerminalModel':0,'TerminalType':0}">
+      <uit:TerminalSession.Body>
+        <ActivityAction x:TypeArguments="uit:TerminalConnection">
+          <ActivityAction.Argument>
+            <DelegateInArgument x:TypeArguments="uit:TerminalConnection" Name="terminalSession" />
+          </ActivityAction.Argument>
+          <Sequence DisplayName="Do" sap2010:WorkflowViewState.IdRef="Sequence_2">
+            <TryCatch DisplayName="Collect claim statuses" sap2010:WorkflowViewState.IdRef="TryCatch_1">
+              <TryCatch.Try>
+                <Sequence DisplayName="Try" sap2010:WorkflowViewState.IdRef="Sequence_3">
+                  <uit:TerminalWaitScreenText DisplayName="Wait for sign on screen" MatchCase="{x:Null}" Text="SIGN ON" DelayMS="300" TimeoutMS="30000" WaitType="READY" sap2010:WorkflowViewState.IdRef="TerminalWaitScreenText_1" />
+                  <uit:TerminalSetFieldAtPosition DisplayName="Enter user ID" BackwardsCompatible="False" Row="7" Column="27" Text="CLMRPT" DelayMS="300" TimeoutMS="5000" WaitType="READY" sap2010:WorkflowViewState.IdRef="TerminalSetFieldAtPosition_1" />
+                  <uit:TerminalSetFieldAtPosition DisplayName="Enter password" BackwardsCompatible="False" Row="8" Column="27" Text="REPORT26" DelayMS="300" TimeoutMS="5000" WaitType="READY" sap2010:WorkflowViewState.IdRef="TerminalSetFieldAtPosition_2" />
+                  <uit:TerminalSendControlKey DisplayName="Sign on" Key="Transmit" DelayMS="1000" TimeoutMS="5000" WaitType="READY" sap2010:WorkflowViewState.IdRef="TerminalSendControlKey_1" />
+                  <uit:TerminalWaitScreenText DisplayName="Wait for main menu" MatchCase="{x:Null}" Text="MAIN MENU" DelayMS="300" TimeoutMS="30000" WaitType="READY" sap2010:WorkflowViewState.IdRef="TerminalWaitScreenText_2" />
+                  <uit:TerminalSetFieldAtPosition DisplayName="Choose claim inquiry" BackwardsCompatible="False" Row="12" Column="27" Text="1" DelayMS="300" TimeoutMS="5000" WaitType="READY" sap2010:WorkflowViewState.IdRef="TerminalSetFieldAtPosition_3" />
+                  <uit:TerminalSendControlKey DisplayName="Open claim inquiry" Key="Transmit" DelayMS="1000" TimeoutMS="5000" WaitType="READY" sap2010:WorkflowViewState.IdRef="TerminalSendControlKey_2" />
+                  <uit:TerminalWaitScreenText DisplayName="Wait for claim inquiry" MatchCase="{x:Null}" Text="CLAIM INQUIRY" DelayMS="300" TimeoutMS="30000" WaitType="READY" sap2010:WorkflowViewState.IdRef="TerminalWaitScreenText_3" />
+                  <ui:ForEach x:TypeArguments="x:String" CurrentIndex="{x:Null}" DisplayName="For each claim" sap2010:WorkflowViewState.IdRef="ForEach`1_1">
+                    <ui:ForEach.Values>
+                      <InArgument x:TypeArguments="sc:IEnumerable">
+                        <CSharpValue x:TypeArguments="sc:IEnumerable" sap2010:WorkflowViewState.IdRef="CSharpValue`1_3">claimNumbers</CSharpValue>
+                      </InArgument>
+                    </ui:ForEach.Values>
+                    <ui:ForEach.Body>
+                      <ActivityAction x:TypeArguments="x:String">
+                        <ActivityAction.Argument>
+                          <DelegateInArgument x:TypeArguments="x:String" Name="claimNumber" />
+                        </ActivityAction.Argument>
+                        <Sequence DisplayName="Body" sap2010:WorkflowViewState.IdRef="Sequence_4">
+                          <uit:TerminalSetFieldAtPosition DisplayName="Enter claim number" BackwardsCompatible="False" Row="6" Column="27" DelayMS="300" TimeoutMS="5000" WaitType="READY" sap2010:WorkflowViewState.IdRef="TerminalSetFieldAtPosition_4">
+                            <uit:TerminalSetFieldAtPosition.Text>
+                              <InArgument x:TypeArguments="x:String">
+                                <CSharpValue x:TypeArguments="x:String" sap2010:WorkflowViewState.IdRef="CSharpValue`1_4">claimNumber</CSharpValue>
+                              </InArgument>
+                            </uit:TerminalSetFieldAtPosition.Text>
+                          </uit:TerminalSetFieldAtPosition>
+                          <uit:TerminalSendControlKey DisplayName="Search claim" Key="Transmit" DelayMS="1000" TimeoutMS="5000" WaitType="READY" sap2010:WorkflowViewState.IdRef="TerminalSendControlKey_3" />
+                          <uit:TerminalWaitScreenText DisplayName="Wait for search result" MatchCase="{x:Null}" DelayMS="300" TimeoutMS="30000" WaitType="READY" sap2010:WorkflowViewState.IdRef="TerminalWaitScreenText_4">
+                            <uit:TerminalWaitScreenText.Text>
+                              <InArgument x:TypeArguments="x:String">
+                                <CSharpValue x:TypeArguments="x:String" sap2010:WorkflowViewState.IdRef="CSharpValue`1_5">"Claim . . . . : " + claimNumber</CSharpValue>
+                              </InArgument>
+                            </uit:TerminalWaitScreenText.Text>
+                          </uit:TerminalWaitScreenText>
+                          <uit:TerminalGetTextAtPosition DisplayName="Read claim status" Row="10" Column="28" Length="20" DelayMS="300" TimeoutMS="5000" WaitType="READY" sap2010:WorkflowViewState.IdRef="TerminalGetTextAtPosition_1">
+                            <uit:TerminalGetTextAtPosition.Text>
+                              <OutArgument x:TypeArguments="x:String">
+                                <CSharpReference x:TypeArguments="x:String" sap2010:WorkflowViewState.IdRef="CSharpReference`1_1">claimStatus</CSharpReference>
+                              </OutArgument>
+                            </uit:TerminalGetTextAtPosition.Text>
+                          </uit:TerminalGetTextAtPosition>
+                          <ui:LogMessage DisplayName="Log claim status" Level="Info" sap2010:WorkflowViewState.IdRef="LogMessage_2">
+                            <ui:LogMessage.Message>
+                              <InArgument x:TypeArguments="x:Object">
+                                <CSharpValue x:TypeArguments="x:Object" sap2010:WorkflowViewState.IdRef="CSharpValue`1_6">"Claim " + claimNumber + ": " + claimStatus.Trim()</CSharpValue>
+                              </InArgument>
+                            </ui:LogMessage.Message>
+                          </ui:LogMessage>
+                        </Sequence>
+                      </ActivityAction>
+                    </ui:ForEach.Body>
+                  </ui:ForEach>
+                  <uit:TerminalSendControlKey DisplayName="Leave claim inquiry" Key="F3" DelayMS="1000" TimeoutMS="5000" WaitType="READY" sap2010:WorkflowViewState.IdRef="TerminalSendControlKey_4" />
+                </Sequence>
+              </TryCatch.Try>
+              <TryCatch.Catches>
+                <Catch x:TypeArguments="s:Exception" sap2010:WorkflowViewState.IdRef="Catch`1_1">
+                  <ActivityAction x:TypeArguments="s:Exception">
+                    <ActivityAction.Argument>
+                      <DelegateInArgument x:TypeArguments="s:Exception" Name="exception" />
+                    </ActivityAction.Argument>
+                    <Sequence DisplayName="Catch" sap2010:WorkflowViewState.IdRef="Sequence_5">
+                      <uit:TerminalGetText DisplayName="Read current screen" DelayMS="0" TimeoutMS="5000" WaitType="NONE" sap2010:WorkflowViewState.IdRef="TerminalGetText_1">
+                        <uit:TerminalGetText.Text>
+                          <OutArgument x:TypeArguments="x:String">
+                            <CSharpReference x:TypeArguments="x:String" sap2010:WorkflowViewState.IdRef="CSharpReference`1_2">screenText</CSharpReference>
+                          </OutArgument>
+                        </uit:TerminalGetText.Text>
+                      </uit:TerminalGetText>
+                      <ui:LogMessage DisplayName="Log current screen" Level="Error" sap2010:WorkflowViewState.IdRef="LogMessage_3">
+                        <ui:LogMessage.Message>
+                          <InArgument x:TypeArguments="x:Object">
+                            <CSharpValue x:TypeArguments="x:Object" sap2010:WorkflowViewState.IdRef="CSharpValue`1_7">"Terminal screen:" + Environment.NewLine + screenText</CSharpValue>
+                          </InArgument>
+                        </ui:LogMessage.Message>
+                      </ui:LogMessage>
+                      <Rethrow DisplayName="Rethrow original error" sap2010:WorkflowViewState.IdRef="Rethrow_1" />
+                    </Sequence>
+                  </ActivityAction>
+                </Catch>
+              </TryCatch.Catches>
+            </TryCatch>
+          </Sequence>
+        </ActivityAction>
+      </uit:TerminalSession.Body>
+    </uit:TerminalSession>
+    <ui:LogMessage DisplayName="Log report end" Level="Info" sap2010:WorkflowViewState.IdRef="LogMessage_4">
+      <ui:LogMessage.Message>
+        <InArgument x:TypeArguments="x:Object">
+          <CSharpValue x:TypeArguments="x:Object" sap2010:WorkflowViewState.IdRef="CSharpValue`1_8">"Morning claims report finished"</CSharpValue>
+        </InArgument>
+      </ui:LogMessage.Message>
+    </ui:LogMessage>
+  </Sequence>
+</Activity>
