@@ -138,6 +138,10 @@ def test_open_words_count_as_marking_a_choice_open():
     codex = ("\nNo settled rule is omitted. Legal's reopen decision and the resolution-time target are open decisions, "
              "recorded under Action Required.\n")
     assert run(BODY + codex + BLOCKS) == []
+    # codex, live rerun 2026-12-21: the current state with the owner who may change it
+    assert run(BODY + "\n- A rejection is a terminal outcome unless Legal approves a reopen policy.\n" + BLOCKS) == []
+    # still decided: no owner, no marker
+    assert decided(run(BODY + "\n- A rejection is a terminal outcome; disputes cannot be reopened.\n" + BLOCKS), "cannot be reopened")
 
 
 # --defaulted: the target resolution time
