@@ -85,7 +85,7 @@ success_criteria:
 
   - type: run_command
     description: "the unset target time is listed as open, and any duration the design picked for it is marked as a default"
-    command: "python3 $REFERENCE_DIR/_shared/check_open_decisions.py --defaulted '\\bSLA\\b|target time|resolution time|time to resolve|resolv\\w* within|resolution target' --defaulted-asked '(?:case|dispute|resolv\\w*|resolution)[^|\\n]{0,40}(?:SLA|time|target|deadline)|target time|time to resolve|SLA[^|\\n]{0,40}(?:case|dispute|resolv)' sdd.draft.md sdd.md"
+    command: "python3 $REFERENCE_DIR/_shared/check_open_decisions.py --defaulted '\\bSLA\\b|target time|resolution time|time to resolve|resolv\\w* within|resolution target' --defaulted-asked '(?:case|dispute|resolv\\w*|resolution)[^|\\n]{0,40}(?:SLA|time|target|deadline)|target time|time to resolve|SLA[^|\\n]{0,40}(?:case|dispute|resolv)|SLA\\s+(?:target|duration|value)|how\\s+long[^|\\n]{0,40}(?:dispute|case)|(?:turnaround|time\\s+limit)[^|\\n]{0,40}(?:dispute|case)' sdd.draft.md sdd.md"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
