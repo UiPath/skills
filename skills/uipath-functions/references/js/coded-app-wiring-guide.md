@@ -39,7 +39,7 @@ uip function serve    # terminal 1 — functions on :7070, hot reload
 npm run dev           # terminal 2 — app dev server (Vite, :5173)
 ```
 
-1. The app fetches `http://localhost:7070/<PATH>` directly — `serve` answers with CORS `Access-Control-Allow-Origin: *`, so the cross-port call works as-is.
+1. The app fetches `http://localhost:7070/<PATH>` directly — `serve` answers pages served from `localhost` / `127.0.0.1` with CORS `Access-Control-Allow-Origin: *`, so the cross-port call works as-is. Serve the app from one of those hosts: a page on any other host name gets `403`.
 2. Do NOT add `server.proxy` to the app's Vite config to reach the function — it breaks the app's OAuth callback (hard rule in the coded-apps guidance → `uipath-coded-apps`).
 3. `serve` decodes `ctx.user` from a forwarded Bearer JWT when the app sends one (decoded, not verified — dev convenience only); an unauthenticated call (plain curl) gets `ctx.user = null`. `ctx.robot` / `ctx.platform` local values and env fallbacks → [local-dev-guide.md](local-dev-guide.md).
 
