@@ -7,8 +7,8 @@ name: Refresh CLI declaration snapshots
 # skips in CI because the checker jobs install no `uip`. This job closes that
 # gap (MST-16782): nightly, it reads every declaration registered in
 # scripts/refresh-cli-declarations.py from `@uipath/cli@dev`, and when the part
-# a copy must match has moved, opens one PR that names what moved and which
-# hand-kept copies now fail. A version-only bump opens nothing.
+# a copy must match has moved, opens a PR linking to the run with the drift report.
+# A version-only bump opens nothing.
 #
 # Same build/publish split and the same secret split as refresh-uip-catalog.yml;
 # read that file's comments for why each piece is there. `publish` takes its
@@ -140,6 +140,9 @@ jobs:
       # and label calls use the App token.
       contents: write
     steps:
+      - name: Require an isolated GitHub-hosted runner
+        run: test "$RUNNER_ENVIRONMENT" = github-hosted
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
       - name: Download the refreshed files
@@ -148,14 +151,22 @@ jobs:
           name: refresh
           path: ${{ runner.temp }}/refresh
 
-      # `build` ran npm, so its artifact and its paths list are untrusted. The
-      # allowlist comes from this checkout's declarations instead.
+      # `build` ran npm, so its artifact and its paths list are untrusted. Each
+      # check reads this checkout, not the build job:
+      # - the allowlist comes from this checkout's declarations;
+      # - a snapshot may change only its Data, and a generated-block file only
+      #   inside its block, with each marker present once;
+      # - after applying, every generator re-runs from the applied snapshot and
+      #   must leave each block as it is, so block text the snapshot would not
+      #   render (and the generator's shape checks would not pass) is refused.
       - name: Apply the refreshed files
         run: |
           set -euo pipefail
           python3 scripts/refresh-cli-declarations.py --writable > "$RUNNER_TEMP/writable.txt"
+          python3 scripts/refresh-cli-declarations.py --verify-artifact "$RUNNER_TEMP/refresh/files"
           python3 scripts/apply-refresh-files.py --from "$RUNNER_TEMP/refresh/files" \
             --allow-file "$RUNNER_TEMP/writable.txt" > "$RUNNER_TEMP/applied.txt"
+          python3 scripts/refresh-cli-declarations.py --check-generated
           cat "$RUNNER_TEMP/applied.txt"
 
       # App token, not GITHUB_TOKEN, so the PR triggers the `pull_request:`
@@ -166,7 +177,7 @@ jobs:
         with:
           app-id: ${{ vars.REPO_BOT_APP_ID }}
           private-key: ${{ secrets.REPO_BOT_PRIVATE_KEY }}
-          permission-contents: write
+          permission-contents: read
           permission-pull-requests: write
           permission-issues: write
 
@@ -182,7 +193,6 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # A reused runner keeps .git between jobs: no hook runs while the App token is in env.
           git config --local core.hooksPath /dev/null
 
           git checkout -b "$BRANCH"
@@ -207,7 +217,7 @@ jobs:
 
           gh pr create \
             --title "chore: refresh CLI declaration snapshots ($CLI_VERSION)" \
-            --body-file "$RUNNER_TEMP/refresh/report.md" \
+            --body "Automated CLI declaration refresh. See the refresh artifact for the drift report: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --label "automated"
 
           PR_CREATED=true

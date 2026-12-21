@@ -233,7 +233,7 @@ uip maestro registry prepare --entity Orders --folder-path Finance/Prod
 # Recorded  ./.flow-sdk/resources.json
 ```
 
-For the native read, create, update and delete nodes, `compile` writes the folder key, resource key, two `resource: 'Entity'` binding rows, and the entity row in `bindings_v2.json`. For an event or a `_V3` connector activity, it writes one lowercase `entity` pair that every such node on the same entity shares, plus a `Property` row per event. Either way, `uip solution resources refresh` then declares it in the solution. Do not type keys; compile refuses an unrecorded entity.
+For the native read, create, update and delete nodes, `compile` writes the folder key, resource key, two `resource: 'Entity'` binding rows, and the entity row in `bindings_v2.json`. For an event or a `_V3` connector activity, it writes one lowercase `entity` pair that every such node on the same entity shares, plus a `Property` row per event. Either way, the solution's resource refresh (the `uipath-solution` skill) then declares it in the solution. Do not type keys; compile refuses an unrecorded entity.
 
 Run `prepare` from the directory used for `check` and `compile`, normally `<Solution>/<Name>/`; it records `./.flow-sdk/resources.json`. Within a solution (a `.uipx` in that folder or above), it searches the solution before the tenant.
 
@@ -247,7 +247,7 @@ Run `prepare` from the directory used for `check` and `compile`, normally `<Solu
 
 ### An entity the solution authors itself
 
-An entity from `uip df entities create <Name> --local` exists only in the solution until deployment and resolves the same way. Write `{ name: '<Name>' }`; from the Flow project folder, run the `prepare` printed by `check`. It reads the solution, records the entity in placeholder folder `99999999-9999-9999-9999-999999999999` (replaced by `flow debug` and `solution deploy`), and names `folder: 'solution_folder'` to pin.
+An entity from `uip df entities create <Name> --local` exists only in the solution until deployment and resolves the same way. Write `{ name: '<Name>' }`; from the Flow project folder, run `uip maestro registry prepare --entity <Name> --resource-source local --output json`. `check` prints that `prepare` without `--resource-source local`, which refuses with `RESOURCE_AMBIGUOUS` when a tenant entity has the same name; add the flag whenever you run or rerun `prepare`. `prepare` reads the solution, records the entity in placeholder folder `99999999-9999-9999-9999-999999999999` (replaced by `flow debug` and `solution deploy`), and names `folder: 'solution_folder'` to pin.
 
 Do not look it up on the tenant before deploy. Skipping that `prepare` leaves the keys out and makes it tenant-scoped; the run fails with `Entity <Name> does not exist`, naming an entity that does exist, and `flow validate` reports `INLINE_ENTITY_UNBOUND`. Fix it in `.flow.ts`, not in the compiled `.flow`, or the next `compile` reverts it. Creating and modelling follows the `uipath-platform` skill (Data Fabric, solution entities).
 

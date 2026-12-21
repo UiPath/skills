@@ -18,6 +18,8 @@ copies now fail. The report is markdown, meant to be a PR body.
     python3 scripts/refresh-cli-declarations.py --check           # report only, write nothing
     python3 scripts/refresh-cli-declarations.py --paths out.txt   # also list every path it changed
     python3 scripts/refresh-cli-declarations.py --writable        # every path a refresh may write; runs no CLI
+    python3 scripts/refresh-cli-declarations.py --verify-artifact DIR  # refuse changes outside Data / generated blocks
+    python3 scripts/refresh-cli-declarations.py --check-generated # fail if a generator would rewrite a block
 
 A generator may change only the blocks its module lists in GENERATED_BLOCKS
 ((file, start marker, end marker), ...). A change outside a block exits 1 and
@@ -273,16 +275,77 @@ def writable() -> list[str]:
     return sorted(path.relative_to(REPO).as_posix() for path in files)
 
 
+def _blocks(decl: Declaration) -> tuple:
+    return tuple(getattr(load_module(decl.module), "GENERATED_BLOCKS", ()))
+
+
+def verify_artifact(files: Path) -> list[str]:
+    """What the build job's refreshed files change beyond what a refresh may [CA-188].
+
+    `files` mirrors the repo. Compared with this (trusted) checkout: a snapshot may
+    change only its `Data`, and a GENERATED_BLOCKS file only inside its block, with
+    each marker present once. Runs no CLI and writes nothing.
+    """
+    problems = []
+    for d in DECLARATIONS:
+        snap = files / d.snapshot.relative_to(REPO)
+        if snap.is_file():
+            try:
+                new, old = json.loads(snap.read_text(encoding="utf-8")), json.loads(d.snapshot.read_text(encoding="utf-8"))
+            except ValueError as e:
+                problems.append(f"{rel(d.snapshot)} is not valid JSON ({e})")
+            else:
+                envelope = lambda p: {k: v for k, v in p.items() if k != "Data"} if isinstance(p, dict) else p
+                if not isinstance(new, dict) or "Data" not in new or envelope(new) != envelope(old):
+                    problems.append(f"{rel(d.snapshot)} changes more than its Data")
+        for path, start, end in _blocks(d):
+            art = files / path.relative_to(REPO)
+            if not art.is_file():
+                continue
+            got = outside_block(art.read_text(encoding="utf-8"), start, end)
+            if got is None:
+                problems.append(f"{rel(path)}: the generated block's markers are missing, duplicated or out of order")
+            elif got != outside_block(path.read_text(encoding="utf-8"), start, end):
+                problems.append(f"{rel(path)} changes text outside its generated block")
+    return problems
+
+
+def check_generated() -> list[str]:
+    """Re-run every generator over the checkout; name each block file it changes.
+
+    Run after the refreshed files are applied: a block that is not exactly what
+    its generator renders from the applied snapshot did not come from it. The
+    generators read only the snapshot and run no CLI.
+    """
+    files = {path for d in DECLARATIONS if d.generators for path, _, _ in _blocks(d)}
+    before = {path: path.read_bytes() for path in files}
+    problems = []
+    for d in DECLARATIONS:
+        for argv in d.generators:
+            gen = subprocess.run(argv, cwd=REPO, capture_output=True, text=True)
+            if gen.returncode != 0:
+                problems.append(f"generator {' '.join(Path(a).name for a in argv)} failed: {(gen.stdout + gen.stderr).strip()}")
+    problems += [f"{rel(path)} is not what its generator renders from the snapshot" for path in sorted(files) if path.read_bytes() != before[path]]
+    return problems
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--report", type=Path, help="write the markdown report here")
     parser.add_argument("--check", action="store_true", help="compare only; write no snapshot")
     parser.add_argument("--paths", type=Path, help="write every repo-relative path the refresh changed here, one per line")
     parser.add_argument("--writable", action="store_true", help="print every path a refresh may write, then exit; runs no CLI")
+    parser.add_argument("--verify-artifact", type=Path, metavar="DIR", help="refuse refreshed files under DIR that change more than a refresh may, then exit")
+    parser.add_argument("--check-generated", action="store_true", help="re-run the generators; fail if any block changes, then exit")
     args = parser.parse_args(argv)
     if args.writable:
         print("\n".join(writable()))
         return 0
+    if args.verify_artifact or args.check_generated:
+        problems = verify_artifact(args.verify_artifact) if args.verify_artifact else check_generated()
+        for p in problems:
+            print(f"::error::Refresh artifact refused: {p}. Nothing is published.", file=sys.stderr)
+        return 1 if problems else 0
     if args.check and args.paths:
         parser.error("--paths lists what a refresh wrote; --check writes nothing, so drop one of them")
 

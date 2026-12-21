@@ -13,3 +13,7 @@
 
    Then list the local resources again and confirm each one is there. A resource the solution does not declare stays unresolved when the solution is deployed.
 <!--skill-flavor:solution-resources-refresh:end-->
+
+<!--skill-flavor:process-tool-solution-files-rule:start-->
+13. **Process tools require solution-level resource files and `debug_overwrites.json`.** Whether local or external, you need the agent-level `resources/{ToolName}/resource.json`, solution-level files under `resources/solution_folder/`, AND a `userProfile/<userId>/debug_overwrites.json` for folder resolution. In Studio Web the host registers the agent project in the open solution when `uip agent init` creates it, and there is no resource refresh: declare each tenant resource the tool uses with `uip solution resources add` (see "Never run `uip solution resources refresh` in Studio Web" below). Without these, Studio Web will show "resource is missing in this environment". See [capabilities/process/solution-files.md](../capabilities/process/solution-files.md).
+<!--skill-flavor:process-tool-solution-files-rule:end-->

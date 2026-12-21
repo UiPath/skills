@@ -1,0 +1,22 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "Helper",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "e684c03c-115c-466e-9f95-183b24bbafe5",
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "Helper"
+    },
+    "locks": [],
+    "key": "2aea85bc-e4a8-4862-a96c-bf546773625b",
+    "files": []
+  }
+}

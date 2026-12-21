@@ -134,6 +134,9 @@ jobs:
       # and label calls use the App token.
       contents: write
     steps:
+      - name: Require an isolated GitHub-hosted runner
+        run: test "$RUNNER_ENVIRONMENT" = github-hosted
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
       - name: Download the refreshed files
@@ -157,7 +160,7 @@ jobs:
         with:
           app-id: ${{ vars.REPO_BOT_APP_ID }}
           private-key: ${{ secrets.REPO_BOT_PRIVATE_KEY }}
-          permission-contents: write
+          permission-contents: read
           permission-pull-requests: write
           permission-issues: write
 
@@ -175,7 +178,6 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # A reused runner keeps .git between jobs: no hook runs while the App token is in env.
           git config --local core.hooksPath /dev/null
 
           git checkout -b "$BRANCH"

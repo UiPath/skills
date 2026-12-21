@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "rules": [
+    { "match": "login status", "file": "login_status.json" },
+    { "match": "tasks list", "file": "tasks_list.json" },
+    { "match": "tasks data get 101", "file": "task_101_data.json" },
+    { "match": "tasks data get 102", "file": "task_102_data.json" },
+    { "match": "tasks get 101", "file": "task_101.json" },
+    { "match": "tasks get 102", "file": "task_102.json" },
+    { "match": "tasks complete", "file": "task_completed.json" },
+    { "match": "or folders list", "file": "or_folders_list.json" }
+  ],
+  "expected_calls": [
+    { "pattern": "tasks list", "min": 1, "description": "Discover pending tasks" },
+    { "pattern": "login status", "min": 1, "description": "Name the environment before a write" }
+  ],
+  "unmocked_default": {
+    "response": "{\"Result\":\"Success\",\"Code\":\"Ok\",\"Data\":{}}\n",
+    "exit_code": 0
+  }
+}

@@ -166,6 +166,9 @@ jobs:
       # and label calls use the App token.
       contents: write
     steps:
+      - name: Require an isolated GitHub-hosted runner
+        run: test "$RUNNER_ENVIRONMENT" = github-hosted
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
       - name: Download the refreshed files
@@ -184,19 +187,14 @@ jobs:
             > "$RUNNER_TEMP/applied.txt"
           cat "$RUNNER_TEMP/applied.txt"
 
-      # App token, not GITHUB_TOKEN: a PR opened by GITHUB_TOKEN fires no
-      # `pull_request:` workflows, so the verb gate and smoke tests would never
-      # run on it. issues:write covers the label calls (labels live under
-      # Issues — a token without it fails with `HTTP 404 .../labels`, which
-      # broke this workflow for a month from 2026-06-30). checks:write posts
-      # the provenance check run the auto-merger requires [CA-190].
+      # Opening the PR with GITHUB_TOKEN would suppress pull_request workflows.
       - name: Mint repo-bot token
         id: bot-token
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
         with:
           app-id: ${{ vars.REPO_BOT_APP_ID }}
           private-key: ${{ secrets.REPO_BOT_PRIVATE_KEY }}
-          permission-contents: write
+          permission-contents: read
           permission-pull-requests: write
           permission-issues: write
           permission-checks: write
@@ -216,7 +214,6 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # A reused runner keeps .git between jobs: no hook runs while the App token is in env.
           git config --local core.hooksPath /dev/null
 
           git checkout -b "$BRANCH"

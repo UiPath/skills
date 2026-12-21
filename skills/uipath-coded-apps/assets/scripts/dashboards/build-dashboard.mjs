@@ -484,6 +484,55 @@ export function parseEvent(line) {
 // ── Template helpers ───────────────────────────────────────────────────────────
 
 /**
+ * Fill template placeholders in ONE pass, so a substituted value is never re-scanned.
+ * `code` values are spliced verbatim. `text` values are user text and become string
+ * literals for the context the template uses: '<K>' (JS string) → '…', "<K>" (JSX
+ * attribute) or bare <K> (JSX text) → {"…"}. Unknown keys are left in place.
+ * Text keys may only appear in a template as '<K>', "<K>" (JSX attribute) or a whole
+ * JSX text child (>…<K>…<). Anything else, e.g. inside a larger string or template
+ * literal, throws: the {"…"} form would not be a literal there.
+ * @param {string} content
+ * @param {RegExp} re - global; group 1 = optional surrounding quote, group 2 = key
+ * @param {Record<string, string>} code
+ * @param {Record<string, unknown>} text
+ */
+export function fillPlaceholders(content, re, code, text) {
+  return content.replace(re, (m, q, key, offset) => {
+    if (Object.hasOwn(text, key)) {
+      if (q === '') {
+        const before = content.slice(0, offset).trimEnd().slice(-1)
+        const after = content.slice(offset + m.length).trimStart()[0]
+        if (before !== '>' || after !== '<') {
+          const at = content.slice(Math.max(0, offset - 20), offset + m.length + 20)
+          throw new Error(`Text placeholder ${m} sits inside other text (${JSON.stringify(at)}); ` +
+            `it must be quoted on its own ('${m}' or "${m}") or be a whole JSX text child.`)
+        }
+      }
+      // "<K>" becomes {"…"}, which is only a literal as a JSX attribute value (attr="<K>").
+      if (q === '"' && content[offset - 1] !== '=') {
+        throw new Error(`Text placeholder ${m} must be a JSX attribute value (attr=${m}).`)
+      }
+      const value = String(text[key] ?? '')
+      return q === "'" ? sqLiteral(value) : `{${JSON.stringify(value)}}`
+    }
+    return Object.hasOwn(code, key) ? q + code[key] + q : m
+  })
+}
+
+/** A single-quoted JS string literal, so normal output keeps its '…' quoting. */
+export function sqLiteral(value) {
+  // JSON already escaped everything but '. ` and $ are escaped too, so the literal
+  // stays plain text even if a template ever puts '<K>' inside a template literal.
+  return `'${JSON.stringify(String(value)).slice(1, -1).replace(/\\"/g, '"').replace(/['`$]/g, '\\$&')}'`
+}
+
+// Every template use of these keys is quoted (or JSX text), so they are filled as literals.
+const TEXT_SUBS = [
+  'TITLE', 'SUBTITLE', 'EMPTY_MESSAGE', 'X_KEY', 'Y_KEY', 'NAME_KEY', 'DATA_KEY',
+  'RATE_NUM', 'RATE_DEN', 'DETAIL_ROUTE', 'HEADLINE_MODE', 'DELTA_POLARITY',
+]
+
+/**
  * Load a widget template and apply <PLACEHOLDER> substitutions.
  * Injects time constants after the last import line.
  * @param {string} templateName
@@ -495,9 +544,9 @@ function applyTemplate(templateName, subs) {
   if (!existsSync(templatePath)) fail(`Template not found: ${templateName}.tsx in ${widgetsDir()}`)
   let content = readFileSync(templatePath, 'utf8')
 
-  for (const [key, value] of Object.entries(subs)) {
-    content = content.split(`<${key}>`).join(value)
-  }
+  const code = {}, text = {}
+  for (const [key, value] of Object.entries(subs)) (TEXT_SUBS.includes(key) ? text : code)[key] = value
+  content = fillPlaceholders(content, /(["']?)<([A-Z][A-Z_]+)>\1/g, code, text)
 
   // Detect unresolved placeholders — a remaining <UPPER_CASE> token means a
   // placeholder was in the template but not supplied in the substitution map.
@@ -528,6 +577,7 @@ function applyTemplate(templateName, subs) {
  */
 export function generateViewFile(widget) {
   const { componentName, title, subtitle = '', moduleSpecifier, detailExport, detailColumns, defaultSortKey, detailView = null } = widget
+  const titleLit = JSON.stringify(title ?? componentName), subtitleLit = JSON.stringify(subtitle)
 
   const columnsExpr = detailColumns ? detailColumns : 'autoColumns(rows)'
   const sortKeyExpr = defaultSortKey ? JSON.stringify(defaultSortKey) : '(columns[0]?.key as string)'
@@ -539,17 +589,17 @@ export function generateViewFile(widget) {
     ? `  const d = (data && !Array.isArray(data)) ? (data as Record<string, unknown[]>) : { rows: toRows(data ?? []) }
 
   if (loading) return (
-    <DetailViewShell title="${title ?? componentName}" description="${subtitle}">
+    <DetailViewShell title={${titleLit}} description={${subtitleLit}}>
       <LoadingState height="h-96" />
     </DetailViewShell>
   )
   if (error) return (
-    <DetailViewShell title="${title ?? componentName}" description="${subtitle}">
+    <DetailViewShell title={${titleLit}} description={${subtitleLit}}>
       <EmptyState message={error.message} />
     </DetailViewShell>
   )
   return (
-    <DetailViewShell title="${title ?? componentName}" description="${subtitle}">
+    <DetailViewShell title={${titleLit}} description={${subtitleLit}}>
       <div className="space-y-6">
 ${compiled.jsx}
       </div>
@@ -559,17 +609,17 @@ ${compiled.jsx}
   const columns = ${columnsExpr}
 
   if (loading) return (
-    <DetailViewShell title="${title ?? componentName}" description="${subtitle}">
+    <DetailViewShell title={${titleLit}} description={${subtitleLit}}>
       <LoadingState height="h-96" />
     </DetailViewShell>
   )
   if (error) return (
-    <DetailViewShell title="${title ?? componentName}" description="${subtitle}">
+    <DetailViewShell title={${titleLit}} description={${subtitleLit}}>
       <EmptyState message={error.message} />
     </DetailViewShell>
   )
   return (
-    <DetailViewShell title="${title ?? componentName}" description="${subtitle}">
+    <DetailViewShell title={${titleLit}} description={${subtitleLit}}>
       <RecordsTable rows={rows} columns={columns} defaultSortKey={${sortKeyExpr}} />
     </DetailViewShell>
   )`
@@ -581,7 +631,7 @@ import { useWidgetData } from '@/hooks/useWidgetData'
 import { LoadingState, EmptyState } from '@/dashboard/chrome'
 import { fmtNumber, fmtPercent, fmtDuration, fmtTimeAgo } from '@/lib/format'
 import { toneClass } from '@/lib/widget'
-import { ${detailExport} } from '${moduleSpecifier}'${extraImports}
+import { ${detailExport} } from ${sqLiteral(moduleSpecifier)}${extraImports}
 
 type Row = Record<string, unknown>
 
@@ -626,6 +676,7 @@ ${body}
  */
 export function generateKeyedDetailViewFile(widget) {
   const { componentName, title, subtitle = '', moduleSpecifier, detailColumns, detailView = null } = widget
+  const titleLit = JSON.stringify(title ?? componentName), subtitleLit = JSON.stringify(subtitle)
   const columnsExpr = detailColumns ? detailColumns : 'autoColumns(rows)'
 
   const compiled = detailView ? compileDetailWidgets(detailView, 'd') : null
@@ -640,20 +691,20 @@ export function generateKeyedDetailViewFile(widget) {
 
   const body = detailView
     ? `  const d = (data && !Array.isArray(data)) ? (data as Record<string, unknown[]>) : { rows: toRows(data as unknown) }
-  const heading = key ? \`${title ?? componentName}: \${decodeURIComponent(key)}\` : '${title ?? componentName}'
+  const heading = key ? ${titleLit} + ': ' + decodeURIComponent(key) : ${titleLit}
 
   if (loading) return (
-    <DetailViewShell title={heading} description="${subtitle}">
+    <DetailViewShell title={heading} description={${subtitleLit}}>
       <LoadingState height="h-96" />
     </DetailViewShell>
   )
   if (error) return (
-    <DetailViewShell title={heading} description="${subtitle}">
+    <DetailViewShell title={heading} description={${subtitleLit}}>
       <EmptyState message={error.message} />
     </DetailViewShell>
   )
   return (
-    <DetailViewShell title={heading} description="${subtitle}">
+    <DetailViewShell title={heading} description={${subtitleLit}}>
       <div className="space-y-6">
 ${compiled.jsx}
       </div>
@@ -661,20 +712,20 @@ ${compiled.jsx}
   )`
     : `  const rows = data
   const columns = ${columnsExpr}
-  const heading = key ? \`${title ?? componentName}: \${decodeURIComponent(key)}\` : '${title ?? componentName}'
+  const heading = key ? ${titleLit} + ': ' + decodeURIComponent(key) : ${titleLit}
 
   if (loading) return (
-    <DetailViewShell title={heading} description="${subtitle}">
+    <DetailViewShell title={heading} description={${subtitleLit}}>
       <LoadingState height="h-96" />
     </DetailViewShell>
   )
   if (error) return (
-    <DetailViewShell title={heading} description="${subtitle}">
+    <DetailViewShell title={heading} description={${subtitleLit}}>
       <EmptyState message={error.message} />
     </DetailViewShell>
   )
   return (
-    <DetailViewShell title={heading} description="${subtitle}">
+    <DetailViewShell title={heading} description={${subtitleLit}}>
       <RecordsTable rows={rows} columns={columns} />
     </DetailViewShell>
   )`
@@ -688,7 +739,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { LoadingState, EmptyState } from '@/dashboard/chrome'
 import { fmtNumber, fmtPercent, fmtDuration, fmtTimeAgo } from '@/lib/format'
 import { toneClass } from '@/lib/widget'
-import { fetchDetailByKey } from '${moduleSpecifier}'${extraImports}
+import { fetchDetailByKey } from ${sqLiteral(moduleSpecifier)}${extraImports}
 
 type Row = Record<string, unknown>
 
@@ -785,7 +836,7 @@ export function Dashboard() {
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-screen-2xl px-4 py-8 md:px-8 md:py-10">
-        <Header title="${dashboardName}" description="${dashboardDescription || 'Operational metrics dashboard'}" />
+        <Header title={${JSON.stringify(dashboardName)}} description={${JSON.stringify(dashboardDescription || 'Operational metrics dashboard')}} />
 ${kpiSection}${chartSection}${tableSection}
       </div>
     </div>
@@ -882,6 +933,36 @@ export function injectAppRoutes(projectPath, viewWidgetNames, keyedViews = []) {
 
 // ── Resolution Engine ──────────────────────────────────────────────────────────
 
+// Metric fields spliced into generated code as identifiers, JSX tags, file names or import paths.
+const IDENTIFIER_RE = /^[A-Z][A-Za-z0-9]*$/ // lucide icon names (e.g. BarChart3) and component names
+const MODULE_RE = /^metrics\/[\w-]+(?:\/[\w-]+)*\.ts$/
+const NAME_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/ // kebab-case: default module path and component name
+export const WIDGET_KEY_RE = /^\w+$/ // a stored widget key / edit target: used in file names
+
+/**
+ * Errors for the metric fields that end up as code or paths: name, icon, componentName, module.
+ * @param {IntentMetric} m
+ * @returns {string[]}
+ */
+export function metricCodeFieldErrors(m) {
+  const errors = []
+  if (m.name && (typeof m.name !== 'string' || !NAME_RE.test(m.name))) {
+    errors.push(`metric ${JSON.stringify(m.name)} has invalid name — must be kebab-case (lowercase letters, digits, single hyphens), e.g. "agent-health"`)
+    return errors
+  }
+  // Check the name-derived component name too: it becomes file names and identifiers.
+  const fields = { icon: m.icon, componentName: m.componentName ?? (m.name ? toPascalCase(m.name) : null) }
+  for (const [k, v] of Object.entries(fields)) {
+    if (v != null && (typeof v !== 'string' || !IDENTIFIER_RE.test(v))) {
+      errors.push(`metric "${m.name}" has invalid ${k} ${JSON.stringify(v)} — must be a PascalCase identifier (letters and digits), e.g. "BarChart3"`)
+    }
+  }
+  if (m.module != null && (typeof m.module !== 'string' || !MODULE_RE.test(m.module))) {
+    errors.push(`metric "${m.name}" has invalid module ${JSON.stringify(m.module)} — must be a path like "metrics/agent-health.ts"`)
+  }
+  return errors
+}
+
 /**
  * Validate a DashboardIntent object and return an array of error messages.
  * Returns an empty array when the intent is valid.
@@ -934,10 +1015,25 @@ export function validateIntent(intent) {
     if (m.rowLink !== undefined && (typeof m.rowLink !== 'object' || !m.rowLink.key || typeof m.rowLink.key !== 'string')) {
       errors.push(`metric "${m.name}" rowLink must be an object with a string "key" (the row field used as the drill-down route param). The module must export fetchDetailByKey.`)
     }
+    errors.push(...metricCodeFieldErrors(m))
     // Rich detail-view spec — throws with a precise message on any violation.
     validateDetailView(m)
   }
   return errors
+}
+
+/**
+ * Errors for a project's state.json widgets — project data, so the keys (file names)
+ * and stored metrics are checked like a fresh intent before anything is regenerated.
+ * @param {object} state
+ * @returns {string[]}
+ */
+export function stateWidgetErrors(state) {
+  return Object.entries(state.widgets ?? {}).flatMap(([key, info]) => [
+    ...(WIDGET_KEY_RE.test(key) ? [] : [`widget key ${JSON.stringify(key)} must be letters, digits or _ ` +
+      `(rename the widget key in .dashboard/state.json, or rebuild from intent.json)`]),
+    ...(info?.intentMetric ? metricCodeFieldErrors(info.intentMetric) : []),
+  ])
 }
 
 /**
@@ -1171,7 +1267,7 @@ export function buildWidgetFile(metric, registryEntry = null, timeRange = '30d')
       dataHook:          'useWidgetData(fetchData, [])',
       hookImport:        [
                            "import { useWidgetData } from '@/hooks/useWidgetData'",
-                           `import { fetchData } from '${moduleSpecifier}'`,
+                           `import { fetchData } from ${sqLiteral(moduleSpecifier)}`,
                          ].join('\n'),
       sdkImportLine:     '',
       responseTypeImport: '',
@@ -1231,24 +1327,25 @@ export function buildWidgetFile(metric, registryEntry = null, timeRange = '30d')
   const subtitle     = autoSubtitle(metric, defaults, timeRange)
 
   let content = readFileSync(t3ShellPath, 'utf8')
-  content = content
-    .split('<<METRIC_IMPORT>>').join(`import { fetchData } from '${metricModuleSpecifier(metric)}'`)
-    .split('<<COMPONENT_NAME>>').join(componentName)
-    .split('<<TITLE>>').join(metric.title ?? componentName)
-    .split('<<DESCRIPTION>>').join(subtitle)
-    .split('<<ICON_NAME>>').join(iconName)
-    .split('<<DISPLAY_AS>>').join(displayAs ?? 'ranked-table')
-    .split('<<COLUMNS>>').join(columns)
-    .split('<<VALUE_FIELD>>').join(valueField)
-    .split('<<VALUE_LABEL>>').join(valueLabel)
-    .split('<<PREVIOUS_FIELD>>').join(previousField)
-    .split('<<DELTA_POLARITY>>').join(deltaPolarity)
-    .split('<<ROW_LINK_KEY>>').join(rowLinkKey)
-    .split('<<ROW_LINK_ROUTE>>').join(rowLinkRoute)
-    .split('<<KPI_DETAIL_ROUTE>>').join(kpiDetailRoute)
-    .split('<<DEFAULT_SORT_ASC>>').join(defaultSortAsc)
-    .split('<<EMPTY_MESSAGE>>').join(emptyMessage)
-  return content
+  return fillPlaceholders(content, /(["']?)<<([A-Z_]+)>>\1/g, {
+    METRIC_IMPORT: `import { fetchData } from ${sqLiteral(metricModuleSpecifier(metric))}`,
+    COMPONENT_NAME: componentName,
+    ICON_NAME: iconName,
+    COLUMNS: columns,
+    DEFAULT_SORT_ASC: defaultSortAsc,
+  }, {
+    TITLE: metric.title ?? componentName,
+    DESCRIPTION: subtitle,
+    EMPTY_MESSAGE: emptyMessage,
+    DISPLAY_AS: displayAs ?? 'ranked-table',
+    VALUE_FIELD: valueField,
+    VALUE_LABEL: valueLabel,
+    PREVIOUS_FIELD: previousField,
+    DELTA_POLARITY: deltaPolarity,
+    ROW_LINK_KEY: rowLinkKey,
+    ROW_LINK_ROUTE: rowLinkRoute,
+    KPI_DETAIL_ROUTE: kpiDetailRoute,
+  })
 }
 
 /**

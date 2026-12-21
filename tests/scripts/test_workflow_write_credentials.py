@@ -18,6 +18,7 @@ mints can only read contents.
 """
 
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -82,6 +83,14 @@ def test_the_repo_bot_key_is_only_read_inside_the_repo_bot_environment():
         assert _environment(job) == "repo-bot", f"{path.name}:{name} reads {BOT_KEY} outside the repo-bot environment"
 
 
+def test_repo_bot_jobs_refuse_self_hosted_runners_before_checkout_or_mint():
+    for path, name, job in _bot_jobs():
+        guard = job["steps"][0].get("run", "")
+        for runner in ("self-hosted", "github-hosted"):
+            result = subprocess.run(["bash", "-c", guard], env={"RUNNER_ENVIRONMENT": runner})
+            assert (result.returncode == 0) == (runner == "github-hosted"), (path, name)
+
+
 def test_a_repo_bot_job_runs_no_npm_node_or_cli():
     for path, name, job in _bot_jobs():
         for step in job.get("steps") or []:
@@ -143,6 +152,25 @@ def test_repo_read_tokens_are_read_only_and_scoped_to_named_repositories():
         permissions = {k: v for k, v in with_.items() if k.startswith("permission-")}
         assert permissions == {"permission-contents": "read"}, f"{where} asks the repo-read App for {permissions}"
         assert with_.get("repositories"), f"{where} mints a repo-read token for every installed repository"
+
+
+def test_repo_read_tokens_reach_only_the_two_internal_repositories():
+    # The repo-read key is a repository secret, so every writer of this repo can
+    # mint with it. That is acceptable only because both repos are internal (every
+    # org member reads them already) and this repo has no outside collaborator
+    # with write. Widening the list needs the same check.
+    for where, step in _mint_steps():
+        with_ = step.get("with", {})
+        if "REPO_READ_PRIVATE_KEY" in str(with_):
+            assert with_.get("owner") == "UiPath", where
+            assert set(str(with_["repositories"]).replace(",", " ").split()) <= {"cli", "coder_eval_uipath"}, where
+
+
+def test_only_the_auto_merger_token_can_write_contents():
+    # The refresh jobs push with the checkout's GITHUB_TOKEN; their App token
+    # only opens the PR and labels it. Only `gh pr merge` needs contents:write.
+    writers = [where for where, step in _mint_steps() if step.get("with", {}).get("permission-contents") == "write"]
+    assert writers == ["automerge-catalog-refresh.yml:merge"], writers
 
 
 def test_every_minted_token_names_its_permissions():

@@ -15,7 +15,7 @@ Execution ends with a hand-off for the engineer who maintains and deploys the bu
 | `parity/<TestCase>.md`, `checkpoints/<component>.md` | which assertion stands for each source checkpoint | with each test component ([test-execution-guide.md § Result parity](test-execution-guide.md)) |
 | `refactor-plan.md` | a refactor's decisions, differences from the source, kept outputs and what is not proven until it runs | once the refactor questions are answered ([refactor-guide.md § Refactor plan](refactor-guide.md)) |
 | `integration-check.md` | the independent review of the projects against each other and what became of each finding | after every project is built (§ 3.5) |
-| `reports/<project-slug>.md` | each project's group reports: files, validation and link counts, the activity kinds read, what each step's source defects became | at each group's end (§ 2.2 step 4) |
+| `reports/<project-slug>.md` | each project's group reports: files, validation and link counts, the activity kinds read, what each step's source defects became, what the cleanup sweep removed and added | at each group's end (§ 2.2 step 4), and after the cleanup sweep (§ 3.2a) |
 
 The README is the completion report. It is written for a reader who has this folder and the build but no working folder: in full sentences, with steps and components by the names the genome gives them ([configuration-questions-guide.md](configuration-questions-guide.md) rule 2b), source objects by the names their author wrote, and each decision with its reason, never by a ruling, part or finding number. It states each fact once: the tables stay in their files, and the README counts and links them. The final message to the user is the README's Status section and its path, followed by the deploy question when the build asks one ([execution-guide.md § 3.6](execution-guide.md)). A change to the build after the hand-off is written re-checks every file of the hand-off against the built projects before the build is delivered again: its steps and instructions as well as its tables and counts.
 
@@ -30,7 +30,7 @@ The README is the completion report. It is written for a reader who has this fol
 | Built | `<path to the solution or project folder>`: <projects, each with its type>; <n> files |
 | Source export | `<path>` (<identity>) | none — live capture or placeholders |
 | Built with | <skills, and the mandatory reads each performed> |
-| Run it | `<the owning skill's run command for each entry point>`, and a coded app's local address — <runs now, on the resources created | needs first: <what, and the open-items step that provides it>> |
+| Run it | `<the owning skill's run command for each entry point>`, and each coded app's local address |
 
 ## Status
 - Acceptance criteria: <n>/<total> met (§ Acceptance criteria).
@@ -41,6 +41,8 @@ The README is the completion report. It is written for a reader who has this fol
 - Tests: per test case, `Checkpoints: <source> / <asserted> / <not asserted: reasons> / <added>` (`parity/`).
 - Test data: <n> seed records, <variation files> filled from source rows, <n> credential assets declared | none.
 - Platform resources: <n> created in <the folder `<folder>` | the tenant> of `<tenant>` — <each by kind and name, an entity with whether its seed records are loaded>; <n> waiting on the user (a connection's sign-in, a credential or Secret asset) | none created — every one is an open item.
+- Data model reads: per component, each step's accesses, each with its pattern and the way it reads by (<recommended | another: why | none: unserved | none: a write, read from the entries>), each departure an owning skill reported, with why, each read no pattern matched, with its step and objects, for a `uipath-planner` edit of the Data model use table, and each read by a link the pattern's message names as not followed, as a read the table cannot express ([data-model-objects-guide.md](data-model-objects-guide.md) rule 6) | no Data model use table — each group read the `owner` and `reused` entries | no access contract.
+- Runs locally: <per entry point and coded app: runs now, on the resources created | a coded app on sample data, until <what real data needs: an external application, a deploy, the entity's records> | needs first: <what, and the open-items step that provides it>>.
 - Refactor: <the line of refactor-guide.md § Done> | not a refactor.
 - Before the first run: <n> setup steps (`open-items.md`).
 - Deployed: <version> into the folder `<folder>` of `<tenant>`; <each process and its folder, each app's address>; <n> steps left to a person | not deployed — `open-items.md` deploys it in any tenant.
