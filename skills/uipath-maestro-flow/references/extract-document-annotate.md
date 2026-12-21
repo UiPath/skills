@@ -28,7 +28,7 @@ Run `eval sets download` as evaluate.md shows. Each document in scope then has:
 | Layout | `digitization/<documentId>/dom.json` | Each word's page and box, for [attribution](#attribution) |
 | The document | `documents/<documentId>.<ext>` | The pages themselves. Read them, not only the markdown ([Read a document](#read-a-document)) |
 
-Digitize each document in scope that has no `document.md`, then fetch its markdown and its layout:
+Digitize each document in scope that has no `document.md`, then fetch its markdown and its layout. Upload the file from `documents/` first: `--document-id` takes the `Data.DocumentId` that `uploads create` returns, never the dataset's document id, which the service does not know.
 
 ```bash
 uip documents uploads create "<FILE_PATH>" [--folder-path "<FOLDER_PATH>"] --output json
@@ -44,7 +44,7 @@ uip documents digitize get "<RUN_ID>" --format dom [--folder-path "<FOLDER_PATH>
 Write `<OUTPUT_DIR>` beside the dataset folder, never inside it.
 <!--skill-flavor:annotate-output-dir:end-->
 
-The layout engine keeps tables' rows and columns, and the service takes it only with `--apply-ocr-on-pdf always`. `dom.json` is for [attribution](#attribution). Each `digitize start` is a new billed run: start one per document, and read its result again with `digitize get`, never with a second start. Pass `--folder-path` only when the user names a folder, and the same folder on every `uploads create`, `digitize start` and `digitize get` call; with none, the calls run in the signed-in user's Personal Workspace. On `Result: TimeoutError` the run is still going: run the `runs get` command the envelope's `Instructions` prints until it says `Succeeded`, then `digitize get`. Never start a second run. In a headless run, when the call needs a folder nobody gave, do not digitize: annotate from the pages and mark digitizing **[REQUIRED]** in the report. If digitizing fails, annotate from the document's pages alone and say so in the report.
+The layout engine keeps tables' rows and columns, and the service takes it only with `--apply-ocr-on-pdf always`. `dom.json` is for [attribution](#attribution). Each `digitize start` is a new billed run: start one per document, and read its result again with `digitize get`, never with a second start. Pass `--folder-path` only when the user names a folder, and the same folder on every `uploads create`, `digitize start` and `digitize get` call; with none, the calls run in the signed-in user's Personal Workspace. On `Result: TimeoutError` the run is still going: run the `runs get` command the envelope's `Instructions` prints until it says `Succeeded`, then `digitize get`. Never start a second run. A document with no `document.md` is always digitized: its pages alone are not enough, because attribution needs `dom.json`. Annotate from the pages instead only when a call refuses: in a headless run, when it refuses for want of a folder nobody gave, mark digitizing **[REQUIRED]** in the report; when it fails for another reason, fix what its `Instructions` say first, and if it still fails, say so in the report.
 
 A page with no text is a blank page. It is not a failed digitization.
 
