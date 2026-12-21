@@ -43,7 +43,7 @@ Delete the member's line and run `apply`: it prints `- project <Name>` and runs 
 
 ## Read-only commands
 
-`apply` reads the files, not these commands. Run them when the user asks to see what the solution holds (Critical Rule 8 in [SKILL.md](../SKILL.md#critical-rules)).
+`apply` reads the files, not these commands. Run them when the user asks to see what the solution holds (Critical Rule 7 in [SKILL.md](../SKILL.md#critical-rules)).
 
 ## Step 5: List Projects
 

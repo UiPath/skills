@@ -45,7 +45,7 @@ casePlan('<id>')
 
 ## Where `assetRef` works
 
-Only as a task input's `value`. Never in a rule `expression`, `skipWhen`, a
+Only as a task input's `value`. Never in a rule `expression`, a
 script task, or an `outputs` source: the engine resolves assets only in task
 inputs.
 

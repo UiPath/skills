@@ -53,7 +53,7 @@ walking the structural checklist in the classic skill's `references/structural-b
 
 Every task here is shared by both comparison arms: the classic `classic/skills/uipath-maestro-bpmn`
 (registry + raw XML; Studio Web's pinned generation) and the shipped `skills/uipath-maestro-bpmn`
-(the TypeScript builder SDK; `preview/skills/uipath-maestro-bpmn` is a symlink to it),
+(the TypeScript builder SDK; `preview/skills/uipath-maestro-bpmn` is a fork of it for the version 7 preview),
 selected by `agent.plugins` in the experiment, not by the task.
 Two things therefore have to stay out of the task YAMLs, or a run measures the fixture instead of the skill.
 

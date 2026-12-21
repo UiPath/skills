@@ -44,7 +44,9 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 | build | a reused Location, a library updated in place | [existing-project-guide.md](existing-project-guide.md), before the project first changes |
 | build | transactional | [transactional-execution-guide.md](transactional-execution-guide.md) § Projects from the split answers and § Groups and surfaces, before the first project |
 | build | Platform resources answer creates them; a coded app | [platform-resources-guide.md](platform-resources-guide.md) § Creating the resources; § A coded app's local run |
-| build | credential or Secret assets; a `uipath-maestro-case` component with a case SDD; a Data model objects table; an execution guide points into a section | [genome-reading-guide.md](genome-reading-guide.md) § Platform Dependencies; § Interface; § Data model objects; that section |
+| build | credential or Secret assets; a `uipath-maestro-case` component with a case SDD; an execution guide points into a section | [genome-reading-guide.md](genome-reading-guide.md) § Platform Dependencies; § Interface; that section |
+| build | the genome's Platform Dependencies hold a Data model objects table | [data-model-objects-guide.md § Every table](data-model-objects-guide.md#every-table), before the groups are planned |
+| build | that table has an `Ontology:` line | [data-model-objects-guide.md § With an `Ontology:` line](data-model-objects-guide.md#with-an-ontology-line) too, before the groups are planned: the build hands the data model to `uipath-ontology`'s Data-model mode before the group that builds the entities is planned |
 | build | extracted | [genome-reading-guide.md](genome-reading-guide.md) § Source Map, § Source values and § Source Defects; the build reads [source-frameworks-guide.md](source-frameworks-guide.md) names for the Source Map's framework |
 | build | UI activities | [ui-verification-guide.md](ui-verification-guide.md) |
 | build | test components | [test-execution-guide.md](test-execution-guide.md), by sections |

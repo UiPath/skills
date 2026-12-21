@@ -7,7 +7,7 @@ The skeleton's own gate reply is a different template ([gate reply](draft-skelet
 
 <!--skill-flavor:final-upload:start-->
 When the built process validates, the request allows an upload and the project has a solution (`.uipx`), run the [pre-flight](operate.md#pre-flight-before-any-cloud-action), which also stops the upload while a connector's enrichment is unresolved, then `uip solution upload <SolutionDir> --output json` returns the `Data.DesignerUrl`.
-When this run did not create the solution (neither its `uip solution init` nor its `bpmn init` made it), the upload first needs the user's consent ([Studio Web upload](operate.md#studio-web-upload) says what counts) and the [cloud-copy check](operate.md#check-the-cloud-copy-before-editing).
+When this run did not create the solution (neither its solution hand-off to the `uipath-solution` skill nor its `bpmn init` made it), the upload first needs the user's consent ([Studio Web upload](operate.md#studio-web-upload) says what counts) and the [cloud-copy check](operate.md#check-the-cloud-copy-before-editing).
 When that consent is missing, do not ask in this reply: skip the upload and say in the first line's one sentence that it waits for the user's go-ahead.
 When the cloud-copy check fails for a reason other than a missing cloud copy (offline, not logged in, a timeout), retry the download before the upload.
 When it still fails, skip the upload even if the user already allowed it, and say in the first line's one sentence that the Studio Web copy could not be checked, so nothing was uploaded, and that uploading would replace it unseen.
