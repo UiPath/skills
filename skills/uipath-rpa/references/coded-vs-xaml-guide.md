@@ -11,6 +11,7 @@ When to use coded workflows (C#), XAML workflows (low-code), Coded Source Files,
 Follow top-down. Stop at the first match.
 
 0. **Did the user specify a mode?** ("coded workflow", "XAML workflow", "create a .cs file", "low-code") → **Use what they asked for. Do not second-guess.**
+0a. **Is the project edited in Studio Web, or a process a Flow starts?** → **XAML with VB for every step**, as SKILL.md's XAML-or-coded rule says; stop.
 1. **Check the project's existing mode.** Match it unless there is a clear reason not to:
    - **XAML-only project** → default to XAML. Only go coded if steps 3-6 below apply.
    - **Coded-only project** → default to coded. Activities (Excel, Mail, UI automation) are available via services on `CodedWorkflow`.

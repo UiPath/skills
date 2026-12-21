@@ -96,7 +96,6 @@ uip rpa run --file-path "<FILE>" --project-dir "<PROJECT_DIR>" --skip-build --ou
 Helm:
 
 ```text
-[Information] Starting execution...
 [Information] <PROJECT_NAME> execution started
 [Information] Sum: 10
 [Information] <PROJECT_NAME> execution ended in: 00:00:00
@@ -110,8 +109,7 @@ Studio Desktop (same command, project open in Studio):
 { "Result": "Success", "Code": "Run", "Data": {
     "output": "Session ended", "errors": [],
     "logEntries": [ { "source": "Debug", "level": "Information", "message": "<PROJECT_NAME> execution started" },
-                    { "source": "Debug", "level": "Information", "message": "Sum: 10" },
-                    { "source": "Debug", "level": "Information", "message": "<PROJECT_NAME> execution ended in: 00:00:06" } ],
+      { "source": "Debug", "level": "Information", "message": "Sum: 10" } ],
     "debugState": "Completed" } }
 ```
 
@@ -134,7 +132,7 @@ uip rpa run --file-path Main.xaml --input-arguments-file args.json
 uip rpa packages install --packages 'id=UiPath.System.Activities,version=23.10.1' --packages id=UiPath.Excel.Activities
 ```
 
-Rules: `count=42` sends string `"42"`; `count:=42` sends number `42`. `debug test-activity` and `debug start-from-here` require VB/C# expression strings, so always use `=`. Single-quote tokens containing spaces, commas, or leading `@`; bare identifiers/numbers need no quotes. Windows PowerShell 5.1 strips inline double quotes: write such values to a UTF-8 file with `Set-Content -Encoding UTF8`, then use `key=@file`, `'@file'`, or `--<flag>-file`. Inline JSON remains accepted for backward compatibility but is unreliable on PowerShell 5.1; prefer pairs/files. `key=` passes an empty string and overrides a coded workflow's declared default; omit the flag to use the default.
+Rules: `count=42` sends string `"42"`; `count:=42` sends number `42`. `debug test-activity` and `debug start-from-here` require VB/C# expression strings, so always use `=`. Single-quote tokens containing spaces, commas, or leading `@`; bare identifiers/numbers need no quotes. Windows PowerShell 5.1 strips inline double quotes: write such values to a UTF-8 file with `Set-Content -Encoding UTF8`, then use `key=@file`, `'@file'`, or `--<flag>-file`. Prefer pairs or files to inline JSON. `key=` passes an empty string and overrides a coded workflow's declared default; omit the flag to use the default.
 
 ## validate
 
@@ -175,7 +173,7 @@ uip rpa workflow-examples list --tags web --limit 10 --output json
 uip rpa workflow-examples get --key "<BLOB_PATH>"
 ```
 
-Tags: `adobe-sign`, `asana`, `box`, `concur`, `confluence`, `database`, `document-understanding`, `docusign`, `dropbox`, `email-generic`, `excel`, `excel-online`, `freshbooks`, `freshdesk`, `github`, `gmail`, `google-calendar`, `google-docs`, `google-drive`, `google-sheets`, `gsuite`, `hubspot`, `intacct`, `jira`, `mailchimp`, `marketo`, `microsoft-365`, `onedrive`, `outlook`, `outlook-calendar`, `pdf`, `powerpoint`, `productivity`, `quickbooks`, `salesforce`, `servicenow`, `sharepoint`, `shopify`, `slack`, `smartsheet`, `stripe`, `teams`, `testing`, `trello`, `web`, `webex`, `word`, `workday`, `zendesk`, `zoom`.
+Tags are lowercase service names (`excel`, `outlook`, `jira`, `salesforce`, `web`).
 
 ## object-repository
 
@@ -298,7 +296,7 @@ Per-file `validate` loads the target through the workflow designer and compiles 
 | Invalid enum value | `ClickType="BogusValue"` | `Could not load <file>: 'Failed to create a '<Prop>' from the text '<value>''` |
 | Broken expression | `undefinedSymbol + 1` inside a `CSharpValue` | `CS0103: The name '<symbol>' does not exist in the current context` |
 
-`build` compiles every workflow, including untouched/unvalidated files, and applies analyzer rules and packaging. A project can therefore have clean edited files but fail on another file.
+`build` compiles every workflow, including untouched/unvalidated files, and applies analyzer rules and packaging.
 
 Neither per-file nor project `validate` checks an Invoke Workflow File's arguments against the invoked workflow; `build` does:
 
@@ -330,7 +328,7 @@ Error-severity analyzer rules fail `analyze`, `build`, and `pack`; per-file `val
 
 ## Smoke Test
 
-Clean `validate` and `build` are not runtime proof: attribute literals, activity CacheMetadata failures, and logic defects may appear only at runtime. After zero validation errors and a clean project build, run the workflow and inspect its output. Use `--skip-build` only when no edits occurred after the successful build; it executes the existing artifact and silently ignores later edits.
+Clean `validate` and `build` miss attribute literals, activity CacheMetadata failures and logic defects; when a workflow runs: [execution-maps-guide.md § Gate ≠ runtime proof](execution-maps-guide.md#gate--runtime-proof). Use `--skip-build` only when no edits occurred after the successful build; it executes the existing artifact and silently ignores later edits.
 
 ```bash
 uip rpa run --file-path "<FILE>" --skip-build --output json
@@ -340,28 +338,7 @@ uip rpa run --file-path "<FILE>" --skip-build --log-level Verbose --output json
 
 Use bare `run` after edits. For coded workflows, do not pair `build` with a default `run`/`debug start`: `build` deletes `.local/.codedworkflows/WorkflowRunnerService.cs`, causing default execution to fail `CS0246 'WorkflowRunnerService' does not exist in the namespace`. Use `build` → `run`/`debug start --skip-build`, or a bare `run`/`debug start`.
 
-**When to run:**
-1. Workflow has no compilation errors but you want to verify runtime behavior
-2. Workflow involves file I/O, API calls, or data transformations that could fail at runtime
-3. User specifically asks to test the workflow
-
-**When NOT to run:**
-1. Workflow has side effects (sends emails, modifies databases, calls external APIs) -- warn the user first
-2. Workflow requires interactive input (UI automation, attended triggers)
-3. Compilation errors still exist (fix those first)
-
-For runtime errors, analyze output, apply the one-fix rule, and retry. Stop after **2 failed runtime retry attempts** and present:
-
-```text
-Workflow execution failed after 2 retry attempts.
-
-**Error Details:** <specific error message and location>
-**Suggested Fix:** <analysis of what went wrong>
-**Next Steps:** Would you like me to:
-A) <recommended fix approach>
-B) <alternative approach>
-C) <user-driven approach>
-```
+For runtime errors, analyze output, apply the one-fix rule, and retry. Stop after **2 failed runtime retry attempts** and present the error and its location, what went wrong, and the options: a recommended fix, an alternative, and one the user drives.
 
 ## RPA-Specific Fix Procedures
 
@@ -405,7 +382,7 @@ uip rpa pack "<PROJECT_DIR>" "<OUTPUT_DIR>" --output json
 uip rpa publish "<NUPKG_PATH>" --output json
 ```
 
-`<PROJECT_DIR>` is positional 1 and contains `project.json`; `<OUTPUT_DIR>` is positional 2, must exist, and must be outside the project tree. `pack` refuses an in-tree output. Common optional flags (run `uip rpa pack --help` for the full set): `--package-version <SEMVER>` pins the version (otherwise project version); `--skip-analyze` skips the workflow-analyzer pass; use it only for known-clean builds or for a rule the user chose to skip ([§ Analyzer errors](#analyzer-errors)); `--governance-file-path <PATH>` applies governance; `--release-notes <TEXT>` stores notes `uip or packages get` returns; `--repository-{type,url,branch,commit}` record the source commit in the `.nuspec`. Capture JSON `PackagePath` (not merely `OutputPath`) for publishing. `pack` accepts neither `--project-path` nor `--project-dir`.
+Both are positional: `<PROJECT_DIR>` holds `project.json`; `<OUTPUT_DIR>` must exist outside the project tree, or `pack` refuses it. Common optional flags (run `uip rpa pack --help` for the full set): `--package-version <SEMVER>` pins the version (otherwise project version); `--skip-analyze` skips the workflow-analyzer pass; use it only for known-clean builds or for a rule the user chose to skip ([§ Analyzer errors](#analyzer-errors)); `--governance-file-path <PATH>` applies governance; `--release-notes <TEXT>` stores notes `uip or packages get` returns; `--repository-{type,url,branch,commit}` record the source commit in the `.nuspec`. Capture JSON `PackagePath` (not merely `OutputPath`) for publishing. `pack` accepts neither `--project-path` nor `--project-dir`.
 
 `publish` takes a package, never a project folder. Without a destination flag it uses the package type: process/test to the tenant Processes feed, library to tenant Libraries. Success returns `Data.Destination` (`TenantFeed`, `PersonalWorkspace`, `FolderFeed`, `SharedLibraries`), `Data.Feed`, and `Data.FeedId`. Pass at most one destination:
 

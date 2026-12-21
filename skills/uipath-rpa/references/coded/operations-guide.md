@@ -136,7 +136,7 @@ Each section below is read on its own trigger, listed in codedworkflow-reference
 
 ## Initialize a New Coded Project
 
-Only when the user asked for coded ("coded", ".cs", "C# workflow"); ambiguous requests are XAML ([../coded-vs-xaml-guide.md](../coded-vs-xaml-guide.md)). There is no coded-project command: create the project with `init` per [../environment-setup.md § Step 0.3](../environment-setup.md#step-03-creating-a-new-project), which scaffolds XAML either way.
+Only when the user asked for a coded project ("coded", ".cs", "C# workflow"); otherwise the project is XAML, with the coded steps [../coded-vs-xaml-guide.md](../coded-vs-xaml-guide.md) puts in it. There is no coded-project command: create the project with `init` per [../environment-setup.md § Step 0.3](../environment-setup.md#step-03-creating-a-new-project), which scaffolds XAML either way.
 
 1. Read the scaffolded `project.json` and build on its defaults (schema version, runtime options, dependencies); never replace it. Leave the scaffolded `Main.xaml`/`TestCase.xaml` in place: `.xaml` and `.cs` coexist.
 2. Plan the files: one per logical step, Coded Source Files for shared models and helpers, test cases with Given/When/Then and optional hooks ([../environment-setup.md § Designing Project Structure](../environment-setup.md#designing-project-structure)).
