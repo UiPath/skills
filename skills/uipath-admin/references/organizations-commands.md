@@ -77,7 +77,7 @@ uip admin organizations operation get <OPERATION_ID> --output json
 |----------|----------|-------------|
 | `<OPERATION_ID>` | Yes | Operation UUID returned by a tenant lifecycle command |
 
-Treat `Pending`, `Running`, and `InProgress` as in-progress; treat every other status, including `Succeeded`, `Failed`, and `Cancelled`, as terminal. Auto-poll up to 3× at 5-second intervals, surface every intermediate status, never loop silently or indefinitely, then ask the user. Follow [organization-management.md — Polling procedure](organization-management.md#polling-procedure-auto-poll-then-hand-off) for the numbered next-step menu after the 3-poll window.
+Read the status from `Data.OperationStatus`. It is verb-specific: `tenants create` reports `Creating` while it runs and `Created` when done. Classify it with [organization-management.md — Status vocabulary](organization-management.md#status-vocabulary); `-ing` forms such as `Creating` are in-progress, not terminal. Auto-poll up to 3× at 5-second intervals, surface every intermediate status, never loop silently or indefinitely, then ask the user. Follow [organization-management.md — Polling procedure](organization-management.md#polling-procedure-auto-poll-then-hand-off) for the numbered next-step menu after the 3-poll window.
 
 **Output code:** `OmsOperationGet`
 
