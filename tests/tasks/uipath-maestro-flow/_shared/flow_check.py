@@ -2,7 +2,8 @@
 
 Runs ``uip maestro flow debug --output json`` and asserts:
 
-1. ``finalStatus == "Completed"``.
+1. ``finalStatus`` in :data:`_SUCCESS_DEBUG_STATUSES` (``Completed``, or the
+   Orchestrator job's ``Successful``, as the CLI counts success).
 2. For each required node-type hint, at least one ``elementExecution`` with
    status ``Completed`` has ``elementType`` or ``extensionType`` containing
    the hint (case-insensitive). This guards against an agent hardcoding the
@@ -297,6 +298,10 @@ def _is_poll_timeout(result: subprocess.CompletedProcess) -> bool:
     )
 
 
+# `uip maestro flow debug` counts both as success (Orchestrator jobs report `Successful`).
+_SUCCESS_DEBUG_STATUSES = frozenset({"Completed", "Successful"})
+
+
 def _variables_unreadable(data: dict | None) -> str | None:
     """Return a reason when a *completed* debug payload's outputs could not be
     read (see :data:`_VARIABLES_UNREADABLE_ATTEMPTS`), else ``None``.
@@ -308,7 +313,7 @@ def _variables_unreadable(data: dict | None) -> str | None:
     if not isinstance(payload, dict):
         return None
     status = _get_ci(payload, "finalStatus", "FinalStatus")
-    if status != "Completed":
+    if not isinstance(status, str) or status not in _SUCCESS_DEBUG_STATUSES:
         return None
     err = _get_ci(payload, "variablesError", "VariablesError")
     if isinstance(err, dict):
@@ -571,6 +576,11 @@ def run_debug(
     if data is None:
         _fail(f"Could not parse JSON from flow debug\n{r.stdout}")
     payload = _get_ci(data, "Data") or {}
+    if isinstance(payload, dict):
+        # Every success status reads as `Completed` for the gate below and for callers.
+        for key, value in payload.items():
+            if str(key).lower() == "finalstatus" and isinstance(value, str) and value in _SUCCESS_DEBUG_STATUSES:
+                payload[key] = "Completed"
     if rotated_solution_ids:
         print(
             f"INTERIM ({_OVERWRITE_STUCK_ISSUE}): debug ran as a new import; Studio Web "
