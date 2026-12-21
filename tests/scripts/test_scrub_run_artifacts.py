@@ -279,6 +279,46 @@ def test_survivor_is_caught_by_the_verify_pass(tmp_path, monkeypatch):
     assert list(run.iterdir()) == []
 
 
+UNRECORDED_JWT = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJzeW50aGV0aWMifQ.c2lnbmF0dXJlLXZhbHVl"
+EMAIL = "jane.doe@example.org"
+
+
+def test_unrecorded_jwts_and_emails_are_masked_in_every_kept_file(tmp_path, monkeypatch):
+    run = _env(tmp_path, monkeypatch)
+    (run / "run.md").write_text(f"token {UNRECORDED_JWT} owner {EMAIL}", encoding="utf-8")
+    task = _put_task(run, success_criteria_results=[{"description": f"license for {EMAIL}", "score": 1.0}])
+    (task / "task.log").write_text(
+        f"no Enabled connection ({EMAIL}=Failed, john.roe@mail.example.com=Failed)\n"
+        f'{{"loginStatus":{{"accessToken":"{UNRECORDED_JWT}"}}}}',
+        encoding="utf-8",
+    )
+    assert scrub_mod.main(["x", str(run)]) == 0
+    assert (run / "run.md").read_text(encoding="utf-8") == "token *** owner ***"
+    assert (task / "task.log").read_text(encoding="utf-8") == (
+        'no Enabled connection (***=Failed, ***=Failed)\n{"loginStatus":{"accessToken":"***"}}'
+    )
+    published = json.loads((task / "task.json").read_text(encoding="utf-8"))
+    assert published["success_criteria_results"][0]["description"] == "license for ***"
+    assert EMAIL not in (task / "task.html").read_text(encoding="utf-8")
+
+
+def test_non_identifiers_with_an_at_sign_are_kept(tmp_path, monkeypatch):
+    run = _env(tmp_path, monkeypatch)
+    text = "npm i @uipath/skills@1.209.0 and uip@1.2.3; header eyJ.only"
+    (run / "run.md").write_text(text, encoding="utf-8")
+    assert scrub_mod.main(["x", str(run)]) == 0
+    assert (run / "run.md").read_text(encoding="utf-8") == text
+
+
+@pytest.mark.parametrize("survivor", [UNRECORDED_JWT, EMAIL])
+def test_a_jwt_or_email_survivor_is_caught_by_the_verify_pass(tmp_path, monkeypatch, survivor):
+    run = _env(tmp_path, monkeypatch)
+    (run / "run.md").write_text(survivor, encoding="utf-8")
+    monkeypatch.setattr(pathlib.Path, "write_bytes", lambda self, data: len(data))
+    assert scrub_mod.main(["x", str(run)]) == 1
+    assert list(run.iterdir()) == []
+
+
 @pytest.mark.parametrize("issued", [None, "", "\n"])
 def test_ci_without_an_issued_token_fails_closed(tmp_path, monkeypatch, issued):
     run = _env(tmp_path, monkeypatch, issued=())

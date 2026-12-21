@@ -11,7 +11,10 @@ Runs carry a live UiPath login, so nothing agent- or grader-authored is trusted:
   never copied, so no renderer escaping can hide a credential in them.
 * Other kept files (`run.*`, `experiment.*`, `variant.*`, `task.log`) must be strict
   UTF-8 text; every forwarded secret and every UiPath token issued in the run is
-  replaced verbatim, then a verify pass re-reads each file once.
+  replaced verbatim. Then, by shape, every JWT (a token the run never recorded, e.g.
+  one refreshed inside a task container) and every email address (Integration
+  Service connections are named after their owner's email) is masked. A verify pass
+  re-reads each file once and fails on any secret, JWT or email left.
 * Task text is redacted before it is serialized to JSON or HTML (escaping would hide a
   secret from a byte match). A missing or non-object `run.json`, an unreadable
   `task.json`, a scheduled task id without a result in every variant, or a result
@@ -65,6 +68,9 @@ _CRITERION_FIELDS = (
     "result_kind", "criterion_type", "description", "score", "evaluation_status", "pass_threshold", "gating",
 )
 _STR_CAP = 2000
+# Masked by shape, whatever their value: the run cannot list them in advance.
+_JWT = re.compile(rb"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*")
+_EMAIL = re.compile(rb"[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}")
 
 
 def allowed(rel: pathlib.PurePosixPath) -> bool:
@@ -148,7 +154,7 @@ def _values(env: dict[str, str], auth_file: pathlib.Path, issued: pathlib.Path) 
 def _replace(data: bytes, needles: list[bytes]) -> bytes:
     for needle in needles:
         data = data.replace(needle, b"***")
-    return data
+    return _EMAIL.sub(b"***", _JWT.sub(b"***", data))
 
 
 def check_coverage(found: dict[str, set[str]], expected_ids: list[str]) -> None:
@@ -215,7 +221,7 @@ def scrub(root: pathlib.Path, needles: list[bytes], expect_ids: list[str] | None
         check_coverage(found, expect_ids)
     for path in kept:  # verify, one read per file
         data = path.read_bytes()
-        if any(n in data for n in needles):
+        if any(n in data for n in needles) or _JWT.search(data) or _EMAIL.search(data):
             raise RuntimeError("secret survived the scrub")
     return withheld
 
