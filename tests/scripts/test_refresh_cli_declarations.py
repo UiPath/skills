@@ -589,6 +589,11 @@ def test_the_pr_step_reads_the_version_the_refresh_step_wrote():
     assert _pr_step()["env"].get("RAW_VERSION") == "${{ needs.build.outputs.cli_version }}"
 
 
+def test_the_bot_links_to_the_run_instead_of_posting_build_markdown():
+    body = _pr_step()["run"].split("gh pr create", 1)[1]
+    assert "--body-file" not in body and "$GITHUB_RUN_ID" in body
+
+
 def test_the_publish_job_takes_its_allowlist_from_writable_not_from_build():
     apply = next(s for s in _workflow_steps("publish") if "apply-refresh-files.py" in (s.get("run") or ""))
     assert "refresh-cli-declarations.py --writable" in apply["run"]

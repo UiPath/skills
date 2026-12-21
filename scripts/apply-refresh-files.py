@@ -22,9 +22,12 @@ Exit: 0 when applied, 1 when the artifact holds anything it should not.
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
 import shutil
 import sys
+from collections import Counter
 from pathlib import Path
 
 
@@ -46,6 +49,41 @@ def collect(source: Path, allowed: set[str]) -> tuple[list[str], list[str]]:
     return sorted(apply), problems
 
 
+def check_catalog(snapshot: dict, previous: dict) -> None:
+    if snapshot.keys() != previous.keys() or not re.fullmatch(
+        r"[a-zA-Z0-9._+-]{1,100}", snapshot["cli_version"]
+    ):
+        raise ValueError("invalid catalog fields or CLI version")
+    if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", snapshot["generated_at"]):
+        raise ValueError("invalid catalog timestamp")
+    command = re.compile(r"[\w-]+(?: [\w-]+)*", re.ASCII)
+    for field in ("verbs", "unwalkable_groups"):
+        names = snapshot[field]
+        if not isinstance(names, list) or names != sorted(set(names)):
+            raise ValueError(f"expected a sorted list of unique {field}")
+        if any(len(name) > 200 or not command.fullmatch(name) for name in names):
+            raise ValueError(f"invalid command in {field}")
+    if len(snapshot["verbs"]) < max(1000, 0.8 * len(previous["verbs"])):
+        raise ValueError("catalog lost too many verbs")
+    if not set(snapshot["unwalkable_groups"]).issubset(snapshot["verbs"]):
+        raise ValueError("unknown unwalkable group")
+
+
+def check_ratchet(ratchet: dict, previous: dict) -> None:
+    for skill, rule in ratchet.items():
+        old = previous[skill]
+        if rule.keys() != old.keys() or not isinstance(rule["allow"], list):
+            raise ValueError("invalid Studio Web rule")
+        counts = rule["ceiling"].values()
+        if any(type(n) is not int or n < 0 for n in counts) or sum(counts) > sum(old["ceiling"].values()):
+            raise ValueError("Studio Web ceiling increased")
+        # Rekeying can change the command attached to an existing exception.
+        allowed = Counter((e["file"], e["reason"]) for e in old["allow"])
+        proposed = Counter((e["file"], e["reason"]) for e in rule["allow"])
+        if proposed - allowed:
+            raise ValueError("new Studio Web exception")
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--from", dest="source", type=Path, required=True, help="the artifact's files directory")
@@ -65,10 +103,20 @@ def main(argv: list[str]) -> int:
 
     apply, problems = collect(args.source, allowed)
     repo = args.repo.resolve()
+    checks = {
+        "assets/uip-catalog-snapshot.json": check_catalog,
+        "tests/scripts/studioweb-browser-commands.json": check_ratchet,
+    }
     for rel in apply:
         target = repo / rel
         if target.is_symlink() or not target.resolve().is_relative_to(repo):
             problems.append(f"{rel} resolves outside the checkout")
+        elif rel in checks and not problems:
+            try:
+                proposed = json.loads((args.source / rel).read_text(encoding="utf-8"))
+                checks[rel](proposed, json.loads(target.read_text(encoding="utf-8")))
+            except (ValueError, KeyError, TypeError, AttributeError) as error:
+                problems.append(f"invalid {rel}: {error}")
     if problems:
         for p in problems:
             print(f"::error::Refresh artifact refused: {p}. Nothing was applied.", file=sys.stderr)

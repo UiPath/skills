@@ -7,8 +7,8 @@ name: Refresh CLI declaration snapshots
 # skips in CI because the checker jobs install no `uip`. This job closes that
 # gap (MST-16782): nightly, it reads every declaration registered in
 # scripts/refresh-cli-declarations.py from `@uipath/cli@dev`, and when the part
-# a copy must match has moved, opens one PR that names what moved and which
-# hand-kept copies now fail. A version-only bump opens nothing.
+# a copy must match has moved, opens a PR linking to the run with the drift report.
+# A version-only bump opens nothing.
 #
 # Same build/publish split and the same secret split as refresh-uip-catalog.yml;
 # read that file's comments for why each piece is there. `publish` takes its
@@ -140,6 +140,9 @@ jobs:
       # and label calls use the App token.
       contents: write
     steps:
+      - name: Require an isolated GitHub-hosted runner
+        run: test "$RUNNER_ENVIRONMENT" = github-hosted
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
       - name: Download the refreshed files
@@ -190,7 +193,6 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # A reused runner keeps .git between jobs: no hook runs while the App token is in env.
           git config --local core.hooksPath /dev/null
 
           git checkout -b "$BRANCH"
@@ -215,7 +217,7 @@ jobs:
 
           gh pr create \
             --title "chore: refresh CLI declaration snapshots ($CLI_VERSION)" \
-            --body-file "$RUNNER_TEMP/refresh/report.md" \
+            --body "Automated CLI declaration refresh. See the refresh artifact for the drift report: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --label "automated"
 
           PR_CREATED=true

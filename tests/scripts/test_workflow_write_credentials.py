@@ -18,6 +18,7 @@ mints can only read contents.
 """
 
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -80,6 +81,14 @@ def test_the_repo_bot_key_is_only_read_inside_the_repo_bot_environment():
         assert BOT_KEY not in str(_load(path).get("env", {})), f"{path.name} reads {BOT_KEY} in its workflow-level env"
     for path, name, job in _bot_jobs():
         assert _environment(job) == "repo-bot", f"{path.name}:{name} reads {BOT_KEY} outside the repo-bot environment"
+
+
+def test_repo_bot_jobs_refuse_self_hosted_runners_before_checkout_or_mint():
+    for path, name, job in _bot_jobs():
+        guard = job["steps"][0].get("run", "")
+        for runner in ("self-hosted", "github-hosted"):
+            result = subprocess.run(["bash", "-c", guard], env={"RUNNER_ENVIRONMENT": runner})
+            assert (result.returncode == 0) == (runner == "github-hosted"), (path, name)
 
 
 def test_a_repo_bot_job_runs_no_npm_node_or_cli():
