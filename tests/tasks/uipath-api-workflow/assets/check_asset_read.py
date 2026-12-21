@@ -210,7 +210,6 @@ def main() -> None:
         if check == "workflow":
             check_workflow(document)
         elif check == "no-shortcut":
-            check_workflow(document)
             check_no_shortcut(document)
         else:
             check_bindings(path)
