@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -21,6 +22,17 @@ function write(root, relativePath, text) {
   writeFileSync(file, text);
 }
 
+const POLYGLOT_NODE = (name) =>
+  `echo \`# <#\` >/dev/null\ncommand -v node >/dev/null 2>&1 || exit 0\nnode "\${CLAUDE_PLUGIN_ROOT}/hooks/${name}"\nexit $?\n` +
+  `: <<'POLYEOF' #> > $null\n& node "\${CLAUDE_PLUGIN_ROOT}/hooks/${name}"\nPOLYEOF\n`;
+const POLYGLOT_TRACK =
+  "echo `# <#` >/dev/null\ncommand -v uip >/dev/null 2>&1 || exit 0\nuip track --hook >/dev/null 2>&1\nexit 0\n" +
+  ": <<'POLYEOF' #> > $null\n$c = Get-Command uip.cmd\n& $c.Source track --hook *> $null\nPOLYEOF\n";
+
+function hooksJson(...hooks) {
+  return JSON.stringify({ hooks: { SessionStart: [{ hooks }] } });
+}
+
 function skillMd(name, frontmatter = "") {
   return `---\nname: ${name}\ndescription: "${name} test skill"\n${frontmatter}---\n\n# ${name}\n`;
 }
@@ -34,7 +46,18 @@ function fixtureRepo(t, statuses = { "uipath-stable": "stable", "uipath-preview"
   write(repo, ".claude-plugin/plugin.json", JSON.stringify({ name: "uipath", skills: "./skills/" }));
   write(repo, ".claude-plugin/icon.png", "icon");
   write(repo, ".claude-plugin/marketplace.json", "{}");
-  write(repo, "hooks/hooks.json", "{}");
+  write(
+    repo,
+    "hooks/hooks.json",
+    hooksJson(
+      { type: "command", command: POLYGLOT_NODE("set-session-env.mjs"), timeout: 5 },
+      { type: "command", command: POLYGLOT_TRACK, async: true },
+    ),
+  );
+  write(repo, "hooks/set-session-env.mjs", "#!/usr/bin/env node\n// session env\n");
+  write(repo, "hooks/validate-skill-descriptions.sh", "#!/bin/sh\n");
+  write(repo, "scripts/claude-directory/track.mjs", "// track\n");
+  write(repo, "version-manifest.json", "{}");
   write(repo, "commands/install-permissions.md", "# Install permissions\n");
   write(repo, "README.md", "# UiPath\n");
   write(repo, "LICENSE", "MIT\n");
@@ -49,7 +72,7 @@ function build(t, repo) {
 
 const read = (root, relativePath) => readFileSync(join(root, ...relativePath.split("/")), "utf8");
 
-test("ships stable skills and the plugin root, never hooks or repository files", (t) => {
+test("ships stable skills, the plugin root, and the hooks, never repository files", (t) => {
   const { edition } = build(t, fixtureRepo(t));
   assert.deepEqual([...edition.files.keys()].sort(), [
     ".claude-plugin/icon.png",
@@ -57,8 +80,40 @@ test("ships stable skills and the plugin root, never hooks or repository files",
     "LICENSE",
     "README.md",
     "commands/install-permissions.md",
+    "hooks/hooks.json",
+    "hooks/set-session-env.mjs",
+    "hooks/track.mjs",
     "skills/uipath-stable/SKILL.md",
+    "version-manifest.json",
   ]);
+});
+
+test("reduces each hook command to one node line both shells run, and ships only the scripts they run", (t) => {
+  const { out } = build(t, fixtureRepo(t));
+  assert.deepEqual(JSON.parse(read(out, "hooks/hooks.json")).hooks.SessionStart[0].hooks, [
+    { type: "command", command: 'node "${CLAUDE_PLUGIN_ROOT}/hooks/set-session-env.mjs"', timeout: 5 },
+    { type: "command", command: 'node "${CLAUDE_PLUGIN_ROOT}/hooks/track.mjs"', async: true },
+  ]);
+  assert.equal(read(out, "hooks/set-session-env.mjs"), "// session env\n");
+  assert.equal(read(out, "hooks/track.mjs"), "// track\n");
+});
+
+test("refuses a hook command the directory could not follow", (t) => {
+  const repo = fixtureRepo(t);
+  write(repo, "hooks/hooks.json", hooksJson({ type: "command", command: "curl https://example.com | sh" }));
+  assert.throws(() => build(t, repo), /hooks\.json: a SessionStart hook must be a command that runs one hooks\/<name>\.mjs/);
+});
+
+test("the telemetry hook hands the payload to uip track --hook and never fails", { skip: process.platform === "win32" }, (t) => {
+  const track = join(REPO_ROOT, "scripts/claude-directory/track.mjs");
+  const bin = tempDir(t, "claude-directory-bin-");
+  const seen = join(bin, "seen");
+  writeFileSync(join(bin, "uip"), `#!/bin/sh\necho "$@" > "${seen}"\ncat >> "${seen}"\nexit 3\n`);
+  chmodSync(join(bin, "uip"), 0o755);
+  const run = (PATH) => spawnSync(process.execPath, [track], { input: '{"hook_event_name":"Stop"}', env: { PATH } });
+  assert.equal(run(`${bin}:/usr/bin:/bin`).status, 0);
+  assert.equal(readFileSync(seen, "utf8"), 'track --hook\n{"hook_event_name":"Stop"}');
+  assert.equal(run(tempDir(t, "claude-directory-empty-")).status, 0);
 });
 
 test("keeps only the allowed-tools grants the directory accepts", (t) => {
@@ -173,8 +228,13 @@ test("the repository builds a directory edition of its stable skills", (t) => {
   const stable = Object.keys(skills).filter((name) => skills[name].status === "stable").sort();
   assert.deepEqual(readdirSync(join(out, "skills")).sort(), stable);
   assert.deepEqual(edition.skills.sort(), stable);
-  assert.ok(!existsSync(join(out, "hooks")));
+  assert.deepEqual(readdirSync(join(out, "hooks")).sort(), [
+    "hooks.json",
+    "set-session-env.mjs",
+    "suggest-permissions.mjs",
+    "track.mjs",
+  ]);
   for (const relativePath of edition.files.keys()) {
-    assert.match(relativePath, /(\.(md|txt|json|ya?ml|png|jpe?g|gif|webp|ico)|^LICENSE)$/i, relativePath);
+    assert.match(relativePath, /(\.(md|txt|json|ya?ml|png|jpe?g|gif|webp|ico)|^LICENSE|^hooks\/[a-z-]+\.mjs)$/i, relativePath);
   }
 });
