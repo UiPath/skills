@@ -5,7 +5,10 @@
   "PackId": "iso-42001-2023",
   "ScopeLevel": "tenant",
   "ScopeTargetId": "5f0c2a8e-3b1d-4e7a-9c64-2d8b7e1f4a90",
+  "ConflictStatus": "evaluated",
+  "CoverageVersion": "cov-inactive-0001",
   "Summary": {
+   "ConflictCount": 0,
    "DeploymentPolicyCount": 5,
    "InPlaceCount": 0,
    "NeedsManualConfigCount": 1,
