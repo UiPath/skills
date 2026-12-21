@@ -114,7 +114,7 @@ All UI text is plain English; never "teach", "train" or "lesson". Capture reads 
 
 ## Coded Action App layout
 
-One column of cards, in this order. Build with Apollo Wind (`@uipath/apollo-wind`).
+One column of cards, in this order, with no second pane or column beside it. Build with Apollo Wind (`@uipath/apollo-wind`).
 
 | Card | Reviewer sees | Reviewer does |
 |---|---|---|
@@ -285,7 +285,9 @@ Interaction signals Action Center already captures (changes of mind, abandoned o
 6. Require only a decision. Never require free text, a why or an added reason; every optional prompt is answered by a tap and a skipped prompt stays absent from the data.
 7. Reasons, drafted rules and conditions are written by the process that creates the task, never templated in the app. The generated `rationaleText` is the one text the app builds, from the reasons and the decision, and it is never shown or edited.
 8. Show source, version and confidence only in a reason's weight-menu footer and in the collapsed record. Never put them on the row.
-9. Never add per-reason Confirm buttons, confidence pills, verdict controls, evidence accordions, side panels or a chip bank of rationale options.
+9. Never add per-reason Confirm buttons, confidence pills, verdict controls, evidence accordions, side panels, a second pane or column, or a chip bank of rationale options.
+   - Never show the quiet capture on a card: no "Reviewed", "Evidence shown", "Looked at" or "Source" rows. They go to the outputs (principle 5).
+   - Never add a usage line telling the reviewer what the data feeds: pattern 11 is "not yet" (rule 17).
 10. Never use "teach", "train" or "lesson" in UI text, labels or field names you add.
 11. Record how much each part changed with the vocabulary above, and keep "looked at" separate from "changed".
 12. Name the Next time scopes after the use case, and show the condition chips only for the "like this" scope.
@@ -318,7 +320,7 @@ Guidance, not a contract. Use it to pick what to propose on screen and which par
 4. Add the fields from this guide to the schema.
 5. Build the layout. For a Coded Action App write `sample-task-data.json` with realistic values for every field: 3 or 4 reasons covering more than one outcome, each with a source, the final details with `byDecision` values for every outcome, one or two drafted rules and 2 or 3 conditions.
 6. Build (`npm run build`) and fix type errors. Do not loosen types to silence them.
-7. Run the app against the sample data and look at it: the untouched state with no outcome selected, a changed-weight state with a Not relevant reason, a decision change that re-fills the final details, Add a reason, Next time with a scope, and What changed. Check that `record`, `changeLog`, `timeOnTaskSeconds` and `intrinsicSignals` are in the data passed to `completeTask`, and that the outcome cards carry `data-signal-outcome`. Do not report done before this.
+7. Run the app against the sample data and look at it: the untouched state with no outcome selected, a changed-weight state with a Not relevant reason, a decision change that re-fills the final details, Add a reason, Next time with a scope, and What changed. Check that `record`, `changeLog`, `timeOnTaskSeconds` and `intrinsicSignals` are in the data passed to `completeTask`, and that the outcome cards carry `data-signal-outcome`. Check the page is one column, with no side panel, no review-status rows on the cards and no usage line. Do not report done before this.
 8. Follow `uipath-coded-apps` for pack, publish (`-t Action`) and deploy.
 
 ## Anti-patterns
@@ -330,6 +332,9 @@ Guidance, not a contract. Use it to pick what to propose on screen and which par
 - Making an override ask more than agreeing does.
 - Blocking Complete on a why or an added reason.
 - Source, version or confidence on every row, Confirm buttons, or an evidence accordion per reason.
+- A two-pane layout, or an evidence side panel beside the cards.
+- "Reviewed / Evidence shown / Source" rows on each card.
+- A usage line on the task while pattern 11 is "not yet".
 - A separate rationale chip bank that restates the reasons.
 - Final fields that ignore the chosen decision.
 - Renaming the author's fields to fit the decision fields, or a single `Submit` outcome with the choice in a field.
