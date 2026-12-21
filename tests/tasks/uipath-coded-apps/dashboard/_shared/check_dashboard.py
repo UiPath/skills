@@ -11,7 +11,7 @@ Architecture validated here:
 Usage:
   python3 check_dashboard.py
       [--min-metrics N] [--min-widgets N]
-      [--require-substr S ...] [--forbid-substr S ...]
+      [--require-substr S ...] [--forbid-substr S ...] [--forbid-code-substr S ...]
       [--forbid-sourcetype-filter]
       [--require-starttime] [--require-state] [--tsc]
 
@@ -147,6 +147,8 @@ def main() -> None:
                         help="Substring that MUST appear across metric modules / generated code (repeatable)")
     parser.add_argument("--forbid-substr", action="append", default=[],
                         help="Substring that must NOT appear across metric modules / generated code (repeatable)")
+    parser.add_argument("--forbid-code-substr", action="append", default=[],
+                        help="Like --forbid-substr, but comments are ignored (string literals still count)")
     parser.add_argument("--forbid-sourcetype-filter", action="store_true",
                         help="Fail if code classifies jobs on sourceType (comments and display columns allowed)")
     parser.add_argument("--require-starttime", action="store_true",
@@ -244,6 +246,11 @@ def main() -> None:
     for s in args.forbid_substr:
         check(s not in code_surface,
               f"Forbidden substring present in metric modules / generated code: {s!r}")
+    code_only = "\n".join(TS_STRING_OR_COMMENT_RE.sub(lambda m: m.group(1) or " ",
+                                                      p.read_text(encoding="utf-8", errors="ignore"))
+                          for p in scan_files)
+    for s in args.forbid_code_substr:
+        check(s not in code_only, f"Forbidden substring present in code (comments ignored): {s!r}")
     if args.forbid_sourcetype_filter:
         hits = sourcetype_misuse(scan_files)
         check(not hits, "sourceType used to classify jobs (use packageType eq 'Agent'):\n  " + "\n  ".join(hits[:5]))
