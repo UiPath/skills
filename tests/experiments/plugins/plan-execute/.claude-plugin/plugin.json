@@ -1,0 +1,5 @@
+{
+  "name": "plan-execute",
+  "version": "0.0.1",
+  "description": "Eval fixture: a Haiku executor subagent for the lead agent to hand hands-on work to."
+}

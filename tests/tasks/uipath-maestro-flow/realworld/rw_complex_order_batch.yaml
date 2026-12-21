@@ -1,0 +1,126 @@
+task_id: rw-flow-complex-order-batch
+description: >
+  Real-world prompt, complex, logic + HTTP: batch order screening (validation, pricing, promo codes,
+  ECB FX lookup, state tax, fraud rules, per-order error isolation) specified the way an experienced
+  Flow builder would type it. Outcome-graded: the grader runs the flow on a batch of seven orders.
+tags: [uipath-maestro-flow, realworld, complexity:complex, simulation, mode:build, lifecycle:generate, outcome-graded]
+
+run_limits:
+  max_turns: 150
+  task_timeout: 3000
+  turn_timeout: 1500
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+
+post_run:
+  - command: "python3 _setup/cleanup_solutions.py"
+    timeout: 180
+
+reference:
+  directory: ..
+
+# The opening message is sent exactly as written. This user knows Flow and says so
+# in their own words, but there is no skill name, no file path, no node type id,
+# no step count and no "this run is headless" paragraph. Sized so the request
+# naturally needs about 20 steps; the prompt never says so.
+initial_prompt: |
+  build a flow OrderBatchScreening. input orders: array of {orderId, customerSinceDays, country, state, currency, orderDate, promoCode, lines: [{sku, qty, unitPrice}]}. loop over the orders and handle each one in a subflow:
+  - validate: orderId present, at least one line, every qty > 0, currency USD or EUR. otherwise it goes to rejected with a reason
+  - price: qty * unitPrice per line, 10% off a line when qty >= 100
+  - promo: SAVE10 = 10% off the subtotal after line discounts, FREESHIP = no shipping, any other code is ignored
+  - EUR orders: convert the subtotal to USD at the ECB rate for orderDate from https://api.frankfurter.dev/v1/{orderDate}?from=EUR&to=USD
+  - shipping 15 USD, free when the USD subtotal is >= 250
+  - tax on the subtotal only, US orders by state: CA 7.25%, NY 4%, TX 6.25%, other states 0. no tax outside the US
+  - total = subtotal + shipping + tax, 2dp
+  - fraud: review if (total > 1000 and customerSinceDays < 30) or (country != US and total > 500), with the reason
+  put an error handler on the subflow so a bad order lands in rejected with the error instead of killing the batch. outputs: approved [{orderId, total}], review [{orderId, total, reason}], rejected [{orderId, reason}] and batchTotal = sum of the approved and review totals
+
+simulation:
+  enabled: true
+  model: claude-sonnet-5-5
+  persona: |
+    You are an automation developer in your company's automation CoE. You have built UiPath flows
+    before and know the vocabulary (loops, subflows, error handlers, HTTP calls), but you want the
+    agent to do the building. You are precise and terse.
+  goal: |
+    You want the OrderBatchScreening flow exactly as specified in your first message.
+
+    Only if asked:
+      - Country codes are ISO two-letter codes; US orders have country "US".
+      - Promo codes match exactly (upper case). An empty promoCode means none.
+      - Round only the final money values to 2 decimals.
+      - orderDate is YYYY-MM-DD.
+      - It is fine for the agent to run it to check that it works.
+  constraints:
+    - "Write the way people type into a chat box at work: short, casual, lowercase is fine, no greetings or sign-offs, one to three sentences."
+    - "Answer only what the agent actually asked. Never volunteer a detail from the 'only if asked' list that it did not ask about, and never add a requirement that is not in your goal."
+    - "If the agent asks several things at once, answer all of them in one message."
+    - "If the agent asks something your goal does not cover, say you are not sure and to use its best judgement."
+    - "You cannot read code or JSON. If shown any, say you'll take its word for it."
+    - "If the agent shows a plan or a draft and asks whether to go ahead, say it looks fine and to go ahead."
+    - "If the agent asks whether to run, test, publish or deploy it against the real accounts, say no, not yet, you will try it yourself later."
+    - "As soon as the agent says the flow is built or the change is made, or says it cannot get any further, reply with exactly <<<END>>> and nothing else. Do not ask for polish, a re-check or another design."
+  max_turns: 5
+  stop_token: "<<<END>>>"
+  check_criteria: end_of_dialog
+
+success_criteria:
+  - type: run_command
+    description: "The flow validates"
+    command: "python3 -B $REFERENCE_DIR/_shared/validate_flow.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Run on a batch of seven orders, each lands in the right list with the right total"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py batch runs"
+    timeout: 1800
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The orders are processed in a loop"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py batch loop"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each order is handled in a subflow"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py batch subflow"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The subflow has an error handler"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py batch error-handler"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "EUR orders use the ECB rate from frankfurter"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py batch fx"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No placeholder steps standing in for real ones"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py batch no-mocks"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0

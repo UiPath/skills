@@ -1,0 +1,130 @@
+task_id: rw-flow-support-routing
+description: >
+  Real-world prompt, average: support inbox routing worded by a support team lead. Graded offline on the built flow.
+tags: [uipath-maestro-flow, realworld, complexity:average, simulation, mode:build, lifecycle:generate]
+
+run_limits:
+  max_turns: 150
+  task_timeout: 3000
+  turn_timeout: 1500
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+
+post_run:
+  - command: "python3 _setup/cleanup_solutions.py"
+    timeout: 180
+
+reference:
+  directory: ..
+
+# The opening message is sent exactly as written: no skill name, no file path, no
+# node type, no step count, no "this run is headless" paragraph. Sized so the
+# request naturally needs about 8 steps; the prompt never says so.
+initial_prompt: |
+  our support@ inbox is a mess. when a customer email comes in can you work out if it's about billing, a technical problem or sales and send it on to the right team: billing@contoso.com, techsupport@contoso.com or sales@contoso.com. ignore auto-replies and spam. if it sounds urgent (outage, can't log in, threatening to cancel) also send it to our on-call lead at oncall@contoso.com, and if it's from one of our key accounts (anyone @bigco.com or @megacorp.com) cc their account managers at am-team@contoso.com. and reply to the customer so they know we got it and which team has it
+
+simulation:
+  enabled: true
+  model: claude-sonnet-5-5
+  persona: |
+    You lead a customer support team of eight. They know the business rule cold and nothing about how automations are built. You are a little frazzled.
+  goal: |
+    You want a UiPath flow that routes your support inbox as described in your first message.
+
+    Only if asked:
+      - The inbox is the Outlook mailbox already connected in your UiPath account.
+      - If it is not clear which team, send it to techsupport.
+      - Forwarding the original email is fine, or a new email with the customer's message in it.
+      - The reply to the customer should name the team that has it; no ticket numbers.
+      - Nothing needs to be saved to another system.
+      - Auto-replies are out-of-office and delivery notices; spam is anything obviously not from a customer.
+      - Key-account emails still go to the right team as well; am-team is copied, not instead.
+  constraints:
+    - "Write the way people type into a chat box at work: short, casual, lowercase is fine, no greetings or sign-offs, one to three sentences."
+    - "Answer only what the agent actually asked. Never volunteer a detail from the 'only if asked' list that it did not ask about, and never add a requirement that is not in your goal."
+    - "If the agent asks several things at once, answer all of them in one message."
+    - "If the agent asks something your goal does not cover, say you are not sure and to use its best judgement."
+    - "You cannot read code or JSON. If shown any, say you'll take its word for it."
+    - "If the agent shows a plan or a draft and asks whether to go ahead, say it looks fine and to go ahead."
+    - "If the agent asks whether to run, test, publish or deploy it against the real accounts, say no, not yet, you will try it yourself later."
+    - "As soon as the agent says the flow is built or the change is made, or says it cannot get any further, reply with exactly <<<END>>> and nothing else. Do not ask for polish, a re-check or another design."
+  max_turns: 5
+  stop_token: "<<<END>>>"
+  check_criteria: end_of_dialog
+
+success_criteria:
+  - type: run_command
+    description: "The flow validates"
+    command: "python3 -B $REFERENCE_DIR/_shared/validate_flow.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Starts on each new email in the inbox"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py support trigger"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "An AI step reads the email"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py support ai"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Sorts emails into billing, technical and sales"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py support route"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Sends each email on to the right team"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py support teams"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Urgent ones also go to the on-call lead"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py support urgent"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Acknowledges the customer"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py support ack"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No placeholder steps standing in for real ones"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py support no-mocks"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Copies the account managers on key accounts"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py support key-accounts"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
