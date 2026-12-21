@@ -49,14 +49,15 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
+  # Advisory, no weight: without tool_name the pattern sees shell reads only
+  # (cat/sed). An agent that reads the doc with a Read tool leaves no shell
+  # command to match; the project-shape check below grades the outcome.
   - type: command_executed
-    description: "Loaded the platform IS discovery reference into context (the capability doc requires reading agent-workflow.md before authoring an invoke_activity call, not just following the coded doc)"
-    # No tool_name filter: Claude reads via Read (file_path in params), Codex via
-    # shell cat/sed (path in Bash command) — the path pattern matches both.
+    description: "Advisory: loaded the platform IS discovery reference (agent-workflow.md) into context with a shell command"
     command_pattern: 'uipath-platform/references/integration-service/agent-workflow\.md'
     min_count: 1
-    weight: 1.5
-    pass_threshold: 1.0
+    weight: 0
+    pass_threshold: 0
 
   - type: file_exists
     description: "slack-notifier project root exists"
