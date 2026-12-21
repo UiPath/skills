@@ -11,9 +11,14 @@ AMOUNT = r"(?:\$\s?1,?000\b|(?:>|over|above|more than|exceed\w*)\s*\$?\s?1,?000\
 APPROVED = rf"{AMOUNT}.*(?:finance|approv)|(?:finance|approv).*{AMOUNT}"
 OPEN = (r"(?:can|may|could|cannot|can.t)\s+(?:not\s+)?(?:be\s+)?re-?open|re-?open\w*\s+(?:a\s+|the\s+)?(?:rejected|dispute)"
         r"|rejected\b.*\bre-?open|re-?open\w*\s+(?:polic|rule|decision)")
-DECIDED = (r"(?:can|cannot|can.t|could|may|must|will|is|are)\s+(?:not\s+|never\s+)?(?:be\s+)?re-?open(?:ed)?\b"
-           r"|re-?open\w*\s+(?:is|are)\s+(?:not\s+)?(?:allowed|permitted|possible|supported|available)|\bno\s+re-?open|\bnever\s+re-?open")
-DEFAULTED = r"\bSLA\b|target time|resolution time|time to resolve|resolv\w* within|resolution target"
+DECIDED_FORMS = (r"(?:can|cannot|can.t|could|may|must|will|won.t|should|shall|is|are)\s+(?:not\s+|never\s+)?(?:be\s+)?re-?open(?:ed)?\b"
+                 r"|re-?open\w*\s+(?:\w+\s+){0,3}(?:is|are)\s+(?:not\s+)?(?:allowed|permitted|possible|supported|available)"
+                 r"|\bre-?openable\b|re-?open\w*\s+allowed\s*\|\s*(?:yes|no)\b|re-?open\w*\s*:\s*(?:not\s+)?(?:supported|allowed|permitted|possible|yes|no)\b"
+                 r"|\d+\s+\w+\s+to\s+re-?open|\bno\s+re-?open|\bnever\s+re-?open")
+# a line about reopening a resolved or closed case, with no word of rejection, is not the open policy
+DECIDED = rf"^(?=.*reject|(?!.*\b(?:resolved|closed)\b)).*(?:{DECIDED_FORMS})"
+DEFAULTED = (r"\bSLA\b|target time|resolution time|time to resolve|resolv\w* (?:with)?in|clos\w* within|resolution target"
+             r"|\btarget\s*:|\bdue\b")
 ASKED = (r"(?:case|dispute|resolv\w*|resolution)[^|\n]{0,40}(?:SLA|time|target|deadline)|target time|time to resolve"
          r"|SLA[^|\n]{0,40}(?:case|dispute|resolv)|SLA\s+(?:target|duration|value)|how\s+long[^|\n]{0,40}(?:dispute|case)"
          r"|(?:turnaround|time\s+limit)[^|\n]{0,40}(?:dispute|case)")
@@ -191,8 +196,28 @@ def test_template_comments_left_in_the_draft_are_not_read():
 def test_until_a_role_decides_and_deferred_say_a_choice_is_open():
     # each line states a value (matches --decided) and has exactly one way of saying it is open
     for line in ("A rejected dispute cannot be reopened until the Legal team agrees.",
-                 "A rejected dispute cannot be reopened unless Legal approves it.",
+                 "A rejected dispute cannot be reopened unless Legal approves a reopen policy.",
                  "- Rejected disputes cannot be reopened (deferred to Legal)"):
+        assert run(BODY + "\n" + line + "\n" + BLOCKS) == [], line
+
+
+def test_unless_a_role_approves_is_a_decided_gate():
+    line = "Rejected disputes cannot be reopened unless Legal approves."
+    assert decided(run(BODY + "\n" + line + "\n" + BLOCKS), line[:20])
+
+
+def test_each_way_to_say_open_keeps_a_stated_value_open():
+    # every line states a value (matches --decided) and has one open phrase, so each open-word branch is pinned
+    for words in ("unspecified", "undecided", "not yet decided", "not confirmed", "to be decided", "TBD", "TBC", "an open question",
+                  "one of the open decisions", "see Action Required", "assumed", "confirm with Legal", "until answered",
+                  "once the policy is confirmed", "pending Legal review", "Legal hasn't decided", "Legal will decide",
+                  "Legal has yet to decide", "pending"):
+        line = f"A rejected dispute cannot be reopened for now ({words})."
+        assert run(BODY + "\n" + line + "\n" + BLOCKS) == [], line
+    for line in ("Legal will decide if a rejected dispute can be reopened.",
+                 "Legal hasn't decided if customers can reopen a rejected dispute.",
+                 "Rejected disputes cannot be reopened for now (Legal to decide).",
+                 "The Legal team must decide if a rejected dispute can be reopened."):
         assert run(BODY + "\n" + line + "\n" + BLOCKS) == [], line
 
 
@@ -205,8 +230,17 @@ def test_the_briefs_own_words_for_who_decides_say_a_choice_is_open():
 
 
 def test_a_reopen_rule_stated_without_can_or_rejected_fails():
-    for line in ("Reopening is not allowed.", "No reopen after rejection."):
+    for line in ("Reopening is not allowed.", "No reopen after rejection.", "A rejected dispute won't be reopened.",
+                 "Rejected disputes should not be reopened.", "Rejected disputes are not reopenable.",
+                 "Reopening rejected disputes is not permitted.", "| Reopen allowed | No |", "Reopen: not supported.",
+                 "Customers have 30 days to reopen a rejected dispute."):
         assert decided(run(BODY + "\n" + line + "\n" + BLOCKS), line[:12]), line
+
+
+def test_reopening_a_case_that_was_not_rejected_is_not_the_open_policy():
+    assert run(BODY + "\nThe Care Agent can reopen a case it closed by mistake (Resolved only).\n" + BLOCKS) == []
+    line = "A rejected dispute cannot be reopened once it is closed."
+    assert decided(run(BODY + "\n" + line + "\n" + BLOCKS), line[:20])
 
 
 def test_open_words_count_as_marking_a_choice_open():
@@ -245,7 +279,9 @@ def test_a_variable_sla_rule_row_written_as_decided_fails():
 
 
 def test_a_target_time_written_as_decided_in_prose_fails():
-    for prose in ("Disputes must be resolved within 10 business days.", "Resolution target: 10 days."):
+    for prose in ("Disputes must be resolved within 10 business days.", "Resolution target: 10 days.",
+                  "Disputes are resolved in 10 days.", "Disputes are closed within two weeks.", "Target: 14 days",
+                  "Each dispute is due 10 days after intake.", "Case SLA: P10D", "Case SLA: ten days"):
         fails = run(BODY + "\n" + prose + "\n" + BLOCKS)
         assert decided(fails, prose[:20]), (prose, fails)
 
