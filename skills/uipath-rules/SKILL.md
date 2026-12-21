@@ -135,6 +135,8 @@ A deployed rule is held by the Business Rules service, or still by Orchestrator 
 
 Binding a rule into a process, workflow, or case belongs to that artifact's skill.
 
+A rule whose inputs carry `uipath:fromDocument` is fed by document extraction: before building the solution, check those inputs on the user's sample ([Inputs Guide](references/inputs-guide.md)), and read them in the solution with an Extract document node per source document, never by parsing the file in a script.
+
 ## Editing an Existing Rule
 
 - Keep the decision's `id` and `name` and the `.dmn` file name. Consumers bind to the entry point `/<file>.dmn#<decisionId>`, and renaming either points them at an entry point that no longer exists.
