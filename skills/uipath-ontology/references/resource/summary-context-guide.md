@@ -1,6 +1,6 @@
 # Summary and Context Guide
 
-Both files are optional. Each is a JSON object. Write at most one summary and one context per ontology. If you are not sure a file adds value, leave it out.
+Both files are optional. Each is a JSON object. Write at most one summary and one context per ontology, and each only when the user supplies one or asks for one. Never write either on your own judgement.
 
 | File | Artifact type | Media type |
 |---|---|---|

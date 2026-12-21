@@ -188,7 +188,7 @@ Examples: `:Customer.customerName`, `:SalesOrder.orderId`, `:SalesOrder.status`
 AnnotationAssertion(rdfs:comment :SalesOrder.orderDate "The date and time the order was placed.")
 ```
 
-**Value domain** — a choice-set field: exact, complete, case-sensitive value names, read from the choice set (`uip df choice-sets list-values <CHOICE_SET> --local --output json`; in Artifacts-only mode, from the confirmed model). Range is `xsd:string`. The form is fixed: each value in single quotes, separated by ` | `, never a comma list or bare names:
+**Value domain** — a choice-set field: exact, complete, case-sensitive value names, read from the choice set (`uip df choice-sets list-values <CHOICE_SET> --local --output json`; for the `draft` verb, from the confirmed model). Range is `xsd:string`. The form is fixed: each value in single quotes, separated by ` | `, never a comma list or bare names:
 ```text
 AnnotationAssertion(rdfs:comment :SalesOrder.status "Values of choice set OrderStatus: 'Open' | 'Shipped' | 'Cancelled' (case-sensitive; copy exactly).")
 ```
@@ -280,7 +280,7 @@ AnnotationAssertion(:domain :OrderLine "Sales")
 - Declare `:domain` once as an `AnnotationProperty`, at the top with the other declarations. It is an annotation, not a data property: it gets no mapping and no shape.
 - One `AnnotationAssertion(:domain …)` per class, in the class's annotation block. A class without one lands in a "Not stated" pile.
 - The value is a short business label in Title or sentence case, spelled identically on every class of the group; a typo makes a second region.
-- Pick 3–7 domains from the document's own sections or process stages. Group by business area, not by source system: the source system is shown separately, by the icon the mapping's `system:` key gives (see the mapping guide's *Source system* section).
+- Pick 3–7 domains from the document's own sections, the described business areas or the process stages. Group by business area, not by source system: the source system is shown separately, by the icon the mapping's `system:` key gives (see the mapping guide's *Source system* section).
 - The viewer matches the annotation by its local name, so `:domain` in the ontology's own namespace is correct. Never write `rdfs:domain` here: that is the property-domain axiom, a different thing.
 
 ---

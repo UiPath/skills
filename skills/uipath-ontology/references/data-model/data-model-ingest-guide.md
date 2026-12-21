@@ -61,7 +61,7 @@ Each failure is an **input defect, not something to repair**: pipeline guide § 
 
 `ObjectSomeValuesFrom` in superclass position is legal and says *every Loan has an Account*, but it duplicates `sh:minCount 1`. One home per fact: leave it in SHACL. The highest-value future addition to the accepted set is `SubClassOf(C D)` with both classes named — the one addition that would change the relational decomposition — and it is the model owner's to request, not this pipeline's to author.
 
-**No constraints file, or constraints written as prose.** This skill's legacy modes treat a constraints file as optional and route required, range and value-list rules into `rdfs:comment` prose instead. Those modes confirm a model with a person table by table; this one consumes SHACL at generation time. **Do not stop the run.** Degrade it, and record every degradation as a decision:
+**No constraints file, or constraints written as prose.** This skill's Resource mode treats a constraints file as optional and routes required, range and value-list rules into `rdfs:comment` prose instead. It confirms one reviewable model with a person; this one consumes SHACL at generation time. **Do not stop the run.** Degrade it, and record every degradation as a decision:
 
 | Missing | What has no declared side | What the run does |
 |---|---|---|

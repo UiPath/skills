@@ -1,6 +1,6 @@
 # Document Guide
 
-How Stage 2 runs in Document mode: the input is an SDD, PDD, design document or domain specification. The model is confirmed one table at a time (concepts, then properties and relationships, then labels), and each confirmed table is saved to `<WORKDIR>/input/model.md` before the next ([ontology-modes-guide.md § Saved model](legacy/ontology-modes-guide.md#saved-model)). Types, names and relationship rules are the ones in [entity-guide.md](entity-guide.md) and [relationships-guide.md](relationships-guide.md); this guide adds only how a document maps onto them.
+How Stage 2 runs for the `derive` verb: the input is a PDD or SDD ([resource-mode-guide.md § Verbs](resource-mode-guide.md#verbs)). The model is confirmed one table at a time (concepts, then properties and relationships, then labels), and each confirmed table is saved to `<WORKDIR>/input/model.md` before the next ([resource-mode-guide.md § Saved model](resource-mode-guide.md#saved-model)). Types, names and relationship rules are the ones in [entity-guide.md](entity-guide.md) and [relationships-guide.md](relationships-guide.md); how a phrase becomes a class, a property or a relationship, and how a fact is worded in an `rdfs:comment`, is [domain-modeling-guide.md](domain-modeling-guide.md), the same for a document as for a description. This guide adds only the three tables and what a document supplies.
 
 ---
 
@@ -28,16 +28,7 @@ The entity name defaults to the class name and follows the entity-name rules in 
 
 The **domain** is the business area the viewer groups the class under ([owl-patterns-guide.md](owl-patterns-guide.md#domain-annotation)). Take 3–7 from the document's sections or process stages (`Master data`, `Purchasing`, `Intake`), give every class exactly one, and spell each the same way across its classes. Group by business area, not by source system.
 
-| Document phrase | Model construct |
-|---|---|
-| "a/an X", "each X", "X is a" | New class |
-| "also known as / aka / alias" | `skos:altLabel` on the class |
-| "Y is a type of / subtype of Z", and Y has fields of its own | `SubClassOf(:Y :Z)`; Y gets its own entity |
-| "Y is a type of Z", and Y has no fields of its own | Not a class: a choice-set value on Z (`Customer.tier` = `Premium`) |
-
-**A subclass needs its own entity** (`XF-009`: every class is a property domain mapped over its own entity). A subtype with no fields of its own becomes a choice-set value on its parent.
-
-**Not every noun is a class.** An actor, role or system named only in the narrative ("the AP Clerk captures the invoice"), with no fields and no entity, fails `XF-009`. Fold it into the relevant property's `rdfs:comment` instead (`Payment.approvedBy`: "The Accounts Payable Manager who approved this payment.").
+Which phrase is a class, a synonym, a subclass or only a choice-set value, and why not every noun is a class (`XF-009`): [domain-modeling-guide.md § Classes](domain-modeling-guide.md#classes).
 
 ---
 
@@ -78,18 +69,9 @@ Use a reference field name the document gives; otherwise propose one and ask.
 |---|---|---|---|---|---|
 | `Clinic` | connector `<CONNECTOR_KEY>` | `<CONNECTION_NAME>` | `<OBJECT_NAME>` | `ClinicKey`, `Name` | — |
 
-| Document phrase | Model construct |
-|---|---|
-| "X has a/an Y" | Data property `{X}.{propName}` |
-| "X is linked to / belongs to Y" | Object property from X to Y, one relationship field on X |
-| "X must have a Y" | Object property, required |
-| "each X has exactly one Y" | Object property, exactly one |
-| "X can have many Y AND Y can be shared across many X" | Junction class with its own entity ([relationships-guide.md](relationships-guide.md#many-to-many)); flag it to the user |
-| "X can have many Y" (Y owned by one X) | Object property on Y pointing at X, no cardinality |
-| "X is one of / has a status of A, B, C" | Choice set with those value names |
-| "inverse of" | `InverseObjectProperties`, plus `SubObjectPropertyOf` for a subproperty |
+Which phrase is a data property, a relationship, a junction or a choice set: [domain-modeling-guide.md § Properties and relationships](domain-modeling-guide.md#properties-and-relationships).
 
-Required and cardinality rules go into the schema's `rdfs:comment` text (Critical Rule 16), not a constraints file.
+Required and cardinality rules go into the schema's `rdfs:comment` text (resource-mode-guide.md Critical Rule 16), not a constraints file.
 
 ---
 
@@ -106,23 +88,14 @@ Show one table at a time (classes, then data properties, then object properties)
 | `Prescription.status` | `"Status"` | `"Values: 'Active' \| 'Cancelled' \| 'Filled' (case-sensitive)."` | — |
 | `prescribedBy` | `"Prescribed by"` | `"Each Prescription is prescribed by one Doctor. Join: Prescription.doctor = Doctor.Id."` | — |
 
-| Fact type | `rdfs:comment` form |
-|---|---|
-| Plain meaning | `"{What this field stores.}"` |
-| Value domain (choice set) | `"Values: 'A' \| 'B' \| 'C' (case-sensitive; copy exactly)."` |
-| Code list | `"'A' = meaning \| 'B' = meaning. '{Phrase}' means code IN ('A','B')."` |
-| Format / scale | `"Stored 0–1 fraction; multiply by 100 for a percent answer."` |
-| NULL with condition | `"NULL for ~N rows. NULLs sort last in DESC."` |
-| Boolean | `"Compare true/false, never 1/0."` |
+The form each fact takes in an `rdfs:comment`: [domain-modeling-guide.md § Comment forms](domain-modeling-guide.md#comment-forms).
 
 Keep domain facts (meaning, grain, value domains) in these comments, required and range rules in the property comments, and query or join guidance as its own sentence.
 
 ---
 
-## What a document may ask for that this skill does not build
+## After the last table
 
-| The document asks for | Do |
-|---|---|
-| Query functions, write actions or business rules | Say they are not produced; record business constraints as schema comments |
-| An external system with no connection named | Ask for the connection name and the folder that holds it |
-| A class, field, join column, choice-set value or identifier with no unique answer | Stop and ask (`BLOCKED_AMBIGUITY`) |
+Save `model.md` with `CONFIRMED_THROUGH: model` and write the entity definition files (resource-mode-guide.md Stage 2). Then run Stages 3 and 4: init the solution and create the choice sets and entities. The artifact files are proposed at Stage 5 only, after the entities exist, even when the user asked at the start to review them.
+
+What a document may ask for that this skill does not build: [domain-modeling-guide.md](domain-modeling-guide.md#what-a-description-may-ask-for-that-this-skill-does-not-build).
