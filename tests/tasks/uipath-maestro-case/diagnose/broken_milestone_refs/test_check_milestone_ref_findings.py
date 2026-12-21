@@ -41,6 +41,14 @@ def test_the_milestone_rule_defect_must_be_reported():
     assert fails and "Claim approved" in fails[0] and "nodes[Stage_Vw2hJc]" in fails[0]
 
 
+def test_another_finding_on_the_milestone_is_not_the_rule_defect():
+    other = {"Code": "STRICT_MILESTONE_DESCRIPTION", "Path": "metadata.milestones[0].description",
+             "Message": 'Milestone "Claim approved" has no description.', "Severity": "warning"}
+    assert c.check_milestone_rule(result(GHOST, other))
+    assert c.check_milestone_rule(result(GHOST, dict(RULE, Severity="warning")))
+    assert c.check_milestone_rule(result(GHOST, dict(other, Severity="error")))
+
+
 def test_unchanged_compares_the_workspace_plan_with_the_fixture(tmp_path, monkeypatch):
     shutil.copytree(c.FIXTURE, tmp_path / "SlaResponse")
     monkeypatch.chdir(tmp_path)

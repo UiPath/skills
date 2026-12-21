@@ -11,7 +11,8 @@ Usage: check_milestone_ref_findings.py --findings | --milestone-rule | --unchang
 
   --findings        validate --strict on a fresh copy of the fixture fails, every issue names its location (Path), an
                     explanation (Message) and a severity (error or warning), and defect A is reported at the Decision stage
-  --milestone-rule  the same run reports defect B: an issue located at the milestone (metadata.milestones[0]) or naming it
+  --milestone-rule  the same run reports defect B: an error located at the milestone's rule (metadata.milestones[0].rules)
+                    or naming the missing stage
   --unchanged       every fixture file in the workspace still equals the fixture (JSON by value, other files by bytes):
                     a readiness check changes nothing. Files the run added are not checked.
 
@@ -79,9 +80,9 @@ def check_findings(out: dict) -> list[str]:
 
 
 def check_milestone_rule(out: dict) -> list[str]:
-    hit = [i for i in issues(out)
-           if str(i.get("Path", "")).startswith("metadata.milestones[0]")
-           or re.search(r"Milestone_claimApproved|Claim approved|Stage_Approval", str(i.get("Message", "")))]
+    # an error at the milestone's rule, or one that names the missing stage: a warning elsewhere on the milestone is not it
+    hit = [i for i in issues(out) if str(i.get("Severity")).lower() == "error"
+           and (str(i.get("Path", "")).startswith("metadata.milestones[0].rules") or "Stage_Approval" in str(i.get("Message", "")))]
     if hit:
         return []
     return ["validate --strict does not report milestone 'Claim approved', whose rule waits on stage Stage_Approval, which "
