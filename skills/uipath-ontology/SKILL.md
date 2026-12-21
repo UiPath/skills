@@ -99,7 +99,7 @@ Data-model mode. § Bootstrap, then seven phases, each handing one artifact to t
 
 ## Resource mode
 
-[resource-mode-guide.md](references/resource/resource-mode-guide.md) is the whole procedure: read it whole and follow its verbs, Critical Rules, stages and errors. Nothing in this file's Critical Rules or Workflow applies. A request that also asks for entities in a tenant folder now is still built locally: tell the user the entities reach the tenant when `uipath-solution` deploys the solution.
+[resource-mode-guide.md](references/resource/resource-mode-guide.md) is the whole procedure: read it whole and follow its verbs, Critical Rules, stages and errors. Of this file's Critical Rules only rule 9 applies, made specific by the guide's § Untrusted content; nothing in this file's Workflow applies. A request that also asks for entities in a tenant folder now is still built locally: tell the user the entities reach the tenant when `uipath-solution` deploys the solution.
 
 ## Reference Navigation
 
