@@ -41,7 +41,9 @@ A `branch-<name>` side exit uses `.stepToList`.
 When `uip maestro registry search` returns `"total": 0` for an external service:
 
 - A public API that needs no auth uses managed `http()` without a connection, as [Managed authentication](#managed-authentication) says. Do not offer a connector build.
-- An API that needs credentials: if the `uipath-connector-builder` skill is available, first offer to build a connector for it as an extension (community route). If the user declines, or no one can answer (headless), use managed `http()` with a `uipath-uipath-http` connection, as [Managed authentication](#managed-authentication) says. In headless mode, also list the offer under Open questions. If no such connection exists, list it under `Needs:` and stop. Never put the token in `headers`.
+- For an API that needs credentials, first offer to build a connector if the `uipath-connector-builder` skill is available. If the user declines, the skill is unavailable or the run is headless, use managed `http()` with a `uipath-uipath-http` connection. Never put the token in `headers`.
+  - If the connection is missing, follow [No connection yet](bindings.md#no-connection-yet) for `uipath-uipath-http` in the requested folder. After sign-in, bind both the connection and folder as described in [Managed authentication](#managed-authentication).
+  - Headless, still start setup with `--no-wait`, report the link under `Needs:` and leave the node unbound. Record the connector offer under Open questions.
 
 ## Choosing the node
 

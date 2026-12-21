@@ -79,7 +79,9 @@ Always pass `--all-folders` when discovering connections; otherwise only the act
    ```bash
    uip is connections list "<connector-key>" --all-folders --refresh --output json
    ```
-   If still empty, run `uip is connections create "<connector-key>" --no-wait --output json` (add `--folder-path` or `--folder-key` for a folder other than Personal Workspace) and give the user the whole `AuthUrl` it prints, and say when it expires (`ExpiresAt` is epoch time: give it as local time or minutes from now). Never build a connections URL by hand. After the user finishes, list again.
+   If still empty, start setup in both interactive and headless runs with `uip is connections create "<connector-key>" --no-wait --output json` in the requested tenant (add `--folder-path` or `--folder-key` outside Personal Workspace). Never construct or guess a URL.
+   - In chat, give the user the entire `Data.AuthUrl` as printed, including the query string, before calling another tool. Mention expiry only when supplied. Use `Data.ExpiresAtUtc` or the expiry sentence in `Data.Instructions`. If the link expires, run the same `create` command again for a new link. Ask the user to finish setup in the browser. After they confirm, repeat the refreshed list in the same tenant, verify the connection is enabled in the requested folder and ping it as in step 4.
+   - Headless, include the full link under `Needs:` in the final report. Do not wait for sign-in, ping a pending connection or report it as enabled.
 
 ### For BYOA Connections (Webhook Triggers)
 

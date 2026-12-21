@@ -58,9 +58,28 @@ pastes one, don't use it or repeat it; ask them to create the asset themselves.
 
 ## Before you compile, check the asset exists
 
-1. Run `uip or assets list --folder-path "<folder>"` (the job's folder when
-   `folderPath` is omitted). It lists names and types, never values.
-2. Found: carry on.
+1. Search the requested folder (the job's folder when `folderPath` is omitted).
+   Project only names and types to keep unrelated values out of the result.
+
+   ```bash
+   uip or assets list --folder-path "<folder>" --name "<name>" --offset 0 --limit 50 --output-filter '[].{Name:Name,ValueType:ValueType}' --output json
+   ```
+
+2. `--name` matches substrings. Require the exact `Name` and compare the
+   declared `kind` with the corresponding `ValueType` below.
+
+   | Flow `kind` | Orchestrator `ValueType` |
+   | --- | --- |
+   | `string` | `Text` |
+   | `integer` | `Integer` |
+   | `boolean` | `Bool` |
+   | `secret` | `Secret` |
+   | `credential` | `Credential` |
+
+   If the exact name has a different type, stop and clarify the mismatch.
+   If no exact name appears on a full page, increase `--offset` by 50 and
+   repeat until you find it or get a short or empty page. Only then treat it as missing. A failed lookup does
+   not establish absence.
 3. Missing `secret` or `credential`: stop and ask the user to create it in
    Orchestrator (**Assets → Add asset**) in `<folder>`, with the exact name and
    type. Check again once they say it is done. Headless: list it under Open
@@ -103,11 +122,11 @@ same alias fails with `DUP_ASSET`.
 A binding row decompile cannot read back comes out as a
 `// TODO: asset binding …` line plus a decompile warning. When an edit touches
 a step that reads that asset, declare it by hand; `merge` refuses an edited step
-with an undeclared alias (`✗ [EXPR_UNDECLARED_ASSET] … Nothing written`). Take
-the declaration from its rows in
-`uip maestro flow bindings list <Name>.flow --output json`: the alias is the
-`asset_<alias>` id, `name` is the row's `ResourceKey`, and `folderPath` is the
-`_folderPath` row's default. `merge` keeps a single pair.
+with an undeclared alias (`✗ [EXPR_UNDECLARED_ASSET] … Nothing written`). Read
+the original `.flow` file's `bindings` array without editing it. For the row
+with `resource: "asset"` and id `asset_<alias>`, use `resourceKey` as the name
+and drop the `Asset` suffix from `resourceSubType` to get the kind. Use the
+`asset_<alias>_folderPath` row's `default` for `folderPath` when present. `merge` keeps a single pair.
 
 In every step you edit, rewrite each bare `$assets.<alias>` as
 `${asset('<alias>')}` inside the `js` template, so the flow reads every asset
@@ -116,12 +135,11 @@ edit is a normal `.asset()` declaration, and `merge` adds its rows.
 
 ## Older SDKs
 
-If `asset` is not listed in `dist/api-index.md`, the builder cannot declare an
-asset, and `uip maestro flow bindings create` does not accept `asset`. Upgrade
-the SDK (see [the CLI loop](CLI-LOOP.md#installing-the-package)). If you can't
-upgrade, reference only assets whose `asset_<alias>` row `bindings list`
-already shows. For any other asset, ask the user to add it in Studio Web
-(**Variables panel → Assets → Add asset**), then decompile again. Headless:
+If `asset` is absent from `dist/api-index.md`, the builder cannot declare an
+asset. Upgrade the SDK if possible (see [the CLI loop](CLI-LOOP.md#installing-the-package)).
+Otherwise preserve existing asset references and ask the user to add any
+missing asset in Studio Web (**Variables panel → Assets → Add asset**).
+Decompile again after the edit. Headless:
 list it under Open questions as **[REQUIRED]**.
 
 ## Never
