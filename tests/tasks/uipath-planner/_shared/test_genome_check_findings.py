@@ -1338,6 +1338,247 @@ def test_a_pending_source_reads_pending_alone_or_with_its_inferred_mark(check, t
 
 # --- Open Decisions: numbers and the forms that name an entry ------------------------------------
 
+USE_HEADER = "| Component | Object | Access | With |\n|---|---|---|---|\n"
+USE_WITH = "| Purchase Requisition Entry | Requisition | read | Supplier |\n"
+USE_ALONE = "| Purchase Requisition Entry | Requisition | read-write | — |\n"
+
+
+APPROVER = "| Approver | UiPath | Name: text | — | — | step 3 | — |\n"
+SCHEMA_THREE = SCHEMA_TWO.replace("  Declaration(Class(:Supplier))\n", "  Declaration(Class(:Supplier))\n  Declaration(Class(:Approver))\n")
+
+
+def with_use(text, rows, header=USE_HEADER, line="Ontology: schema.ofn", objects=(NATIVE, FEDERATED)):
+    """text with a Data model objects table (two objects unless objects says otherwise), its `Ontology:` line unless line is None, and a Data model use table."""
+    base = with_ontology(text, line, rows=objects) if line else with_entities(text, list(objects))
+    table = "### Data model use\n\n" + header + "".join(rows) + "\n"
+    return base.replace("### Triggers\n", table + "### Triggers\n", 1)
+
+
+def test_a_data_model_use_table_under_an_ontology_line_passes_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    out = check(with_use(COMPONENT, [USE_WITH]), profile="strict")[1]
+    assert "Data model use" not in out
+    assert "out of the kinds' order" not in out
+
+
+def test_two_rows_of_one_object_with_different_with_objects_pass_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    assert "Data model use" not in check(with_use(COMPONENT, [USE_WITH, USE_ALONE]), profile="strict")[1]
+
+
+def test_a_data_model_use_table_without_an_ontology_line_fails_strict_only(check):
+    text = with_use(COMPONENT, [USE_WITH, USE_ALONE], line=None)
+    assert check(text)[0] == 0
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "Data model use: written only under a Data model objects table with an 'Ontology:' line" in out
+
+
+def test_a_data_model_use_table_in_other_columns_fails_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    header = "| Component | Object | Access | Reads |\n|---|---|---|---|\n"
+    rc, out = check(with_use(COMPONENT, ["| Purchase Requisition Entry | Requisition | read | Supplier |\n"], header=header), profile="strict")
+    assert rc == 1
+    assert "Data model use: columns" in out
+
+
+def test_a_five_column_table_with_an_extent_fails_strict_on_its_columns(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    header = "| Component | Object | Access | Extent | With |\n|---|---|---|---|---|\n"
+    rc, out = check(with_use(COMPONENT, ["| Purchase Requisition Entry | Requisition | read | all | Supplier |\n"], header=header), profile="strict")
+    assert rc == 1
+    assert "Data model use: columns ['component', 'object', 'access', 'extent', 'with'], expected ['component · object · access · with']" in out
+
+
+@pytest.mark.parametrize("row, finding", [
+    ("| Purchase Requisition Entry | Invoice | read | — |\n", "'Invoice' is no row of the Data model objects table"),
+    ("| Purchase Requisition Entry | Requisition | reads | — |\n", "access 'reads' is not 'read', 'write' or 'read-write'"),
+    ("| Purchase Requisition Entry | Requisition | Read | — |\n", "access 'Read' is not 'read', 'write' or 'read-write'"),
+    ("| Purchase Requisition Entry | Requisition | read | Invoice |\n", "With names ['Invoice'], no row of the Data model objects table"),
+])
+def test_a_data_model_use_row_outside_its_vocabulary_fails_strict(check, tmp_path, row, finding):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    rc, out = check(with_use(COMPONENT, [row]), profile="strict")
+    assert rc == 1
+    assert finding in out
+
+
+def test_two_rows_of_one_pattern_fail_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    rc, out = check(with_use(COMPONENT, [USE_ALONE, USE_ALONE.replace("read-write", "write")]), profile="strict")
+    assert rc == 1
+    assert "Data model use: 'Purchase Requisition Entry' on 'Requisition' with With '—' has more than one row; one row per distinct access pattern" in out
+
+
+@pytest.mark.parametrize("access", ["write", "read-write"])
+def test_a_writing_row_with_objects_in_with_fails_strict(check, tmp_path, access):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    rc, out = check(with_use(COMPONENT, [USE_WITH.replace("| read |", f"| {access} |")]), profile="strict")
+    assert rc == 1
+    assert (f"Data model use: 'Purchase Requisition Entry' on 'Requisition': access '{access}' with With 'Supplier'; a write reads "
+            "no other object, so a 'write' or 'read-write' row's With is '—': write a 'read' row for the objects read with it") in out
+
+
+def test_a_write_and_a_read_with_other_objects_as_two_rows_pass_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    rows = [USE_ALONE.replace("read-write", "write"), USE_WITH]
+    assert "Data model use" not in check(with_use(COMPONENT, rows), profile="strict")[1]
+
+
+def test_two_rows_whose_with_sets_differ_only_in_order_fail_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_THREE, encoding="utf-8")
+    rows = ["| Purchase Requisition Entry | Requisition | read | Supplier, Approver |\n",
+            "| Purchase Requisition Entry | Requisition | read | Approver, Supplier |\n"]
+    rc, out = check(with_use(COMPONENT, rows, objects=(NATIVE, FEDERATED, APPROVER)), profile="strict")
+    assert rc == 1
+    assert "on 'Requisition' with With 'Approver, Supplier' has more than one row" in out
+
+
+def test_an_inferred_mark_on_the_with_cell_leaves_it_readable(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    for marked in (USE_WITH.replace("| Supplier |", "| Supplier *[Inferred: D1]* |"), USE_ALONE.replace("| — |", "| — *[Inferred: D1]* |")):
+        assert "Data model use" not in check(with_use(COMPONENT, [marked]), profile="strict")[1], marked
+
+
+def use_in_process(rows, read_by="Invoice Extraction and Matching", supplier_read_by=None, supplier_written_by="—", written_by="—"):
+    """A transform adding to the process example a Data model objects table (Requisition, and Supplier when
+    supplier_read_by is given), its `Ontology:` line and a Data model use table."""
+    supplier = f"| Supplier | SAP S/4HANA | {supplier_written_by} | {supplier_read_by} | — |\n" if supplier_read_by else ""
+    objects = ("### Data model objects\n\n| Object | Source of record | Written by | Read by | Existing |\n|---|---|---|---|---|\n"
+               f"| Requisition | UiPath | {written_by} | {read_by} | — |\n{supplier}\nOntology: schema.ofn\n\n")
+    use = "### Data model use\n\n" + USE_HEADER + "".join(rows) + "\n"
+    return lambda text: text.replace("### Triggers\n", objects + use + "### Triggers\n", 1)
+
+
+def test_a_process_data_model_use_table_naming_its_components_passes_strict(process_tree, check_process):
+    (process_tree.parent / "schema.ofn").write_text(SCHEMA_REQUISITION, encoding="utf-8")
+    row = "| Invoice Extraction and Matching | Requisition | read | — |\n"
+    assert "Data model use" not in check_process(profile="strict", transform=use_in_process([row]))[1]
+
+
+def test_a_process_component_named_in_read_by_and_only_in_a_with_passes_strict(process_tree, check_process):
+    (process_tree.parent / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    row = "| Invoice Extraction and Matching | Requisition | read | Supplier |\n"
+    transform = use_in_process([row], supplier_read_by="Invoice Extraction and Matching")
+    assert "Data model use" not in check_process(profile="strict", transform=transform)[1]
+
+
+def test_a_process_with_object_whose_read_by_misses_the_component_fails_strict(process_tree, check_process):
+    (process_tree.parent / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    row = "| Invoice Extraction and Matching | Requisition | read | Supplier |\n"
+    rc, out = check_process(profile="strict", transform=use_in_process([row], supplier_read_by="Exception Triage Agent"))
+    assert rc == 1
+    assert "With names 'Supplier', but its Read by does not name the component; an object of With is read" in out
+
+
+def test_a_process_data_model_use_row_naming_no_component_fails_strict(process_tree, check_process):
+    (process_tree.parent / "schema.ofn").write_text(SCHEMA_REQUISITION, encoding="utf-8")
+    rc, out = check_process(profile="strict", transform=use_in_process(["| Mailroom | Requisition | read | — |\n"]))
+    assert rc == 1
+    assert "'Mailroom' is no component of the Components table" in out
+
+
+def test_a_process_data_model_use_row_must_match_written_by_and_read_by(process_tree, check_process):
+    (process_tree.parent / "schema.ofn").write_text(SCHEMA_REQUISITION, encoding="utf-8")
+    row = "| Invoice Extraction and Matching | Requisition | read-write | — |\n"
+    rc, out = check_process(profile="strict", transform=use_in_process([row]))
+    assert rc == 1
+    assert "access 'read-write', but the object's Written by does not name the component" in out
+    assert "the object's Read by does not name the component" not in out
+
+
+def test_a_data_model_use_table_with_no_rows_fails_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    rc, out = check(with_use(COMPONENT, []), profile="strict")
+    assert rc == 1
+    assert "Data model use: no rows; delete the heading, or write one row per component per distinct access pattern" in out
+
+
+def test_a_data_model_use_row_of_other_than_four_cells_fails_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    rc, out = check(with_use(COMPONENT, ["| Purchase Requisition Entry | Requisition | read | all | — |\n"]), profile="strict")
+    assert rc == 1
+    assert "has 5 cells, expected 4" in out
+
+
+@pytest.mark.parametrize("cell", ["| Purchase Requisition Entry |", "| Requisition |", "| read |"])
+def test_an_inferred_mark_off_the_with_cell_fails_strict(check, tmp_path, cell):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    marked = USE_WITH.replace(cell, cell[:-2] + " *[Inferred: D1]* |", 1)
+    rc, out = check(with_use(COMPONENT, [marked]), profile="strict")
+    assert rc == 1
+    assert "an *[Inferred]* mark goes on the With cell only" in out
+    assert "is no row of the Data model objects table" not in out
+
+
+@pytest.mark.parametrize("mark", ["*[Inferred: CQ1]*", "*[Inferred: process D1]*"])
+def test_a_with_mark_naming_anything_but_an_open_decision_fails_strict(check, tmp_path, mark):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    marked = USE_WITH.replace("| Supplier |", f"| Supplier {mark} |")
+    rc, out = check(with_use(COMPONENT, [marked]), profile="strict")
+    assert rc == 1
+    assert "the With cell's mark names an Open Decisions entry, *[Inferred: D<n>]*" in out
+
+
+def test_a_component_genomes_rows_name_its_own_component(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    other = USE_ALONE.replace("| Purchase Requisition Entry |", "| Mailroom |")
+    rc, out = check(with_use(COMPONENT, [other]), profile="strict")
+    assert rc == 1
+    assert "a component genome's rows name its own component, 'Purchase Requisition Entry'" in out
+
+
+def test_a_component_genome_of_a_process_carries_no_data_model_use_table(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    part = with_use(COMPONENT, [USE_WITH, USE_ALONE]).replace("## Overview", "> Part of: [Procure to Pay](../procure-to-pay-genome.md)\n\n## Overview", 1)
+    out = check(part, profile="strict")[1]
+    assert "Data model use: a component genome of a process carries no Data model use table" in out
+
+
+def test_a_process_data_model_use_row_is_matched_on_the_whole_component_name(process_tree, check_process):
+    (process_tree.parent / "schema.ofn").write_text(SCHEMA_REQUISITION, encoding="utf-8")
+    row = "| Invoice Extraction and Matching | Requisition | read | — |\n"
+    rc, out = check_process(profile="strict", transform=use_in_process([row], read_by="Invoice Extraction and Matching v2"))
+    assert rc == 1
+    assert "access 'read', but the object's Read by does not name the component" in out
+
+
+def test_a_process_component_named_in_read_by_needs_its_row(process_tree, check_process):
+    (process_tree.parent / "schema.ofn").write_text(SCHEMA_REQUISITION, encoding="utf-8")
+    row = "| Invoice Extraction and Matching | Requisition | read | — |\n"
+    rc, out = check_process(profile="strict", transform=use_in_process([row], read_by="Invoice Extraction and Matching, Exception Triage Agent"))
+    assert rc == 1
+    assert ("'Exception Triage Agent' is named in the Read by of 'Requisition' and has no 'read' or 'read-write' row starting at it "
+            "and does not name it in a With; a 'write' row does not read") in out
+
+
+def test_a_process_reader_whose_only_row_writes_fails_strict(process_tree, check_process):
+    (process_tree.parent / "schema.ofn").write_text(SCHEMA_REQUISITION, encoding="utf-8")
+    row = "| Invoice Extraction and Matching | Requisition | write | — |\n"
+    rc, out = check_process(profile="strict", transform=use_in_process([row], written_by="Invoice Extraction and Matching"))
+    assert rc == 1
+    assert "'Invoice Extraction and Matching' is named in the Read by of 'Requisition' and has no 'read' or 'read-write' row starting at it" in out
+    assert "is named in the Written by of 'Requisition'" not in out
+
+
+def test_a_with_naming_its_own_object_fails_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    rc, out = check(with_use(COMPONENT, ["| Purchase Requisition Entry | Requisition | read | Requisition, Supplier |\n"]), profile="strict")
+    assert rc == 1
+    assert "Data model use: 'Purchase Requisition Entry' on 'Requisition': With names the Object 'Requisition'; an object of With is another object" in out
+
+
+def test_a_process_component_named_in_written_by_and_only_in_a_with_fails_strict(process_tree, check_process):
+    (process_tree.parent / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    row = "| Invoice Extraction and Matching | Requisition | read | Supplier |\n"
+    transform = use_in_process([row], supplier_read_by="Invoice Extraction and Matching", supplier_written_by="Invoice Extraction and Matching")
+    rc, out = check_process(profile="strict", transform=transform)
+    assert rc == 1
+    assert ("Data model use: 'Invoice Extraction and Matching' is named in the Written by of 'Supplier' and has no 'write' or "
+            "'read-write' row starting at it; an object of With is read, never written") in out
+    assert "is named in the Read by of 'Supplier'" not in out
+
+
 def test_a_repeated_entry_number_fails_strict(check):
     od = open_decisions(COMPONENT)
     last = re.findall(r"^\d+\. [^\n]*$", od, re.M)[-1]

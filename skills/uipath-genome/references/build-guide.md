@@ -48,7 +48,8 @@ Every turn resends the whole context: a reference read early is paid again on ev
 | build | a group builds UI activities, extracted genome or not | [ui-verification-guide.md](ui-verification-guide.md) |
 | build | the genome has test components, extracted or not | [test-execution-guide.md](test-execution-guide.md) |
 | build | a consumer project is built on the REFramework | [reframework-build-guide.md](reframework-build-guide.md), before that project's group is planned |
-| build | the genome's Platform Dependencies hold a Data model objects table | [genome-reading-guide.md](genome-reading-guide.md) § Platform Dependencies, before the groups are planned; with an `Ontology:` line it hands the data model to `uipath-ontology`'s Data-model mode before the group that builds the entities is planned |
+| build | the genome's Platform Dependencies hold a Data model objects table | [data-model-objects-guide.md § Every table](data-model-objects-guide.md#every-table), before the groups are planned |
+| build | that table has an `Ontology:` line | [data-model-objects-guide.md § With an `Ontology:` line](data-model-objects-guide.md#with-an-ontology-line) too, before the groups are planned: the build hands the data model to `uipath-ontology`'s Data-model mode before the group that builds the entities is planned |
 | build | a group is planned in parts, runs through subagents, or resumes after a pause or a compaction | [execution-parts-guide.md](execution-parts-guide.md) |
 | build | the Live application answer names a reachable application | [live-application-guide.md](live-application-guide.md), before the target spec is written, or before the first UI group of an authored genome |
 | build | a group uses a doc or a tool [package-doc-errata-guide.md](package-doc-errata-guide.md) corrects | that doc's row, read with the doc, and the § Tools rows for the tools a group builds with |

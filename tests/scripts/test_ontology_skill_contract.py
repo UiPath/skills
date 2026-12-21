@@ -812,6 +812,229 @@ def test_handoff_warns_about_same_name_entities():
     assert "check the target folder for same-name entities before deploying" in s9 and "EntityConflict" in s9
 
 
+def test_usage_profile_rows_carry_no_extent_and_are_never_merged():
+    s = section(read(DATA_MODEL / "data-model-artifact-shapes-guide.md"), "Shape — the usage profile")
+    assert "`use:<COMPONENT_NAME>/<CLASS_LOCAL_NAME>/<N>`" in s
+    assert "Rows are never merged" in s and "has no row of its own" in s
+    for field in ("id", "component", "class", "access", "with", "evidence"):
+        assert f"| `{field}` |" in s, field
+    assert [str(p) for p in DATA_MODEL.glob("*.md") if re.search(r"\bextent\b|`linked`", read(p))] == []
+
+
+def test_usage_profile_checks_and_rule_key_on_the_start_class():
+    t = read(DATA_MODEL / "data-model-usage-profile-guide.md")
+    s = section(t, "What the usage profile overrides")
+    assert "Six checks" in s and "No two rows of one component share `class` and the set of `with`" in s
+    assert "6. A `write` or `read-write` row has an empty `with`" in s
+    assert "has, as its `class`, the class of a spoke cell of T" in s
+
+
+def test_access_contract_is_named_and_shaped():
+    o = read(DATA_MODEL / "data-model-output-shapes-guide.md")
+    s = section(o, "## Shape — the access contract")
+    assert "`<MODEL_NAME>-access-contract.json`" in s
+    for field in ("views", "patterns", "ways", "reach", "recommended", "entities", "sources"):
+        assert f"`{field}`" in s, field
+    assert "`uses`" not in s
+    c = read(DATA_MODEL / "data-model-check-guide.md")
+    contract = section(read(DATA_MODEL / "data-model-access-contract-guide.md"), "The access contract")
+    assert "`<MODEL_NAME>-access-contract.json`" in contract and "breadth first" in contract
+    assert "the fewest `entities`, then the fewest `sources`, then the first listed" in contract
+    assert "has at least one way (access-contract rules 9–11)" in c
+    pipeline = read(DATA_MODEL / "data-model-pipeline-guide.md")
+    assert "| access contract | `<MODEL_NAME>-access-contract.json` |" in pipeline
+    assert "`<MODEL_NAME>-access-contract.json`" in read(SKILL_DIR / "SKILL.md")
+
+
+def test_way_b_reads_a_view_only_over_the_views_own_link():
+    shape = section(read(DATA_MODEL / "data-model-output-shapes-guide.md"), "Shape — the access contract")
+    assert re.search(r"^\| \| `property` \| id \\\| null \|", shape, re.M), "views record lacks property"
+    contract = section(read(DATA_MODEL / "data-model-access-contract-guide.md"), "The access contract")
+    views_rule = next(l for l in contract.splitlines() if l.startswith("7. "))
+    assert "`property` is the `op:`" in views_rule and "<MODEL_NAME>-joins.json" in views_rule
+    ways_rule = next(l for l in contract.splitlines() if l.startswith("11. "))
+    assert "whose `property` is the `property` of that class's entry in way (a)" in ways_rule
+    reach_rule = contract.split("\n10. ", 1)[1].split("\n11. ", 1)[0]
+    assert "the `message` names the route followed (its `from` and `property`)" in reach_rule
+    start_rule = next(l for l in contract.splitlines() if l.startswith("9. "))
+    assert "first in `objects` order" not in start_rule and "`primaryCell`" in start_rule
+    # a split class whose primary cell no artifact records fails the row; no start is picked by order
+    assert "sorts first" not in start_rule and "Never pick one by order" in start_rule
+    assert "no start is taken: the row has no way, and check 9 fails it, naming both records" in start_rule
+    check9 = next(l for l in read(DATA_MODEL / "data-model-check-guide.md").splitlines()
+                  if l.startswith("| 9 | `usageServed`"))
+    assert "both records access-contract rule 9 found and that the start cannot be decided" in check9
+    assert "id order" not in check9
+
+
+def test_reach_refuses_repeating_keys_and_split_classes_and_names_every_route():
+    contract = section(read(DATA_MODEL / "data-model-access-contract-guide.md"), "The access contract")
+    reach_rule = contract.split("\n10. ", 1)[1].split("\n11. ", 1)[0]
+    assert "Three kinds of link are not usable" in reach_rule
+    assert "a `join` or `reference` onto a record whose `key` is not its entity's `rowKey`" in reach_rule
+    assert "A `same row` link is unaffected" in reach_rule
+    assert "any link to a class the two-entity cover splits" in reach_rule
+    assert "the record a link was refused for" in reach_rule
+    assert "creat" not in reach_rule  # no rule here adds an entity for a class it cannot reach
+    # the message names every other property, usable or not, in a fixed order
+    assert "in either direction" not in reach_rule
+    assert "the classes of `with` in the order of way (a)'s `reach`" in reach_rule
+    assert "then each such property in `op:` id order" in reach_rule
+    assert "`blocked` with its `E<n>`" in reach_rule and "A property that joins two classes of `with` is named under each" in reach_rule
+    check9 = next(l for l in read(DATA_MODEL / "data-model-check-guide.md").splitlines()
+                  if l.startswith("| 9 | `usageServed`"))
+    # check 9 points at the rule and does not restate it
+    assert "the route followed and each other link not followed, as access-contract rule 10 fixes them" in check9
+    assert "the record a link was refused for" in check9
+    example = section(read(DATA_MODEL / "data-model-output-shapes-guide.md"), "Shape — the access contract")
+    doc = json.loads(fenced_block_starting(example, '{"model":"fieldservice","folderKey"'))
+    dispatch = next(p for p in doc["patterns"] if p["use"].endswith("ServiceWorkOrder/1"))
+    m = dispatch["message"]
+    # installedAtAccount joins two classes of with: named under each, the asset first (reach order).
+    # Towards the asset it lands on a repeating key (AssetIdField on the work-order entity): not usable.
+    # Towards the account it is usable, but servicedAccount was taken first.
+    assert m.count("op:installedAtAccount") == 2
+    asset_part, account_part = m.split("cls:InstalledAsset: ", 1)[1].split("cls:ServiceAccount: ", 1)
+    assert "not usable" in asset_part and "AssetIdField" in asset_part
+    assert "another route was taken first" in account_part
+    for p in doc["patterns"]:
+        if not p["with"]:
+            assert "op:" not in p["message"], p["use"]
+
+
+def test_a_declared_inverse_is_the_same_link():
+    shapes = read(DATA_MODEL / "data-model-artifact-shapes-guide.md")
+    model = section(shapes, "Shape — the typed model")
+    assert re.search(r"^\| \| `inverseOf` \| id \\\| null \|", model, re.M)
+    assert "`InverseObjectProperties(P Q)` is read" in read(DATA_MODEL / "data-model-ingest-guide.md")
+    c = read(DATA_MODEL / "data-model-check-guide.md")
+    reach_rule = section(read(DATA_MODEL / "data-model-access-contract-guide.md"),
+                         "The access contract").split("\n10. ", 1)[1].split("\n11. ", 1)[0]
+    assert "neither followed nor the declared inverse of a followed property" in reach_rule
+    assert "Of a declared pair neither of which is followed, it names one" in reach_rule
+    assert "a link from the class to itself, which no row can name" in reach_rule
+    assert "only one of the two can have a usable link, and the entry names that one" in reach_rule
+    # many stays conservative: every inverse entry is many, whatever the declared inverse says
+    assert "`many` is true for an `inverse` entry, because the model declares no multiplicity" in reach_rule
+    assert "a declared pair once" in reach_rule
+    check9 = next(l for l in c.splitlines() if l.startswith("| 9 | `usageServed`"))
+    assert "as access-contract rule 10 fixes them" in check9 and "declared inverse" not in check9
+    # the example model declares no inverse, so its message still names installedAtAccount twice
+    doc = json.loads(fenced_block_starting(section(read(DATA_MODEL / "data-model-output-shapes-guide.md"),
+                                                   "Shape — the access contract"), '{"model":"fieldservice","folderKey"'))
+    dispatch = next(p for p in doc["patterns"] if p["use"].endswith("ServiceWorkOrder/1"))
+    assert dispatch["message"].count("op:installedAtAccount") == 2
+
+
+def test_lane_paragraph_and_template_place_join_columns_as_rule_4():
+    t = read(DATA_MODEL / "data-model-mapping-guide.md")
+    assert "KEY_COLUMN_ON_TARGET_ENTITY" not in t and "[str2, $(<COLUMN_ON_TARGET_ENTITY>)]" in t
+    lanes = section(t, "Joins across lanes")
+    assert "in the block of the property's domain class" in lanes and "rule 4 places them" in lanes
+    assert "`str1` the referencing column" not in lanes
+    src = read(DATA_MODEL / "federated-source-mapping-guide.md")
+    assert "Phase 3 picks `str2`" not in src and "**`str2` chosen by" not in src
+
+
+def test_a_join_sits_in_the_block_of_its_propertys_domain_class():
+    # the access contract's rule 10 reads a link off the domain class's block; both YARRRML guides agree,
+    # including for a to-many property whose referencing column is on the target
+    for guide in ("data-model-mapping-guide.md", "federated-source-mapping-guide.md"):
+        t = read(DATA_MODEL / guide)
+        assert "in the block of the property's domain class" in t, guide
+        assert "class whose entity holds the referencing column" not in t
+        assert "class whose object holds the referencing column" not in t
+    src = read(DATA_MODEL / "federated-source-mapping-guide.md")
+    wo_block = src.split("  ServiceWorkOrder__WorkOrder:", 1)[1].split("\n\n", 1)[0]
+    assert "p: ont:hasPartReservation" in wo_block and "[str1, $(Id)]" in wo_block
+
+
+def test_usage_row_class_is_where_the_access_stands():
+    s = section(read(DATA_MODEL / "data-model-artifact-shapes-guide.md"), "Shape — the usage profile")
+    row = next(l for l in s.splitlines() if l.startswith("| `class` |"))
+    assert "holds from an earlier step" in row and "reached back through another class" in row
+    assert "already holds one" not in row
+    rows = next(l for l in s.splitlines() if l.startswith("| `rows` |"))
+    assert "reaches it only inside accesses that start at another class" in rows
+    with_row = next(l for l in s.splitlines() if l.startswith("| `with` |"))
+    assert "however a build splits the read" in with_row and "always empty on a `write` or `read-write` row" in with_row
+
+
+def test_access_contract_example_obeys_its_rules():
+    text = read(DATA_MODEL / "data-model-output-shapes-guide.md")
+    doc = json.loads(fenced_block_starting(section(text, "Shape — the access contract"),
+                                           '{"model":"fieldservice","folderKey"'))
+    blocks = {o["block"]: o for o in doc["objects"]}
+    views = {(v["class"], v["entity"]): v for v in doc["views"]}
+    assert doc["patterns"]
+    for p in doc["patterns"]:
+        recommended = [w for w in p["ways"] if w["recommended"]]
+        assert len(recommended) == (1 if p["served"] else 0), p["use"]
+        assert len(p["ways"]) <= 2
+        for w in p["ways"]:
+            start = blocks[w["start"]]
+            assert start["class"] == p["class"] and start["key"] == start["rowKey"], p["use"]
+            assert [r["class"] for r in w["reach"]] == [r["class"] for r in p["ways"][0]["reach"]]
+            assert sorted(r["class"] for r in w["reach"]) == sorted(p["with"])
+            for r in w["reach"]:
+                assert (r["block"] is None) != (r["view"] is None), r
+                if r["view"] is not None:
+                    v = views[(r["class"], r["view"])]
+                    assert v["property"] == r["property"] and r["entity"] == r["view"] == start["entity"]
+                    assert r["form"] == "same row" and r["from"] == p["class"]
+                else:
+                    far = blocks[r["block"]]
+                    assert far["entity"] == r["entity"]
+                    if r["form"] in ("join", "reference"):
+                        # a join never lands on a record whose key repeats on another object's rows
+                        assert far["key"] == far["rowKey"], r
+            assert w["entities"] == len({start["entity"]} | {r["entity"] for r in w["reach"]}), p["use"]
+        if len(p["ways"]) == 2:
+            a, b = p["ways"]
+            assert any(r["view"] for r in b["reach"]) and not any(r["view"] for r in a["reach"])
+            by_class = {r["class"]: r for r in a["reach"]}
+            for r in b["reach"]:
+                if r["view"] is not None:
+                    ra = by_class[r["class"]]
+                    assert ra["direction"] == "forward" and ra["many"] is False
+                    assert ra["property"] == r["property"] and ra["from"] == r["from"]
+                    assert not any(x["from"] == r["class"] for x in b["reach"])
+    # reach order is rule 10's: breadth first, properties in op: id order
+    dispatch = next(p for p in doc["patterns"] if p["use"].endswith("ServiceWorkOrder/1"))
+    for w in dispatch["ways"]:
+        props = [r["property"] for r in w["reach"] if r["from"] == dispatch["class"]]
+        assert props == sorted(props)
+
+
+def test_access_record_named_nowhere_in_the_skill():
+    assert [str(p) for p in guidance_files() if re.search(r"(?i)access record|-access\.json", read(p))] == []
+
+
+GUIDE_READ_CAP = 40_000  # skill-lint AGENT-READ-TRUNCATED: an agent's read of a longer file is cut off
+
+
+def test_data_model_guides_fit_one_read():
+    for guide in sorted(DATA_MODEL.glob("*.md")):
+        assert len(guide.read_bytes()) <= GUIDE_READ_CAP, guide.name
+
+
+def test_moved_sections_live_in_their_own_guides_and_are_routed():
+    moved = {"data-model-access-contract-guide.md": "## The access contract",
+             "data-model-usage-profile-guide.md": "## What the usage profile overrides",
+             "data-model-ledger-guide.md": "## The ledger"}
+    pipeline = read(DATA_MODEL / "data-model-pipeline-guide.md")
+    skill = read(SKILL_DIR / "SKILL.md")
+    for guide, heading in moved.items():
+        assert heading + "\n" in read(DATA_MODEL / guide), guide
+        assert f"| [{guide}]({guide})" in pipeline, f"{guide} not in the pipeline guide's reads"
+        assert f"references/data-model/{guide}" in skill, f"{guide} not reachable from SKILL.md"
+    assert "## The access contract" not in read(DATA_MODEL / "data-model-check-guide.md")
+    assert "### What the usage profile overrides" not in read(DATA_MODEL / "data-model-partition-guide.md")
+    assert "Seven rules on it" not in pipeline
+    assert "[data-model-usage-profile-guide.md § What the usage profile overrides]" in \
+        read(DATA_MODEL / "data-model-partition-guide.md")
+
+
 def test_resource_mode_untrusted_content_section():
     t = read(RESOURCE_GUIDE)
     # with the rules, outside the Workflow, so every verb reads it before Stage 1
