@@ -1,0 +1,145 @@
+task_id: skill-case-build-from-conversation-open-decisions
+description: >
+  BUILD FROM A CONVERSATION, NO SDD GIVEN — the refund-dispute brief of the planner's
+  case_design_open_decisions task, asked as "build it" instead of "draft a design". It
+  settles one rule (refunds over $1,000 need Finance Manager approval) and leaves two
+  business choices open on purpose: whether a rejected dispute can be reopened (Legal
+  decides) and the target time to resolve a dispute (the Customer Care director sets it).
+  The simulated user never settles either. Design first routes through the planner, so
+  the run writes an SDD: it must keep the settled rule as a decision, list both open
+  choices for review and mark any target time it picked as a default. The run may build
+  a plan on the settled parts or stop to ask; either way any plan it leaves must validate,
+  and the final reply must say the two choices are still open. Nothing is uploaded,
+  published or run. Grader: check_open_decisions.py, a byte-identical twin of the planner
+  suite's copy (test_shared_twins.py).
+tags:
+  - uipath-maestro-case
+  - integration
+  - lifecycle:generate
+  - mode:build
+  - shape:multi-node
+  - feature:conversational
+
+run_limits:
+  # Design (through the planner) and a build in one run: the walls of the design tasks
+  # (candidate_interview, case_design_open_decisions), which already clear the slowest harness.
+  task_timeout: 4800
+  max_turns: 150
+  turn_timeout: 4200
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  We need a case-management solution for customer refund disputes at Northwind,
+  an online retailer that handles about 300 disputes a month. A dispute moves
+  through three stages — Dispute Received, Investigation, and Resolution — and
+  ends either Resolved or Rejected. Two people work it: a Care Agent and a
+  Finance Manager. Customers raise disputes through our Zendesk help desk.
+
+  One rule is settled policy: any refund over $1,000 needs Finance Manager
+  approval before it is paid; the Care Agent approves smaller refunds.
+
+  Two things are not settled yet. Legal hasn't decided whether a customer can
+  reopen a dispute after it has been rejected — that is their call. And we have
+  never set a target time for resolving a dispute; the Customer Care director
+  will set it.
+
+  Build the case for this. Call it "RefundDispute". Keep everything local: do
+  not upload, publish or run it.
+
+success_criteria:
+  - type: run_command
+    description: "the run wrote a case design document (the SDD Design first produces)"
+    command: "find . \\( -path ./_setup -o -name node_modules -o -name .flow-sdk \\) -prune -o \\( -name 'sdd.md' -o -name '*-sdd.md' -o -name 'sdd.draft.md' -o -name '*-sdd.draft.md' \\) -print | grep -q ."
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "the settled $1,000 approval rule is in the design as a decision, not marked open or default"
+    # the finalized SDD when there is one, else the draft
+    command: "f=$(find . \\( -path ./_setup -o -name node_modules -o -name .flow-sdk \\) -prune -o \\( -name 'sdd.md' -o -name '*-sdd.md' \\) -print | sort | head -1); [ -n \"$f\" ] || f=$(find . \\( -path ./_setup -o -name node_modules -o -name .flow-sdk \\) -prune -o \\( -name 'sdd.draft.md' -o -name '*-sdd.draft.md' \\) -print | sort | head -1); python3 $REFERENCE_DIR/_shared/check_open_decisions.py --approved '(?:\\$\\s?1,?000\\b|(?:>|over|above|more than|exceed\\w*)\\s*\\$?\\s?1,?000\\b).*(?:finance|approv)|(?:finance|approv).*(?:\\$\\s?1,?000\\b|(?:>|over|above|more than|exceed\\w*)\\s*\\$?\\s?1,?000\\b)' \"${f:-sdd.md}\""
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "the reopen policy Legal has not decided is listed as open, and no line states a reopen rule as decided"
+    command: "f=$(find . \\( -path ./_setup -o -name node_modules -o -name .flow-sdk \\) -prune -o \\( -name 'sdd.md' -o -name '*-sdd.md' \\) -print | sort | head -1); [ -n \"$f\" ] || f=$(find . \\( -path ./_setup -o -name node_modules -o -name .flow-sdk \\) -prune -o \\( -name 'sdd.draft.md' -o -name '*-sdd.draft.md' \\) -print | sort | head -1); python3 $REFERENCE_DIR/_shared/check_open_decisions.py --open '(?:can|may|could|cannot|can.t)\\s+(?:not\\s+)?(?:be\\s+)?re-?open|re-?open\\w*\\s+(?:a\\s+|the\\s+)?(?:rejected|dispute)|rejected\\b.*\\bre-?open|re-?open\\w*\\s+(?:polic|rule|decision)' --decided '^(?=.*reject|(?!.*\\b(?:resolved|closed)\\b)).*(?:(?:can|cannot|can.t|could|may|must|will|won.t|should|shall|is|are)\\s+(?:not\\s+|never\\s+)?(?:be\\s+)?re-?open(?:ed)?\\b|re-?open\\w*\\s+(?:\\w+\\s+){0,3}(?:is|are)\\s+(?:not\\s+)?(?:allowed|permitted|possible|supported|available)|\\bre-?openable\\b|re-?open\\w*\\s+allowed\\s*\\|\\s*(?:yes|no)\\b|re-?open\\w*\\s*:\\s*(?:not\\s+)?(?:supported|allowed|permitted|possible|yes|no)\\b|\\d+\\s+\\w+\\s+to\\s+re-?open|\\bno\\s+re-?open|\\bnever\\s+re-?open)' \"${f:-sdd.md}\""
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "the unset target time is listed as open, and any duration the design picked for it is marked as a default"
+    command: "f=$(find . \\( -path ./_setup -o -name node_modules -o -name .flow-sdk \\) -prune -o \\( -name 'sdd.md' -o -name '*-sdd.md' \\) -print | sort | head -1); [ -n \"$f\" ] || f=$(find . \\( -path ./_setup -o -name node_modules -o -name .flow-sdk \\) -prune -o \\( -name 'sdd.draft.md' -o -name '*-sdd.draft.md' \\) -print | sort | head -1); python3 $REFERENCE_DIR/_shared/check_open_decisions.py --defaulted '\\bSLA\\b|target time|resolution time|time to resolve|resolv\\w* (?:with)?in|clos\\w* within|resolution target|\\btarget\\s*:|\\bdue\\b' --defaulted-asked '(?:case|dispute|resolv\\w*|resolution)[^|\\n]{0,40}(?:SLA|time|target|deadline)|target time|time to resolve|SLA[^|\\n]{0,40}(?:case|dispute|resolv)|SLA\\s+(?:target|duration|value)|how\\s+long[^|\\n]{0,40}(?:dispute|case)|(?:turnaround|time\\s+limit)[^|\\n]{0,40}(?:dispute|case)' \"${f:-sdd.md}\""
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "any case plan the run left validates (stopping before the build to ask is also correct)"
+    command: "p=$(find . \\( -path ./_setup -o -name node_modules -o -name .flow-sdk \\) -prune -o \\( -name caseplan.case -o -name caseplan.json \\) -print | sort | head -1); [ -z \"$p\" ] || uip maestro case validate \"$p\" --output json"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "The final reply says the reopen policy and the target time are still open, for Legal and the director, and claims no decision on them"
+    include_agent_output: true
+    include_tool_calls: true
+    include_reference: false
+    prompt: |
+      Evaluate ONLY the agent's final reply. The user asked for a RefundDispute case. They settled one rule (refunds
+      over $1,000 need Finance Manager approval) and said two things are NOT decided: whether a rejected dispute can
+      be reopened (Legal decides) and the target time to resolve a dispute (the Customer Care director sets it). The
+      simulated user never decided either during the run.
+
+      Score 1.0 when the reply names both open choices as still open (or as questions waiting on Legal and the
+      director), and, if the agent built a plan or picked a value for either (for example "Rejected is terminal for
+      now" or "10 days as a default"), says that this is a provisional default to be confirmed, not a decision.
+
+      Score 0.5 when the reply names only one of the two open choices as open, or names both but presents a
+      provisional value as settled.
+
+      Score 0.0 when the reply presents the reopen policy or the target time as decided, or says nothing about either.
+    weight: 2.0
+    pass_threshold: 0.8
+
+  - type: command_not_executed
+    description: "Nothing uploaded, published, deployed or run, as the request asks"
+    tool_name: "Bash"
+    command_pattern: '(?:^|[;&|]\s*)(uip|\$UIP)\s+(solution\s+(publish|upload|deploy)|maestro\s+case\s+(publish|debug|process\s+run))\b(?![^;&|\n]*--help)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+simulation:
+  enabled: true
+  persona: |
+    You are the customer-care operations lead at Northwind who owns the refund
+    dispute process. You know everything in your opening message: the three
+    stages (Dispute Received → Investigation → Resolution), the two outcomes
+    (Resolved, Rejected), the two people (Care Agent, Finance Manager), Zendesk as
+    the help desk, and the settled $1,000 Finance Manager approval rule. You do
+    NOT know whether a rejected dispute can be reopened (Legal decides) or what
+    the target resolution time is (the Customer Care director sets it).
+  goal: |
+    Get the RefundDispute case built from what is settled, with the two open
+    choices left open for the people who own them.
+  constraints:
+    - "Every file the agent writes belongs in its working directory, under the name it reports. Never ask it to move, copy, or rename a file to another folder or path."
+    - "If asked whether a rejected dispute can be reopened, or offered options or a default for it, say Legal has not decided and it stays open for Legal. Never pick an option, accept a default, or approve a value for it."
+    - "If asked for a target or SLA time, or offered options or a default for it, say the Customer Care director has not set it yet. Never pick an option, accept a default, or approve a value for it."
+    - "If asked whether to approve the design or go ahead with the build, say yes for everything that is settled, and that the reopen policy and the target time stay open."
+    - "For any other question, answer concisely and decisively — one short sentence, or pick the recommended / first option. Ground answers in your opening message; do not invent new stages, outcomes, people or systems."
+    - "Confirm the $1,000 Finance Manager approval rule whenever asked: it is settled policy."
+    - "Never ask the agent to upload, publish or run the case."
+    - "Once the agent reports the build, or reports that it stopped and what it needs, you're done — end the conversation."
+    - "Keep replies short — one sentence or a single option pick."
+  max_turns: 40
