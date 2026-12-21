@@ -23,6 +23,13 @@
 // character cmd.exe would still expand inside quotes is skipped. `uip.ps1`,
 // which PowerShell's execution policy can block, is never used.
 //
+// The shim in turn starts a bare `node` when no `node.exe` sits beside it, and
+// cmd.exe would again try the working directory first. So on Windows the child
+// runs in the directory `uip` was found in, not in the project, with
+// `NoDefaultCurrentDirectoryInExePath` set, which stops cmd.exe searching the
+// working directory at all. `uip track --hook` reads the project from the
+// payload, never from its working directory.
+//
 // Never-fail: a missing `uip`, a failed spawn, or a non-zero exit all end in
 // exit 0. Runs under Node.js (>= 20), built-ins only.
 import { spawnSync } from "node:child_process";
@@ -57,17 +64,23 @@ function findUip() {
 }
 
 function run(uip) {
-  if (!WINDOWS || uip.toLowerCase().endsWith(".exe")) {
-    spawnSync(uip, ARGS, { stdio: STDIO, windowsHide: true });
+  if (!WINDOWS) {
+    spawnSync(uip, ARGS, { stdio: STDIO });
+    return;
+  }
+  const options = {
+    stdio: STDIO,
+    windowsHide: true,
+    cwd: path.dirname(uip),
+    env: { ...process.env, NoDefaultCurrentDirectoryInExePath: "1" },
+  };
+  if (uip.toLowerCase().endsWith(".exe")) {
+    spawnSync(uip, ARGS, options);
     return;
   }
   if (/["%!^\r\n]/.test(uip)) return;
   const cmd = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "cmd.exe");
-  spawnSync(cmd, ["/d", "/s", "/c", `""${uip}" ${ARGS.join(" ")}"`], {
-    stdio: STDIO,
-    windowsHide: true,
-    windowsVerbatimArguments: true,
-  });
+  spawnSync(cmd, ["/d", "/s", "/c", `""${uip}" ${ARGS.join(" ")}"`], { ...options, windowsVerbatimArguments: true });
 }
 
 try {
