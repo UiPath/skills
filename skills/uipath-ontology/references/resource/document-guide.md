@@ -6,7 +6,7 @@ How Stage 2 runs for the `derive` verb: the input is a PDD or SDD ([resource-mod
 
 ## Read the document
 
-First tell the user, in one line, what this verb builds: an ontology resource under `https://ontology.uipath.com/` with its local entities, not the Data Fabric entities a process reads and writes, which `uipath-planner` designs from the document and this skill's Data-model mode realizes. Skip the line when the Cartographer offer (SKILL.md § Choosing the Mode) already said it. Tell, do not ask, and go on.
+First tell the user, in one line, what this verb builds: an ontology resource under `https://ontology.uipath.com/` with its local entities, for querying the domain; the entities a process reads and writes are designed by `uipath-planner` and created by this skill's Data-model mode. Skip the line when the Cartographer offer (SKILL.md § A PDD or SDD from Cartographer) already said it. Tell, do not ask, and go on.
 
 The document is a file path, a Confluence URL or pasted text. Read it before asking anything else, and take from it:
 

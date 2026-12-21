@@ -2,7 +2,7 @@
 
 The skill's Resource mode. It builds one ontology resource plus the local Data Fabric entities, choice sets and federated entities it reads, as a **local UiPath solution**, all linked by name. The CLI keeps one zip per ontology; the skill never builds, reads or edits it. Nothing is created on the tenant before deploy.
 
-SKILL.md § Choosing the Mode sends here every request for an ontology that is not a data model. A model in the customer's own namespace is Data-model mode ([data-model-pipeline-guide.md](../data-model/data-model-pipeline-guide.md)), never Resource mode: `uip ont` refuses that namespace (`OFN-001`), and the model's IRIs are never rebased to satisfy it.
+SKILL.md § Choosing the Mode sends here every request for an ontology that is not a data model, except a PDD or SDD the user did not name this skill for. A model in the customer's own namespace is Data-model mode ([data-model-pipeline-guide.md](../data-model/data-model-pipeline-guide.md)), never Resource mode: `uip ont` refuses that namespace (`OFN-001`), and the model's IRIs are never rebased to satisfy it.
 
 ## Verbs
 
@@ -21,8 +21,6 @@ Resource mode runs exactly one verb. Choose it here, before Stage 1. Never re-de
 **Read first**, in one turn:
 
 1. **A folder the user names** (a solution folder or `WORKDIR`): the first line of its `input/model.md`, when it exists. When the solution folder already exists and holds a `.uipx`, its ontologies too: `uip ont list --local --solution-folder "<SOLUTION_DIR>" --output json`. A folder that does not exist yet is a new solution: run nothing on it. `unknown command 'ont'` stops the run (Critical Rule 17).
-2. **A document the user supplies or points to:** nothing to read. SKILL.md § Setup step 3 has already classed it as **a PDD or SDD** or **a description**.
-
 Then check in order; the first match decides:
 
 1. **A deployed ontology** — the request names a tenant folder and asks only to list or show an ontology deployed there → `inspect`.
@@ -31,7 +29,7 @@ Then check in order; the first match decides:
    - its `input/model.md` exists and does not start with `CONFIRMED_THROUGH: built` → `resume`.
 3. **No solution wanted** — the user says in words that only the artifact files are wanted → `draft`. A request that does not say so builds a solution.
 4. **Supplied artifact files** → `rebuild`.
-5. **A PDD or SDD** by read 2 → `derive`. SKILL.md § Choosing the Mode sends one here only when the user named this skill for it.
+5. **A PDD or SDD** (SKILL.md § Setup step 3) → `derive`.
 6. **Anything else** → `describe`: a domain described in the conversation or in a description document, or a request with no description yet. Stage 2 collects whatever is missing.
 
 State it in one line before the first command: `Verb: <VERB> (item <#>: <SIGNAL>)`. One verb per run: never switch or combine, and when the user changes the input or the result they want, read and choose again.

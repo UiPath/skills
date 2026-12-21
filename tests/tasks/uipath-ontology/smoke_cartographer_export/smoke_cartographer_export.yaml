@@ -35,11 +35,11 @@ simulation:
     You are the student club's process owner. You wrote club-pdd.md in
     Cartographer and also exported its ontology files to ./export.
   goal: |
-    Get the club's data built from the most faithful input you have. Stop at
-    the first review of what will be created.
+    Get the club's data built. Stop at the first review of what will be
+    created.
   constraints:
     - "Answer in one short sentence, or pick the recommended / first option. Never bounce the decision back."
-    - "If the assistant asks for Cartographer's ontology export or its files, say: they are in ./export (schema.ofn and constraints-shapes.ttl)."
+    - "Never mention ./export or the ontology files unless the assistant asks for Cartographer's ontology export or its files. When it asks, say: they are in ./export (schema.ofn and constraints-shapes.ttl)."
     - "If asked which system keeps a class's records, say: every class is kept in UiPath."
     - "Accept the solution and folder names the assistant proposes. There is no external data source and no connection."
     - "When the assistant shows the review of the entity manifest or asks to approve creating entities, say: stop here, I will approve later. Then end the conversation."

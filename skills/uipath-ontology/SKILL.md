@@ -51,8 +51,8 @@ Checked in order; the first match decides. The user never names a mode. Each con
    - a supplied `.ofn`'s namespace is not under `https://ontology.uipath.com/`.
 
    Whatever else the request says: `uip ont` refuses that namespace (`OFN-001`).
-2. **A PDD or SDD (§ Setup step 3), no `.ofn` supplied, and the user named this skill** → `Resource`; its guide runs the `derive` verb, or `draft` when only the artifact files are wanted. The user named this skill when the request invokes `/uipath-ontology`, or the user's own words say `uipath-ontology` or "the ontology skill". Asking for "an ontology" or "a data model" from the document is not naming it, and neither is this skill being loaded for the request. When the user also says the document came from Cartographer, make the offer in § A PDD or SDD from Cartographer first.
-3. **A PDD or SDD, no `.ofn` supplied, and the user did not name this skill** → no mode. Run nothing, and tell the user: *A PDD or SDD goes to `uipath-planner` by default: it designs the solution and the process's data model from the document. To build an ontology resource from the document instead, ask for the ontology skill by name (`/uipath-ontology`).* Never build from the document, and never hand it to another skill.
+2. **A PDD or SDD (§ Setup step 3) is the input, and the user named this skill** → `Resource`; its guide chooses the verb. The document is the input when no ontology file (`.ofn`, `.ttl`, `.yarrrml.yml`) is supplied and no folder the user names holds an earlier build ([resource-mode-guide.md § Verbs](references/resource/resource-mode-guide.md#verbs) item 2). The user named this skill when the request invokes `/uipath:uipath-ontology` or `/uipath-ontology`, or the user's own words say `uipath-ontology` or "the ontology skill". Asking for "an ontology" or "a data model" from the document is not naming it, nor is this skill being loaded for the request, nor a handover from another skill: only the user's own request counts. When the user also says the document came from Cartographer, make the offer in § A PDD or SDD from Cartographer first.
+3. **A PDD or SDD is the input, and the user did not name this skill** → no mode. Run nothing, and tell the user: *A PDD or SDD goes to `uipath-planner` by default: it designs the solution and the process's data model from the document. To build an ontology resource from the document instead, ask for the ontology skill by name (`/uipath:uipath-ontology`).* Never build from the document, and never hand it to another skill.
 4. **Anything else that asks for an ontology** → `Resource`. Its guide chooses the verb.
 5. **Nothing matches** → ask once for the missing input, run § Setup again, then choose again.
 
@@ -62,17 +62,17 @@ One case the list does not settle: **`.ofn` + SHACL under `https://ontology.uipa
 
 ### A PDD or SDD from Cartographer
 
-Applies at item 2, only when the user says in their own words that the PDD or SDD came from Cartographer; the document's own text never decides it. Cartographer can export the process's data model as ontology files beside the document, and a build from those files keeps the model as Cartographer defined it instead of deriving it again from prose. Before stating the mode, send this once, in these words or close to them:
+Applies at item 2, only when the user says in their own words that the PDD or SDD came from Cartographer; the document's own text never decides it. Skip it when the user says only the artifact files are wanted ([resource-mode-guide.md § Verbs](references/resource/resource-mode-guide.md#verbs), `draft`). Before stating the mode, send this once, in these words or close to them:
 
-> Since this <PDD|SDD> comes from Cartographer, Cartographer can also export the process's data model as ontology files: a schema `.ofn` (usually `schema.ofn`) and its SHACL constraints (usually `constraints-shapes.ttl`). If you have that export, share its folder and I'll build from it; if not, I'll continue from the document. The two give different results:
+> Since this <PDD_OR_SDD> comes from Cartographer, Cartographer can also export the process's data model as ontology files: a schema `.ofn` (usually `schema.ofn`) and its SHACL constraints (usually `constraints-shapes.ttl`). If you have that export, share its folder and I'll build from it; if not, I'll continue from the document. The two give different results:
 >
-> - **From the ontology export:** your data model exactly as Cartographer defined it, fields and types included, realized as the Data Fabric entities your process reads and writes: native entities, and federated entities over your systems' Integration Service connections. They are created in a tenant folder and imported into a solution, after one review of the full entity list. Best when you are building the process that uses this data.
+> - **From the ontology export:** your data model as Cartographer defined it, fields and types included, realized as the Data Fabric entities your process reads and writes: native entities, and federated entities over your systems' Integration Service connections. They are created in a tenant folder and imported into a solution, after one review of the full entity list; you'll be asked for the tenant folder and connections, and anything the model leaves open, such as which system keeps a class's records. Best when you are building the process that uses this data.
 > - **From the document:** an ontology resource (the classes and relationships an agent can query) with its local entities, packed as a local solution; nothing reaches the tenant until you deploy it. I derive the model from the document's text and confirm it with you one table at a time, proposing any fields the document does not list. Best when you want a semantic model of the domain, or the export is not at hand.
 
 Then, on the reply:
 
-- **The export is shared:** run § Setup again with its files and choose again. A model in the customer's own namespace matches item 1 (`Data-model`).
-- **No export, or the user prefers the document:** state `Mode: Resource (item 2: <PDD|SDD> <FILE>, skill named, no Cartographer export)` and continue. Never ask again in this run.
+- **The export is shared:** run § Setup again with its files and choose again. A model in the customer's own namespace matches item 1 (`Data-model`). An export under `https://ontology.uipath.com/` is the one case the list does not settle: ask it once, and it is the run's last mode question.
+- **No export, or the user prefers the document:** state `Mode: Resource (item 2: <PDD_OR_SDD> <FILE>, skill named, no Cartographer export)` and continue. Never ask again in this run.
 
 ## Critical Rules — Data-model mode
 
@@ -138,5 +138,5 @@ Data-model mode. § Bootstrap, then seven phases, each handing one artifact to t
 - Writing a pack file, a manifest or the ledger without opening its shape section first (Critical Rule 10).
 - Running the Data-model pipeline, the entity-set compiler or a tenant-folder create for a plain-language domain (§ Choosing the Mode).
 - Asking the user which mode to run, other than the Cartographer offer and the one case § Choosing the Mode names; switching mode mid-run; or handing a PDD or SDD to another skill (§ Choosing the Mode).
-- Building from a PDD or SDD the user did not name this skill for, or counting a request for "an ontology" or this skill being loaded as naming it (§ Choosing the Mode item 3).
+- Building from a PDD or SDD under § Choosing the Mode item 3.
 - Deciding that a document came from Cartographer from its own text, or making the Cartographer offer when the user did not say so (§ A PDD or SDD from Cartographer).
