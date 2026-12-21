@@ -1,6 +1,7 @@
 """scripts/apply-refresh-files.py: the refresh publish jobs' only way to take files from an untrusted build [CA-188]."""
 
 import importlib.util
+import json
 import os
 from pathlib import Path
 
@@ -117,3 +118,24 @@ def test_an_empty_allowlist_is_refused(dirs):
     art, repo = dirs
     with pytest.raises(SystemExit):
         apply.main(["--from", str(art), "--repo", str(repo)])
+
+
+@pytest.mark.parametrize("change", ["invalid verb", "higher ceiling", "extra exception", "rekey"])
+def test_catalog_refresh_checks_content_before_copying(dirs, change):
+    art, repo = dirs
+    catalog = "assets/uip-catalog-snapshot.json"
+    ratchet = "tests/scripts/studioweb-browser-commands.json"
+    snapshot = json.loads((REPO_ROOT / catalog).read_text())
+    rule = {"allow": [], "ceiling": {"rpa": 1}}
+    _put(repo, catalog, json.dumps(snapshot))
+    _put(repo, ratchet, json.dumps({"skill": rule}))
+    if change == "invalid verb":
+        snapshot["verbs"].insert(0, "a\nverb")
+    if change == "extra exception":
+        rule["allow"].append({"file": "a.md", "command": "rpa", "reason": "new"})
+    rule["ceiling"] = {"rpa pack": 2 if change == "higher ceiling" else 1}
+    _put(art, catalog, json.dumps(snapshot))
+    _put(art, ratchet, json.dumps({"skill": rule}))
+    result = _run(art, repo, "--allow", catalog, "--allow", ratchet)
+    assert result == (0 if change == "rekey" else 1)
+    assert ("rpa pack" in (repo / ratchet).read_text()) == (change == "rekey")

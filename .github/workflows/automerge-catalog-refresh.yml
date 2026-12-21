@@ -79,6 +79,9 @@ jobs:
     # unlike a repository secret, which every branch push can reach [CA-188].
     environment: repo-bot
     steps:
+      - name: Require an isolated GitHub-hosted runner
+        run: test "$RUNNER_ENVIRONMENT" = github-hosted
+
       # App token, not GITHUB_TOKEN: a merge by GITHUB_TOKEN triggers no
       # downstream workflows. checks:read lets `statusCheckRollup` below see
       # check runs: without it every required check reads as missing and
