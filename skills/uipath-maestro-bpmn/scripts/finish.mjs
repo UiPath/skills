@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// Finishes wiring: the edited `<Name>.bpmn.ts` that model.mjs wrote -> checked, compiled and validated `<Name>.bpmn`, uploaded
+// again when model.mjs uploaded it, with what is still missing in `<Name>.result.json`. See ../SKILL.md, "Wire".
+// Usage: node finish.mjs --name <Name> [--out <dir>] [--needs <text>]... [--assumed <text>]... [--unverified <text>]...
+// Run it from the directory `uip maestro registry prepare` ran in. Prints one JSON answer, for the agent and not the user.
+// Exits 1 with { ok: false, stage, ... } when it stops; the project keeps its last good file, and the command can be run again.
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fail, fingerprint, now, options, runner, step, timing } from './uip.mjs';
+import { stillUnbound } from './unbound.mjs';
+
+const opt = options(process.argv.slice(2), { value: { '--name': 'name', '--out': 'out', '--profile': 'profile' }, list: { '--needs': 'needs', '--assumed': 'assumed', '--unverified': 'unverified' } }, { out: '.' });
+const file = join(resolve(opt.out), `${opt.name}.result.json`);
+let was; try { was = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { fail('arguments', `Cannot read what the first script wrote: ${e.message}`); }
+const run = runner(opt.profile ?? was.profile), bpmn = join(was.project, `${opt.name}.bpmn`);
+const temp = mkdtempSync(join(tmpdir(), 'bpmn-finish-'));
+let keep = false;
+process.on('exit', () => { if (!keep) rmSync(temp, { recursive: true, force: true }); });
+const timed = (label, p) => { const t = now(); return p.then((r) => { step(label, t); return r; }); };
+const stop = (stage, r) => fail(stage, `${stage} failed.`, { detail: r.data?.Diagnostics?.filter((d) => d.Level === 'error') ?? (Array.isArray(r.data?.Errors) ? r.data.Errors : r.detail), source: was.source, next: 'Fix the source, then run this command once more.' });
+
+// The user may have edited the canvas since the last upload, which another upload would replace. Read while the source builds.
+const find = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? find(join(d, e.name)) : e.name === `${opt.name}.bpmn` ? [join(d, e.name)] : []));
+async function cloud() {
+  let id; try { const f = readdirSync(was.solution).find((n) => n.endsWith('.uipx')); id = JSON.parse(readFileSync(join(was.solution, f), 'utf8')).SolutionId; } catch {}
+  if (!id) return { unchecked: 'its solution id is not in the .uipx' };
+  const dir = join(temp, 'cloud'), r = await run(['solution', 'download', id, '--extract', '-d', dir, '--output', 'json']);
+  if (!r.ok) return /\b404\b/.test(`${r.message} ${r.instructions}`) ? {} : { unchecked: r.message ?? r.detail.slice(-300) };
+  const copy = find(dir)[0];
+  if (!copy) return { unchecked: 'the download holds no such process' };
+  return fingerprint(copy) === was.uploaded ? {} : { edited: copy };
+}
+const again = !!was.url, checkingCloud = again ? timed('Compare with Studio Web', cloud()) : null;
+
+const built = join(temp, `${opt.name}.bpmn`);
+const checking = timed('Check', run(['maestro', 'bpmn', 'check', was.source, '--source'])), compiled = await timed('Compile', run(['maestro', 'bpmn', 'compile', was.source, '-o', built]));
+const checked = await checking;
+if (!checked.ok) stop('Check', checked);
+if (!compiled.ok) stop('Compile', compiled);
+const formatted = await timed('Format', run(['maestro', 'bpmn', 'format', built]));
+if (!formatted.ok) stop('Format', formatted);
+const seen = await checkingCloud;
+if (seen?.edited) { keep = true; fail('cloud', 'The process was edited in Studio Web since the upload. Nothing was replaced there or here.', { edited: seen.edited, source: was.source, next: 'Build on that copy, as references/operate.md, "Check the cloud copy before editing", says.' }); }
+// refresh reads the project's own file, so the last good one is put back when it or validate refuses the new one
+const last = join(temp, 'last.bpmn');
+copyFileSync(bpmn, last); copyFileSync(built, bpmn);
+let warned = '';
+for (const [label, args] of [['Refresh', ['refresh', was.project]], ['Validate', ['validate', bpmn]]]) {
+  const r = await timed(label, run(['maestro', 'bpmn', ...args, '--output', 'json']));
+  if (!r.ok || (label === 'Validate' && r.data.Status !== 'Valid')) { copyFileSync(last, bpmn); stop(label, r); }
+  if (label === 'Validate') warned = String(r.data.Warnings ?? '');
+}
+
+const xml = readFileSync(bpmn, 'utf8'), { needResource, notWired, timing: first, uploadError, ...kept } = was;
+const answer = { ...kept, ok: true, needs: [...(was.needs ?? []).filter((n) => !n.id || stillUnbound(xml, n.id)), ...(opt.needs ?? []).map((t) => ({ missing: t }))] };
+// what validate still warns about, without what `needs` already says: a step with no resource, and what it would have set
+const known = (l) => answer.needs.some((n) => n.id && (l.includes(`#${n.id} `) || l.includes(`[${n.id}]`) || (n.sets ?? []).some((x) => l.includes(`"vars.${x}"`)) || (n.type === 'Orchestrator.StartJob' && l.includes('is a literal, not a binding'))));
+answer.warnings = warned.split('\n').filter((l) => /^\s*- /.test(l)).map((l) => l.trim().slice(2)).filter((l) => !known(l));
+for (const k of ['assumed', 'unverified']) if (opt[k] || was[k]) answer[k] = [...new Set([...(was[k] ?? []), ...(opt[k] ?? [])])];
+if (uploadError && !again) answer.uploadError = uploadError;
+if (again && seen.unchecked) answer.uploadError = `could not check the copy in Studio Web first: ${seen.unchecked}`;
+else if (again) {
+  const r = await timed('Upload', run(['solution', 'upload', was.solution, '--output', 'json']));
+  if (r.ok) { answer.url = r.data.DesignerUrl ?? was.url; answer.uploaded = fingerprint(bpmn); } else answer.uploadError = r.message ?? r.detail.slice(-400);
+}
+writeFileSync(file, JSON.stringify({ ...answer, timing: first, finishTiming: timing() }, null, 1) + '\n');
+console.log(JSON.stringify({ ok: true, project: answer.project, result: file, ...(answer.uploadError ? { uploadError: answer.uploadError } : answer.signInError ? { signInError: answer.signInError } : again ? { url: answer.url } : {}), needs: answer.needs.map((n) => (n.step ? `${n.step}: ${n.missing}` : n.missing)), warnings: answer.warnings }, null, 1));

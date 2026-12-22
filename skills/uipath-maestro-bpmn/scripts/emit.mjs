@@ -50,7 +50,8 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // An outline name becomes a variable id: never one of the engine's expression namespaces, never an element's id.
   const safe = new Map();
   const v = (name) => { if (!safe.has(name)) { let x = reserved.has(name.toLowerCase()) ? name + 'Value' : name, n = 2; const b = x; while (ids.has(x)) x = b + n++; ids.add(x); safe.set(name, x); } return safe.get(name); };
-  const path = (name) => { const [root, ...rest] = name.split('.'); return [v(root), ...rest].join('.'); };
+  const taken = new Map(); // process input -> the start's variable that holds it, since only the start reads an input itself
+  const path = (name) => { const [root, ...rest] = name.split('.'), x = v(root); return [taken.get(x) ?? x, ...rest].join('.'); };
   const LIST = /^[A-Za-z_][\w.]*$/;
   for (const s of all(ir)) { if (s.out) v(s.out); if (s.t === 'loop' && LIST.test(s.list)) v(s.list.split('.')[0]); }
   // a variable's type is what its reads say: a list a "for each" walks, or a value compared with a number or true/false
@@ -64,13 +65,31 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   for (const s of all(ir)) {
     if (s.t === 'loop' && /^[A-Za-z_]\w*$/.test(s.list)) types.set(s.list, 'array');
     for (const c of [s.cond, ...(s.arms ?? []).map((a) => a.cond)]) for (const p of c?.parts ?? []) {
+      if (p.lhs?.includes('.') && !types.has(p.lhs.split('.')[0])) types.set(p.lhs.split('.')[0], 'object');
       if (p.lhs && !types.has(p.lhs)) { if (/^-?\d/.test(p.rhs)) types.set(p.lhs, 'number'); else if (/^(true|false)$/.test(p.rhs)) types.set(p.lhs, 'boolean'); }
     }
   }
   // a compared value that is itself a name the outline sets ("roll is comeout") is read as that variable, not as text
   const named = new Set(all(ir).map((s) => s.out).filter(Boolean));
-  // a name that is read: declared, and reported when no step sets it
-  const read = (name) => { declare(name); if (!named.has(name)) ir.unwired.push(`${name} (no step sets it)`); };
+  // A name that is read and no step sets comes from whatever starts the process: its caller's input when a plain start
+  // takes one, the start's unbound event, or else something wiring has to find.
+  const plain = ir.startTarget?.element === 'bpmn:StartEvent' && !ir.startTarget.def && ir.startEl.kind !== 'action';
+  const inputs = [];
+  const read = (name) => {
+if (!named.has(name) && plain) {
+      const x = v(name), type = types.get(name) ?? 'string';
+      if (taken.has(x)) return;
+      let y = x + 'In', n = 2; while (ids.has(y)) y = `${x}In${n++}`;
+      ids.add(y); taken.set(x, y);
+      vars.set(x, `  .input(${q(x)}, ${q(type)}${x === name ? '' : `, { name: ${q(name)} }`})`); vars.set(y, `  .var(${q(y)}, ${q(type)}, { elementId: "Event_start" })`);
+      inputs.push({ name, type, source: `=vars.${x}`, var: y });
+      return;
+    }
+    declare(name);
+    if (named.has(name)) return;
+    const start = ir.unbound.find((n) => n.id === 'Event_start');
+    if (start) start.sets = [...new Set([...(start.sets ?? []), name])]; else ir.unwired.push(`${name} (no step sets it)`);
+  };
   const ref = (name, items) => (items.includes(name.split('.')[0]) ? `iterator.${name}` : `vars.${path(name)}`);
   const value = (rhs, items) => { const w = rhs.startsWith('"') ? JSON.parse(rhs) : null; return w && (named.has(w.split('.')[0]) || items.includes(w.split('.')[0])) && /^[A-Za-z_][\w.]*$/.test(w) ? ref(w, items) : rhs; };
   const expr = (c, items) => '=js:' + c.parts.map((p) => typeof p === 'string' ? p : `${ref(p.lhs, items)} ${p.op} ${value(p.rhs, items)}`).join(' ');
@@ -82,7 +101,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (!hs?.length || !line) return line;
     const pad = '  '.repeat(ind + 1), // a handler's path ends on its own: it never rejoins the steps after what it is on
       path = (h) => { const own = !ended(h.steps) ? `\n${pad}      .endEvent(${q(id(h.event + ' done', 'handled'))})` : ''; return h.steps.length ? `(b) => b\n${chain(h.steps, ind + 3, items)}${own}` : `(b) => b${own}`; };
-    const calls = hs.map((h) => { if (needsResource(h.el)) unbound(h.event, h.el); timed(h, said(h)); return `${pad}  ${boundaryCall(h.el, h.target, { id: id(h.event, 'on'), name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting }, path(h))}`; });
+    const calls = hs.map((h) => { const hid = id(h.event, 'on'); if (needsResource(h.el)) unbound(h.event, h.el, hid); timed(h, said(h)); return `${pad}  ${boundaryCall(h.el, h.target, { id: hid, name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting }, path(h))}`; });
     return line.replace(/\)$/, () => `, (t) => t\n${calls.join('\n')}\n${'  '.repeat(ind)})`);
   };
   // a scope's own event sub-processes ("anywhere" handlers) come after its flow, which they are not part of
@@ -92,14 +111,14 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   };
   const eventSub = (h, ind, items) => {
     const sid = id(h.event, 'handler'), pad = '  '.repeat(ind);
-    if (needsResource(h.el)) unbound(h.event, h.el);
+    if (needsResource(h.el)) unbound(h.event, h.el, sid);
     timed(h, said(h));
     return `${pad}.eventSubProcess(${q(sid)}, ${eventSubProcessOpts(h.el, h.target, { name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting })}, (sp) => sp\n${chain(h.steps, ind + 1, items)}${ended(h.steps) ? '' : `\n${pad}  .endEvent(${q(sid + '_end')})`})`;
   };
   // a handler's name is its event: "Claim withdrawn" for "on message claim withdrawn", "After 3 days" for "after 3 days, meanwhile"
   const said = (h) => short(h.kind === 'message' || h.kind === 'event' ? h.message : h.event);
   // an action with no resource yet: the user is told, and wiring binds it
-  const unbound = (step, el) => ir.unbound.push({ step: short(step), type: el.variantOf ?? el.id });
+  const unbound = (step, el, id, sets) => ir.unbound.push({ step: short(step), id, type: el.variantOf ?? el.id, ...(sets ? { sets: [sets] } : {}) });
   // a timer whose text names no duration it can read waits 1 day, and the user is told
   const timed = (n, label) => { if (n.target?.def === 'bpmn:TimerEventDefinition' && !n.timer) ir.times.push(`"${short(label)}" waits 1 day`); };
   function chain(steps, ind, items = []) {
@@ -109,18 +128,18 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message };
       if (s.out) {
         if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Set(compared[s.out] ?? [])]; o.outcomes = vals.length > 1 ? vals : [...vals, vals.length ? 'Other' : 'Done']; o.outcomeVar = v(s.out); declare(s.out, `, { elementId: ${q(sid)} }`); }
-        else { declare(s.out); ir.unwired.push(`${s.out} (set by "${s.label}")`); }
+        else { declare(s.out); if (!needsResource(s.el)) ir.unwired.push(`${s.out} (set by "${s.label}")`); }
       }
-      if (needsResource(s.el)) unbound(s.label, s.el);
+      if (needsResource(s.el)) unbound(s.label, s.el, sid, s.out);
       const empty = blank(s.el, s.target); if (empty) ir.unwired.push(`${s.label} (${empty})`);
       timed(s, s.label);
       return handlers(stepLine(s.el, s.target, o), s.handlers, ind, items);
     }
-    if (s.t === 'end') { if (needsResource(s.el)) unbound(s.label, s.el); return endLine(s.el, s.target, { id: (s._id = id(s.label, 'end')), name: s.label, pad }); }
+    if (s.t === 'end') { s._id = id(s.label, 'end'); if (needsResource(s.el)) unbound(s.label, s.el, s._id + '_send'); return endLine(s.el, s.target, { id: s._id, name: s.label, pad }); }
     if (s.t === 'fork') return `${pad}.fork(${q((s._id = id('parallel', 'fork')))}, [\n${s.branches.map((b) => `${pad}  (b) => b\n${chain(b, ind + 2, items)},`).join('\n')}\n${pad}])`;
     if (s.t === 'race') {
       const rid = (s._id = id('wait for first', 'race'));
-      const arm = (a) => { if (needsResource(a.el)) unbound(a.event, a.el); timed(a, a.event); return raceArmLine(a.el, a.target, { pad: pad + '    ', id: id(a.event, 'event'), name: short(a.event), timer: a.timer, message: a.message ?? a.event }); };
+      const arm = (a) => { const aid = id(a.event, 'event'); if (needsResource(a.el)) unbound(a.event, a.el, aid); timed(a, a.event); return raceArmLine(a.el, a.target, { pad: pad + '    ', id: aid, name: short(a.event), timer: a.timer, message: a.message ?? a.event }); };
       return `${pad}.race(${q(rid)}, [\n${s.arms.map((a) => `${pad}  (b) => b\n${arm(a)}${a.steps.length ? '\n' + chain(a.steps, ind + 2, items) : ''},`).join('\n')}\n${pad}])`;
     }
     if (s.t === 'loop' || s.t === 'block') {
@@ -146,7 +165,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     return `${pad}.choose(${q(gid)}, [\n${arms.join('\n')}\n${pad}], { name: ${q(short(s.arms[0]?.text ?? 'Decision') + '?')}${s.inclusive ? ', inclusive: true' : ''} })`;
   }).filter(Boolean).join('\n'); }
   ir.unbound = []; ir.unwired = []; ir.times = [...ir.startTimes];
-  if (needsResource(ir.startEl)) unbound(ir.start, ir.startEl);
+  if (needsResource(ir.startEl)) unbound(ir.start, ir.startEl, 'Event_start');
   const body = chain(ir.steps, 1);
   const subs = ir.anywhere.map((h) => eventSub(h, 1, []));
   return `import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
@@ -154,7 +173,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
 export default bpmn(${q(seed.processId ?? 'Process_1')})
   .name(${q(ir.name)})
 ${seed.entryPointId ? `  .metadata({ entryPointId: ${q(seed.entryPointId)}${seed.migrationVersion ? `, migrationVersion: ${q(seed.migrationVersion)}` : ''} })\n` : ''}  .flowMode('sequence')
-${[...vars.values()].join('\n')}${vars.size ? '\n' : ''}${startLine(ir.startEl, ir.startTarget, { id: 'Event_start', name: ir.start, cycle: ir.cycle })}
+${[...vars.values()].join('\n')}${vars.size ? '\n' : ''}${startLine(ir.startEl, ir.startTarget, { id: 'Event_start', name: ir.start, cycle: ir.cycle, inputs })}
 ${body}${ended(ir.steps) ? '' : `\n  .endEvent(${q(id(ir.end, 'done'))}, { name: ${q(ir.end)} })`}
 ${subs.join('\n')}${subs.length ? '\n' : ''}  .build();
 `;

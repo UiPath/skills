@@ -14,6 +14,8 @@ const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
 const { parse, short } = await load("outline.mjs");
 const { checkOutline, normalize } = await load("elements.mjs");
 const { emit } = await load("emit.mjs");
+const { lookup, need, words } = await load("lookup.mjs");
+const { stillUnbound } = await load("unbound.mjs");
 
 const el = (Id, Placements, extra = {}) => ({ Id, Kind: Id.startsWith("bpmn:") ? "element" : "action", Label: Id, Executes: true, Placements, ...extra });
 const at = (Placement, BpmnElement, EventDefinition, extra = {}) => ({ Placement, BpmnElement, EventDefinition, ...extra });
@@ -64,8 +66,8 @@ test("an element the list does not offer is written as the nearest one it does, 
 test("variables take their type from how the outline reads them, and conditions and loops are `=js:`", () => {
   const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  total = add it up [BPMN.ScriptTask]\n  for each line in lines:\n    book it [bpmn:Task]\n  if total > 500:\n    decision = approve it [Actions.HITL]\n    if decision is rejected:\n      end: rejected");
   assert.match(source, /\.var\("total", "number"\)/);
-  assert.match(source, /\.var\("lines", "array"\)/);
-  assert.match(source, /collection: "=js:vars\.lines"/);
+  assert.match(source, /\.input\("lines", "array"\)/);
+  assert.match(source, /collection: "=js:vars\.linesIn"/);
   assert.match(source, /when: "=js:vars\.total > 500"/);
   assert.match(source, /outcomes: \["rejected","Other"\]/);
 });
@@ -163,13 +165,20 @@ else if (a[0] === "login") { if (process.env.FAKE_BROWSER) say({}); else { conso
 else if (cmd === "maestro bpmn init") {
   const name = a[3], own = !a.includes("--path") && !process.env.FAKE_IN_SOLUTION, dir = a.includes("--path") ? a[a.indexOf("--path") + 1] : path.resolve(own ? name + "Solution" : ".", name);
   fs.mkdirSync(dir, { recursive: true });
-  if (own) fs.writeFileSync(path.join(dir, "..", name + "Solution.uipx"), "{}");
+  if (own) fs.writeFileSync(path.join(dir, "..", name + "Solution.uipx"), '{"SolutionId":"s1"}');
   fs.writeFileSync(path.join(dir, name + ".bpmn"), '<bpmn:process id="Process_1"><x:migrationVersion version="21"/></bpmn:process>');
   fs.writeFileSync(path.join(dir, "project.uiproj"), "{}");
   console.error("[WARN] metadata, falling back {}");
   say({ Path: dir, ...(own ? { AutoCreatedSolution: { Path: path.dirname(dir) } } : {}) });
 }
-else if (cmd === "maestro bpmn compile") { if (process.env.FAKE_COMPILE_FAILS) { console.error("cannot compile"); process.exit(1); } fs.writeFileSync(a[a.indexOf("-o") + 1], "<built/>"); }
+else if (cmd === "maestro bpmn check") { if (process.env.FAKE_CHECK_FAILS) { say({ Diagnostics: [{ Level: "error", Message: "bad line" }] }); process.exit(1); } }
+else if (a[0] === "is") say([{ Id: "c1", Name: "Team Slack", ConnectorKey: "uipath-slack", ConnectorName: "Slack", State: "Enabled", IsDefault: "No", Folder: "Shared", FolderKey: "f1" }]);
+else if (a[0] === "solution" && a[1] === "download") {
+  if (process.env.FAKE_CLOUD === "down") { console.log(JSON.stringify({ Result: "Failure", Message: "timed out", Instructions: "Try again." })); process.exit(1); }
+  if (!process.env.FAKE_CLOUD) { console.log(JSON.stringify({ Result: "Failure", Message: "Failed to download solution", Instructions: "Studio Web API returned 404" })); process.exit(1); }
+  const dir = path.join(a[a.indexOf("-d") + 1], "Claims"); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, "Claims.bpmn"), process.env.FAKE_CLOUD); say({});
+}
+else if (cmd === "maestro bpmn compile") { if (process.env.FAKE_COMPILE_FAILS) { console.error("cannot compile"); process.exit(1); } fs.writeFileSync(a[a.indexOf("-o") + 1], process.env.FAKE_BUILT || "<built/>"); }
 else if (cmd === "maestro bpmn validate") say({ Status: "Valid" });
 else if (cmd === "maestro bpmn registry") { console.log(JSON.stringify({ Result: "ValidationError", Message: "error: unknown command 'catalog'" })); process.exit(1); }
 else if (a[0] === "solution") say({ DesignerUrl: "https://example.test/designer" });
@@ -183,11 +192,11 @@ function sandbox(t) {
   mkdirSync(bin); mkdirSync(work, { recursive: true });
   writeFileSync(join(bin, "uip"), FAKE_UIP); chmodSync(join(bin, "uip"), 0o755);
   writeFileSync(join(dir, "list.json"), JSON.stringify({ Data: LIST })); writeFileSync(log, "");
-  const run = (args, env = {}, input = OUTLINE) => {
-    const r = spawnSync(process.execPath, [join(SKILL, "scripts", "model.mjs"), "--outline", "-", ...args], { cwd: work, input, encoding: "utf8", env: { ...process.env, PATH: bin + delimiter + process.env.PATH, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json"), ...env } });
+  const run = (args, env = {}, input = OUTLINE, script = "model.mjs") => {
+    const r = spawnSync(process.execPath, [join(SKILL, "scripts", script), ...(script === "model.mjs" ? ["--outline", "-"] : []), ...args], { cwd: work, input, encoding: "utf8", env: { ...process.env, PATH: bin + delimiter + process.env.PATH, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json"), ...env } });
     return { code: r.status, out: r.stdout, json: () => JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) };
   };
-  return { work, run, calls: () => readFileSync(log, "utf8") };
+  return { work, run, finish: (args = [], env = {}) => run(["--name", "Claims", ...args], env, "", "finish.mjs"), result: () => JSON.parse(readFileSync(join(work, "Claims.result.json"), "utf8")), calls: () => readFileSync(log, "utf8") };
 }
 
 test("a sign-in that fails keeps the project although the CLI logs braces, and does not upload", posix, (t) => {
@@ -208,7 +217,7 @@ test("a signed-out user is signed in and the upload follows, a signed-in one is 
   assert.doesNotMatch(s.calls(), /^login --output/m);
   const n = sandbox(t);
   assert.equal(n.run(["--name", "Claims", "--no-upload"], { FAKE_LOGIN: "Logged in" }).code, 0);
-  assert.doesNotMatch(n.calls(), /solution upload|login/);
+  assert.doesNotMatch(n.calls(), /solution upload|^login --output/m);
 });
 
 test("an existing solution stops the run before anything is created; one passed by name is used but not uploaded", posix, (t) => {
@@ -250,4 +259,97 @@ test("every element id the skill lists can be written at a place, or has a neare
   const ids = [...readFileSync(join(SKILL, "SKILL.md"), "utf8").matchAll(/^- `([^`]+)`: /gm)].map((m) => m[1]);
   assert.ok(ids.length > 50);
   for (const id of ids) assert.match(id, /^(bpmn:|[A-Z][A-Za-z]+\.)[\w:|.]+$/);
+});
+
+// ---------- what the tenant has, and what is missing ----------
+test("what a plain start does not get from a step is its caller's input, copied at the start; an event start is said to set it", () => {
+  const plain = build("when a claim arrives [bpmn:StartEvent]:\n  if total > 500:\n    pay it [bpmn:Task]");
+  assert.match(plain.source, /\.input\("total", "number"\)\n\s+\.var\("totalIn", "number", \{ elementId: "Event_start" \}\)/);
+  assert.match(plain.source, /"source":"=vars\.total","var":"totalIn"/);
+  assert.match(plain.source, /=js:vars\.totalIn > 500/);
+  assert.deepEqual(plain.ir.unwired, []);
+  const list = { Entries: [...LIST.Entries, el("Intsvc.EventTrigger", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition", { Scope: "root" })])] };
+  const event = build("when an email arrives [Intsvc.EventTrigger]:\n  if total > 500:\n    pay it [bpmn:Task]", list);
+  assert.deepEqual(event.ir.unbound, [{ step: "An email arrives", id: "Event_start", type: "Intsvc.EventTrigger", sets: ["total"] }]);
+});
+
+const tenant = (rows) => (args) => Promise.resolve(rows(args.join(" ")) ?? { ok: true, data: [] });
+const lookedUp = async (needs, rows) => { const l = lookup(tenant(rows), needs); await l.done; return l.read().map((r, i) => need(needs[i], r)); };
+const conn = (ConnectorName, State, Folder, IsDefault = "No") => ({ Id: "i", Name: `${ConnectorName} ${Folder}`, ConnectorKey: "k", ConnectorName, State, Folder, FolderKey: "f", IsDefault });
+
+test("a job step finds rows of its own type, the closest name first", async () => {
+  const calls = [];
+  const [n] = await lookedUp([{ step: "Classify the email", id: "c", type: "Orchestrator.StartAgentJob" }], (c) => { calls.push(c); return { ok: true, data: [{ Key: "1", Name: "EmailSender", Type: "agent", Folder: "A" }, { Key: "2", Name: "Email Classifier", Type: "agent", Folder: "B" }, { Key: "3", Name: "ClassifyEmails", Type: "Flow", Folder: "C" }] }; });
+  assert.deepEqual(n.found.map((r) => r.name), ["Email Classifier", "EmailSender"]);
+  assert.equal(n.missing, "an agent");
+  assert.ok(calls.every((c) => /--kind Process --search \S+ .*--source remote/.test(c)) && calls.length === 2, calls.join("\n"));
+  assert.deepEqual(words("Classify the email"), ["classif", "email"]);
+});
+
+test("a connection is offered when it works and is shared; else the reason says what is wrong", async () => {
+  const step = (s) => ({ step: s, id: "x", type: "Intsvc.ActivityExecution" });
+  const list = [conn("Jira", "Failed", "Shared"), conn("Slack", "Enabled", "Shared"), conn("Slack", "Enabled", "Other"), conn("Gmail", "Enabled", "Dana's workspace", "Yes"), conn("Zoho Desk", "Enabled", "A"), conn("Zoho Desk", "Enabled", "B", "Yes")];
+  const needs = await lookedUp(["Create Jira issue", "Alert Slack channel", "Send an email", "Open Zoho ticket", "Update SAP"].map(step), () => ({ ok: true, data: list }));
+  assert.match(needs[0].why, /Jira connections found have to be signed in again/);
+  assert.match(needs[1].why, /2 Slack connections to choose from/);
+  assert.match(needs[2].why, /only working Gmail connections are personal/);
+  assert.deepEqual(needs[3].found.map((r) => r.folder), ["B"]);
+  assert.equal(needs[4].why, "none found");
+  assert.deepEqual(needs.map((n) => n.found?.length ?? 0), [0, 2, 0, 1, 0]);
+});
+
+test("a lookup that fails is not taken for an empty tenant", async () => {
+  const [n] = await lookedUp([{ step: "Score the claim", id: "x", type: "Orchestrator.StartAgentJob" }], () => ({ ok: false, data: {}, message: "no route" }));
+  assert.equal(n.why, "not checked: no route");
+});
+
+test("a compiled step is unbound until its action names a resource", () => {
+  const xml = (body, attrs = "") => `<uipath:binding id="b" default="Sender" /><uipath:binding id="u" default="UNBOUND" /><bpmn:serviceTask id="s"${attrs}>${body}</bpmn:serviceTask><bpmn:task id="z"><uipath:input name="name" value="Other" /></bpmn:task>`;
+  for (const body of ["", '<uipath:tag key="unboundType">X</uipath:tag><uipath:input name="name" value="Real" />', '<uipath:input name="name" value="=bindings.u" />', '<uipath:input name="folderPath" value="Shared" />']) assert.equal(stillUnbound(xml(body), "s"), true, body);
+  for (const body of ['<uipath:input name="name" value="=bindings.b" />', '<uipath:input name="queueName" value="Real" />', '<uipath:input name="connection" type="string">=bindings.b</uipath:input>']) assert.equal(stillUnbound(xml(body), "s"), false, body);
+  assert.equal(stillUnbound(xml('<uipath:input name="name" value="Real" />', ' name="Reply (Wait for connector, not bound)"'), "s"), true);
+  assert.equal(stillUnbound(xml(""), "gone"), true);
+});
+
+const SEND = "when a claim arrives [bpmn:StartEvent]:\n  alert Slack channel [Intsvc.ActivityExecution]\n";
+const ON = { FAKE_LOGIN: "Logged in" };
+const unboundFile = '<bpmn:sendTask id="alertSlackChannel"><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></bpmn:sendTask>';
+const boundFile = '<uipath:binding id="c" default="c1" /><bpmn:sendTask id="alertSlackChannel"><uipath:input name="connection" value="=bindings.c" /></bpmn:sendTask>';
+
+test("model writes what is missing to the result file, and finish takes off what was bound and uploads again", posix, (t) => {
+  const s = sandbox(t), first = s.run(["--name", "Claims"], { ...ON, FAKE_BUILT: unboundFile }, SEND);
+  assert.equal(first.code, 0, first.out);
+  assert.equal(s.result().needs[0].id, "alertSlackChannel");
+  assert.equal(s.result().needs[0].found[0].name, "Team Slack");
+  const none = s.finish([], { ...ON, FAKE_BUILT: unboundFile, FAKE_CLOUD: unboundFile });
+  assert.deepEqual(none.json().needs, ["Alert Slack channel: a connection"], none.out);
+  const done = s.finish(["--assumed", "the channel is general", "--needs", "a mailbox"], { ...ON, FAKE_BUILT: boundFile, FAKE_CLOUD: unboundFile });
+  assert.equal(done.json().url, "https://example.test/designer", done.out);
+  assert.deepEqual([s.result().needs, s.result().assumed], [[{ missing: "a mailbox" }], ["the channel is general"]]);
+  assert.equal(s.calls().match(/solution upload/g).length, 3);
+});
+
+test("finish replaces nothing when the canvas was edited, does not upload when that cannot be checked, and does when there is no copy", posix, (t) => {
+  const s = sandbox(t), file = join(s.work, "ClaimsSolution", "Claims", "Claims.bpmn"), uploads = () => s.calls().match(/solution upload/g).length;
+  s.run(["--name", "Claims"], { ...ON, FAKE_BUILT: unboundFile }, SEND);
+  const edited = s.finish([], { ...ON, FAKE_BUILT: boundFile, FAKE_CLOUD: "<edited/>" });
+  assert.equal(edited.code, 1);
+  assert.equal(edited.json().stage, "cloud");
+  assert.equal(readFileSync(edited.json().edited, "utf8"), "<edited/>");
+  rmSync(dirname(dirname(dirname(edited.json().edited))), { recursive: true, force: true });
+  assert.equal(readFileSync(file, "utf8"), unboundFile);
+  assert.match(s.finish([], { ...ON, FAKE_BUILT: boundFile, FAKE_CLOUD: "down" }).json().uploadError, /timed out/);
+  assert.equal(uploads(), 1);
+  assert.equal(s.finish([], { ...ON, FAKE_BUILT: boundFile }).json().uploadError, undefined);
+  assert.equal(uploads(), 2);
+});
+
+test("finish stops at the first bad line with what check said, and uploads nothing when model did not", posix, (t) => {
+  const s = sandbox(t);
+  s.run(["--name", "Claims", "--no-upload"], { FAKE_BUILT: unboundFile }, SEND);
+  assert.match(s.result().needs[0].why, /not checked: not signed in/);
+  const bad = s.finish([], { FAKE_CHECK_FAILS: "1" });
+  assert.deepEqual([bad.code, bad.json().stage, bad.json().detail[0].Message], [1, "Check", "bad line"]);
+  assert.equal(s.finish([], { FAKE_BUILT: boundFile }).code, 0);
+  assert.doesNotMatch(s.calls(), /solution (upload|download)/);
 });

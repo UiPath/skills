@@ -19,7 +19,7 @@ STEP_TAGS = ("task", "serviceTask", "sendTask", "receiveTask", "scriptTask", "us
              "businessRuleTask", "manualTask", "callActivity")
 UNBOUND = "unbound"
 # Inputs that name what an action calls. A folder alone names nothing.
-RESOURCE_INPUTS = {"name", "url"}
+RESOURCE_INPUTS = {"name", "queueName", "url"}
 
 
 def _q(tag: str) -> str:

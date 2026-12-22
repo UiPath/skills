@@ -65,7 +65,7 @@ export function startLine(e, t, o) {
   const { id, name, pad = '  ' } = o, n = `name: ${q(name)}`;
   if (e.kind === 'action') return `${pad}.startEvent(${q(id)}, { name: ${q(`${name} (${e.label}, not bound)`)}, message: ${q(name)} })`;
   const k = EV[t.def];
-  if (!t.def) return `${pad}.startEvent(${q(id)}, { ${n} })`;
+  if (!t.def) return `${pad}.startEvent(${q(id)}, { ${n}${o.inputs?.length ? `, payload: { type: 'BPMN.Variables', outputRows: ${q(o.inputs)} }` : ''} })`;
   if (k === 'timer') return `${pad}.startEvent(${q(id)}, { ${n}, timer: { cycle: ${q(o.cycle ?? 'R/P1D')} } })`;
   if (k === 'message') return `${pad}.startEvent(${q(id)}, { ${n}, message: ${q(name)} })`;
   return null;

@@ -1,0 +1,84 @@
+// Which of the tenant's resources could do each unbound step. Read-only. The words searched for come from the step's own
+// name; whether a row really does the step is the caller's judgement, so rows are only narrowed here, never picked.
+const JOBS = [
+  [/^Orchestrator\.StartJob/, 'process', 'an RPA workflow'], [/^Orchestrator\.StartAgentJob/, 'agent', 'an agent'],
+  [/^Orchestrator\.ExecuteApiWorkflow/, 'api', 'an API workflow'], [/^Orchestrator\.StartAgenticProcess/, 'processorchestration', 'a Maestro process'],
+  [/^Orchestrator\.StartCaseMgmtProcess/, 'casemanagement', 'a case'], [/^Orchestrator\.StartFlowProcess/, 'flow', 'a flow'],
+  [/^Orchestrator\.ExecuteFunction/, 'function', 'a function'],
+];
+const QUEUE = /^(Orchestrator\..*(Queue|Transaction)|Queue\.)/;
+// what a step needs: the kind of lookup that finds it, and its name in plain words
+export function kindOf(type) {
+  const job = JOBS.find(([re]) => re.test(type));
+  if (job) return { kind: 'Process', type: job[1], noun: job[2] };
+  if (QUEUE.test(type)) return { kind: 'Queue', noun: 'a queue' };
+  if (/^DataFabric\./.test(type)) return { kind: 'Entity', noun: 'a Data Fabric entity and connection' };
+  if (/^Orchestrator\.BusinessRules/.test(type)) return { kind: 'Rule', noun: 'a business rule' };
+  if (/^Intsvc\./.test(type)) return { kind: 'Connection', noun: 'a connection' };
+  return { kind: null, noun: 'its resource' };
+}
+const SKIP = new Set('a an and any are as at be by can do each for from get has have if in into is it its make new of on or out run send set start step that the their them then this to up use wait when with event task process'.split(' '));
+// The words of a name that can tell one resource from another, without their endings: "Classifying invoices" -> classify, invoic
+export const words = (name) => [...new Set(name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^\p{L}\p{N}]+/u)
+  .filter((w) => w.length > 2 && !SKIP.has(w)).map((w) => (w.length > 5 ? w.replace(/(ations?|ings?|ions?|ers?|ed|es|e|s|y)$/, '') : w.replace(/s$/, ''))).filter((w) => w.length > 2))];
+const flat = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const best = (rows, stems, max = 3) => rows.map((r) => ({ r, n: stems.filter((w) => flat(r.name).includes(w)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, max).map((x) => x.r);
+
+// words of a connector's name that say nothing about which service it is
+const GENERIC = new Set('uipath microsoft google amazon apache cloud data api service services web http app apps platform online server business management connector for and of the events email mail 365'.split(' '));
+const MAIL = /\b(e-?mails?|mails?|mailbox|inbox)\b/i, MAILERS = new Set(['Gmail', 'Microsoft Outlook 365', 'Mail', 'Exchange Server']);
+const personal = (row) => /['’]s workspace$/i.test(row.Folder ?? '');
+function connections(rows, text, fabric) {
+  const said = new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u).flatMap((w) => [w, w.replace(/s$/, '')]));
+  let hits = rows.filter((r) => (fabric ? r.ConnectorName === 'UiPath Data Fabric' : String(r.ConnectorName).toLowerCase().split(/[^\p{L}\p{N}]+/u).some((w) => w && !GENERIC.has(w) && said.has(w))));
+  if (!hits.length && !fabric && MAIL.test(text)) hits = rows.filter((r) => MAILERS.has(r.ConnectorName));
+  if (!hits.length) return { rows: [], why: 'none found' };
+  const kinds = [...new Set(hits.map((r) => r.ConnectorName))].join(', '), on = hits.filter((r) => r.State === 'Enabled'), open = on.filter((r) => !personal(r));
+  if (!on.length) return { rows: [], why: `the ${kinds} connections found have to be signed in again` };
+  if (!open.length) return { rows: [], why: `the only working ${kinds} connections are personal ones` };
+  const main = open.filter((r) => r.IsDefault === 'Yes'), few = open.length > 1 && main.length === 1 ? main : open;
+  return { rows: few.slice(0, 5).map((r) => ({ name: r.Name, folder: r.Folder, connector: r.ConnectorName, connectorKey: r.ConnectorKey, id: r.Id, folderKey: r.FolderKey })), why: few.length > 1 ? `${few.length} ${kinds} connections to choose from` : undefined };
+}
+
+const LIMIT = 8; // searches a run makes at most
+// Starts every lookup the needs ask for, at once. `read()` gives each need its rows and why, from what has answered by
+// then; `done` settles when all have.
+export function lookup(run, needs, solution) {
+  const got = new Map(), waiting = [];
+  const ask = (key, args) => { if (!got.has(key)) { got.set(key, null); waiting.push(run([...args, '--output', 'json']).then((r) => got.set(key, r))); } };
+  const text = (n) => `${n.step} ${n.asked ?? ''}`;
+  const parts = needs.map((n) => ({ n, ...kindOf(n.asked ?? n.type), stems: words(n.step) }));
+  const search = (p, w) => [`${p.kind} ${w}`, ['solution', 'resources', 'list', '--kind', p.kind, '--search', w, '--limit', '100', ...(solution ? ['--solution-folder', solution] : ['--source', 'remote'])]];
+  // each step's first word before any step's second, so no step goes without
+  const searched = new Set();
+  for (let i = 0; i < 3; i++) for (const p of parts) if ((p.kind === 'Process' || p.kind === 'Queue') && p.stems[i] && (searched.size < LIMIT || searched.has(`${p.kind} ${p.stems[i]}`))) { const [key, args] = search(p, p.stems[i]); searched.add(key); ask(key, args); }
+  if (parts.some((p) => p.kind === 'Connection' || p.kind === 'Entity')) ask('Connection', ['is', 'connections', 'list', '--all-folders']);
+  if (parts.some((p) => p.kind === 'Entity')) ask('Entity', ['df', 'entities', 'list', '--include-folders']);
+  if (parts.some((p) => p.kind === 'Rule')) ask('Rule', ['rules', 'list', '--all-folders', '--limit', '10000']);
+  const rowsOf = (key) => { const r = got.get(key); return !r ? { bad: 'the lookup took too long' } : !r.ok || !Array.isArray(r.data) ? { bad: r.message ?? 'the lookup failed' } : { rows: r.data }; };
+  const read = (p) => {
+    if (!p.kind) return { rows: [], why: 'not looked up' };
+    if (p.kind === 'Process' || p.kind === 'Queue') {
+      const keys = p.stems.map((w) => `${p.kind} ${w}`).filter((k) => searched.has(k)), all = keys.map(rowsOf), bad = all.find((a) => a.bad);
+      if (bad || !keys.length) return { rows: [], why: `not checked: ${bad?.bad ?? 'its name gives no word to search for'}` };
+      const seen = new Map(all.flatMap((a) => a.rows).filter((r) => p.kind === 'Queue' || String(r.Type).toLowerCase() === p.type).map((r) => [r.Key || `${r.Folder}/${r.Name}`, { name: r.Name, folder: r.Folder, key: r.Key }]));
+      return { rows: best([...seen.values()], p.stems), why: undefined };
+    }
+    const key = p.kind, a = rowsOf(key);
+    if (a.bad) return { rows: [], why: `not checked: ${a.bad}` };
+    if (key === 'Connection') return connections(a.rows, text(p.n), false);
+    if (key === 'Rule') return { rows: best(a.rows.map((r) => ({ name: r.Name, folder: r.FolderPath, key: r.Key })), p.stems) };
+    const c = rowsOf('Connection'), entities = best(a.rows.map((r) => ({ name: r.Name, folderKey: r.FolderId })), p.stems);
+    if (!entities.length) return { rows: [], why: 'no matching entity found' };
+    const link = c.bad ? { rows: [], why: `connection not checked: ${c.bad}` } : connections(c.rows, '', true);
+    return link.rows.length ? { rows: entities.map((e) => ({ ...e, connections: link.rows })), why: link.why } : link;
+  };
+  return { done: Promise.all(waiting), read: () => parts.map(read) };
+}
+const place = (r) => (r.folder ? `${r.name} (${r.folder})` : r.name);
+// One line of the list of what is missing. `found` rows are only possibilities until wiring binds one.
+export const need = (n, r) => ({
+  step: n.step, id: n.id, type: n.asked ?? n.type, missing: kindOf(n.asked ?? n.type).noun,
+  why: r.rows.length ? `not connected; ${r.why ? r.why + ', such as' : 'possible:'} ${r.rows.map(place).join(', ')}` : r.why ?? 'none found',
+  ...(n.sets ? { sets: n.sets } : {}), ...(r.rows.length ? { found: r.rows } : {}),
+});

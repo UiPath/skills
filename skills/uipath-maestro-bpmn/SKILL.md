@@ -197,8 +197,8 @@ After `end: <outcome>`. No tag is a plain end.
 
 | Answer | Do |
 |---|---|
-| `ok: true` | Send its [message](#messages), then [Wire](#wire). For a request that asks only for the shape, end the turn with that message: the user says when to build, and that request starts at Wire |
-| `ok: true` with `signInError` or `uploadError` | Send nothing yet. [Wire](#wire) what needs no tenant, and end with that error's [message](#messages) |
+| `ok: true` | Send its [message](#messages), then [Wire](#wire). End the turn with that message instead when the request asks only for the shape (the user says when to build, and that request starts at Wire), or when there is nothing to wire: no `found` row does its step's work, and `notWired` and `checkTimes` are empty or wait on a step under `needs` |
+| `ok: true` with `signInError` or `uploadError` | Send nothing yet. [Wire](#wire) what needs no tenant, if anything, and end with that error's [message](#messages) |
 | `stage: outline` | Fix every line in `lines`, taking a replaced id from `available` when it is given, and run the same command once more. Still refused: build by hand from [Workflow](#workflow) step 1 |
 | `stage: solution` | [Workflow](#workflow) step 1 says when to ask which solution and how to create a new one. Then run the same command with `--solution <DIR>`, plus `--upload` when this run created that solution or the user picked it after the overwrite warning |
 | `stage: Compile`, `Format`, `Validate` or `Refresh` | The project and the source are kept. Fix the source, then carry on from [Workflow](#workflow) step 5. When `detail` says the builder SDK is missing or too old, install it (step 2) first |
@@ -225,12 +225,41 @@ Every message is one line, concise and direct, and never several in a row; a cas
 
 The `<Name>.bpmn.ts` Model wrote is ordinary builder source: every Critical Rule applies, and nothing in it is special. Do not stop for approval or ask anything during this step.
 
-1. Keep the modelled file for step 5: `d=$(mktemp -d) && cp <Project>/<Name>.bpmn "$d" && echo "$d"`. When `<Project>` is in a solution, register it with the `uipath-solution` skill as [Workflow](#workflow) step 1 says.
-2. **Find resources.** For the steps under `needResource`, run every lookup in one Bash call, as [Find the resources](references/draft-skeleton.md#find-the-resources) says; when signed out, run `uip login` first. A resource fits only when its kind and purpose match the step. When several fit and the request does not say which, treat the step as having none. Create one only when the request asks for it.
-3. **Bind each step that has one**, keeping its id, name and element type: the type is Model's choice, and a missing resource never changes it. A `.plainTask()` tagged `unboundType: <type>` becomes that type's own method (the [Capability router](#capability-router) names it), and the tag goes. A start, wait or handler whose name ends in `(…, not bound)` becomes the event its name says, and the suffix goes. Connector steps follow [Connectors](references/connectors.md); jobs, queues and rules follow [Work dispatch](references/bpmn-runtime.md#http-and-orchestrator-work).
-   Leave a step with no fitting resource as Model wrote it, except a job, agent, API workflow, function, Maestro process, case or flow: give it the placeholder binding pair of `RULE:bpmn.orchestrator.in-solution-process`. A step under `notOffered` written as a `bpmn:` element also stays as it is: this product version does not offer its action. Record each step left like this under `needs`, with what it is missing.
-4. **Fill in the data** `notWired` names: scripts, inputs and outputs, form fields, HTTP requests, variable owners and types ([Process contract](references/bpmn-runtime.md#variables-and-the-process-contract)). Check each `checkTimes` value against the request. A value the request leaves open gets a plausible one, recorded under `assumed`; never invent an identifier or URL.
-5. Run the [Validation loop](#validation-loop) from its first `check`, then upload again with `uip solution upload <SolutionDir> --output json` when the first upload was made, and end with its [message](#messages). Before that upload, [download the cloud copy](references/operate.md#check-the-cloud-copy-before-editing) and compare its `.bpmn` with the file kept in step 1. When they differ, the user edited the canvas meanwhile: build on their copy as that section says.
+The script already looked up the tenant and wrote what is missing: `needs` in its answer and in `<Name>.result.json`. Read no reference for a step the table covers.
+
+1. **Pick.** A `found` row fits a step only when its name and folder show it does that step's work; one shared word is not enough. When several fit, take the one the request names; when it names none, leave the step. Look up more only for a resource the request names and `found` lacks, or a `why` that says `not checked`: every lookup in one Bash call, as [Find the resources](references/draft-skeleton.md#find-the-resources) says. Create a resource only when the request asks for it.
+2. **Edit the source once**, with every change below in it. Keep each step's id, name and element type: the type is Model's choice, and a missing resource never changes it. Leave a step with no fitting row as Model wrote it, and invent no name for it.
+
+   | Step's `type` | Write in place of its line |
+   |---|---|
+   | `Orchestrator.StartAgentJob` | `.startAgent('<ID>', { name, process: '<NAME>', folder: '<FOLDER>', input: { <ARGUMENT>: '=js:vars.<VARIABLE>' }, outputs: { <VARIABLE>: '=result.<ARGUMENT>' } })` |
+   | `Orchestrator.StartJob`, `Orchestrator.ExecuteApiWorkflowAsync`, `Orchestrator.StartAgenticProcess` | `.startProcess`, `.executeApiWorkflow` or `.startAgenticProcess` with the same options, `process: '=bindings.<B>'` and `folder: '=bindings.<B>Folder'`, and the binding pair below with `resourceSubType` `Process`, `Api` or `ProcessOrchestration` |
+   | `Orchestrator.CreateQueueItem` | Add `context: { queueName: '=bindings.<B>', folderPath: '=bindings.<B>Folder' }`, and the pair with `resource: 'queue'` and no `resourceSubType` |
+   | `Intsvc.*`, `DataFabric.*` | [Connectors](references/connectors.md), with the row's `connectorKey` and `id`; `uip maestro registry prepare` takes them as `<connectorKey>` and `--connection-id <id>` |
+   | Any other | [Capability router](#capability-router) names the method |
+
+   ```ts
+   .binding('<B>', { name: 'name', value: '<NAME>', resource: 'process', propertyAttribute: 'name', resourceKey: '<FOLDER>.<NAME>', resourceSubType: 'Process' })
+   .binding('<B>Folder', { name: 'folderPath', value: '<FOLDER>', resource: 'process', propertyAttribute: 'folderPath', resourceKey: '<FOLDER>.<NAME>', resourceSubType: 'Process' })
+   ```
+
+   - Argument names come from `uip or processes get <key> --output json` (`InputArgumentsSchema`, `OutputArgumentsSchema`), for every picked job in the one Bash call.
+   - A variable in a job's `outputs` belongs to that job: declare it `.var('<VARIABLE>', '<TYPE>', { elementId: '<ID>' })`. A need's `sets` lists the variables its step should fill.
+   - An `unboundType` tag goes when its step is bound. A start, wait or handler named `… (…, not bound)` becomes the event its name says, and the suffix goes.
+   - `notWired`: write each script, condition and HTTP request, and the fields a person's form shows, from data the process has ([Process contract](references/bpmn-runtime.md#variables-and-the-process-contract)). Leave one whose data only an unbound step gives. Check each `checkTimes` value against the request. A value the request leaves open gets a plausible one; never invent an identifier or URL.
+3. **Finish** with one command, from the directory `prepare` ran in when a connector was bound:
+
+   ```bash
+   node <SKILL_DIR>/scripts/finish.mjs --name <Name> --assumed "<VALUE_CHOSEN>" --needs "<WHAT_IS_MISSING>"
+   ```
+
+   It checks, compiles, validates, compares the Studio Web copy with the one uploaded, uploads again when Model uploaded, and rewrites `needs` with the steps still unbound. Pass one `--assumed` per value you chose, one `--needs` per other gap, and one `--unverified` per mapping no run has shown; leave them out when there is none. `--out <dir>` when Model had it.
+
+| Answer | Do |
+|---|---|
+| `ok: true` | Fix a `warnings` line that names a real defect and run it once more; else end with its [message](#messages) |
+| `stage: cloud` | The user edited the canvas meanwhile: build on the copy at `edited`, as [Check the cloud copy](references/operate.md#check-the-cloud-copy-before-editing) says |
+| Any other `stage` | Fix the source from `detail` and run it once more; after three failures end with `Couldn't build this: <reason>.` |
 
 <!--skill-flavor:model-extra:end-->
 ## Workflow

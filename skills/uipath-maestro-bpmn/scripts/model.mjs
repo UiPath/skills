@@ -4,69 +4,31 @@
 // Usage: node model.mjs --name <PascalCaseName> --outline <file|->  [--out <dir>] [--project <dir>]
 //        [--solution <dir> [--upload] | --no-solution] [--no-upload] [--profile <name>]
 // Prints one JSON answer, for the agent and not the user, and writes it with the step times to `<Name>.result.json` beside
-// the source. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
+// the source, where finish.mjs carries on from it. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
 // and after that the project and the source stay, for the caller to carry on from.
-import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { all, checkOutline, normalize } from './elements.mjs';
 import { cycle, emit } from './emit.mjs';
+import { lookup, need } from './lookup.mjs';
 import { parse, schedule, short } from './outline.mjs';
+import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
 
 // The one place that names the command serving the element list. ELEMENT_LIST_FILE=<file> reads a saved copy of its
 // JSON output instead (tests).
 const ELEMENT_LIST = ['maestro', 'bpmn', 'registry', 'catalog', '--output', 'json'];
 
-const now = () => performance.now();
 const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
-function fail(stage, error, extra = {}) { console.log(JSON.stringify({ ok: false, stage, error, ...extra }, null, 1)); process.exit(1); }
-const STEPS = [];
-const step = (label, t) => STEPS.push({ step: label, startMs: Math.round(t), ms: Math.round(now() - t) });
-
-// ---------- args ----------
-const VALUE = { '--name': 'name', '--outline': 'outline', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' };
-const FLAG = { '--no-solution': 'noSolution', '--upload': 'upload', '--no-upload': 'noUpload' };
-const opt = { out: '.' };
-for (let argv = process.argv.slice(2), i = 0; i < argv.length; i++) {
-  if (FLAG[argv[i]]) opt[FLAG[argv[i]]] = true;
-  else if (VALUE[argv[i]] && argv[i + 1] !== undefined) opt[VALUE[argv[i]]] = argv[++i];
-  else fail('arguments', `Unknown argument, or one with no value: ${argv[i]}`);
-}
-if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(opt.name ?? '')) fail('arguments', 'Pass --name <PascalCaseName>: a letter, then letters, digits, "_" or "-".');
+const opt = options(process.argv.slice(2), {
+  value: { '--name': 'name', '--outline': 'outline', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' },
+  flag: { '--no-solution': 'noSolution', '--upload': 'upload', '--no-upload': 'noUpload' },
+}, { out: '.' });
 if (!opt.outline) fail('arguments', 'Pass --outline <file>, or --outline - to read it from standard input.');
 if (opt.solution && opt.noSolution) fail('arguments', 'Pass --solution or --no-solution, not both.');
-
-// ---------- uip ----------
-// On Windows npm installs uip as a uip.cmd shim, which spawn cannot start without a shell; its entry script is run with
-// this node instead, so no argument is ever read by cmd.exe.
-const PATH_DIRS = (process.env.PATH ?? process.env.Path ?? '').split(delimiter).filter((d) => isAbsolute(d));
-function uipCommand() {
-  if (process.platform !== 'win32') return ['uip'];
-  for (const dir of PATH_DIRS) {
-    const shim = join(dir, 'uip.cmd'), m = existsSync(shim) && /"%dp0%\\([^"]+)"\s+%\*/.exec(readFileSync(shim, 'utf8'));
-    if (m) return [process.execPath, resolve(dir, m[1].replace(/\\/g, '/'))];
-  }
-  return fail('arguments', 'No uip.cmd on PATH names its entry script; install uip through npm.');
-}
-const UIP = uipCommand();
-// the run's uip must not update itself between two steps
-const ENV = { ...process.env, UIPATH_CLI_DISABLE_VERSION_SYNC: '1', UIPATH_CLI_DISABLE_TOOL_LINE_CHECK: '1' };
-// The JSON answer is on stdout; stderr carries log lines, which may hold braces of their own.
-function run(args, cwd) {
-  return new Promise((res) => {
-    const c = spawn(UIP[0], [...UIP.slice(1), ...args, ...(opt.profile ? ['--profile', opt.profile] : [])], { cwd, env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
-    let out = '', err = '';
-    c.stdout.on('data', (d) => (out += d)); c.stderr.on('data', (d) => (err += d));
-    c.on('error', (e) => res({ ok: false, data: {}, detail: String(e) }));
-    c.on('close', (code) => {
-      let j = {}; try { j = JSON.parse(out.slice(out.indexOf('{'))); } catch {}
-      res({ ok: code === 0 && j.Result !== 'Failure', data: j.Data ?? {}, message: j.Message?.split('\n')[0], detail: `${out}\n${err}`.trim().slice(-1500) });
-    });
-  });
-}
+const run = runner(opt.profile);
 
 // ---------- the element list ----------
 async function elementList() {
@@ -124,6 +86,21 @@ mkdirSync(out, { recursive: true });
 // ---------- build ----------
 const uploads = !opt.noUpload && !opt.noSolution && !project && (!solution || opt.upload);
 const signedIn = uploads ? signIn() : null;
+// What the tenant has for the steps that need a resource, looked up while the process is built and uploaded, so it adds no
+// time. With no upload the user is not signed in for it: a signed-out run looks nothing up.
+let looking;
+async function look() {
+  const needs = needed();
+  if (!needs.length) return null;
+  const why = uploads ? await signedIn : (await run(['login', 'status', '--output', 'json'])).data.Status === 'Logged in' ? null : 'not signed in';
+  if (why) return { off: why };
+  const t = now(), l = lookup(run, needs, solution);
+  l.done.then(() => step('Look up resources', t));
+  return l;
+}
+// The steps wiring has to give a resource, with the action asked for where this uip's list did not offer it.
+const asked = () => new Map([ir.when, ...all(ir)].filter((n) => n.asked).map((n) => [short(n.label ?? n.event ?? ir.start), n.asked]));
+const needed = () => { const a = asked(); return ir.unbound.map((n) => ({ ...n, ...(a.has(n.step) ? { asked: a.get(n.step) } : {}) })); };
 // The engine's reserved expression names, from the builder SDK the CLI compiles with (workspace copy first, then the
 // global one beside a PATH directory). Read as text: a workspace's code is never run for a list of names.
 // Not found: a RESERVED_VARIABLE_NAME from validate renames the variable and builds once more.
@@ -154,6 +131,7 @@ async function stop(stage, detail) {
 }
 async function build() {
   writeFileSync(source, emit(ir, seed, reserved));
+  looking ??= look();
   for (const [label, args] of [['Compile', ['compile', source, '-o', built]], ['Format', ['format', built]]]) {
     const t = now(), r = await run(['maestro', 'bpmn', ...args]);
     if (!r.ok) await stop(label, r.detail);
@@ -184,20 +162,25 @@ step('Refresh', t);
 
 // ---------- upload ----------
 const answer = { ok: true, project: p.dir, source, result: join(out, `${ir.name}.result.json`) };
+const forFinish = { solution: p.solution, profile: opt.profile };
 if (uploads && p.solution) {
   const why = await signedIn;
   if (why) answer.signInError = why;
   else {
     const tUp = now(), r = await run(['solution', 'upload', p.solution, '--output', 'json']);
     step('Upload', tUp);
-    if (r.ok) answer.url = r.data.DesignerUrl ?? '<not returned by CLI>'; else answer.uploadError = r.message ?? r.detail.slice(-400);
+    if (r.ok) { answer.url = r.data.DesignerUrl ?? '<not returned by CLI>'; forFinish.uploaded = fingerprint(bpmn); } else answer.uploadError = r.message ?? r.detail.slice(-400);
   }
 }
 
-// What is left for wiring.
-Object.assign(answer, {
-  needResource: ir.unbound, notWired: [...new Set(ir.unwired)], checkTimes: ir.times,
-  notOffered: [ir.when, ...all(ir)].filter((n) => n.asked).map((n) => ({ step: short(n.label ?? n.event ?? ir.start), asked: n.asked, writtenAs: n.el.id })),
-});
-writeFileSync(answer.result, JSON.stringify({ ...answer, timing: { startedAt: Math.round(performance.timeOrigin), totalMs: Math.round(now()), steps: STEPS } }, null, 1) + '\n');
+// ---------- what is left ----------
+const notOffered = [ir.when, ...all(ir)].filter((n) => n.asked).map((n) => ({ step: short(n.label ?? n.event ?? ir.start), id: n._id, asked: n.asked, writtenAs: n.el.id }));
+const looked = await looking;
+// the link does not wait for a slow lookup
+if (looked?.done) await Promise.race([looked.done, new Promise((r) => setTimeout(r, 2000))]);
+const rows = looked?.read?.(), needs = needed().map((n, i) => need(n, rows?.[i] ?? { rows: [], why: `not checked: ${looked?.off}` }));
+for (const n of notOffered) if (!needs.some((k) => k.step === n.step)) needs.push({ step: n.step, type: n.asked, missing: 'its action', why: `this version of uip does not offer ${n.asked}` });
+Object.assign(answer, { needs, notWired: [...new Set(ir.unwired)], checkTimes: ir.times, notOffered });
+writeFileSync(answer.result, JSON.stringify({ ...answer, ...forFinish, timing: timing() }, null, 1) + '\n');
 console.log(JSON.stringify(answer, null, 1));
+process.exit(0);
