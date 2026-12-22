@@ -169,32 +169,33 @@ Copy the process's `input` / `output` schemas into the tool's `inputSchema` / `o
 
 **Deployed Flow.** `Data.Spec.EntryPoints` lists the Flow's trigger entry point plus one entry per inline agent inside the Flow. Take the tool contract from the top-level `InputArgumentsSchemaV2` / `OutputArgumentsSchemaV2` — they describe the entry point named by `Data.Spec.EntryPointName` — not from an inline-agent entry.
 
-**Flow project in the same solution.** The tool starts the Flow's **default entry point**: the trigger node with `inputs.isDefaultEntryPoint: true` in the `.flow` file's `nodes[]`, or the first trigger node when none is marked. List the Flow's variables (read-only — changing the Flow belongs to the `uipath-maestro-flow` skill):
-
-```bash
-uip maestro flow variables list "<FLOW_FILE>" --output json
-```
-
-Parse `.Data.Variables[]` — the packed default entry point takes and returns only these:
+**Flow project in the same solution.** The tool starts the Flow's **default entry point**: the trigger node with `inputs.isDefaultEntryPoint: true` in the `.flow` file's `nodes[]`, or the first trigger node when none is marked. Read the Flow's variables from `variables.globals[]` in the `.flow` file (read-only — changing the Flow belongs to the `uipath-maestro-flow` skill). The packed default entry point takes and returns only these:
 
 | Variable | Goes in |
 |---|---|
-| `Direction: "in"` with `TriggerNodeId` = the default entry point's trigger node | `inputSchema.properties.<Id>` |
-| `Direction: "in"` with `TriggerNodeId` = another trigger node | Neither — input of a different entry point |
-| `Direction: "in"` without `TriggerNodeId` | Neither — dropped when the Flow is packed |
-| `Direction: "out"` | `outputSchema.properties.<Id>` |
-| `Direction: "inout"` | Neither — internal Flow state |
+| `direction: "in"` with `triggerNodeId` = the default entry point's trigger node | `inputSchema.properties.<id>` |
+| `direction: "in"` with `triggerNodeId` = another trigger node | Neither — input of a different entry point |
+| `direction: "in"` without `triggerNodeId` | Neither — dropped when the Flow is packed |
+| `direction: "out"` | `outputSchema.properties.<id>` |
+| `direction: "inout"` | Neither — internal Flow state |
 
-Build each property from the variable's `Type`:
+Build each property from the variable's `type`:
 
-| `Type` | Property |
+| `type` | Property |
 |---|---|
-| `string`, `number`, `integer`, `boolean` | `{ "type": "<Type>", "description": "<Description>" }`. Any other scalar type → `"type": "string"` |
-| `object`, `array` | `variables list` does not return the nested shape. Read the variable in the `.flow` file (`variables.globals[]`, matched by `id`): when it has a `schema`, the property is that `schema` — its `properties` / `items` included — without the `$schema` key, plus the `description`; a nested `"type": "file"` becomes the `job-attachment` `$ref` (last row). No `schema` → `{ "type": "<Type>", "description": "<Description>" }` |
-| `jsonSchema` | The property is the variable's `body` in the `.flow` file (a JSON Schema), without the `$schema` key. Never write `"type": "jsonSchema"` |
+| `string`, `number`, `integer`, `boolean` | `{ "type": "<type>", "description": "<description>" }`. Any other scalar type → `"type": "string"` |
+| `object`, `array` | When the variable has a `schema`, the property is that `schema` — its `properties` / `items` included — without the `$schema` key, plus the `description`; a nested `"type": "file"` becomes the `job-attachment` `$ref` (last row). No `schema` → `{ "type": "<type>", "description": "<description>" }` |
+| `jsonSchema` | The property is the variable's `body` (a JSON Schema), without the `$schema` key. Never write `"type": "jsonSchema"` |
 | `file` | `{ "$ref": "#/definitions/job-attachment" }` plus the `job-attachment` definition ([agent-definition.md § File Attachments](../../agent-definition.md#file-attachments-job-attachment)) |
 
 Each schema is `{ "type": "object", "properties": { … } }` with no top-level `required` list — the packed entry point has none. No matching variable → `{ "type": "object", "properties": {} }`. These schemas are built, not copied, so [Copy the process schema exactly](#copy-the-process-schema-exactly) does not apply to them.
+
+**The Flow must end when it fails.** Maestro keeps a faulted Flow run open for a retry, so its job stays `Running` and the agent stays `Suspended` with no error and no timeout. Before adding a Flow as a tool, check that each step that can fail has an error path to an End that fills an `error` output. If one does not, tell the user the agent can hang; changing the Flow belongs to the `uipath-maestro-flow` skill, and changing one the user did not ask you to touch needs their OK. When the Flow has an `error` output, tell the agent in its system prompt to report it when it is not empty. To unblock an agent that is already waiting, retry or cancel the faulted run:
+
+```bash
+uip maestro flow instances list --status Faulted --folder-path "<FOLDER_PATH>" --output json
+uip maestro flow instances cancel "<INSTANCE_ID>" --folder-path "<FOLDER_PATH>" --output json
+```
 
 **Write `"type": "flow"` in lowercase.** Copying the remote row's `Type: "Flow"` verbatim fails `uip agent validate` with `resource.json: Invalid input`.
 

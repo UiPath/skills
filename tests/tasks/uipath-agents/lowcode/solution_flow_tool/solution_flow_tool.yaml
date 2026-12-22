@@ -4,7 +4,7 @@ description: >
   (brownfield). The fixture ships an `OrdersSol` solution that already
   contains a registered `OrderFlow` Flow project with two `in` variables
   (`orderId`, and `customer` — an object whose nested fields are in the Flow
-  file, not in `uip maestro flow variables list`), one `out` variable
+  file), one `out` variable
   (`status`) and one `inout` variable (`retryCount`, internal state). The
   agent must add a NEW
   `OrderDeskAgent` project and wire the pre-existing `OrderFlow` in as a
@@ -73,14 +73,6 @@ success_criteria:
     description: "Agent discovered the existing OrderFlow via solution resources list (informational)"
     tool_name: "Bash"
     command_pattern: '(?:uip|\$UIP)\s+solution\s+resources?\s+list\b.*--source\s+local'
-    min_count: 1
-    weight: 0.5
-    pass_threshold: 0.0
-
-  - type: command_executed
-    description: "Agent read the Flow's variables with uip maestro flow variables list (informational)"
-    tool_name: "Bash"
-    command_pattern: '(?:uip|\$UIP)\s+maestro\s+flow\s+variables?\s+list\b'
     min_count: 1
     weight: 0.5
     pass_threshold: 0.0
