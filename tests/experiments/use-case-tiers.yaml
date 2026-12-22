@@ -3,7 +3,8 @@ description: >
   Opt-in A/B for the uipath-agents use-case tasks (tasks/uipath-agents/lowcode/use_cases/):
   the same tasks with and without the "helper information" meant only for lower-tier
   models. Defaults mirror nightly.yaml (docker, tenant auth) minus its Maestro
-  preview-SDK pre_run, which agent tasks don't use; keep them in sync.
+  preview-SDK pre_run, which agent tasks don't use, and with the login seeded
+  from a read-only directory prepared on the host.
 
 # Use-case prompts carry their lower-tier helper text between
 #   <!-- helper:start -->  …  <!-- helper:end -->
@@ -11,7 +12,8 @@ description: >
 # strips the block so higher-tier models get only the context, the user's request and
 # the closing autonomy line. A task without the markers is unaffected by either variant.
 #
-#   coder-eval run tasks/uipath-agents/lowcode/use_cases/*/*.yaml -e experiments/use-case-tiers.yaml
+#   SKILLS_REPO_PATH=$(cd .. && pwd) python3 scripts/with-uipath-seed.py .venv/bin/coder-eval run \
+#     tasks/uipath-agents/lowcode/use_cases/*/*.yaml -e experiments/use-case-tiers.yaml
 #
 # Pass the model as a CLI flag, as with nightly.yaml; each variant can also pin one via
 # `agent: {model: ...}` when comparing a lower-tier and a higher-tier model in one run.
@@ -42,7 +44,9 @@ defaults:
         - CODEX_API_KEY
         - CODEX_BASE_URL
       extra_mounts:
-        - ~/.uipath:/.uipath:rw
+        # Launch through tests/scripts/with-uipath-seed.py. Only the filtered
+        # login is visible to the task, including during token rotation.
+        - $UIPATH_AUTH_SEED:/.uipath-host:ro
 
   agent:
     # No agent.type / agent.model here: the runner passes both as CLI flags, which outrank this file.
@@ -63,6 +67,12 @@ defaults:
       env_params:
         api_base: CODEX_BASE_URL
         api_key: CODEX_API_KEY
+
+  # Runs before each task's own pre_run, so a task's setup scripts already see
+  # the login.
+  pre_run:
+    - command: "seed-uipath-auth"
+      timeout: 30
 
   post_run:
     - command: "find . -maxdepth 5 -type d \\( -name node_modules -o -name .npm-prefix -o -name .venv \\) -prune -exec rm -rf {} +"

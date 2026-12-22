@@ -10,6 +10,12 @@ The owning skill's contract reads the installed package's per-activity doc for e
 | Log Message, Message Box | the example sets `Message` / `Text` (`InArgument<Object>`) as an attribute | In a C# library, the attribute form makes every C# workflow that calls a library activity holding it, and has a C# expression of its own, fail validation, build and pack (`Only one language requiring compilation is allowed per definition`), while the library validates, builds, packs and runs. Write the value in element form: `<InArgument x:TypeArguments="x:Object"><CSharpValue x:TypeArguments="x:Object">"text"</CSharpValue></InArgument>` |
 | Add Log Fields | fields "persist for the lifetime of the workflow execution until explicitly removed" | A field added in an invoked workflow ends when that workflow returns; one added in the entry workflow is on the messages of every workflow it invokes, during the invoke and after it. A field of the whole run is added in the entry workflow |
 
+## `UiPath.System.Activities` — docs shipped with 26.12.0 and earlier
+
+| Activity | Installed doc says | The activity does |
+|---|---|---|
+| Try Catch | `Finally` runs after `Try` and any matching `Catch` "regardless of outcome"; from 26.12.0, `Finally` is skipped when no handler matches and when a handler throws | `Finally` runs when a Try Catch in the same workflow file handles the exception: its own handler, or an enclosing one after a rethrow or when no handler of its own matches. It is skipped when the exception leaves the workflow file, whether the invoking workflow catches it or the job faults |
+
 ## `UiPath.Excel.Activities` — docs shipped with 3.8.1 and earlier
 
 | Activity | Installed doc says | The activity does |

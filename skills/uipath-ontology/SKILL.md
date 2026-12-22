@@ -28,10 +28,11 @@ Two modes, exactly one per run, chosen from what the run reads itself (§ Setup,
 
 ## Setup
 
-Run before choosing the mode and before opening any guide. Two reads, sent in one turn, give every signal § Choosing the Mode decides on. A request that names no file or folder has nothing to read.
+Run before choosing the mode and before opening any guide. Three reads, sent in one turn, give every signal § Choosing the Mode decides on. A request that names no file or folder has nothing to read.
 
 1. **Genome:** when the request or handover names a genome file (`*-genome.md`), read its data-model line with `grep -n '^Ontology:' "<GENOME_PATH>"`. The line names the model's `.ofn` and SHACL files, relative to the genome's folder; they join the files of step 2.
-2. **Ontology files:** list what the user or caller supplied or pointed to; for a folder, list its `.ofn` files. For each `.ofn`, read its namespace with `grep -m2 -E '^(Prefix\(:=|Ontology\(<)' "<OFN_PATH>"` (the IRI on either line), and look beside it for a ledger with `ls "<OFN_DIR>"/*-ledger.json`.
+2. **Ontology files:** list what the user or caller supplied or pointed to; for a folder, list its `.ofn` files and note whether it holds `input/model.md`, this skill's saved model from an earlier build. For each `.ofn`, read its namespace with `grep -m2 -E '^(Prefix\(:=|Ontology\(<)' "<OFN_PATH>"` (the IRI on either line), and look beside it for a ledger with `ls "<OFN_DIR>"/*-ledger.json`.
+3. **Document:** for a document the user supplies or points to (a file, a page or pasted text that is not an `.ofn`, `.ttl` or `.yarrrml.yml` file), read its file name, its title and its planner markers. For a text file, `grep -m1 '^#' "<DOC_PATH>"` and `grep -m1 -E 'planner-handoff:v1|planner-pdd:v1|^## Planner Handoff' "<DOC_PATH>"`; otherwise its first heading. It is **a PDD or SDD** when any one holds: a planner marker is found; the file name is `pdd.<EXT>` or ends in `-pdd.<EXT>` or `-sdd.<EXT>`; the title holds `Process Design Document`, `Solution Design Document`, or `PDD` or `SDD` as a whole word, in any letter case; or the user calls it one. Every other document is **a description**.
 
 ## Modes
 
@@ -50,8 +51,14 @@ Checked in order; the first match decides. The user never names a mode.
    - a supplied `.ofn`'s namespace is not under `https://ontology.uipath.com/`.
 
    Whatever else the request says: `uip ont` refuses that namespace (`OFN-001`).
-2. **Anything else that asks for an ontology** → `Resource`. Its guide chooses the verb. A PDD or SDD is built there like any other input: this skill never hands a document to another skill.
-3. **Nothing matches** → ask once for the missing input, run § Setup again, then choose again.
+2. **A PDD or SDD, and the skill not named** → no mode. All of:
+   - § Setup step 3 classed a supplied document as a PDD or SDD;
+   - no ontology file (`.ofn`, `.ttl`, `.yarrrml.yml`) is supplied, and no folder the user names holds `input/model.md`;
+   - the user did not name this skill. The user names it when the request invokes `/uipath:uipath-ontology` or `/uipath-ontology`, or the user's own words say `uipath-ontology` or "the ontology skill". Asking for "an ontology" from the document does not name it, nor does this skill being loaded for the request, nor a handover from another skill.
+
+   Run nothing, open no guide, and tell the user: *By default a PDD or SDD goes to `uipath-planner`, which plans the solution from it, the process's data model included. To build an ontology resource from the document instead, ask for the ontology skill by name (`/uipath:uipath-ontology`).* Never build from the document, and never hand it to another skill.
+3. **Anything else that asks for an ontology** → `Resource`. Its guide chooses the verb. A PDD or SDD the user named this skill for is built there like any other input: this skill never hands a document to another skill.
+4. **Nothing matches** → ask once for the missing input, run § Setup again, then choose again.
 
 State the choice in one line before opening a guide: `Mode: <MODE> (item <#>: <SIGNAL>)`, for example `Mode: Data-model (item 1: Prefix https://acme.example/ontology/invoice-approval#)`. One mode per run: never switch or combine, and never fall through to the other when one stops. When the user supplies another file or changes the result they want, run § Setup and choose again.
 
@@ -122,3 +129,4 @@ Data-model mode. § Bootstrap, then seven phases, each handing one artifact to t
 - Writing a pack file, a manifest or the ledger without opening its shape section first (Critical Rule 10).
 - Running the Data-model pipeline, the entity-set compiler or a tenant-folder create for a plain-language domain (§ Choosing the Mode).
 - Asking the user which mode to run, switching mode mid-run, or handing a PDD or SDD to another skill (§ Choosing the Mode).
+- Building from a PDD or SDD the user did not name this skill for (§ Choosing the Mode item 2).
