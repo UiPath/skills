@@ -228,14 +228,15 @@ The `<Name>.bpmn.ts` Model wrote is ordinary builder source: every Critical Rule
 The script already looked up the tenant and wrote what is missing: `needs` in its answer and in `<Name>.result.json`. Read no reference for a step the table covers.
 
 1. **Pick.** A `found` row fits a step only when its name and folder show it does that step's work; one shared word is not enough. When several fit, take the one the request names, by name and folder; else the one marked `default`; else leave the step. A row marked `personal` is the user's own: take it only when the request names it. Never swap in a same-named row from another folder. Look up more only for a resource the request names and `found` lacks, or a `why` that says `not checked` (for personal connections, only when the request names one, and take it only from the user's own workspace folder): every lookup in one Bash call, as [Find the resources](references/draft-skeleton.md#find-the-resources) says. Create a resource only when the request asks for it.
-2. **Edit the source once**, with every change below in it. Keep each step's id, name and element type: the type is Model's choice, and a missing resource never changes it. Leave a step with no fitting row as Model wrote it, and invent no name for it.
+2. **Edit the source once**, with every change below in it, using the file editing tool: `sed -i` differs between macOS and Linux. Keep each step's id, name and element type: the type is Model's choice, and a missing resource never changes it. Leave a step with no fitting row as Model wrote it, and invent no name for it.
 
    | Step's `type` | Write in place of its line |
    |---|---|
    | `Orchestrator.StartAgentJob` | `.startAgent('<ID>', { name, process: '<NAME>', folder: '<FOLDER>', input: { <ARGUMENT>: '=js:vars.<VARIABLE>' }, outputs: { <VARIABLE>: '=result.<ARGUMENT>' } })` |
    | `Orchestrator.StartJob`, `Orchestrator.ExecuteApiWorkflowAsync`, `Orchestrator.StartAgenticProcess` | `.startProcess`, `.executeApiWorkflow` or `.startAgenticProcess` with the same options, `process: '=bindings.<B>'` and `folder: '=bindings.<B>Folder'`, and the binding pair below with `resourceSubType` `Process`, `Api` or `ProcessOrchestration` |
    | `Orchestrator.CreateQueueItem` | Add `context: { queueName: '=bindings.<B>', folderPath: '=bindings.<B>Folder' }`, and the pair with `resource: 'queue'` and no `resourceSubType` |
-   | `Intsvc.*`, `DataFabric.*` | [Connectors](references/connectors.md), with the row's `connectorKey` and `id`; `uip maestro registry prepare` takes them as `<connectorKey>` and `--connection-id <id>` |
+   | `Intsvc.ActivityExecution` | `.connector(…)`, by the connector steps below |
+   | Other `Intsvc.*`, `DataFabric.*` | [Connectors](references/connectors.md), with the row's `connectorKey`, and its `id` as `--connection-id` of `uip maestro registry prepare` |
    | Any other | [Capability router](#capability-router) names the method |
 
    ```ts
@@ -245,10 +246,23 @@ The script already looked up the tenant and wrote what is missing: `needs` in it
 
    - Argument names come from `uip or processes get <key> --output json` (`InputArgumentsSchema`, `OutputArgumentsSchema`), for every picked job in the one Bash call.
    - A variable in a job's `outputs` belongs to that job: declare it `.var('<VARIABLE>', '<TYPE>', { elementId: '<ID>' })`. A need's `sets` lists the variables its step should fill.
+   - **Connector steps:** read what the operation needs before `prepare`, never find it by failed `prepare` runs.
+     1. `uip maestro registry search '<SERVICE> <WORK>' --limit 5 --output json`, for every connector step in one Bash call; the action is the last part of `NodeType`.
+     2. In one Bash call, `uip maestro registry describe <NODE_TYPE> --output plain` for each: it lists the required inputs, and for each lookup input the list it reads (`lookup: <LIST>`) and the fields it matches on. A lookup value the request does not give comes from `uip is resources run list <CONNECTOR_KEY> <LIST> --connection-id <id> --output json`. That prints one page: enough for a short list of choices, never proof that a channel or project is absent.
+     3. One `prepare` per operation, with every lookup in it:
+
+        ```bash
+        uip maestro registry prepare <CONNECTOR_KEY> --action <ACTION> --connection-id <id> --bind-connection <C> --bind-folder <C>Folder --resolve '<INPUT>:<FIELD>=<VALUE>' --resolve '<INPUT_2>:<FIELD>=<VALUE>'
+        ```
+     4. In the source, with `import { lookup } from '@uipath/maestro-builder-sdk';`:
+
+        ```ts
+        .connector('<ID>', '<CONNECTOR_KEY>', '<ACTION>', { <INPUT>: lookup('<CONNECTOR_KEY>', '<ACTION>', '<INPUT>').by('<FIELD>', '<VALUE>'), <TEXT_INPUT>: '=js:vars.<VARIABLE>' }, { name, connection: '<C>', folder: '<C>Folder' })
+        ```
    - What the caller passes in or gets back takes a new id each, never one a `.var()` or step already has. Keep the `.var()` Model wrote and add around it; when Model already wrote the input, read its `<NAME>In`:
 
      ```ts
-     .input('message', 'string').var('messageIn', 'string', { elementId: 'Event_start' })   // steps read vars.messageIn
+     .input('message', 'string', { elementId: 'Event_start' }).var('messageIn', 'string', { elementId: 'Event_start' })   // steps read vars.messageIn
      .output('triageOut', 'string', { name: 'triage', elementId: '<END_ID>' })              // the caller sees "triage"
      .startEvent('Event_start', { name, payload: { type: 'BPMN.Variables', outputRows: [{ name: 'message', type: 'string', source: '=vars.message', var: 'messageIn' }] } })
      .endEvent('<END_ID>', { name, payload: { type: 'BPMN.Variables', outputRows: [{ name: 'triage', type: 'string', source: '=vars.triage', var: 'triageOut' }] } })
