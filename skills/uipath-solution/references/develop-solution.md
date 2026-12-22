@@ -392,7 +392,7 @@ When reading a project's bindings, `add` looks for a Version sub-binding before 
 - Only a literal `sha256:` digest pins a snapshot automatically. An expression, empty value, tag or ambiguous child supplies no automatic pin and blocks fallback to the inline literal.
 - With no eligible child, the CLI can still use the inline pin. These rules read existing bindings. The CLI does not author them.
 
-If a bundle binding has no matching catalog resource in its folder, refresh creates a stub with no files and warns: `<kind> "<name>" not found in Orchestrator. Link it before deploy: uip solution deploy config link <file> "<name>" --name <existing-name>`. At deploy, link that stub to an existing bundle or install it as an empty bundle.
+If the Resource Catalog has no matching bundle in the binding's folder, refresh warns and creates a stub with no files. At deploy time, link the stub to an existing bundle or leave it unlinked to install an empty bundle.
 
 Choose **Link to existing** with `uip solution deploy config link <config> <bundle-resource> --name <existing-bundle> --folder-path <folder>`, then pass that config to deploy. Choose **Install/Create new** by leaving the bundle resource unlinked; `uip solution deploy config unlink <config> <bundle-resource>` removes an existing link. This applies to both knowledge and skill bundles. Install uses the carried snapshot; a fileless placeholder creates an empty bundle. A local skill bundle stays fileless. Linking uses an existing target without publishing the packaged files to it.
 
