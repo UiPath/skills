@@ -9,7 +9,13 @@ Examples using the `excel` service from `UiPath.Excel.Activities` package.
 ## Read and Process Data (Windows API)
 
 ```csharp
+using System;
 using System.Data;
+using UiPath.CodedWorkflows;
+using UiPath.Excel;
+using UiPath.Excel.Activities;
+using UiPath.Excel.Activities.API;
+using UiPath.Excel.Activities.API.Models;
 
 namespace MyProject
 {
@@ -46,6 +52,11 @@ namespace MyProject
 
 ```csharp
 using System.Data;
+using UiPath.CodedWorkflows;
+using UiPath.Excel;
+using UiPath.Excel.Activities;
+using UiPath.Excel.Activities.API;
+using UiPath.Excel.Activities.API.Models;
 
 namespace MyProject
 {
@@ -78,6 +89,11 @@ namespace MyProject
 
 ```csharp
 using System.Data;
+using UiPath.CodedWorkflows;
+using UiPath.Excel;
+using UiPath.Excel.Activities;
+using UiPath.Excel.Activities.API;
+using UiPath.Excel.Activities.API.Models;
 
 namespace MyProject
 {
@@ -109,7 +125,13 @@ namespace MyProject
 ## Multi-Sheet Operations (Windows API)
 
 ```csharp
+using System;
 using System.Data;
+using UiPath.CodedWorkflows;
+using UiPath.Excel;
+using UiPath.Excel.Activities;
+using UiPath.Excel.Activities.API;
+using UiPath.Excel.Activities.API.Models;
 
 namespace MyProject
 {
@@ -149,6 +171,11 @@ namespace MyProject
 
 ```csharp
 using System.Data;
+using UiPath.CodedWorkflows;
+using UiPath.Excel;
+using UiPath.Excel.Activities;
+using UiPath.Excel.Activities.API;
+using UiPath.Excel.Activities.API.Models;
 
 namespace MyProject
 {
@@ -179,6 +206,13 @@ namespace MyProject
 ## Find and Replace (Windows API)
 
 ```csharp
+using System;
+using UiPath.CodedWorkflows;
+using UiPath.Excel;
+using UiPath.Excel.Activities;
+using UiPath.Excel.Activities.API;
+using UiPath.Excel.Activities.API.Models;
+
 namespace MyProject
 {
     public class FindReplaceWorkflow : CodedWorkflow
@@ -217,6 +251,12 @@ namespace MyProject
 ## Save As PDF (Windows API)
 
 ```csharp
+using UiPath.CodedWorkflows;
+using UiPath.Excel;
+using UiPath.Excel.Activities;
+using UiPath.Excel.Activities.API;
+using UiPath.Excel.Activities.API.Models;
+
 namespace MyProject
 {
     public class SaveAsPdfWorkflow : CodedWorkflow
@@ -241,6 +281,11 @@ namespace MyProject
 ```csharp
 using System.Data;
 using System.Drawing;
+using UiPath.CodedWorkflows;
+using UiPath.Excel;
+using UiPath.Excel.Activities;
+using UiPath.Excel.Activities.API;
+using UiPath.Excel.Activities.API.Models;
 
 namespace MyProject
 {
@@ -283,6 +328,12 @@ namespace MyProject
 
 ```csharp
 using System.Data;
+using UiPath.CSV;
+using UiPath.CodedWorkflows;
+using UiPath.Excel;
+using UiPath.Excel.Activities;
+using UiPath.Excel.Activities.API;
+using UiPath.Excel.Activities.API.Models;
 
 namespace MyProject
 {
@@ -321,6 +372,12 @@ namespace MyProject
 ## Excel Process Scope with Macros
 
 ```csharp
+using UiPath.CodedWorkflows;
+using UiPath.Excel;
+using UiPath.Excel.Activities;
+using UiPath.Excel.Activities.API;
+using UiPath.Excel.Activities.API.Models;
+
 namespace MyProject
 {
     public class MacroWorkflow : CodedWorkflow
