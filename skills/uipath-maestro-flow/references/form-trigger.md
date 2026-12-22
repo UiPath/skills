@@ -60,15 +60,20 @@ in the form and submits it. When the user asks for it, read it from
 Orchestrator:
 
 ```bash
+uip solution deploy list --personal-workspace --output json
 uip solution deploy list --output json
-uip or triggers list --type form --folder-path "<FOLDER_PATH>" --output json
-uip or triggers get <TRIGGER_KEY> --type form --folder-path "<FOLDER_PATH>" --output json
+uip or triggers list --type form --folder-key "<FOLDER_KEY>" --output json
+uip or triggers get <TRIGGER_KEY> --type form --folder-key "<FOLDER_KEY>" --output json
 ```
 
-1. `<FOLDER_PATH>` is the `FolderPath` of the first entry in
-   `solution deploy list` whose `PackageName` matches the solution (the list
-   is newest first). Pass the same `--feed` or `--personal-workspace` the
-   publish used. No entry means the solution is not deployed: say so.
+1. Find the deployment: the first entry in `solution deploy list` whose
+   `PackageName` matches the solution (the list is newest first). Pass the
+   `--feed` or `--personal-workspace` the publish used. When you don't know
+   it, check both `--personal-workspace` and the tenant feed (no flag) before
+   deciding. Only when no feed lists the solution is it not deployed: say so.
+   `<FOLDER_KEY>` is that entry's `FolderKey`, the folder the solution was
+   installed into. Its `FolderPath` is the folder above it, which does not
+   hold the solution's triggers: never list triggers by `FolderPath`.
 2. Hand over the trigger's `Url`. When the folder has more than one form
    trigger, run `triggers get` on each: its `EntryPointPath` starts with
    `content/<FLOW_NAME>.bpmn`, where `<FLOW_NAME>` is the `.flow` file's

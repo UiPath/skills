@@ -225,6 +225,8 @@ Read each node's `Reference` before writing it (Critical Rule 2). `Example` name
 Upload, deploy, debug, trigger, inspect jobs, and drive instance lifecycle only with `uip login`; refresh the solution's resources with the `uipath-solution` skill before every upload, publish, or debug. `flow debug` is a REAL run, not a validation step: ask first, as it says. Read **[`references/operate.md`](references/operate.md)**.
 <!--skill-flavor:sdk-operate:end-->
 
+A deployed form trigger has a link where people fill in the form. When the user asks for it, or how to share the form or where their team fills it in, follow [form-trigger.md § The form's link](references/form-trigger.md#the-forms-link).
+
 ## Diagnosing a failed run
 
 Triage in order: existing debug response, incidents, runtime variables, deployed artifact, then traces. The builder removes some classic `.flow` defects but can leave expressions that are actually literals. Read [`references/diagnose.md`](references/diagnose.md).
