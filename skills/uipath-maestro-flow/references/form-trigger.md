@@ -60,24 +60,30 @@ in the form and submits it. When the user asks for it, read it from
 Orchestrator:
 
 ```bash
+uip solution deploy list --output json
 uip or triggers list --type form --folder-path "<FOLDER_PATH>" --output json
+uip or triggers get <TRIGGER_KEY> --type form --folder-path "<FOLDER_PATH>" --output json
 ```
 
-1. Hand over the entry's `Url`. `uip or triggers get <TRIGGER_KEY> --type
-   form --folder-path "<FOLDER_PATH>" --output json` returns one entry.
-2. `<FOLDER_PATH>` is the folder the solution was deployed to: `FolderPath`
-   in the deploy result, or the solution's folder in
-   `uip or folders list --output json`.
-3. An empty list means the flow is not deployed in that folder yet. A
-   deployment can finish after publish returns: check again once it has.
+1. `<FOLDER_PATH>` is the `FolderPath` of the solution's entry in
+   `solution deploy list`, matched on `PackageName`. Add
+   `--personal-workspace` when the solution was published to the personal
+   workspace.
+2. Hand over the trigger's `Url`. When the folder has more than one form
+   trigger, `Name` tells them apart; if it is unclear which one belongs to
+   the user's flow, list each `Name` with its `Url` and let the user choose.
+   `triggers get` returns one trigger by its `Key`.
+3. An empty list means the flow is not deployed in that folder, or its
+   deployment has not finished: the entry's `OperationStatus` says which.
+   Check again once it reads `Successful`.
 4. `Url` is `null` on a standalone Orchestrator, which has no form page to
    link to. Say so.
 5. If `uip` rejects `--type form`, it predates form triggers. Tell the user
    to copy the link in Orchestrator: the deployed folder → **Triggers** →
-   **Form triggers** → **Copy form URL**.
+   **Form triggers**, then the trigger's copy button (**Copy form URL**).
 
-Never compose the link from parts, and never tell the user the form has no
-link.
+Never compose the link from parts. Unless step 4 applies, never tell the
+user the form has no link.
 
 ## Evidence boundary
 
