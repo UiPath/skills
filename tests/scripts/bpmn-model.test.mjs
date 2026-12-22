@@ -1,0 +1,171 @@
+// The Model scripts of uipath-maestro-bpmn: outline -> checked tree -> builder source, and the runner's stops.
+// Offline: a small element list stands in for `uip maestro bpmn registry catalog`, and a fake `uip` for the CLI.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, dirname, join, resolve } from "node:path";
+import test from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const SKILL = join(ROOT, "skills", "uipath-maestro-bpmn");
+const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
+const { parse, short } = await load("outline.mjs");
+const { checkOutline, normalize } = await load("elements.mjs");
+const { emit } = await load("emit.mjs");
+
+const el = (Id, Placements, extra = {}) => ({ Id, Kind: Id.startsWith("bpmn:") ? "element" : "action", Label: Id, Executes: true, Placements, ...extra });
+const at = (Placement, BpmnElement, EventDefinition, extra = {}) => ({ Placement, BpmnElement, EventDefinition, ...extra });
+const LIST = {
+  Entries: [
+    el("bpmn:StartEvent", [at("start", "bpmn:StartEvent", undefined, { Scope: "root" })]),
+    el("bpmn:EndEvent", [at("end", "bpmn:EndEvent")]),
+    el("bpmn:Task", [at("step", "bpmn:Task")]),
+    el("bpmn:ServiceTask", [at("step", "bpmn:ServiceTask")]),
+    el("bpmn:BusinessRuleTask", [at("step", "bpmn:BusinessRuleTask")]),
+    el("bpmn:CallActivity", [at("step", "bpmn:CallActivity")], { Executes: false }),
+    el("bpmn:BoundaryEvent|bpmn:ErrorEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:ErrorEventDefinition", { Interrupting: true })]),
+    el("Actions.HITL", [at("step", "bpmn:UserTask")]),
+    el("BPMN.ScriptTask", [at("step", "bpmn:ScriptTask")]),
+    el("Intsvc.ActivityExecution", [at("step", "bpmn:SendTask")]),
+  ],
+};
+const build = (outline, list = LIST) => {
+  const o = parse(outline);
+  const ir = { name: "P", start: short(o.trigger), when: { n: o.n, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: o.anywhere, end: "Done", startTimes: [] };
+  const available = {};
+  const errors = [...o.errors, ...checkOutline(ir, normalize(list), available)];
+  if (errors.length) return { errors, available };
+  ir.startEl = ir.when.el;
+  ir.startTarget = ir.when.target;
+  return { source: emit(ir), ir };
+};
+
+test("an untagged step and an unknown element are both reported in one pass, with what is available", () => {
+  const { errors, available } = build("when a claim arrives [bpmn:StartEvent]:\n  check it\n  pay it [Made.Up]");
+  assert.equal(errors.length, 2);
+  assert.match(errors[0], /^line 2 "check it"/);
+  assert.match(errors[1], /^line 3 .*"Made\.Up" is not in this uip's element list/);
+  assert.ok(available.step.includes("bpmn:Task"));
+  assert.ok(!available.step.includes("bpmn:CallActivity"), "an element Maestro does not run is not offered");
+});
+
+test("an element the list does not offer is written as the nearest one it does, and one it offers is used as asked", () => {
+  const outline = "when a claim arrives [bpmn:StartEvent]:\n  check the rule [Orchestrator.BusinessRules]\n  save the claim [DataFabric.CreateRecord]";
+  const without = build(outline);
+  assert.deepEqual(without.ir.steps.map((s) => [s.asked, s.el.id]), [["Orchestrator.BusinessRules", "bpmn:BusinessRuleTask"], ["DataFabric.CreateRecord", "Intsvc.ActivityExecution"]]);
+  const offered = { Entries: [...LIST.Entries, el("DataFabric.CreateRecord", [at("step", "bpmn:ServiceTask")])] };
+  const withIt = build(outline, offered);
+  assert.equal(withIt.ir.steps[1].el.id, "DataFabric.CreateRecord");
+  assert.equal(withIt.ir.steps[1].asked, undefined);
+});
+
+test("variables take their type from how the outline reads them, and conditions and loops are `=js:`", () => {
+  const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  total = add it up [BPMN.ScriptTask]\n  for each line in lines:\n    book it [bpmn:Task]\n  if total > 500:\n    decision = approve it [Actions.HITL]\n    if decision is rejected:\n      end: rejected");
+  assert.match(source, /\.var\("total", "number"\)/);
+  assert.match(source, /\.var\("lines", "array"\)/);
+  assert.match(source, /collection: "=js:vars\.lines"/);
+  assert.match(source, /when: "=js:vars\.total > 500"/);
+  assert.match(source, /outcomes: \["rejected","Other"\]/);
+});
+
+test("text from the outline cannot break out of a string in the source", () => {
+  const { source } = build('when a claim arrives [bpmn:StartEvent]:\n  say "hi" ${1}\\ ` */ now [bpmn:Task]');
+  assert.ok(source.includes(JSON.stringify('Say "hi" ${1}\\ ` */ now')));
+});
+
+test("a step after every path has ended is refused", () => {
+  const { errors } = build("when a claim arrives [bpmn:StartEvent]:\n  end: over\n  pay it [bpmn:Task]");
+  assert.match(errors.join("\n"), /line 3 .*nothing reaches this line/);
+});
+
+// ---------- the runner ----------
+const FAKE_UIP = `#!/usr/bin/env node
+const fs = require("node:fs"), path = require("node:path"), a = process.argv.slice(2), cmd = a.slice(0, 3).join(" ");
+fs.appendFileSync(process.env.FAKE_LOG, a.join(" ") + "\\n");
+const say = (Data) => console.log(JSON.stringify({ Result: "Success", Data }));
+if (a[0] === "login" && a[1] === "status") { console.error("[WARN] falling back {}"); say({ Status: process.env.FAKE_LOGIN || "Not logged in" }); }
+else if (a[0] === "login") { if (process.env.FAKE_BROWSER) say({}); else { console.log(JSON.stringify({ Result: "AuthenticationError", Message: "Could not open a browser.\\nMore." })); process.exit(2); } }
+else if (cmd === "maestro bpmn init") {
+  const name = a[3], own = !a.includes("--path") && !process.env.FAKE_IN_SOLUTION, dir = a.includes("--path") ? a[a.indexOf("--path") + 1] : path.resolve(own ? name + "Solution" : ".", name);
+  fs.mkdirSync(dir, { recursive: true });
+  if (own) fs.writeFileSync(path.join(dir, "..", name + "Solution.uipx"), "{}");
+  fs.writeFileSync(path.join(dir, name + ".bpmn"), '<bpmn:process id="Process_1"><x:migrationVersion version="21"/></bpmn:process>');
+  fs.writeFileSync(path.join(dir, "project.uiproj"), "{}");
+  console.error("[WARN] metadata, falling back {}");
+  say({ Path: dir, ...(own ? { AutoCreatedSolution: { Path: path.dirname(dir) } } : {}) });
+}
+else if (cmd === "maestro bpmn compile") { if (process.env.FAKE_COMPILE_FAILS) { console.error("cannot compile"); process.exit(1); } fs.writeFileSync(a[a.indexOf("-o") + 1], "<built/>"); }
+else if (cmd === "maestro bpmn validate") say({ Status: "Valid" });
+else if (cmd === "maestro bpmn registry") { console.log(JSON.stringify({ Result: "ValidationError", Message: "error: unknown command 'catalog'" })); process.exit(1); }
+else if (a[0] === "solution") say({ DesignerUrl: "https://example.test/designer" });
+`;
+const OUTLINE = "when a claim arrives [bpmn:StartEvent]:\n  pay it [bpmn:Task]\n";
+const posix = { skip: process.platform === "win32" && "the fake uip is a POSIX script" };
+function sandbox(t) {
+  const dir = mkdtempSync(join(tmpdir(), "bpmn-model-test-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const bin = join(dir, "bin"), work = join(dir, "a", "b", "work"), log = join(dir, "log");
+  mkdirSync(bin); mkdirSync(work, { recursive: true });
+  writeFileSync(join(bin, "uip"), FAKE_UIP); chmodSync(join(bin, "uip"), 0o755);
+  writeFileSync(join(dir, "list.json"), JSON.stringify({ Data: LIST })); writeFileSync(log, "");
+  const run = (args, env = {}) => {
+    const r = spawnSync(process.execPath, [join(SKILL, "scripts", "model.mjs"), "--outline", "-", ...args], { cwd: work, input: OUTLINE, encoding: "utf8", env: { ...process.env, PATH: bin + delimiter + process.env.PATH, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json"), ...env } });
+    return { code: r.status, out: r.stdout, json: () => JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) };
+  };
+  return { work, run, calls: () => readFileSync(log, "utf8") };
+}
+
+test("a sign-in that fails keeps the project although the CLI logs braces, and does not upload", posix, (t) => {
+  const s = sandbox(t), r = s.run(["--name", "Claims"]);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(r.json().signInError, "Could not open a browser.");
+  assert.deepEqual(JSON.parse(readFileSync(join(s.work, "Claims.result.json"), "utf8")).notWired, []);
+  assert.equal(readFileSync(join(s.work, "ClaimsSolution", "Claims", "Claims.bpmn"), "utf8"), "<built/>");
+  assert.ok(existsSync(join(s.work, "Claims.bpmn.ts")));
+  assert.doesNotMatch(s.calls(), /solution upload/);
+});
+
+test("a signed-out user is signed in and the upload follows, a signed-in one is not asked, and --no-upload does neither", posix, (t) => {
+  const out = sandbox(t);
+  assert.equal(out.run(["--name", "Claims"], { FAKE_BROWSER: "1" }).json().url, "https://example.test/designer");
+  const s = sandbox(t);
+  assert.equal(s.run(["--name", "Claims"], { FAKE_LOGIN: "Logged in" }).json().url, "https://example.test/designer");
+  assert.doesNotMatch(s.calls(), /^login --output/m);
+  const n = sandbox(t);
+  assert.equal(n.run(["--name", "Claims", "--no-upload"], { FAKE_LOGIN: "Logged in" }).code, 0);
+  assert.doesNotMatch(n.calls(), /solution upload|login/);
+});
+
+test("an existing solution stops the run before anything is created; one passed by name is used but not uploaded", posix, (t) => {
+  const s = sandbox(t), theirs = join(s.work, "Theirs");
+  mkdirSync(theirs); writeFileSync(join(theirs, "Theirs.uipx"), "{}");
+  const stopped = s.run(["--name", "Claims"], { FAKE_LOGIN: "Logged in" });
+  assert.equal(stopped.code, 1);
+  assert.equal(stopped.json().stage, "solution");
+  assert.deepEqual(stopped.json().solutions.map((f) => f.endsWith("Theirs.uipx")), [true]);
+  assert.doesNotMatch(s.calls(), / init /);
+  assert.equal(s.run(["--name", "Claims", "--solution", "Theirs"], { FAKE_LOGIN: "Logged in", FAKE_IN_SOLUTION: "1" }).code, 0);
+  assert.ok(existsSync(join(theirs, "Claims", "Claims.bpmn")));
+  assert.doesNotMatch(s.calls(), /solution upload/);
+});
+
+test("without the element list nothing is created, and a failed compile keeps the project and the source", posix, (t) => {
+  const s = sandbox(t), none = s.run(["--name", "Claims"], { ELEMENT_LIST_FILE: "" });
+  assert.equal(none.json().stage, "elements");
+  assert.match(none.json().next, /Workflow, from step 1/);
+  assert.ok(!existsSync(join(s.work, "ClaimsSolution")));
+  const bad = s.run(["--name", "Claims"], { FAKE_COMPILE_FAILS: "1" });
+  assert.equal(bad.code, 1);
+  const answer = bad.json();
+  assert.equal(answer.stage, "Compile");
+  assert.ok(existsSync(answer.source) && existsSync(join(answer.project, "project.uiproj")));
+  assert.match(s.run(["--name", "Claims", "--no-solution"]).json().error, /already exists/);
+});
+
+test("every element id the skill lists can be written at a place, or has a nearest one", () => {
+  const ids = [...readFileSync(join(SKILL, "SKILL.md"), "utf8").matchAll(/^- `([^`]+)`: /gm)].map((m) => m[1]);
+  assert.ok(ids.length > 50);
+  for (const id of ids) assert.match(id, /^(bpmn:|[A-Z][A-Za-z]+\.)[\w:|.]+$/);
+});

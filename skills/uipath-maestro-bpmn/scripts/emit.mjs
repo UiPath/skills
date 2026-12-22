@@ -1,0 +1,144 @@
+// Outline tree -> `.bpmn.ts`. Every string goes through JSON.stringify; ids are [A-Za-z0-9_].
+// Also fills ir.unbound (steps that need a resource), ir.unwired (values no step sets yet) and ir.times (times to check).
+import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceArmLine, needsResource, blank } from './recipes.mjs';
+import { ended, all } from './elements.mjs';
+import { condition, short } from './outline.mjs';
+
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function emit(ir, seed = {}, reserved = new Set()) {
+  const ids = new Set();
+  const id = (label, fallback) => {
+    let b = label.replace(/\[.*?\]/g, '').replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/).slice(0, 5)
+      .map((w, i) => (i ? cap(w.toLowerCase()) : w.toLowerCase())).join('') || fallback;
+    if (!/^[A-Za-z]/.test(b)) b = fallback + cap(b);
+    let x = b, n = 2; while (ids.has(x)) x = b + n++;
+    ids.add(x); return x;
+  };
+  const q = JSON.stringify;
+  const vars = new Map(); // name -> declaration line
+  // An outline name becomes a variable id: never one of the engine's expression namespaces, never an element's id.
+  const safe = new Map();
+  const v = (name) => { if (!safe.has(name)) { let x = reserved.has(name.toLowerCase()) ? name + 'Value' : name, n = 2; const b = x; while (ids.has(x)) x = b + n++; ids.add(x); safe.set(name, x); } return safe.get(name); };
+  const path = (name) => { const [root, ...rest] = name.split('.'); return [v(root), ...rest].join('.'); };
+  const LIST = /^[A-Za-z_][\w.]*$/;
+  for (const s of all(ir)) { if (s.out) v(s.out); if (s.t === 'loop' && LIST.test(s.list)) v(s.list.split('.')[0]); }
+  // a variable's type is what its reads say: a list a "for each" walks, or a value compared with a number or true/false
+  const types = new Map();
+  const declare = (name, extra = '') => { const x = v(name); if (!vars.has(x)) vars.set(x, `  .var(${q(x)}, ${q(types.get(name) ?? 'string')}${extra})`); };
+  // values each variable is compared with, so a human task's outcomes are the ones the process branches on
+  const compared = {};
+  for (const s of all(ir)) for (const arm of s.arms ?? []) if (arm.text && arm.kw !== 'else') { arm.cond = condition(arm.text); for (const [k, v] of Object.entries(arm.cond?.values ?? {})) (compared[k] ??= []).push(...v); }
+  for (const s of all(ir)) if (s.t === 'repeat') { s.cond = condition(s.until); }
+  for (const s of all(ir)) {
+    if (s.t === 'loop' && /^[A-Za-z_]\w*$/.test(s.list)) types.set(s.list, 'array');
+    for (const c of [s.cond, ...(s.arms ?? []).map((a) => a.cond)]) for (const p of c?.parts ?? []) {
+      if (p.lhs && !types.has(p.lhs)) { if (/^-?\d/.test(p.rhs)) types.set(p.lhs, 'number'); else if (/^(true|false)$/.test(p.rhs)) types.set(p.lhs, 'boolean'); }
+    }
+  }
+  // a compared value that is itself a name the outline sets ("roll is comeout") is read as that variable, not as text
+  const named = new Set(all(ir).map((s) => s.out).filter(Boolean));
+  // a name that is read: declared, and reported when no step sets it
+  const read = (name) => { declare(name); if (!named.has(name)) ir.unwired.push(`${name} (no step sets it)`); };
+  const ref = (name, items) => (items.includes(name.split('.')[0]) ? `iterator.${name}` : `vars.${path(name)}`);
+  const value = (rhs, items) => { const w = rhs.startsWith('"') ? JSON.parse(rhs) : null; return w && (named.has(w.split('.')[0]) || items.includes(w.split('.')[0])) && /^[A-Za-z_][\w.]*$/.test(w) ? ref(w, items) : rhs; };
+  const expr = (c, items) => '=js:' + c.parts.map((p) => typeof p === 'string' ? p : `${ref(p.lhs, items)} ${p.op} ${value(p.rhs, items)}`).join(' ');
+  const when = (c, text, gid, items) => {
+    if (c) { c.reads.filter((r) => !items.includes(r)).forEach(read); return expr(c, items); }
+    const h = id(text, gid) + 'Holds'; vars.set(h, `  .var(${q(h)}, 'string')`); ir.unwired.push(text); return `=js:vars.${h} == "true"`;
+  };
+  const handlers = (line, hs, ind, items) => {
+    if (!hs?.length || !line) return line;
+    const pad = '  '.repeat(ind + 1), // a handler's path ends on its own: it never rejoins the steps after what it is on
+      path = (h) => { const own = !ended(h.steps) ? `\n${pad}      .endEvent(${q(id(h.event + ' done', 'handled'))})` : ''; return h.steps.length ? `(b) => b\n${chain(h.steps, ind + 3, items)}${own}` : `(b) => b${own}`; };
+    const calls = hs.map((h) => { if (needsResource(h.el)) unbound(h.event, h.el); timed(h, said(h)); return `${pad}  ${boundaryCall(h.el, h.target, { id: id(h.event, 'on'), name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting }, path(h))}`; });
+    return line.replace(/\)$/, `, (t) => t\n${calls.join('\n')}\n${'  '.repeat(ind)})`);
+  };
+  // a scope's own event sub-processes ("anywhere" handlers) come after its flow, which they are not part of
+  const scope = (sid, list, ind, items) => {
+    const steps = list.filter((k) => k.t !== 'handler'), pad = '  '.repeat(ind + 1);
+    return `(sp) => sp.flowMode('sequence')\n${pad}.startEvent(${q(sid + '_start')})\n${chain(steps, ind + 1, items)}${ended(steps) ? '' : `\n${pad}.endEvent(${q(sid + '_end')})`}${list.filter((k) => k.t === 'handler').map((h) => '\n' + eventSub(h, ind + 1, items)).join('')}`;
+  };
+  const eventSub = (h, ind, items) => {
+    const sid = id(h.event, 'handler'), pad = '  '.repeat(ind);
+    if (needsResource(h.el)) unbound(h.event, h.el);
+    timed(h, said(h));
+    return `${pad}.eventSubProcess(${q(sid)}, ${eventSubProcessOpts(h.el, h.target, { name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting })}, (sp) => sp\n${chain(h.steps, ind + 1, items)}${ended(h.steps) ? '' : `\n${pad}  .endEvent(${q(sid + '_end')})`})`;
+  };
+  // a handler's name is its event: "Claim withdrawn" for "on message claim withdrawn", "After 3 days" for "after 3 days, meanwhile"
+  const said = (h) => short(h.kind === 'message' || h.kind === 'event' ? h.message : h.event);
+  // an action with no resource yet: the user is told, and wiring binds it
+  const unbound = (step, el) => ir.unbound.push({ step: short(step), type: el.variantOf ?? el.id });
+  // a timer whose text names no duration it can read waits 1 day, and the user is told
+  const timed = (n, label) => { if (n.target?.def === 'bpmn:TimerEventDefinition' && !n.timer) ir.times.push(`"${short(label)}" waits 1 day`); };
+  function chain(steps, ind, items = []) {
+    return steps.map((s) => {
+    const pad = '  '.repeat(ind);
+    if (s.t === 'task') {
+      const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message };
+      if (s.out) {
+        if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Set(compared[s.out] ?? [])]; o.outcomes = vals.length > 1 ? vals : [...vals, vals.length ? 'Other' : 'Done']; o.outcomeVar = v(s.out); declare(s.out, `, { elementId: ${q(sid)} }`); }
+        else { declare(s.out); ir.unwired.push(`${s.out} (set by "${s.label}")`); }
+      }
+      if (needsResource(s.el)) unbound(s.label, s.el);
+      const empty = blank(s.el, s.target); if (empty) ir.unwired.push(`${s.label} (${empty})`);
+      timed(s, s.label);
+      return handlers(stepLine(s.el, s.target, o), s.handlers, ind, items);
+    }
+    if (s.t === 'end') { if (needsResource(s.el)) unbound(s.label, s.el); return endLine(s.el, s.target, { id: (s._id = id(s.label, 'end')), name: s.label, pad }); }
+    if (s.t === 'fork') return `${pad}.fork(${q((s._id = id('parallel', 'fork')))}, [\n${s.branches.map((b) => `${pad}  (b) => b\n${chain(b, ind + 2, items)},`).join('\n')}\n${pad}])`;
+    if (s.t === 'race') {
+      const rid = (s._id = id('wait for first', 'race'));
+      const arm = (a) => { if (needsResource(a.el)) unbound(a.event, a.el); timed(a, a.event); return raceArmLine(a.el, a.target, { pad: pad + '    ', id: id(a.event, 'event'), name: short(a.event), timer: a.timer, message: a.message ?? a.event }); };
+      return `${pad}.race(${q(rid)}, [\n${s.arms.map((a) => `${pad}  (b) => b\n${arm(a)}${a.steps.length ? '\n' + chain(a.steps, ind + 2, items) : ''},`).join('\n')}\n${pad}])`;
+    }
+    if (s.t === 'loop' || s.t === 'block') {
+      const sid = (s._id = id(s.label, 'block')), inner = s.t === 'loop' ? [...items, s.item] : items;
+      let loop = '';
+      if (s.t === 'loop') { const list = LIST.test(s.list) ? s.list : id(s.list, 'list'); if (!items.includes(list.split('.')[0])) read(list.split('.')[0]); loop = `, loop: { collection: ${q(`=js:${ref(list, items)}`)}, itemVar: ${q(s.item)}${s.sequential ? ', sequential: true' : ''} }`; }
+      return handlers(`${pad}.subProcess(${q(sid)}, ${scope(sid, s.steps, ind, inner)}, { name: ${q(s.label)}${loop} })`, s.handlers, ind, items);
+    }
+    if (s.t === 'repeat') {
+      const body = chain(s.steps, ind, items), first = (s._id = s.steps[0]?._id);
+      if (ended(s.steps)) return body; // refused by the outline check; kept so emit never throws
+      const gid = id(s.until, 'until');
+      return `${body}\n${pad}.choose(${q(gid)}, [\n${pad}  { when: ${q(when(s.cond, s.until, gid, items))}, label: 'Done', body: (b) => b },\n${pad}  { otherwise: true, label: 'Again', body: (b) => b${first ? `.goto(${q(first)})` : ''} },\n${pad}], { name: ${q(short(s.until) + '?')} })`;
+    }
+    // if / else if / else, or "any of"
+    const gid = (s._id = id(s.arms[0]?.text ?? 'decision', 'decision'));
+    const arms = s.arms.map((a) => `${pad}  { ${a.kw === 'else' ? 'otherwise: true' : `when: ${q(when(a.cond, a.text, gid, items))}`}, label: ${q(short(a.text))}, body: ${a.steps.length ? `(b) => b\n${chain(a.steps, ind + 2, items)}` : '(b) => b'} },`);
+    if (!s.arms.some((a) => a.kw === 'else')) arms.push(`${pad}  { otherwise: true, label: 'Otherwise', body: (b) => b },`);
+    return `${pad}.choose(${q(gid)}, [\n${arms.join('\n')}\n${pad}], { name: ${q(short(s.arms[0]?.text ?? 'Decision') + '?')}${s.inclusive ? ', inclusive: true' : ''} })`;
+  }).filter(Boolean).join('\n'); }
+  ir.unbound = []; ir.unwired = []; ir.times = [...ir.startTimes];
+  if (needsResource(ir.startEl)) unbound(ir.start, ir.startEl);
+  const body = chain(ir.steps, 1);
+  const subs = ir.anywhere.map((h) => eventSub(h, 1, []));
+  return `import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
+
+export default bpmn(${q(seed.processId ?? 'Process_1')})
+  .name(${q(ir.name)})
+${seed.entryPointId ? `  .metadata({ entryPointId: ${q(seed.entryPointId)}${seed.migrationVersion ? `, migrationVersion: ${q(seed.migrationVersion)}` : ''} })\n` : ''}  .flowMode('sequence')
+${[...vars.values()].join('\n')}${vars.size ? '\n' : ''}${startLine(ir.startEl, ir.startTarget, { id: 'Event_start', name: ir.start, cycle: ir.cycle })}
+${body}${ended(ir.steps) ? '' : `\n  .endEvent(${q(id(ir.end, 'done'))}, { name: ${q(ir.end)} })`}
+${subs.join('\n')}${subs.length ? '\n' : ''}  .build();
+`;
+}
+
+// The start's ISO-8601 repeating interval, from the first matching day at the stated time (UTC). What it could not read,
+// and the time zone, are added to `times` so the user checks them.
+export function cycle(sch, start, times) {
+  if (!sch) { times.push(`"${start}" runs every day from when it is published`); return 'R/P1D'; }
+  const said = [];
+  if (!sch.ok) { const m = /^P(T?)(\d+)([SMHDW])$/.exec(sch.period), u = m && { S: 'second', M: m[1] ? 'minute' : 'month', H: 'hour', D: 'day', W: 'week' }[m[3]]; said.push(`runs every ${!m ? sch.period : m[2] === '1' ? u : `${m[2]} ${u}s`}`); }
+  let out = `R/${sch.period}`;
+  if (sch.time || sch.weekday != null || sch.monthDay != null) {
+    const time = sch.time ?? '00:00', d = new Date(); d.setUTCHours(0, 0, 0, 0);
+    if (sch.weekday != null) d.setUTCDate(d.getUTCDate() + ((sch.weekday - d.getUTCDay() + 7) % 7));
+    if (sch.monthDay != null) { if (d.getUTCDate() > sch.monthDay) d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(sch.monthDay); }
+    if (!sch.utc) said.push(`at ${time} UTC`);
+    out = `R/${d.toISOString().slice(0, 10)}T${time}:00Z/${sch.period}`;
+  }
+  if (said.length) times.push(`"${start}" ${said.join(', ')}`);
+  return out;
+}
