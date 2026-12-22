@@ -70,9 +70,11 @@ uip or triggers get <TRIGGER_KEY> --type form --folder-path "<FOLDER_PATH>" --ou
    same `--feed` or `--personal-workspace` the publish used. No entry means
    the solution is not deployed: say so.
 2. Hand over the trigger's `Url`. When the folder has more than one form
-   trigger, `Name` tells them apart; if it is unclear which one belongs to
-   the user's flow, list each `Name` with its `Url` and let the user choose.
-   `triggers get` returns one trigger by its `Key`.
+   trigger, run `triggers get` on each: its `EntryPointPath` starts with
+   `content/<FLOW_NAME>.bpmn`, where `<FLOW_NAME>` is the `.flow` file's
+   name. `Name` does not tell them apart (`Flow_Form Trigger_<id>`). If no
+   trigger matches the user's flow, list each `EntryPointPath` with its
+   `Url` and let the user choose.
 3. An empty list means the flow is not deployed in that folder, or its
    deployment has not finished: the entry's `OperationStatus` says which.
    Check again once it reads `Successful`. On `Failed` or `FailedRollback`,
