@@ -20,13 +20,14 @@ def check_package(version, days):
         doc = bundle.read("rules.md")
     if doc.decode("utf-8").strip() != f"Returns within {days} days":
         raise ValueError(f"{version}: wrong returns policy")
-    return UUID(resource["key"]), digest, doc
+    UUID(resource["key"])  # Validate the segment but preserve its on-disk spelling.
+    return resource["key"], digest, doc
 
 
 first_key, first_digest, _ = check_package("1.0.0", 14)
 key, digest, document = check_package("2.0.0", 30)
 if key != first_key or digest == first_digest:
     raise ValueError("The edit must keep the same bundle and change its digest")
-source = Path("PolicyDocs/knowledge-bundles") / str(key) / "rules.md"
+source = Path("PolicyDocs/knowledge-bundles") / key / "rules.md"
 if source.read_bytes() != document:
     raise ValueError("The editable document differs from the second package")
