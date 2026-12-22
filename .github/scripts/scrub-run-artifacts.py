@@ -69,8 +69,25 @@ _CRITERION_FIELDS = (
 )
 _STR_CAP = 2000
 # Masked by shape, whatever their value: the run cannot list them in advance.
-_JWT = re.compile(rb"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*")
-_EMAIL = re.compile(rb"[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}")
+# Logs are agent-written. A plain search retries every later offset of a run that
+# failed to match, and fails there the same way, so a few MB of "a" took hours.
+# Each pattern below either matches a `hit` or consumes the rest of the run that
+# cannot start one, so every byte is scanned a bounded number of times. A JWT can be
+# glued to the characters before it (an escaped "\neyJ..."), so only the run up to
+# its first "eyJ" is skipped: a later "eyJ" in the same run fails like the first.
+_JWT = re.compile(
+    rb"(?P<hit>eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*)"
+    rb"|eyJ[A-Za-z0-9_-]*|(?:(?!eyJ)[A-Za-z0-9_-])+"
+)
+_EMAIL = re.compile(rb"(?P<hit>[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})|[A-Za-z0-9._%+-]+")
+
+
+def _mask(pattern: re.Pattern[bytes], data: bytes) -> bytes:
+    return pattern.sub(lambda m: b"***" if m["hit"] else m[0], data)
+
+
+def _has(pattern: re.Pattern[bytes], data: bytes) -> bool:
+    return any(m["hit"] for m in pattern.finditer(data))
 
 
 def allowed(rel: pathlib.PurePosixPath) -> bool:
@@ -154,7 +171,7 @@ def _values(env: dict[str, str], auth_file: pathlib.Path, issued: pathlib.Path) 
 def _replace(data: bytes, needles: list[bytes]) -> bytes:
     for needle in needles:
         data = data.replace(needle, b"***")
-    return _EMAIL.sub(b"***", _JWT.sub(b"***", data))
+    return _mask(_EMAIL, _mask(_JWT, data))
 
 
 def check_coverage(found: dict[str, set[str]], expected_ids: list[str]) -> None:
@@ -221,7 +238,7 @@ def scrub(root: pathlib.Path, needles: list[bytes], expect_ids: list[str] | None
         check_coverage(found, expect_ids)
     for path in kept:  # verify, one read per file
         data = path.read_bytes()
-        if any(n in data for n in needles) or _JWT.search(data) or _EMAIL.search(data):
+        if any(n in data for n in needles) or _has(_JWT, data) or _has(_EMAIL, data):
             raise RuntimeError("secret survived the scrub")
     return withheld
 

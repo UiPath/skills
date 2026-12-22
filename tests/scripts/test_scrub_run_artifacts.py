@@ -7,6 +7,9 @@ import importlib.util
 import json
 import os
 import pathlib
+import random
+import re
+import time
 import zipfile
 
 import pytest
@@ -317,6 +320,40 @@ def test_a_jwt_or_email_survivor_is_caught_by_the_verify_pass(tmp_path, monkeypa
     monkeypatch.setattr(pathlib.Path, "write_bytes", lambda self, data: len(data))
     assert scrub_mod.main(["x", str(run)]) == 1
     assert list(run.iterdir()) == []
+
+
+# The shapes as plain patterns: what is masked, but quadratic to search on a long run.
+_PLAIN_JWT = re.compile(rb"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*")
+_PLAIN_EMAIL = re.compile(rb"[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}")
+
+
+@pytest.mark.parametrize("text", [
+    b"a@b.com.x@c.com",  # the second address starts inside the run the first one ended in
+    b"\\neyJhbGciOiJSUzI1.eyJzdWIiOiJ4In0.sig",  # glued to an escaped newline
+    b"eyJshort.eyJhbGciOiJSUzI1.eyJzdWIiOiJ4In0.sig",
+    b"x eyJeyJhbGciOiJSUzI1.eyJzdWIiOiJ4In0.sig",
+])
+def test_masks_exactly_what_the_plain_shapes_match(text):
+    expected = _PLAIN_EMAIL.sub(b"***", _PLAIN_JWT.sub(b"***", text))
+    assert scrub_mod._replace(text, []) == expected
+    assert not scrub_mod._has(scrub_mod._EMAIL, expected) and not scrub_mod._has(scrub_mod._JWT, expected)
+
+
+def test_masks_exactly_what_the_plain_shapes_match_on_random_text():
+    rnd = random.Random(0)
+    alphabet = b"eyJab1.@-_ %+\nxcom"
+    for _ in range(20000):
+        text = bytes(rnd.choice(alphabet) for _ in range(rnd.randint(0, 60)))
+        assert scrub_mod._replace(text, []) == _PLAIN_EMAIL.sub(b"***", _PLAIN_JWT.sub(b"***", text)), text
+
+
+@pytest.mark.parametrize("unit", [b"a", b"eyJ", b"a@", b"a.", b"@a."])
+def test_a_long_agent_written_run_is_scrubbed_in_linear_time(unit):
+    # 2 MB of one of these took the plain shapes hours: each offset rescanned the run.
+    text = unit * (2_000_000 // len(unit))
+    started = time.monotonic()
+    scrub_mod._replace(text, [])
+    assert time.monotonic() - started < 10
 
 
 @pytest.mark.parametrize("issued", [None, "", "\n"])
