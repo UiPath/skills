@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
 """Copy a nightly refresh's output into the checkout, refusing anything not on the allowlist.
 
-The refresh workflows run in two jobs [CA-188]. `build` installs the `uip` CLI
-from npm and runs it, so its output is untrusted: an install script could have
-written anything. It uploads the files it refreshed as an artifact. `publish`
-holds the repo-bot App key, never runs npm, and calls this script to take only
-the paths the workflow names from that artifact before it commits.
+Build output is untrusted. Only the catalog rekey job can move command limits.
 
     python3 scripts/apply-refresh-files.py --from "$ART/files" \
         --allow assets/uip-catalog-snapshot.json --allow tests/scripts/x.json
@@ -69,7 +65,7 @@ def check_catalog(snapshot: dict, previous: dict) -> None:
         raise ValueError("unknown unwalkable group")
 
 
-def check_ratchet(ratchet: dict, previous: dict) -> None:
+def check_ratchet(ratchet: dict, previous: dict, *, rekey: bool) -> None:
     for skill, rule in ratchet.items():
         old = previous[skill]
         if rule.keys() != old.keys() or not isinstance(rule["allow"], list):
@@ -77,7 +73,12 @@ def check_ratchet(ratchet: dict, previous: dict) -> None:
         counts = rule["ceiling"].values()
         if any(type(n) is not int or n < 0 for n in counts) or sum(counts) > sum(old["ceiling"].values()):
             raise ValueError("Studio Web ceiling increased")
-        # Rekeying can change the command attached to an existing exception.
+        if not rekey:
+            if rule["allow"] != old["allow"] or any(
+                n > old["ceiling"].get(command, 0) for command, n in rule["ceiling"].items()
+            ):
+                raise ValueError("browser refresh may only lower existing ceilings")
+            continue
         allowed = Counter((e["file"], e["reason"]) for e in old["allow"])
         proposed = Counter((e["file"], e["reason"]) for e in rule["allow"])
         if proposed - allowed:
@@ -103,18 +104,20 @@ def main(argv: list[str]) -> int:
 
     apply, problems = collect(args.source, allowed)
     repo = args.repo.resolve()
-    checks = {
-        "assets/uip-catalog-snapshot.json": check_catalog,
-        "tests/scripts/studioweb-browser-commands.json": check_ratchet,
-    }
+    catalog = "assets/uip-catalog-snapshot.json"
+    ratchet = "tests/scripts/studioweb-browser-commands.json"
     for rel in apply:
         target = repo / rel
         if target.is_symlink() or not target.resolve().is_relative_to(repo):
             problems.append(f"{rel} resolves outside the checkout")
-        elif rel in checks and not problems:
+        elif rel in (catalog, ratchet) and not problems:
             try:
                 proposed = json.loads((args.source / rel).read_text(encoding="utf-8"))
-                checks[rel](proposed, json.loads(target.read_text(encoding="utf-8")))
+                previous = json.loads(target.read_text(encoding="utf-8"))
+                if rel == catalog:
+                    check_catalog(proposed, previous)
+                else:
+                    check_ratchet(proposed, previous, rekey=catalog in allowed)
             except (ValueError, KeyError, TypeError, AttributeError) as error:
                 problems.append(f"invalid {rel}: {error}")
     if problems:

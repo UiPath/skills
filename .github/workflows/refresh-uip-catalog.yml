@@ -5,14 +5,7 @@ on:
     - cron: '0 4 * * *' # daily at 04:00 UTC
   workflow_dispatch:
 
-# Two jobs [CA-188]. `build` installs the CLI from npm and runs it, so it holds
-# no write credential: no environment, and a read-only GITHUB_TOKEN that
-# checkout does not persist. It uploads only the files it refreshed. `publish`
-# holds the repo-bot App key in the `repo-bot` environment, which deploys only
-# from main. It runs no npm and no node, takes only the allowlisted paths out of
-# the artifact, then mints the App token, commits and opens the PR. So an npm
-# install script in `build` can reach neither the key, the App token, nor a
-# write-capable GITHUB_TOKEN.
+# Only the clean rekey job may produce Studio Web exceptions for publication.
 permissions:
   contents: read
 
@@ -124,30 +117,51 @@ jobs:
             git diff --stat -- assets/uip-catalog-snapshot.json
           fi
 
-      # The studioweb ratchet keys each mention by the longest verb the Node
-      # catalog knows, so a new deeper verb (`maestro bpmn eval`) moves
-      # existing mentions onto a key whose ceiling is 0 and fails `Build and
-      # inspect every skill package` with no flavor change. `--rekey` moves
-      # each ceiling and allow entry with its mention, comparing a scan under
-      # the committed catalog (HEAD) with one under the rebuilt one. It exits
-      # 1 and writes nothing when the ratchet already fails on main, which
-      # fails this run before a PR opens: fix main's ratchet first.
-      - name: Re-key studioweb ratchet to the new catalog
+      - name: Upload the rebuilt catalog
         if: steps.check.outputs.exists != 'true' && steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: catalog
+          path: assets/uip-catalog-snapshot.json
+          if-no-files-found: error
+          retention-days: 1
+
+  rekey:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: uipath-ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Require an isolated GitHub-hosted runner
+        run: test "$RUNNER_ENVIRONMENT" = github-hosted
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version-file: .node-version
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: catalog
+          path: ${{ runner.temp }}/input/assets
+
+      - name: Re-key Studio Web commands from the trusted checkout
         run: |
+          python3 scripts/apply-refresh-files.py --from "$RUNNER_TEMP/input" --allow assets/uip-catalog-snapshot.json
           git show HEAD:assets/uip-catalog-snapshot.json > "$RUNNER_TEMP/previous-uip-catalog.json"
           node scripts/studioweb-browser-commands.mjs --rekey \
             --previous-catalog "$RUNNER_TEMP/previous-uip-catalog.json"
-          git diff --stat -- tests/scripts/studioweb-browser-commands.json
-
-      - name: Collect the refreshed files
-        if: steps.check.outputs.exists != 'true' && steps.diff.outputs.changed == 'true'
-        run: |
           mkdir -p "$RUNNER_TEMP/refresh"
           cp --parents assets/uip-catalog-snapshot.json tests/scripts/studioweb-browser-commands.json "$RUNNER_TEMP/refresh/"
 
       - name: Upload the refreshed files
-        if: steps.check.outputs.exists != 'true' && steps.diff.outputs.changed == 'true'
+        id: upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: refresh
@@ -156,8 +170,8 @@ jobs:
           retention-days: 1
 
   publish:
-    needs: build
-    if: needs.build.outputs.changed == 'true'
+    needs: rekey
+    if: needs.rekey.outputs.artifact_id != ''
     runs-on: uipath-ubuntu-latest
     # Holds the repo-bot App key; deploys only from main [CA-188].
     environment: repo-bot
@@ -174,11 +188,10 @@ jobs:
       - name: Download the refreshed files
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
-          name: refresh
+          artifact-ids: ${{ needs.rekey.outputs.artifact_id }}
+          merge-multiple: true
           path: ${{ runner.temp }}/refresh
 
-      # `build` ran npm, so its artifact is untrusted: only these two paths
-      # are taken, and anything else in it fails the run.
       - name: Apply the refreshed files
         run: |
           python3 scripts/apply-refresh-files.py --from "$RUNNER_TEMP/refresh" \

@@ -10,12 +10,7 @@ name: Refresh CLI declaration snapshots
 # a copy must match has moved, opens a PR linking to the run with the drift report.
 # A version-only bump opens nothing.
 #
-# Same build/publish split and the same secret split as refresh-uip-catalog.yml;
-# read that file's comments for why each piece is there. `publish` takes its
-# allowlist from `refresh-cli-declarations.py --writable`, which reads this
-# repo's modules and runs no CLI. Unlike the catalog PR, this one is never
-# auto-merged: automerge-catalog-refresh.yml selects only
-# `auto/refresh-uip-catalog-*` branches, and a drift PR wants a reader.
+# Publish accepts only paths declared by the trusted checkout.
 
 on:
   schedule:

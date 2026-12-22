@@ -139,3 +139,19 @@ def test_catalog_refresh_checks_content_before_copying(dirs, change):
     result = _run(art, repo, "--allow", catalog, "--allow", ratchet)
     assert result == (0 if change == "rekey" else 1)
     assert ("rpa pack" in (repo / ratchet).read_text()) == (change == "rekey")
+
+
+@pytest.mark.parametrize("change", ["command", "extra field", "ceiling"])
+def test_browser_refresh_cannot_reassign_existing_permissions(dirs, change):
+    art, repo = dirs
+    path = "tests/scripts/studioweb-browser-commands.json"
+    entry = {"command": "login", "file": "a.md", "reason": "example"}
+    rule = {"allow": [entry], "ceiling": {"rpa": 1}}
+    original = _put(repo, path, json.dumps({"skill": rule})).read_text()
+    if change == "ceiling":
+        rule["ceiling"] = {"rpa build": 1}
+    else:
+        entry[change] = "rpa build"
+    _put(art, path, json.dumps({"skill": rule}))
+    assert _run(art, repo, "--allow", path) == 1
+    assert (repo / path).read_text() == original
