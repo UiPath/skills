@@ -378,9 +378,14 @@ Each solution carries one snapshot per bundle. For a remote `add`, check the lit
 - With `--version`, the selector must resolve to a digest that matches every pin. Omitting the option only helps if the pins already agree.
 - If the pins disagree, `add` fails before import and leaves the solution unchanged. Use the binding names and source paths in the error to align the digests or remove the conflicting pin, then retry. Pack does not check for pin conflicts.
 
-Repeat `add` with the same GUID to select another snapshot. The SDK returns `Updated` for a changed digest and `Unchanged` for the same digest. Pack and upload keep the selected snapshot. An explicit `resources refresh` can replace it when a project binds the bundle.
+Repeat `add` with the same GUID to select another snapshot. The `add` command returns `Updated` for a changed digest and `Unchanged` for the same digest. Pack and upload keep the selected snapshot. An explicit `resources refresh` can replace it when a project binds the bundle.
 
-When a project's bindings already declare a Version sub-binding, its choice takes precedence over an old inline `version`. The CLI joins it only to one eligible bundle parent within that same file or project contribution. The child must carry only the `version` value; a child with extra values is unsupported. Both rows must declare Solutions support (`bindingsVersion` at least `2.2`, or `solutionsSupport: "true"`). Type, parent identity and the `<parent key>.Version` child key match without regard to case; authored keys are preserved. The child key must be unique among all Version rows in that source, even across bundle kinds. An expression, empty value, tag or ambiguous child supplies no automatic digest pin and cannot revive an old inline literal. Only a literal `sha256:` digest is selected automatically. Older packages without a matching child retain inline-pin support. This describes reading existing bindings; it adds no binding-authoring command.
+When reading a project's bindings, `add` looks for a Version sub-binding before using a legacy inline `version`.
+
+- The child must carry only the `version` value and match one eligible bundle parent in the same file or project contribution. Both rows must declare Solutions support (`bindingsVersion` at least `2.2`, or `solutionsSupport: "true"`).
+- Type, parent identity and the `<parent key>.Version` child key match case-insensitively. The CLI preserves the original spelling. The child key must be unique among all Version rows in that source, even across bundle kinds.
+- Only a literal `sha256:` digest pins a snapshot automatically. An expression, empty value, tag or ambiguous child supplies no automatic pin and blocks fallback to the inline literal.
+- With no eligible child, the CLI can still use the inline pin. These rules read existing bindings. The CLI does not author them.
 
 If a bundle binding has no matching catalog resource in its folder, refresh creates a stub with no files and warns: `<kind> "<name>" not found in Orchestrator. Link it before deploy: uip solution deploy config link <file> "<name>" --name <existing-name>`. At deploy, link that stub to an existing bundle or install it as an empty bundle.
 
@@ -388,21 +393,23 @@ Choose **Link to existing** with `uip solution deploy config link <config> <bund
 
 Deploy validation warns if a linked target lacks the packaged snapshot's digest. If the server requires confirmation, review the pending draft in Orchestrator. `--acknowledge-permanent-deletion` cannot accept a Link warning. A mix of deletion and other confirmations leaves every item unconfirmed.
 
-The digest check does not validate each consumer’s version. On first activation, a missing version can still fall back to `latest` without a preflight warning. Knowledge bundles with non-empty `references.yaml` cannot be packaged.
+The digest check does not validate each consumer's version. On first activation, a missing version can still fall back to `latest` without a preflight warning. Knowledge bundles with non-empty `references.yaml` cannot be packaged.
 
 ### Install a new knowledge bundle
 
 <!--skill-flavor:bundle-local-content:start-->
-Create the bundle in the solution first. No Orchestrator bundle needs to exist. Here is a Bash example with `jq` for a new solution. In an existing solution, start at the `resources add` command in its root.
+Create the bundle in the solution first. No Orchestrator bundle needs to exist. Here is a Bash example with `jq` for a new solution. The subshell returns to the starting directory after packing. In an existing solution, run the steps from `resources add` through `pack` in the solution root.
 
 ```bash
-set -eo pipefail
-set -C  # Keep existing documents intact
-uip solution init PolicyDocs
-cd PolicyDocs
-docs=$(uip solution resources add --source local --kind knowledgeBundle --name Policy --output json | jq -er '.Data.SourceDirectory')
-printf '# Returns\n' > "$docs/rules.md"
-uip solution pack . ../out --version 1.0.0
+(
+  set -eo pipefail
+  set -C  # Keep existing documents intact
+  uip solution init PolicyDocs
+  cd PolicyDocs
+  docs=$(uip solution resources add --source local --kind knowledgeBundle --name Policy --output json | jq -er '.Data.SourceDirectory')
+  printf '# Returns\n' > "$docs/rules.md"
+  uip solution pack . ../out --version 1.0.0
+)
 ```
 
 The example creates `PolicyDocs/knowledge-bundles/<key>/rules.md` and packs it as `rules.md` in Policy. Use an output directory such as `../out`. A directory pack rejects output inside a local knowledge bundle source directory, including its subdirectories. If an earlier run left a package ZIP there, move it out before packing. ZIP files already in the source are treated as documents.
@@ -410,11 +417,11 @@ The example creates `PolicyDocs/knowledge-bundles/<key>/rules.md` and packs it a
 - **Edit or copy files** into `Data.SourceDirectory` relative to the solution root. Keep the directory and its `.gitkeep` in source control. Leave generated files under `resources/` alone. Repeating the same add can return `Unchanged` with the same directory. If the path is absent, stop and check the CLI version and whether that name belongs to an import.
 - **Pack again** with a new package version after edits. An empty directory or one containing only ignored files gives a fileless stub. Hidden files, `_refs`, dependency caches and `.uipignore` matches stay out. Remove symbolic links and non-empty root `references.yaml` before packing. If a previously packed source directory disappears, restore it from source control before retrying.
 
-When the user has asked to publish and deploy, confirm the target tenant exposes Knowledge Bundle metadata and use a fresh deployment name. Leave Policy unlinked to install it as a new bundle with the packed files.
+When the user has asked to publish and deploy, confirm the target tenant exposes Knowledge Bundle metadata and use a fresh deployment name. Run the following from the directory containing `PolicyDocs/` and `out/`. Leave Policy unlinked to install it as a new bundle with the packed files.
 
 ```bash
-uip solution publish ../out/PolicyDocs_1.0.0.zip --wait
-uip solution deploy run --name PolicyDemo --package-name PolicyDocs --package-version 1.0.0 --folder-name PolicyDemo --parent-folder-path Shared
+uip solution publish ./out/PolicyDocs_1.0.0.zip --wait --output json &&
+  uip solution deploy run --name PolicyDemo --package-name PolicyDocs --package-version 1.0.0 --folder-name PolicyDemo --parent-folder-path Shared --output json
 ```
 
 Check `Data.ActivationStatus` and open the returned `Data.FolderPath` in Orchestrator. The folder name can change if it was taken. Verify that Policy contains `rules.md` with the expected text. If activation needs setup, follow the returned steps instead of deploying again.
