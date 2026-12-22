@@ -65,17 +65,18 @@ uip or triggers list --type form --folder-path "<FOLDER_PATH>" --output json
 uip or triggers get <TRIGGER_KEY> --type form --folder-path "<FOLDER_PATH>" --output json
 ```
 
-1. `<FOLDER_PATH>` is the `FolderPath` of the solution's entry in
-   `solution deploy list`, matched on `PackageName`. Add
-   `--personal-workspace` when the solution was published to the personal
-   workspace.
+1. `<FOLDER_PATH>` is the `FolderPath` of the solution's newest entry in
+   `solution deploy list` (newest first), matched on `PackageName`. Pass the
+   same `--feed` or `--personal-workspace` the publish used. No entry means
+   the solution is not deployed: say so.
 2. Hand over the trigger's `Url`. When the folder has more than one form
    trigger, `Name` tells them apart; if it is unclear which one belongs to
    the user's flow, list each `Name` with its `Url` and let the user choose.
    `triggers get` returns one trigger by its `Key`.
 3. An empty list means the flow is not deployed in that folder, or its
    deployment has not finished: the entry's `OperationStatus` says which.
-   Check again once it reads `Successful`.
+   Check again once it reads `Successful`. On `Failed` or `FailedRollback`,
+   tell the user the deployment failed.
 4. `Url` is `null` on a standalone Orchestrator, which has no form page to
    link to. Say so.
 5. If `uip` rejects `--type form`, it predates form triggers. Tell the user
