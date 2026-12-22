@@ -138,7 +138,10 @@ does not carry back yet:
 as `inlineAgent` ([inline-agent.md](inline-agent.md#advanced-harness)). A
 conversational advanced agent also needs conversational advanced mode on the
 tenant; without it the run fails at start with "Conversational agents are not
-enabled in Advanced Mode". Top-level `mode` sets the harness;
+enabled in Advanced Mode". No `guardrails` on an advanced conversational
+agent: the run fails at start, and `check` reports it
+(`FLOW_AGENT_CONVERSATIONAL_ADVANCED_GUARDRAILS`, or
+`FLOW_AGENT_ADVANCED_GUARDRAILS` on an older SDK). Top-level `mode` sets the harness;
 `settings.mode` (`'simple'` or `'custom'`) sets how the agent gets its turn.
 Workspace files and memory last for the conversation, not across
 conversations.

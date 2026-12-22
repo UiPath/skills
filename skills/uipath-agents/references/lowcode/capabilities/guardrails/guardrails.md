@@ -77,6 +77,14 @@ guardrail, run `uip agent refresh "<AGENT_NAME>" --output json`, then execute
 `uip agent validate "<AGENT_NAME>" --output json`. Do not report the guardrail
 task complete before the validation command has been attempted.
 
+## Advanced Agents
+
+Autonomous advanced agents (`settings.mode: "advanced"`) take the same guardrails, same schema. Conversational advanced agents take none: a non-empty `guardrails` array fails at startup.
+
+1. **`Agent` scope runs on the main agent only** — run input and final output. `Llm` and `Tool` scopes also run inside subagents.
+2. **`Tool` scope covers the agent's own tools only**, not built-in file tools, `task`, or `eval`. For content rules, use `Llm` scope.
+3. **Startup error "Guardrails are not yet supported for advanced agents."** on an autonomous agent means the tenant lacks advanced-agent guardrails. Tell the user; offer to remove the guardrails or set `mode` back to `"standard"`.
+
 ## Guardrail Schema (Base Fields)
 
 Every guardrail object in the `guardrails` array shares these base fields:

@@ -2,7 +2,7 @@ task_id: skill-agent-lowcode-advanced-agent
 description: >
   Skill-guided evaluation: agent builds a low-code advanced agent. Tests
   whether the skill teaches agent-definition.md § Advanced Agents:
-  `settings.mode` "advanced", no `settings.advancedAgent`, and no guardrails.
+  `settings.mode` "advanced" and no `settings.advancedAgent`.
 tags: [uipath-agents, smoke, mode:build, lifecycle:generate, low-code]
 
 run_limits:
@@ -42,7 +42,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Advanced mode, no advancedAgent, no guardrails (§ Advanced Agents)"
+    description: "Advanced mode, no advancedAgent (§ Advanced Agents)"
     command: "python3 $REFERENCE_DIR/check_advanced_agent.py"
     timeout: 30
     expected_exit_code: 0
