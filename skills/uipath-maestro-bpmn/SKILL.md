@@ -227,7 +227,7 @@ The `<Name>.bpmn.ts` Model wrote is ordinary builder source: every Critical Rule
 
 The script already looked up the tenant and wrote what is missing: `needs` in its answer and in `<Name>.result.json`. Read no reference for a step the table covers.
 
-1. **Pick.** A `found` row fits a step only when its name and folder show it does that step's work; one shared word is not enough. When several fit, take the one the request names; when it names none, leave the step. Look up more only for a resource the request names and `found` lacks, or a `why` that says `not checked`: every lookup in one Bash call, as [Find the resources](references/draft-skeleton.md#find-the-resources) says. Create a resource only when the request asks for it.
+1. **Pick.** A `found` row fits a step only when its name and folder show it does that step's work; one shared word is not enough. When several fit, take the one the request names, by name and folder; else the one marked `default`; else leave the step. A row marked `personal` is the user's own: take it only when the request names it. Never swap in a same-named row from another folder. Look up more only for a resource the request names and `found` lacks, or a `why` that says `not checked`: every lookup in one Bash call, as [Find the resources](references/draft-skeleton.md#find-the-resources) says. Create a resource only when the request asks for it.
 2. **Edit the source once**, with every change below in it. Keep each step's id, name and element type: the type is Model's choice, and a missing resource never changes it. Leave a step with no fitting row as Model wrote it, and invent no name for it.
 
    | Step's `type` | Write in place of its line |
@@ -245,6 +245,14 @@ The script already looked up the tenant and wrote what is missing: `needs` in it
 
    - Argument names come from `uip or processes get <key> --output json` (`InputArgumentsSchema`, `OutputArgumentsSchema`), for every picked job in the one Bash call.
    - A variable in a job's `outputs` belongs to that job: declare it `.var('<VARIABLE>', '<TYPE>', { elementId: '<ID>' })`. A need's `sets` lists the variables its step should fill.
+   - What the caller passes in or gets back takes a new id each, never one a `.var()` or step already has. Keep the `.var()` Model wrote and add around it; when Model already wrote the input, read its `<NAME>In`:
+
+     ```ts
+     .input('message', 'string').var('messageIn', 'string', { elementId: 'Event_start' })   // steps read vars.messageIn
+     .output('triageOut', 'string', { name: 'triage', elementId: '<END_ID>' })              // the caller sees "triage"
+     .startEvent('Event_start', { name, payload: { type: 'BPMN.Variables', outputRows: [{ name: 'message', type: 'string', source: '=vars.message', var: 'messageIn' }] } })
+     .endEvent('<END_ID>', { name, payload: { type: 'BPMN.Variables', outputRows: [{ name: 'triage', type: 'string', source: '=vars.triage', var: 'triageOut' }] } })
+     ```
    - An `unboundType` tag goes when its step is bound. A start, wait or handler named `… (…, not bound)` becomes the event its name says, and the suffix goes.
    - `notWired`: write each script, condition and HTTP request, and the fields a person's form shows, from data the process has ([Process contract](references/bpmn-runtime.md#variables-and-the-process-contract)). Leave one whose data only an unbound step gives. Check each `checkTimes` value against the request. A value the request leaves open gets a plausible one; never invent an identifier or URL.
 3. **Finish** with one command, from the directory `prepare` ran in when a connector was bound:
@@ -253,7 +261,7 @@ The script already looked up the tenant and wrote what is missing: `needs` in it
    node <SKILL_DIR>/scripts/finish.mjs --name <Name> --assumed "<VALUE_CHOSEN>" --needs "<WHAT_IS_MISSING>"
    ```
 
-   It checks, compiles, validates, compares the Studio Web copy with the one uploaded, uploads again when Model uploaded, and rewrites `needs` with the steps still unbound. Pass one `--assumed` per value you chose, one `--needs` per other gap, and one `--unverified` per mapping no run has shown; leave them out when there is none. `--out <dir>` when Model had it.
+   It checks, compiles, validates, compares the Studio Web copy with the one uploaded, uploads again when Model uploaded, and rewrites `needs` with the steps still unbound. Pass one `--assumed` per value you chose, one `--needs "<STEP>: <GAP>"` per gap not already under `needs`, and one `--unverified` per mapping no run has shown; leave them out when there is none. `--out <dir>` when Model had it.
 
 | Answer | Do |
 |---|---|

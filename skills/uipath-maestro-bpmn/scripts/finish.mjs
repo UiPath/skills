@@ -53,7 +53,13 @@ for (const [label, args] of [['Refresh', ['refresh', was.project]], ['Validate',
 }
 
 const xml = readFileSync(bpmn, 'utf8'), { needResource, notWired, timing: first, uploadError, ...kept } = was;
-const answer = { ...kept, ok: true, needs: [...(was.needs ?? []).filter((n) => !n.id || stillUnbound(xml, n.id)), ...(opt.needs ?? []).map((t) => ({ missing: t }))] };
+const answer = { ...kept, ok: true, needs: (was.needs ?? []).filter((n) => !n.id || stillUnbound(xml, n.id)) };
+// A gap told again, by this run or an earlier one, is written once; one about a step already listed goes on that step's line.
+const flat = (t) => String(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+for (const t of opt.needs ?? []) {
+  const row = answer.needs.find((n) => n.id && [n.step, n.id].some((x) => ` ${flat(t)} `.includes(` ${flat(x)} `)));
+  if (row) row.note = t; else if (!answer.needs.some((n) => !n.id && flat(n.missing) === flat(t))) answer.needs.push({ missing: t });
+}
 // what validate still warns about, without what `needs` already says: a step with no resource, and what it would have set
 const known = (l) => answer.needs.some((n) => n.id && (l.includes(`#${n.id} `) || l.includes(`[${n.id}]`) || (n.sets ?? []).some((x) => l.includes(`"vars.${x}"`)) || (n.type === 'Orchestrator.StartJob' && l.includes('is a literal, not a binding'))));
 answer.warnings = warned.split('\n').filter((l) => /^\s*- /.test(l)).map((l) => l.trim().slice(2)).filter((l) => !known(l));

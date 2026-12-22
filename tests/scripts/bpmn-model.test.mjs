@@ -286,16 +286,28 @@ test("a job step finds rows of its own type, the closest name first", async () =
   assert.deepEqual(words("Classify the email"), ["classif", "email"]);
 });
 
-test("a connection is offered when it works and is shared; else the reason says what is wrong", async () => {
+test("every working connection is offered, the user's own personal ones marked, other people's never", async () => {
   const step = (s) => ({ step: s, id: "x", type: "Intsvc.ActivityExecution" });
-  const list = [conn("Jira", "Failed", "Shared"), conn("Slack", "Enabled", "Shared"), conn("Slack", "Enabled", "Other"), conn("Gmail", "Enabled", "Dana's workspace", "Yes"), conn("Zoho Desk", "Enabled", "A"), conn("Zoho Desk", "Enabled", "B", "Yes")];
-  const needs = await lookedUp(["Create Jira issue", "Alert Slack channel", "Send an email", "Open Zoho ticket", "Update SAP"].map(step), () => ({ ok: true, data: list }));
+  const own = { Owner: "me" }, theirs = { Owner: "dana" };
+  const list = [conn("Jira", "Failed", "Shared"), conn("Slack", "Enabled", "Shared"), conn("Slack", "Enabled", "Other"), { ...conn("Slack", "Enabled", "My Name's workspace", "Yes"), ...own }, { ...conn("Slack", "Enabled", "Dana's workspace"), ...theirs },
+    { ...conn("Gmail", "Enabled", "Dana's workspace", "Yes"), ...theirs }, conn("Zoho Desk", "Enabled", "A"), conn("Zoho Desk", "Enabled", "B", "Yes")];
+  const ask = (user) => lookedUp(["Create Jira issue", "Alert Slack channel", "Send an email", "Open Zoho ticket", "Update SAP"].map(step), (c) => (c.startsWith("user") ? user : { ok: true, data: list }));
+  const needs = await ask({ ok: true, data: { UserId: "me", Email: "" } });
   assert.match(needs[0].why, /Jira connections found have to be signed in again/);
-  assert.match(needs[1].why, /2 Slack connections to choose from/);
-  assert.match(needs[2].why, /only working Gmail connections are personal/);
-  assert.deepEqual(needs[3].found.map((r) => r.folder), ["B"]);
+  assert.deepEqual(needs[1].found.map((r) => [r.folder, r.personal]), [["My Name's workspace", true], ["Shared", undefined], ["Other", undefined]]);
+  assert.match(needs[1].why, /3 Slack connections to choose from.*\(My Name's workspace\)/);
+  assert.match(needs[2].why, /other people's personal/);
+  assert.deepEqual(needs[3].found.map((r) => [r.folder, r.default]), [["B", true], ["A", undefined]]);
   assert.equal(needs[4].why, "none found");
-  assert.deepEqual(needs.map((n) => n.found?.length ?? 0), [0, 2, 0, 1, 0]);
+  assert.ok(!JSON.stringify(needs).includes("dana"), "owners are not passed on");
+  for (const user of [{ ok: false, data: {} }, { ok: true, data: { UserId: "another kind of id" } }]) assert.equal((await ask(user))[1].found.filter((r) => r.personal).length, 2, "with no owner to compare with, a personal one is marked rather than hidden");
+});
+
+test("finish writes a gap once however often it is told, and on the step's own line when it is about one", posix, (t) => {
+  const s = sandbox(t), told = ["--needs", "Alert Slack channel: no connection in the folder named", "--needs", "a mailbox"], env = { FAKE_BUILT: unboundFile };
+  s.run(["--name", "Claims", "--no-upload"], env, SEND);
+  s.finish(told, env); s.finish(["--needs", "A mailbox."], env); s.finish(told, env);
+  assert.deepEqual(s.result().needs.map((n) => [n.id, n.note ?? n.missing]), [["alertSlackChannel", "Alert Slack channel: no connection in the folder named"], [undefined, "a mailbox"]]);
 });
 
 test("a lookup that fails is not taken for an empty tenant", async () => {

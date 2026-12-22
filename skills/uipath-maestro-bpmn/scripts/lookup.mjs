@@ -28,16 +28,22 @@ const best = (rows, stems, max = 3) => rows.map((r) => ({ r, n: stems.filter((w)
 const GENERIC = new Set('uipath microsoft google amazon apache cloud data api service services web http app apps platform online server business management connector for and of the events email mail 365'.split(' '));
 const MAIL = /\b(e-?mails?|mails?|mailbox|inbox)\b/i, MAILERS = new Set(['Gmail', 'Microsoft Outlook 365', 'Mail', 'Exchange Server']);
 const personal = (row) => /['’]s workspace$/i.test(row.Folder ?? '');
-function connections(rows, text, fabric) {
+// Every working connection is given, the only shared default first, so one the request names is never hidden. The user's own
+// personal ones are marked, since they are used only when the request names them; other people's are never given.
+function connections(rows, text, fabric, me) {
+  const isMe = (r) => [me?.UserId, me?.Email].some((x) => x && String(x).toLowerCase() === String(r.Owner).toLowerCase());
+  // when the user owns none of the list, the ids may not be comparable: a personal one is then marked, not hidden
+  const known = rows.some(isMe), mine = (r) => !known || isMe(r);
   const said = new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u).flatMap((w) => [w, w.replace(/s$/, '')]));
   let hits = rows.filter((r) => (fabric ? r.ConnectorName === 'UiPath Data Fabric' : String(r.ConnectorName).toLowerCase().split(/[^\p{L}\p{N}]+/u).some((w) => w && !GENERIC.has(w) && said.has(w))));
   if (!hits.length && !fabric && MAIL.test(text)) hits = rows.filter((r) => MAILERS.has(r.ConnectorName));
   if (!hits.length) return { rows: [], why: 'none found' };
-  const kinds = [...new Set(hits.map((r) => r.ConnectorName))].join(', '), on = hits.filter((r) => r.State === 'Enabled'), open = on.filter((r) => !personal(r));
+  const kinds = [...new Set(hits.map((r) => r.ConnectorName))].join(', '), on = hits.filter((r) => r.State === 'Enabled'), shared = on.filter((r) => !personal(r)), own = on.filter((r) => personal(r) && mine(r));
   if (!on.length) return { rows: [], why: `the ${kinds} connections found have to be signed in again` };
-  if (!open.length) return { rows: [], why: `the only working ${kinds} connections are personal ones` };
-  const main = open.filter((r) => r.IsDefault === 'Yes'), few = open.length > 1 && main.length === 1 ? main : open;
-  return { rows: few.slice(0, 5).map((r) => ({ name: r.Name, folder: r.Folder, connector: r.ConnectorName, connectorKey: r.ConnectorKey, id: r.Id, folderKey: r.FolderKey })), why: few.length > 1 ? `${few.length} ${kinds} connections to choose from` : undefined };
+  if (!shared.length && !own.length) return { rows: [], why: `the only working ${kinds} connections are other people's personal ones` };
+  const main = shared.filter((r) => r.IsDefault === 'Yes'), first = main.length === 1 ? main : [], rest = shared.filter((r) => !first.includes(r)), n = shared.length + own.length;
+  const row = (r) => ({ name: r.Name, folder: r.Folder, ...(first.includes(r) ? { default: true } : {}), ...(personal(r) ? { personal: true } : {}), connector: r.ConnectorName, connectorKey: r.ConnectorKey, id: r.Id, folderKey: r.FolderKey });
+  return { rows: [...first, ...own, ...rest].slice(0, 10).map(row), why: n > 1 ? `${n} ${kinds} connections to choose from` : undefined };
 }
 
 const LIMIT = 8; // searches a run makes at most
@@ -52,11 +58,12 @@ export function lookup(run, needs, solution) {
   // each step's first word before any step's second, so no step goes without
   const searched = new Set();
   for (let i = 0; i < 3; i++) for (const p of parts) if ((p.kind === 'Process' || p.kind === 'Queue') && p.stems[i] && (searched.size < LIMIT || searched.has(`${p.kind} ${p.stems[i]}`))) { const [key, args] = search(p, p.stems[i]); searched.add(key); ask(key, args); }
-  if (parts.some((p) => p.kind === 'Connection' || p.kind === 'Entity')) ask('Connection', ['is', 'connections', 'list', '--all-folders']);
+  if (parts.some((p) => p.kind === 'Connection' || p.kind === 'Entity')) { ask('Connection', ['is', 'connections', 'list', '--all-folders']); ask('User', ['user']); }
   if (parts.some((p) => p.kind === 'Entity')) ask('Entity', ['df', 'entities', 'list', '--include-folders']);
   if (parts.some((p) => p.kind === 'Rule')) ask('Rule', ['rules', 'list', '--all-folders', '--limit', '10000']);
   const rowsOf = (key) => { const r = got.get(key); return !r ? { bad: 'the lookup took too long' } : !r.ok || !Array.isArray(r.data) ? { bad: r.message ?? 'the lookup failed' } : { rows: r.data }; };
   const read = (p) => {
+    const me = got.get('User')?.ok ? got.get('User').data : null;
     if (!p.kind) return { rows: [], why: 'not looked up' };
     if (p.kind === 'Process' || p.kind === 'Queue') {
       const keys = p.stems.map((w) => `${p.kind} ${w}`).filter((k) => searched.has(k)), all = keys.map(rowsOf), bad = all.find((a) => a.bad);
@@ -66,11 +73,11 @@ export function lookup(run, needs, solution) {
     }
     const key = p.kind, a = rowsOf(key);
     if (a.bad) return { rows: [], why: `not checked: ${a.bad}` };
-    if (key === 'Connection') return connections(a.rows, text(p.n), false);
+    if (key === 'Connection') return connections(a.rows, text(p.n), false, me);
     if (key === 'Rule') return { rows: best(a.rows.map((r) => ({ name: r.Name, folder: r.FolderPath, key: r.Key })), p.stems) };
     const c = rowsOf('Connection'), entities = best(a.rows.map((r) => ({ name: r.Name, folderKey: r.FolderId })), p.stems);
     if (!entities.length) return { rows: [], why: 'no matching entity found' };
-    const link = c.bad ? { rows: [], why: `connection not checked: ${c.bad}` } : connections(c.rows, '', true);
+    const link = c.bad ? { rows: [], why: `connection not checked: ${c.bad}` } : connections(c.rows, '', true, me);
     return link.rows.length ? { rows: entities.map((e) => ({ ...e, connections: link.rows })), why: link.why } : link;
   };
   return { done: Promise.all(waiting), read: () => parts.map(read) };
