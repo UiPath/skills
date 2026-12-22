@@ -1092,6 +1092,82 @@ def test_seed_digest_is_the_bytes_on_disk(tmp_path: Path) -> None:
     assert seed["fixtures"]["pdd.md"] == digest(tmp_path / "pdd.md")
 
 
+# `login which` answers as the CLI does since UiPath/cli#7662 for a login file the harness
+# copied into the container; `ah auth-info get` succeeds only under the env-var auth.
+REFUSING_UIP = r"""#!/usr/bin/env python3
+import json, os, sys
+if sys.argv[1:3] == ["login", "which"]:
+    if os.environ.get("STUB_WHICH_PATH"):
+        print(json.dumps({"Result": "Success", "Data": {"Exists": True, "Path": os.environ["STUB_WHICH_PATH"]}}))
+        sys.exit(0)
+    print(json.dumps({"Result": "ConfigError", "Message": "The credentials file /.uipath/.auth was not saved "
+                      "there by 'uip login', so the login in it is not used."}))
+    sys.exit(1)
+if os.environ.get("UIPATH_CLI_ENABLE_ENV_AUTH") == "true" and os.environ.get("UIPATH_CLI_AUTH_TOKEN"):
+    tenant = os.environ["UIPATH_CLI_TENANT_NAME"].lower()
+    print(json.dumps({"Result": "Success", "Data": {"Tenant": {"Url": f"https://x/org/{tenant}/"},
+                                                    "Token": os.environ["UIPATH_CLI_AUTH_TOKEN"]}}))
+    sys.exit(0)
+print(json.dumps({"Result": "AuthenticationError", "Message": "Not logged in"}))
+sys.exit(1)
+"""
+LOGIN = ("UIPATH_ACCESS_TOKEN=%s\nUIPATH_ORGANIZATION_NAME=codereval\nUIPATH_ORGANIZATION_ID=org-1\n"
+         "UIPATH_TENANT_NAME=DefaultTenant\nUIPATH_TENANT_ID=t-default\n")
+
+
+def use_tenant_module(tmp_path: Path, monkeypatch, logins: dict[str, str]):
+    """use_tenant.py in a sandbox whose harness login files are `logins` (name -> content)."""
+    sys.path.insert(0, str(SETUP))
+    import ah_cli
+    import use_tenant
+    monkeypatch.chdir(tmp_path)
+    bin_dir = tmp_path / "refusing-bin"
+    bin_dir.mkdir()
+    (bin_dir / "uip").write_text(REFUSING_UIP)
+    (bin_dir / "uip").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.delenv("STUB_WHICH_PATH", raising=False)
+    monkeypatch.setattr(ah_cli, "_deadline", None)  # main() sets it; restore it for the other tests
+    for name, content in logins.items():
+        (tmp_path / name).write_text(content)
+    monkeypatch.setattr(use_tenant, "HARNESS_LOGIN_FILES",
+                        tuple(str(tmp_path / name) for name in ("host.auth", "seed.auth", "copy.auth")))
+    return use_tenant
+
+
+def test_use_tenant_reads_the_harness_login_when_the_cli_refuses_the_copy(tmp_path: Path, monkeypatch) -> None:
+    """The nightly of 2026-12-22: every Automation Hub row ended in pre_run on the CLI's refusal."""
+    use_tenant = use_tenant_module(tmp_path, monkeypatch, {"seed.auth": LOGIN % "seed-token",
+                                                           "copy.auth": LOGIN % "copy-token"})
+    assert use_tenant.main(["coderevalsAH", "t-second"]) == 0
+    marker = json.loads((tmp_path / ".ah-tenant.json").read_text())
+    assert marker == {"tenant_name": "coderevalsAH", "tenant_id": "t-second",
+                      "auth_file": str(tmp_path / "seed.auth")}  # the host-refreshed mount, before the copy
+
+
+def test_use_tenant_skips_a_harness_login_it_cannot_use(tmp_path: Path, monkeypatch) -> None:
+    use_tenant = use_tenant_module(tmp_path, monkeypatch, {"host.auth": "UIPATH_URL=https://alpha.uipath.com\n",
+                                                           "copy.auth": LOGIN % "copy-token"})
+    assert use_tenant.main(["coderevalsAH", "t-second"]) == 0
+    assert json.loads((tmp_path / ".ah-tenant.json").read_text())["auth_file"] == str(tmp_path / "copy.auth")
+
+
+def test_use_tenant_keeps_the_login_the_cli_names(tmp_path: Path, monkeypatch) -> None:
+    use_tenant = use_tenant_module(tmp_path, monkeypatch, {"host.auth": LOGIN % "host-token",
+                                                           "home.auth": LOGIN % "home-token"})
+    monkeypatch.setenv("STUB_WHICH_PATH", str(tmp_path / "home.auth"))
+    assert use_tenant.main(["coderevalsAH", "t-second"]) == 0
+    assert json.loads((tmp_path / ".ah-tenant.json").read_text())["auth_file"] == str(tmp_path / "home.auth")
+
+
+def test_use_tenant_without_any_login_is_a_tenant_gap(tmp_path: Path, monkeypatch) -> None:
+    use_tenant = use_tenant_module(tmp_path, monkeypatch, {})
+    with pytest.raises(SystemExit) as stopped:
+        use_tenant.main(["coderevalsAH", "t-second"])
+    assert "TENANT NOT READY" in str(stopped.value) and "was not saved there by 'uip login'" in str(stopped.value)
+    assert not (tmp_path / ".ah-tenant.json").exists()
+
+
 def tenant_switch_block(path: Path) -> list[str]:
     lines = path.read_text(encoding="utf-8").splitlines()
     start = next(i for i, line in enumerate(lines) if line.startswith("# --- tenant switch"))
