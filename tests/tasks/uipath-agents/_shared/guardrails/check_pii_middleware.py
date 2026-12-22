@@ -15,8 +15,8 @@ Validates:
 
 Arguments are read by keyword or SDK position, names resolve in the scope where the
 middleware is built, and an enum may be a member, an alias of the enum or its value. An
-entities item the checker cannot evaluate (a comprehension, a helper call) counts every
-PIIDetectionEntityType member it names.
+entities item the checker cannot evaluate (a comprehension, a helper call with arguments)
+counts every PIIDetectionEntityType member it names.
 """
 
 import ast
@@ -62,8 +62,8 @@ def check(condition: object, msg: str) -> None:
 def entity_values(call: ast.Call, bindings: Bindings) -> set[str]:
     """The entity names one PII middleware sends: the name of each PIIDetectionEntity(...) in entities=.
 
-    An item that is not a PIIDetectionEntity(...) call, such as a comprehension or a helper call, counts
-    every PIIDetectionEntityType member it names.
+    An item that is not a PIIDetectionEntity(...) call, such as a comprehension or a helper call with
+    arguments, counts every PIIDetectionEntityType member it names.
     """
     values: set[str] = set()
     for item in elements(call_arg(call, "entities"), bindings):
