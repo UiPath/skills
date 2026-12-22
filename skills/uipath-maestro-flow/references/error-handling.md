@@ -41,6 +41,25 @@ A `.doWhile()` can carry a handler like `.loop()`: `.onError()` after `.doWhile(
 
 `.stepToRef(target)` without a port leaves the default `output` port and HANDS THE PATH OFF; nothing may follow it in that list. Its target may be anywhere in the same scope, including BACKWARD of the naming step, because Flow JSON can express that.
 
+## A Flow an agent calls as a tool
+
+Handle every step that can fail, even when the request does not mention failures. Maestro keeps a faulted run open so someone can retry it: its job stays `Running`, so the calling agent stays `Suspended` with no error and no timeout until someone retries or cancels the run. A Flow that reaches an End on failure gives the agent an answer.
+
+- Declare an `error` string output. Return it filled on failure and `''` on success, and bind every other output on both paths.
+- End the handler with `.return(...)`, so the agent receives the outputs. `.terminate(...)` returns none.
+- With several steps, put them in one child flow and attach one `.onError()` to it, as described under [Reading the failure](#reading-the-failure).
+
+```ts
+.output({ result: types.string, error: types.string })
+.step('work', …)
+.onError((h) => h.return({ result: '', error: js`${h.err('message')} + ': ' + ${h.err('detail')}` }))
+.return({ result: out('work', '…'), error: '' })
+```
+
+Test it with an input that makes the step fail, and confirm the run reaches `Completed` with `error` filled. A `Faulted` run is the hang. If the Flow cannot start at all, for example because the attachment does not exist, the agent gets that error without a handler.
+
+Complete example with a document: [summarize.md](summarize.md#as-an-agents-tool).
+
 ## A shared error handler
 
 A `.stepToRef` target may sit on another port's path, such as one error handler that every step's error edge leads to; decompile writes it inside the first step's `.onError` and refs it from the rest. The step runs whichever edge arrives, and only the failing step's `$vars.<step>.error` is set (the others are `null`), so read each one with a guard:

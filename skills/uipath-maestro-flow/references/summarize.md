@@ -63,6 +63,39 @@ Pin the version in the step's options. 2.0 takes `fileRef`, not `attachment`, an
 - `check` also reports `SUMMARIZE_NO_FILE`, `SUMMARIZE_OUTPUT_FORMAT`, `SUMMARIZE_CITATIONS`, and the warning `SUMMARIZE_SCHEMA_FORMAT`.
 - To evaluate a 2.0 node on documents and checklists, read [evaluate.md](evaluate.md#a-summarize-20-nodes-eval-set).
 
+### As an agent's tool
+
+Agent Builder has no built-in tool for Summarize 2.0; its Deep RAG tool runs the older engine. To give an agent 2.0, put the node in a Flow and add that Flow to the agent as a tool. Both can live in one solution.
+
+```ts
+import { flow, types, summarize, input, out, js } from '@uipath/maestro-builder-sdk';
+
+export default flow('SummarizeDocument') // keep the scaffold's id
+  .input({ document: types.file })
+  .output({ summary: types.string, citations: types.string, error: types.string })
+  .step('summarizeDocument', summarize({
+    fileRef: input('document'),
+    prompt: 'Summarize this document for an accounts payable clerk. Cover the issuer, document number and date, line items, and total due.',
+  }), { version: '2.0', label: 'Summarize document' })
+  .onError((h) => h.return({ summary: '', citations: '', error: js`${h.err('message')} + ': ' + ${h.err('detail')}` }))
+  .return({
+    summary: out('summarizeDocument', 'result.output'),
+    citations: js`JSON.stringify(${out('summarizeDocument', 'result.attribution')})`,
+    error: '',
+  }).build();
+```
+
+1. **Keep the `.onError()`.** Without it, one unreadable PDF leaves the agent waiting with no error ([error-handling.md](error-handling.md#a-flow-an-agent-calls-as-a-tool)).
+2. **Write the whole prompt in the node.** It is saved with the processor, so an input or expression in it is not filled in at run time. When the agent needs different kinds of summary, build one Flow per kind, or one prompt that covers them all. When the agent answers questions, the question cannot reach the node either: write a prompt that covers every detail users may ask about, and have the agent say when the summary does not contain the answer.
+3. **Return the citations.** The agent sees only the Flow's outputs. `citations` is a JSON object keyed by the `n` in each `[n]` marker of `summary`: `{ "1": { "sources": [{ "pageNumber": 1, "references": [{ "box": [32.5, 49.8, 49.6, 10.4] }] }] } }`. It has no quoted text.
+4. **Accept one warning.** `validate` reports `EXPRESSION_TYPE_MISMATCH` on `summary` (`string | Record<string, any>`), because the node can also return JSON. With any format but `'Json'` it is a string.
+5. **Add the Flow to the agent** with the `uipath-agents` skill: a `type: "flow"` tool, and a file input on the agent to pass as `document`. In the agent's system prompt, say when to call the tool, to keep the citation markers, and to report `error` when it is not empty.
+6. **Test through the agent, deployed,** with a good PDF and a broken one (a text file renamed to `.pdf`). Both agent jobs must finish, and the second must give the reason. Expect one to two minutes for a one-page document.
+
+Agent Builder shows Flows in its tool picker only on tenants where the Flow tool is enabled.
+
+To replace a Deep RAG tool, move its prompt into the node, point the agent's prompt at the new tool, then remove the old one. Do this only when the user asks: the Deep RAG tool still works.
+
 ## General
 
 - Error **460005** can be transient; retry it once before classifying the failure
