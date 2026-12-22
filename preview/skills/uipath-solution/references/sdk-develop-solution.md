@@ -91,7 +91,7 @@ It needs a login, even for `--source local`.
 
 Refresh pulls in any choice set a Data Fabric `Entity` references automatically as a dependency of the entity — don't add it separately.
 
-- **Refresh keeps existing imports except remote bundles.** For a changed cloud definition use [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote). The final refresh in `build` and `apply` can replace a remote [bundle snapshot](#select-a-bundle-snapshot) with the authored digest or `latest`. It leaves local knowledge files alone.
+- **Refresh keeps existing imports except remote bundles.** For a changed cloud definition use [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote). For bundles referenced by a project binding, the final refresh in `build` and `apply` can replace the [snapshot](#select-a-bundle-snapshot) with the authored digest or `latest`. For an unbound import, repeat `resources add --source remote` to change it. It leaves local knowledge files alone.
 - **Refresh declares only what a binding names.** An asset whose name a workflow reads from configuration at run time (a key in a REFramework config file) has no binding, so refresh never declares it. Declare it in the solution file as `remote.asset('<ASSET_NAME>', { folderPath: '<FOLDER_PATH>' })` ([Step 9](#step-9-add-a-resource-atomically)).
 
 Refresh reads `bindings_v2.json` at each project's root (solution root copy is also read for agent projects).
@@ -232,13 +232,13 @@ On `uip` 1.207.0 (its `solution-tool` 1.207.0) the stub `resources add` writes h
 
 Knowledge and skill bundles have no constructor. Use the [remote add commands and Version rules](develop-solution.md#select-a-bundle-snapshot) for an explicit import. Verify the returned key and snapshot, then declare the resource in `.resources(…)` with [`rawResource`](solution-file-guide.md#rawresource-kinds-with-no-constructor). The declaration records the resource. It does not choose a version or create a binding.
 
-Pack and upload keep the imported snapshot. If a member binds the bundle, the next refresh can change that choice. Check its Version sub-binding before running `apply` or `build`. Only a literal digest pins a snapshot. Older bindings without a Version child can still supply an inline digest.
+Pack and upload keep the imported snapshot. If a member binds the bundle, the next refresh can change that choice. Check its Version sub-binding before running `apply` or `build`. Only a literal digest pins a snapshot. Remote `add` rejects conflicting pins even with an explicit `--version`. Align the pins before retrying. Older bindings without a Version child can still supply an inline digest.
 
 ### Install a new knowledge bundle
 
-Start in the solution folder created by `apply`. Run `uip solution resources add --source local --kind knowledgeBundle --name Policy --output json`, verify the result and declare the new resource with `rawResource`. Put documents in `Data.SourceDirectory` relative to the solution root. Keep that directory and its `.gitkeep` in source control. Leave generated resource files alone. Write the package outside the bundle so the next pack doesn't include the previous ZIP.
+Start in the solution folder created by `apply`. Run `uip solution resources add --source local --kind knowledgeBundle --name Policy --output json`, verify the result and declare the new resource with `rawResource`. Put documents in `Data.SourceDirectory` relative to the solution root. Keep that directory and its `.gitkeep` in source control. Leave generated resource files alone. Use an output directory such as `../out`. The CLI rejects output inside a local knowledge bundle source directory.
 
-Follow the [file rules and deployment steps](develop-solution.md#install-a-new-knowledge-bundle) for the existing solution. Pack snapshots the current files. Studio Web upload carries the snapshot only. Leave the resource unlinked to install its content, or link it to an existing bundle without publishing files to it. An empty directory gives a fileless stub.
+Follow the [file rules and deployment steps](develop-solution.md#install-a-new-knowledge-bundle) for the existing solution. Pack snapshots the current files. Studio Web upload carries the snapshot only. Leave the resource unlinked to install its content, or link it to an existing bundle without publishing files to it. An empty directory gives a fileless stub. If Link requires confirmation, review the draft in Orchestrator. The permanent deletion flag cannot approve a Link warning.
 
 ### `--source local` does not check the kind
 

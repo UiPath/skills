@@ -150,7 +150,7 @@ uip solution resources refresh --solution-folder ./InvoiceAutomation --output js
 
 Refresh pulls in any choice set a Data Fabric `Entity` references automatically as a dependency of the entity — don't add it separately.
 
-**Bundle exception:** only explicit `resources refresh` re-exports a known remote bundle. It leaves local knowledge bundle files alone. Pack and upload keep the snapshot selected with `resources add --version` and import only missing bundles. Refresh exports each remote bundle once, using a literal digest pinned by its consuming Version sub-binding (legacy inline for older packages) or `latest` when none is pinned. A changed snapshot counts as `Imported`; an identical digest counts as `Skipped`. Its local name and file are preserved. See [Select a bundle snapshot](#select-a-bundle-snapshot) to choose a version with `add`.
+**Bundle refresh follows project bindings.** For a remote bundle added without a consuming binding, repeat `resources add --source remote` to change the snapshot. A successful `resources refresh` can skip that bundle entirely. Refresh leaves local knowledge bundle files alone. Pack and upload keep the snapshot selected with `resources add --version` and import only missing bundles. Refresh exports each bound remote bundle once, using a literal digest pinned by its consuming Version sub-binding (legacy inline for older packages) or `latest` when none is pinned. A changed snapshot counts as `Imported`; an identical digest counts as `Skipped`. Its local name and file are preserved. See [Select a bundle snapshot](#select-a-bundle-snapshot) to choose a version with `add`.
 
 Refresh declares only what a binding names. An asset whose name a workflow reads from configuration at run time (a key in a REFramework config file) has no binding, so refresh never declares it; import it with `uip solution resources add --source remote --kind Asset --name <ASSET_NAME> --folder-path <FOLDER_PATH> --output json` ([Step 9](#step-9-add-a-resource-atomically)).
 
@@ -372,7 +372,13 @@ uip solution resources add --source remote --kind knowledgeBundle --name <BUNDLE
 
 `Data.Key` identifies the bundle. Read `Data.Digest` and `Data.VersionNumber` when present to see the snapshot export selected. The solution carries the exported snapshot's files. A bundle with no published version has no file, digest or version number.
 
-Each solution carries one snapshot per bundle. `add` reads digest pins from the projects' authored bindings. Omitted or empty `--version` uses a pin, else `latest`. With a pin and an explicit selector, Orchestrator resolves the selector first: a different digest fails with the pin and binding named in the error. Drop `--version` or change the pin. Non-empty selectors pass unchanged to Orchestrator. To select another snapshot, call `add` for the same GUID with a new selector. That version survives pack and upload; only an explicit `resources refresh` replaces it from binding pins, or `latest`. Remote bundle imports ask the SDK for the selected version even without the flag; the SDK may reuse an identical carried version. It returns `Status: "Updated"` when the digest changes and `Status: "Unchanged"` when it matches. There is no pack-time bundle pin check; do not rely on pack to catch different consumer pins. Reconcile the authored choices before refresh.
+Each solution carries one snapshot per bundle. For a remote `add`, check the literal digest pins in all consuming projects.
+
+- Without `--version`, `add` uses the common digest or `latest` if no project pins a digest. Pins that differ only in letter case agree.
+- With `--version`, the selector must resolve to a digest that matches every pin. Omitting the option only helps if the pins already agree.
+- If the pins disagree, `add` fails before import and leaves the solution unchanged. Use the binding names and source paths in the error to align the digests or remove the conflicting pin, then retry. Pack does not check for pin conflicts.
+
+Repeat `add` with the same GUID to select another snapshot. The SDK returns `Updated` for a changed digest and `Unchanged` for the same digest. Pack and upload keep the selected snapshot. An explicit `resources refresh` can replace it when a project binds the bundle.
 
 When a project's bindings already declare a Version sub-binding, its choice takes precedence over an old inline `version`. The CLI joins it only to one eligible bundle parent within that same file or project contribution. The child must carry only the `version` value; a child with extra values is unsupported. Both rows must declare Solutions support (`bindingsVersion` at least `2.2`, or `solutionsSupport: "true"`). Type, parent identity and the `<parent key>.Version` child key match without regard to case; authored keys are preserved. The child key must be unique among all Version rows in that source, even across bundle kinds. An expression, empty value, tag or ambiguous child supplies no automatic digest pin and cannot revive an old inline literal. Only a literal `sha256:` digest is selected automatically. Older packages without a matching child retain inline-pin support. This describes reading existing bindings; it adds no binding-authoring command.
 
@@ -380,7 +386,9 @@ If a bundle binding has no matching catalog resource in its folder, refresh crea
 
 Choose **Link to existing** with `uip solution deploy config link <config> <bundle-resource> --name <existing-bundle> --folder-path <folder>`, then pass that config to deploy. Choose **Install/Create new** by leaving the bundle resource unlinked; `uip solution deploy config unlink <config> <bundle-resource>` removes an existing link. This applies to both knowledge and skill bundles. Install uses the carried snapshot; a fileless placeholder creates an empty bundle. A local skill bundle stays fileless. Linking uses an existing target without publishing the packaged files to it.
 
-Deploy validation warns if a linked target lacks the packaged snapshot's digest. It does not check every consumer selector. On a fresh activation, a consumer whose requested version is missing may fall back to `latest` even without that warning. Knowledge bundles with non-empty `references.yaml` cannot be packaged.
+Deploy validation warns if a linked target lacks the packaged snapshot's digest. If the server requires confirmation, review the pending draft in Orchestrator. `--acknowledge-permanent-deletion` cannot accept a Link warning. A mix of deletion and other confirmations leaves every item unconfirmed.
+
+The digest check does not validate each consumer’s version. On first activation, a missing version can still fall back to `latest` without a preflight warning. Knowledge bundles with non-empty `references.yaml` cannot be packaged.
 
 ### Install a new knowledge bundle
 
@@ -397,7 +405,7 @@ printf '# Returns\n' > "$docs/rules.md"
 uip solution pack . ../out --version 1.0.0
 ```
 
-The example creates `PolicyDocs/knowledge-bundles/<key>/rules.md` and packs it as `rules.md` in Policy. Keep the output directory outside the bundle so the next pack doesn't include the previous ZIP.
+The example creates `PolicyDocs/knowledge-bundles/<key>/rules.md` and packs it as `rules.md` in Policy. Use an output directory such as `../out`. A directory pack rejects output inside a local knowledge bundle source directory, including its subdirectories. If an earlier run left a package ZIP there, move it out before packing. ZIP files already in the source are treated as documents.
 
 - **Edit or copy files** into `Data.SourceDirectory` relative to the solution root. Keep the directory and its `.gitkeep` in source control. Leave generated files under `resources/` alone. Repeating the same add can return `Unchanged` with the same directory. If the path is absent, stop and check the CLI version and whether that name belongs to an import.
 - **Pack again** with a new package version after edits. An empty directory or one containing only ignored files gives a fileless stub. Hidden files, `_refs`, dependency caches and `.uipignore` matches stay out. Remove symbolic links and non-empty root `references.yaml` before packing. If a previously packed source directory disappears, restore it from source control before retrying.
