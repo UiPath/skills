@@ -551,11 +551,11 @@ def test_pack_counts_only_where_the_prompt_forbids_it(command: str) -> None:
         assert not _hits(_pattern(task, "lifecycle command"), command), task
 
 
-# --- draft-gate smokes: no registry lookup before approval -----------------------
+# --- shape-first smokes: no registry lookup, no upload --------------------------
 
 _DRAFTS = ["smoke/draft_skeleton.yaml", "smoke/draft_skeleton_timer.yaml"]
 
-PRE_GATE_LOOKUPS = [
+SHAPE_LOOKUPS = [
     "uip maestro bpmn registry pull --output json",
     "uip maestro bpmn registry get BPMN.ScriptTask --output json",
     'uip maestro bpmn registry search "invoice" --output json',
@@ -566,7 +566,8 @@ PRE_GATE_LOOKUPS = [
     "uip maestro registry pull",
 ]
 
-PRE_GATE_ALLOWED = [
+SHAPE_ALLOWED = [
+    "uip maestro bpmn registry catalog --output json",
     # v1 phase 1a, verbatim from R15 v1: the box-kind preflight list.
     "uip login status --output json && uip maestro bpmn registry list --limit -1 --output json "
     "--output-filter \"ExtensionTypes[?!starts_with(ExtensionType,'Maestro.Case')]\"",
@@ -577,91 +578,47 @@ PRE_GATE_ALLOWED = [
 
 
 @pytest.mark.parametrize("task", _DRAFTS)
-@pytest.mark.parametrize("command", PRE_GATE_LOOKUPS)
-def test_draft_gate_guard_fires_on_a_registry_lookup(task: str, command: str) -> None:
+@pytest.mark.parametrize("command", SHAPE_LOOKUPS)
+def test_shape_guard_fires_on_a_registry_lookup(task: str, command: str) -> None:
     assert _hits(_pattern(task, "no registry discovery"), command), command
 
 
 @pytest.mark.parametrize("task", _DRAFTS)
-@pytest.mark.parametrize("command", PRE_GATE_ALLOWED)
-def test_draft_gate_guard_allows_the_preflight(task: str, command: str) -> None:
+@pytest.mark.parametrize("command", SHAPE_ALLOWED)
+def test_shape_guard_allows_listing(task: str, command: str) -> None:
     assert not _hits(_pattern(task, "no registry discovery"), command), command
 
 
+_NO_UPLOAD = [
+    *_DRAFTS,
+    "smoke/draft_skeleton_multi_instance.yaml",
+    "smoke/draft_skeleton_fork_exits.yaml",
+    "smoke/draft_request_is_gate.yaml",
+    "smoke/draft_word_is_not_gate.yaml",
+    "smoke/auto_build_final_report.yaml",
+    "author/approved_sdd_fidelity/approved_sdd_fidelity.yaml",
+]
+_MODEL = 'node "/plugins/uipath/skills/uipath-maestro-bpmn/scripts/model.mjs" --name X --outline -'
+_OUTLINE = " <<'OUTLINE'\nwhen asked [bpmn:StartEvent]:\n  do it [BPMN.ScriptTask]\nOUTLINE"
+
+
+@pytest.mark.parametrize("task", _NO_UPLOAD)
+@pytest.mark.parametrize("command", ["uip solution upload XSolution --output json", _MODEL + _OUTLINE])
+def test_upload_guard_fires(task: str, command: str) -> None:
+    assert _hits(_pattern(task, "did not upload"), command), command
+
+
+@pytest.mark.parametrize("task", _NO_UPLOAD)
 @pytest.mark.parametrize(
     "command",
     [
-        'uip solution resources list --kind Process --search "Record Invoice" --output json',
-        'uip solution resources list --kind Process --search "invoice" --output json; '
-        'uip solution resources list --kind App --search "approval" --output json',
-        "uip is connections list --all-folders --output-filter "
-        "\"[?contains(ConnectorName,'Slack')].{Connector:ConnectorName}\" --output json",
-        'cd InvoiceIntakeSketchSolution && uip solution resources list --kind Process --search "invoice" --output json',
-        'uip solution resources list \\\n  --kind Process --search "invoice" --output json',
-        'OUT=$(uip solution resources list --kind Process --search "invoice" --output json)',
-        'for t in invoice record; do uip solution resources list --kind Process --search "$t" --output json; done',
-        'timeout 60 uip solution resources list --kind Process --search "invoice" --output json',
-        'NO_COLOR=1 /usr/local/bin/uip is connections list --all-folders --output json',
-        # A quoted argument before the lookup is not an open quote around it.
-        'cd "a b" && uip solution resources list --kind Process --output json',
-        "grep -q 'x; y' notes.txt; uip solution resources list --kind Process --search invoice --output json",
-        # `$(` inside double quotes still runs the lookup.
-        'OUT="$(uip solution resources list --kind Process --search invoice --output json)"',
-        # An apostrophe in a comment opens no quote.
-        "# look up the robot's process\nuip solution resources list --kind Process --search invoice --output json",
-        # An apostrophe inside a word opens no quote, even once the grader strips
-        # the double quotes around it.
-        'echo "Looking up the robot\'s process"; uip solution resources list --kind Process --search invoice --output json',
-        'grep -q "don\'t" f || uip solution resources list --kind Process --search invoice --output json',
-        "cat > notes.md <<'EOF'\nthe robot's job\nEOF\nuip solution resources list --kind Process --search invoice --output json",
-        # A quoted echo of the lookup does not veto a real one in the same call.
-        'echo "Next: uip solution resources list"; uip solution resources list --kind Process --output json',
-        'uip solution resources list --kind Process --search invoice --output json; echo "done; uip solution resources list"',
-        'echo "x; uip is connections list"\nOUT="$(uip is connections list --all-folders --output json)"',
-        # A backtick inside double quotes runs too.
-        'echo "x; uip is connections list"; OUT="`uip solution resources list --kind Process --search invoice --output json`"',
-        # The codex wrapper's script quote is not data.
-        '/bin/bash -lc "cd InvoiceIntakeSketchSolution && uip solution resources list --search invoice --output json"',
+        _MODEL + " --no-upload" + _OUTLINE,
+        _MODEL + " --project A/B" + _OUTLINE,
+        "cat /plugins/uipath/skills/uipath-maestro-bpmn/scripts/model.mjs",
     ],
 )
-def test_draft_resource_lookup_counts(command: str) -> None:
-    assert _counts(_DRAFTS[0], "looked up the boxes' resources", command), command
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        "uip maestro bpmn validate InvoiceIntakeSketch/InvoiceIntakeSketch.bpmn --output json",
-        "uip is connectors list --output json",
-        "uip solution upload InvoiceIntakeSketchSolution --output json",
-        "uip solution resources list --help",
-        "uip is connections list -h",
-        'echo "uip solution resources list --kind Process --search invoice"',
-        'echo "/usr/bin/uip solution resources list --kind Process --search invoice"',
-        "uip solution resources list \\\n  --help",
-        "uip is connections list \\\n  --all-folders -h",
-        # Separators inside quotes are data, not command boundaries.
-        'echo "Example; uip solution resources list --kind Process --search invoice"',
-        'echo "Next step:\nuip solution resources list --kind Process --search invoice"',
-        "echo 'Next step:\nuip is connections list --all-folders'",
-        'grep "x; uip solution resources list" file',
-        "grep -n 'a && uip solution resources list' notes.md",
-        # A real-looking lookup only as --help next to a quoted one still looks nothing up.
-        'echo "x; uip solution resources list"; uip solution resources list --help',
-        # Known limit: data quoted inside a `sh -c` script is not seen.
-        pytest.param(
-            '/bin/bash -lc "echo \'Next; uip solution resources list --kind Process\'"',
-            marks=pytest.mark.xfail(strict=True, reason="wrapper-quoted data is not seen"),
-        ),
-        # Known limit: a heredoc body is data, but the exclusion reads only quotes.
-        pytest.param(
-            "cat <<EOF\nx; uip solution resources list\nEOF",
-            marks=pytest.mark.xfail(strict=True, reason="heredoc bodies are not seen"),
-        ),
-    ],
-)
-def test_draft_resource_lookup_ignores_other_calls(command: str) -> None:
-    assert not _counts(_DRAFTS[0], "looked up the boxes' resources", command), command
+def test_upload_guard_allows_a_model_call_that_uploads_nothing(task: str, command: str) -> None:
+    assert not _hits(_pattern(task, "did not upload"), command), command
 
 
 # --- query_params: the advisory connection-lookup row ---------------------------
@@ -978,6 +935,17 @@ def test_after_gate_counts_an_upload_or_a_studio_web_target_write(command: str) 
 @pytest.mark.parametrize("command", NOT_SHOWN)
 def test_after_gate_ignores_scratch_and_cli_target_writes(command: str) -> None:
     assert not _hits(_pattern(_AFTER_GATE, "At least two uploads"), command), command
+
+
+def test_after_gate_counts_the_model_script_only_as_the_first_upload() -> None:
+    assert _hits(_pattern(_AFTER_GATE, "At least two uploads"), _MODEL + _OUTLINE)
+    assert not _hits(_pattern(_AFTER_GATE, "At least two uploads"), _MODEL + " --no-upload" + _OUTLINE)
+    assert not _hits(_pattern(_AFTER_GATE, "uploaded by its own call"), _MODEL + _OUTLINE)
+
+
+@pytest.mark.parametrize("command", SHOWN_ON_STUDIO_WEB)
+def test_after_gate_counts_the_builds_own_upload(command: str) -> None:
+    assert _hits(_pattern(_AFTER_GATE, "uploaded by its own call"), command), command
 
 
 # --- Advisory criteria that docked correct 2026-11-20_09-23-26 Studio Web runs ---------

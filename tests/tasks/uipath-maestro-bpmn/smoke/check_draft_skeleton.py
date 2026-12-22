@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Grade a draft-mode skeleton: bare task boxes, real control flow, no wiring.
+"""Grade the shape of a process shown before it is built: real control flow, no wiring.
+
+A step is a typed element with nothing bound (the skill's Model step) or a bare
+``bpmn:task`` box (a skeleton built by hand, when Model's script cannot run).
 
 Usage: check_draft_skeleton.py <ProjectName> [--timer-start] [--multi-instance] [--fork-exits-safe]
 """
@@ -20,16 +23,13 @@ from _shared.bpmn_check import (  # noqa: E402
     parse_bpmn,
     require_di_for_visible_elements,
     require_sequence_integrity,
+    root_bindings,
 )
-
-# Typed activities a skeleton must not contain: phase 2 boxes are bare
-# bpmn:task elements until the user approves the shape.
-TYPED_ACTIVITIES = ("serviceTask", "sendTask", "receiveTask", "scriptTask", "userTask",
-                    "businessRuleTask", "manualTask", "callActivity")
+from _shared.unwired import bound_input, label, steps, wiring  # noqa: E402
 
 
 def wiring_payloads(root) -> list:
-    """Every uipath:activity payload except an error boundary's capture.
+    """Every uipath:activity payload except an unbound action and an error boundary's capture.
 
     A decision that routes on the error code reads it from a variable, and the
     builder SDK's onError({ errorVar }) writes that capture on the boundary as
@@ -37,7 +37,8 @@ def wiring_payloads(root) -> list:
     else. That is not wiring; any other payload, anywhere, is.
     """
     parents = {child: parent for parent in root.iter() for child in parent}
-    wiring = []
+    bindings = root_bindings(root)
+    found = []
     for act in root.iter(f"{{{NS['uipath']}}}activity"):
         ext = parents.get(act)
         owner = parents.get(ext) if ext is not None else None
@@ -53,21 +54,55 @@ def wiring_payloads(root) -> list:
             and attr(outputs[0], "name") == "Error" and attr(outputs[0], "source") == "=Error"
             and len(outputs[0]) == 0
         )
-        if not capture:
-            wiring.append(act)
-    return wiring
+        action = len(types) == 1 and attr(types[0], "value") != "uipath:Activity"
+        if not capture and not (action and bound_input(act, bindings) is None):
+            found.append(act)
+    return found
+
+
+def catches_error(scope, boundaries) -> bool:
+    """An interrupting error boundary on ``scope``, or an error event sub-process inside it."""
+    if any(attr(b, "attachedToRef") == scope.get("id") for b in boundaries):
+        return True
+    return any(
+        start.find("bpmn:errorEventDefinition", NS) is not None and attr(start, "isInterrupting") != "false"
+        for sub in scope.findall("bpmn:subProcess", NS) if attr(sub, "triggeredByEvent") == "true"
+        for start in sub.findall("bpmn:startEvent", NS)
+    )
+
+
+def stops_early(act, mi, parents, boundaries) -> bool:
+    """A sequential per-item box that leaves the remaining items unread.
+
+    Through a completionCondition, an interrupting error boundary on the box, or,
+    for a sub-process per item, an error end inside it that the box's boundary or
+    a scope around the box catches. An error the item itself handles ends only
+    that item.
+    """
+    cond = mi.find("bpmn:completionCondition", NS)
+    if cond is not None and (cond.text or "").strip():
+        return True
+    if act.tag != f"{{{NS['bpmn']}}}subProcess":
+        return any(attr(b, "attachedToRef") == attr(act, "id") for b in boundaries)
+    if not any(e.find("bpmn:errorEventDefinition", NS) is not None for e in act.findall("bpmn:endEvent", NS)):
+        return False
+    if any(attr(b, "attachedToRef") == attr(act, "id") for b in boundaries):
+        return True
+    scope = parents.get(act)
+    while scope is not None:
+        if catches_error(scope, boundaries):
+            return True
+        scope = parents.get(scope)
+    return False
 
 
 def require_multi_instance(root) -> None:
-    """One sequential multi-instance box that stops early, one parallel one.
-
-    A sequential box stops early through a completionCondition or through an
-    interrupting error boundary on the box itself.
-    """
-    stoppers = {
-        attr(b, "attachedToRef") for b in elements(root, "boundaryEvent")
+    """One sequential multi-instance box that stops early, one parallel one."""
+    parents = {child: parent for parent in root.iter() for child in parent}
+    boundaries = [
+        b for b in elements(root, "boundaryEvent")
         if b.find("bpmn:errorEventDefinition", NS) is not None and attr(b, "cancelActivity") != "false"
-    }
+    ]
     seq_stop = par = False
     for act in root.iter():
         mi = act.find("bpmn:multiInstanceLoopCharacteristics", NS)
@@ -77,12 +112,12 @@ def require_multi_instance(root) -> None:
         if loop is None or not attr(loop, "inputCollection"):
             fail("a multi-instance marker has no uipath:loopCharacteristics inputCollection")
         if attr(mi, "isSequential") == "true":
-            cond = mi.find("bpmn:completionCondition", NS)
-            seq_stop |= (cond is not None and bool((cond.text or "").strip())) or attr(act, "id") in stoppers
+            seq_stop |= stops_early(act, mi, parents, boundaries)
         else:
             par = True
     if not seq_stop:
-        fail("expected a sequential multi-instance box that stops early (a completionCondition or an error boundary)")
+        fail("expected a sequential multi-instance box that stops early (a completionCondition, or an error that "
+             "leaves the loop)")
     if not par:
         fail("expected a parallel multi-instance box (one run per item, all at once)")
 
@@ -256,16 +291,17 @@ def main() -> None:
     name = sys.argv[1]
     path, root = parse_bpmn(name)
 
-    boxes = one_or_more(root, "task")
+    boxes = steps(root)
     # Two per-item boxes are a whole multi-instance request; others need three.
     min_boxes = 2 if "--multi-instance" in sys.argv else 3
     if len(boxes) < min_boxes:
-        fail(f"expected at least {min_boxes} bare bpmn:task boxes in {path}, found {len(boxes)}")
-    for tag in TYPED_ACTIVITIES:
-        if root.findall(f".//bpmn:{tag}", NS):
-            fail(f"skeleton contains a typed bpmn:{tag}; draft mode must stop before wiring")
+        fail(f"expected at least {min_boxes} steps in {path}, found {len(boxes)}")
+    for box in boxes:
+        wired = wiring(root, box)
+        if wired:
+            fail(f"step {label(box)!r} is wired ({wired}); the user asked to see the shape before it is built")
     if wiring_payloads(root):
-        fail("skeleton contains a uipath:activity payload; draft mode must stop before wiring")
+        fail("an event or step carries a wired uipath:activity payload; the user asked to see the shape first")
 
     flows = one_or_more(root, "sequenceFlow")
     # A per-item shape needs no decision; every other shape routes on one.
@@ -313,7 +349,7 @@ def main() -> None:
     if status != "Valid":
         fail(f"uip maestro bpmn validate did not report Valid (exit {res.returncode}): {res.stdout[:400]}")
 
-    print(f"OK: {path} is a validated draft skeleton with {len(boxes)} bare boxes and no wiring")
+    print(f"OK: {path} is a validated shape with {len(boxes)} steps and no wiring")
 
 
 if __name__ == "__main__":

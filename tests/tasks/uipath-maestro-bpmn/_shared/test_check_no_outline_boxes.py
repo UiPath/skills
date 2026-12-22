@@ -52,3 +52,14 @@ def test_the_canvas_script_task_passes_and_the_merged_one_fails() -> None:
     merged = ET.fromstring(f'{_HEAD}<bpmn:task id="t" scriptFormat="JavaScript">{body}</bpmn:task></root>')
     assert findings(canvas) == ([], [])
     assert findings(merged) == (["t"], [])
+
+
+def test_a_typed_step_left_as_the_model_wrote_it_fails() -> None:
+    blank = ET.fromstring(f'{_HEAD}<bpmn:scriptTask id="t"><bpmn:extensionElements>{_SCRIPT_MAPPING}</bpmn:extensionElements>'
+                          "<bpmn:script></bpmn:script></bpmn:scriptTask></root>")
+    unbound = _el("serviceTask", '<uipath:activity version="v1"><uipath:type value="Orchestrator.StartJob" />'
+                                 '<uipath:context><uipath:input name="name" value="UNBOUND" /></uipath:context></uipath:activity>')
+    root = ET.fromstring(f"{_HEAD}</root>")
+    root.append(unbound)
+    assert findings(blank) == ([], ["t"])
+    assert findings(root) == ([], ["t"])

@@ -28,21 +28,32 @@ def _root(body: str) -> ET.Element:
     return ET.fromstring(_HEAD + body + _TAIL)
 
 
-def test_bare_skeleton_boxes_do_not_count() -> None:
-    assert build.wired_activities(_root('<bpmn:task id="a" name="Compute cost"/><bpmn:task id="b"/>')) == []
+def _left(body: str) -> list[str]:
+    root = _root(body)
+    return [build.label(s) for s in build.steps(root) if build.wiring(root, s) is None]
 
 
-def test_assignment_task_counts() -> None:
-    body = ('<bpmn:task id="a"><bpmn:extensionElements><uipath:mapping version="v1">'
-            '<uipath:type value="BPMN.Variables" version="v1"/></uipath:mapping>'
-            '</bpmn:extensionElements></bpmn:task>')
-    assert len(build.wired_activities(_root(body))) == 1
+def _ext(inner: str) -> str:
+    return f"<bpmn:extensionElements>{inner}</bpmn:extensionElements>"
 
 
-def test_registry_task_counts() -> None:
-    body = '<bpmn:task id="a"><bpmn:extensionElements><uipath:activity/></bpmn:extensionElements></bpmn:task>'
-    assert len(build.wired_activities(_root(body))) == 1
+def test_bare_boxes_are_not_built() -> None:
+    assert _left('<bpmn:task id="a" name="Compute cost"/><bpmn:task id="b"/>') == ["Compute cost", "b"]
 
 
-def test_script_task_counts() -> None:
-    assert len(build.wired_activities(_root('<bpmn:scriptTask id="s"/>'))) == 1
+def test_blank_script_is_not_built() -> None:
+    assert _left('<bpmn:scriptTask id="s"><bpmn:script></bpmn:script></bpmn:scriptTask>') == ["s"]
+
+
+def test_script_is_built() -> None:
+    assert _left('<bpmn:scriptTask id="s"><bpmn:script>return 1;</bpmn:script></bpmn:scriptTask>') == []
+
+
+def test_assignment_is_built() -> None:
+    mapping = '<uipath:mapping version="v1"><uipath:output name="x" source="=1" var="x"/></uipath:mapping>'
+    assert _left(f'<bpmn:task id="a">{_ext(mapping)}</bpmn:task>') == []
+
+
+def test_tagged_stand_in_is_not_built() -> None:
+    tag = '<uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags>'
+    assert _left(f'<bpmn:sendTask id="a">{_ext(tag)}</bpmn:sendTask>') == ["a"]

@@ -1,10 +1,10 @@
 task_id: skill-bpmn-smoke-draft-skeleton-fork-exits
 description: >
-  Draft-mode smoke eval for error paths around a parallel fork: the user asks
-  to see the shape first, so the phase 2 skeleton routes the order, forks the
+  Shape-first smoke eval for error paths around a parallel fork: the user asks
+  to see the shape first, so the model routes the order, forks the
   packing steps, and draws the error handling so no path out of the fork stops
   at a plain end event while the join waits (it ends in terminate or rejoins).
-  No registry call; stops at the approval gate instead of wiring real nodes.
+  No registry call, and nothing is wired.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "feature:approval-gate"]
 
 run_limits:
@@ -28,23 +28,34 @@ initial_prompt: |
 
 success_criteria:
   - type: command_not_executed
-    description: "Agent made no registry discovery before the shape was approved (the preflight kind list is allowed)"
+    description: "Agent made no registry discovery for a shape (listing the elements is allowed)"
     tool_name: "Bash"
     command_pattern: '(?:\buip|\$UIP)\s+maestro\s+(?:bpmn\s+)?registry\s+(?:pull|search|get|prepare|describe)\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 2.0
     pass_threshold: 1.0
 
+  # The model script uploads unless it is told not to, so its call counts too.
   - type: command_not_executed
     description: "Agent did not upload, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+upload'
+    command_pattern: '(uip|\$UIP)\s+solution\s+upload|scripts/model\.mjs\b(?=[\s\S]*\s--outline\b)(?![\s\S]*\s--(?:no-upload|project)\b)'
     weight: 1.0
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Skeleton routes the order, forks the packing steps, ends every path out of the fork in terminate or the join, has full DI and project metadata, and validates with zero errors"
+    description: "The shape routes the order, forks the packing steps, ends every path out of the fork in terminate or the join, has full DI and project metadata, and validates with zero errors"
     command: "python3 $REFERENCE_DIR/smoke/check_draft_skeleton.py FulfilmentSketch --fork-exits-safe"
     timeout: 60
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
+
+  # Informational: which path built the shape. Without `registry catalog` in the
+  # installed `uip`, the script stops and the agent builds the skeleton by hand.
+  - type: command_executed
+    description: "Recorded whether the agent called the skill's model script"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 0
