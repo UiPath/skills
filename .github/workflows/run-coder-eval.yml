@@ -207,7 +207,7 @@ jobs:
         run: |
           set -euo pipefail
           img="ghcr.io/uipath/coder-eval-agent:${CE_IMAGE_TAG}"
-          echo "${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "${{ secrets.GH_PACKAGES_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker pull "$img"
           docker run --rm --entrypoint pip "$img" freeze --exclude-editable | grep -vE '^coder-eval| @ ' > "$RUNNER_TEMP/ce-constraints.txt"
           docker logout ghcr.io
