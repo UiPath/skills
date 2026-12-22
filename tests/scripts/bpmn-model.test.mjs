@@ -404,12 +404,12 @@ test("a form writes a variable that another step also sets, or that a group hold
 });
 
 test("record steps search for their entity by name, not by what they do, and say so when part of the lookup failed", async () => {
-  const steps = ["Create contract registry entry", "Read the contract registry"].map((s) => ({ step: s, id: "x", type: "Intsvc.ActivityExecution", asked: "DataFabric.CreateRecord" })), calls = [];
+  const steps = ["Create contract registry entry", "Read the contract registry entries"].map((s) => ({ step: s, id: "x", type: "Intsvc.ActivityExecution", asked: "DataFabric.CreateRecord" })), calls = [];
   const fabric = { ok: true, data: [conn("UiPath Data Fabric", "Enabled", "Shared")] };
   const ask = (list) => lookedUp(steps, (c) => { calls.push(c); return c.startsWith("is ") ? fabric : c.startsWith("df ") ? list : { ok: true, data: /--search contract/.test(c) ? [{ Name: "ContractRegistry", Folder: "Legal", FolderKey: "f9" }] : [] }; });
   const found = await ask({ ok: false, data: {}, message: "slow" });
   assert.deepEqual(found.map((n) => [n.found[0].name, n.found[0].folderKey, n.found[0].connections.length]), [["ContractRegistry", "f9", 1], ["ContractRegistry", "f9", 1]]);
-  assert.ok(!calls.some((c) => /include-folders|--search (creat|read)/.test(c)), calls.join("\n"));
+  assert.ok(!calls.some((c) => /include-folders|--search (creat|read|entr)/.test(c)), calls.join("\n"));
   const none = await lookedUp(steps, (c) => (c.startsWith("df ") ? { ok: false, data: {}, message: "slow" } : { ok: true, data: [] }));
   assert.equal(none[0].why, "not checked: slow");
 });

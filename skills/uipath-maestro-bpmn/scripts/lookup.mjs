@@ -21,8 +21,8 @@ const SKIP = new Set('a an and any are as at be by can do each for from get has 
 // The words of a name that can tell one resource from another, without their endings: "Classifying invoices" -> classify, invoic
 export const words = (name) => [...new Set(name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^\p{L}\p{N}]+/u)
   .filter((w) => w.length > 2 && !SKIP.has(w)).map((w) => (w.length > 5 ? w.replace(/(ations?|ings?|ions?|ers?|ed|es|e|s|y)$/, '') : w.replace(/s$/, ''))).filter((w) => w.length > 2))];
-// what a step does to a record says nothing about which entity holds it
-const ACTION = new Set('add creat delet fetch find insert list load look query read record regist remov row sav search stor updat writ'.split(' '));
+// what a step does to a record, or a word for the record itself, says nothing about which entity holds it
+const ACTION = new Set('add creat delet entri entry fetch find insert list load look query read record regist remov row sav search stor updat writ'.split(' '));
 const flat = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 // The rows whose names hold most of the words, and a reason that shows how far the search went, so nobody repeats a complete one.
 function best(rows, stems, tried = stems, max = 3) {
