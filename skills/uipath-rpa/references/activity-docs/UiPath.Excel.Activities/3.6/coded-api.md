@@ -9,7 +9,7 @@ Perform Excel operations — read, write, format, chart, filter, sort, and manag
 
 ## Required Namespaces
 
-Every `.cs` file that uses this API needs its own `using` directives. This includes files whose class derives from `CodedWorkflow`, not only helper classes and test files:
+Each `.cs` file needs `using` directives for the namespaces it uses. This includes files whose class derives from `CodedWorkflow`, not only helper classes and test files. Add the ones you need from this list:
 
 ```csharp
 using System;
@@ -22,7 +22,7 @@ using UiPath.Excel.Activities.API;         // IWorkHandle and IWorkbookQuickHand
 using UiPath.Excel.Activities.API.Models;  // WorkbookOptions, UseOptions, etc. (ConflictBehavior is in UiPath.Excel)
 ```
 
-> **Note:** A `using` directive applies only to the file that contains it, and coded projects have no implicit usings. Studio adds these namespaces only to a new coded file that it creates while this package is installed. In a file created any other way (by hand, by a coding agent, or before the package was installed), add them yourself.
+> **Note:** An ordinary `using` directive applies only to the file that contains it. Only a `global using` covers the whole project, and coded projects have no implicit ones. Studio adds these namespaces only to a new coded file that it creates while this package is installed. In a file created any other way (by hand, by a coding agent, or before the package was installed), add them yourself.
 >
 > Without `using UiPath.Excel.Activities.API;`, calls such as `workbook.ReadRange(...)`, `workbook.GetSheets(...)`, and `handle.Filter(...)` fail with `CS1061`. `ExcelOperations.ReadRange(workbook, ...)` fails with `CS0103`.
 >
@@ -860,7 +860,7 @@ public void Execute()
     {
         Path = "C:\\Output\\new_report.xlsx",
         CreateNew = true,
-        ConflictBehavior = ConflictBehavior.Replace
+        ConflictBehavior = UiPath.Excel.ConflictBehavior.Replace
     };
 
     using var workbook = excel.UseWorkBook(options);
@@ -886,7 +886,7 @@ public void Execute()
         MacroSetting = MacroSetting.DisableAll
     });
 
-    var useOptions = new UseOptions
+    var useOptions = new UiPath.Excel.Activities.API.Models.UseOptions
     {
         Path = "C:\\Data\\large_dataset.xlsx",
         ExcelProcess = process,

@@ -105,16 +105,16 @@ namespace MyProject
             using var workbook = excel.UseExcelFile("data.xlsx");
 
             // ForEachRow iterates over rows in a range
-            workbook.Sheet["Sheet1"].ForEachRow(hasHeaders: true, action: (row, index) =>
+            workbook.Sheet["Sheet1"].ForEachRow(EmptyRowBehavior.Stop, forceFirstRowAsHeaders: true, saveAfterEachRow: false, row =>
             {
-                string name = row["Name"]?.ToString();
-                string status = row["Status"]?.ToString();
+                string name = row.ByField["Name"]?.ToString();
+                string status = row.ByField["Status"]?.ToString();
 
                 if (status == "Pending")
                 {
-                    Log($"Row {index}: {name} is pending — processing...");
+                    Log($"{name} is pending — processing...");
                     // Write back to the Status column
-                    row["Status"] = "Processed";
+                    row.ByField["Status"] = "Processed";
                 }
             });
         }
@@ -146,14 +146,14 @@ namespace MyProject
             DataTable sourceData = workbook.Sheet["RawData"].ReadRange(hasHeaders: true, visibleRowsOnly: false);
 
             // Create a summary on another sheet
-            workbook.AddSheet("Summary");
+            workbook.InsertSheet("Summary");
             workbook.Sheet["Summary"].Cell["A1"].WriteCell("Total Records");
             workbook.Sheet["Summary"].Cell["B1"].WriteCell(sourceData.Rows.Count.ToString());
             workbook.Sheet["Summary"].Cell["A2"].WriteCell("Generated");
             workbook.Sheet["Summary"].Cell["B2"].WriteCell(DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
 
             // Copy filtered data to another sheet
-            workbook.AddSheet("Filtered");
+            workbook.InsertSheet("Filtered");
             var filtered = sourceData.Select("Amount > 1000");
             if (filtered.Length > 0)
             {
@@ -170,6 +170,7 @@ namespace MyProject
 ## Named Table Operations (Windows API)
 
 ```csharp
+using System.Collections.Generic;
 using System.Data;
 using UiPath.CodedWorkflows;
 using UiPath.Excel;
@@ -190,14 +191,20 @@ namespace MyProject
             DataTable salesData = workbook.Table["SalesTable"].ReadRange(hasHeaders: true, visibleRowsOnly: false);
 
             // Filter the table
-            workbook.Sheet["Sheet1"].FilterTable("SalesTable", "Region", "North");
+            workbook.Table["SalesTable"].Filter(new FilterOptions
+            {
+                ColumnName = "Region",
+                Filter = new BasicFilter { Values = new List<string> { "North" } }
+            });
 
             // Read only visible (filtered) rows
             DataTable filteredSales = workbook.Table["SalesTable"].ReadRange(hasHeaders: true, visibleRowsOnly: true);
             Log($"North region has {filteredSales.Rows.Count} sales");
 
             // Sort the table
-            workbook.Sheet["Sheet1"].Sort("A:A", ascending: true);
+            var descriptor = new SortXDescriptor();
+            descriptor.SortColumns.Add(new SortXColumnModel("Amount", OrderType.Ascending));
+            workbook.Table["SalesTable"].Sort(descriptor, hasHeaders: true);
         }
     }
 }
@@ -223,24 +230,29 @@ namespace MyProject
             using var workbook = excel.UseExcelFile("template.xlsx");
 
             // Find and replace placeholders
-            workbook.Sheet["Sheet1"].FindReplace(
+            workbook.Sheet["Sheet1"].FindReplaceValue(
                 "{{CompanyName}}",
-                "Acme Corporation",
-                FindReplaceOptions.ReplaceAll
+                FindReplaceOptions.ReplaceAll,
+                replaceWith: "Acme Corporation",
+                lookIn: LookInOptions.Values,
+                matchCase: false,
+                matchEntireCellContents: false
             );
 
-            workbook.Sheet["Sheet1"].FindReplace(
+            workbook.Sheet["Sheet1"].FindReplaceValue(
                 "{{Date}}",
-                DateTime.Now.ToString("MMMM dd, yyyy"),
-                FindReplaceOptions.ReplaceAll
+                FindReplaceOptions.ReplaceAll,
+                replaceWith: DateTime.Now.ToString("MMMM dd, yyyy"),
+                lookIn: LookInOptions.Values,
+                matchCase: false,
+                matchEntireCellContents: false
             );
 
             // Lookup a value
-            object result = workbook.Sheet["Sheet1"].VLookup(
-                "ProductA",
-                "A:C",
-                3,
-                MatchType.ExactlyEqual
+            object result = workbook.Sheet["Sheet1"].Range["A:C"].VLookup(
+                label: "ProductA",
+                columnIndex: 3,
+                exactMatch: true
             );
             Log($"ProductA price: {result}");
         }
@@ -267,10 +279,10 @@ namespace MyProject
             using var workbook = excel.UseExcelFile("report.xlsx");
 
             // Save the entire workbook as PDF
-            workbook.SaveAsPdf(@"C:\Output\report.pdf", PdfSaveQuality.StandardQuality);
+            workbook.SaveAsPdf(@"C:\Output\report.pdf", replaceExisting: true);
 
             // Save as a different Excel format
-            workbook.SaveAs(@"C:\Output\report_copy.xlsx", ExcelSaveAsType.OpenXmlWorkbook);
+            workbook.SaveExcelFileAs(@"C:\Output\report_copy.xlsx", ExcelSaveAsType.OpenXmlWorkbook);
         }
     }
 }
@@ -343,10 +355,12 @@ namespace MyProject
         public void Execute()
         {
             // Read a CSV file
-            DataTable csvData = ExcelFile.ReadCSV(
-                "input.csv",
-                addHeaders: true,
-                delimiter: DelimitatorOptions.Comma
+            DataTable csvData = ExcelOperations.ReadCsvFile(
+                filePath: "input.csv",
+                delimiter: DelimitatorOptions.Comma,
+                includeColumnNames: true,
+                encodingStr: "utf-8",
+                ignoreQuotes: false
             );
 
             Log($"CSV has {csvData.Rows.Count} rows and {csvData.Columns.Count} columns");
@@ -358,11 +372,13 @@ namespace MyProject
             }
 
             // Write to a CSV file
-            ExcelFile.WriteCSV(
-                "output.csv",
-                csvData,
+            ExcelOperations.WriteCsvFile(
+                filePath: "output.csv",
+                data: csvData,
+                delimiter: DelimitatorOptions.Comma,
                 addHeaders: true,
-                delimiter: DelimitatorOptions.Comma
+                encodingStr: "utf-8",
+                shouldQuote: true
             );
         }
     }
@@ -372,6 +388,7 @@ namespace MyProject
 ## Excel Process Scope with Macros
 
 ```csharp
+using System.Collections.Generic;
 using UiPath.CodedWorkflows;
 using UiPath.Excel;
 using UiPath.Excel.Activities;
@@ -401,7 +418,7 @@ namespace MyProject
             });
 
             // Execute a macro
-            workbook.ExecuteMacro("GenerateReport");
+            workbook.ExecuteMacro("GenerateReport", new List<object>());
 
             // Read the results
             var results = workbook.Sheet["Results"].ReadRange(hasHeaders: true, visibleRowsOnly: false);

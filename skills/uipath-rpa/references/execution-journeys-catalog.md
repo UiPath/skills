@@ -37,13 +37,13 @@ T1 is one message: `init`, every read, [xaml/xaml-basics-and-rules.md](xaml/xaml
 | Turn | Emit in ONE assistant message |
 |---|---|
 | **T1 — Scaffold + context** | Run ONE `Bash` chain: `init` with the XAML journey flags `&&` `packages versions` per known package, and ask the package version question beside it ([execution-maps-guide.md § Sequential gates](execution-maps-guide.md#sequential-gates--never-batch-across-these)). In parallel, `Read` [assets/codedworkflow-template.md](../assets/codedworkflow-template.md) and [coded/operations-guide.md § Coding Guidelines](coded/operations-guide.md#coding-guidelines), then recall memory. |
-| **T2 — Author + install** | `Write` each `.cs` (Rules 13–19); `Read` `project.json`; `Edit` it for `entryPoints` (Rule 15) and `fileInfoCollection` (Rule 10); run `packages install` in `Bash`; read `.local/docs/packages/<PackageId>/coded/coded-api.md` for installed services. |
+| **T2 — Author + install** | `Write` each `.cs` (Rules 13–19); `Read` `project.json`; `Edit` it for `entryPoints` (Rule 15) and `fileInfoCollection` (Rule 10); run `packages install` in `Bash`; read `.local/docs/packages/<PackageId>/coded/coded-api.md`, or `<PackageId>/coded-api.md` when there is no `coded/` folder, for installed services. |
 | **T3 — Gate** | Run one sequential `Bash` chain/loop over every edited file: per-file relative-`--file-path` `validate` `&&` `build` `&&` optional `run --file-path "<RELATIVE_FILE>" --skip-build` `&&` `cat` every output file, per [execution-maps-guide.md § Gate ≠ runtime proof](execution-maps-guide.md#gate--runtime-proof). |
 | **T4 — Report** | Send one message with no shell calls, using greenfield XAML T5's shape: judge T3 verdict and `cat` output, then parallel `Write`s for both context files, qualifying memory, and SKILL.md § Completion Output. |
 
 ## Journey: Brownfield coded edit
 
-Use the brownfield XAML journey with coded reads and no pitfalls-vet turn: T1 `Read` target `.cs` plus `.local/docs/.../coded/coded-api.md` for touched services, and `packages versions` for every package the edit uses; T2 `Edit`s, only after T1's discovery result has arrived or the skip gate tripped, plus the package version question when one is due; T3 `packages install` at the settled versions `&&` gate; T4 report.
+Use the brownfield XAML journey with coded reads and no pitfalls-vet turn: T1 `Read` target `.cs` plus `.local/docs/.../coded/coded-api.md` (or `.../coded-api.md` when there is no `coded/` folder) for touched services, and `packages versions` for every package the edit uses; T2 `Edit`s, only after T1's discovery result has arrived or the skip gate tripped, plus the package version question when one is due; T3 `packages install` at the settled versions `&&` gate; T4 report.
 
 ## Journey: UIA capture + build (XAML)
 

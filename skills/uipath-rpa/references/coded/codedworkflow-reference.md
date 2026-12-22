@@ -11,12 +11,13 @@ Mandatory for every coded workflow, test case, and source file. Cited as "Rule N
 15. **[Coded] Update `project.json` → `entryPoints`** when adding/removing workflow files in **Process** projects. **Tests and Library projects do NOT use `entryPoints`** — skip this step for those project types. For `fileInfoCollection` (required for every test case in every project type — XAML and coded alike), see Common Rule 10 (SKILL.md).
 16. **[Coded] One workflow/test case class per file**, class name must match file name.
 17. **[Coded] Namespace = sanitized project name** from `project.json` → `name`, **not the folder name**. Sanitize: remove spaces (`find all tabs` → `findalltabs`), replace hyphens with `_`, ensure valid C# identifier. **A `.` survives as a namespace separator, and the digit-leading segment it creates takes an `_` prefix** — `TokenOptim_Calc_V3.4_Coded` → `TokenOptim_Calc_V3._4_Coded`, *not* `TokenOptim_Calc_V3_4_Coded`. Dotted or digit-adjacent names: **confirm, don't derive** — read the `namespace` line of the generated `.local/.codedworkflows/ObjectRepository.cs`. A wrong namespace makes the file's own `Descriptors.*` references unresolvable.
+17a. **[Coded] Put the `using` directives a file needs in that file**, `CodedWorkflow` classes included. Namespaces that a package doc lists as "auto-imported" are only added to new files that Studio creates from a template. A file you write yourself has none of them, and calls to extension methods then fail with `CS1061`. See [operations-guide.md § Using Statements Rules](operations-guide.md#using-statements-rules).
 18. **[Coded] Entry method is always named `Execute`**.
 19. **[Coded] Use Coded Source Files** for reusable code — plain `.cs` files without `CodedWorkflow` inheritance, no entry point.
 
 ## Coded Quick Reference
 
-Coded workflows use standard C# development: create file → write code → validate → run. Activity discovery (`activities find`, `activities get-default-xaml`) is XAML-specific — for coded mode, check `{projectRoot}/.local/docs/packages/{PackageId}/coded/coded-api.md` first for service API docs, then fall back to `packages inspect`, then to the bundled per-package coded docs at `../activity-docs/<PackageId>/<closest-version>/coded/`. See [§ Inspect NuGet Package Tool](#inspect-nuget-package-tool-on-demand-api-discovery).
+Coded workflows use standard C# development: create file → write code → validate → run. Activity discovery (`activities find`, `activities get-default-xaml`) is XAML-specific — for coded mode, check `{projectRoot}/.local/docs/packages/{PackageId}/coded/coded-api.md` first for service API docs (some packages, such as Excel, Word and Presentations, ship it one level up, at `{PackageId}/coded-api.md`), then fall back to `packages inspect`, then to the bundled per-package coded docs at `../activity-docs/<PackageId>/<closest-version>/coded/` or `<closest-version>/coded-api.md`, whichever exists (some versions have neither). See [§ Inspect NuGet Package Tool](#inspect-nuget-package-tool-on-demand-api-discovery).
 
 ### Three Types of .cs Files
 
@@ -338,7 +339,7 @@ Code templates: [assets/codedworkflow-template.md § Before/After Hooks Template
 
 ## Inspect NuGet Package Tool (On-Demand API Discovery)
 
-Use this when `.local/docs/packages/<PackageId>/coded/coded-api.md` doesn't cover an API, when the user has a different package version, or when you need ground-truth method signatures. Bundled fallback: `references/activity-docs/<PackageId>/<closest-version>/coded/` in this skill ships per-package coded docs (`<service>.md` overview, `api.md` / `windows-api.md` + `portable-api.md` signatures, `examples.md`) for the major UiPath packages — read those when `.local/docs` has no coded docs for the package, picking the version folder closest to the installed one.
+Use this when the package's `coded-api.md` (`.local/docs/packages/<PackageId>/coded/coded-api.md` or `.local/docs/packages/<PackageId>/coded-api.md`) doesn't cover an API, when the user has a different package version, or when you need ground-truth method signatures. Bundled fallback: `references/activity-docs/<PackageId>/<closest-version>/coded/` in this skill ships per-package coded docs (`<service>.md` overview, `api.md` / `windows-api.md` + `portable-api.md` signatures, `examples.md`) for the major UiPath packages. Some version folders have a single `coded-api.md` at their root instead. Read these docs when `.local/docs` has no coded docs for the package, picking the version folder closest to the installed one. If that folder has no coded docs either, use `packages inspect`.
 
 ### How to Run
 
@@ -375,7 +376,7 @@ uip rpa packages inspect --nupkg-path ~/.nuget/packages/csvhelper/33.1.0/csvhelp
 
 ### When to Use
 
-- **First**, check for pre-generated coded API docs at `{projectRoot}/.local/docs/packages/{PackageId}/coded/coded-api.md` — these contain service API signatures and usage for coded workflows. Use `packages inspect` only when these docs are missing or insufficient.
+- **First**, check for pre-generated coded API docs at `{projectRoot}/.local/docs/packages/{PackageId}/coded/coded-api.md` or `{projectRoot}/.local/docs/packages/{PackageId}/coded-api.md` — these contain service API signatures and usage for coded workflows. Use `packages inspect` only when these docs are missing or insufficient.
 - You encounter an unknown activity/method not in reference files
 - The user's `project.json` has a different package version than reference docs
 - You need exact method signatures, parameter types, or enum values
