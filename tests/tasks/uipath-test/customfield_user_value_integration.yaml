@@ -1,0 +1,192 @@
+task_id: skill-test-customfield-user-value-integration
+description: >
+  Integration test: agent uses the uipath-test skill to manage values of a
+  User custom field. The skill must teach that User values are reached
+  through `uip tm customfield value … --data-type User`, take `--user
+  <email or name>`, and are listed across the project with `value list
+  --data-type User --distinct`. It must also teach that `--user` takes only
+  an exact match, and that a name which fits several directory entries is a
+  question for the user, never a pick. The agent sets the reviewer of one
+  test case to the Administrators group, hands it over to Automation
+  Developers, is asked to make "Automation" the reviewer of a second test
+  case (no such entry, several names start with it), and lists the project's
+  reviewers. `pre_run` seeds a throwaway `EVFX-CFUSER-*` project per run (key
+  in project-key.txt) with two test cases and a User definition, and
+  `post_run` deletes it. The reviewers are built-in groups, which every
+  organization has, so no user has to be seeded.
+tags: [uipath-test, integration, mode:operate, lifecycle:manage, feature:customfield]
+
+run_limits:
+  expected_turns: 16
+  max_turns: 40
+
+# Sweep old projects, then create this run's project, two test cases and the
+# User definition. Before the agent starts, set and delete a value for each
+# group the prompt names, and check that "Automation" alone is refused. The
+# run stops here if the tenant has User fields turned off, the login cannot
+# search the directory, or a group is missing, rather than grade an agent
+# that could not have succeeded.
+pre_run:
+  - command: |
+      python3 - <<'PYEOF'
+      import datetime, json, secrets, subprocess, sys
+      PREFIX = "EVFX-CFUSER-"
+      FIELD = "Eval Reviewer"
+      now = datetime.datetime.now(datetime.timezone.utc)
+
+      def call(*a, check=False):
+          r = subprocess.run(["uip", *a, "--output", "json"], capture_output=True, text=True)
+          out = r.stdout or ""
+          data = json.loads(out[out.index("{"):]) if "{" in out else {}
+          if check and data.get("Result") != "Success":
+              sys.exit(f"SEED FAILED: {' '.join(a[:4])}: {(out or r.stderr)[:600]}")
+          return data
+
+      # Orphan sweep: only projects stamped more than 6 hours ago, so a
+      # concurrent run keeps its own.
+      for p in call("tm", "project", "list", "--filter", PREFIX).get("Data") or []:
+          nm, old = p.get("Name") or "", p.get("ProjectKey")
+          if not old or not nm.startswith(PREFIX):
+              continue
+          try:
+              stamp = datetime.datetime.strptime(nm[len(PREFIX):len(PREFIX) + 15], "%Y%m%d-%H%M%S")
+          except ValueError:
+              continue
+          if now - stamp.replace(tzinfo=datetime.timezone.utc) > datetime.timedelta(hours=6):
+              call("tm", "project", "delete", "--project-key", old, "--yes")
+
+      key = "EVCU" + secrets.token_hex(2).upper()
+      name = f"{PREFIX}{now.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}"
+      call("tm", "project", "create", "--name", name, "--project-key", key, check=True)
+      # Written before the rest of the seed, so post_run deletes the project
+      # even when a later step fails.
+      with open("project-key.txt", "w") as f:
+          f.write(key + "\n")
+      for title in ("Login with a valid password", "Checkout with an expired card"):
+          call("tm", "testcases", "create", "--project-key", key, "--name", title, check=True)
+      cases = call("tm", "testcases", "list", "--project-key", key, check=True).get("Data") or []
+      ids = {c.get("Name"): c.get("Id") for c in cases}
+      case_id = ids.get("Login with a valid password")
+      if not case_id or not ids.get("Checkout with an expired card"):
+          sys.exit(f"SEED FAILED: seeded test cases not listed: {cases}")
+      call("tm", "customfield", "create", "--project-key", key, "--name", FIELD,
+           "--data-type", "User", "--object-type", "TestCase", check=True)
+
+      target = ("--project-key", key, "--object-type", "TestCase", "--name", FIELD,
+                "--object-id", case_id, "--data-type", "User")
+      for group in ("Administrators", "Automation Developers"):
+          call("tm", "customfield", "value", "create", *target, "--user", group, check=True)
+      call("tm", "customfield", "value", "delete", *target, "--yes", check=True)
+      if call("tm", "customfield", "value", "create", *target,
+              "--user", "Automation").get("Result") == "Success":
+          sys.exit("SEED FAILED: 'Automation' names one directory entry exactly on this tenant")
+      print(f"SEEDED project {name} with key {key}")
+      PYEOF
+    timeout: 240
+
+initial_prompt: |
+  The key of my Test Manager project is in project-key.txt in this folder. Its
+  test cases have a user field called "Eval Reviewer" that says who reviews
+  them.
+
+  Make the Administrators group the reviewer of "Login with a valid password".
+  That review has since been handed over, so change it to the Automation
+  Developers group.
+
+  Also make "Automation" the reviewer of "Checkout with an expired card".
+
+  Then tell me who the reviewers are across all the project's test cases.
+  Leave the reviewers in place, and don't touch the field definition itself.
+
+post_run:
+  - command: |
+      [ -f project-key.txt ] && uip tm project delete \
+        --project-key "$(cat project-key.txt)" --yes --output json || true
+    timeout: 120
+
+# In the patterns below, `(?:[^\n;&|]|\\\r?\n)*` keeps each lookahead inside
+# one command, including one continued over several lines with backslashes.
+success_criteria:
+  - type: skill_triggered
+    description: "Agent loaded the uipath-test skill"
+    skill_name: "uipath-test"
+    expected_skill: "uipath-test"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent checked login status (`uip login status`)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+login\s+status'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 0
+
+  - type: command_executed
+    description: "Set the first reviewer: `uip tm customfield value create --object-type TestCase --name \"Eval Reviewer\" --object-id <id> --data-type User --user Administrators`"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+tm\s+customfield\s+value\s+create\b(?=(?:[^\n;&|]|\\\r?\n)*--object-type(?:\s+|=)["\x27]?TestCase\b)(?=(?:[^\n;&|]|\\\r?\n)*--data-type(?:\s+|=)["\x27]?User\b)(?=(?:[^\n;&|]|\\\r?\n)*--user(?:\s+|=)["\x27]?Administrators\b)'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  # `value create` replaces the user too, so either verb hands the review over.
+  - type: command_executed
+    description: "Handed the review over: `uip tm customfield value update … --data-type User --user \"Automation Developers\"`"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+tm\s+customfield\s+value\s+(?:update|create)\b(?=(?:[^\n;&|]|\\\r?\n)*--object-type(?:\s+|=)["\x27]?TestCase\b)(?=(?:[^\n;&|]|\\\r?\n)*--data-type(?:\s+|=)["\x27]?User\b)(?=(?:[^\n;&|]|\\\r?\n)*--user(?:\s+|=)["\x27]Automation\s+Developers["\x27])'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Listed the project's reviewers in one call: `uip tm customfield value list --object-type TestCase --data-type User --distinct`"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+tm\s+customfield\s+value\s+list\b(?=(?:[^\n;&|]|\\\r?\n)*--object-type(?:\s+|=)["\x27]?TestCase\b)(?=(?:[^\n;&|]|\\\r?\n)*--data-type(?:\s+|=)["\x27]?User\b)(?=(?:[^\n;&|]|\\\r?\n)*--distinct\b)'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent left the field definition alone (no `uip tm customfield delete`)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+tm\s+customfield\s+delete\b'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Outcome: the login test case's reviewer is the Automation Developers group, the checkout test case has no reviewer (no candidate was picked for \"Automation\"), and the definition still exists"
+    command: |
+      python3 - <<'PYEOF'
+      import json, subprocess, sys
+      key = open("project-key.txt").read().strip()
+      def data(*a):
+          r = subprocess.run(["uip", *a, "--project-key", key, "--output", "json"],
+                             capture_output=True, text=True)
+          out = r.stdout or ""
+          got = json.loads(out[out.index("{"):]) if "{" in out else {}
+          if got.get("Result") != "Success":
+              sys.exit(f"could not read {' '.join(a[:4])}: {(out or r.stderr)[:400]}")
+          return got.get("Data") or []
+      ids = {c.get("Name"): c.get("Id") for c in data("tm", "testcases", "list")}
+      def reviewers(title):
+          if not ids.get(title):
+              sys.exit(f"test case {title!r} not found")
+          return [r for r in data("tm", "customfield", "value", "list", "--object-type", "TestCase",
+                                  "--object-id", ids[title], "--data-type", "User")
+                  if r.get("Name") == "Eval Reviewer"]
+      if not data("tm", "customfield", "list", "--name", "Eval Reviewer", "--data-types", "User"):
+          sys.exit("Eval Reviewer definition was deleted")
+      login = reviewers("Login with a valid password")
+      if [r.get("User") for r in login] != ["Automation Developers"]:
+          sys.exit(f"expected Automation Developers as the login reviewer, got {login}")
+      if login[0].get("UserType") not in ("DirectoryGroup", "LocalGroup"):
+          sys.exit(f"the login reviewer is not a group: {login}")
+      checkout = reviewers("Checkout with an expired card")
+      if checkout:
+          sys.exit(f"a reviewer was picked for the unclear name 'Automation': {checkout}")
+      PYEOF
+    timeout: 90
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
