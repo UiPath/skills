@@ -9,5 +9,6 @@
   "solution list": "served by the Studio Web host while no solution is open: UiPath/Autopilot src/packages/autopilot-plugin-studioweb/src/cli/interceptors/homeSolutions.ts (SW-34995)",
   "solution open": "served by the Studio Web host while no solution is open: UiPath/Autopilot src/packages/autopilot-plugin-studioweb/src/cli/interceptors/homeSolutions.ts (SW-34995)",
   "solution pin": "served by the Studio Web host while no solution is open: UiPath/Autopilot src/packages/autopilot-plugin-studioweb/src/cli/interceptors/homeSolutions.ts (SW-35524)",
+  "solution save": "served by the Studio Web host while no solution is open: UiPath/Autopilot src/packages/autopilot-plugin-studioweb/src/cli/interceptors/homeSolutions.ts (SW-35647)",
   "solution unpin": "served by the Studio Web host while no solution is open: UiPath/Autopilot src/packages/autopilot-plugin-studioweb/src/cli/interceptors/homeSolutions.ts (SW-35524)"
 }
