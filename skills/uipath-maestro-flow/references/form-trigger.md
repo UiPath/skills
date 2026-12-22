@@ -77,9 +77,11 @@ uip or triggers get <TRIGGER_KEY> --type form --folder-key "<FOLDER_KEY>" --outp
 2. Hand over the trigger's `Url`. When the folder has more than one form
    trigger, run `triggers get` on each: its `EntryPointPath` starts with
    `content/<FLOW_NAME>.bpmn`, where `<FLOW_NAME>` is the `.flow` file's
-   name. `Name` does not tell them apart (`Flow_Form Trigger_<id>`). If no
-   trigger matches the user's flow, list each `EntryPointPath` with its
-   `Url` and let the user choose.
+   name. `Name` does not tell them apart (`Flow_Form Trigger_<id>`). When the
+   user describes the form ("the expense form"), open each candidate `.flow`
+   file and match its form fields. If that leaves more than one trigger, or
+   none, list each flow with its `Url` and let the user choose. Never pick
+   one by guessing.
 3. An empty list means the flow is not deployed in that folder, or its
    deployment has not finished: the entry's `OperationStatus` says which.
    - `InProgress`: run `solution deploy list` again, at most three times.
