@@ -156,9 +156,11 @@ def check_authoring_surface(dmn_file: Path, root: ET.Element) -> None:
     expression is left alone: `editor` is per-decision, and which surface the designer wants for
     that file is not something this suite can evidence.
     """
+    # Only the schema's namespace and the one Studio Web still writes count: a marker whose prefix is
+    # bound anywhere else is not read.
     element = next((found for uri in (UIPATH_NS, STUDIO_WEB_UIPATH_NS)
-                    if (found := root.find("dmn:extensionElements/uipath:authoring",
-                                           {**NS, "uipath": uri})) is not None), None)
+                    if (found := root.find(f"dmn:extensionElements/{{{uri}}}authoring", NS)) is not None),
+                   None)
     surface = element.get("surface") if element is not None else None
     if not surface:
         fail(f"{dmn_file} declares no <uipath:authoring surface=\"...\" /> in the definitions' "
