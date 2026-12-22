@@ -209,7 +209,7 @@ Before writing C# in a project that already holds `.cs` files, learn its convent
 
 ## Configure UI Targets (Object Repository)
 
-For any `uiAutomation.*` code. Read the UIA package guide (`{PROJECT_DIR}/.local/docs/packages/UiPath.UIAutomation.Activities/ui-automation-guide.md`) in full first (Rule 7); target configuration, indication fallback and multi-step flows are in the target-capture orchestration reference it mandates. Configure every missing target first, through `uia-configure-target`, then write the code with real descriptor paths; never call the internal `uip rpa uia` CLIs outside that flow, which skips selector improvement and OR registration. Runtime selector recovery: [uia-policies-catalog.md § Runtime Selector Failure Recovery](../uia-policies-catalog.md#runtime-selector-failure-recovery).
+For any `uiAutomation.*` code. Read the UIA package guide (`{PROJECT_DIR}/.local/docs/packages/UiPath.UIAutomation.Activities/ui-automation-guide.md`) in full first (Rule 7); target configuration, indication fallback and multi-step flows are in the target-capture orchestration reference it mandates. Create every missing target first, through the package's create target procedure, then write the code with real descriptor paths; never call the internal `uip rpa uia` CLIs outside that flow, which skips selector improvement and OR registration. Runtime selector recovery: [uia-policies-catalog.md § Runtime Selector Failure Recovery](../uia-policies-catalog.md#runtime-selector-failure-recovery).
 
 Find each descriptor in the order the package's coded authoring guide § Finding Descriptors gives, which also says how to regenerate a missing or stale `ObjectRepository.cs` and how its member names are derived.
 
