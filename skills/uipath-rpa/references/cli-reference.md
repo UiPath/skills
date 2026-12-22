@@ -422,6 +422,8 @@ The folder `Key` is the UUID and `Path` is the human path. Either is accepted by
 
 `uip solution publish` expects a packed `.zip`, so run `uip solution pack` first, then `uip solution publish "<ZIP_PATH>"`; standalone projects use `uip rpa publish`. `solution upload` targets Studio Web, while `solution publish` targets the packed solution feed and later `solution deploy`; they are not interchangeable. Re-publishing an existing `<id>:<version>` returns `409 Conflict - {"message":"Package already exists.","errorCode":1004}`; bump `--package-version` or `project.json` `projectVersion`. If `pack` succeeds but analyzer output contains errors, warnings may be the cause; run `uip rpa analyze "<PROJECT_DIR>"` (project directory positional) when a clean signal is needed.
 
+Before packing a project that is not itself a template, check that `isTemplate` in its `project.json` is `false`. With `true`, `validate`, `build`, `run` and packing, alone or in a solution, all succeed without reporting it, but the result is a template package with no compiled assembly in `lib/`, so every job of the published process fails before its first activity with `Could not load file or assembly '<PROJECT_NAME>, …'`.
+
 ## CLI Error Recovery
 
 Diagnose the category, apply recovery, and retry once; do not loop the same failing command.
