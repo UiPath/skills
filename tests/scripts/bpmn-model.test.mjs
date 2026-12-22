@@ -366,6 +366,27 @@ test("finish stops at the first bad line with what check said, and uploads nothi
   assert.match(s.result().needs[0].why, /not checked: not signed in/);
   const bad = s.finish([], { FAKE_CHECK_FAILS: "1" });
   assert.deepEqual([bad.code, bad.json().stage, bad.json().detail[0].Message], [1, "Check", "bad line"]);
+  assert.doesNotMatch(s.calls(), /--bindings/);
+  mkdirSync(join(s.work, ".flow-sdk")); writeFileSync(join(s.work, ".flow-sdk", "bindings.json"), "{}");
   assert.equal(s.finish([], { FAKE_BUILT: boundFile }).code, 0);
+  assert.match(s.calls(), /check .* --bindings \.flow-sdk/, "check reads what prepare recorded");
   assert.doesNotMatch(s.calls(), /solution (upload|download)/);
+});
+
+test("finish refuses to upload while a bound step leaves its variable empty, and records job results no run has shown", posix, (t) => {
+  const s = sandbox(t), list = join(s.work, "list.json"), env = { ...ON, ELEMENT_LIST_FILE: list };
+  writeFileSync(list, JSON.stringify({ Data: { Entries: [...LIST.Entries, el("Orchestrator.StartAgentJob", [at("step", "bpmn:ServiceTask")])] } }));
+  const file = (rows, name = "Real") => `<uipath:inputOutput id="kind" elementId="sortIt" /><bpmn:serviceTask id="sortIt"><uipath:input name="name" value="${name}" />${rows}</bpmn:serviceTask>`;
+  const before = file("", "UNBOUND"), uploads = () => s.calls().match(/solution upload/g).length;
+  assert.equal(s.run(["--name", "Claims"], { ...env, FAKE_BUILT: before }, "when a claim arrives [bpmn:StartEvent]:\n  kind = sort it [Orchestrator.StartAgentJob]\n").code, 0);
+  assert.deepEqual(s.result().needs[0].sets, ["kind"]);
+  const other = file('<uipath:output name="title" source="=result.title" var="title" />');
+  const stopped = s.finish([], { ...env, FAKE_BUILT: other, FAKE_CLOUD: before });
+  assert.deepEqual([stopped.code, stopped.json().stage, uploads()], [1, "Fill", 1]);
+  assert.match(stopped.json().detail[0], /"Sort it" \(sortIt\) is bound, but nothing fills "kind"/);
+  assert.equal(s.finish(["--needs", "kind: the agent does not return it"], { ...env, FAKE_BUILT: other, FAKE_CLOUD: before }).code, 0, "a gap that is told is accepted");
+  assert.equal(s.finish([], { ...env, FAKE_BUILT: other, FAKE_CLOUD: other }).code, 0, "and stays accepted");
+  const full = file('<uipath:output name="kind" source="=result.category" var="kind" />');
+  for (const cloud of [other, full]) assert.equal(s.finish(["--unverified", "the tone"], { ...env, FAKE_BUILT: full, FAKE_CLOUD: cloud }).code, 0);
+  assert.deepEqual(s.result().unverified.sort(), ["Sort it: no run has shown what it returns as category", "the tone"]);
 });

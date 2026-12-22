@@ -88,7 +88,7 @@ if (!named.has(name) && plain) {
     declare(name);
     if (named.has(name)) return;
     const start = ir.unbound.find((n) => n.id === 'Event_start');
-    if (start) start.sets = [...new Set([...(start.sets ?? []), name])]; else ir.unwired.push(`${name} (no step sets it)`);
+    if (start) start.sets = [...new Set([...(start.sets ?? []), v(name)])]; else ir.unwired.push(`${name} (no step sets it)`);
   };
   const ref = (name, items) => (items.includes(name.split('.')[0]) ? `iterator.${name}` : `vars.${path(name)}`);
   const value = (rhs, items) => { const w = rhs.startsWith('"') ? JSON.parse(rhs) : null; return w && (named.has(w.split('.')[0]) || items.includes(w.split('.')[0])) && /^[A-Za-z_][\w.]*$/.test(w) ? ref(w, items) : rhs; };
@@ -130,7 +130,7 @@ if (!named.has(name) && plain) {
         if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Set(compared[s.out] ?? [])]; o.outcomes = vals.length > 1 ? vals : [...vals, vals.length ? 'Other' : 'Done']; o.outcomeVar = v(s.out); declare(s.out, `, { elementId: ${q(sid)} }`); }
         else { declare(s.out); if (!needsResource(s.el)) ir.unwired.push(`${s.out} (set by "${s.label}")`); }
       }
-      if (needsResource(s.el)) unbound(s.label, s.el, sid, s.out);
+      if (needsResource(s.el)) unbound(s.label, s.el, sid, s.out && v(s.out));
       const empty = blank(s.el, s.target); if (empty) ir.unwired.push(`${s.label} (${empty})`);
       timed(s, s.label);
       return handlers(stepLine(s.el, s.target, o), s.handlers, ind, items);

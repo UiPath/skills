@@ -228,7 +228,7 @@ The `<Name>.bpmn.ts` Model wrote is ordinary builder source: every Critical Rule
 The script already looked up the tenant and wrote what is missing: `needs` in its answer and in `<Name>.result.json`. Read no reference for a step the table covers.
 
 1. **Pick.** A `found` row fits a step only when its name and folder show it does that step's work; one shared word is not enough. When several fit, take the one the request names, by name and folder; else the one marked `default`; else leave the step. A row marked `personal` is the user's own: take it only when the request names it. Never swap in a same-named row from another folder. Look up more only for a resource the request names and `found` lacks, or a `why` that says `not checked` (for personal connections, only when the request names one, and take it only from the user's own workspace folder): every lookup in one Bash call, as [Find the resources](references/draft-skeleton.md#find-the-resources) says. Create a resource only when the request asks for it.
-2. **Edit the source once**, with every change below in it, using the file editing tool: `sed -i` differs between macOS and Linux. Keep each step's id, name and element type: the type is Model's choice, and a missing resource never changes it. Leave a step with no fitting row as Model wrote it, and invent no name for it.
+2. **Edit the source once**, with every change below in it, using the file editing tool, never `sed -i`. Open the source with the file reading tool first, not `cat`: the editing tool refuses a file it has not seen opened. Change the lines that differ; do not write the whole file again. Keep each step's id, name and element type: the type is Model's choice, and a missing resource never changes it. Leave a step with no fitting row as Model wrote it, and invent no name for it.
 
    | Step's `type` | Write in place of its line |
    |---|---|
@@ -245,7 +245,7 @@ The script already looked up the tenant and wrote what is missing: `needs` in it
    ```
 
    - Argument names come from `uip or processes get <key> --output json` (`InputArgumentsSchema`, `OutputArgumentsSchema`), for every picked job in the one Bash call.
-   - A variable in a job's `outputs` belongs to that job: declare it `.var('<VARIABLE>', '<TYPE>', { elementId: '<ID>' })`. A need's `sets` lists the variables its step should fill.
+   - A variable in a job's `outputs` belongs to that job: declare it `.var('<VARIABLE>', '<TYPE>', { elementId: '<ID>' })`. A need's `sets` lists the variables its step fills: map each one, under that name, even when you add others.
    - **Connector steps:** read what the operation needs before `prepare`, never find it by failed `prepare` runs.
      1. `uip maestro registry search '<SERVICE> <WORK>' --limit 5 --output json`, for every connector step in one Bash call; the action is the last part of `NodeType`.
      2. In one Bash call, `uip maestro registry describe <NODE_TYPE> --output plain` for each: it lists the required inputs, and for each lookup input the list it reads (`lookup: <LIST>`) and the fields it matches on. A lookup value the request does not give comes from `uip is resources run list <CONNECTOR_KEY> <LIST> --connection-id <id> --output json`. That prints one page: enough for a short list of choices, never proof that a channel or project is absent.
@@ -269,13 +269,13 @@ The script already looked up the tenant and wrote what is missing: `needs` in it
      ```
    - An `unboundType` tag goes when its step is bound. A start, wait or handler named `… (…, not bound)` becomes the event its name says, and the suffix goes.
    - `notWired`: write each script, condition and HTTP request, and the fields a person's form shows, from data the process has ([Process contract](references/bpmn-runtime.md#variables-and-the-process-contract)). Leave one whose data only an unbound step gives. Check each `checkTimes` value against the request. A value the request leaves open gets a plausible one; never invent an identifier or URL.
-3. **Finish** with one command, from the directory `prepare` ran in when a connector was bound:
+3. **Finish** with one command, from the directory `prepare` ran in when a connector was bound. Run no `check`, `compile` or `validate` of your own first: this command runs them, with the connector bindings a bare `check` misses:
 
    ```bash
    node <SKILL_DIR>/scripts/finish.mjs --name <Name> --assumed "<VALUE_CHOSEN>" --needs "<WHAT_IS_MISSING>"
    ```
 
-   It checks, compiles, validates, compares the Studio Web copy with the one uploaded, uploads again when Model uploaded, and rewrites `needs` with the steps still unbound. Pass one `--assumed` per value you chose, one `--needs "<STEP>: <GAP>"` per gap not already under `needs`, and one `--unverified` per mapping no run has shown; leave them out when there is none. `--out <dir>` when Model had it.
+   It checks, compiles, validates, compares the Studio Web copy with the one uploaded, uploads again when Model uploaded, and rewrites `needs` with the steps still unbound. Pass one `--assumed` per value you chose, one `--needs "<STEP>: <GAP>"` per gap not already under `needs`, and one `--unverified` per other thing no run has shown (the script writes that of the job results itself); leave them out when there is none. `--out <dir>` when Model had it.
 
 | Answer | Do |
 |---|---|

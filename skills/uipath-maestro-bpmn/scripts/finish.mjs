@@ -4,11 +4,11 @@
 // Usage: node finish.mjs --name <Name> [--out <dir>] [--needs <text>]... [--assumed <text>]... [--unverified <text>]...
 // Run it from the directory `uip maestro registry prepare` ran in. Prints one JSON answer, for the agent and not the user.
 // Exits 1 with { ok: false, stage, ... } when it stops; the project keeps its last good file, and the command can be run again.
-import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fail, fingerprint, now, options, runner, step, timing } from './uip.mjs';
-import { stillUnbound } from './unbound.mjs';
+import { jobOutputs, stillUnbound, unfilled } from './unbound.mjs';
 
 const opt = options(process.argv.slice(2), { value: { '--name': 'name', '--out': 'out', '--profile': 'profile' }, list: { '--needs': 'needs', '--assumed': 'assumed', '--unverified': 'unverified' } }, { out: '.' });
 const file = join(resolve(opt.out), `${opt.name}.result.json`);
@@ -34,12 +34,21 @@ async function cloud() {
 const again = !!was.url, checkingCloud = again ? timed('Compare with Studio Web', cloud()) : null;
 
 const built = join(temp, `${opt.name}.bpmn`);
-const checking = timed('Check', run(['maestro', 'bpmn', 'check', was.source, '--source'])), compiled = await timed('Compile', run(['maestro', 'bpmn', 'compile', was.source, '-o', built]));
+// compile reads what `prepare` recorded by itself; check has to be told
+const recorded = join('.flow-sdk', 'bindings.json');
+const checking = timed('Check', run(['maestro', 'bpmn', 'check', was.source, '--source', ...(existsSync(recorded) ? ['--bindings', recorded] : [])])), compiled = await timed('Compile', run(['maestro', 'bpmn', 'compile', was.source, '-o', built]));
 const checked = await checking;
 if (!checked.ok) stop('Check', checked);
 if (!compiled.ok) stop('Compile', compiled);
 const formatted = await timed('Format', run(['maestro', 'bpmn', 'format', built]));
 if (!formatted.ok) stop('Format', formatted);
+// The steps Model left unbound, kept over every run. One that is bound now should fill the variables Model named for it.
+const flat = (t) => String(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), tells = (t, x) => ` ${flat(t)} `.includes(` ${flat(x)} `);
+const modelled = was.modelled ?? (was.needs ?? []).filter((n) => n.id).map(({ step, id, type, sets }) => ({ step, id, type, sets }));
+const made = readFileSync(built, 'utf8'), bound = modelled.filter((n) => !stillUnbound(made, n.id));
+const told = [...(opt.needs ?? []), ...(was.needs ?? []).map((n) => n.note ?? (n.id ? '' : n.missing))];
+const empty = bound.flatMap((n) => unfilled(made, n.sets ?? []).filter((x) => !told.some((t) => tells(t, x))).map((x) => `"${n.step}" (${n.id}) is bound, but nothing fills "${x}"`));
+if (empty.length) fail('Fill', 'A variable Model declared is never filled. Nothing was uploaded.', { detail: empty, source: was.source, next: "Map the step's result to the variable in its `outputs`, or drop the variable when nothing reads it. When the resource does not return the value, pass --needs \"<variable>: <what is missing>\". Then run this command once more." });
 const seen = await checkingCloud;
 if (seen?.edited) { keep = true; fail('cloud', 'The process was edited in Studio Web since the upload. Nothing was replaced there or here.', { edited: seen.edited, source: was.source, next: 'Build on that copy, as references/operate.md, "Check the cloud copy before editing", says.' }); }
 // refresh reads the project's own file, so the last good one is put back when it or validate refuses the new one
@@ -53,16 +62,21 @@ for (const [label, args] of [['Refresh', ['refresh', was.project]], ['Validate',
 }
 
 const xml = readFileSync(bpmn, 'utf8'), { needResource, notWired, timing: first, uploadError, ...kept } = was;
-const answer = { ...kept, ok: true, needs: (was.needs ?? []).filter((n) => !n.id || stillUnbound(xml, n.id)) };
+const answer = { ...kept, modelled, ok: true, needs: (was.needs ?? []).filter((n) => !n.id || stillUnbound(xml, n.id)) };
 // A gap told again, by this run or an earlier one, is written once; one about a step already listed goes on that step's line.
-const flat = (t) => String(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 for (const t of opt.needs ?? []) {
-  const row = answer.needs.find((n) => n.id && [n.step, n.id].some((x) => ` ${flat(t)} `.includes(` ${flat(x)} `)));
+  const row = answer.needs.find((n) => n.id && [n.step, n.id].some((x) => tells(t, x)));
   if (row) row.note = t; else if (!answer.needs.some((n) => !n.id && flat(n.missing) === flat(t))) answer.needs.push({ missing: t });
 }
 // what validate still warns about, without what `needs` already says: a step with no resource, and what it would have set
 const known = (l) => answer.needs.some((n) => n.id && (l.includes(`#${n.id} `) || l.includes(`[${n.id}]`) || (n.sets ?? []).some((x) => l.includes(`"vars.${x}"`)) || (n.type === 'Orchestrator.StartJob' && l.includes('is a literal, not a binding'))));
 answer.warnings = warned.split('\n').filter((l) => /^\s*- /.test(l)).map((l) => l.trim().slice(2)).filter((l) => !known(l));
+// a job's result names come from its declaration, or a guess: only a run shows them, and this script runs nothing
+const UNSEEN = ': no run has shown what it returns as ';
+const unseen = bound.filter((n) => jobOutputs(xml, n.id).length).map((n) => `${n.step}${UNSEEN}${jobOutputs(xml, n.id).join(', ')}`);
+was.unverified = [...(was.unverified ?? []).filter((l) => !l.includes(UNSEEN)), ...unseen];
+if (!was.unverified.length) delete was.unverified;
+delete answer.unverified;
 for (const k of ['assumed', 'unverified']) if (opt[k] || was[k]) answer[k] = [...new Set([...(was[k] ?? []), ...(opt[k] ?? [])])];
 if (uploadError && !again) answer.uploadError = uploadError;
 if (again && seen.unchecked) answer.uploadError = `could not check the copy in Studio Web first: ${seen.unchecked}`;
