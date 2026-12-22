@@ -48,8 +48,10 @@ Do not give `inlineAgent` a `memory`; `check` refuses it (`AGENT_MEMORY_NOT_AUTH
 
 ```bash
 uip solution resources list --source remote --kind MemorySpace --search "<MEMORY_SPACE_NAME>" --output json
-uip solution resources add --source remote --kind MemorySpace --name "<MEMORY_SPACE_NAME>" \
-  --folder-path "<MEMORY_SPACE_FOLDER>" --solution-folder "<Solution>" --output json
+<!--skill-flavor:memory-space-declare:start-->
+# declare it in "<Solution>": a remote MemorySpace "<MEMORY_SPACE_NAME>" in folder
+# "<MEMORY_SPACE_FOLDER>", with the uipath-solution skill
+<!--skill-flavor:memory-space-declare:end-->
 uip agent memory add <FeatureName> --memory-space "<MEMORY_SPACE_NAME>" \
   --folder-path "<MEMORY_SPACE_FOLDER>" --field <inputSchema-key>=1 \
   --path "<Solution>/<Name>/<source>" --output json
@@ -57,7 +59,7 @@ uip agent refresh "<Solution>/<Name>/<source>" --inline-in-flow \
   --bindings-target "<Solution>/<Name>/bindings_v2.json" --output json
 ```
 
-If `memory add` reports `SolutionResource.Status: NotDeclared`, run the `resources add` line, then run `memory add` again. Check threshold, result count, and search mode with `uip agent memory add --help`. Do not add items: real runs add them after deploy (`uip agent memory item add --help`).
+If `memory add` reports `SolutionResource.Status: NotDeclared`, declare the space as above, then run `memory add` again. Check threshold, result count, and search mode with `uip agent memory add --help`. Do not add items: real runs add them after deploy (`uip agent memory item add --help`).
 
 ## Evidence boundary
 
@@ -66,8 +68,7 @@ Every resource here is tenant data, runtime behavior, or both. No local rung cal
 ## Voice and conversational agents
 
 <!--skill-flavor:voice-conversational-resources-sdk-version:start-->
-**Needs `@uipath/maestro-builder-sdk` 6.88.2 or later.** Older SDKs accept these options without findings and compile no tool, context, or escalation nodes. Upgrade the copy in use: run `npm install
-@uipath/maestro-builder-sdk@latest` in a workspace with its own `node_modules` copy (used before the global one), else run `npm install -g @uipath/maestro-builder-sdk@latest`.
+**Needs `@uipath/maestro-builder-sdk` 6.88.2 or later.** Older SDKs accept these options without findings and compile no tool, context, or escalation nodes. Upgrade the copy in use: in a workspace with its own `node_modules` copy (used before the global one), else the global one.
 <!--skill-flavor:voice-conversational-resources-sdk-version:end-->
 
 - **`check` codes.** All three agents share the inline rules under `FLOW_AGENT_TOOL_*`, `FLOW_AGENT_ESCALATION_*`, `FLOW_AGENT_RESOURCE_*`, and `FLOW_AGENT_CONTEXT_*`; messages name the kind (`Voice agent step "a" …`). SDKs older than 6.88.2 use `INLINE_AGENT_TOOL_*`, `INLINE_AGENT_ESCALATION_*`, `INLINE_AGENT_RESOURCE_*`, and `AGENT_CONTEXT_*` for an inline agent.

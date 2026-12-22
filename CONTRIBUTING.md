@@ -80,7 +80,7 @@ Tool wiring lives outside `skills/`:
 | Cursor IDE | `.cursor/rules/*.mdc` | Scoped MDC rules: `token-optimization` (always-apply), `skill-structure` + `content-quality` (glob-scoped), `skill-review` + `pr-review` (agent-requested) |
 | GitHub Copilot coding agent | `AGENTS.md` (symlink → `CLAUDE.md`) | Copilot reads `AGENTS.md` natively (since Aug 2025) |
 
-The repo relies on symlinks: `AGENTS.md`, `.agents/skills/`, and `preview/skills/uipath-maestro-{flow,case,bpmn}` (each → its promoted `skills/uipath-maestro-*` tree). On Windows, enable them before cloning (`git config --global core.symlinks true`, with Developer Mode or an elevated shell); otherwise each link checks out as a small text file.
+The repo relies on symlinks: `AGENTS.md` and `.agents/skills/`. `preview/skills/uipath-maestro-{flow,case,bpmn}` are real folders (forks of the promoted skills, for the version 7 preview of `@uipath/maestro-builder-sdk`), and no other preview skill is a symlink. On Windows, enable them before cloning (`git config --global core.symlinks true`, with Developer Mode or an elevated shell); otherwise each link checks out as a small text file.
 
 When adding a skill, put its canonical files under `skills/uipath-<name>/`.
 Every custom flavor includes that canonical skill automatically. Review the

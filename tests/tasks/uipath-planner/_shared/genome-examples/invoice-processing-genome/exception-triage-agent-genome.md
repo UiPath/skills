@@ -66,11 +66,11 @@ No open decisions.
 ## Business Rules
 
 ### Step 4: Propose
-- Reject outranks credit note, which outranks correction.
-- `CorrectedRecord` never changes vendor or invoice number; those are reject candidates when wrong.
+- Reject outranks credit note, which outranks correction. (BR-01)
+- `CorrectedRecord` never changes vendor or invoice number; those are reject candidates when wrong. (BR-02)
 
 ### General
-- The agent has no tool that writes anywhere. Guardrail: output must be one of the three proposals or `manual`.
+- The agent has no tool that writes anywhere. Guardrail: output must be one of the three proposals or `manual`. (BR-03)
 
 ## Error Handling
 

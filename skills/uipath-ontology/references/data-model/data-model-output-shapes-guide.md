@@ -1,6 +1,6 @@
 # Data Model Output Shapes Guide — the join checks, the manifest, the check report and the ledger
 
-The JSON shapes of the pack artifacts written from phase 3 on: the join checks, the manifest the compiler reads, the check report and a ledger row. The inputs' shapes — the pack manifest, the typed model, the discovery record and the partition manifest — are [data-model-artifact-shapes-guide.md](data-model-artifact-shapes-guide.md), with the conventions both files share. **The guide declares; it does not enforce** ([data-model-pipeline-guide.md § Who enforces a shape](data-model-pipeline-guide.md)), except for the manifest, which the compiler refuses when it breaks its format.
+The JSON shapes of the pack artifacts written from phase 3 on: the join checks, the manifest the compiler reads, the check report, the access contract and a ledger row. The inputs' shapes — the pack manifest, the typed model, the discovery record and the partition manifest — are [data-model-artifact-shapes-guide.md](data-model-artifact-shapes-guide.md), with the conventions both files share. **The guide declares; it does not enforce** ([data-model-pipeline-guide.md § Who enforces a shape](data-model-pipeline-guide.md)), except for the manifest, which the compiler refuses when it breaks its format.
 
 Read it by section — the shape of the artifact being written, not the whole file.
 
@@ -18,20 +18,21 @@ The file is one key, `joins` (object[], required), one record per tested join:
 | `property` | id \| null | yes, may be null | the `op:` the join carries, or null for a fold that carries none |
 | `sampled` | object | yes | `from` and `to`, each the number of rows read |
 | `distinct` | object | yes | `from` and `to`, each the number of distinct non-empty values |
-| `containment` | number | yes | `\|distinct(from) ∩ distinct(to)\| / \|distinct(from)\|`, 0–1, three decimals |
-| `toUnique` | number | yes | `\|distinct(to)\| / \|to\|` over non-empty values, 0–1, three decimals |
+| `containment` | number \| null | yes, may be null | `\|distinct(from) ∩ distinct(to)\| / \|distinct(from)\|`, 0–1, three decimals; null when `distinct.from` or `distinct.to` is 0 |
+| `toUnique` | number \| null | yes, may be null | `\|distinct(to)\| / \|to\|` over non-empty values, 0–1, three decimals; null when `distinct.to` is 0 |
+| `alternatives` | object[] | yes, may be empty | each alternative pair, one side of the bound pair replaced by a candidate column (correspondence guide phase 3 § Join feasibility), whose containment reached `JOIN_CONTAINMENT`: `from` and `to` (the `fld:` pair) and its `containment` |
 | `verdict` | string | yes | `pass`, `fail` or `review` — the whole vocabulary |
-| `exception` | id \| null | yes, may be null | the `E<n>` a `fail` or `review` wrote |
+| `exception` | id \| null | yes, may be null | the `E<n>` a `fail` or `review` wrote. A `pass` with a low or unmeasured containment is a warning and writes none (correspondence guide phase 3 § Join feasibility) |
 
 ```json
 {"joins":[
  {"id":"jn:<SF_CONNECTION>/WorkOrder/AccountId=<SF_CONNECTION>/Account/Id",
   "from":"fld:<SF_CONNECTION>/WorkOrder/AccountId","to":"fld:<SF_CONNECTION>/Account/Id","property":"op:servicedAccount",
   "sampled":{"from":1000,"to":1000},"distinct":{"from":412,"to":1000},
-  "containment":0.983,"toUnique":1.0,"verdict":"pass","exception":null}]}
+  "containment":0.983,"toUnique":1.0,"alternatives":[],"verdict":"pass","exception":null}]}
 ```
 
-Illustrative values. A containment of 0.983 over 412 distinct references is a pass; the 1000 distinct keys on the referenced side are why Jaccard (412 / 1000 at best) would have understated it.
+Illustrative values. The verdict is `pass` because the referenced side is unique. The containment of 0.983 over 412 distinct references is reported beside it and is above the warning threshold; the 1000 distinct keys on the referenced side are why Jaccard (412 / 1000 at best) would have understated it.
 
 ## Shape — the manifest
 
@@ -89,9 +90,9 @@ Illustrative. `Total`'s precision is a default (D7). `SupplierId` is a key field
 | `run` | string | yes | the manifest's `run`, so a report is attributable to one run of the pack |
 | `verdict` | object[] | yes | one row per artifact **and per input**: `artifact` (its `path` as the pack manifest lists it — the `.ofn` and the constraints `.ttl` take a row of their own, because an exception against an input blocks every artifact derived from it), `state` (`clear` or `blocked` — **the whole vocabulary**), `blockedBy` (the `E<n>` ids, empty when clear) |
 | `realization` | object[] | yes | one row per class of the model: `class` (a `cls:`), `lane` (`native`, `federated`, `reused` or `dropped`), `entities` (the entity names that carry it, empty when dropped), `reason` (string, **required when dropped**: the gate or exception, or `deferred on <issue>` for a deferral), `exception` (the `E<n>` when dropped). A class missing here is a defect |
-| `crossFileChecks` | object[] | yes | one row per check of [data-model-check-guide.md § The cross-file checks](data-model-check-guide.md): `check` (`namespaceAgrees`, `termsDeclared`, `joinsOnObjectProperties`, `tablesCreated`, `propertiesCovered`, `subjectsAgree`, `traceComplete`, `shapesTargetDeclared`), `subject` (the id or path it ran against), `result` (`pass` or `fail`), `message` (**required on a fail**) |
+| `crossFileChecks` | object[] | yes | one row per check of [data-model-check-guide.md § The cross-file checks](data-model-check-guide.md), and for `usageServed` one row per `use:` row: `check` (`namespaceAgrees`, `termsDeclared`, `joinsOnObjectProperties`, `tablesCreated`, `propertiesCovered`, `subjectsAgree`, `traceComplete`, `shapesTargetDeclared`, `usageServed`), `subject` (the id or path it ran against), `result` (`pass` or `fail`), `message` (**required on a fail**) |
 | `sourceChecks` | object[] | yes, may be empty | one row per check of [data-model-check-guide.md § The nine checks over the source YARRRML](data-model-check-guide.md), run against the **committed** source YARRRML: `check` (`blockKeyForm`, `subjectReadsPrimaryKey`, `oneSubjectKeyPerClass`, `fieldInDiscovery`, `blockCountInBounds`, `starWithinBudget`, `foldedKeySelected`, `classTypeRow`, `subjectKeyMatchesManifest`), `subject`, `result`, `message`. Empty when no class is federated |
-| `joinChecks` | object[] | yes, may be empty | one row per join of `<MODEL_NAME>-joins.json`: `join` (a `jn:`), `verdict` (`pass`, `fail`, `review` or `unverified` — the last for a join with a native side), `exception` (the `E<n>` when it blocks) |
+| `joinChecks` | object[] | yes, may be empty | one row per join of `<MODEL_NAME>-joins.json`: `join` (a `jn:`), `verdict` (`pass`, `fail`, `review` or `unverified` — the last for a join with a native side), `containment` (number or null, as the join record has it; null for `unverified`), `warning` (boolean: the verdict is `pass` and the containment is null or below `JOIN_CONTAINMENT`), `exception` (the `E<n>` when it blocks) |
 | `nativeReadBack` | object[] | yes, may be empty | one row per native entity: `entity`, `fields` (number), `differences` (string[], verbatim from `<MODEL_NAME>-result.json`; any entry is a defect) |
 | `datatypeAgreement` | object[] | yes | one row per cell per property, and per native field — the four readings and the three comparisons |
 | `reconciliation` | object[] | yes | one row per declared fact |
@@ -122,7 +123,7 @@ An illustrative report, trimmed, for a model with one native and one federated c
   {"check":"tablesCreated","subject":"invoice-approval.yarrrml.yml","result":"pass"},
   {"check":"traceComplete","subject":"invoice-approval-entities.json","result":"pass"}],
  "sourceChecks":[{"check":"subjectReadsPrimaryKey","subject":"cell:Supplier__Vendor","result":"pass"}],
- "joinChecks":[{"join":"jn:<SAP_CONNECTION>/Invoice/SupplierId=<SAP_CONNECTION>/Vendor/VendorId","verdict":"unverified"}],
+ "joinChecks":[{"join":"jn:<SAP_CONNECTION>/Invoice/SupplierId=<SAP_CONNECTION>/Vendor/VendorId","verdict":"unverified","containment":null,"warning":false}],
  "nativeReadBack":[{"entity":"Invoice","fields":7,"differences":[]}],
  "datatypeAgreement":[
   {"cell":null,"entity":"Invoice","field":"Total","property":"dp:Invoice.Total","discovered":null,
@@ -138,14 +139,138 @@ An illustrative report, trimmed, for a model with one native and one federated c
  "openItems":[{"subject":"cls:PaymentRun","item":"no allow-listed connector for the system the model names"}],
  "notPerformed":[
   {"check":"uip ont validate","why":"the model's namespace is the customer's, which uip ont refuses"},
+  {"check":"usageServed","why":"no usage profile was handed over"},
   {"check":"whether a file under resources/ is a registered solution resource","why":"pack, publish and deploy were not run"}]}
 ```
 
 Why `coverage.terms` is a list and not three numbers: a model whose properties carry labels and no comments is the common shape. Flat totals would report the same shortfall and say nothing about where it sits, and the shortfall is reported per kind or not usefully at all. The totals are the sum of the rows.
 
+## Shape — the access contract
+
+`<MODEL_NAME>-access-contract.json`, written at phase 7 ([data-model-access-contract-guide.md § The access contract](data-model-access-contract-guide.md#the-access-contract)).
+
+| Field | Type | Required | Is |
+|---|---|---|---|
+| `model` | string | yes | `<MODEL_NAME>` |
+| `folderKey` | string \| null | yes, may be null | the tenant folder the entities were created in, as the result has it; null when none were created |
+| `objects` | object[] | yes | one record per block of the target YARRRML |
+| `views` | object[] | yes, may be empty | one record per created entity and class whose `realizes` role in that entity is `view` |
+| `patterns` | object[] | yes, may be empty | one record per row of the usage profile; empty with no profile |
+
+| Record | Field | Type | Required | Is |
+|---|---|---|---|---|
+| object | `class` | id | yes | the `cls:` the block carries; a junction block's domain class |
+| | `block` | id | yes | the `blk:` the record was read from |
+| | `entity` | id | yes | the `ent:` the block sits over |
+| | `entityName` | string | yes | that entity's name, as created |
+| | `kind` | string | yes | `federated`, `native` or `reused` — the whole vocabulary |
+| | `folderKey` | string \| null | yes, may be null | the folder the entity is in: the top-level `folderKey`, or for a reused entity the partition manifest's `reused[].folder`; null for a reused entity at tenant level |
+| | `role` | string | yes | the class's `realizes` role in that entity; `reused` for a reused entity |
+| | `rowKey` | string | yes | the column carrying the key of the entity's primary source, `Id` on a native entity, and a reused entity's block `key`: unique per row |
+| | `key` | string | yes | the column the block's subject reads |
+| | `columns` | object | yes | each data property's name after `<Class>.` → the column its `po:` entry reads |
+| | `imported` | boolean \| null | yes, may be null | true when the result's `imported` lists the entity; null for a reused entity |
+| | `importException` | id \| null | yes, may be null | for an entity not imported, the latest open `E<n>` whose `subject` names it; null when none does |
+| | `links` | object[] | yes, may be empty | one record per object property the block carries or that is blocked |
+| link | `property` | id | yes | the `op:` |
+| | `to` | id | yes | the `cls:` the link reaches |
+| | `toEntity` | id \| null | yes, may be null | the `ent:` of the block the link reaches; null for `blocked` |
+| | `form` | string | yes | `same row`, `join`, `reference` or `blocked` — the whole vocabulary |
+| | `column` | string \| null | yes, may be null | for `join` and `reference`, the column on this entity; null otherwise |
+| | `toColumn` | string \| null | yes, may be null | the far block's key column, or for `join` the column `column` equals; null for `blocked` |
+| | `warning` | boolean | yes | the pair is not known to match |
+| | `warningReason` | string \| null | yes, may be null | `not measured`, `containment <n>`, `native side` or `key side not unique`; null when `warning` is false |
+| | `exception` | id \| null | yes, may be null | for `blocked`, the `E<n>` that blocks the property |
+| view | `class` | id | yes | the `cls:` the entity carries with role `view` |
+| | `entity` | id | yes | the `ent:` that carries it |
+| | `entityName` | string | yes | that entity's name, as created |
+| | `folderKey` | string | yes | the folder the entity is in: the top-level `folderKey` |
+| | `key` | string | yes | the column carrying the class's key on the entity's row |
+| | `columns` | object | yes | each data property's name after `<Class>.` → the column carrying it on the entity |
+| | `property` | id \| null | yes, may be null | the `op:` the class's source is joined to the entity's primary by; a way reads the view only for a `reach` entry over this property |
+| | `imported` | boolean | yes | true when the result's `imported` lists the entity |
+| pattern | `use` | id | yes | the `use:` row |
+| | `component` | string | yes | the row's component |
+| | `class` | id | yes | the row's `cls:`: the start class |
+| | `with` | id[] | yes, may be empty | the row's `with` |
+| | `access` | string | yes | the row's access |
+| | `served` | boolean | yes | check 9's result for the row: true for `pass` |
+| | `message` | string | yes | check 9's message for the row |
+| | `ways` | object[] | yes, may be empty | each correct way to serve the row, at most two; empty when none exists |
+| way | `start` | id | yes | the `blk:` the start class is read from; its entity holds every record of the class |
+| | `reach` | object[] | yes, may be empty | one record per class of `with`; empty when `with` is |
+| | `entities` | number | yes | how many distinct entities the way reads |
+| | `sources` | number | yes | how many source objects those entities join, in total |
+| | `recommended` | boolean | yes | true on exactly one way of a served row; false on every way of an unserved row |
+| reach | `class` | id | yes | the `cls:` of `with` it reaches |
+| | `from` | id | yes | the `cls:` it is reached from: the start class or another class of `with` |
+| | `property` | id | yes | the `op:` followed |
+| | `direction` | string | yes | `forward` when `from` is the property's domain, `inverse` otherwise — the whole vocabulary |
+| | `many` | boolean | yes | true when one `from` record can reach several |
+| | `form` | string | yes | `same row`, `join` or `reference` — the whole vocabulary |
+| | `block` | id \| null | yes, may be null | the `blk:` of the `objects` record the class is read from; null when `view` is set |
+| | `view` | id \| null | yes, may be null | the `ent:` of the `views` record for this `class` that the class is read from; null when `block` is set. Exactly one of `block` and `view` is set |
+| | `entity` | id | yes | the `ent:` the class is read from |
+| | `column` | string \| null | yes, may be null | for `join` and `reference`, the column on the entity `from` is read at; null for `same row` |
+| | `toColumn` | string \| null | yes, may be null | for `join` and `reference`, the column on `entity` that `column` equals; null for `same row` |
+
+```json
+{"model":"fieldservice","folderKey":"<FOLDER_KEY>",
+ "objects":[
+  {"class":"cls:ServiceAccount","block":"blk:ServiceAccount","entity":"ent:ServiceAccount","entityName":"ServiceAccount",
+   "kind":"federated","folderKey":"<FOLDER_KEY>","role":"owner","rowKey":"IdField","key":"IdField",
+   "columns":{"accountName":"Name","customerTier":"CustomerTierC"},"imported":true,"importException":null,"links":[]},
+  {"class":"cls:ServiceWorkOrder","block":"blk:ServiceWorkOrder","entity":"ent:ServiceWorkOrder","entityName":"ServiceWorkOrder",
+   "kind":"federated","folderKey":"<FOLDER_KEY>","role":"owner","rowKey":"IdField","key":"IdField",
+   "columns":{"workOrderNumber":"WorkOrderNumber"},"imported":true,"importException":null,
+   "links":[
+    {"property":"op:servicedAccount","to":"cls:ServiceAccount","toEntity":"ent:ServiceAccount","form":"join",
+     "column":"AccountId","toColumn":"IdField","warning":true,"warningReason":"not measured","exception":null},
+    {"property":"op:concernsAsset","to":"cls:InstalledAsset","toEntity":"ent:ServiceWorkOrder","form":"same row",
+     "column":null,"toColumn":"AssetIdField","warning":true,"warningReason":"not measured","exception":null}]},
+  {"class":"cls:InstalledAsset","block":"blk:InstalledAsset","entity":"ent:ServiceWorkOrder","entityName":"ServiceWorkOrder",
+   "kind":"federated","folderKey":"<FOLDER_KEY>","role":"owner","rowKey":"IdField","key":"AssetIdField",
+   "columns":{"serialNumber":"SerialNumber"},"imported":true,"importException":null,"links":[]}],
+ "views":[
+  {"class":"cls:ServiceAccount","entity":"ent:ServiceWorkOrder","entityName":"ServiceWorkOrder","folderKey":"<FOLDER_KEY>",
+   "key":"AccountIdField","columns":{"accountName":"AccountName","customerTier":"CustomerTierC"},
+   "property":"op:servicedAccount","imported":true}],
+ "patterns":[
+  {"use":"use:DispatchTriage/ServiceWorkOrder/1","component":"DispatchTriage","class":"cls:ServiceWorkOrder",
+   "with":["cls:ServiceAccount","cls:InstalledAsset"],"access":"read","served":true,
+   "message":"every class of with is reached from blk:ServiceWorkOrder. cls:InstalledAsset: followed op:concernsAsset from cls:ServiceWorkOrder; op:installedAtAccount joins it to cls:ServiceAccount, not usable: onto blk:InstalledAsset, whose key AssetIdField is not its rowKey IdField. cls:ServiceAccount: followed op:servicedAccount from cls:ServiceWorkOrder; op:installedAtAccount joins it to cls:InstalledAsset, not followed: another route was taken first",
+   "ways":[
+    {"start":"blk:ServiceWorkOrder","entities":2,"sources":4,"recommended":false,
+     "reach":[
+      {"class":"cls:InstalledAsset","from":"cls:ServiceWorkOrder","property":"op:concernsAsset","direction":"forward",
+       "many":false,"form":"same row","block":"blk:InstalledAsset","view":null,"entity":"ent:ServiceWorkOrder",
+       "column":null,"toColumn":null},
+      {"class":"cls:ServiceAccount","from":"cls:ServiceWorkOrder","property":"op:servicedAccount","direction":"forward",
+       "many":false,"form":"join","block":"blk:ServiceAccount","view":null,"entity":"ent:ServiceAccount",
+       "column":"AccountId","toColumn":"IdField"}]},
+    {"start":"blk:ServiceWorkOrder","entities":1,"sources":3,"recommended":true,
+     "reach":[
+      {"class":"cls:InstalledAsset","from":"cls:ServiceWorkOrder","property":"op:concernsAsset","direction":"forward",
+       "many":false,"form":"same row","block":"blk:InstalledAsset","view":null,"entity":"ent:ServiceWorkOrder",
+       "column":null,"toColumn":null},
+      {"class":"cls:ServiceAccount","from":"cls:ServiceWorkOrder","property":"op:servicedAccount","direction":"forward",
+       "many":false,"form":"same row","block":null,"view":"ent:ServiceWorkOrder","entity":"ent:ServiceWorkOrder",
+       "column":null,"toColumn":null}]}]},
+  {"use":"use:DispatchTriage/ServiceWorkOrder/2","component":"DispatchTriage","class":"cls:ServiceWorkOrder",
+   "with":[],"access":"read","served":true,
+   "message":"grp:ServiceWorkOrder has its primary over WorkOrder and its entity is created",
+   "ways":[{"start":"blk:ServiceWorkOrder","entities":1,"sources":3,"recommended":true,"reach":[]}]},
+  {"use":"use:AccountCoverageReview/ServiceAccount/1","component":"AccountCoverageReview","class":"cls:ServiceAccount",
+   "with":[],"access":"read","served":true,
+   "message":"grp:ServiceAccount has its primary over Account and its entity is created",
+   "ways":[{"start":"blk:ServiceAccount","entities":1,"sources":1,"recommended":true,"reach":[]}]}]}
+```
+
+Illustrative, trimmed: `objects` shows three of the model's blocks, and their `links` only those the patterns follow. Left out are the blocked `hasPartReservation` on the work order's block and `installedAtAccount` on the asset's, a `join` to `ServiceAccount` because the account is mapped from that entity. It joins two classes of the dispatch triage's `with`, so its `message` names it under each, after the route that class was reached by: under the account as a usable route not taken, and under the asset as no route, since reaching the asset from the account would join onto its `AssetIdField` on the work-order entity, whose `key` is not its `rowKey`. Every `views` and `patterns` record the profile of [data-model-artifact-shapes-guide.md § Shape — the usage profile](data-model-artifact-shapes-guide.md#shape--the-usage-profile) gives is shown, as [data-model-access-contract-guide.md § The access contract](data-model-access-contract-guide.md#the-access-contract) rules 7–12 derive it. In each `reach`, the asset comes before the account because `op:concernsAsset` sorts before `op:servicedAccount`. The account review starts from accounts, so its one way reads `ServiceAccount` and pages on `IdField`. The work-order entity carries the account's columns too, as a view: it holds only accounts some work order names, so no account review is pointed at it. The dispatch triage starts from work orders. Its first way joins to `ServiceAccount` for the account; its second reads the account off the work-order row through the view, one entity instead of two, and is recommended. The view may replace the join only because it was joined by `op:servicedAccount`, the property the reach follows. In both the asset is on the same row. Assets are read from the work-order entity: their `key` is `AssetIdField`, which repeats once per work order that names the asset, so a reader pages on the `rowKey`.
+
 ## Shape — a ledger row
 
-`<MODEL_NAME>-ledger.json`. The three row kinds, when each is written, and the seven rules on them — ids never reused, append-only with no state field, every decision naming what it chose between, every exception naming what it blocks, every exception recommending, a touch point being a decision, a deferral naming its issue — are [data-model-pipeline-guide.md § The ledger](data-model-pipeline-guide.md). A flat `rows` array in write order.
+`<MODEL_NAME>-ledger.json`. The three row kinds, when each is written, and the seven rules on them — ids never reused, append-only with no state field, every decision naming what it chose between, every exception naming what it blocks, every exception recommending, a touch point being a decision, a deferral naming its issue — are [data-model-ledger-guide.md § The ledger](data-model-ledger-guide.md). A flat `rows` array in write order.
 
 | Field | Type | Required | Is |
 |---|---|---|---|
@@ -160,8 +285,8 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 | `needs` | string | `exception` only | what a person must resolve. Where the blocked thing is narrower than a whole record — one `po:` entry of a block — `blocks` names the record and `needs` names the entry |
 | `recommends` | string | `exception` only | what the pipeline would take if the person said nothing, and **never what it did take**. Every stop in this pipeline computes before it asks ([data-model-pipeline-guide.md § Anti-patterns](data-model-pipeline-guide.md) 5), so an exception with no recommendation is a bare stop handed to someone who cannot answer it. `none: <REASON>` is a recommendation, for a class or key the model names no candidate for. Where the run proceeded on the recommendation rather than waiting, the `D<n>` that did so names this `E<n>` in `why` and the cost of a different answer belongs in `needs` |
 | `closes` | string | `resolution` only | the `E<n>` this row closes |
-| `decided` | string | `resolution` only | what the person decided — an id where the answer was a record |
-| `deferredOn` | string | `resolution`, when it defers | the external issue (key or URL) the held records wait on. Present only on a deferral ([data-model-pipeline-guide.md § The ledger](data-model-pipeline-guide.md) rule 7) |
+| `decided` | string | `resolution` only | what the person decided, or for a join-check exception a rerun closed, the passing `jn:` — an id where the answer was a record |
+| `deferredOn` | string | `resolution`, when it defers | the external issue (key or URL) the held records wait on. Present only on a deferral ([data-model-ledger-guide.md § The ledger](data-model-ledger-guide.md) rule 7) |
 
 ```json
 {"rows":[
