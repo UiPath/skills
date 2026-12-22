@@ -23,8 +23,8 @@ A clean `validate` + `build` does not prove runtime behavior. Silent failures th
 
 Check these yourself, since both phases pass:
 
-- A settings or data file the project reads (JSON, XML): neither phase opens it. Parse each one once after writing it. In JSON every backslash of a path is doubled.
-- A step that opens one item of a list the application shows in pages: it finds only the items of the page that is open. Go to the item's page first and, where the application can be reached, try an item beyond the first page.
+- A settings or data file the project reads: neither phase opens it. In JSON, write every backslash of a path as `\\`, and parse each JSON file you wrote in the same call as `build`: `node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8').replace(/^\uFEFF/,''))" "<SETTINGS_FILE>"` prints nothing when the file is valid.
+- A step that opens one item of a list the application shows in pages: it finds only the items of the page that is open. Have it go to the item's page first. When the workflow is run against the application, use an item beyond the first page.
 
 ## Sequential gates — never batch across these
 
