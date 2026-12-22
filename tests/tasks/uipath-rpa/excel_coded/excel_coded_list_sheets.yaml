@@ -1,0 +1,62 @@
+task_id: skill-rpa-excel-coded-list-sheets
+description: >
+  Skill-guided evaluation: the agent writes a coded workflow that lists a
+  workbook's sheets with the portable Excel API. Those operations are extension
+  methods, so the file compiles only with its own using directive for
+  UiPath.Excel.Activities.API; a file that Studio did not create has none.
+  Guards against docs that call these namespaces auto-imported. Graded on a
+  build that the harness runs, so any form that compiles is accepted.
+tags: [uipath-rpa, windows, smoke, mode:build, lifecycle:generate]
+
+run_limits:
+  expected_turns: 18
+  max_turns: 60
+  task_timeout: 1500
+  turn_timeout: 1500
+
+initial_prompt: |
+  Create a UiPath project called "WorkbookInventory" in the current directory.
+  It needs one coded (C#) workflow, `ListSheets.cs`, that takes the path of an
+  Excel workbook and returns the names of all its sheets.
+
+  The robots that run it do not have Microsoft Excel installed, so use the
+  cross-platform workbook API of the UiPath Excel package.
+
+  The work is complete only when the project builds without errors. Do not run
+  the workflow, and do not ask for approval or feedback.
+
+  The `uip` CLI is available and authenticated. Studio Desktop is not installed.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-rpa skill"
+    skill_name: "uipath-rpa"
+    expected_skill: "uipath-rpa"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: file_check
+    description: "Coded workflow lists the sheets through the portable Excel API"
+    path: "WorkbookInventory/ListSheets.cs"
+    patterns:
+      - pattern: 'class\s+ListSheets\s*:\s*CodedWorkflow\b'
+        must_match: true
+      - pattern: '\bUseWorkBook\s*\('
+        must_match: true
+      - pattern: '\bGetSheets\s*\('
+        must_match: true
+      - pattern: '\bUseExcelFile\s*\('
+        must_match: false
+    weight: 2.0
+    pass_threshold: 1.0
+
+  # `uip rpa validate` exits 0 with or without findings, so the build is the check.
+  # A missing using directive fails it with CS1061.
+  - type: run_command
+    description: "uip rpa build exits 0 against the project"
+    command: |-
+      python -c "import subprocess, os, sys, shutil, time; uip = shutil.which('uip') or 'uip'; env = dict(os.environ); env.pop('UIPATH_STUDIO_PID', None); run = lambda: subprocess.run([uip, 'rpa', 'build', os.path.abspath('WorkbookInventory'), '--output', 'json'], env=env, capture_output=True); r = next((r for r in (time.sleep(10 * bool(i)) or run() for i in range(12)) if r.returncode == 0 or b'RetryLater' not in r.stdout), None) or run(); sys.stdout.buffer.write(r.stdout); sys.stderr.buffer.write(r.stderr); sys.exit(r.returncode)"
+    timeout: 600
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
