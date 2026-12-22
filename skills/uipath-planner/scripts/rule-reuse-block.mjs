@@ -80,13 +80,17 @@ for (const dir of dirs) {
 // the anchor of §4's `#### Rule: <name>` heading, as GitHub and pandoc slugify it
 const anchor = (name) => `rule-${name.toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-")}`;
 
+// JSON for an HTML comment: a project name or path holding `-->` would end the comment and spill the
+// rest into the rendered document. \uXXXX escapes are plain JSON, so JSON.parse gives the value back.
+const comment = (value) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
+
 if (fails.length) { for (const f of fails) console.log(`FAIL: ${f}`); process.exit(1); }
 
 const block = [
   "| Project | Decisions | Called from | Source |",
   "|---|---|---|---|",
   ...rows.map((r) => `| \`${r.name}\` | ${r.decisions} | ${r.node} | [Rule: ${r.name}](#${anchor(r.name)}) |`),
-  `<!-- rule-bindings: ${JSON.stringify(rows.map((r) => r.binding))} -->`,
+  `<!-- rule-bindings: ${comment(rows.map((r) => r.binding))} -->`,
 ].join("\n");
 
 if (write) {
@@ -96,7 +100,7 @@ if (write) {
     process.exit(1);
   }
   writeFileSync(sddPath, sdd.replace(/<!-- rule-reuse:start -->[\s\S]*?<!-- rule-reuse:end -->/,
-    `<!-- rule-reuse:start -->\n${block}\n<!-- rule-reuse:end -->`));
+    () => `<!-- rule-reuse:start -->\n${block}\n<!-- rule-reuse:end -->`));
   console.log(`OK: ${rows.length} rule project(s) written into ${sddPath}`);
 } else {
   console.log(block);

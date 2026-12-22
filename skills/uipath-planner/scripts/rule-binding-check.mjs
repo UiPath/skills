@@ -29,6 +29,10 @@ if (!sdds.length) {
 }
 
 const BINDINGS = /<!--\s*rule-bindings:\s*([\s\S]*?)-->/;
+// JSON for an HTML comment: `-->` in a value would end the comment early (rule-reuse-block.mjs writes
+// it the same way). A string replacement would expand `$&` out of the values, so both replaces below
+// take a function.
+const comment = (value) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
 // a heading's anchor, as GitHub and pandoc slugify it
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-");
 
@@ -131,7 +135,7 @@ for (const sddPath of sdds) {
 
   if (write && patched) {
     writeFileSync(sddPath, sdd.replace(/<!-- rule-reuse:start -->([\s\S]*?)<!-- rule-reuse:end -->/, (_m, body) =>
-      `<!-- rule-reuse:start -->${body.replace(BINDINGS, `<!-- rule-bindings: ${JSON.stringify(bindings)} -->`)}<!-- rule-reuse:end -->`));
+      `<!-- rule-reuse:start -->${body.replace(BINDINGS, () => `<!-- rule-bindings: ${comment(bindings)} -->`)}<!-- rule-reuse:end -->`));
   }
 }
 
