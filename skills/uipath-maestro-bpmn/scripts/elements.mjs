@@ -83,6 +83,15 @@ export const ended = (steps) => {
   if (l.t === 'repeat') return ended(l.steps);
   return !!l.arms && l.arms.some((a) => a.kw === 'else') && l.arms.every((a) => ended(a.steps));
 };
+// true when some path stops at a plain end before the list runs out, its own handlers' paths included. A fail or stop
+// ends more than the path, a group or loop keeps its ends inside, and a parallel branch is already kept whole by emit.
+const QUITS = new Set(['bpmn:TerminateEventDefinition', 'bpmn:ErrorEventDefinition']);
+export const drops = (steps) => steps.some((s) =>
+  (s.t === 'end' && !QUITS.has(s.target?.def))
+  || (s.t === 'fork' && ended([s]) && s.branches.some(drops))
+  || (s.t === 'repeat' && drops(s.steps))
+  || s.arms?.some((a) => drops(a.steps))
+  || s.handlers?.some((h) => h.interrupting && (!ended(h.steps) || drops(h.steps))));
 // A line that comes after every path before it has ended can never run.
 export function unreachable(list, errors = []) {
   const steps = list.filter((k) => k.t !== 'handler');

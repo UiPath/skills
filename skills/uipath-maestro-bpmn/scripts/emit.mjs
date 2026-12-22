@@ -1,7 +1,7 @@
 // Outline tree -> `.bpmn.ts`. Every string goes through JSON.stringify; ids are [A-Za-z0-9_].
 // Also fills ir.unbound (steps that need a resource), ir.unwired (values no step sets yet) and ir.times (times to check).
 import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceArmLine, needsResource, blank } from './recipes.mjs';
-import { ended, all } from './elements.mjs';
+import { ended, drops, all } from './elements.mjs';
 import { condition, short } from './outline.mjs';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -28,8 +28,9 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const declare = (name, extra = '') => { const x = v(name); if (!vars.has(x)) vars.set(x, `  .var(${q(x)}, ${q(types.get(name) ?? 'string')}${extra})`); };
   // values each variable is compared with, so a human task's outcomes are the ones the process branches on
   const compared = {};
-  for (const s of all(ir)) for (const arm of s.arms ?? []) if (arm.text && arm.kw !== 'else') { arm.cond = condition(arm.text); for (const [k, v] of Object.entries(arm.cond?.values ?? {})) (compared[k] ??= []).push(...v); }
-  for (const s of all(ir)) if (s.t === 'repeat') { s.cond = condition(s.until); }
+  const compare = (cond) => { for (const [k, v] of Object.entries(cond?.values ?? {})) (compared[k] ??= []).push(...v); return cond; };
+  for (const s of all(ir)) for (const arm of s.arms ?? []) if (arm.text && arm.kw !== 'else') arm.cond = compare(condition(arm.text));
+  for (const s of all(ir)) if (s.t === 'repeat') s.cond = compare(condition(s.until));
   for (const s of all(ir)) {
     if (s.t === 'loop' && /^[A-Za-z_]\w*$/.test(s.list)) types.set(s.list, 'array');
     for (const c of [s.cond, ...(s.arms ?? []).map((a) => a.cond)]) for (const p of c?.parts ?? []) {
@@ -71,6 +72,9 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const unbound = (step, el) => ir.unbound.push({ step: short(step), type: el.variantOf ?? el.id });
   // a timer whose text names no duration it can read waits 1 day, and the user is told
   const timed = (n, label) => { if (n.target?.def === 'bpmn:TimerEventDefinition' && !n.timer) ir.times.push(`"${short(label)}" waits 1 day`); };
+  // The join waits for every branch, so a branch where one path ends early runs as a sub-process: that path ends the
+  // sub-process, and the branch still reaches the join.
+  const whole = (b) => (!ended(b) && drops(b) ? [{ t: 'block', label: b.find((s) => s.label)?.label ?? 'Branch', steps: b }] : b);
   function chain(steps, ind, items = []) {
     return steps.map((s) => {
     const pad = '  '.repeat(ind);
@@ -86,7 +90,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       return handlers(stepLine(s.el, s.target, o), s.handlers, ind, items);
     }
     if (s.t === 'end') { if (needsResource(s.el)) unbound(s.label, s.el); return endLine(s.el, s.target, { id: (s._id = id(s.label, 'end')), name: s.label, pad }); }
-    if (s.t === 'fork') return `${pad}.fork(${q((s._id = id('parallel', 'fork')))}, [\n${s.branches.map((b) => `${pad}  (b) => b\n${chain(b, ind + 2, items)},`).join('\n')}\n${pad}])`;
+    if (s.t === 'fork') return `${pad}.fork(${q((s._id = id('parallel', 'fork')))}, [\n${s.branches.map((b) => `${pad}  (b) => b\n${chain(whole(b), ind + 2, items)},`).join('\n')}\n${pad}])`;
     if (s.t === 'race') {
       const rid = (s._id = id('wait for first', 'race'));
       const arm = (a) => { if (needsResource(a.el)) unbound(a.event, a.el); timed(a, a.event); return raceArmLine(a.el, a.target, { pad: pad + '    ', id: id(a.event, 'event'), name: short(a.event), timer: a.timer, message: a.message ?? a.event }); };
@@ -99,7 +103,11 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       return handlers(`${pad}.subProcess(${q(sid)}, ${scope(sid, s.steps, ind, inner)}, { name: ${q(s.label)}${loop} })`, s.handlers, ind, items);
     }
     if (s.t === 'repeat') {
-      const body = chain(s.steps, ind, items), first = (s._id = s.steps[0]?._id);
+      // a parallel or "any of" split waits for every flow into it, so going back needs a merge in front of it: a
+      // decision with one way out, since the builder takes no bare gateway inside a branch
+      const split = s.steps[0]?.t === 'fork' || s.steps[0]?.inclusive, merge = split ? id('again', 'again') : null;
+      const inner = chain(s.steps, ind, items), first = (s._id = merge ?? s.steps[0]?._id);
+      const body = (split ? `${pad}.choose(${q(merge)}, [{ otherwise: true, body: (b) => b }])\n` : '') + inner;
       if (ended(s.steps)) return body; // refused by the outline check; kept so emit never throws
       const gid = id(s.until, 'until');
       return `${body}\n${pad}.choose(${q(gid)}, [\n${pad}  { when: ${q(when(s.cond, s.until, gid, items))}, label: 'Done', body: (b) => b },\n${pad}  { otherwise: true, label: 'Again', body: (b) => b${first ? `.goto(${q(first)})` : ''} },\n${pad}], { name: ${q(short(s.until) + '?')} })`;

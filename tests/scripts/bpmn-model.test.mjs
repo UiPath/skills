@@ -89,6 +89,55 @@ test("a step after every path has ended is refused", () => {
   assert.match(errors.join("\n"), /line 3 .*nothing reaches this line/);
 });
 
+// The join after "in parallel" waits for every branch, so no path may leave a branch without reaching it.
+const PARALLEL = { Entries: [...LIST.Entries,
+  el("bpmn:EndEvent|bpmn:TerminateEventDefinition", [at("end", "bpmn:EndEvent", "bpmn:TerminateEventDefinition")]),
+  el("bpmn:BoundaryEvent|bpmn:TimerEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:TimerEventDefinition", { Interrupting: true })]),
+  el("bpmn:BoundaryEvent|bpmn:TimerEventDefinition|nonInterrupting", [at("boundary", "bpmn:BoundaryEvent", "bpmn:TimerEventDefinition", { Interrupting: false })]),
+] };
+const branch = (body) => {
+  const { source, errors } = build(`when a claim arrives [bpmn:StartEvent]:\n  in parallel:\n    branch:\n${body.split("\n").map((l) => "      " + l).join("\n")}\n    branch:\n      log it [bpmn:Task]\n  close it [bpmn:Task]`, PARALLEL);
+  assert.equal(errors, undefined);
+  return source;
+};
+
+test("a parallel branch where a path ends early runs as a sub-process, so the join is still reached", () => {
+  for (const body of [
+    "pay it [bpmn:Task]\n  on error:\n    note it [bpmn:Task]",
+    "pay it [bpmn:Task]\n  on error:\n    end: not paid",
+    "pay it [bpmn:Task]\n  on timeout 2 days:\n    note it [bpmn:Task]",
+    "if total > 5:\n  end: too much\npay it [bpmn:Task]",
+    "repeat:\n  pay it [bpmn:Task]\n    on error:\n      note it [bpmn:Task]\nuntil total > 5",
+  ]) assert.match(branch(body), /\.fork\("parallel", \[\n\s+\(b\) => b\n\s+\.subProcess\(/, body);
+});
+
+test("a parallel branch whose every early exit stops the process, or that only ends or runs beside, stays flat", () => {
+  for (const body of [
+    "pay it [bpmn:Task]",
+    "pay it [bpmn:Task]\n  on error:\n    stop everything",
+    "pay it [bpmn:Task]\n  after 2 days, meanwhile:\n    note it [bpmn:Task]",
+    "pay it [bpmn:Task]\nend: paid",
+    "group Paying:\n  pay it [bpmn:Task]\n    on error:\n      note it [bpmn:Task]",
+  ]) assert.equal(branch(body).match(/\.subProcess\(/g)?.length ?? 0, body.startsWith("group") ? 1 : 0, body);
+});
+
+test("only the inner branch is wrapped when a parallel split sits inside another", () => {
+  const source = branch("in parallel:\n  branch:\n    pay it [bpmn:Task]\n      on error:\n        note it [bpmn:Task]\n  branch:\n    file it [bpmn:Task]");
+  assert.equal(source.match(/\.subProcess\(/g).length, 1);
+});
+
+test("going back to a parallel split goes through a merge, since the split waits for every flow into it", () => {
+  const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  repeat:\n    in parallel:\n      branch:\n        a = ask a [Actions.HITL]\n      branch:\n        ask b [Actions.HITL]\n  until a is approved");
+  assert.match(source, /\.choose\("again", \[\{ otherwise: true, body: \(b\) => b \}\]\)\n\s+\.fork\(/);
+  assert.match(source, /\.goto\("again"\)/);
+  assert.doesNotMatch(source, /\.goto\("parallel"\)/);
+});
+
+test("a human step can answer what the \"until\" after it waits for", () => {
+  const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  repeat:\n    decision = approve it [Actions.HITL]\n  until decision is approved");
+  assert.match(source, /outcomes: \["approved","Other"\]/);
+});
+
 // ---------- the runner ----------
 const FAKE_UIP = `#!/usr/bin/env node
 const fs = require("node:fs"), path = require("node:path"), a = process.argv.slice(2), cmd = a.slice(0, 3).join(" ");

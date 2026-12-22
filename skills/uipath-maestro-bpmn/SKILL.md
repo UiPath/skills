@@ -81,7 +81,7 @@ Every line is a keyword below or a step that ends with its element id in square 
 | `name = <step> [<step id>]` | Keep the result for a later condition or loop |
 | `if <cond>:` / `else if <cond>:` / `else:` | Decision: `name is value`, `name is not value`, `name > 5000`, joined by `and` / `or` |
 | `any of:` + `if` blocks | Every branch whose condition holds runs |
-| `in parallel:` + `branch:` blocks | All at once |
+| `in parallel:` + `branch:` blocks | All at once; the process goes on when every branch is done. A path that ends inside a branch ends that branch only |
 | `for each <item> in <name>:` | Per item; `, one at a time` when order matters; fields read as `<item>.<field>` |
 | `repeat:` … `until <cond>` | Go back and retry; `until` at the same indent as `repeat:` |
 | `group <Name>:` | A stage of several steps; handlers under it cover the whole stage |
