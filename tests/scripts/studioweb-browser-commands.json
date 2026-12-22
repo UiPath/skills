@@ -1346,6 +1346,11 @@
         "file": "references/inputs-guide.md",
         "command": "rules inputs extract",
         "reason": "`uip rules inputs extract` shipped in UiPath/cli#6858 but is not in the browser bundle catalog yet; remove this entry when the catalog lists it."
+      },
+      {
+        "file": "references/extraction-guide.md",
+        "command": "rules inputs extract",
+        "reason": "`uip rules inputs extract` shipped in UiPath/cli#6858 but is not in the browser bundle catalog yet; remove this entry when the catalog lists it."
       }
     ],
     "ceiling": {
