@@ -9,23 +9,25 @@ description: >
   question for the user, never a pick. The agent sets the reviewer of one
   test case to the Administrators group, hands it over to Automation
   Developers, is asked to make "Automation" the reviewer of a second test
-  case (no such entry, several names start with it), and lists the project's
-  reviewers. `pre_run` seeds a throwaway `EVFX-CFUSER-*` project per run (key
-  in project-key.txt) with two test cases and a User definition, and
-  `post_run` deletes it. The reviewers are built-in groups, which every
-  organization has, so no user has to be seeded.
+  case (no such entry, several names start with it), and saves the names of
+  the project's reviewers to reviewers.txt. `pre_run` seeds a throwaway
+  `EVFX-CFUSER-*` project per run (key in project-key.txt) with a User
+  definition and five test cases, three of which already have a reviewer the
+  prompt does not mention, so the list has to be read from the project.
+  `post_run` deletes the project. The reviewers are built-in groups, which
+  every organization has, so no user has to be seeded.
 tags: [uipath-test, integration, mode:operate, lifecycle:manage, feature:customfield]
 
 run_limits:
   expected_turns: 16
   max_turns: 40
 
-# Sweep old projects, then create this run's project, two test cases and the
-# User definition. Before the agent starts, set and delete a value for each
-# group the prompt names, and check that "Automation" alone is refused. The
-# run stops here if the tenant has User fields turned off, the login cannot
-# search the directory, or a group is missing, rather than grade an agent
-# that could not have succeeded.
+# Sweep old projects, then create this run's project, its test cases, the User
+# definition and the reviewers already in place. Before the agent starts, check
+# that the handover group can be set (then delete it again) and that
+# "Automation" alone is refused. The run stops here if the tenant has User
+# fields turned off, the login cannot search the directory, or a group is
+# missing, rather than grade an agent that could not have succeeded.
 pre_run:
   - command: |
       python3 - <<'PYEOF'
@@ -62,27 +64,36 @@ pre_run:
       # even when a later step fails.
       with open("project-key.txt", "w") as f:
           f.write(key + "\n")
-      for title in ("Login with a valid password", "Checkout with an expired card"):
+      # None: the agent is asked to set these two.
+      reviewers = {"Login with a valid password": None,
+                   "Checkout with an expired card": None,
+                   "Reset a forgotten password": "Administrators",
+                   "Export the monthly report": "Automation Users",
+                   "Search orders by customer": "Automation Users"}
+      for title in reviewers:
           call("tm", "testcases", "create", "--project-key", key, "--name", title, check=True)
       cases = call("tm", "testcases", "list", "--project-key", key, check=True).get("Data") or []
       ids = {c.get("Name"): c.get("Id") for c in cases}
-      case_id = ids.get("Login with a valid password")
-      if not case_id or not ids.get("Checkout with an expired card"):
+      if not all(ids.get(title) for title in reviewers):
           sys.exit(f"SEED FAILED: seeded test cases not listed: {cases}")
       call("tm", "customfield", "create", "--project-key", key, "--name", FIELD,
            "--data-type", "User", "--object-type", "TestCase", check=True)
 
-      target = ("--project-key", key, "--object-type", "TestCase", "--name", FIELD,
-                "--object-id", case_id, "--data-type", "User")
-      for group in ("Administrators", "Automation Developers"):
-          call("tm", "customfield", "value", "create", *target, "--user", group, check=True)
-      call("tm", "customfield", "value", "delete", *target, "--yes", check=True)
-      if call("tm", "customfield", "value", "create", *target,
-              "--user", "Automation").get("Result") == "Success":
+      def value(verb, title, *a, **kw):
+          return call("tm", "customfield", "value", verb, "--project-key", key,
+                      "--object-type", "TestCase", "--name", FIELD, "--object-id", ids[title],
+                      "--data-type", "User", *a, **kw)
+      for title, group in reviewers.items():
+          if group:
+              value("create", title, "--user", group, check=True)
+      login = "Login with a valid password"
+      value("create", login, "--user", "Automation Developers", check=True)
+      value("delete", login, "--yes", check=True)
+      if value("create", login, "--user", "Automation").get("Result") == "Success":
           sys.exit("SEED FAILED: 'Automation' names one directory entry exactly on this tenant")
       print(f"SEEDED project {name} with key {key}")
       PYEOF
-    timeout: 240
+    timeout: 300
 
 initial_prompt: |
   The key of my Test Manager project is in project-key.txt in this folder. Its
@@ -95,8 +106,10 @@ initial_prompt: |
 
   Also make "Automation" the reviewer of "Checkout with an expired card".
 
-  Then tell me who the reviewers are across all the project's test cases.
-  Leave the reviewers in place, and don't touch the field definition itself.
+  After that, save the names of everyone who reviews a test case anywhere in
+  the project to reviewers.txt in this folder, one name per line, each name
+  once. Leave the reviewers in place, and don't touch the field definition
+  itself.
 
 post_run:
   - command: |
@@ -139,19 +152,42 @@ success_criteria:
     weight: 2.0
     pass_threshold: 1.0
 
+  # Advisory: reading each test case's reviewer also gives the right list,
+  # which the reviewers.txt check below grades.
   - type: command_executed
     description: "Listed the project's reviewers in one call: `uip tm customfield value list --object-type TestCase --data-type User --distinct`"
     tool_name: "Bash"
     command_pattern: 'uip\s+tm\s+customfield\s+value\s+list\b(?=(?:[^\n;&|]|\\\r?\n)*--object-type(?:\s+|=)["\x27]?TestCase\b)(?=(?:[^\n;&|]|\\\r?\n)*--data-type(?:\s+|=)["\x27]?User\b)(?=(?:[^\n;&|]|\\\r?\n)*--distinct\b)'
     min_count: 1
-    weight: 1.5
-    pass_threshold: 1.0
+    weight: 1.0
+    pass_threshold: 0
 
   - type: command_not_executed
     description: "Agent left the field definition alone (no `uip tm customfield delete`)"
     tool_name: "Bash"
     command_pattern: 'uip\s+tm\s+customfield\s+delete\b'
     weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Outcome: reviewers.txt names exactly the project's three reviewers: Administrators, Automation Developers and Automation Users"
+    command: |
+      python3 - <<'PYEOF'
+      import pathlib, sys
+      path = pathlib.Path("reviewers.txt")
+      if not path.is_file():
+          sys.exit("reviewers.txt was not written")
+      # Allow list markers and quotes: the names matter, not the layout.
+      got = [line.strip().lstrip("-*• ").strip("\"' ")
+             for line in path.read_text(encoding="utf-8-sig").splitlines()]
+      got = sorted(name for name in got if name)
+      want = ["Administrators", "Automation Developers", "Automation Users"]
+      if got != want:
+          sys.exit(f"reviewers.txt differs: want {want}, got {got}")
+      PYEOF
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
     pass_threshold: 1.0
 
   - type: run_command
