@@ -32,18 +32,19 @@ const personal = (row) => /['’]s workspace$/i.test(row.Folder ?? '');
 // personal ones are marked, since they are used only when the request names them; other people's are never given.
 function connections(rows, text, fabric, me) {
   const isMe = (r) => [me?.UserId, me?.Email].some((x) => x && String(x).toLowerCase() === String(r.Owner).toLowerCase());
-  // when the user owns none of the list, the ids may not be comparable: a personal one is then marked, not hidden
-  const known = rows.some(isMe), mine = (r) => !known || isMe(r);
+  // a connection is its owner's identity, so a personal one is given only when it is surely the user's; when the user owns
+  // none of the list, the ids may not be comparable, and the reason says that personal ones were left out
+  const known = rows.some(isMe);
   const said = new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u).flatMap((w) => [w, w.replace(/s$/, '')]));
   let hits = rows.filter((r) => (fabric ? r.ConnectorName === 'UiPath Data Fabric' : String(r.ConnectorName).toLowerCase().split(/[^\p{L}\p{N}]+/u).some((w) => w && !GENERIC.has(w) && said.has(w))));
   if (!hits.length && !fabric && MAIL.test(text)) hits = rows.filter((r) => MAILERS.has(r.ConnectorName));
   if (!hits.length) return { rows: [], why: 'none found' };
-  const kinds = [...new Set(hits.map((r) => r.ConnectorName))].join(', '), on = hits.filter((r) => r.State === 'Enabled'), shared = on.filter((r) => !personal(r)), own = on.filter((r) => personal(r) && mine(r));
+  const kinds = [...new Set(hits.map((r) => r.ConnectorName))].join(', '), on = hits.filter((r) => r.State === 'Enabled'), shared = on.filter((r) => !personal(r)), own = on.filter((r) => personal(r) && isMe(r)), left = !known && on.some(personal) ? 'personal ones not checked: their owner is unknown' : '';
   if (!on.length) return { rows: [], why: `the ${kinds} connections found have to be signed in again` };
-  if (!shared.length && !own.length) return { rows: [], why: `the only working ${kinds} connections are other people's personal ones` };
+  if (!shared.length && !own.length) return { rows: [], why: left ? `no shared ${kinds} connection works; ${left}` : `the only working ${kinds} connections are other people's personal ones` };
   const main = shared.filter((r) => r.IsDefault === 'Yes'), first = main.length === 1 ? main : [], rest = shared.filter((r) => !first.includes(r)), n = shared.length + own.length;
   const row = (r) => ({ name: r.Name, folder: r.Folder, ...(first.includes(r) ? { default: true } : {}), ...(personal(r) ? { personal: true } : {}), connector: r.ConnectorName, connectorKey: r.ConnectorKey, id: r.Id, folderKey: r.FolderKey });
-  return { rows: [...first, ...own, ...rest].slice(0, 10).map(row), why: n > 1 ? `${n} ${kinds} connections to choose from` : undefined };
+  return { rows: [...first, ...own, ...rest].slice(0, 10).map(row), why: [n > 1 ? `${n} ${kinds} connections to choose from` : '', left].filter(Boolean).join('; ') || undefined };
 }
 
 const LIMIT = 8; // searches a run makes at most

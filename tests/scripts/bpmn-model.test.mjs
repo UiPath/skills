@@ -300,7 +300,11 @@ test("every working connection is offered, the user's own personal ones marked, 
   assert.deepEqual(needs[3].found.map((r) => [r.folder, r.default]), [["B", true], ["A", undefined]]);
   assert.equal(needs[4].why, "none found");
   assert.ok(!JSON.stringify(needs).includes("dana"), "owners are not passed on");
-  for (const user of [{ ok: false, data: {} }, { ok: true, data: { UserId: "another kind of id" } }]) assert.equal((await ask(user))[1].found.filter((r) => r.personal).length, 2, "with no owner to compare with, a personal one is marked rather than hidden");
+  for (const user of [{ ok: false, data: {} }, { ok: true, data: { UserId: "another kind of id" } }]) {
+    const unsure = await ask(user);
+    assert.deepEqual(unsure[1].found.map((r) => r.folder), ["Shared", "Other"], "a personal one is given only when it is surely the user's");
+    for (const n of [unsure[1], unsure[2]]) assert.match(n.why, /personal ones not checked/);
+  }
 });
 
 test("finish writes a gap once however often it is told, and on the step's own line when it is about one", posix, (t) => {
