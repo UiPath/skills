@@ -127,7 +127,7 @@ Every verb asks within these caps; a guide that names a cap links here.
 | `design` Phase 3 Step 3 SME items | At most 2 rounds; autonomous: one prompt, only the items with no defensible default |
 | Tenant library selection | The top 4 candidates in one multi-select question; no selection skips |
 | `decompose` | At most 4 structured prompts: the Step 3 batch, the document-actions questions when that batch is full or at the Step 2 exit, the Step 4 UI batch, a resume |
-| Interview ([interview-guide.md](references/interview/interview-guide.md)) | Offered once per `design`, `author` or `extract` run, in a message of its own; the verb waits for the answer. Accepted, its rounds have no cap |
+| Interview ([interview-guide.md](references/interview/interview-guide.md)) | Offered once per `design`, `author` or `extract` run, in a message of its own; the verb waits for the answer. Accepted, one batch before writing (a second only for P0 entries past the cap), no cap after writing ([interview-guide.md](references/interview/interview-guide.md) Verb Rule 5) |
 | Execution autonomy | Asked once, at `design` Step 1 or `decompose` Question 2; never when a caller's request carries `execution` |
 | Strict genome check (§ Check) | At most 3 fix rounds |
 
