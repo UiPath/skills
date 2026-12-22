@@ -246,7 +246,8 @@ The script already looked up the tenant and wrote what is missing: `needs` in it
 
    - Argument names come from `uip or processes get <key> --output json` (`InputArgumentsSchema`, `OutputArgumentsSchema`), for every picked job in the one Bash call.
    - A need's `sets` lists the variables its step fills: map each one, under that name, even when you add others. Who else writes the variable decides how:
-     - Only this job, outside any group or loop: `outputs: { <VARIABLE>: '=result.<ARGUMENT>' }`, and the variable belongs to the job: `.var('<VARIABLE>', '<TYPE>', { elementId: '<ID>' })`.
+     - Only this job, outside any group or loop: `outputs: { <VARIABLE>: '=result.<ARGUMENT>' }`, and the variable belongs to the job: `.var('<VARIABLE>', '<TYPE>', { elementId: '<ID>' })`. `<TYPE>` is `string`, `number`, `integer`, `boolean`, `date`, `datetime`, `object`, `array` or `any`; `json` is refused.
+     - Only this job, and later steps read several fields of its result: delete the variable's `.var()` line and write `outputVar: '<VARIABLE>'` instead of `outputs`. Steps read `=js:vars.<VARIABLE>.<ARGUMENT>`. Never write `outputs: { <VARIABLE>: '=result' }`: it types the result as text.
      - Another step too, or the job is inside a group or loop: leave the `.var()` as Model wrote it, and write `outputs: { <VARIABLE>Result: '=result.<ARGUMENT>' }, updates: { <VARIABLE>: '=js:vars.<VARIABLE>Result' }`. A form writes it with `updates: { <VARIABLE>: '=Action' }`, as Model did.
    - **Connector steps:** read what the operation needs before `prepare`, never find it by failed `prepare` runs.
      1. `uip maestro registry search '<SERVICE> <WORK>' --limit 5 --output json`, for every connector step in one Bash call; the action is the last part of `NodeType`.
