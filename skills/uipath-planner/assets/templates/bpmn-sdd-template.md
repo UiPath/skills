@@ -160,30 +160,45 @@ flowchart LR
 
 ## 4. Business Rules
 
-### Decisions
+### Deterministic Decisions
 
-<!-- references/design/business-rules-guide.md → § 2 Shape the decision. Each decision runs in a Rule step (§3 Steps); gateways (§11) route on its output. Validation rules go in §5.
-     One BusinessRules project per rule, whatever the number of decisions in it.
-     Empty: `None. No rule decides an outcome.` -->
+<!-- Every deterministic rule with a fixed answer lives here: the Validation Rules table, then one block per rule project. Classification and homes: business-rules-guide.md § 1. A behaviour rule — what the process does when a condition holds — is written on the §3 step, the §11 gateway or the §8 error row that applies it, opening `BR-12: <the rule>`, and has no table here. Empty: keep both subsections with their `None.` lines. -->
+
+#### Validation Rules
+
+<!-- A rule that checks a value's form: regex, range, type, allowed values. One row per rule, on a §5 value. Empty: `None. No rule checks a value's form.` -->
+
+| ID | Rule | Value | Check (regex / range / type / allowed values) | Checked at |
+|---|---|---|---|---|
+| <BR_ID> | <RULE> | <VAR_NAME> | <CHECK> | `<NODE_KEY>` |
 
 #### Rule: <RULE_NAME>
 
+<!-- references/design/business-rules-guide.md → § 2 Shape the decision. Each decision runs in a Rule step (§3 Steps); gateways (§11) route on its output. Empty: `None. No rule decides an outcome.`
+     One BusinessRules project per rule, whatever the number of decisions in it. This heading is the anchor §7's `Source` cell links to, so it is the rule project's name (business-rules-guide.md § 2b).
+     Ids run `DD1`, `DD2`, `DD3`, … in ONE sequence across the whole document: they never restart in this block, and a formula decision takes the next id of the same sequence rather than a series of its own. `D<n>` is an Action Required SME item and is never a decision's id.
+     The entry point `/<file>.dmn#decision_<id>` and the reader path `=result.<decisionName>.<columnName>` are NOT written here: they live once, in §7's rule-bindings comment (business-rules-guide.md § 2d). -->
+
 | Id | Decision | Reads | Output |
 |---|---|---|---|
-| <DT1_OR_F1> | <DECISION_NAME> | <INPUT_NAMES_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
+| <DD_ID> | <DECISION_NAME> | <INPUT_NAMES_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
 
-##### DT1 — <DECISION_NAME>
+##### DD1 — <DECISION_NAME>
 **Hit policy:** <UNIQUE / FIRST / COLLECT>
 **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
 **Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
 **Runs in:** `<RULE_STEP_NODE_KEY>`
 **Authority:** <POLICY_OR_REGULATION_AND_WHAT_IT_GOVERNS, or omit>
 
+<details><summary>Decision table — <ROW_COUNT> rows</summary>
+
 | # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
 |---|---|---|---|---|
 | 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID>: <RULE> |
 
-##### F1 — <DECISION_NAME>
+</details>
+
+##### DD2 — <DECISION_NAME>
 **Formula:** `<FEEL_EXPRESSION_OVER_THE_INPUTS>`
 **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
 **Output:** `<OUTPUT_NAME>` (<TYPE>)
@@ -204,7 +219,7 @@ flowchart LR
 
 ### Data the Process Carries
 
-<!-- Every value the process carries between steps. Role: `given at start` (whatever starts the run supplies it; a scheduled start supplies nothing), `working` (a step sets it, later steps read it) or `result` (what the run leaves when it ends; it may be read on the way). Type is the kind of value — text, number, yes/no, date-time, list, record — never a product type. Set By is the one step that writes it; a value two steps write is two values. Where a value lives is the build's: state no scope. A validation business rule (regex / range / type / allowed values) goes in Description, prefixed with its BR ID. -->
+<!-- Every value the process carries between steps. Role: `given at start` (whatever starts the run supplies it; a scheduled start supplies nothing), `working` (a step sets it, later steps read it) or `result` (what the run leaves when it ends; it may be read on the way). Type is the kind of value — text, number, yes/no, date-time, list, record — never a product type. Set By is the one step that writes it; a value two steps write is two values. Where a value lives is the build's: state no scope. A validation business rule is a §4 Deterministic Decisions → Validation Rules row naming this value, not a Description. -->
 
 | Name | Role | Type | Set By | Read By | Description |
 |---|---|---|---|---|---|
@@ -332,12 +347,14 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 ### Business Rules Projects
 
 <!-- One row per rule project of §4, listing the decisions its Rule steps call. One project per rule, whatever the number of decisions in it; it is built by uipath-rules and deployed BEFORE the process, and is also a row of §11 Solution / Project Breakdown. OPTIONAL subsection — omit entirely when §4 has no decision (exempt from the template-superset check).
-     GENERATED — `scripts/rule-reuse-block.mjs` writes the rows between the markers from each project's `project.uiproj` and `entry-points.json`; never type them. Source empty: the build creates the project. Source a path: the project exists and the build copies it in and preserves it, authoring no rule content. `Rules Project` is that folder's name character for character — a caller binds by the exact string, and a case difference resolves to no resource. `Entry point called` is the full binding including `#decision_<id>`, and the reader's path is decision-keyed, `result.<decisionName>.<columnName>`, taken from the entry point's output schema and never inferred from the decision name. `Check` is filled by `scripts/rule-binding-check.mjs`; empty means it has not run. -->
+GENERATED — `scripts/rule-reuse-block.mjs` writes everything between the markers from each project's `project.uiproj` and `entry-points.json`; never type it. `Project` is the project folder's name character for character: a caller binds by that exact string, and a case difference resolves to no resource. `Decisions` are the ids and names of §4. `Source` links into THIS document, at §4's `#### Rule: <name>` heading — never a filesystem path.
+     The binding facts a caller needs are the `rule-bindings` JSON comment inside the markers, not columns: the project on disk, the `/<file>.dmn#decision_<id>` entry point, the decision-keyed reader path `=result.<decisionName>.<columnName>` and the check verdict. None of them is visible to the build — a wrong name or a wrapper-object read passes `check`, `compile` and `validate` and fails only at run time — so `scripts/rule-binding-check.mjs` verifies them against the projects, fills `check`, and gates the ready flip. An empty `rule-bindings` list means the build creates the projects. business-rules-guide.md § 2d. -->
 
 <!-- rule-reuse:start -->
-| Rules Project | Source | Decisions | Entry point called | Reads as | Called From Node | Check |
-|---|---|---|---|---|---|---|
-| `<RULES_PROJECT_NAME>` | <PATH_TO_EXISTING_PROJECT_OR_EMPTY> | <DECISION_IDS_AND_NAMES> | `/<FILE>.dmn#decision_<ID>` | `=result.<DECISION_NAME>.<COLUMN_NAME>` | `<RULE_STEP_NODE_KEYS>` | |
+| Project | Decisions | Called from | Source |
+|---|---|---|---|
+| `<PROJECT_NAME>` | <DECISION_IDS_AND_NAMES> | `<RULE_STEP_NODE_KEYS>` | [Rule: <RULE_NAME>](#rule-rule_name) |
+<!-- rule-bindings: [] -->
 <!-- rule-reuse:end -->
 
 ---

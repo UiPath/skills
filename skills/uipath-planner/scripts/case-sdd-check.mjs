@@ -396,7 +396,8 @@ if (unproduced.length) fails.push(`variable(s) consumed but never produced: ${un
   }
 }
 
-// decision tables (business-rules-guide.md § 2a): `#### DT<n>` blocks. Per table: its hit policy, the values each
+// decision tables (business-rules-guide.md § 2a): `DD<n>` heading blocks (`DT<n>` on an SDD written before the
+// ids merged into one sequence). Per table: its hit policy, the values each
 // output takes in its rows (an output column '→ <name>', or an Outputs cell '<name> = "<value>"'), the outputs a row
 // computes without a literal, the names it outputs and reads, and each row's input cells.
 const decisionTables = [];
@@ -405,7 +406,7 @@ const decisionTables = [];
   const raw = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
   const NOT_INPUT = /^(#|rule|rules|test case|test cases|notes?|description|outputs?|input conditions?|conditions?)$/i;
   for (let i = 0; i < lines.length; i++) {
-    const h = lines[i].match(/^(#{3,5})\s+(DT\d+)\b/);
+    const h = lines[i].match(/^(#{3,5})\s+(DD\d+|DT\d+)\b/);
     if (!h) continue;
     const t = { id: h[2], first: false, writes: new Map(), computed: new Set(), outputs: new Set(), reads: new Set(), rows: [], from: i, to: lines.length };
     const write = (name, value) => { t.outputs.add(name); if (!t.writes.has(name)) t.writes.set(name, new Set()); t.writes.get(name).add(value); };

@@ -9,11 +9,17 @@
 // Mermaid blocks stay as code: pandoc does not render them. --sandbox keeps pandoc from reading
 // any file or URL the documents reference; only the files named here are read.
 //
+// Collapsible decision tables (business-rules-guide.md § 2e): Word has no collapsible body text and
+// pandoc drops raw HTML, so each `<details><summary>…</summary>` becomes a bold caption above its
+// table and the `</details>` goes. What collapses in Word is the heading above it — every decision
+// is a heading, so the reader folds its table away there. The rewrite happens in a temp file beside
+// the input, removed again when pandoc returns.
+//
 // Exit codes: 0 success · 1 usage error · 2 pandoc missing · 3 conversion failed
 
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { basename, extname } from 'node:path';
+import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
+import { basename, dirname, extname, join } from 'node:path';
 
 const USAGE = [
     'Usage: node sdd-to-docx.mjs <sdd.md> [output.docx] [--reference-doc <template.docx>]',
@@ -78,7 +84,26 @@ if (headings) {
 
 const [input, output = `${basename(input ?? '', extname(input ?? ''))}.docx`] = positional;
 requireFile(input, 'input file');
-const args = [input, '-f', 'gfm', '-t', 'docx', '--toc', '--toc-depth=2', '--sandbox', '-o', output];
+
+// a `<details>` summary becomes a bold caption; the tags themselves go (pandoc drops raw HTML)
+function flatten(markdown) {
+    return markdown
+        .replace(/^[ \t]*<details[^>]*>[ \t]*<summary>(.*?)<\/summary>[ \t]*$/gim, '**$1**')
+        .replace(/^[ \t]*<summary>(.*?)<\/summary>[ \t]*$/gim, '**$1**')
+        .replace(/^[ \t]*<\/?details[^>]*>[ \t]*\r?\n/gim, '');
+}
+
+const source = readFileSync(input, 'utf-8');
+const flattened = flatten(source);
+let readFrom = input;
+if (flattened !== source) {
+    readFrom = join(dirname(input), `.${basename(input)}.docx-source.md`);
+    writeFileSync(readFrom, flattened);
+    // pandoc() exits the process on failure, so clean up on exit rather than in a finally
+    process.on('exit', () => { if (existsSync(readFrom)) unlinkSync(readFrom); });
+}
+
+const args = [readFrom, '-f', 'gfm', '-t', 'docx', '--toc', '--toc-depth=2', '--sandbox', '-o', output];
 if (reference) {
     requireFile(reference, 'reference doc');
     args.push(`--reference-doc=${reference}`);

@@ -4,9 +4,11 @@
 //
 // Usage: node rule-reuse-block.mjs --sdd <SDD.md> --called-from <project>=<node> [...] <project-dir> [<project-dir> ...]
 // Every cell comes from the project: its name from project.uiproj, its entry points and decision ids and the
-// decision-keyed reader path from entry-points.json, its test file from tests.json beside or above it, its Source
-// link relative to the SDD. Nothing here is inferred from a name. Prints the block; --write replaces the rows
-// between <!-- rule-reuse:start --> and <!-- rule-reuse:end --> in the SDD.
+// decision-keyed reader path from entry-points.json. Nothing here is inferred from a name. The table carries the
+// four columns a reader needs — Project, Decisions, Called from, Source, where Source links to §4's
+// `#### Rule: <name>` heading in the same document — and the binding facts a caller needs go in the
+// <!-- rule-bindings: [...] --> JSON comment beside it, which rule-binding-check.mjs reads and fills.
+// Prints the block; --write replaces everything between <!-- rule-reuse:start --> and <!-- rule-reuse:end -->.
 // Exit 0 and the block. Exit 1 with one FAIL line per project that cannot be read. Exit 2 on a usage error.
 import { existsSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve, basename } from "node:path";
@@ -31,7 +33,6 @@ if (!sddPath || dirs.length === 0) {
 }
 
 const base = dirname(resolve(sddPath));
-const link = (p) => encodeURI(relative(base, p));
 const fails = [];
 const rows = [];
 
@@ -62,28 +63,30 @@ for (const dir of dirs) {
     return col ? `\`=result.${decision}.${col}\`` : `\`=result.${decision}\``;
   });
 
-  const testsHere = join(root, "tests.json");
-  const testsAbove = join(root, "..", "..", "tests.json");
-  const tests = existsSync(testsHere) ? `[tests.json](${link(testsHere)})`
-    : existsSync(testsAbove) ? `[tests.json](${link(resolve(testsAbove))}) (block level)`
-    : "none";
-
   rows.push({
     name,
-    source: `[${dmn}](${link(join(root, dmn))})`,
     decisions: decisions.length ? decisions.map((d) => d.displayName).join(", ") : bind.displayName,
-    bind: `\`${bind.filePath}\``,
-    reads: reads.join("<br>") || "—",
     node: calledFrom[name] ? `\`${calledFrom[name]}\`` : "<CALLED_FROM>",
+    binding: {
+      project: name,
+      dmn: relative(base, join(root, dmn)),
+      entry: bind.filePath,
+      reads: reads.map((r) => r.replace(/`/g, "")),
+      check: "",
+    },
   });
 }
+
+// the anchor of §4's `#### Rule: <name>` heading, as GitHub and pandoc slugify it
+const anchor = (name) => `rule-${name.toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-")}`;
 
 if (fails.length) { for (const f of fails) console.log(`FAIL: ${f}`); process.exit(1); }
 
 const block = [
-  "| Rules Project | Source | Decisions | Entry point called | Reads as | Called From Node | Check |",
-  "|---|---|---|---|---|---|---|",
-  ...rows.map((r) => `| \`${r.name}\` | ${r.source} | ${r.decisions} | ${r.bind} | ${r.reads} | ${r.node} | |`),
+  "| Project | Decisions | Called from | Source |",
+  "|---|---|---|---|",
+  ...rows.map((r) => `| \`${r.name}\` | ${r.decisions} | ${r.node} | [Rule: ${r.name}](#${anchor(r.name)}) |`),
+  `<!-- rule-bindings: ${JSON.stringify(rows.map((r) => r.binding))} -->`,
 ].join("\n");
 
 if (write) {
