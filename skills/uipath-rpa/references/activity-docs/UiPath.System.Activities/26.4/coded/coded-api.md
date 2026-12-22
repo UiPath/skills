@@ -1161,7 +1161,7 @@ Additional optional parameters for `RunJob` and `RunJobAsync`. Namespace: `UiPat
 
 ## Common Patterns
 
-The snippets below that start with `[Workflow]` show only the method. Put the method in a class that derives from `CodedWorkflow`, in a file that has the `using` directives from [Required Namespaces](#required-namespaces). When a snippet starts with extra `using` lines, add those at the top of the file too.
+Snippets that contain a `[Workflow]` method show only that method. Put it in a class that derives from `CodedWorkflow`, in a file that has the `using` directives it needs from [Required Namespaces](#required-namespaces). When a snippet starts with extra `using` lines, add those at the top of the file too.
 
 ### Run an Orchestrator Job and Process Output
 

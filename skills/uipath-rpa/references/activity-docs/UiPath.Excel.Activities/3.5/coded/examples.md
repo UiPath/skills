@@ -105,7 +105,7 @@ namespace MyProject
             using var workbook = excel.UseExcelFile("data.xlsx");
 
             // ForEachRow iterates over rows in a range
-            workbook.Sheet["Sheet1"].ForEachRow(EmptyRowBehavior.Stop, forceFirstRowAsHeaders: true, saveAfterEachRow: false, row =>
+            workbook.Sheet["Sheet1"].ForEachRow(EmptyRowBehavior.Stop, forceFirstRowAsHeaders: true, saveAfterEachRow: false, act: row =>
             {
                 string name = row.ByField["Name"]?.ToString();
                 string status = row.ByField["Status"]?.ToString();
