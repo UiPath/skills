@@ -150,7 +150,12 @@ uip solution resources refresh --solution-folder ./InvoiceAutomation --output js
 
 Refresh pulls in any choice set a Data Fabric `Entity` references automatically as a dependency of the entity — don't add it separately.
 
-**Bundle refresh follows project bindings.** For a remote bundle added without a consuming binding, repeat `resources add --source remote` to change the snapshot. A successful `resources refresh` can skip that bundle entirely. Refresh leaves local knowledge bundle files alone. Pack and upload keep the snapshot selected with `resources add --version` and import only missing bundles. Refresh exports each bound remote bundle once, using a literal digest pinned by its consuming Version sub-binding (legacy inline for older packages) or `latest` when none is pinned. A changed snapshot counts as `Imported`; an identical digest counts as `Skipped`. Its local name and file are preserved. See [Select a bundle snapshot](#select-a-bundle-snapshot) to choose a version with `add`.
+**Bundle refresh follows project bindings.** Pack and upload keep the carried snapshot and import only missing bundles. Refresh leaves local knowledge bundle files alone.
+
+- **No consuming binding.** Refresh can skip a remote bundle entirely. Repeat `resources add --source remote` to change the snapshot.
+- **Bound remote bundle.** Refresh exports it once, using the digest pinned by a consuming Version sub-binding (legacy inline for older packages) or `latest` if no digest is pinned. A changed snapshot counts as `Imported` and an identical digest as `Skipped`. The local name and file are preserved. If projects pin different digests for the same catalog bundle, refresh reports the conflict and leaves that bundle unchanged. Other successful imports are saved. Align the pins before retrying.
+
+See [Select a bundle snapshot](#select-a-bundle-snapshot) to choose a version with `add`.
 
 Refresh declares only what a binding names. An asset whose name a workflow reads from configuration at run time (a key in a REFramework config file) has no binding, so refresh never declares it; import it with `uip solution resources add --source remote --kind Asset --name <ASSET_NAME> --folder-path <FOLDER_PATH> --output json` ([Step 9](#step-9-add-a-resource-atomically)).
 
@@ -351,7 +356,7 @@ uip solution resources add --source remote --kind Queue --name InvoiceQueue \
 }
 ```
 
-`Status` is `"Added"` (newly created), `"Unchanged"` (the resource is already in the solution) or `"Updated"` (a remote import of a new resource that also changed resources already in the solution: their dependency links, or hidden resources). For non-bundle resources, `add` never re-imports a resource already in the solution, even when its cloud definition changed: pull that change with [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote). For local stubs `Folder` is always `solution_folder` and `Source` is `"local"`; for remote imports, the resource lands locally under `solution_folder` regardless of which cloud folder it came from (debug overwrites carry the cloud-folder context for deploy).
+`Status` is `"Added"` for a new resource or `"Unchanged"` for an existing resource with no changes. Expect `"Updated"` when a bundle re-export changes its digest or when a new remote import also changes existing resources, such as dependency links or hidden resources. For non-bundle resources, `add` never re-imports a resource already in the solution, even when its cloud definition changed: pull that change with [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote). For local stubs `Folder` is always `solution_folder` and `Source` is `"local"`; for remote imports, the resource lands locally under `solution_folder` regardless of which cloud folder it came from (debug overwrites carry the cloud-folder context for deploy).
 
 A local stub starts from the kind's defaults: a queue has automatic retry on, `maxNumberOfRetries: 1` and `enforceUniqueReference: false`; an asset has an empty value, which deploy refuses until a value is set or an existing asset linked ([Local virtual asset § What happens at deploy](scenarios/virtual-resource.md#what-happens-at-deploy)). When the design needs other values, set them with [`resources edit`](#step-11-edit-a-resource) right after `add`.
 
@@ -359,7 +364,7 @@ A local stub starts from the kind's defaults: a queue has automatic retry on, `m
 
 For an existing Orchestrator bundle, use the remote import below. For a new knowledge bundle, see [Install a new knowledge bundle](#install-a-new-knowledge-bundle).
 
-1. Check `uip solution resources add --help` for `--version` before selecting a version explicitly: the option is preview only. If the option or tenant bundle support is unavailable, stop and report that requirement.
+1. If the user requests an explicit version, check `uip solution resources add --help` for the preview-only `--version` option. If it is absent, stop and report that the requested version needs a preview build. Without an explicit selector, stable builds can import the bundle using the pinned digest or `latest`. The tenant must support the bundle kind in either case.
 <!--skill-flavor:bundle-version-discovery:start-->
 2. Discover snapshots with `uip or kb versions <BUNDLE_KEY> --folder-path <FOLDER_PATH> --output json` or `uip or skill-bundles versions <BUNDLE> --folder-path <FOLDER_PATH> --output json`, or use a selector supplied by the user.
 <!--skill-flavor:bundle-version-discovery:end-->
@@ -393,7 +398,7 @@ Choose **Link to existing** with `uip solution deploy config link <config> <bund
 
 Deploy validation warns if a linked target lacks the packaged snapshot's digest. If the server requires confirmation, review the pending draft in Orchestrator. `--acknowledge-permanent-deletion` cannot accept a Link warning. A mix of deletion and other confirmations leaves every item unconfirmed.
 
-The digest check does not validate each consumer's version. On first activation, a missing version can still fall back to `latest` without a preflight warning. Knowledge bundles with non-empty `references.yaml` cannot be packaged.
+The digest check does not validate each consumer's version. On first activation, a missing version can still fall back to `latest` without a preflight warning. A non-empty `references.yaml` at the root of a knowledge bundle prevents packaging.
 
 ### Install a new knowledge bundle
 
@@ -426,10 +431,10 @@ uip solution publish ./out/PolicyDocs_1.0.0.zip --wait --output json &&
 
 Check `Data.ActivationStatus` and open the returned `Data.FolderPath` in Orchestrator. The folder name can change if it was taken. Verify that Policy contains `rules.md` with the expected text. If activation needs setup, follow the returned steps instead of deploying again.
 
-`uip solution upload .` sends a solution with a member project to Studio Web for editing. Its `.uis` carries the current snapshot only. Keep the editable `knowledge-bundles/` directory locally. Upload does not install a bundle in Orchestrator.
+Upload requires a member project. You can pack and deploy this bundle-only `PolicyDocs` example, but you cannot upload it to Studio Web. With a member project, `uip solution upload .` sends a `.uis` containing the current snapshot for editing in Studio Web. Keep the editable `knowledge-bundles/` directory locally. Upload does not install a bundle in Orchestrator.
 <!--skill-flavor:bundle-local-content:end-->
 
-`--version` for another kind or with `--source local` fails with `invalid_argument`. An unknown selector is reported by Orchestrator; do not rewrite it or retry with a guessed selector.
+On preview builds, `--version` for another kind or with `--source local` fails with `invalid_argument`. Stable builds report an unknown option. For a local bundle, omit `--version` from `resources add` and set the solution package version on `pack`. An unknown selector is reported by Orchestrator; do not rewrite it or retry with a guessed selector.
 
 ### `--source local` does not check the kind
 
