@@ -65,10 +65,10 @@ uip or triggers list --type form --folder-path "<FOLDER_PATH>" --output json
 uip or triggers get <TRIGGER_KEY> --type form --folder-path "<FOLDER_PATH>" --output json
 ```
 
-1. `<FOLDER_PATH>` is the `FolderPath` of the solution's newest entry in
-   `solution deploy list` (newest first), matched on `PackageName`. Pass the
-   same `--feed` or `--personal-workspace` the publish used. No entry means
-   the solution is not deployed: say so.
+1. `<FOLDER_PATH>` is the `FolderPath` of the first entry in
+   `solution deploy list` whose `PackageName` matches the solution (the list
+   is newest first). Pass the same `--feed` or `--personal-workspace` the
+   publish used. No entry means the solution is not deployed: say so.
 2. Hand over the trigger's `Url`. When the folder has more than one form
    trigger, run `triggers get` on each: its `EntryPointPath` starts with
    `content/<FLOW_NAME>.bpmn`, where `<FLOW_NAME>` is the `.flow` file's
@@ -77,15 +77,21 @@ uip or triggers get <TRIGGER_KEY> --type form --folder-path "<FOLDER_PATH>" --ou
    `Url` and let the user choose.
 3. An empty list means the flow is not deployed in that folder, or its
    deployment has not finished: the entry's `OperationStatus` says which.
-   Check again once it reads `Successful`. On `Failed` or `FailedRollback`,
-   tell the user the deployment failed.
+   - `InProgress`: run `solution deploy list` again, at most three times.
+     If it is still running, tell the user so, with the folder, and stop.
+   - `Failed` or `FailedRollback`: tell the user the deployment failed.
+   - `Successful` and the list is still empty: the deployed version has no
+     form trigger. Say so.
 4. `Url` is `null` on a standalone Orchestrator, which has no form page to
    link to. Say so.
-5. If `uip` rejects `--type form`, it predates form triggers. Tell the user
-   to copy the link in Orchestrator: the deployed folder → **Triggers** →
-   **Form triggers**, then the trigger's copy button (**Copy form URL**).
+5. If `uip` rejects `--type form`, it predates form triggers. If
+   Orchestrator refuses the form-trigger call while other `uip or` calls on
+   that folder work, that Orchestrator does not serve form triggers to `uip`
+   yet. In both cases, tell the user to copy the link in Orchestrator: the
+   deployed folder → **Triggers** → **Form triggers**, then the trigger's
+   copy button (**Copy form URL**).
 
-Never compose the link from parts. Unless step 4 applies, never tell the
+Never compose the link from parts. Outside steps 3 and 4, never tell the
 user the form has no link.
 
 ## Evidence boundary
