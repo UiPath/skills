@@ -4,9 +4,39 @@ import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceAr
 import { ended, drops, all } from './elements.mjs';
 import { condition, short } from './outline.mjs';
 
+// Rewrites, before anything is written, the two places where a sub-process changes what an end does.
+// 1. A parallel join waits for every branch, so a branch where one path ends early runs as a sub-process: that path ends
+//    the sub-process, and the branch still reaches the join.
+// 2. A terminate end stops only the sub-process it is in (a group, a loop, a branch from 1). "stop everything" there
+//    raises an error instead, which the sub-process's own boundary catches and stops one level up, out to the process.
+//    An error boundary that names its error is matched before a catch-all, so an "on error" the outline has stays as it is.
+const STOP = 'Stop everything';
+const TERMINATE = { kind: 'element', id: 'bpmn:EndEvent|bpmn:TerminateEventDefinition' }, RAISE = { kind: 'element', id: 'bpmn:EndEvent|bpmn:ErrorEventDefinition' }, CATCH = { kind: 'element', id: 'bpmn:BoundaryEvent|bpmn:ErrorEventDefinition' };
+const stop = () => ({ t: 'end', label: 'Stopped', el: TERMINATE, target: { element: 'bpmn:EndEvent', def: 'bpmn:TerminateEventDefinition' } });
+const isStop = (s) => s.t === 'end' && s.target?.def === 'bpmn:TerminateEventDefinition';
+function raise(steps) {
+  let any = false;
+  for (const s of steps) {
+    if (isStop(s)) { any = true; Object.assign(s, { label: STOP, el: RAISE, target: { element: 'bpmn:EndEvent', def: 'bpmn:ErrorEventDefinition' } }); }
+    for (const list of [...(s.arms ?? []).map((a) => a.steps), ...(s.branches ?? []), ...(s.handlers ?? []).map((h) => h.steps), ...(s.t === 'repeat' || s.t === 'handler' ? [s.steps] : [])]) any = raise(list) || any;
+  }
+  return any;
+}
+function settle(steps) {
+  for (const s of steps) {
+    if (s.branches) s.branches = s.branches.map((b) => (settle(b), !ended(b) && drops(b) ? [inside({ t: 'block', label: b.find((k) => k.label)?.label ?? 'Branch', steps: b })] : b));
+    s.arms?.forEach((a) => settle(a.steps)); s.handlers?.forEach((h) => settle(h.steps));
+    if (s.steps) settle(s.steps);
+    if (s.t === 'loop' || s.t === 'block') inside(s);
+  }
+}
+const inside = (s) => { if (raise(s.steps)) (s.handlers ??= []).push({ kind: 'error', event: STOP, code: STOP, interrupting: true, el: CATCH, target: { element: 'bpmn:BoundaryEvent', def: 'bpmn:ErrorEventDefinition' }, steps: [stop()] }); return s; };
+
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function emit(ir, seed = {}, reserved = new Set()) {
+  settle(ir.steps); settle(ir.anywhere);
+  for (const h of ir.anywhere) if (!h.interrupting) raise(h.steps); // it runs beside the process, in its own scope
   const ids = new Set();
   const id = (label, fallback) => {
     let b = label.replace(/\[.*?\]/g, '').replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/).slice(0, 5)
@@ -72,9 +102,6 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const unbound = (step, el) => ir.unbound.push({ step: short(step), type: el.variantOf ?? el.id });
   // a timer whose text names no duration it can read waits 1 day, and the user is told
   const timed = (n, label) => { if (n.target?.def === 'bpmn:TimerEventDefinition' && !n.timer) ir.times.push(`"${short(label)}" waits 1 day`); };
-  // The join waits for every branch, so a branch where one path ends early runs as a sub-process: that path ends the
-  // sub-process, and the branch still reaches the join.
-  const whole = (b) => (!ended(b) && drops(b) ? [{ t: 'block', label: b.find((s) => s.label)?.label ?? 'Branch', steps: b }] : b);
   function chain(steps, ind, items = []) {
     return steps.map((s) => {
     const pad = '  '.repeat(ind);
@@ -90,7 +117,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       return handlers(stepLine(s.el, s.target, o), s.handlers, ind, items);
     }
     if (s.t === 'end') { if (needsResource(s.el)) unbound(s.label, s.el); return endLine(s.el, s.target, { id: (s._id = id(s.label, 'end')), name: s.label, pad }); }
-    if (s.t === 'fork') return `${pad}.fork(${q((s._id = id('parallel', 'fork')))}, [\n${s.branches.map((b) => `${pad}  (b) => b\n${chain(whole(b), ind + 2, items)},`).join('\n')}\n${pad}])`;
+    if (s.t === 'fork') return `${pad}.fork(${q((s._id = id('parallel', 'fork')))}, [\n${s.branches.map((b) => `${pad}  (b) => b\n${chain(b, ind + 2, items)},`).join('\n')}\n${pad}])`;
     if (s.t === 'race') {
       const rid = (s._id = id('wait for first', 'race'));
       const arm = (a) => { if (needsResource(a.el)) unbound(a.event, a.el); timed(a, a.event); return raceArmLine(a.el, a.target, { pad: pad + '    ', id: id(a.event, 'event'), name: short(a.event), timer: a.timer, message: a.message ?? a.event }); };

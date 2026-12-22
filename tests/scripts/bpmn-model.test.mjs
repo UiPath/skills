@@ -121,6 +121,21 @@ test("a parallel branch whose every early exit stops the process, or that only e
   ]) assert.equal(branch(body).match(/\.subProcess\(/g)?.length ?? 0, body.startsWith("group") ? 1 : 0, body);
 });
 
+// A terminate end inside a sub-process stops only that sub-process.
+test("\"stop everything\" inside a group, a loop or a wrapped branch stops the process, not only that part", () => {
+  const start = "when a claim arrives [bpmn:StartEvent]:\n";
+  const inGroup = build(start + "  group Paying:\n    pay it [bpmn:Task]\n      on error:\n        stop everything\n    file it [bpmn:Task]\n    on error:\n      tell them [bpmn:Task]\n  close it [bpmn:Task]", PARALLEL).source;
+  assert.match(inGroup, /name: "Stop everything", error: "Stop everything"/);
+  assert.match(inGroup, /\.onError\("Stop everything", [^\n]*\(b\) => b\n\s+\.endEvent\("\w+", \{ name: "Stopped", terminate: true \}\)/);
+  assert.match(inGroup, /\.onError\(true, /, "the outline's own handler stays");
+  const inLoop = build(start + "  for each line in lines:\n    group Paying:\n      if total > 5:\n        stop everything\n      pay it [bpmn:Task]\n  close it [bpmn:Task]", PARALLEL).source;
+  assert.equal(inLoop.match(/\.onError\("Stop everything"/g).length, 2, "one level at a time");
+  assert.equal(inLoop.match(/terminate: true/g).length, 1);
+  const mixed = branch("if total > 5:\n  stop everything\nif total > 3:\n  end: enough\npay it [bpmn:Task]");
+  assert.match(mixed, /\.subProcess\([\s\S]*error: "Stop everything"[\s\S]*\.onError\("Stop everything"[\s\S]*terminate: true/);
+  assert.match(build(start + "  pay it [bpmn:Task]\n    on error:\n      stop everything", PARALLEL).source, /terminate: true/, "at the top it is a plain terminate");
+});
+
 test("only the inner branch is wrapped when a parallel split sits inside another", () => {
   const source = branch("in parallel:\n  branch:\n    pay it [bpmn:Task]\n      on error:\n        note it [bpmn:Task]\n  branch:\n    file it [bpmn:Task]");
   assert.equal(source.match(/\.subProcess\(/g).length, 1);

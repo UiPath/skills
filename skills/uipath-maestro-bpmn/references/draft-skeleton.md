@@ -32,7 +32,7 @@ A skeleton is not a working process and must never be reported as one.
    - An interrupting handler that does not end, on the activity directly before a `.fork()`, rejoins at the fork: the cancelled activity flow does not deliver and the handler path is a second incoming flow, so the fork never fires.
 
    Write the safe shape:
-   - When the failure or outcome stops the process, end its path in `.endEvent(<id>, { name, terminate: true })`, or `.endEvent(<id>, { name, error: '<ErrorName>' })` when a caller or event sub-process handles it; never both: `terminate: true` drops the error.
+   - When the failure or outcome stops the process, end its path in `.endEvent(<id>, { name, terminate: true })`, or `.endEvent(<id>, { name, error: '<ErrorName>' })` when a caller or event sub-process handles it; never both: `terminate: true` drops the error. Inside a `.subProcess()`, `terminate: true` ends only that sub-process: end there with `error: '<ErrorName>'`, and give the sub-process `.onError('<ErrorName>', …)` whose path terminates.
    - Continue after a `.choose()` or `.race()` arm with neither end event nor `.goto()`.
    - Continue after a handler by writing another statement on that branch after the activity, such as the next box, so it rejoins once; a bare `.exclusiveGateway()` inside a branch does not compile, so merge on a box.
    - Retry a whole parallel block by targeting the box immediately before `.fork()`, never the fork; add that box when the fork directly follows the start.

@@ -84,7 +84,7 @@ export const ended = (steps) => {
   return !!l.arms && l.arms.some((a) => a.kw === 'else') && l.arms.every((a) => ended(a.steps));
 };
 // true when some path stops at a plain end before the list runs out, its own handlers' paths included. A fail or stop
-// ends more than the path, a group or loop keeps its ends inside, and a parallel branch is already kept whole by emit.
+// ends more than the path, a group or loop keeps its ends inside, and an inner parallel branch is already kept whole by emit.
 const QUITS = new Set(['bpmn:TerminateEventDefinition', 'bpmn:ErrorEventDefinition']);
 export const drops = (steps) => steps.some((s) =>
   (s.t === 'end' && !QUITS.has(s.target?.def))
