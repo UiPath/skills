@@ -210,7 +210,7 @@ jobs:
             esac
 
             AUTHOR=$(echo "$VIEW" | jq -r '.author.login // ""')
-            if [ "$AUTHOR" != "app/$BOT_SLUG" ] && [ "$AUTHOR" != "$BOT_SLUG[bot]" ]; then
+            if [ "$AUTHOR" != "app/$BOT_SLUG" ] && [ "$AUTHOR" != "${BOT_SLUG}[bot]" ]; then
               echo "Skipping: author '$AUTHOR' is not the repo-bot App ($BOT_SLUG)."
               echo "::endgroup::"
               continue
