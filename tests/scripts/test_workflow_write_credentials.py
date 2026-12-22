@@ -204,3 +204,15 @@ def test_the_auto_merger_token_can_read_check_runs():
     jobs = _load(AUTOMERGE)["jobs"]
     mint = next(s for j in jobs.values() for s in j.get("steps") or [] if str(s.get("uses", "")).startswith(MINT_ACTION))
     assert mint["with"].get("permission-checks") == "read", "statusCheckRollup returns no check runs without checks:read"
+
+
+def test_only_the_clean_rekey_job_supplies_the_catalog_publish_artifact():
+    jobs = _load(ROOT / ".github/workflows/refresh-uip-catalog.yml")["jobs"]
+    assert jobs["publish"]["needs"] == "rekey"
+    steps = jobs["rekey"]["steps"]
+    assert not _environment(jobs["rekey"]) and "write" not in jobs["rekey"]["permissions"].values()
+    uploads = [s["with"]["path"] for s in jobs["build"]["steps"] if "upload-artifact@" in s.get("uses", "")]
+    assert uploads == ["assets/uip-catalog-snapshot.json"]
+    assert any("studioweb-browser-commands.mjs --rekey" in _code(s) for s in steps)
+    download = next(s for s in jobs["publish"]["steps"] if "download-artifact@" in s.get("uses", ""))
+    assert download["with"]["artifact-ids"] == "${{ needs.rekey.outputs.artifact_id }}"
