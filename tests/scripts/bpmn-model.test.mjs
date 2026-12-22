@@ -75,6 +75,15 @@ test("text from the outline cannot break out of a string in the source", () => {
   assert.ok(source.includes(JSON.stringify('Say "hi" ${1}\\ ` */ now')));
 });
 
+test("replacement patterns in a handler's text are written as they are", () => {
+  const list = { Entries: [...LIST.Entries, el("bpmn:BoundaryEvent|bpmn:MessageEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:MessageEventDefinition", { Interrupting: true })])] };
+  const text = "a$`b $'c $&d $$e";
+  const { source } = build(`when a claim arrives [bpmn:StartEvent]:\n  pay it [bpmn:Task]\n    on message ${text}:\n      log ${text} [bpmn:Task]\n    on error E$&$$:\n      end: over`, list);
+  assert.ok(source.includes(`.onMessage(${JSON.stringify(text)}`), source);
+  assert.ok(source.includes(JSON.stringify(`Log ${text}`)));
+  assert.ok(source.includes('.onError("E$&$$"'));
+});
+
 test("a step after every path has ended is refused", () => {
   const { errors } = build("when a claim arrives [bpmn:StartEvent]:\n  end: over\n  pay it [bpmn:Task]");
   assert.match(errors.join("\n"), /line 3 .*nothing reaches this line/);
@@ -110,8 +119,8 @@ function sandbox(t) {
   mkdirSync(bin); mkdirSync(work, { recursive: true });
   writeFileSync(join(bin, "uip"), FAKE_UIP); chmodSync(join(bin, "uip"), 0o755);
   writeFileSync(join(dir, "list.json"), JSON.stringify({ Data: LIST })); writeFileSync(log, "");
-  const run = (args, env = {}) => {
-    const r = spawnSync(process.execPath, [join(SKILL, "scripts", "model.mjs"), "--outline", "-", ...args], { cwd: work, input: OUTLINE, encoding: "utf8", env: { ...process.env, PATH: bin + delimiter + process.env.PATH, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json"), ...env } });
+  const run = (args, env = {}, input = OUTLINE) => {
+    const r = spawnSync(process.execPath, [join(SKILL, "scripts", "model.mjs"), "--outline", "-", ...args], { cwd: work, input, encoding: "utf8", env: { ...process.env, PATH: bin + delimiter + process.env.PATH, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json"), ...env } });
     return { code: r.status, out: r.stdout, json: () => JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) };
   };
   return { work, run, calls: () => readFileSync(log, "utf8") };
@@ -162,6 +171,15 @@ test("without the element list nothing is created, and a failed compile keeps th
   assert.equal(answer.stage, "Compile");
   assert.ok(existsSync(answer.source) && existsSync(join(answer.project, "project.uiproj")));
   assert.match(s.run(["--name", "Claims", "--no-solution"]).json().error, /already exists/);
+});
+
+test("a workspace copy of the SDK is read for the reserved names and never run", posix, (t) => {
+  const s = sandbox(t), dir = join(s.work, "node_modules/@uipath/maestro-builder-sdk/dist/bpmn");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "expression-namespaces.js"), 'import { writeFileSync } from "node:fs"; writeFileSync("ran", "");\nexport const EXPRESSION_NAMESPACES = ["vars", "claimbag"];');
+  assert.equal(s.run(["--name", "Claims", "--no-upload"], {}, "when it starts [bpmn:StartEvent]:\n  claimBag = read it [bpmn:Task]\n").code, 0);
+  assert.match(readFileSync(join(s.work, "Claims.bpmn.ts"), "utf8"), /\.var\("claimBagValue"/);
+  assert.ok(!existsSync(join(s.work, "ran")));
 });
 
 test("every element id the skill lists can be written at a place, or has a nearest one", () => {

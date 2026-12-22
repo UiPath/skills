@@ -10,8 +10,7 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { all, checkOutline, normalize } from './elements.mjs';
 import { cycle, emit } from './emit.mjs';
 import { parse, schedule, short } from './outline.mjs';
@@ -43,13 +42,14 @@ if (opt.solution && opt.noSolution) fail('arguments', 'Pass --solution or --no-s
 // ---------- uip ----------
 // On Windows npm installs uip as a uip.cmd shim, which spawn cannot start without a shell; its entry script is run with
 // this node instead, so no argument is ever read by cmd.exe.
+const PATH_DIRS = (process.env.PATH ?? process.env.Path ?? '').split(delimiter).filter((d) => isAbsolute(d));
 function uipCommand() {
   if (process.platform !== 'win32') return ['uip'];
-  for (const dir of (process.env.PATH ?? process.env.Path ?? '').split(';').filter(Boolean)) {
+  for (const dir of PATH_DIRS) {
     const shim = join(dir, 'uip.cmd'), m = existsSync(shim) && /"%dp0%\\([^"]+)"\s+%\*/.exec(readFileSync(shim, 'utf8'));
     if (m) return [process.execPath, resolve(dir, m[1].replace(/\\/g, '/'))];
   }
-  return ['uip'];
+  return fail('arguments', 'No uip.cmd on PATH names its entry script; install uip through npm.');
 }
 const UIP = uipCommand();
 // the run's uip must not update itself between two steps
@@ -124,18 +124,16 @@ mkdirSync(out, { recursive: true });
 // ---------- build ----------
 const uploads = !opt.noUpload && !opt.noSolution && !project && (!solution || opt.upload);
 const signedIn = uploads ? signIn() : null;
-// The engine's reserved expression names, from the builder SDK the CLI compiles with (workspace copy first, then global).
+// The engine's reserved expression names, from the builder SDK the CLI compiles with (workspace copy first, then the
+// global one beside a PATH directory). Read as text: a workspace's code is never run for a list of names.
 // Not found: a RESERVED_VARIABLE_NAME from validate renames the variable and builds once more.
 const reserved = new Set();
-await (async () => {
+{
   const file = 'node_modules/@uipath/maestro-builder-sdk/dist/bpmn/expression-namespaces.js';
-  let f = join(out, file);
-  if (!existsSync(f)) {
-    const g = await new Promise((res) => { const c = spawn('npm', ['root', '-g'], { shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'ignore'] }); let s = ''; c.stdout.on('data', (d) => (s += d)); c.on('close', () => res(s.trim())); c.on('error', () => res('')); });
-    f = join(dirname(g), file);
-  }
-  try { for (const n of (await import(pathToFileURL(f).href)).EXPRESSION_NAMESPACES) reserved.add(String(n).toLowerCase()); } catch {}
-})();
+  const f = [out, ...PATH_DIRS.flatMap((d) => [d, join(d, '..', 'lib')])].map((d) => join(d, file)).find((x) => existsSync(x));
+  const list = f && /EXPRESSION_NAMESPACES\s*=[^[]*\[([^\]]*)\]/.exec(readFileSync(f, 'utf8'))?.[1];
+  for (const m of (list ?? '').matchAll(/['"]([A-Za-z_$][\w$]*)['"]/g)) reserved.add(m[1].toLowerCase());
+}
 
 // The source is built while `init` runs, on the ids its template is known to carry; they are checked when it lands.
 const tInit = now();

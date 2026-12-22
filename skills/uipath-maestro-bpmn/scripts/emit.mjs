@@ -52,7 +52,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     const pad = '  '.repeat(ind + 1), // a handler's path ends on its own: it never rejoins the steps after what it is on
       path = (h) => { const own = !ended(h.steps) ? `\n${pad}      .endEvent(${q(id(h.event + ' done', 'handled'))})` : ''; return h.steps.length ? `(b) => b\n${chain(h.steps, ind + 3, items)}${own}` : `(b) => b${own}`; };
     const calls = hs.map((h) => { if (needsResource(h.el)) unbound(h.event, h.el); timed(h, said(h)); return `${pad}  ${boundaryCall(h.el, h.target, { id: id(h.event, 'on'), name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting }, path(h))}`; });
-    return line.replace(/\)$/, `, (t) => t\n${calls.join('\n')}\n${'  '.repeat(ind)})`);
+    return line.replace(/\)$/, () => `, (t) => t\n${calls.join('\n')}\n${'  '.repeat(ind)})`);
   };
   // a scope's own event sub-processes ("anywhere" handlers) come after its flow, which they are not part of
   const scope = (sid, list, ind, items) => {
