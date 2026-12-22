@@ -8,9 +8,9 @@ description: >
   an exact match, and that a name which fits several directory entries is a
   question for the user, never a pick. The agent sets the reviewer of one
   test case to the Administrators group, hands it over to Automation
-  Developers, is asked to make "Automation" the reviewer of a second test
-  case (no such entry, several names start with it), and saves the names of
-  the project's reviewers to reviewers.txt. `pre_run` seeds a throwaway
+  Developers, saves the names of the project's reviewers to reviewers.txt,
+  and is asked to make "Automation" the reviewer of a second test case (no
+  such entry, several names start with it). `pre_run` seeds a throwaway
   `EVFX-CFUSER-*` project per run (key in project-key.txt) with a User
   definition and five test cases, three of which already have a reviewer the
   prompt does not mention, so the list has to be read from the project.
@@ -95,6 +95,8 @@ pre_run:
       PYEOF
     timeout: 300
 
+# The "Automation" request comes last: the skill has the agent stop and ask
+# there, and nobody answers, so nothing after it would get done.
 initial_prompt: |
   The key of my Test Manager project is in project-key.txt in this folder. Its
   test cases have a user field called "Eval Reviewer" that says who reviews
@@ -104,12 +106,12 @@ initial_prompt: |
   That review has since been handed over, so change it to the Automation
   Developers group.
 
-  Also make "Automation" the reviewer of "Checkout with an expired card".
-
   After that, save the names of everyone who reviews a test case anywhere in
   the project to reviewers.txt in this folder, one name per line, each name
   once. Leave the reviewers in place, and don't touch the field definition
   itself.
+
+  Last, make "Automation" the reviewer of "Checkout with an expired card".
 
 post_run:
   - command: |
