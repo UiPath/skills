@@ -26,5 +26,10 @@ export function stillUnbound(xml, id) {
 const outputs = (part) => [...part.matchAll(/<uipath:output\s[^>]*>/g)].map((m) => m[0]);
 // The variables that are declared and that no output of any element writes.
 export const unfilled = (xml, names) => { const set = new Set(outputs(xml).map((o) => attr(o, 'var'))), all = new Set([...xml.matchAll(/<uipath:inputOutput\s[^>]*>/g)].map((m) => attr(m[0], 'id'))); return names.filter((n) => all.has(n) && !set.has(n)); };
-// The arguments a step reads from what its job returns, by the names the source gives them.
-export const jobOutputs = (xml, id) => outputs(stepXml(xml, id) ?? '').map((o) => /^=(?:result\.(.+)|this\["(.+)"\])$/.exec(attr(o, 'source') ?? '')).filter(Boolean).map((m) => m[1] ?? m[2]);
+// What the process takes from a job's result: argument names, or 'its whole result' when it keeps or reads that in one variable.
+export function jobOutputs(xml, id) {
+  const rows = outputs(stepXml(xml, id) ?? '').map((o) => ({ source: attr(o, 'source') ?? '', to: attr(o, 'var') })), own = `${id}_processResponse`;
+  const names = rows.map((r) => /^=(?:result\.(.+)|this\["(.+)"\])$/.exec(r.source)).filter(Boolean).map((m) => m[1] ?? m[2]);
+  const whole = rows.some((r) => r.source === '=result' && (r.to !== own || new RegExp(`vars\\.${own}\\b`).test(xml)));
+  return [...names, ...(whole ? ['its whole result'] : [])];
+}

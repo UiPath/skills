@@ -1,7 +1,7 @@
 // Outline tree -> `.bpmn.ts`. Every string goes through JSON.stringify; ids are [A-Za-z0-9_].
 // Also fills ir.unbound (steps that need a resource), ir.unwired (values no step sets yet) and ir.times (times to check).
 import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceArmLine, needsResource, blank } from './recipes.mjs';
-import { ended, drops, all } from './elements.mjs';
+import { ended, drops, all, flat } from './elements.mjs';
 import { condition, short } from './outline.mjs';
 
 // Rewrites, before anything is written, the two places where a sub-process changes what an end does.
@@ -69,6 +69,13 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       if (p.lhs && !types.has(p.lhs)) { if (/^-?\d/.test(p.rhs)) types.set(p.lhs, 'number'); else if (/^(true|false)$/.test(p.rhs)) types.set(p.lhs, 'boolean'); }
     }
   }
+  // A form owns the variable it sets, unless another step sets it too, or the form is inside a group or loop, whose
+  // variables end with it: then the process owns it, and the form writes it as an update.
+  const setters = new Map(), nested = new Set();
+  for (const s of all(ir)) if (s.out) setters.set(s.out, (setters.get(s.out) ?? 0) + 1);
+  for (const s of all(ir)) if (s.t === 'block' || s.t === 'loop' || s.t === 'handler') for (const k of flat(s.steps)) nested.add(k);
+  for (const h of ir.anywhere) for (const k of flat(h.steps)) nested.add(k);
+  const shares = (s) => setters.get(s.out) > 1 || nested.has(s);
   // a compared value that is itself a name the outline sets ("roll is comeout") is read as that variable, not as text
   const named = new Set(all(ir).map((s) => s.out).filter(Boolean));
   // A name that is read and no step sets comes from whatever starts the process: its caller's input when a plain start
@@ -95,7 +102,7 @@ if (!named.has(name) && plain) {
   const expr = (c, items) => '=js:' + c.parts.map((p) => typeof p === 'string' ? p : `${ref(p.lhs, items)} ${p.op} ${value(p.rhs, items)}`).join(' ');
   const when = (c, text, gid, items) => {
     if (c) { c.reads.filter((r) => !items.includes(r)).forEach(read); return expr(c, items); }
-    const h = id(text, gid) + 'Holds'; vars.set(h, `  .var(${q(h)}, 'string')`); ir.unwired.push(text); return `=js:vars.${h} == "true"`;
+    const h = id(text, gid) + 'Holds'; vars.set(h, `  .var(${q(h)}, 'string')`); ir.unwired.push(text); ir.conditions.push({ text, var: h }); return `=js:vars.${h} == "true"`;
   };
   const handlers = (line, hs, ind, items) => {
     if (!hs?.length || !line) return line;
@@ -127,7 +134,7 @@ if (!named.has(name) && plain) {
     if (s.t === 'task') {
       const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message };
       if (s.out) {
-        if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Set(compared[s.out] ?? [])]; o.outcomes = vals.length > 1 ? vals : [...vals, vals.length ? 'Other' : 'Done']; o.outcomeVar = v(s.out); declare(s.out, `, { elementId: ${q(sid)} }`); }
+        if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Set(compared[s.out] ?? [])]; o.outcomes = vals.length > 1 ? vals : [...vals, vals.length ? 'Other' : 'Done']; o.outcomeVar = v(s.out); o.shared = shares(s); declare(s.out, o.shared ? '' : `, { elementId: ${q(sid)} }`); }
         else { declare(s.out); if (!needsResource(s.el)) ir.unwired.push(`${s.out} (set by "${s.label}")`); }
       }
       if (needsResource(s.el)) unbound(s.label, s.el, sid, s.out && v(s.out));
@@ -164,7 +171,7 @@ if (!named.has(name) && plain) {
     if (!s.arms.some((a) => a.kw === 'else')) arms.push(`${pad}  { otherwise: true, label: 'Otherwise', body: (b) => b },`);
     return `${pad}.choose(${q(gid)}, [\n${arms.join('\n')}\n${pad}], { name: ${q(short(s.arms[0]?.text ?? 'Decision') + '?')}${s.inclusive ? ', inclusive: true' : ''} })`;
   }).filter(Boolean).join('\n'); }
-  ir.unbound = []; ir.unwired = []; ir.times = [...ir.startTimes];
+  ir.unbound = []; ir.unwired = []; ir.conditions = []; ir.times = [...ir.startTimes];
   if (needsResource(ir.startEl)) unbound(ir.start, ir.startEl, 'Event_start');
   const body = chain(ir.steps, 1);
   const subs = ir.anywhere.map((h) => eventSub(h, 1, []));

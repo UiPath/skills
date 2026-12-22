@@ -21,6 +21,8 @@ const SKIP = new Set('a an and any are as at be by can do each for from get has 
 // The words of a name that can tell one resource from another, without their endings: "Classifying invoices" -> classify, invoic
 export const words = (name) => [...new Set(name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^\p{L}\p{N}]+/u)
   .filter((w) => w.length > 2 && !SKIP.has(w)).map((w) => (w.length > 5 ? w.replace(/(ations?|ings?|ions?|ers?|ed|es|e|s|y)$/, '') : w.replace(/s$/, ''))).filter((w) => w.length > 2))];
+// what a step does to a record says nothing about which entity holds it
+const ACTION = new Set('add creat delet fetch find insert list load look query read record regist remov row sav search stor updat writ'.split(' '));
 const flat = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const best = (rows, stems, max = 3) => rows.map((r) => ({ r, n: stems.filter((w) => flat(r.name).includes(w)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, max).map((x) => x.r);
 
@@ -54,13 +56,15 @@ export function lookup(run, needs, solution) {
   const got = new Map(), waiting = [];
   const ask = (key, args) => { if (!got.has(key)) { got.set(key, null); waiting.push(run([...args, '--output', 'json']).then((r) => got.set(key, r))); } };
   const text = (n) => `${n.step} ${n.asked ?? ''}`;
-  const parts = needs.map((n) => ({ n, ...kindOf(n.asked ?? n.type), stems: words(n.step) }));
+  const parts = needs.map((n) => { const k = kindOf(n.asked ?? n.type), all = words(n.step), stems = k.kind === 'Entity' ? all.filter((w) => !ACTION.has(w)) : all; return { n, ...k, stems }; });
+  const SEARCHED = new Set(['Process', 'Queue', 'Entity']);
   const search = (p, w) => [`${p.kind} ${w}`, ['solution', 'resources', 'list', '--kind', p.kind, '--search', w, '--limit', '100', ...(solution ? ['--solution-folder', solution] : ['--source', 'remote'])]];
   // each step's first word before any step's second, so no step goes without
   const searched = new Set();
-  for (let i = 0; i < 3; i++) for (const p of parts) if ((p.kind === 'Process' || p.kind === 'Queue') && p.stems[i] && (searched.size < LIMIT || searched.has(`${p.kind} ${p.stems[i]}`))) { const [key, args] = search(p, p.stems[i]); searched.add(key); ask(key, args); }
+  for (let i = 0; i < 3; i++) for (const p of parts) if (SEARCHED.has(p.kind) && p.stems[i] && (searched.size < LIMIT || searched.has(`${p.kind} ${p.stems[i]}`))) { const [key, args] = search(p, p.stems[i]); searched.add(key); ask(key, args); }
   if (parts.some((p) => p.kind === 'Connection' || p.kind === 'Entity')) { ask('Connection', ['is', 'connections', 'list', '--all-folders']); ask('User', ['user']); }
-  if (parts.some((p) => p.kind === 'Entity')) ask('Entity', ['df', 'entities', 'list', '--include-folders']);
+  // the search covers entities in folders; this short list, those of the tenant itself
+  if (parts.some((p) => p.kind === 'Entity')) ask('Entity', ['df', 'entities', 'list']);
   if (parts.some((p) => p.kind === 'Rule')) ask('Rule', ['rules', 'list', '--all-folders', '--limit', '10000']);
   const rowsOf = (key) => { const r = got.get(key); return !r ? { bad: 'the lookup took too long' } : !r.ok || !Array.isArray(r.data) ? { bad: r.message ?? 'the lookup failed' } : { rows: r.data }; };
   const read = (p) => {
@@ -72,14 +76,18 @@ export function lookup(run, needs, solution) {
       const seen = new Map(all.flatMap((a) => a.rows).filter((r) => p.kind === 'Queue' || String(r.Type).toLowerCase() === p.type).map((r) => [r.Key || `${r.Folder}/${r.Name}`, { name: r.Name, folder: r.Folder, key: r.Key }]));
       return { rows: best([...seen.values()], p.stems), why: undefined };
     }
+    if (p.kind === 'Entity') {
+      const all = ['Entity', ...p.stems.map((w) => `Entity ${w}`).filter((k) => searched.has(k))].map(rowsOf), bad = all.find((x) => x.bad);
+      const seen = new Map(all.flatMap((x) => x.rows ?? []).map((r) => [`${r.Folder ?? ''}/${r.Name}`, { name: r.Name, folder: r.Folder, folderKey: r.FolderKey ?? r.FolderId }]));
+      const entities = best([...seen.values()], p.stems), c = rowsOf('Connection');
+      if (!entities.length) return { rows: [], why: bad ? `not checked: ${bad.bad}` : 'no matching entity found' };
+      const link = c.bad ? { rows: [], why: `not checked: ${c.bad}` } : connections(c.rows, '', true, me);
+      return link.rows.length ? { rows: entities.map((e) => ({ ...e, connections: link.rows })), why: link.why } : link;
+    }
     const key = p.kind, a = rowsOf(key);
     if (a.bad) return { rows: [], why: `not checked: ${a.bad}` };
     if (key === 'Connection') return connections(a.rows, text(p.n), false, me);
-    if (key === 'Rule') return { rows: best(a.rows.map((r) => ({ name: r.Name, folder: r.FolderPath, key: r.Key })), p.stems) };
-    const c = rowsOf('Connection'), entities = best(a.rows.map((r) => ({ name: r.Name, folderKey: r.FolderId })), p.stems);
-    if (!entities.length) return { rows: [], why: 'no matching entity found' };
-    const link = c.bad ? { rows: [], why: `connection not checked: ${c.bad}` } : connections(c.rows, '', true, me);
-    return link.rows.length ? { rows: entities.map((e) => ({ ...e, connections: link.rows })), why: link.why } : link;
+    return { rows: best(a.rows.map((r) => ({ name: r.Name, folder: r.FolderPath, key: r.Key })), p.stems) };
   };
   return { done: Promise.all(waiting), read: () => parts.map(read) };
 }

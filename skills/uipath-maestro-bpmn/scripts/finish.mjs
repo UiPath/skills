@@ -7,6 +7,7 @@
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { lookup, need } from './lookup.mjs';
 import { fail, fingerprint, now, options, runner, step, timing } from './uip.mjs';
 import { jobOutputs, stillUnbound, unfilled } from './unbound.mjs';
 
@@ -32,6 +33,9 @@ async function cloud() {
   return fingerprint(copy) === was.uploaded ? {} : { edited: copy };
 }
 const again = !!was.url, checkingCloud = again ? timed('Compare with Studio Web', cloud()) : null;
+
+// A lookup that did not answer in time for Model is asked once more, while the source builds.
+const late = (was.needs ?? []).filter((n) => n.id && /^not checked/.test(n.why ?? '')), asking = late.length && again ? lookup(run, late) : null;
 
 const built = join(temp, `${opt.name}.bpmn`);
 // compile reads what `prepare` recorded by itself; check has to be told
@@ -62,15 +66,34 @@ for (const [label, args] of [['Refresh', ['refresh', was.project]], ['Validate',
 }
 
 const xml = readFileSync(bpmn, 'utf8'), { needResource, notWired, timing: first, uploadError, ...kept } = was;
-const answer = { ...kept, modelled, ok: true, needs: (was.needs ?? []).filter((n) => !n.id || stillUnbound(xml, n.id)) };
+const answer = { ...kept, modelled, ok: true, needs: [] };
+if (uploadError && !again) answer.uploadError = uploadError;
+if (again && seen.unchecked) answer.uploadError = `could not check the copy in Studio Web first: ${seen.unchecked}`;
+else if (again) {
+  const r = await timed('Upload', run(['solution', 'upload', was.solution, '--output', 'json']));
+  if (r.ok) { answer.url = r.data.DesignerUrl ?? was.url; answer.uploaded = fingerprint(bpmn); } else answer.uploadError = r.message ?? r.detail.slice(-400);
+}
+
+// ---------- what is still missing ----------
+answer.needs = (was.needs ?? []).filter((n) => !n.condition && (!n.id || stillUnbound(xml, n.id)));
+// Rows that were not looked up in time, with what the second lookup found.
+const news = new Map(asking ? asking.read().map((r, i) => [late[i].id, need(late[i], r)]).filter(([, n]) => !/^not checked/.test(n.why)) : []);
+answer.needs = answer.needs.map((n) => (news.has(n.id) ? { ...news.get(n.id), ...(n.note ? { note: n.note } : {}) } : n));
+// A condition Model could not read, which nothing decides yet.
+for (const c of was.conditions ?? []) if (xml.includes(`vars.${c.var}`) && unfilled(xml, [c.var]).length) answer.needs.push({ missing: `what decides "${c.text}"`, condition: c.var });
 // A gap told again, by this run or an earlier one, is written once; one about a step already listed goes on that step's line.
 for (const t of opt.needs ?? []) {
   const row = answer.needs.find((n) => n.id && [n.step, n.id].some((x) => tells(t, x)));
   if (row) row.note = t; else if (!answer.needs.some((n) => !n.id && flat(n.missing) === flat(t))) answer.needs.push({ missing: t });
 }
 // what validate still warns about, without what `needs` already says: a step with no resource, and what it would have set
-const known = (l) => answer.needs.some((n) => n.id && (l.includes(`#${n.id} `) || l.includes(`[${n.id}]`) || (n.sets ?? []).some((x) => l.includes(`"vars.${x}"`)) || (n.type === 'Orchestrator.StartJob' && l.includes('is a literal, not a binding'))));
-answer.warnings = warned.split('\n').filter((l) => /^\s*- /.test(l)).map((l) => l.trim().slice(2)).filter((l) => !known(l));
+const about = (n, l) => {
+  if (n.id && (l.includes(`#${n.id} `) || l.includes(`[${n.id}]`))) return true;
+  if (n.type === 'Orchestrator.StartJob' && l.includes('is a literal, not a binding')) return true;
+  const empty = /"vars\.(\w+)" is read but never/.exec(l)?.[1]; // a variable the step sets once it is bound
+  return !!empty && ([...(n.sets ?? []), n.condition].includes(empty) || tells(n.note ?? n.missing, empty));
+};
+answer.warnings = warned.split('\n').filter((l) => /^\s*- /.test(l)).map((l) => l.trim().slice(2)).filter((l) => !answer.needs.some((n) => about(n, l)));
 // a job's result names come from its declaration, or a guess: only a run shows them, and this script runs nothing
 const UNSEEN = ': no run has shown what it returns as ';
 const unseen = bound.filter((n) => jobOutputs(xml, n.id).length).map((n) => `${n.step}${UNSEEN}${jobOutputs(xml, n.id).join(', ')}`);
@@ -78,11 +101,5 @@ was.unverified = [...(was.unverified ?? []).filter((l) => !l.includes(UNSEEN)), 
 if (!was.unverified.length) delete was.unverified;
 delete answer.unverified;
 for (const k of ['assumed', 'unverified']) if (opt[k] || was[k]) answer[k] = [...new Set([...(was[k] ?? []), ...(opt[k] ?? [])])];
-if (uploadError && !again) answer.uploadError = uploadError;
-if (again && seen.unchecked) answer.uploadError = `could not check the copy in Studio Web first: ${seen.unchecked}`;
-else if (again) {
-  const r = await timed('Upload', run(['solution', 'upload', was.solution, '--output', 'json']));
-  if (r.ok) { answer.url = r.data.DesignerUrl ?? was.url; answer.uploaded = fingerprint(bpmn); } else answer.uploadError = r.message ?? r.detail.slice(-400);
-}
 writeFileSync(file, JSON.stringify({ ...answer, timing: first, finishTiming: timing() }, null, 1) + '\n');
-console.log(JSON.stringify({ ok: true, project: answer.project, result: file, ...(answer.uploadError ? { uploadError: answer.uploadError } : answer.signInError ? { signInError: answer.signInError } : again ? { url: answer.url } : {}), needs: answer.needs.map((n) => (n.step ? `${n.step}: ${n.missing}` : n.missing)), warnings: answer.warnings }, null, 1));
+console.log(JSON.stringify({ ok: true, project: answer.project, result: file, ...(answer.uploadError ? { uploadError: answer.uploadError } : answer.signInError ? { signInError: answer.signInError } : again ? { url: answer.url } : {}), needs: answer.needs.map((n) => (n.step ? `${n.step}: ${n.missing}${news.get(n.id)?.found ? `, ${n.why}` : ''}` : n.missing)), warnings: answer.warnings }, null, 1));

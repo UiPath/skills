@@ -35,7 +35,7 @@ export function stepLine(e, t, o) {
       case 'Orchestrator.StartAgentJob': return `${pad}.startAgent(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared' })`;
       case 'Orchestrator.StartJob': return `${pad}.startProcess(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared' })`;
       // the quick form is complete as written; the action-app variant keeps its type for wiring, which binds an app
-      case 'Actions.HITL': return `${pad}.humanTask(${i}, { ${n}, form: { fields: [], outcomes: ${q(o.outcomes ?? ['Done'])} }${o.outcomeVar ? `, outputs: { ${o.outcomeVar}: '=Action' }` : ''}${e.variantOf ? '' : `, tags: { unboundType: ${q(e.id)} }`} })`;
+      case 'Actions.HITL': return `${pad}.humanTask(${i}, { ${n}, form: { fields: [], outcomes: ${q(o.outcomes ?? ['Done'])} }${o.outcomeVar ? `, ${o.shared ? 'updates' : 'outputs'}: { ${o.outcomeVar}: '=Action' }` : ''}${e.variantOf ? '' : `, tags: { unboundType: ${q(e.id)} }`} })`;
       case 'BPMN.ScriptTask': return `${pad}.scriptTask(${i}, { ${n}, script: '' })`;
       case 'Maestro.ReceiveMessageEvent': return `${pad}.receiveMessage(${i}, { ${n}, message: ${q(o.message ?? name)}, reference: '' })`;
     }

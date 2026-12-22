@@ -162,7 +162,7 @@ step('Refresh', t);
 
 // ---------- upload ----------
 const answer = { ok: true, project: p.dir, source, result: join(out, `${ir.name}.result.json`) };
-const forFinish = { solution: p.solution, profile: opt.profile };
+const forFinish = { solution: p.solution, profile: opt.profile, conditions: ir.conditions };
 if (uploads && p.solution) {
   const why = await signedIn;
   if (why) answer.signInError = why;

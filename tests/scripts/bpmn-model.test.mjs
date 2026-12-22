@@ -15,7 +15,7 @@ const { parse, short } = await load("outline.mjs");
 const { checkOutline, normalize } = await load("elements.mjs");
 const { emit } = await load("emit.mjs");
 const { lookup, need, words } = await load("lookup.mjs");
-const { stillUnbound } = await load("unbound.mjs");
+const { jobOutputs, stillUnbound } = await load("unbound.mjs");
 
 const el = (Id, Placements, extra = {}) => ({ Id, Kind: Id.startsWith("bpmn:") ? "element" : "action", Label: Id, Executes: true, Placements, ...extra });
 const at = (Placement, BpmnElement, EventDefinition, extra = {}) => ({ Placement, BpmnElement, EventDefinition, ...extra });
@@ -389,4 +389,47 @@ test("finish refuses to upload while a bound step leaves its variable empty, and
   const full = file('<uipath:output name="kind" source="=result.category" var="kind" />');
   for (const cloud of [other, full]) assert.equal(s.finish(["--unverified", "the tone"], { ...env, FAKE_BUILT: full, FAKE_CLOUD: cloud }).code, 0);
   assert.deepEqual(s.result().unverified.sort(), ["Sort it: no run has shown what it returns as category", "the tone"]);
+});
+
+test("a form writes a variable that another step also sets, or that a group holds, as an update of the process's own", () => {
+  const form = "ask them [Actions.HITL]", start = "when a claim arrives [bpmn:StartEvent]:\n";
+  const own = build(`${start}  kind = ${form}`).source;
+  assert.match(own, /\.var\("kind", "string", \{ elementId: "askThem" \}\)/);
+  assert.match(own, /outputs: \{ kind: '=Action' \}/);
+  for (const outline of [`${start}  kind = sort it [bpmn:Task]\n  kind = ${form}`, `${start}  group Asking:\n    kind = ${form}\n  if kind is new:\n    pay it [bpmn:Task]`]) {
+    const { source } = build(outline);
+    assert.match(source, /\.var\("kind", "string"\)/, source);
+    assert.match(source, /updates: \{ kind: '=Action' \}/);
+  }
+});
+
+test("record steps search for their entity by name, not by what they do, and say so when part of the lookup failed", async () => {
+  const steps = ["Create contract registry entry", "Read the contract registry"].map((s) => ({ step: s, id: "x", type: "Intsvc.ActivityExecution", asked: "DataFabric.CreateRecord" })), calls = [];
+  const fabric = { ok: true, data: [conn("UiPath Data Fabric", "Enabled", "Shared")] };
+  const ask = (list) => lookedUp(steps, (c) => { calls.push(c); return c.startsWith("is ") ? fabric : c.startsWith("df ") ? list : { ok: true, data: /--search contract/.test(c) ? [{ Name: "ContractRegistry", Folder: "Legal", FolderKey: "f9" }] : [] }; });
+  const found = await ask({ ok: false, data: {}, message: "slow" });
+  assert.deepEqual(found.map((n) => [n.found[0].name, n.found[0].folderKey, n.found[0].connections.length]), [["ContractRegistry", "f9", 1], ["ContractRegistry", "f9", 1]]);
+  assert.ok(!calls.some((c) => /include-folders|--search (creat|read)/.test(c)), calls.join("\n"));
+  const none = await lookedUp(steps, (c) => (c.startsWith("df ") ? { ok: false, data: {}, message: "slow" } : { ok: true, data: [] }));
+  assert.equal(none[0].why, "not checked: slow");
+});
+
+test("a job result kept whole is recorded as unseen too, and a default one only when it is read", () => {
+  const step = (rows) => `<bpmn:serviceTask id="s">${rows}</bpmn:serviceTask>`;
+  assert.deepEqual(jobOutputs(step('<uipath:output source="=result" var="triage" />'), "s"), ["its whole result"]);
+  assert.deepEqual(jobOutputs(step('<uipath:output source="=result" var="s_processResponse" />'), "s"), []);
+  assert.deepEqual(jobOutputs(step('<uipath:output source="=result" var="s_processResponse" />') + "=js:vars.s_processResponse.kind", "s"), ["its whole result"]);
+});
+
+test("finish asks again for what was not looked up in time, and lists a condition nothing decides yet", posix, (t) => {
+  const s = sandbox(t);
+  s.run(["--name", "Claims"], { ...ON, FAKE_BUILT: unboundFile }, SEND.trimEnd() + "\n  if it seems odd:\n    pay it [bpmn:Task]\n");
+  const file = join(s.work, "Claims.result.json"), was = s.result(), [{ var: name }] = was.conditions;
+  was.needs[0] = { ...was.needs[0], why: "not checked: the lookup took too long", found: undefined };
+  writeFileSync(file, JSON.stringify(was));
+  const built = `${unboundFile}<uipath:inputOutput id="${name}" />=js:vars.${name} == "true"`;
+  const out = s.finish([], { ...ON, FAKE_BUILT: built, FAKE_CLOUD: unboundFile });
+  assert.match(out.json().needs[0], /^Alert Slack channel: a connection, .*Team Slack \(Shared\)/, out.out);
+  assert.equal(s.result().needs[0].found[0].name, "Team Slack");
+  assert.equal(out.json().needs[1], 'what decides "it seems odd"');
 });
