@@ -197,7 +197,7 @@ After `end: <outcome>`. No tag is a plain end.
 
 | Answer | Do |
 |---|---|
-| `ok: true` | Send its [message](#messages), then [Wire](#wire). End the turn with that message instead when the request asks only for the shape (the user says when to build, and that request starts at Wire), or when there is nothing to wire: no `found` row does its step's work, and `notWired` and `checkTimes` are empty or wait on a step under `needs` |
+| `ok: true` | Send its [message](#messages), then [Wire](#wire). End the turn with that message instead when the request asks only for the shape (the user says when to build, and that request starts at Wire), or when there is nothing to wire: no `found` row does its step's work, no step meets the "Look up more" conditions in Wire, and `notWired` and `checkTimes` are empty or wait on a step under `needs` |
 | `ok: true` with `signInError` or `uploadError` | Send nothing yet. [Wire](#wire) what needs no tenant, if anything, and end with that error's [message](#messages) |
 | `stage: outline` | Fix every line in `lines`, taking a replaced id from `available` when it is given, and run the same command once more. Still refused: build by hand from [Workflow](#workflow) step 1 |
 | `stage: solution` | [Workflow](#workflow) step 1 says when to ask which solution and how to create a new one. Then run the same command with `--solution <DIR>`, plus `--upload` when this run created that solution or the user picked it after the overwrite warning |
@@ -227,7 +227,11 @@ The `<Name>.bpmn.ts` Model wrote is ordinary builder source: every Critical Rule
 
 The script already looked up the tenant and wrote what is missing: `needs` in its answer and in `<Name>.result.json`. Read no reference for a step the table covers.
 
-1. **Pick.** A `found` row fits a step only when its name and folder show it does that step's work; one shared word is not enough. When several fit, take the one the request names, by name and folder; else the one marked `default`; else leave the step. A row marked `personal` is the user's own: take it only when the request names it. Never swap in a same-named row from another folder. Look up more only for a resource the request names and `found` lacks, or a `why` that says `not checked` (for personal connections, only when the request names one, and take it only from the user's own workspace folder): every lookup in one Bash call, as [Find the resources](references/draft-skeleton.md#find-the-resources) says. Pass what such a lookup showed as one `--needs "<STEP>: <RESULT>"` per step. Create a resource only when the request asks for it.
+1. **Pick.** A `found` row fits a step only when its name and folder show it does that step's work; one shared word is not enough. When several fit, take the one the request names, by name and folder; else the one marked `default`; else leave the step. A row marked `personal` is the user's own: take it only when the request names it. Never swap in a same-named row from another folder. The script's search covers the whole tenant, so a step with no `found` has no resource, even one the request names: leave it and do not search again. Look up more only when:
+   - `why` says `not checked` (for personal connections, only when the request names one, and take it only from the user's own workspace folder);
+   - the request names a resource that `found` lacks, and `why` says only some rows are shown or that name shares no word with the step's name.
+
+   Do every such lookup in one Bash call, as [Find the resources](references/draft-skeleton.md#find-the-resources) says. Pass what such a lookup showed as one `--needs "<STEP>: <RESULT>"` per step. Create a resource only when the request asks for it.
 2. **Edit the source once**, with every change below in it, using the file editing tool, never `sed -i`. Open the source with the file reading tool first, not `cat`: the editing tool refuses a file it has not seen opened. Change the lines that differ; do not write the whole file again. Keep each step's id, name and element type: the type is Model's choice, and a missing resource never changes it. Leave a step with no fitting row as Model wrote it, and invent no name for it.
 
    | Step's `type` | Write in place of its line |

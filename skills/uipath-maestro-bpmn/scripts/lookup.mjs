@@ -24,7 +24,11 @@ export const words = (name) => [...new Set(name.replace(/([a-z])([A-Z])/g, '$1 $
 // what a step does to a record says nothing about which entity holds it
 const ACTION = new Set('add creat delet fetch find insert list load look query read record regist remov row sav search stor updat writ'.split(' '));
 const flat = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-const best = (rows, stems, max = 3) => rows.map((r) => ({ r, n: stems.filter((w) => flat(r.name).includes(w)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, max).map((x) => x.r);
+// The rows whose names hold most of the words, and a reason that shows how far the search went, so nobody repeats a complete one.
+function best(rows, stems, tried = stems, max = 3) {
+  const hits = rows.map((r) => ({ r, n: stems.filter((w) => flat(r.name).includes(w)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n).map((x) => x.r);
+  return { rows: hits.slice(0, max), why: !hits.length ? `none found; searched the tenant for names with ${tried.map((w) => `"${w}"`).join(' or ')}` : hits.length > max ? `${max} of ${hits.length} shown` : undefined };
+}
 
 // words of a connector's name that say nothing about which service it is
 const GENERIC = new Set('uipath microsoft google amazon apache cloud data api service services web http app apps platform online server business management connector for and of the events email mail 365'.split(' '));
@@ -71,23 +75,24 @@ export function lookup(run, needs, solution) {
     const me = got.get('User')?.ok ? got.get('User').data : null;
     if (!p.kind) return { rows: [], why: 'not looked up' };
     if (p.kind === 'Process' || p.kind === 'Queue') {
-      const keys = p.stems.map((w) => `${p.kind} ${w}`).filter((k) => searched.has(k)), all = keys.map(rowsOf), bad = all.find((a) => a.bad);
+      const tried = p.stems.filter((w) => searched.has(`${p.kind} ${w}`)), keys = tried.map((w) => `${p.kind} ${w}`), all = keys.map(rowsOf), bad = all.find((a) => a.bad);
       if (bad || !keys.length) return { rows: [], why: `not checked: ${bad?.bad ?? 'its name gives no word to search for'}` };
       const seen = new Map(all.flatMap((a) => a.rows).filter((r) => p.kind === 'Queue' || String(r.Type).toLowerCase() === p.type).map((r) => [r.Key || `${r.Folder}/${r.Name}`, { name: r.Name, folder: r.Folder, key: r.Key }]));
-      return { rows: best([...seen.values()], p.stems), why: undefined };
+      return best([...seen.values()], p.stems, tried);
     }
     if (p.kind === 'Entity') {
-      const all = ['Entity', ...p.stems.map((w) => `Entity ${w}`).filter((k) => searched.has(k))].map(rowsOf), bad = all.find((x) => x.bad);
+      const tried = p.stems.filter((w) => searched.has(`Entity ${w}`)), all = ['Entity', ...tried.map((w) => `Entity ${w}`)].map(rowsOf), bad = all.find((x) => x.bad);
       const seen = new Map(all.flatMap((x) => x.rows ?? []).map((r) => [`${r.Folder ?? ''}/${r.Name}`, { name: r.Name, folder: r.Folder, folderKey: r.FolderKey ?? r.FolderId }]));
-      const entities = best([...seen.values()], p.stems), c = rowsOf('Connection');
-      if (!entities.length) return { rows: [], why: bad ? `not checked: ${bad.bad}` : 'no matching entity found' };
+      if (!tried.length) return { rows: [], why: 'not checked: its name gives no word to search for' };
+      const { rows: entities, why } = best([...seen.values()], p.stems, tried), c = rowsOf('Connection');
+      if (!entities.length) return { rows: [], why: bad ? `not checked: ${bad.bad}` : why };
       const link = c.bad ? { rows: [], why: `not checked: ${c.bad}` } : connections(c.rows, '', true, me);
-      return link.rows.length ? { rows: entities.map((e) => ({ ...e, connections: link.rows })), why: link.why } : link;
+      return link.rows.length ? { rows: entities.map((e) => ({ ...e, connections: link.rows })), why: [why, link.why].filter(Boolean).join('; ') || undefined } : link;
     }
     const key = p.kind, a = rowsOf(key);
     if (a.bad) return { rows: [], why: `not checked: ${a.bad}` };
     if (key === 'Connection') return connections(a.rows, text(p.n), false, me);
-    return { rows: best(a.rows.map((r) => ({ name: r.Name, folder: r.FolderPath, key: r.Key })), p.stems) };
+    return best(a.rows.map((r) => ({ name: r.Name, folder: r.FolderPath, key: r.Key })), p.stems);
   };
   return { done: Promise.all(waiting), read: () => parts.map(read) };
 }

@@ -433,3 +433,15 @@ test("finish asks again for what was not looked up in time, and lists a conditio
   assert.equal(s.result().needs[0].found[0].name, "Team Slack");
   assert.equal(out.json().needs[1], 'what decides "it seems odd"');
 });
+
+test("an empty lookup says what was searched, and a shortened one says so", async () => {
+  const agent = { step: "Classify invoices", id: "x", type: "Orchestrator.StartAgentJob" };
+  const [none] = await lookedUp([agent], () => ({ ok: true, data: [] }));
+  assert.equal(none.why, 'none found; searched the tenant for names with "classif" or "invoic"');
+  const rows = [1, 2, 3, 4].map((n) => ({ Name: `Invoice ${n}`, Folder: "Shared", Key: `k${n}`, Type: "agent" }));
+  const [some] = await lookedUp([agent], () => ({ ok: true, data: rows }));
+  assert.equal(some.found.length, 3);
+  assert.match(some.why, /^not connected; 3 of 4 shown, such as Invoice 1/);
+  const entity = await lookedUp([{ step: "Create a record", id: "y", type: "DataFabric.CreateRecord" }], () => ({ ok: true, data: [] }));
+  assert.match(entity[0].why, /^not checked: its name gives no word/);
+});
