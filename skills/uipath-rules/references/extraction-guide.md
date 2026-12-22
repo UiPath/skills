@@ -278,6 +278,8 @@ Never report either as outstanding, or blame the file system, without having run
   line of the page, because a clause the page wraps can fail an exact-text match. When the clause wraps, add one entry
   per line, each line's words copied as the page shows them, so every line is highlighted.
 - A row read from several places, or from a clause that wraps, has one entry per place or line.
+- When the request names business rules by ID (e.g. `BR-001` from Cartographer's business-rules page), each entry
+  also lists the IDs its passage supports: `"businessRules": ["BR-001"]`.
 
 Store the PDF in the project as soon as the project exists, before authoring the table and before `cite`, so the Sources
 viewer has the document even when a later step fails. Name `<DOC_NAME>` after the document, in kebab case.
@@ -330,6 +332,10 @@ inputs and add it. Where one disagrees with your reading, re-read the document, 
 change. Fix the rule the case exposes; never special-case a case's inputs. Once the table is authored, the cases of this build are
 fixed: do not add cases after it passes. Tests the user accepts later (the offer at the end) are a new turn: write the
 offered kinds, add them to the set, and run it as below.
+
+When the user gives sample documents for the cases, take each case's document inputs from `uip rules inputs extract`
+on its sample ([Inputs Guide](inputs-guide.md)) instead of reading them yourself; the expected outcome still comes
+from the policy document.
 
 These cases are the extraction's own check, not tests the user asked for (SKILL.md Critical Rule 7).
 
