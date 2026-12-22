@@ -106,8 +106,8 @@ test("the studioweb solution skill creates or opens a solution when none is open
   assert.match(section, /^ *uip solution unpin <solution-id> --location <local\|cloud> --output json$/m);
   assert.match(section, /you stay on the homepage/);
   assert.match(section, /one solution per request/);
-  assert.match(section, /`limit-reached`.*tell the user which solutions are pinned.*unpin only one they name/);
-  assert.match(section, /do nothing but these: create, find, open, pin or unpin a solution/);
+  assert.match(section, /`limit-reached`.*tell the user what is pinned.*unpin only a solution they name/);
+  assert.match(section, /do only what this section or Autopilot's homepage instructions describe/);
   assert.doesNotMatch(skill, /never create another/);
   assert.doesNotMatch(readFileSync(join(output, "uipath-solution", "references", "develop-solution.md"), "utf8"), /never create another/);
 });
