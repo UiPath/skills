@@ -33,8 +33,212 @@ Author typed BPMN graphs in TypeScript and compile them to `.bpmn` XML. Read onl
 <!--skill-flavor:host-setup:start-->
 
 <!--skill-flavor:host-setup:end-->
+<!--skill-flavor:model-extra:start-->
+## Model
+
+**Every new process starts here, and so does a request for only its shape** (a draft, an outline, a sketch). One script call turns an outline into a validated process on the canvas; [Wire](#wire) then makes it work. Go to [Workflow](#workflow) instead for an existing process, discovery only, or a given design to build 1:1 ([Critical Rule 8](#critical-rules)).
+
+Make the call at once, with a 10-minute time limit: say nothing, read no other file, look nothing up, and ask nothing first. When the user is signed out, the script opens the sign-in page and waits. In plan mode, put the outline in the plan and make the call after approval.
+
+```bash
+node "<SKILL_DIR>/scripts/model.mjs" --name <PascalCaseName> --outline - <<'OUTLINE'
+when every day at 08:00 [bpmn:StartEvent|bpmn:TimerEventDefinition]:
+  claims = get yesterday's claims from Concur [Intsvc.ActivityExecution]
+  for each claim in claims:
+    group Review:
+      verdict = check claim with Policy Check rule [Orchestrator.BusinessRules]
+      if verdict is out of policy:
+        decision = manager approves claim [Actions.HITL]
+          after 3 days, meanwhile:
+            email manager a reminder [Intsvc.ActivityExecution]
+      on message claim withdrawn:
+        end: claim cancelled
+    if decision is rejected:
+      end: claim rejected
+    pay claim with payments API workflow [Orchestrator.ExecuteApiWorkflowAsync]
+      on error:
+        open Jira ticket [Intsvc.ActivityExecution]
+        stop everything
+    notify employee on Teams [Intsvc.ActivityExecution]
+OUTLINE
+```
+
+`<SKILL_DIR>` is this skill's folder. Run it from the workspace root; `<Name>.bpmn.ts` is written there. Add:
+
+- `--no-upload` when the request forbids upload.
+- `--project <DIR>` when the user names the `.bpmn` path: its folder, with the file's name as `--name`. It gets no solution, so no upload.
+- `--solution <DIR>` when the request names an existing solution. It is not uploaded here, because an upload replaces its cloud copy.
+- `--profile <NAME>` when the user names a login profile.
+
+### The outline
+
+Every line is a keyword below or a step that ends with its element id in square brackets; the script refuses any other line. Two-space indents; a line ending in `:` opens a block.
+
+| Write | Means |
+|---|---|
+| `when <trigger> [<start id>]:` | First line, at the margin: what starts the process. A schedule keeps its time |
+| `<step> [<step id>]` | One step, worded as [Labels](#labels) says |
+| `name = <step> [<step id>]` | Keep the result for a later condition or loop |
+| `if <cond>:` / `else if <cond>:` / `else:` | Decision: `name is value`, `name is not value`, `name > 5000`, joined by `and` / `or` |
+| `any of:` + `if` blocks | Every branch whose condition holds runs |
+| `in parallel:` + `branch:` blocks | All at once |
+| `for each <item> in <name>:` | Per item; `, one at a time` when order matters; fields read as `<item>.<field>` |
+| `repeat:` … `until <cond>` | Go back and retry; `until` at the same indent as `repeat:` |
+| `group <Name>:` | A stage of several steps; handlers under it cover the whole stage |
+| `wait 3 days` / `wait until <date>` / `wait for <message>` | Pause |
+| `wait for first of:` + `on <event>:` blocks | First to happen wins; `on 2 days:` is a timeout; `on <event> [<event id>]:` names what sends it |
+| `end: <outcome>` | End this path. Inside a `group` or `for each` it ends that stage or that item, and the process goes on after it. `end: <outcome> [<end id>]` when the end does something |
+| `fail: <error>` / `stop everything` | End as a failure / end the whole process |
+
+Handlers go under a step or a `group`, indented, each with a path of its own:
+
+| Write | Happens when |
+|---|---|
+| `on error:` / `on error <code>:` | It fails; it stops |
+| `on timeout 10 days:` | Time is up; it stops |
+| `after 3 days, meanwhile:` | Time passes; it goes on (a reminder) |
+| `on message <name>:` | A message arrives, such as a withdrawal or a cancellation; it stops |
+| `on <event> [<event id>]:` | Something happens in an app or another process; it stops |
+
+Add `, meanwhile` to a message or event handler when what it is on goes on. A handler's path ends when its lines run out; it does not rejoin the steps after it. A handler at the left margin, or right under `when`, covers the whole process. Inside a `group`, `on … anywhere:` (`on message withdrawn anywhere:`) handles the event within the stage, and the process then carries on after the stage.
+
+A condition reads a name set by `name = <step>` or a field of the loop item. Write everything the request states or plainly implies: each wait, deadline, reminder, cancellation, failure path and parallel step. For a vague request, write the steps such a process needs.
+
+### Labels
+
+Each line's words become its label on the canvas. Keep the request's own words, and keep them short:
+
+- A step: verb and object, two to five words (`Check claim with Policy Check rule`, `Notify employee on Teams`). Name a person, team, app or rule only when the request does.
+- A `when`, `wait for` or `on` line: what happens (`when invoice received`, `on message claim withdrawn`).
+- An `end:` line: the outcome (`end: claim rejected`).
+
+### Elements
+
+Each tag is one id from the list for its place. The script checks it against the element list the installed `uip` serves, which can lack some of these: it then writes the nearest one the list has and names it under `notOffered`.
+
+#### Steps
+
+- `Actions.HITL`: A person does the step in Action Center through an action app: review, approve or reject, correct data, fill a form.
+- `Actions.HITL|quick`: A person approves or rejects in a quick approval task set up in the process, with no action app.
+- `Orchestrator.StartJob`: Runs a deployed RPA workflow (Studio automation) as a child job and waits.
+- `Orchestrator.StartAgentJob`: Runs a UiPath AI agent and waits for its output.
+- `Orchestrator.BusinessRules`: Evaluates a deployed DMN decision table and returns its result.
+- `Intsvc.ActivityExecution`: Runs one prebuilt Integration Service connector activity in an outside app such as Slack, Outlook, Salesforce, Jira or SAP: send a message or email, create or update a record.
+- `Intsvc.UnifiedHttpRequest`: Makes one raw HTTP request to a URL or REST endpoint, optionally authenticated through a connection.
+- `Intsvc.WaitForEvent`: Pauses until an event happens in an outside app through its connector, such as a reply email received or a record created.
+- `Intsvc.AsyncExecution`: Runs an AI agent hosted outside UiPath (for example CrewAI, Salesforce, ServiceNow) through Integration Service and waits for it.
+- `Intsvc.AsyncWorkflowExecution`: Runs a workflow hosted outside UiPath through Integration Service and waits for it.
+- `Orchestrator.ExecuteApiWorkflowAsync`: Runs a published API workflow and waits.
+- `Orchestrator.ExecuteFunctionAsync`: Runs a published coded function (Python) with typed inputs and outputs and waits.
+- `Orchestrator.CreateQueueItem`: Adds one item to an Orchestrator queue and continues without waiting for it to be processed.
+- `Orchestrator.CreateAndWaitForQueueItem`: Adds one item to an Orchestrator queue and waits until that item reaches a final state.
+- `Orchestrator.SetTransactionStatus`: Marks the queue item being processed as Successful or Failed.
+- `Orchestrator.SetTransactionProgress`: Sets a custom progress text on the queue item being processed.
+- `Orchestrator.PostponeTransactionItem`: Defers the queue item being processed to a later date and returns it to New.
+- `Orchestrator.BulkAddQueueItems`: Adds many items to an Orchestrator queue in one call.
+- `Orchestrator.DeleteQueueItems`: Removes queue items that are still in New status.
+- `Orchestrator.GetTransactionItem`: Takes the next item from an Orchestrator queue to process it in this process.
+- `Orchestrator.GetQueueItems`: Reads matching items from an Orchestrator queue without taking them off the queue.
+- `Queue.WaitForEvent`: Pauses until an item is available on an Orchestrator queue.
+- `Orchestrator.StartAgenticProcess`: Starts another published Maestro BPMN process and waits for it to finish.
+- `Orchestrator.StartAgenticProcessAsync`: Starts another published Maestro BPMN process and continues without waiting for it.
+- `Orchestrator.StartCaseMgmtProcess`: Starts a published Maestro Case (case management) process and waits for it to finish.
+- `Orchestrator.StartCaseMgmtProcessAsync`: Starts a published Maestro Case (case management) process and continues without waiting.
+- `Orchestrator.StartFlowProcess`: Starts a published Maestro Flow and waits for it to finish.
+- `Orchestrator.StartFlowProcessAsync`: Starts a published Maestro Flow and continues without waiting.
+- `BPMN.ScriptTask`: Runs short inline JavaScript inside the process: calculate, validate against a fixed rule, transform or format data the process already holds.
+- `Maestro.ReceiveMessageEvent`: Pauses until an internal message arrives from another Maestro process.
+- `Maestro.SendMessageEvent`: Sends an internal message to another Maestro process.
+- `ConversationalService.QueueServiceMessage`: Queues a message into a conversational agent's conversation.
+- `IXP.Extraction`: Extracts structured fields from a document with a deployed IXP document-understanding model.
+- `DataFabric.ReadRecord`: Queries records of a UiPath Data Fabric entity.
+- `DataFabric.CreateRecord`: Creates a record in a UiPath Data Fabric entity.
+- `DataFabric.UpdateRecord`: Updates a record in a UiPath Data Fabric entity.
+- `DataFabric.DeleteRecord`: Deletes a record from a UiPath Data Fabric entity.
+- `bpmn:Task`: A placeholder with no implementation.
+- `bpmn:UserTask`: Human work with no action chosen yet.
+- `bpmn:ServiceTask`: Automated work with no action chosen yet.
+- `bpmn:SendTask`: Sends something to an external system with no action chosen yet.
+- `bpmn:ReceiveTask`: Waits for something from an external system with no action chosen yet.
+- `bpmn:ManualTask`: Work a person does outside any system; the engine does not track it.
+- `bpmn:BusinessRuleTask`: A decision by business rules with no rule chosen yet.
+- `bpmn:ScriptTask`: Inline script with no body yet.
+- `bpmn:IntermediateThrowEvent`: A milestone: marks that the process reached a state.
+- `bpmn:IntermediateThrowEvent|bpmn:MessageEventDefinition`: Sends a message to an external system mid-process, like a send task.
+- `bpmn:IntermediateCatchEvent|bpmn:MessageEventDefinition`: Pauses until a message arrives from outside.
+- `bpmn:IntermediateCatchEvent|bpmn:TimerEventDefinition`: Pauses for a duration or until a date.
+
+#### Start
+
+- `Intsvc.EventTrigger`: An event in an outside app through its connector, such as an email received, a file added, a record or ticket created.
+- `Orchestrator.QueueItemAdded`: A new item on an Orchestrator queue: one process instance per item.
+- `bpmn:StartEvent`: Started by hand or by an API call, with no trigger.
+- `bpmn:StartEvent|bpmn:MessageEventDefinition`: A message from an external system.
+- `bpmn:StartEvent|bpmn:TimerEventDefinition`: A schedule: a date, or a repeating cycle.
+
+#### Events
+
+After `on` in a handler or a `wait for first of` arm. Timers, errors and plain messages need no tag.
+
+- `Intsvc.WaitForEvent`: An event in an outside app through its connector, such as a reply email or a record created. Under a step or `group`, or as an arm.
+- `Intsvc.EventTrigger`: The same, for a handler that covers the whole process.
+- `Maestro.ReceiveMessageEvent`: An internal message from another Maestro process.
+- `Queue.WaitForEvent`: An item available on an Orchestrator queue. As an arm only.
+
+#### Ends
+
+After `end: <outcome>`. No tag is a plain end.
+
+- `bpmn:EndEvent|bpmn:MessageEventDefinition`: Ends by sending a message to an external system.
+- `Intsvc.ActivityExecution`: Ends with one connector activity, such as a closing email.
+- `Maestro.SendMessageEvent`: Ends by sending an internal message to another Maestro process.
+
+### What the script answers
+
+| Answer | Do |
+|---|---|
+| `ok: true` | Send its [message](#messages), then [Wire](#wire). For a request that asks only for the shape, end the turn with that message: the user says when to build, and that request starts at Wire |
+| `ok: true` with `signInError` or `uploadError` | Send nothing yet. [Wire](#wire) what needs no tenant, and end with that error's [message](#messages) |
+| `stage: outline` | Fix every line in `lines`, taking a replaced id from `available` when it is given, and run the same command once more. Still refused: build by hand from [Workflow](#workflow) step 1 |
+| `stage: solution` | [Workflow](#workflow) step 1 says when to ask which solution and how to create a new one. Then run the same command with `--solution <DIR>`, plus `--upload` when this run created that solution or the user picked it after the overwrite warning |
+| `stage: Compile`, `Format`, `Validate` or `Refresh` | The project and the source are kept. Fix the source, then carry on from [Workflow](#workflow) step 5. When `detail` says the builder SDK is missing or too old, install it (step 2) first |
+| `stage: elements`, `scaffold`, `arguments` | Do what `next` or `error` says |
+
+Never run the script again over a project it made: from there the process is its `<Name>.bpmn.ts`.
+
+### Messages
+
+For a new process, these are the only messages the user gets, on this path or by hand from [Workflow](#workflow):
+
+| When | Message |
+|---|---|
+| First upload done | `Model uploaded: <link>` |
+| Second upload done, with or without gaps | `Model uploaded: <link>` |
+| Built, and not to be uploaded | `Model saved: <Project>/<Name>.bpmn` |
+| Sign-in fails | `Sign-in failed: <reason>.` |
+| Upload fails | `Upload failed: <reason>. Files are in <folder>.` |
+| It cannot be built | `Couldn't build this: <reason>.` |
+
+Every message is one line, concise and direct, and never several in a row; a case the table lacks follows the same rule, a question included. Say nothing when the build or the wiring starts, between steps, or about a retry, and show none of the script's output. The [final report](references/final-report-template.md) and the draft gate are not used here: what another rule sends to the final report (`Needs:`, `Assumed:`, `Unverified:`) goes into `<Name>.result.json` under `needs`, `assumed` and `unverified`, and is told when the user asks.
+
+## Wire
+
+The `<Name>.bpmn.ts` Model wrote is ordinary builder source: every Critical Rule applies, and nothing in it is special. Do not stop for approval or ask anything during this step.
+
+1. Keep the modelled file for step 5: `d=$(mktemp -d) && cp <Project>/<Name>.bpmn "$d" && echo "$d"`. When `<Project>` is in a solution, register it with the `uipath-solution` skill as [Workflow](#workflow) step 1 says.
+2. **Find resources.** For the steps under `needResource`, run every lookup in one Bash call, as [Find the resources](references/draft-skeleton.md#find-the-resources) says; when signed out, run `uip login` first. A resource fits only when its kind and purpose match the step. When several fit and the request does not say which, treat the step as having none. Create one only when the request asks for it.
+3. **Bind each step that has one**, keeping its id, name and element type: the type is Model's choice, and a missing resource never changes it. A `.plainTask()` tagged `unboundType: <type>` becomes that type's own method (the [Capability router](#capability-router) names it), and the tag goes. A start, wait or handler whose name ends in `(…, not bound)` becomes the event its name says, and the suffix goes. Connector steps follow [Connectors](references/connectors.md); jobs, queues and rules follow [Work dispatch](references/bpmn-runtime.md#http-and-orchestrator-work).
+   Leave a step with no fitting resource as Model wrote it, except a job, agent, API workflow, function, Maestro process, case or flow: give it the placeholder binding pair of `RULE:bpmn.orchestrator.in-solution-process`. A step under `notOffered` written as a `bpmn:` element also stays as it is: this product version does not offer its action. Record each step left like this under `needs`, with what it is missing.
+4. **Fill in the data** `notWired` names: scripts, inputs and outputs, form fields, HTTP requests, variable owners and types ([Process contract](references/bpmn-runtime.md#variables-and-the-process-contract)). Check each `checkTimes` value against the request. A value the request leaves open gets a plausible one, recorded under `assumed`; never invent an identifier or URL.
+5. Run the [Validation loop](#validation-loop) from its first `check`, then upload again with `uip solution upload <SolutionDir> --output json` when the first upload was made, and end with its [message](#messages). Before that upload, [download the cloud copy](references/operate.md#check-the-cloud-copy-before-editing) and compare its `.bpmn` with the file kept in step 1. When they differ, the user edited the canvas meanwhile: build on their copy as that section says.
+
+<!--skill-flavor:model-extra:end-->
 ## Workflow
 
+<!--skill-flavor:workflow-route-extra:start-->
+A new process comes here only when [Model](#model) sends it: its script could not run, or stopped. A project the script made skips steps 1 and 4. The build ends with one of Model's [messages](#messages) in place of step 9.
+
+<!--skill-flavor:workflow-route-extra:end-->
 Discovery-only requests (discover types or save registry evidence, no authoring) skip this workflow and follow [Discovery only](references/bpmn-registry.md#registry-extension-types). Draft, outline, and sketch requests stop at the [draft gate](#draft-first), which says which requests gate and which build.
 
 <!--skill-flavor:workflow-scaffold:start-->
@@ -93,6 +297,10 @@ Discovery-only requests (discover types or save registry evidence, no authoring)
 
 ## Draft first
 
+<!--skill-flavor:draft-route-extra:start-->
+[Model](#model) answers these requests. Follow this section only when its script could not run: build the skeleton without the resource lookup, and end with one of Model's [messages](#messages) in place of the gate reply.
+
+<!--skill-flavor:draft-route-extra:end-->
 For draft/shape requests—*create a draft*, *outline it*, *show me the shape*, *sketch it*, *what would it look like*, *before you build it*, or plan mode—read **[`references/draft-skeleton.md`](references/draft-skeleton.md)**, build a bare-task skeleton, and stop at approval. These cues gate even complete specifications. Wording leaning draft (*rough version*, *first pass*, *quick mock-up*) also drafts unless it explicitly asks to build or deploy the whole process; that exception never overrides draft/outline/sketch. A request with none of these cues is a build, and so are a brownfield edit and a "draft project" asking for source files to import later, with no upload or run.
 <!--skill-flavor:draft-upload-summary:start-->
 Outside plan mode, chat mermaid/outline is not the deliverable; deliver the validated `<Name>.bpmn` in the initialized project. The skeleton retains `Event_start`, so it skips `refresh` (step 7) and makes no `registry` calls. Unless upload is forbidden or the project has no solution, upload the validated skeleton to Studio Web and put its link in the gate reply; *Build it* ends with the final report and uploads again when [its rules](references/final-report-template.md#upload-the-built-process) allow.
@@ -112,7 +320,10 @@ Without `bpmn-api.md`, use `dist/api-members.md` by field/method and `dist/api-i
 
 | Surface | Builder/API | Reference | Example |
 |---|---|---|---|
-| Draft or pre-build shape | bare `task`, `choose` | [Draft first](references/draft-skeleton.md) | — |
+<!--skill-flavor:draft-row:start-->
+| New process, or only its shape | `scripts/model.mjs` | [Model](#model) | — |
+| Draft or pre-build shape when Model cannot run | bare `task`, `choose` | [Draft first](references/draft-skeleton.md) | — |
+<!--skill-flavor:draft-row:end-->
 | Discovery only | `registry` pull, list, search, get | [Discovery only](references/bpmn-registry.md#registry-extension-types) | — |
 | Build or draft from a given design: approved SDD, BPMN diagram, sketch, whiteboard photo, diagram screenshot | built 1:1 | [Critical Rule 8](#critical-rules); image: [Authoring from an image](references/image-transcription-guide.md) | — |
 | Process/nested scopes | `bpmn`, `subProcess` | [Builders](#api-index) | `examples/NotifyChannel.bpmn.ts` |

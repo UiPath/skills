@@ -223,3 +223,16 @@ Outside plan mode, a mermaid diagram or outline in chat is not the deliverable; 
 The skeleton goes into the open target and makes no `registry` calls.
 The canvas shows it, so there is no upload: the gate reply names the target path, and *Build it* ends with the [final report](references/final-report-template.md).
 <!--skill-flavor:draft-upload-summary:end-->
+
+<!--skill-flavor:model-extra:start-->
+<!--skill-flavor:model-extra:end-->
+
+<!--skill-flavor:workflow-route-extra:start-->
+<!--skill-flavor:workflow-route-extra:end-->
+
+<!--skill-flavor:draft-route-extra:start-->
+<!--skill-flavor:draft-route-extra:end-->
+
+<!--skill-flavor:draft-row:start-->
+| Draft or pre-build shape | bare `task`, `choose` | [Draft first](references/draft-skeleton.md) | — |
+<!--skill-flavor:draft-row:end-->
