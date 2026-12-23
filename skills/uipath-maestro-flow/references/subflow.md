@@ -23,6 +23,26 @@ node is named after the CALLER — `<callerStepId>Start`. The script above emits
 would both be wrong and break the moment the parent step is renamed. See
 [`manual-trigger.md`](manual-trigger.md).
 
+## Parent values
+
+Pass a parent value in as a child input. The child stays reusable, and `check`
+verifies the binding.
+
+A child can also read these by name, at any nesting depth:
+
+- a parent step's output: `out('prep', 'tag')`, or `$vars.prep.output.tag` in a script
+- a parent `.var()`: `v('note')`, or `$vars.note` in a script
+
+A flow that does this runs correctly, so do not rewrite an existing one only for
+that. The child then works only under a parent that has that step or variable. An
+older `@uipath/maestro-builder-sdk` reports the read as `UNKNOWN_REF` or
+`EXPR_UNDECLARED_REF`, although it resolves at run time.
+
+A parent INPUT does not resolve: `input('x')` in the child reads the child's own
+start node.
+
+## When to use a subflow
+
 Use a child for a meaningful contract or a unit of reuse, not as a speed
 optimization or an arbitrary split. Local instrumentation observes the parent
 step's data path; it does not turn that boundary into a separate deployed job.
