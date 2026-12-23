@@ -49,4 +49,4 @@ Test sets travel only as `.tmh`, so don't ask. Test cases and requirements can a
 - One test case only. Zero or several exit 3 `invalid_argument` before any request; for several test cases use the default `--format excel`.
 - The job is `TaskType: TestCasePdfExport` and the file `FileType: pdf`. Its `Instructions` use `export-jobs get … --object-type testCase`, then `attachment download … --object-type project`. `--wait --output-file <path>` does both.
 - `not_found`, read the message: `No test case found with key` means a wrong key, and nothing was exported; `Requested API endpoint does not exist` means the server has no PDF export: tell the user, offer Excel.
-- 403 means a missing `TM.TestCases`/`TM.TestCases.Write` scope or, for a signed-in user, no Test Cloud licence (App Test Developer or App Tester); a client-credentials app needs only the scope. Report it, don't retry.
+- 403 means a missing `TM.TestCases`/`TM.TestCases.Write` scope, no Test Case read permission on the project or, for a signed-in user, no Test Cloud licence (App Test Developer or App Tester); a client-credentials app needs no licence. Report it, don't retry.
