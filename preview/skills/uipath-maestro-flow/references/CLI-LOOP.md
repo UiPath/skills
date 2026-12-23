@@ -259,8 +259,8 @@ A completed envelope has no `incidents`; its `Data` carries `finalStatus`, `entr
 For direct-input evidence (a real run: [ask first](operate.md#debug--a-real-end-to-end-run)), refresh first and retain `Result`, status, instance, URL, failed executions, required declared outputs (`<Out>` is each `direction: out` global), and incidents:
 
 ```bash
-( cd "<Solution>" && uip solution resources refresh --solution-folder . --output json )
-( cd "<Solution>" && uip maestro flow debug <Name> --log-level error \
+( cd '<Solution>' && uip solution resources refresh --solution-folder . --output json )
+( cd '<Solution>' && uip maestro flow debug <Name> --log-level error \
   --inputs @inputs.json \
   --output-filter "{status:finalStatus,instance:instanceId,url:studioWebUrl,failed:elementExecutions[?status!='Completed'].{id:elementId,status:status},<Out>:variables.globals.<Out>,incidents:incidents}" \
   --output json )

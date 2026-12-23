@@ -44,13 +44,13 @@ Before `uip solution init`, run `find . -maxdepth 2 -name '*.uipx'`. If solution
 
 ```bash
 uip solution init '<Solution>'
-( cd "<Solution>" && uip maestro flow init '<Name>' --sdk-source )
+( cd '<Solution>' && uip maestro flow init '<Name>' --sdk-source )
 # edit <Solution>/<Name>/.flow-sdk/<Name>.flow.ts, then run the Lifecycle loop below
 ```
 
 Do not hand-write the skeleton. `--sdk-source` decompiles the trigger-only artifact into `.flow-sdk/<Name>.flow.ts` (its first line is the stamp: keep it), creates the folder, and preserves the product-assigned flow id/name; a hand-written `flow('<name>')` invents an id. The first `compile -o` overwrites the stub. `init` answering "already exists and is not empty. Use --force to overwrite" means it exists: never pass `--force`; edit it. An Extract document node is `dynamicExtract()` ([`references/document-pipeline.md`](references/document-pipeline.md)).
 
-When the request names **Maestro Automate** as the product, run `( cd "<Solution>" && uip maestro flow init <Name> --automate --sdk-source )`; bare "automate invoice intake" means a plain Flow. Nothing after `init` changes: it writes `runtimeOptions.profile` to `operate.json` and a `.maestro_automate` marker; `compile -o` rewrites only `.flow`, so both survive.
+When the request names **Maestro Automate** as the product, run `( cd '<Solution>' && uip maestro flow init <Name> --automate --sdk-source )`; bare "automate invoice intake" means a plain Flow. Nothing after `init` changes: it writes `runtimeOptions.profile` to `operate.json` and a `.maestro_automate` marker; `compile -o` rewrites only `.flow`, so both survive.
 
 When `<Solution>/<Name>/` existed before this turn, skip `init`; edit its `<Name>.flow` via [Editing an existing flow](#editing-an-existing-flow): `compile -o` onto a `.flow` that changed since its last write is refused, and names `merge` and `--force`. Keep `.flow-sdk/<Name>.flow.ts`, the `<Name>` directory, and `<Name>.flow` aligned. Exactly one `<Name>.flow` may exist at `<Solution>/<Name>/<Name>.flow`, never at the workspace root.
 
@@ -93,8 +93,8 @@ Choose one loop before any build command; never mix loops or use one as the othe
 ( cd '<Solution>/<Name>' && uip maestro flow compile .flow-sdk/<Name>.flow.ts -o <Name>.flow )
 uip maestro flow validate '<Solution>/<Name>/<Name>.flow' --output json
 # Stated runtime claim; ask per references/operate.md
-( cd "<Solution>" && uip solution resources refresh --solution-folder . --output json )
-( cd "<Solution>" && uip maestro flow debug '<Name>' --log-level error \
+( cd '<Solution>' && uip solution resources refresh --solution-folder . --output json )
+( cd '<Solution>' && uip maestro flow debug '<Name>' --log-level error \
   --output-filter "{status:finalStatus,instance:instanceId,url:studioWebUrl,failed:elementExecutions[?status!='Completed'].{id:elementId,status:status},<Out>:variables.globals.<Out>,incidents:incidents}" \
   --output json )
 ```

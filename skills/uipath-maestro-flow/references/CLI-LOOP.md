@@ -229,7 +229,7 @@ For direct-input evidence (a real run: [ask first](operate.md#debug--a-real-end-
 
 ```bash
 # refresh "<Solution>"'s resources with the uipath-solution skill, then:
-( cd "<Solution>" && uip maestro flow debug <Name> --log-level error \
+( cd '<Solution>' && uip maestro flow debug <Name> --log-level error \
   --inputs @inputs.json \
   --output-filter "{status:finalStatus,instance:instanceId,url:studioWebUrl,failed:elementExecutions[?status!='Completed'].{id:elementId,status:status},<Out>:variables.globals.<Out>,incidents:incidents}" \
   --output json )

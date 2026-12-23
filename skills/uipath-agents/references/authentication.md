@@ -61,7 +61,7 @@ Works without a browser. Values for `--client-id` and `--client-secret` can be p
 uip login --organization '<ORG>' --output json
 uip login tenant list --output json
 # Present tenants, ask which one:
-uip login tenant set "<SELECTED>" --output json
+uip login tenant set '<SELECTED>' --output json
 ```
 
 ## Troubleshooting

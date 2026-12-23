@@ -6,7 +6,7 @@ For an existing project keep its source and lockfile. For a new TypeScript node,
 
 ```bash
 uip function new '<PROJECT_NAME>' --language ts --empty
-cd <PROJECT_NAME>
+cd '<PROJECT_NAME>'
 ```
 
 Write one job function with a default export under `functions/`. Use `@uipath/coded-functions-js-sdk`. Prefix helper modules there with an underscore to keep them out of entry point discovery. The package needs `targetRuntime` set to `javascript`, exactly one entry point and no `HttpTrigger` binding.

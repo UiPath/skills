@@ -339,7 +339,7 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
 
    ```bash
    uip maestro flow validate '<FlowName>.flow' --output json
-   uip maestro flow format "<FlowName>.flow" --output json
+   uip maestro flow format '<FlowName>.flow' --output json
    ```
 
    Resolve any validation errors before declaring the scenario complete. Done when both commands return success and the flow file contains the wired agent node.

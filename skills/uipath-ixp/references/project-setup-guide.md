@@ -17,7 +17,7 @@ uip ixp projects create '<name>' '<folder-path>' --output json
 When the user specifies what to extract, add `-d`:
 
 ```bash
-uip ixp projects create '<name>' '<folder-path>' -d "<what to extract>" --output json
+uip ixp projects create '<name>' '<folder-path>' -d '<what to extract>' --output json
 ```
 
 This uploads documents and suggests taxonomy from their content and, when provided, the description.

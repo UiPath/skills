@@ -608,7 +608,7 @@ test("Studio Web replaces the solution lifecycle with the destination-choice pub
   );
   assert.match(composed, /\*\*Publish destination — the user's choice\.\*\*/);
   assert.match(composed, /ask the user in chat which destination to use/);
-  assert.match(composed, /--location "<key or name>"/);
+  assert.match(composed, /--location '<key or name>'/);
   assert.match(composed, /`--personal-workspace`/);
   assert.match(composed, /verify the terminal state in Studio Web's Publish history/i);
 });

@@ -194,7 +194,7 @@ Publishing requires `uip login`. The packager detects `Type: "Api"`, validates/c
 
 ```bash
 uip solution init '<SolutionName>' --output json
-cd <SolutionName>
+cd '<SolutionName>'
 uip api-workflow init '<ProjectName>' --output json
 # If <ProjectName>/evals/ exists, stop and apply rule 22; otherwise edit after WorkflowStart.
 uip api-workflow validate './<ProjectName>/Workflow.json' --output json
