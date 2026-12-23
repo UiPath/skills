@@ -211,11 +211,11 @@ flowchart TD
 | <DD_ID> | <DECISION_NAME> | <INPUTS_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
 
 ##### DD1 — <DECISION_NAME>
-**Hit policy:** <UNIQUE / FIRST / COLLECT>
-**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
-**Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
-**Runs in:** <STEP_NUMBER_AND_LOGIC>
-**Authority:** <POLICY_AND_WHAT_IT_GOVERNS, or omit>
+- **Hit policy:** <UNIQUE / FIRST / COLLECT>
+- **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+- **Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
+- **Runs in:** <STEP_NUMBER_AND_LOGIC>
+- **Authority:** <POLICY_AND_WHAT_IT_GOVERNS, or omit>
 
 <details><summary>Decision table — <ROW_COUNT> rows</summary>
 
@@ -226,11 +226,11 @@ flowchart TD
 </details>
 
 ##### DD2 — <DECISION_NAME>
-**Formula:** `<FEEL_EXPRESSION>`
-**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
-**Output:** `<OUTPUT_NAME>` (<TYPE>)
-**Runs in:** <STEP_NUMBER_AND_LOGIC>
-**Rule:** <BR_ID>: <THE_RULE>
+- **Formula:** `<FEEL_EXPRESSION>`
+- **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+- **Output:** `<OUTPUT_NAME>` (<TYPE>)
+- **Runs in:** <STEP_NUMBER_AND_LOGIC>
+- **Rule:** <BR_ID>: <THE_RULE>
 
 ### Rules That Need Reasoning
 

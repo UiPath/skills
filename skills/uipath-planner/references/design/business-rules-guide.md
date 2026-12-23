@@ -78,10 +78,10 @@ One decision per output decided from the same inputs: one table, one row per rul
 
 ```markdown
 #### DD1 — Approval route
-**Hit policy:** UNIQUE
-**Inputs:** `invoiceAmount` (number), `vendorStatus` (string: "new", "active", "blocked")
-**Output:** `approvalRoute` (string: "auto", "manager", "director", "reject")
-**Runs in:** <RUNS_IN>
+- **Hit policy:** UNIQUE
+- **Inputs:** `invoiceAmount` (number), `vendorStatus` (string: "new", "active", "blocked")
+- **Output:** `approvalRoute` (string: "auto", "manager", "director", "reject")
+- **Runs in:** <RUNS_IN>
 
 <details><summary>Decision table — 5 rows</summary>
 
@@ -109,7 +109,7 @@ Cells (FEEL unary-test subset):
 | `date("<CUTOFF_DATE>")`, `< date("<CUTOFF_DATE>")` | Dates, written ISO 8601 `YYYY-MM-DD` |
 | `< autoApproveLimit` | Comparison with another input of the table: a setting |
 
-- **Each fact on its own line**, in this order: `**Hit policy:**`, `**Inputs:**`, `**Output:**`, `**Runs in:**`, then `**Authority:**` where there is one. Never run two onto one line — a reader scanning for the hit policy should not have to read the inputs to find it.
+- **Each fact is its own bullet**, in this order: `**Hit policy:**`, `**Inputs:**`, `**Output:**`, `**Runs in:**`, then `**Authority:**` where there is one. They are a list, not consecutive lines: Markdown folds consecutive lines into one paragraph, so a plain line per fact renders as a run-on and the reader scanning for the hit policy has to read the inputs to find it.
 - **The rows are collapsible.** They go inside `<details><summary>Decision table — <n> rows</summary>`, with a blank line after the summary and before `</details>` so the rows are still parsed as Markdown. The heading and the lines above stay outside it, so the section reads as a list of decisions and each table opens on demand. A formula decision has no `<details>`: its `**Formula:**` line is the whole of it. What the `.docx` does with this: [§ 2e](#2e-the-docx-conversion).
 - **No entry point and no reader path here.** `/<file>.dmn#decision_<id>` and `=result.<decisionName>.<columnName>` are binding facts a caller needs, not design a reviewer reads; they live once, in the §7 rules-project block ([§ 2d](#2d-the-rules-project-table)), and nowhere else.
 - **Types** are `string`, `number`, `boolean` or `date`. Name inputs and outputs in camelCase, as the solution's variables or arguments name them. A string input or output lists its allowed values.
@@ -158,9 +158,9 @@ what the `.dmn` needs. Under the step that evaluates it, carry the [§ 2a](#2a-d
 ### Step 2: Resolve the making-charge percentage
 
 #### DD1 — makingChargePolicy
-**Hit policy:** UNIQUE
-**Inputs:** `carat` (string: "22kt", "18kt", "14kt")
-**Output:** `makingChargePercent` (number)
+- **Hit policy:** UNIQUE
+- **Inputs:** `carat` (string: "22kt", "18kt", "14kt")
+- **Output:** `makingChargePercent` (number)
 
 <details><summary>Decision table — 1 row</summary>
 
