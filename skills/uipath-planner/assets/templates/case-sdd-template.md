@@ -312,11 +312,11 @@ N 1-based per label kind — never invent a label otherwise. -->
 | <DD_ID> | <DECISION_NAME> | <INPUT_NAMES_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
 
 ##### DD1 — <DECISION_NAME>
-**Hit policy:** <UNIQUE / FIRST / COLLECT>
-**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
-**Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
-**Runs in:** <RUNS_IN>
-**Authority:** <POLICY_OR_REGULATION_AND_WHAT_IT_GOVERNS, or omit>
+- **Hit policy:** <UNIQUE / FIRST / COLLECT>
+- **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+- **Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
+- **Runs in:** <RUNS_IN>
+- **Authority:** <POLICY_OR_REGULATION_AND_WHAT_IT_GOVERNS, or omit>
 
 <details><summary>Decision table — <ROW_COUNT> rows</summary>
 
@@ -327,11 +327,11 @@ N 1-based per label kind — never invent a label otherwise. -->
 </details>
 
 ##### DD2 — <DECISION_NAME>
-**Formula:** `<FEEL_EXPRESSION_OVER_THE_INPUTS>`
-**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
-**Output:** `<OUTPUT_NAME>` (<TYPE>)
-**Runs in:** <RUNS_IN>
-**Rule:** <BR_ID>: <THE_RULE_IN_THE_SOURCE'S_WORDS>
+- **Formula:** `<FEEL_EXPRESSION_OVER_THE_INPUTS>`
+- **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+- **Output:** `<OUTPUT_NAME>` (<TYPE>)
+- **Runs in:** <RUNS_IN>
+- **Rule:** <BR_ID>: <THE_RULE_IN_THE_SOURCE'S_WORDS>
 
 ### Rules Applied in the Case
 

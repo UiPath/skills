@@ -415,8 +415,8 @@ const decisionTables = [];
       const s = lines[j].trim();
       const hd = s.match(/^(#{1,6})\s/);
       if (hd && hd[1].length <= h[1].length) { t.to = j; break; }
-      if (/^\*\*Hit policy:\*\*\s*`?FIRST\b/i.test(s)) t.first = true;
-      const names = s.match(/^\*\*(?:Typed )?(Inputs?|Outputs?):\*\*\s*(.*)$/i);
+      if (/^(?:[-*]\s+)?\*\*Hit policy:\*\*\s*`?FIRST\b/i.test(s)) t.first = true;
+      const names = s.match(/^(?:[-*]\s+)?\*\*(?:Typed )?(Inputs?|Outputs?):\*\*\s*(.*)$/i);
       if (names) for (const m of names[2].matchAll(/`([A-Za-z]\w*)`/g)) (/^in/i.test(names[1]) ? t.reads : t.outputs).add(m[1]);
       if (!s.startsWith("|")) { header = null; continue; }
       if (/^\|[\s|:-]+\|$/.test(s)) continue;
