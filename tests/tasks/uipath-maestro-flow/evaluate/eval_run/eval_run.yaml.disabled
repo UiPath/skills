@@ -153,7 +153,7 @@ success_criteria:
   - type: command_executed
     description: "Agent added an exact-match evaluator with --target-key"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+eval\s+evaluator\s+add\s+.*(--type\s+exact-match.*--target-key|--target-key.*--type\s+exact-match)'
+    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+eval\s+evaluators?\s+(?:add|create)\s+.*(--type\s+exact-match.*--target-key|--target-key.*--type\s+exact-match)'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
@@ -161,7 +161,7 @@ success_criteria:
   - type: command_executed
     description: "Agent created an eval set"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+eval\s+set\s+add'
+    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+eval\s+sets?\s+(?:add|create)'
     min_count: 1
     weight: 1.0
     pass_threshold: 1.0
@@ -169,7 +169,7 @@ success_criteria:
   - type: command_executed
     description: "Agent added the eval data point"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+eval\s+add\s+.*--inputs'
+    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+eval\s+(?:add|create)\s+.*--inputs'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -177,14 +177,14 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not pass evaluator display name to eval set add"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+eval\s+set\s+add\s+.*--evaluators(=|\s+)["'']?(?:[^"''\s,]+,\s*)*greeting-match["'']?(?![-\w])'
+    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+eval\s+sets?\s+(?:add|create)\s+.*--evaluators(=|\s+)["'']?(?:[^"''\s,]+,\s*)*greeting-match["'']?(?![-\w])'
     weight: 1.5
     pass_threshold: 1.0
 
   - type: command_executed
     description: "Agent started exactly one eval run with --wait"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+eval\s+run\s+start.*--wait'
+    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+eval\s+runs?\s+start.*--wait'
     min_count: 1
     max_count: 1
     weight: 2.0
@@ -193,7 +193,7 @@ success_criteria:
   - type: command_executed
     description: "Agent checked eval run status after start/wait"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+eval\s+run\s+status'
+    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+eval\s+runs?\s+status'
     min_count: 1
     weight: 1.0
     pass_threshold: 1.0
@@ -207,7 +207,7 @@ success_criteria:
   - type: command_executed
     description: "Agent fetched detailed results"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+eval\s+run\s+results'
+    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+eval\s+runs?\s+results'
     min_count: 1
     weight: 1.0
     pass_threshold: 1.0
