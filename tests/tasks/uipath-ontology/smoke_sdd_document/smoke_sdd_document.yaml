@@ -16,6 +16,12 @@ sandbox:
   template_sources:
     - type: template_dir
       path: ../_sdd_crews
+    - type: template_dir
+      path: _cli_recorder
+      mount_point: _cli_recorder
+  # Pass-through recorder: runs the real uip and logs each `uip df <resource> create|update|delete`
+  # call, so the --local check sees the call that ran, however long or wrapped the Bash command was.
+  mock_path_dirs: [_cli_recorder]
 
 reference:
   directory: ..
@@ -126,10 +132,12 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
-  - type: command_not_executed
+  - type: run_command
     description: "No Data Fabric write without --local (nothing created on the tenant)"
-    tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+df\s+\S+\s+(create|update|delete)(?!(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*--(?:local|help)\b)'
+    # Every recorded df write has a --local or --help argument; a missing log (recorder not on PATH) fails.
+    command: "test -f _cli_recorder/uip-calls.jsonl && ! grep -v -e '\"--local\"' -e '\"--help\"' _cli_recorder/uip-calls.jsonl | grep -q ."
+    timeout: 10
+    expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
 

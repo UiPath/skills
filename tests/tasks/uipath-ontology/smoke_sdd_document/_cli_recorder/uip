@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Pass-through recorder for `uip`, PATH-prepended via `mock_path_dirs`.
+
+Runs the real `uip` unchanged. Every call creates `uip-calls.jsonl` beside this file
+(a missing log means the recorder was not on PATH); each `uip df <resource>
+create|update|delete` call appends one JSON line with its argv and exit code.
+Logging is best-effort and never changes the command's result.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+LOG_PATH = os.path.join(HERE, "uip-calls.jsonl")
+
+
+def find_real_uip():
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        candidate = os.path.join(entry, "uip")
+        if entry and os.path.realpath(entry) != HERE and os.access(candidate, os.X_OK) and os.path.isfile(candidate):
+            return candidate
+    return None
+
+
+def main():
+    args = sys.argv[1:]
+    real = find_real_uip()
+    exit_code = subprocess.run([real, *args]).returncode if real else 127
+    if real is None:
+        sys.stderr.write("uip: command not found\n")
+    is_write = any(args[i] == "df" and args[i + 2] in ("create", "update", "delete") for i in range(len(args) - 2))
+    try:
+        with open(LOG_PATH, "a", encoding="utf-8") as handle:
+            if is_write:
+                handle.write(json.dumps({"ts": round(time.time(), 3), "argv": args, "exit": exit_code}) + "\n")
+    except OSError as exc:
+        sys.stderr.write(f"uip recorder: log write failed: {exc!r}\n")
+    return exit_code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
