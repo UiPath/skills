@@ -18,7 +18,6 @@ These rows add to the rows of [author-guide.md § Read Plan](author-guide.md) th
    - **A `draft` SDD** — `Status: draft`, with blocking SME items. Name the blocking items; the genome is written once the SDD is `ready`.
    - **A missing root** — the `Solution root SDD` row names a path that does not exist. Name the path and ask for the root SDD.
    - **A missing or `draft` child** — a child SDD the root lists does not exist, or is not `Status: ready`. Name the child and, for a draft, its blocking SME items; the genome is written once every child is `ready`.
-
 2. **Read `Execution autonomy` from the Planner Handoff.** It decides how the genome is finished:
    - **`autonomous`** — no follow-up rounds ([author-guide.md](author-guide.md) Step 8): every gap is written with `*[Inferred]*`, or carried as a Configuration Question with its default. After the review ([author-guide.md](author-guide.md) Step 10), the edits are offered in the closing summary, and the run does not wait for them.
    - **`interactive`, or no row** — [author-guide.md](author-guide.md) Steps 8 and 10 as written.
@@ -53,6 +52,7 @@ These rows add to the rows of [author-guide.md § Read Plan](author-guide.md) th
    Add one Document History row to that SDD, in its table's own columns, with today's date and the version unchanged, since the design is: `Genome written (<genome file>): Planner Handoff and Action Required updated; design sections unchanged`, naming only the sections the run changes. Add it before the fingerprint is taken, which covers Document History: a row added later fails the strict check.
 
    Write the `Designed in:` line, linking the SDD the genome is named after and carrying its fingerprint — for a solution, `sdd-fingerprint.mjs` run on the root, which covers the root and every child it lists ([genome-format-guide.md § Design Links](../shared/genome-format-guide.md)). Record the genome as `| **Genome** | <path> |`, the last row of that SDD's Planner Handoff table — for a solution, the root SDD's handoff only. The child SDDs are not edited. The strict check of [author-guide.md](author-guide.md) Step 10 runs once the `Designed in:` line is written, so it verifies the fingerprint.
+
    The closing message ([author-guide.md](author-guide.md) Step 10) says what the run changed in the SDD, in the user's language, leaving out Action Required for an SDD a component is built from (item 8):
 
    > **SDD changed:** `<SDD file>` has a new Document History row, a `Genome` row in its Planner Handoff, and its Action Required section written again. The design sections are unchanged. A copy shared, approved or exported to Word before this run no longer matches it.
