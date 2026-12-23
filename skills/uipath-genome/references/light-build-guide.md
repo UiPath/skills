@@ -8,16 +8,12 @@ A light genome says what the automation does and how it is set up on UiPath, wit
 |---|---|---|
 | this session, start | — | the light genome whole |
 | this session, start | `State` is `before the build`, and no renderings of the export are on disk | [source-frameworks-guide.md](source-frameworks-guide.md) § Other frameworks — the framework migration pack, its items 1 and 2; then the pack's script writes the rendering of every object a run reaches |
-| builder, first message | — | the genome; the renderings of its objects; [light-translation-guide.md](light-translation-guide.md); the pack's selectors guide, the rules and the technologies the export uses; each owning skill of its projects, invoked |
-| builder, second message | — | those skills' mandatory reads for every kind of file it will write |
-| builder, third message | — | the package docs of the activity kinds its parts use |
-| builder, when it meets one | a line of a rendering that the genome and the translation guide leave unclear | that section of the pack's source guide |
-| builder, when it meets one | a doc or tool [package-doc-errata-guide.md](package-doc-errata-guide.md) corrects | that doc's row; the § Tools rows for the tools in use |
+| builder | — | what its brief names (§ 2) |
 | builder | an application is in reach (For the build) | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md), before the first target |
 | builder | `State` is `as built` | the projects and workflows the change touches, in place of the renderings; [existing-project-guide.md](existing-project-guide.md) § Building into an existing project |
 | this session, end | the user wants it deployed | [deploy-guide.md](deploy-guide.md) |
 
-Each message holds all its reads at once: a builder that opens one file after the other carries everything read so far through every step. The pack's README and its source guide whole are the planning's reads, not the builder's.
+A builder makes its reads all at once, since one file after the other carries everything read so far through every step.
 
 ## Steps
 
@@ -35,15 +31,30 @@ The approved genome answers the configuration questions; none is asked again. No
 
 ### 2. Build
 
-**A fresh agent builds, not this session.** What was read to plan the migration would be carried through every step of the build. Where the host has subagents, start one builder on your own model, which makes the *builder* reads of § Read Plan. Without them, build here.
+**A fresh agent builds, not this session.** What was read to plan the migration would be carried through every step of the build. Where the host has subagents, start one builder on your own model. Without them, build here, with the reads of the brief below.
 
-**One builder for up to about 1,500 lines of reached steps in the renderings.** Above that, one for each 1,500 or so, at most two at once, each with whole objects that call each other, the libraries first. Never one per workflow or per screen: every builder reads the same guides and package docs again before its first file.
+**One builder writes the libraries and the processes,** for up to about 2,000 lines of reached steps in the renderings. Above that, one for each 2,000 or so, at most two at once, each with whole objects that call each other. Never one for the libraries and one for the processes of a smaller export, nor one per workflow or screen: every builder makes the same reads before its first file.
 
-**The brief gives paths and says what is the builder's own;** it retells nothing the files hold:
+**The brief is this text, filled in.** Its reads are complete: add none. What only you know (a setting, a limit of the machine, what the user said about the build) goes under Yours.
 
-- this guide, for the *builder* rows of § Read Plan, the rules below and Step 3's gates; the genome; the renderings of its objects; the pack's folder and script;
-- the project folder, a working folder outside every project, and what other builders hand it;
-- what it returns: what is built and validates, where it had to differ from the export or the genome and why, and each question it could not settle. It asks nobody.
+```text
+You build <ALL | PART> of a migration in <ROOT>. Work with absolute paths and write nothing outside <ROOT>.
+
+Message 1, all in parallel: read <GENOME_MD>, <RENDERING_FILES>, <SKILL_DIR>/references/light-build-guide.md,
+<SKILL_DIR>/references/light-translation-guide.md, and <PACK_DIR>/<FRAMEWORK>/selectors-guide.md (its rules and the
+sections of <TECHNOLOGIES>); invoke <OWNING_SKILLS>.
+Message 2, all in parallel: those skills' mandatory reads for every kind of file you will write.
+Message 3, all in parallel: the package docs of the activity kinds your parts use.
+Then write. Open no other guide of uipath-genome and no other file of the pack: only when a line of a rendering
+stays unclear, that one section of <PACK_DIR>/<FRAMEWORK>/source-guide.md, and only for a doc or tool that misbehaves,
+its row of <SKILL_DIR>/references/package-doc-errata-guide.md.
+
+Yours: <PROJECTS, each with the objects it takes over>, in <PROJECTS_DIR>. Working folder: <WORK_DIR>.
+Keep to § 2 Build of the build guide, from "What the builder keeps to" on. Validate each workflow once it is written,
+then analyze, build and pack every project. Then check your part as § 3 directions 2 and 3 say.
+Ask nobody. Return: what is built and validates; where you had to differ from the export or the genome, and why;
+each question that decides what is written, sent, paid or skipped, with what each answer does to one real case.
+```
 
 A question it returns goes to the user, and the answer back to the same builder, which still holds the work. So does each difference the check finds.
 
