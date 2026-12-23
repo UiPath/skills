@@ -48,7 +48,7 @@ npm run dev           # terminal 2 — app dev server (Vite, :5173)
 ```ts
 const FN_BASE = import.meta.env.DEV
   ? "http://localhost:7070"
-  : "https://api.<HOST>/<ORG_ID>/<TENANT_ID>/orchestrator_/t/<FOLDER_KEY>/<PACKAGE_ID>";
+  : "https://api.<HOST>/<ORG_ID>/<TENANT_ID>/orchestrator_/t/<FOLDER_KEY>/<PROCESS_SLUG>";
 
 async function callFn<T>(path: string, input?: unknown, token?: string): Promise<T> {
   const res = await fetch(`${FN_BASE}${path}`, {
@@ -67,7 +67,7 @@ async function callFn<T>(path: string, input?: unknown, token?: string): Promise
 ```
 
 - Always the `api.<HOST>` subdomain — the portal domain sends no CORS headers ([http-semantics-guide.md](http-semantics-guide.md#cors)). curl doesn't enforce CORS, so a portal-domain URL "working" in a terminal proves nothing about the browser.
-- `<ORG_ID>`/`<TENANT_ID>` as GUIDs (preferred over slugs in browser URLs). `<FOLDER_KEY>` is the folder's Key GUID, shared by every function in the folder — discovery recipe in [deployment-guide.md](deployment-guide.md).
+- `<ORG_ID>`/`<TENANT_ID>` as GUIDs (preferred over slugs in browser URLs). `<FOLDER_KEY>` is the folder's Key GUID, shared by every function in the folder — discovery recipe in [deployment-guide.md](deployment-guide.md). `<PROCESS_SLUG>` comes from the process, not the package name; when the process has none, end `FN_BASE` at `<FOLDER_KEY>`.
 
 ## Timeout Budget
 

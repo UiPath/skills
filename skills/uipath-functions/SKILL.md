@@ -192,6 +192,6 @@ uip function runtime-install         # JS/TS — one-time runtime pre-install (o
 7. **Accepting `baseUrl`/`orgId`/`tenantId` as function input** — redirect risk; use `ctx.platform` — JS Rule 9.
 8. **Calling the portal domain from a browser** — no CORS there; browsers must call the `api.<HOST>` subdomain.
 9. **`console.log` for production diagnostics** — never reaches job logs — JS Rule 10.
-10. **Building the invoke URL from the trigger's own Id** — 404 errorCode 1623; the URL takes the folder Key GUID + package id + slug.
+10. **Building the invoke URL from the trigger's own Id or the package name** — 404 errorCode 1623; copy the folder Key GUID and the path from the trigger's `ExternalReference` ([js/deployment-guide.md](references/js/deployment-guide.md)).
 11. **Expecting a caller to recover a result after 25 s** — keep HTTP functions under 20 s, move longer work to a run-as-job function — JS Rule 6.
 12. **Writing a community node around a library the submit allow list blocks, without asking the user** — JS Rule 14.
