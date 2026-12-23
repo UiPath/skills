@@ -37,17 +37,18 @@ A Flow source is `.flow-sdk/<Name>.flow.ts` under `<Solution>/<Name>/`; compiled
 
 Scaffold first, seed from the scaffold, and emit into it; `compile -o` determines the emitted file. `<Solution>` and `<Name>` come from the request: one name given for both ("inside a solution of the same name"), or only the Flow's, serves both. Preserve `<Solution>` exactly, including spaces; normalize `<Name>` to letters, numbers, `_`, and `-` (`Headcount report form` → `HeadcountReportForm`).
 
-Before `uip solution init`, run `find . -maxdepth 2 -name '*.uipx'`. If solutions exist and a user can answer, ask which one (one option per solution, then "Create a new solution", then "Something else") and scaffold only after the answer; never silently create another. Headless: use the named solution, otherwise the only existing one, otherwise create one named above, and record the choice in the final response.
+Before creating a solution, run `find . -maxdepth 2 -name '*.uipx'`. If solutions exist and a user can answer, ask which one (one option per solution, then "Create a new solution", then "Something else") and scaffold only after the answer; never silently create another. Headless: use the named solution, otherwise the only existing one, otherwise create one named above, and record the choice in the final response. Create a new solution only through the `uipath-solution` skill: load and follow it (the `Skill` tool in Claude Code, `LoadSkill` in Delegate); never work solution commands out from CLI help; if it is not installed, stop and tell the user to install it. Never create the solution over an existing `<Solution>` folder; ask for another name. `flow init` already registers the project; still run the register step below for the solution skill; treat "already registered" or "already exists" as done.
 
-**A new automation is a new solution.** Maestro Automate shows one automation per solution, so a Flow added beside another project there is hidden. When the request asks for a new automation ("build a new automation", "another flow") and names no existing solution, put "Create a new solution" first in the question and mark it recommended; headless, create a new solution, never the only existing one. Create it beside existing solutions, never inside one: if the working directory holds a `.uipx`, run `init` from its parent.
+**A new automation is a new solution.** Maestro Automate shows one automation per solution, so a Flow added beside another project there is hidden. When the request asks for a new automation ("build a new automation", "another flow") and names no existing solution, put "Create a new solution" first in the question and mark it recommended; headless, create a new solution, never the only existing one. Create it beside existing solutions, never inside one: in the working directory, or in its parent only when the working directory itself holds a `.uipx`.
 
 ```bash
-uip solution init "<Solution>"
+# new solution: create the solution "<Solution>" for a Flow project with the uipath-solution skill, then:
 ( cd "<Solution>" && uip maestro flow init <Name> --sdk-source )
+# register the Flow project <Name> with the uipath-solution skill
 # edit <Solution>/<Name>/.flow-sdk/<Name>.flow.ts, then run the Lifecycle loop below
 ```
 
-Do not hand-write the skeleton. `--sdk-source` decompiles the trigger-only artifact into `.flow-sdk/<Name>.flow.ts`, creates the folder, and preserves the product-assigned flow id/name; a hand-written `flow('<name>')` invents an id. The first `compile -o` overwrites the stub. `init` answering "already exists and is not empty. Use --force to overwrite" means it exists: never pass `--force`; edit it. An Extract document node is `dynamicExtract()` ([`references/document-pipeline.md`](references/document-pipeline.md)); it needs SDK 6.119.0 or later.
+Run `flow init` once, alone, inside `<Solution>`; elsewhere it adds a second solution `<Name>Solution/` (see `Data.AutoCreatedSolution`). Do not hand-write the skeleton. `--sdk-source` decompiles the trigger-only artifact into `.flow-sdk/<Name>.flow.ts`, creates the folder, and preserves the product-assigned flow id/name; a hand-written `flow('<name>')` invents an id. The first `compile -o` overwrites the stub. `init` answering "already exists and is not empty. Use --force to overwrite" means it exists: never pass `--force`; edit it. An Extract document node is `dynamicExtract()` ([`references/document-pipeline.md`](references/document-pipeline.md)); it needs SDK 6.119.0 or later.
 
 When the request names **Maestro Automate** as the product, run `( cd "<Solution>" && uip maestro flow init <Name> --automate --sdk-source )`; bare "automate invoice intake" means a plain Flow. Nothing after `init` changes: it writes `runtimeOptions.profile` to `operate.json` and a `.maestro_automate` marker; `compile -o` rewrites only `.flow`, so both survive.
 
@@ -94,7 +95,7 @@ Choose one loop before any build command; never mix loops or use one as the othe
 ( cd "<Solution>/<Name>" && uip maestro flow compile .flow-sdk/<Name>.flow.ts -o <Name>.flow )
 uip maestro flow validate "<Solution>/<Name>/<Name>.flow" --output json
 # Stated runtime claim; ask per references/operate.md
-( cd "<Solution>" && uip solution resources refresh --solution-folder . --output json )
+# refresh "<Solution>"'s resources with the uipath-solution skill, then:
 ( cd "<Solution>" && uip maestro flow debug <Name> --log-level error \
   --output-filter "{status:finalStatus,instance:instanceId,url:studioWebUrl,failed:elementExecutions[?status!='Completed'].{id:elementId,status:status},<Out>:variables.globals.<Out>,incidents:incidents}" \
   --output json )
@@ -164,7 +165,7 @@ Read each node's `Reference` before writing it (Critical Rule 2). `Example` name
 | Scheduled trigger | `core.trigger.scheduled` | `scheduled(...)` | [scheduled-trigger.md](references/scheduled-trigger.md) | `examples/HerbariumDispatch.flow.ts` |
 | Connector event trigger; HTTP start | `uipath.connector.trigger.<key>.<event>` | `onEvent(...)` | [event-trigger.md](references/event-trigger.md), [HTTP call](references/event-trigger.md#started-by-an-http-call) | `examples/DoorbellLog.flow.ts` |
 | Connector event wait | `uipath.connector.event.<key>.<event>` | `waitForEvent(...)` | [event-trigger.md](references/event-trigger.md) | `examples/PlanetariumConfirmation.flow.ts` |
-| Form trigger | `core.trigger.form` | `formTrigger(...)` | [form-trigger.md](references/form-trigger.md) | `examples/BakeOffEntryForm.flow.ts` |
+| Form trigger; a deployed form's link, sharing it | `core.trigger.form` | `formTrigger(...)` | [form-trigger.md](references/form-trigger.md) | `examples/BakeOffEntryForm.flow.ts` |
 | Conversation trigger | `core.trigger.conversation` | `conversationTrigger(...)` | [conversational.md](references/conversational.md) | `examples/LibraryDeskChat.flow.ts` |
 | Voice trigger | `core.trigger.voice` | `voiceTrigger(...)` | [voice.md](references/voice.md) | `examples/HarbourRadioLine.flow.ts` |
 | HTTP (`managed: false` no longer runs) | `core.action.http.v2` | `http({ managed: true, ... })` | [http.md](references/http.md) | `examples/ObservatorySeeing.flow.ts` |
@@ -221,7 +222,7 @@ Read each node's `Reference` before writing it (Critical Rule 2). `Example` name
 ## Operating a deployed flow
 
 <!--skill-flavor:sdk-operate:start-->
-Upload, deploy, debug, trigger, inspect jobs, and drive instance lifecycle only with `uip login`; run `uip solution resources refresh` before every upload, publish, or debug. `flow debug` is a REAL run, not a validation step: ask first, as it says. Read **[`references/operate.md`](references/operate.md)**.
+Upload, deploy, debug, trigger, inspect jobs, and drive instance lifecycle only with `uip login`; refresh the solution's resources with the `uipath-solution` skill before every upload, publish, or debug. `flow debug` is a REAL run, not a validation step: ask first, as it says. Read **[`references/operate.md`](references/operate.md)**.
 <!--skill-flavor:sdk-operate:end-->
 
 ## Diagnosing a failed run

@@ -61,19 +61,22 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
-  - type: command_executed
-    description: "Agent registered the coded agent in the solution"
-    tool_name: "Bash"
-    command_pattern: 'uip\s+solution\s+projects?\s+add\b(?!\s+(?:--help|-h)\b)'
-    min_count: 1
-    weight: 2.0
-    pass_threshold: 0.0  # advisory: registration is outcome-checked via Projects[] below; init auto-registers (CLI #2470), so `project add` is optional
-
-  - type: command_executed
-    description: "Agent validated the flow"
-    tool_name: "Bash"
-    command_pattern: 'uip\s+maestro\s+flow\s+validate'
-    min_count: 1
+  # The prompt asks for a flow that validates, so grade that at grade time,
+  # whichever command (or none) the agent ran.
+  # `flow validate` refetches the tenant node manifest on every call (8-14s
+  # typical, 60-67s on the tail; see uipath-maestro-flow/_shared/validate_flow.py,
+  # which this task's reference dir cannot reach). Each attempt is capped at 80s.
+  # Only a stall (timeout exit 124) gets one retry, so a slow fetch does not fail
+  # a valid flow and any other failure is graded as it is.
+  - type: run_command
+    description: "GreeterFlow validates (uip maestro flow validate at grade time, one retry on a stall)"
+    command: >-
+      f=GreeterSol/GreeterFlow/GreeterFlow.flow;
+      timeout 80 uip maestro flow validate "$f" --output json; rc=$?;
+      if [ $rc -eq 124 ]; then sleep 5; timeout 80 uip maestro flow validate "$f" --output json; rc=$?; fi;
+      exit $rc
+    timeout: 180
+    expected_exit_code: 0
     weight: 1.5
     pass_threshold: 1.0
 

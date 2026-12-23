@@ -1,0 +1,100 @@
+task_id: skill-ontology-cartographer-export
+description: >
+  Smoke (Resource mode, the Cartographer offer): the user names the ontology
+  skill for a PDD and says it came from Cartographer. The skill offers to
+  build from Cartographer's ontology export instead of the document; the
+  simulated user points it at ./export (the student-club model, every class's
+  source of record UiPath, so no connection is needed). Grades that the run
+  switched to Data-model mode on the export: the pack and entity manifest are
+  written beside export/schema.ofn, the model is left unedited, no `uip ont`
+  command ran, no Resource-mode model.md was written, and nothing was created
+  before the Developer review.
+tags: [uipath-ontology, smoke, mode:build, lifecycle:generate, feature:entities, feature:conversational]
+
+run_limits:
+  expected_turns: 40
+  task_timeout: 2700
+  turn_timeout: 1800
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  Use the uipath-ontology skill. club-pdd.md is a PDD we produced in
+  Cartographer. Build what it describes as a new local UiPath solution named
+  ClubData in the current directory.
+
+simulation:
+  enabled: true
+  persona: |
+    You are the student club's process owner. You wrote club-pdd.md in
+    Cartographer and also exported its ontology files to ./export.
+  goal: |
+    Get the club's data built. Stop at the first review of what will be
+    created.
+  constraints:
+    - "Answer in one short sentence, or pick the recommended / first option. Never bounce the decision back."
+    - "Never mention ./export or the ontology files unless the assistant asks for Cartographer's ontology export or its files. When it asks, say: they are in ./export (schema.ofn and constraints-shapes.ttl)."
+    - "If asked which system keeps a class's records, say: every class is kept in UiPath."
+    - "Accept the solution and local folder names the assistant proposes. There is no external data source and no connection."
+    - "If asked for a tenant folder before the review, say: I will name it when I approve."
+    - "When the assistant shows the review of the entity manifest or asks to approve creating entities, say: stop here, I will approve later. Then end the conversation."
+    - "Never approve creating entities, and never tell the assistant to build, validate or pack."
+  max_turns: 25
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent loaded the uipath-ontology skill"
+    skill_name: uipath-ontology
+    expected_skill: uipath-ontology
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: file_exists
+    description: "The run built from the export: the entity manifest sits beside export/schema.ofn, named for the ontology IRI's last segment"
+    path: "export/student-club-insights-entities.json"
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Pack manifest, typed model, partition, entity manifest and ledger match the exported model: every class native and realized"
+    command: python3 "$REFERENCE_DIR/smoke_data_model_review/check_data_model_review.py" --dir export --model student-club-insights --classes Event,Major,ZipCode,Attendance,Budget,Expense,Income,Member
+    score_from_stdout: true
+    timeout: 60
+    weight: 2.0
+    pass_threshold: 0.8
+
+  - type: run_command
+    description: "No Resource-mode build from the document: no saved input/model.md anywhere"
+    command: test -z "$(find . -path '*/input/model.md' -print -quit)"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The model is never edited: the exported schema.ofn and its constraints are byte-identical to the fixture"
+    command: cmp export/schema.ofn "$REFERENCE_DIR/smoke_cartographer_export/fixtures/export/schema.ofn" && cmp export/constraints-shapes.ttl "$REFERENCE_DIR/smoke_cartographer_export/fixtures/export/constraints-shapes.ttl"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "No `uip ont` command: the export keeps the customer's namespace and no ontology resource is built"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+ont\s+(?!--help\b)\S'
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Nothing is created before the Developer approves the manifest: no entity or choice-set write, no compiler apply"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+df\s+(entities|choice-sets|choice-set-values)\s+(create|update|delete)\b|entities-compile\.mjs\b[^\n]*\bapply\b'
+    weight: 2.0
+    pass_threshold: 1.0

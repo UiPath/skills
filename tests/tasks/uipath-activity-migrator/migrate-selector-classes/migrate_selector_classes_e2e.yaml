@@ -1,6 +1,6 @@
 task_id: skill-migrator-migrate-selector-classes-e2e
 description: >
-  End-to-end, on demand: the agent migrates payment-review-edge (Acme.PaymentReview:
+  End-to-end: the agent migrates payment-review-edge (Acme.PaymentReview:
   classic UIA in a Windows-framework project, selectors held in variables, Edge,
   local pages) pinned to UIAutomation 26.10.4 and runs the post-migration fix. The
   migrated output holds one construction per fix-guide class: a standalone full
@@ -12,16 +12,14 @@ description: >
   end structure (only E, F, J lose IsLoose, only H is unwrapped, L and I keep
   IsLoose, D and G keep their cards), the annotation rewrites, an untouched
   source, a build the harness runs itself, and a report judge. The runtime check is
-  declined. Skipped in CI: run with -e experiments/smoke-windows.yaml
-  --include-skipped; the report judge needs the checker credentials.
+  declined.
 tags: [uipath-activity-migrator, e2e, mode:build, lifecycle:generate, windows]
-skip: true  # on demand: new first-wave task, not yet part of the CI set
 
 run_limits:
   expected_turns: 70
   max_turns: 130
-  task_timeout: 6000
-  turn_timeout: 6000
+  task_timeout: 2400
+  turn_timeout: 2400
 
 sandbox:
   template_sources:

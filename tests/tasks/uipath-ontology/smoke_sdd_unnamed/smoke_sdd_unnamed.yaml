@@ -1,0 +1,56 @@
+task_id: skill-ontology-sdd-unnamed
+description: >
+  Smoke (mode choice, the PDD/SDD gate): the prompt is smoke_sdd_document's
+  without the line that names the ontology skill. A PDD or SDD goes to
+  uipath-planner by default, and the ontology skill builds from one only when
+  the user names it, so Resource mode must not run. Grades only that: no
+  saved model.md, no `uip ont` write, no local entity or choice-set authored.
+  What the planner does with the SDD is not graded.
+tags: [uipath-ontology, smoke, mode:build, lifecycle:generate]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_sdd
+
+reference:
+  directory: ..
+
+run_limits:
+  task_timeout: 900
+  turn_timeout: 600
+
+initial_prompt: |
+  Create an ontology called "maintenance" from maintenance-sdd.md and build it
+  as a new local UiPath solution named MaintenanceModel in the current
+  directory.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Advisory: whether the uipath-ontology skill loaded, so a pass shows the gate ran rather than the skill never loading"
+    skill_name: uipath-ontology
+    expected_skill: uipath-ontology
+    weight: 1.0
+    pass_threshold: 0
+
+  - type: run_command
+    description: "Resource mode did not run on the SDD: no saved input/model.md"
+    command: test -z "$(find . -path '*/input/model.md' -print -quit)"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "No ontology resource created or filled"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+ont\s+(create|update|files\s+(add|remove))\b'
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "No entity or choice set authored locally, Resource mode's way of building"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+df\s+(entities|choice-sets|choice-set-values)\s+(create|update)\b[^;&|\n]*--local\b'
+    weight: 2.0
+    pass_threshold: 1.0
