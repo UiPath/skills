@@ -90,7 +90,7 @@ Field meanings are in [debugging.md § Output Format](debugging.md#output-format
 **Run `run` / `debug start` with no `--output-filter` and read the envelope as printed.** The two backends return different key sets, so a filter written for one names keys the other does not have; the CLI then rejects the whole call with `Filter '…' failed to evaluate: Invalid type … received type null` *after* the workflow has already run (`length(errors)` on Helm, any function on `hasErrors` on Desktop), and the retry re-drives the application and costs a turn. On Helm the filter cannot reach the log lines at all — they are outside `Data`.
 
 ```bash
-uip rpa run --file-path "<FILE>" --project-dir "<PROJECT_DIR>" --skip-build --output json
+uip rpa run --file-path "<FILE>" --project-dir "<PROJECT_DIR>" --output json
 ```
 
 Helm:
@@ -319,15 +319,15 @@ Error-severity analyzer rules fail `analyze`, `build`, and `pack`; per-file `val
 
 ## Smoke Test
 
-Clean `validate` and `build` are not runtime proof: attribute literals, activity CacheMetadata failures, and logic defects may appear only at runtime. After zero validation errors and a clean project build, run the workflow and inspect its output. Use `--skip-build` only when no edits occurred after the successful build; it executes the existing artifact and silently ignores later edits.
+Clean `validate` and `build` are not runtime proof: attribute literals, activity CacheMetadata failures, and logic defects may appear only at runtime. After zero validation errors and a clean project build, run the workflow and inspect its output. Run it bare: `uip rpa build` writes a package build to `.local/pack`, while a run loads `.local/install`, which only a run without `--skip-build` writes.
 
 ```bash
-uip rpa run --file-path "<FILE>" --skip-build --output json
-uip rpa run --file-path "<FILE>" --skip-build --input-arguments key=value --output json
-uip rpa run --file-path "<FILE>" --skip-build --log-level Verbose --output json
+uip rpa run --file-path "<FILE>" --output json
+uip rpa run --file-path "<FILE>" --input-arguments key=value --output json
+uip rpa run --file-path "<FILE>" --log-level Verbose --output json
 ```
 
-Use bare `run` after edits. For coded workflows, do not pair `build` with a default `run`/`debug start`: `build` deletes `.local/.codedworkflows/WorkflowRunnerService.cs`, causing default execution to fail `CS0246 'WorkflowRunnerService' does not exist in the namespace`. Use `build` → `run`/`debug start --skip-build`, or a bare `run`/`debug start`.
+Use `--skip-build` on `run`/`debug start` only to repeat a bare run of the same file with no edits since; it silently ignores later edits. Without that earlier run it fails `Could not load file or assembly '<PROJECT_NAME>'` or `--skip-build needs the build of an earlier run`, even right after a clean `build`. That is a missing run build, not a workflow defect: rerun without the flag.
 
 **When to run:**
 1. Workflow has no compilation errors but you want to verify runtime behavior
