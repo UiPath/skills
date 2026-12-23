@@ -64,4 +64,4 @@ Skip `init` only when the edit is purely inside node bodies / helpers (logic, pr
 | Local edit not visible in Studio Web after a few seconds | Auto-sync paused (workspace detached, lock expired, network glitch) | Re-open the workspace in Studio Web; if still missing, `uip codedagent push --overwrite` once to reconcile |
 | `Your local version is behind the remote version. Aborted!` on a fallback `push` | SW or another local session edited the project while auto-sync was paused | `uip codedagent pull --overwrite`, reconcile, then `push --overwrite` |
 | `UIPATH_PROJECT_ID environment variable not found` on a fallback `push` | `.env` missing or `UIPATH_PROJECT_ID` removed | Restore from `.uipath/local-project-id.json`'s `projectId`; auto-sync will reconstitute `.env` after the next save |
-| `401 Unauthorized` on a fallback `push` or on `eval --report` | Session expired | Re-authenticate per [../../authentication.md](../../authentication.md) |
+| `401 Unauthorized` on a fallback `push` or when `eval` reports to Studio Web | Session expired | Re-authenticate per [../../authentication.md](../../authentication.md) |

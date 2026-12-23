@@ -62,7 +62,7 @@ CLI-added evaluators are written as `evaluator-<uuid8>.json` (first 8 hex chars 
 | Aspect | Coded (`uip codedagent eval`) | Low-code (`uip agent eval`) |
 |--------|-------------------------------|------------------------------|
 | Execution | Local Python process | Cloud-based via Agent Runtime |
-| Auth required | Only for `--report` | Always (cloud execution) |
+| Auth required | Only to report to Studio Web (the default; skip with `--no-report`) | Always (cloud execution) |
 | Prerequisite | `entry-points.json` | `uip solution upload` |
 | Mocking | `@mockable()` decorator + declarative | Simulation instructions only |
 | CLI prefix | `uip codedagent eval` | `uip agent eval` |

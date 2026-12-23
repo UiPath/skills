@@ -17,7 +17,7 @@ uip codedagent eval <entrypoint> <eval-file> \
 - `<eval-file>` - Path to evaluation set file
 - `--workers` - Number of parallel workers (default: 1)
 - `--eval-ids` - Python/JSON-style list of evaluation case IDs to run, for example `'["test-1-basic", "test-3-edge-case"]'` (default: `[]`, meaning all cases)
-- `--no-report` - Don't report to UiPath Cloud
+- `--no-report` - Don't report to Studio Web (reporting is the default)
 - `--output-file` - Save results to JSON file
 - `--enable-mocker-cache` - Cache LLM responses for reproducibility
 
@@ -114,11 +114,15 @@ Benefits: Faster re-runs, reproducible results, lower API costs.
 
 ## Integration with UiPath Cloud
 
-To report evaluation results to Studio Web for visualization and tracking, use `--report`. This requires authentication and `UIPATH_PROJECT_ID` set in `.env` (obtained by pushing the agent to Studio Web via `uip codedagent push`).
+Results are reported to Studio Web by default; there is no `--report` flag. Reporting requires authentication and `UIPATH_PROJECT_ID` set in `.env` (see [file-sync.md](../file-sync.md)).
 
 ```bash
-uip codedagent eval <entrypoint> <eval-file> --report --workers 4
+uip codedagent eval <entrypoint> <eval-file> --workers 4
 ```
+
+- The run is recorded under the Studio Web project that `UIPATH_PROJECT_ID` names. The agent runs locally, so Orchestrator shows no job for it.
+- Without `UIPATH_PROJECT_ID` the evaluation still runs, prints a warning, and reports nothing.
+- A failed report does not fail the evaluation. Look for `Cannot report progress to SW` in the output, and pass `--output-file` to keep a local copy of the results.
 
 For local-only evaluations (no cloud connection needed), use `--no-report`:
 
