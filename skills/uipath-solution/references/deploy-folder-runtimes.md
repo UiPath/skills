@@ -1,6 +1,6 @@
 # Folder Runtime Check
 
-What `uip solution deploy run` and `deploy upgrade` report when the deployment's folder has no runtime for a process's unattended jobs, and how to fix the folder. Newer CLI builds only.
+What `uip solution deploy run` and `deploy upgrade` report when the deployment's folder has no runtime for a process's unattended jobs, and how to fix the folder (newer CLI builds only). It also covers [who the jobs run as](#who-the-jobs-run-as), which the CLI does not check.
 
 > For full option details, use `--help` (e.g., `uip or folders runtimes --help`).
 
@@ -56,4 +56,4 @@ To assign an existing one, take its key from `uip or users list --output json` (
 uip or users assign --user-key "<ROBOT_USER_KEY>" --folder-path "<FOLDER_PATH>" --role-keys "<ROLE_KEY>" --output json
 ```
 
-`users assign` replaces the roles the account already has in that folder. To create and import a robot account, see `references/orchestrator/setup-environment.md` in the `uipath-platform` skill. Do not deploy again: the folder is what needs the fix.
+`users assign` replaces the roles the account already has in that folder, so pass those role keys too. To create and import a robot account, load `uipath-platform`; if it is not available, tell the user to add one in Orchestrator under Tenant > Manage Access. Do not deploy again: the folder is what needs the fix.
