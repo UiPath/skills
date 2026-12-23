@@ -20,7 +20,7 @@ On the headless backend, every debug command **returns at the next stable state*
 
 > **`focus-activity` on headless is a silent no-op** — it returns `success: true` but focuses nothing (there is no designer). Do NOT use it to "target" an activity for a headless debug flow and do not treat its success as confirmation: on headless, the focus-dependent verbs above fail with `Unknown command` regardless, and activity targeting goes through `--breakpoints` instead.
 
-Before invoking any of the above, run `uip rpa studio start --project-dir "<PROJECT_DIR>" --output json` and ensure the project is open in Studio Desktop. See [environment-setup.md § Edge case: requiring Studio Desktop](environment-setup.md#edge-case-requiring-studio-desktop).
+Before invoking any of the above, run `uip rpa studio start --project-dir "<PROJECT_DIR>" --output json` and ensure the project is open in Studio Desktop. Then set `UIPATH_RPA_TOOL_USE_STUDIO=1` on the `focus-activity` call and on every `run` / `debug` call of that session: without it the `debug` verbs go to headless Studio even with the project open in Desktop. Studio Desktop's own terminal needs no variable. See [environment-setup.md § Edge case: requiring Studio Desktop](environment-setup.md#edge-case-requiring-studio-desktop).
 
 ---
 
@@ -178,7 +178,7 @@ For `debug test-activity` and `debug start-from-here`, both `--input-arguments` 
 
 ## Output Format
 
-`run` and `debug start` both return `{Result, Code, Data}`. **`Data`'s shape is set by the backend that ran the workflow** — Headless Studio (Helm) when no Studio Desktop instance has the project open, Studio Desktop when one does ([cli-reference.md § Headless Studio (Helm) vs Studio Desktop](cli-reference.md#headless-studio-helm-vs-studio-desktop)). Identify the shape by the keys present.
+`run` and `debug start` both return `{Result, Code, Data}`. **`Data`'s shape is set by the backend that ran the workflow** — Headless Studio (Helm) by default, also when Studio Desktop has the project open; Studio Desktop only when the call was sent there ([cli-reference.md § Headless Studio (Helm) vs Studio Desktop](cli-reference.md#headless-studio-helm-vs-studio-desktop)). Identify the shape by the keys present.
 
 ### Helm shape
 
@@ -241,7 +241,7 @@ Helm examples:
 
 ### Studio Desktop shape
 
-The same clean `run` (or `debug start`, whose `Code` is `DebugStart`) with the project open in Studio Desktop:
+The same clean `run` (or `debug start`, whose `Code` is `DebugStart`) sent to Studio Desktop:
 
 ```json
 { "Result": "Success", "Code": "Run",

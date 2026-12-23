@@ -52,7 +52,9 @@ To create a project, see [environment-setup.md](environment-setup.md). Decide `-
 `uip rpa` uses one of two backends:
 
 - **Headless Studio (Helm), default:** a NuGet package auto-launches on first use; Studio Desktop is unnecessary. A cold cache may be nearly silent for 30–90 s during `dotnet restore`; the default shell timeout covers this, so raise `timeoutSeconds` only behind a slow feed.
-- **Studio Desktop:** a running Desktop instance with the project open handles that project's calls, including `run` and `debug start`. `uip rpa instances list --output json` shows project ownership. UI-side-effect verbs work only here: ensure Desktop is up with `uip rpa studio start --project-dir "<PROJECT_DIR>"`, then run them. Force Desktop with `UIPATH_RPA_TOOL_USE_STUDIO=1` (not recommended for the standard authoring loop).
+- **Studio Desktop:** `files diff` and `focus-activity` go here: ensure Desktop is up with `uip rpa studio start --project-dir "<PROJECT_DIR>"`, then run them. `run`, every `debug` verb and `validate` stay on Helm even when Desktop has the project open. Only two things send `run` / `debug` to Desktop:
+  - `UIPATH_RPA_TOOL_USE_STUDIO=1` on the call. The focus-based `debug` verbs need it ([debugging.md](debugging.md#studio-desktop-vs-headless)); do not use it for the standard authoring loop.
+  - Running `uip` in Studio Desktop's own terminal, which sets `UIPATH_STUDIO_PID`, for the project that Studio has open.
 
 The backends return different `run`/`debug start` payloads; see [Reading run / debug results](#reading-run--debug-results). `--studio-dir` applies only to Desktop; Helm ignores it. If Desktop detection fails, resolution falls back to `UIPATH_STUDIO_DIR`, the default install path, then a dev build output. `Studio <VERSION> at "<STUDIO_DIR>" does not support rpa-tool. Upgrade UiPath Studio.` or `Requires Studio <MIN_VERSION>+, detected <VERSION>. Please upgrade UiPath Studio.` means this Studio Desktop has no rpa-tool interop: Desktop-only verbs fail, Helm verbs still work (unless `UIPATH_RPA_TOOL_USE_STUDIO=1` is set; unset it). Continue headless and do not ask the user to upgrade: use `debug start --breakpoints` instead of `focus-activity` + `debug test-activity`/`start-from-here`/`toggle-breakpoint` ([debugging.md](debugging.md)), edit the file directly instead of `files diff`, and write test data as files ([testing-guide.md § Adding Test Data via CLI](testing-guide.md#adding-test-data-via-cli)). Ask for an upgrade only when the task needs a Desktop-only verb that has no headless route.
 
@@ -104,7 +106,7 @@ Helm:
     "output": "{}", "hasErrors": false, "errorMessage": null, "profiling": null, "debugState": null, "debugDetails": null, "errorScope": null } }
 ```
 
-Studio Desktop (same command, project open in Studio):
+Studio Desktop (same command, sent to Desktop):
 
 ```json
 { "Result": "Success", "Code": "Run", "Data": {
