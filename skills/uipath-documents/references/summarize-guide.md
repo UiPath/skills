@@ -23,7 +23,7 @@ Summarize follows the shared flow: upload the file once with `uploads create`, s
 | "Only pages 2 to 4" | `--page-range 2-4` (syntax `1-3,5,8-`). |
 | "Draw the boxes on the page" / "Scale a citation's box" | [Citation boxes](#citation-boxes). |
 | "Check on summarize run X" / the wait timed out | `uip documents runs get "<RUN_ID>" [--folder-path "<FOLDER_PATH>"] --wait --timeout <SECONDS> --output json`. |
-| "Is this summary any good?" / "Judge it against a checklist" | Not in this guide yet. Report that this skill does not cover judging a summary. |
+| "Is this summary any good?" / "Judge it against a checklist" | [Summarize Evals Guide](summarize-evals-guide.md). Keep the `RunId`, the exact `--prompt`, and any output schema: drafting needs the first two, and judging all three. |
 
 ## summarization start
 
