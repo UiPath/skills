@@ -832,3 +832,33 @@ test("the default BPMN skill carries no Studio Web Rule 14", (t) => {
   assert.doesNotMatch(skill, /^1\d\. A new process goes into/m);
   assert.ok(!skill.includes("/solution"));
 });
+
+for (const [flavor, build] of [["default", buildDefault], ["studioweb", buildStudioweb]]) {
+  test(`${flavor}: a new custom connector gets a connection and keeps its node (MST-19941)`, (t) => {
+    const root = build(t);
+
+    const publish = readFileSync(join(root, "uipath-connector-builder", "references", "v4-flow.md"), "utf8");
+    assert.match(publish, /follow \[Connection after publish\]\(#connection-after-publish\) when the connector is built for use in a flow/);
+    const afterPublish = publish.split("## Connection after publish")[1].split("## Rules")[0];
+    assert.match(afterPublish, /A standalone build skips this section/);
+    assert.match(afterPublish, /uip is connections list <CONNECTOR_KEY> --all-folders --output json/);
+    assert.match(afterPublish, /No row has `State: Enabled`/);
+    assert.match(afterPublish, /"No connection yet" in \[\/uipath:uipath-maestro-flow\]/);
+    assert.match(afterPublish, /never a reason to call the API with `http\(\)`/);
+    // One route for creating the connection: the flow skill's. No second copy here.
+    assert.doesNotMatch(afterPublish, /uip is connections create/);
+
+    const params = readFileSync(join(root, "uipath-maestro-flow", "references", "connector-params.md"), "utf8");
+    const ownConnector = params.split("## A tenant's own connector")[1].split("## Structured filters")[0];
+    assert.match(ownConnector, /`no enabled <CONNECTOR_KEY> connection found`/);
+    assert.match(ownConnector, /\[No connection yet\]\(bindings\.md#no-connection-yet\), then re-run `prepare`/);
+    assert.match(ownConnector, /up to about an hour to list a new connector/);
+    assert.doesNotMatch(ownConnector, /uip is connections create/);
+
+    const bindings = readFileSync(join(root, "uipath-maestro-flow", "references", "bindings.md"), "utf8");
+    assert.match(bindings, /^## No connection yet$/m);
+
+    const report = readFileSync(join(root, "uipath-maestro-flow", "references", "final-report-template.md"), "utf8");
+    assert.match(report, /Never report a fallback \(a direct API call in place of a connector\) that the flow does not have/);
+  });
+}
