@@ -48,7 +48,7 @@ Type-specific endpoints are faster because they avoid the generic OData lookup:
 uip tasks list --output json
 uip tasks users <folder-id> --output json
 # (or by path/key when the folder came from `uip or folders list`:
-#  uip tasks users --folder-path "<folder-path>" --output json)
+#  uip tasks users --folder-path '<folder-path>' --output json)
 
 # 2. Assign to a user
 uip tasks assign <task-id> --user alice@company.com --output json

@@ -338,7 +338,7 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
 8. **Validate and format:**
 
    ```bash
-   uip maestro flow validate "<FlowName>.flow" --output json
+   uip maestro flow validate '<FlowName>.flow' --output json
    uip maestro flow format "<FlowName>.flow" --output json
    ```
 

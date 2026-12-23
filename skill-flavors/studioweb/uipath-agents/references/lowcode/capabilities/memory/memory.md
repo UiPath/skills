@@ -19,7 +19,7 @@ After refresh, inspect `<AGENT_PROJECT_DIR>/bindings_v2.json` only to verify tha
 uip solution resources add \
   --source remote \
   --kind MemorySpace \
-  --name "<MEMORY_SPACE_NAME>" \
-  --folder-path "<FOLDER_PATH>" \
+  --name '<MEMORY_SPACE_NAME>' \
+  --folder-path '<FOLDER_PATH>' \
   --output json
 <!--skill-flavor:memory-space-declare:end-->

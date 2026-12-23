@@ -54,7 +54,7 @@ Authoring never waits on `prepare`, and no discovery command precedes the source
 2. Schema-dynamic fields need a prepared field list; parent values alone are not enough.
    Run the `registry prepare ... -f <parent>=<value>` command that `check` or the page prints, with every parent.
    See [the parent-field loop](#schema-dynamic-operations-the-parent-field-loop).
-3. Paged reference lookups use exactly `nextPage`: when `Pagination.HasMore` is true, pass `Pagination.NextPageToken` as `--query "nextPage=<token>"`; never use `page`, `pageToken`, or `nextPageToken`.
+3. Paged reference lookups use exactly `nextPage`: when `Pagination.HasMore` is true, pass `Pagination.NextPageToken` as `--query 'nextPage=<token>'`; never use `page`, `pageToken`, or `nextPageToken`.
    See [Finding a value by hand](#finding-a-value-by-hand).
 
 ## Discovering operations and fields

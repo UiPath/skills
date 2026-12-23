@@ -49,7 +49,7 @@ Patch editable organization fields synchronously; the response contains final st
 
 ```bash
 uip admin organizations update --name '<NEW_NAME>' --output json
-uip admin organizations update --logical-name "<NEW_SLUG>" --output json
+uip admin organizations update --logical-name '<NEW_SLUG>' --output json
 uip admin organizations update --language "<LANGUAGE_CODE>" --output json
 uip admin organizations update --file ./org-update.json --output json
 ```

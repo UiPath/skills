@@ -53,7 +53,7 @@ uip solution resources list --source remote --kind MemorySpace --search '<MEMORY
 # "<MEMORY_SPACE_FOLDER>", with the uipath-solution skill
 <!--skill-flavor:memory-space-declare:end-->
 uip agent memory add '<FeatureName>' --memory-space '<MEMORY_SPACE_NAME>' \
-  --folder-path "<MEMORY_SPACE_FOLDER>" --field <inputSchema-key>=1 \
+  --folder-path '<MEMORY_SPACE_FOLDER>' --field <inputSchema-key>=1 \
   --path '<Solution>/<Name>/<source>' --output json
 uip agent refresh '<Solution>/<Name>/<source>' --inline-in-flow \
   --bindings-target '<Solution>/<Name>/bindings_v2.json' --output json

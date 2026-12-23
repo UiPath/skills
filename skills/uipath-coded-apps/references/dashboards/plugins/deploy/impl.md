@@ -292,7 +292,7 @@ cd <PROJECT_DIR> && uip codedapp deploy \
   -n '<APP_NAME>' \
   --path-name '<ROUTING_NAME>' \
   --folder-key "<FOLDER_KEY>" \
-  --tags "<TAGS>" \
+  --tags '<TAGS>' \
   --output json
 ```
 
@@ -302,7 +302,7 @@ cd <PROJECT_DIR> && uip codedapp deploy \
 cd <PROJECT_DIR> && uip codedapp deploy \
   -n '<APP_NAME>' \
   --folder-key "<FOLDER_KEY>" \
-  --tags "<TAGS>" \
+  --tags '<TAGS>' \
   --output json
 ```
 

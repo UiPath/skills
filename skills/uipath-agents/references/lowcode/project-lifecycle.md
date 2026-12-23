@@ -238,7 +238,7 @@ uip solution deploy run \
   --package-name '<SOLUTION_NAME>' \
   --package-version "<VERSION>" \
   --folder-name '<FOLDER_NAME>' \
-  --parent-folder-path "<ORCHESTRATOR_FOLDER>" \
+  --parent-folder-path '<ORCHESTRATOR_FOLDER>' \
   --output json
 ```
 

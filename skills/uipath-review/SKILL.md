@@ -120,7 +120,7 @@ If unavailable, use Analyzer results included by `uip rpa validate`. Report ever
 | Type | Command |
 |---|---|
 | Flow | `uip maestro flow validate '<PROJECT_NAME>.flow' --output json` |
-| Maestro BPMN | `uip maestro bpmn validate "<FILE>.bpmn" --output json` |
+| Maestro BPMN | `uip maestro bpmn validate '<FILE>.bpmn' --output json` |
 | API Workflow | `uip api-workflow validate "<WORKFLOW_JSON>" --output json` |
 | Coded App | `uip codedapp pack dist --dry-run --output json` |
 | Solution | `uip solution pack "<SOLUTION_DIR>" "<OUTPUT_DIR>" --output json` |

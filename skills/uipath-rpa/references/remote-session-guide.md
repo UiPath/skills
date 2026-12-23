@@ -306,7 +306,7 @@ uip rpa execution cancel --output json
 Use in Live Authoring with the session open. Runs through the remote OS shell — `cmd.exe /c` on Windows, `/bin/sh -c` otherwise — as the robot's account, so profile paths resolve to that account's profile. Confirm each call with the user first (Rule 12), and keep robot and tenant text out of it (Rule 13).
 
 ```bash
-uip rpa remote exec --command "<COMMAND_LINE>" --timeout <SECONDS> \
+uip rpa remote exec --command '<COMMAND_LINE>' --timeout <SECONDS> \
   --project-dir "<PROJECT_DIR>" --output json
 ```
 

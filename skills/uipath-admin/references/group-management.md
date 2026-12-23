@@ -72,7 +72,7 @@ page, decided an admin account was not an admin, and “fixed” it with `member
 Resolve membership from the account side instead — one call, no paging:
 
 ```bash
-uip admin users list --search "<email>" --output json   # read GroupIDs on the match
+uip admin users list --search '<email>' --output json   # read GroupIDs on the match
 ```
 
 If `GroupIDs` contains the group id, the user is a member. And whatever the answer,

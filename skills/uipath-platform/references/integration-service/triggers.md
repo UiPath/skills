@@ -231,7 +231,7 @@ For `eventMode: "webhooks"`, retrieve and register the URL only when `isWebhookU
 |---|---|---|
 | **Create** | Publish and deploy the automation containing the trigger (Maestro Flow / Case trigger node, or RPA process with IS trigger). `uip solution deploy run` creates it **disabled**; enable it in deploy config first; see *Triggers Deploy Disabled* in [`uipath-solution`](/uipath:uipath-solution). | Owned by `uipath-maestro-flow`, `uipath-maestro-case`, or `uipath-rpa` |
 | **Fire** | Cause the external event. For CREATED / UPDATED / DELETED, run matching `create`, `update`, or `delete` on the watched object through the same connection. Register webhook URLs first. | `uip is resources run create "<connector-key>" '<object-name>' --connection-id "<id>" --body '<json>' --output json` |
-| **Confirm it fired** | A fire starts a job for the trigger's process. | `uip or jobs list --process-name "<process>" --folder-path '<folder>' --output json` |
+| **Confirm it fired** | A fire starts a job for the trigger's process. | `uip or jobs list --process-name '<process>' --folder-path '<folder>' --output json` |
 | **Diagnose a miss** | Failed fire attempts (license, no machine, disabled) are logged per trigger; an empty log does not prove it ran. | `uip or triggers history <trigger-key> --folder-path '<folder>' --output json` |
 | **Enable / Disable** | Orchestrator → folder → **Triggers** → **Event triggers** → toggle. | **None.** |
 | **Delete** | Remove it in Orchestrator, or remove the node and redeploy. | **None** |
@@ -248,7 +248,7 @@ Polling triggers fire on the next poll, not immediately. An empty `jobs list` im
 # Fire a Salesforce Contact CREATED trigger, then confirm the job started
 uip is resources run create "uipath-salesforce-sfdc" "Contact" \
   --connection-id "<id>" --body '{"LastName": "Doe"}' --output json
-uip or jobs list --process-name "<process>" --folder-path '<folder>' --output json
+uip or jobs list --process-name '<process>' --folder-path '<folder>' --output json
 
 # No job? Read the trigger's failed fire attempts
 uip or triggers history <trigger-key> --folder-path '<folder>' --output json

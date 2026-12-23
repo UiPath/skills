@@ -285,7 +285,7 @@ A tenant directory (Slack channels, Teams users, Drive files) runs to thousands 
 
    ```bash
    uip is resources run list "uipath-salesforce-slack" "users_lookupByEmail" \
-     --connection-id "<id>" --query "email=<address>" --output json --output-filter "items.id"
+     --connection-id "<id>" --query 'email=<address>' --output json --output-filter "items.id"
    ```
 
    Its `Data.items` is a single object rather than an array, so project `items.<field>`, not `items[?…]`. A miss arrives as a vendor 4xx instead of an empty list (Slack returns `400` with `"message":"users_not_found"` in `Instructions`), so read `Instructions` per [Execute Error Handling](#execute-error-handling) to tell a genuine miss from a broken call before reporting either.

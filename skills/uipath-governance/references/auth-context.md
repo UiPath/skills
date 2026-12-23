@@ -50,7 +50,7 @@ On mismatch, halt with:
 
   If you need a different org or authority:
     uip login                                   # interactive (cloud.uipath.com)
-    uip login --authority "<AUTHORITY_URL>"     # non-default host
+    uip login --authority '<AUTHORITY_URL>'     # non-default host
 
   Or, if this IS the tenant you meant, reply 'yes, continue on <currentTenantName>'.
 ```

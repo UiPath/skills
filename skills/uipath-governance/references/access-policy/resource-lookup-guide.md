@@ -58,16 +58,16 @@ graph LR
 uip or processes list \
   --folder-path '<FOLDER_PATH>' \
   --process-type "<ORCHESTRATOR_PROCESS_TYPE>" \
-  --name "<SUBSTRING>" \
+  --name '<SUBSTRING>' \
   --limit 50 \
   --output json
 ```
 
 | Flag | Required? | Purpose |
 |------|-----------|---------|
-| `--folder-path "<PATH>"` **or** `--folder-key "<UUID>"` | **Yes (one of)** | Mandatory. Processes are folder-scoped; the command fails without it. Use `Path` from `uip or folders list` for `--folder-path`. |
+| `--folder-path '<PATH>'` **or** `--folder-key "<UUID>"` | **Yes (one of)** | Mandatory. Processes are folder-scoped; the command fails without it. Use `Path` from `uip or folders list` for `--folder-path`. |
 | `--process-type "<TYPE>"` | Recommended | Filters server-side by Orchestrator `ProcessType` — narrows to the right access-policy block (see mapping below). Note the Orchestrator value is **different** from the access-policy enum. |
-| `--name "<SUBSTRING>"` | Optional | Case-insensitive substring match on the process name. Use whenever the user named the process ("the Invoice agent" → `--name "Invoice"`). |
+| `--name '<SUBSTRING>'` | Optional | Case-insensitive substring match on the process name. Use whenever the user named the process ("the Invoice agent" → `--name "Invoice"`). |
 
 ### Access-policy type → Orchestrator `--process-type`
 
@@ -274,8 +274,8 @@ The policy's tenant name (for the warning above) is `Data.Tenant` in `uip login 
 | I need to find... | Command |
 |-------------------|---------|
 | A folder path / UUID by display name | `uip or folders list --output json` → filter on `Path` |
-| A process / agent / flow / case-management UUID by name | `uip or processes list --folder-path "<PATH>" --process-type "<ORCHESTRATOR_TYPE>" --name "<SUBSTR>" --output json` — paste the response's `Key` into `values[]`. Do not use `ProcessKey` (dotted string), `ProcessVersion`, or the folder UUID. |
-| All processes of a given access-policy type in a folder | `uip or processes list --folder-path "<PATH>" --process-type "<ORCHESTRATOR_TYPE>" --output json` — paste each row's `Key` into `values[]`. |
+| A process / agent / flow / case-management UUID by name | `uip or processes list --folder-path '<PATH>' --process-type "<ORCHESTRATOR_TYPE>" --name '<SUBSTR>' --output json` — paste the response's `Key` into `values[]`. Do not use `ProcessKey` (dotted string), `ProcessVersion`, or the folder UUID. |
+| All processes of a given access-policy type in a folder | `uip or processes list --folder-path '<PATH>' --process-type "<ORCHESTRATOR_TYPE>" --output json` — paste each row's `Key` into `values[]`. |
 | Details on a specific process UUID | `uip or processes get "<UUID>" --output json` |
 | A user UUID by username / email | `uip admin users list --search '<TERM>' --output json` — paste the matched row's `id` into `actorRule.values[]`. |
 | The currently authenticated user's UUID | Ask the user to confirm their email / display name (no `current` subcommand on `uip admin`), then `uip admin users list --search '<TERM>' --output json`. |

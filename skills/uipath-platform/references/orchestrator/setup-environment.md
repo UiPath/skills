@@ -200,7 +200,7 @@ Optional one-shot folder assignment:
 
 - `--folder-path <path>` / `--folder-key <key>` + `--role-keys <guids>` — Imports the principal **and** assigns folder roles in a single call. Pass both together; pass neither for an import-only call.
 
-Save the `Key` from the response (returned via `users list --username "<imported-name>"` once import succeeds) — that's the **Orchestrator user-key** you'll use in `users assign`, `users assign-roles`, `roles assign`, and similar commands.
+Save the `Key` from the response (returned via `users list --username '<imported-name>'` once import succeeds) — that's the **Orchestrator user-key** you'll use in `users assign`, `users assign-roles`, `roles assign`, and similar commands.
 
 ### Step 4b: Inspect / Edit / Unassign / Remove Users
 

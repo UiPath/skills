@@ -77,7 +77,7 @@ More than `MAX_SOURCES` objects for one class is an exception whose `Needs` cell
 
    ```bash
    uip is resources run list "<CONNECTOR_KEY>" '<OBJECT>' --connection-id "<CONNECTION_ID>" --output json
-   uip is resources run list "<CONNECTOR_KEY>" '<OBJECT>' --connection-id "<CONNECTION_ID>" --query "nextPage=<NEXT_PAGE_TOKEN>" --output json
+   uip is resources run list "<CONNECTOR_KEY>" '<OBJECT>' --connection-id "<CONNECTION_ID>" --query 'nextPage=<NEXT_PAGE_TOKEN>' --output json
    ```
 
    Keep in memory, for the computation only, the values of A, of B and of every **candidate column**: each column of B's object whose declared type matches A's, and each column of A's object whose declared type matches B's.

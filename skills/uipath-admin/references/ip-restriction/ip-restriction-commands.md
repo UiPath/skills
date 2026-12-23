@@ -167,7 +167,7 @@ Run:
 
 ```bash
 uip admin ip-restriction bypass-rules list --output json
-uip admin ip-restriction bypass-rules list --filter "<FRAGMENT>" --output json
+uip admin ip-restriction bypass-rules list --filter '<FRAGMENT>' --output json
 ```
 
 `--filter <fragment>` is optional and performs a client-side, case-insensitive substring match on `regexEntry` or `appName`.
@@ -212,7 +212,7 @@ Escape dots (`\.`) and anchor patterns with `^` and `$`.
 Run either:
 
 ```bash
-uip admin ip-restriction bypass-rules update <RULE_ID> --regex-entry "<NEW_PATTERN>" --output json
+uip admin ip-restriction bypass-rules update <RULE_ID> --regex-entry '<NEW_PATTERN>' --output json
 uip admin ip-restriction bypass-rules update <RULE_ID> --file ./bypass-rule-update.json --output json
 ```
 

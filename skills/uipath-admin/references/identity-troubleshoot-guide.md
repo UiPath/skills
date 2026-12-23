@@ -180,7 +180,7 @@ Bypass rules exempt matching URL patterns. If the affected API endpoint matches 
 
 ### Step 5 — Resolution options
 
-- Add the IP/CIDR by running: `ip-ranges create --name "<LOCATION>" --cidr <CIDR> --output json`
+- Add the IP/CIDR by running: `ip-ranges create --name '<LOCATION>' --cidr <CIDR> --output json`
 - Temporarily disable enforcement by running: `ip-restriction enforcement disable --output json` (if accessible from an allowed IP)
 - If fully locked out, use the Portal recovery flow; no CLI bypass exists (Rule 32).
 

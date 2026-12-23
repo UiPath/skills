@@ -194,7 +194,7 @@ Ask:
 uip admin external-apps create '<app name>' \
   --non-confidential \
   --user-scope "<deduced-scopes>" \
-  --redirect-uri "<cloud-host>" \
+  --redirect-uri '<cloud-host>' \
   --output json
 ```
 

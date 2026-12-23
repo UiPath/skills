@@ -97,8 +97,8 @@ The issuer and subject come from the user's request; ask for any part it does no
 ```bash
 uip admin external-apps federated-credentials create <CLIENT_ID> \
   --name '<CREDENTIAL_NAME>' \
-  --issuer "<ISSUER>" \
-  --audience "<AUDIENCE>" \
+  --issuer '<ISSUER>' \
+  --audience '<AUDIENCE>' \
   --subject '<SUBJECT>' \
   --output json
 ```
@@ -120,8 +120,8 @@ All fields are required; updates are full replacements. Run `federated-credentia
 ```bash
 uip admin external-apps federated-credentials update <CLIENT_ID> <CREDENTIAL_ID> \
   --name '<CREDENTIAL_NAME>' \
-  --issuer "<ISSUER>" \
-  --audience "<AUDIENCE>" \
+  --issuer '<ISSUER>' \
+  --audience '<AUDIENCE>' \
   --subject '<SUBJECT>' \
   --output json
 ```

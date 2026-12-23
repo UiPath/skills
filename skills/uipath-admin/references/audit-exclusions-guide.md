@@ -147,13 +147,13 @@ Confirm `IsActive`, `Enforcement`, and that `Selectors` carries every dimension 
 
 ## Replacing a rule — `update` is a full replacement, not a patch
 
-`update` is a PUT. Every field is resent, and anything omitted is **dropped**. Renaming a rule with `update "<RULE>" --name "<NEW_NAME>"` alone deletes all of its selectors, and a rule cannot exist with no selector — so either the call is refused or you have silently widened the rule.
+`update` is a PUT. Every field is resent, and anything omitted is **dropped**. Renaming a rule with `update '<RULE>' --name '<NEW_NAME>'` alone deletes all of its selectors, and a rule cannot exist with no selector — so either the call is refused or you have silently widened the rule.
 
 **Activation is part of the replacement.** Without `--inactive` the rule comes back **active**, so editing a rule someone deliberately staged inactive starts it excluding events. Pass `--inactive` again to keep it staged — `get` first and check `IsActive` before you decide.
 
 Procedure:
 
-1. `exclusions get "<RULE>" --output json`.
+1. `exclusions get '<RULE>' --output json`.
 2. Re-derive the full flag set from the response's `Selectors`, including the ones you are not changing, and add `--inactive` when `IsActive` was `false`.
 3. Send `update` with `<RULE>` first, then every flag.
 

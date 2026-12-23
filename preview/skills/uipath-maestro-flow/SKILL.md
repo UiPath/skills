@@ -43,7 +43,7 @@ Before `uip solution init`, run `find . -maxdepth 2 -name '*.uipx'`. If solution
 **A new automation is a new solution.** Maestro Automate shows one automation per solution, so a Flow added beside another project there is hidden. When the request asks for a new automation ("build a new automation", "another flow") and names no existing solution, put "Create a new solution" first in the question and mark it recommended; headless, create a new solution, never the only existing one. Create it beside existing solutions, never inside one: if the working directory holds a `.uipx`, run `init` from its parent.
 
 ```bash
-uip solution init "<Solution>"
+uip solution init '<Solution>'
 ( cd "<Solution>" && uip maestro flow init '<Name>' --sdk-source )
 # edit <Solution>/<Name>/.flow-sdk/<Name>.flow.ts, then run the Lifecycle loop below
 ```

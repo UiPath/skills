@@ -85,7 +85,7 @@ For uncovered REST, run:
 ```bash
 uip api "orchestrator_/odata/Folders?\$top=1" --output json
 uip api "<SERVICE_PATH>" --method POST --input "<BODY_FILE>" --output json
-uip api "<SERVICE_PATH>" --level organization --header "x-uipath-tenantid: <TENANT_ID>" --output json
+uip api "<SERVICE_PATH>" --level organization --header 'x-uipath-tenantid: <TENANT_ID>' --output json
 ```
 `<SERVICE_PATH>` is under `<BASE_URL>/<ORG>/<TENANT>` or `<BASE_URL>/<ORG>` with `--level organization`, such as `orchestrator_/odata/Releases?...`; omit a leading `/`, never use a full URL. `--method <METHOD>` is `GET` (default), `POST`, `PUT`, `PATCH`, or `DELETE`; `--input <FILE>` supplies JSON (`Content-Type` defaults to `application/json`); `--folder-key <FOLDER_KEY>` sends `X-UIPATH-FolderKey`; `--header '<NAME>: <VALUE>'` is variadic and cannot set `Authorization`; `--output-file <FILE>` saves bodies, including binary downloads. Response fields are `Data.StatusCode` and `Data.Body`; non-2xx returns `Context.HttpStatus` and service error in `Data.Body`; `401` exits `2`, so ask the user to run `uip login`. If `uip api` is unknown, run `uip update`, then retry.
 

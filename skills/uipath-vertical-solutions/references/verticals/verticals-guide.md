@@ -15,7 +15,7 @@ Which verticals and packages a tenant can deploy comes from `uip vss deploy pack
 
    ```bash
    uip or roles user-permissions list '<USER_NAME>' --output json
-   uip or roles user-permissions list '<USER_NAME>' --folder-path "<TARGET_FOLDER>" --output json
+   uip or roles user-permissions list '<USER_NAME>' --folder-path '<TARGET_FOLDER>' --output json
    ```
 
    The first reads the tenant level, the second the folder level. `--folder-path` counts only the roles assigned on that one folder. When the target is a subfolder (`Shared/Production`), a role on a parent folder also applies. Check each parent folder too, or read `uip or roles user-roles list <USER_NAME> --output json`, before you report a folder line as missing.

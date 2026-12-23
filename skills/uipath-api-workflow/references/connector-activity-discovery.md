@@ -36,7 +36,7 @@ Search is server-side (`projectType=Api`) followed by whitespace-token AND match
 
 If no result appears, reduce to true distinctive tokens; do not infer absence. Recover connector-first:
 
-1. Run `uip is connectors list --filter "<product words>" --output json` and read the exact `Key`; never guess a connector key.
+1. Run `uip is connectors list --filter '<product words>' --output json` and read the exact `Key`; never guess a connector key.
 2. Run `uip is activities list <connector-key> --output json` to enumerate that connector's activities. Conclude that the operation is unavailable only when this list confirms it.
 3. Resolve and stub using the real activity noun rather than a marketing phrase.
 

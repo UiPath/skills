@@ -49,7 +49,7 @@ Every prepare command below is the command `check` prints at step 3, documented 
 
 1. Runtime strings use `tmpl`, not `js`: ``where: tmpl`invoiceNumber = '${input('invoiceNumber')}'` `` builds a string; ``js`invoiceNumber = '${input('invoiceNumber')}'` `` evaluates to only the assigned value. See [Structured filters](#structured-filters-ceql).
 2. Schema-dynamic fields require a prepared descriptor; parent values alone are insufficient. Run `registry prepare` with them and import its generated descriptor so schema-replay metadata remains. See [the parent-field loop](#schema-dynamic-operations-the-parent-field-loop).
-3. Paged reference lookups use exactly `nextPage`: when `Pagination.HasMore` is true, pass `Pagination.NextPageToken` as `--query "nextPage=<token>"`; never use `page`, `pageToken`, or `nextPageToken`. See [Resolving connection-scoped reference values](#resolving-connection-scoped-reference-values).
+3. Paged reference lookups use exactly `nextPage`: when `Pagination.HasMore` is true, pass `Pagination.NextPageToken` as `--query 'nextPage=<token>'`; never use `page`, `pageToken`, or `nextPageToken`. See [Resolving connection-scoped reference values](#resolving-connection-scoped-reference-values).
 
 ## Discovering operations and fields
 

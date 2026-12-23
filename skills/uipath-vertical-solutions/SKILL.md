@@ -184,7 +184,7 @@ Do this before every deploy, and tell the user the result before you submit. In 
 ```bash
 uip or users current --output json
 uip or roles user-permissions list '<USER_NAME>' --output json
-uip or roles user-permissions list '<USER_NAME>' --folder-path "<TARGET_FOLDER>" --output json
+uip or roles user-permissions list '<USER_NAME>' --folder-path '<TARGET_FOLDER>' --output json
 ```
 
 `Data.UserName` from the first command is the name to check. The second reads the tenant level, the third the folder level. Compare the output with the vertical's file, as [verticals-guide.md](references/verticals/verticals-guide.md) describes:
