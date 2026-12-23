@@ -260,8 +260,17 @@ This stages a **tenant-neutral** modify-face (`intent.json`, `src/`, config file
 
 ## Step 8 — Publish (silent)
 
+Publish into the package feed the deploy folder reads from (SKILL.md Critical Rule 31). `deploy` (Step 9) refuses a folder on another feed, and a publish with no feed option goes to the tenant feed, which a Personal Workspace never reads.
+
+`<FEED_OPTION>`:
+
+- **Fresh deploy** (`deployment.systemName` was empty), by the Step 5 folder:
+  - **Personal workspace** → `--personal-workspace`
+  - **Any other folder** (existing, newly created, `AdminDashboards`) → `--folder-key "<FOLDER_KEY>"`. The CLI resolves the feed: the folder's own feed when it has one, the tenant feed otherwise.
+- **Upgrade** (`deployment.systemName` is set) — keep the feed of the first publish, or the publish registers a second app. Read `feedKind` from `.uipath/app.config.json`: `personal` → `--personal-workspace`; `folder` → `--folder-key "<FOLDER_KEY>"`; `tenant` or absent → no feed option.
+
 ```bash
-cd <PROJECT_DIR> && uip codedapp publish -n "<APP_NAME>" --version "<NEXT_SEMVER>" --output json
+cd <PROJECT_DIR> && uip codedapp publish -n "<APP_NAME>" --version "<NEXT_SEMVER>" <FEED_OPTION> --output json
 ```
 
 Read the JSON output (silent — no output shown until success or error):

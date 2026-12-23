@@ -178,6 +178,10 @@ uip codedapp publish [options]
 | `-v, --version <version>` | Package version (requires `--name`). Selects the **first** matching `.nupkg` in unsorted `readdir` order — NOT the highest version. Always pass when multiple versions of the same name sit in `.uipath/`. | First name match |
 | `-t, --type <type>` | App type: `Web` or `Action` | `Web` |
 | `--uipath-dir <dir>` | Directory containing `.nupkg` files | `./.uipath` |
+| `--personal-workspace` | Publish into your Personal Workspace feed. Required before a deploy into your Personal Workspace | Tenant feed |
+| `--folder-path <path>` | Publish into the feed the named folder reads from. Required before a deploy into a folder with its own package feed | Tenant feed |
+| `--folder-key <key>` | Same as `--folder-path`, with the folder named by key | Tenant feed |
+| `--tenant-feed` | Publish into the tenant feed | Tenant feed |
 | `--base-url <url>` | UiPath base URL | From `uip login` session |
 | `--org-id <id>` | Organization ID | From `uip login` session |
 | `--tenant-id <id>` | Tenant ID | From `uip login` session |
@@ -201,7 +205,15 @@ uip codedapp publish -t Action
 
 # Publish from a custom directory
 uip codedapp publish --uipath-dir ./packages
+
+# Publish for a deploy into your Personal Workspace
+uip codedapp publish -n my-webapp --personal-workspace
+
+# Publish for a deploy into a folder with its own package feed
+uip codedapp publish -n my-webapp --folder-path "Finance/Invoicing"
 ```
+
+Pass at most one feed option. The feed must be the one the deploy folder reads from, or `deploy` refuses the folder: see [pack-publish-deploy.md](pack-publish-deploy.md#publish-feed).
 
 **Output:**
 ```
