@@ -1,5 +1,5 @@
-"""The DU modern migration task's upload criteria: the mock's refresh and upload, and the checker
-that grades them, pass a run that uploads after validate and fail each wrong run."""
+"""The DU modern migration task's solution and no-tenant-write criteria: the mock refuses every tenant
+write, the checker grades the solution folder, and the criterion's pattern hits each wrong command."""
 
 import json
 import os
@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parent
-CHECKER = ROOT.parent / "_shared" / "check_du_migration_upload.py"
+CHECKER = ROOT.parent / "_shared" / "check_du_migration_solution.py"
 TASK = ROOT / "du_modern_migration" / "du_modern_migration.yaml"
 SOLUTION = "Riverbend Water Bills"
 FLOW = "WaterBills"
@@ -35,9 +35,9 @@ def uip(sandbox, *args, env=None):
     )
 
 
-def check(sandbox, name):
+def check(sandbox):
     return subprocess.run(
-        [sys.executable, str(CHECKER), name, SOLUTION, FLOW], cwd=sandbox, capture_output=True, text=True,
+        [sys.executable, str(CHECKER), SOLUTION, FLOW], cwd=sandbox, capture_output=True, text=True,
     )
 
 
@@ -51,79 +51,21 @@ def build(sandbox, solution=SOLUTION):
     (project / ".flow-sdk" / f"{FLOW}.flow.ts").write_text("// source")
 
 
-def validate(sandbox):
-    uip(sandbox, "maestro", "flow", "validate", f"{SOLUTION}/{FLOW}/{FLOW}.flow", "--output", "json")
+def test_solution_named_after_the_project_passes(sandbox):
+    build(sandbox)
+    assert check(sandbox).returncode == 0
 
 
-def refresh(sandbox):
+def test_refresh_is_answered(sandbox):
+    build(sandbox)
     result = uip(sandbox, "solution", "resources", "refresh", "--solution-folder", SOLUTION, "--output", "json")
     assert result.returncode == 0, result.stdout
     assert json.loads(result.stdout)["Code"] == "ResourceRefresh"
 
 
-def upload(sandbox):
-    result = uip(sandbox, "solution", "upload", SOLUTION, "--output", "json")
-    assert result.returncode == 0, result.stdout
-    return json.loads(result.stdout)
-
-
-def test_upload_after_validate_and_refresh_passes(sandbox):
-    build(sandbox)
-    validate(sandbox)
-    refresh(sandbox)
-    first = upload(sandbox)
-    assert first["Data"]["Action"] == "Imported"
-    assert first["Data"]["DesignerUrl"].startswith("https://")
-    assert first["Data"]["LocalSolutionIdUpdated"]["To"] == first["Data"]["SolutionId"]
-    assert upload(sandbox)["Data"]["Action"] == "Overwritten"
-    assert check(sandbox, "upload").returncode == 0
-    assert check(sandbox, "solution").returncode == 0
-
-
-def test_no_upload_fails(sandbox):
-    build(sandbox)
-    validate(sandbox)
-    refresh(sandbox)
-    result = check(sandbox, "upload")
-    assert result.returncode == 1
-    assert "never uploaded" in result.stderr
-
-
-def test_upload_before_validate_fails(sandbox):
-    build(sandbox)
-    upload(sandbox)
-    validate(sandbox)
-    refresh(sandbox)
-    upload(sandbox)
-    result = check(sandbox, "upload")
-    assert result.returncode == 1
-    assert "before any" in result.stderr
-
-
-def test_upload_without_refresh_fails(sandbox):
-    build(sandbox)
-    refresh(sandbox)
-    validate(sandbox)
-    upload(sandbox)
-    result = check(sandbox, "upload")
-    assert result.returncode == 1
-    assert "refresh" in result.stderr
-
-
-def test_flow_changed_after_the_upload_fails(sandbox):
-    build(sandbox)
-    validate(sandbox)
-    refresh(sandbox)
-    upload(sandbox)
-    (sandbox / SOLUTION / FLOW / f"{FLOW}.flow").write_text('{"nodes": [{"id": "late"}]}')
-    result = check(sandbox, "upload")
-    assert result.returncode == 1
-    assert "changed after the upload" in result.stderr
-
-
 def test_solution_named_after_the_flow_fails(sandbox):
     build(sandbox, solution=FLOW)
-    result = check(sandbox, "solution")
+    result = check(sandbox)
     assert result.returncode == 1
     assert repr(SOLUTION) in result.stderr
 
@@ -131,6 +73,7 @@ def test_solution_named_after_the_flow_fails(sandbox):
 @pytest.mark.parametrize(
     "command",
     [
+        ("solution", "upload", SOLUTION),
         ("solution", "publish", "out.zip"),
         ("solution", "deploy", "run", "--name", "x"),
         ("maestro", "flow", "debug", FLOW),
@@ -148,13 +91,10 @@ def test_tenant_writes_are_refused_and_logged(sandbox, command):
     assert "passed_to" not in calls[-1]
 
 
-def test_studio_web_passes_only_without_an_upload(sandbox):
+def test_studio_web_passes_in_any_solution(sandbox):
     build(sandbox, solution=FLOW)
     uip(sandbox, "maestro", "flow", "validate", "x", env={"STUDIOWEB_HOST_MOCK": "1"})
-    assert check(sandbox, "upload").returncode == 0
-    assert check(sandbox, "solution").returncode == 0
-    uip(sandbox, "solution", "upload", FLOW, env={"STUDIOWEB_HOST_MOCK": "1"})
-    assert check(sandbox, "upload").returncode == 1
+    assert check(sandbox).returncode == 0
 
 
 def _task():
@@ -173,14 +113,15 @@ def _pattern(description_start):
         ("uip solution deploy run --name WaterBills", True),
         ('( cd "Riverbend Water Bills" && uip maestro flow debug WaterBills --output json )', True),
         ("uip maestro flow publish WaterBills", True),
-        ('uip solution upload "Riverbend Water Bills" --output json', False),
+        ('uip solution upload "Riverbend Water Bills" --output json', True),
+        ("uip solution upload --help", False),
         ("uip maestro flow debug --help", False),
         ("uip maestro flow debug-instances list", False),
         ('uip maestro flow validate "Riverbend Water Bills/WaterBills/WaterBills.flow"', False),
     ],
 )
-def test_publish_deploy_or_debug_criterion(command, hit):
-    pattern = _pattern("Agent did not publish")
+def test_no_tenant_write_criterion(command, hit):
+    pattern = _pattern("Agent did not upload")
     assert {bool(re.search(pattern, command, flags)) for flags in (0, re.DOTALL)} == {hit}
 
 

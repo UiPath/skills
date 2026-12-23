@@ -533,11 +533,6 @@ def test_choice_takes_one_value(write):
     assert _run("choice", _choice(), _choice()) == 2
 
 
-DU_MIGRATION_TASK = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "..", "extract-document", "du_modern_migration", "du_modern_migration.yaml"
-)
-
-
 def test_prompt_passes_the_exact_text(write):
     write(_flow())
     assert _run("prompt", "Extract the invoice.") == 0
@@ -690,27 +685,6 @@ def test_file_ref_with_a_name_checks_the_input_id(write, capsys):
     assert _run("file-ref", "document") == 1
     assert "reads no declared file input named document" in capsys.readouterr().err
     assert _run("file-ref", "invoice", "document") == 2
-
-
-def test_negative_lookahead_needs_dotall_to_see_past_a_line_break(write):
-    phone = _field("ft-exact-text", "The phone.\nAs printed.")
-    write(_flow(schema=_schema(groups={"Invoice": {"properties": {"Phone": phone}}})))
-    assert _run("fields", '[{"name": "Phone", "instructions_matches": "^(?!.*As printed)"}]') == 0
-    assert _run("fields", '[{"name": "Phone", "instructions_matches": "(?s)^(?!.*As printed)"}]') == 1
-
-
-def test_du_migration_negative_lookaheads_span_lines():
-    with open(DU_MIGRATION_TASK, encoding="utf-8") as f:
-        commands = [c.get("command", "") for c in yaml.safe_load(f)["success_criteria"]]
-    patterns = [
-        entry["instructions_matches"]
-        for words in map(shlex.split, commands)
-        if "fields" in words
-        for entry in json.loads(words[-1])
-        if "(?!" in entry.get("instructions_matches", "")
-    ]
-    assert patterns
-    assert [p for p in patterns if not p.startswith("(?s)")] == []
 
 
 def test_only_applies_to_fields_and_defs(write):

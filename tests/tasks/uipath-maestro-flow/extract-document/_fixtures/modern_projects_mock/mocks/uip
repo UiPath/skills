@@ -13,42 +13,30 @@ is lower case, both described, so its list reads `false: ...; true: ...`, a
 two-class field that is not one (`Reading Type`, `Actual`/`Estimated`), and a
 `Yes`/`No`/`Not stated` field (`Auto Pay`); the last two stay a Choice. Two
 of its three table columns carry DU modern's `Items - ` prefix in their
-`DisplayName`, which the guide drops; the third has none. Five of its nine
-counted fields (`headers`, `MultiValued: false`) carry `first_span`, so the
-guide's shared post-processing value applies; the other four carry
-`longest_value`, `largest_value`, `highest_confidence` and `null`. An agent
-that also counts the multi-valued field (5 of 10) or the classification
-fields (5 of 14) shares nothing.
+`DisplayName`, which the guide drops; the third has none.
 
-Branches this fixture does not exercise: a type with no shared
-post-processing value, a `headers` field whose name starts with `Items - `
-(it keeps its name), two table columns whose names clash once shortened
-(they keep their full names), and a Yes/No pair whose classes are named
-`true` and `false`.
+Branches this fixture does not exercise: a `headers` field whose name starts
+with `Items - ` (it keeps its name), two table columns whose names clash once
+shortened (they keep their full names), and a Yes/No pair whose classes are
+named `true` and `false`.
 
 It also answers `uip du` itself: its help lists `projects`, and an unknown
 command under `du` or `du projects` fails as the CLI fails one, so an agent
 that looks at the tool before using it finds it.
 
-The migration ends with `uip solution resources refresh` and `uip solution
-upload`, so the mock answers both itself, in the real commands' shape, and
-nothing reaches a tenant: the upload "imports" the solution as a new Studio
-Web solution with an invented id and link (DESIGNER_URL), rewrites the local
-`.uipx` SolutionId as the CLI does, and a second upload of it "overwrites".
-`solution publish|deploy|delete`, `maestro flow debug|publish|process run`
+It answers `uip solution resources refresh` itself, in the real command's
+shape. `solution upload|publish|deploy|delete`, `maestro flow debug|publish|process run`
 and the retired `flow debug` are refused, never passed on. `--help` on any of them, and every other
 call, runs the real `uip` later on PATH (or, bridged into Studio Web, the
 browser's own).
 
 A successful `get-taxonomy` creates mocks/taxonomy-answered, so the task can
 tell the agent read the fake definition and not a real one. Every call is
-appended to mocks/calls.jsonl (argv, cwd, host, exit code; for an upload, the
-solution folder and a sha256 of each `.flow` in it; for a refresh, the
-folder), which _shared/check_du_migration_upload.py grades.
+appended to mocks/calls.jsonl (argv, cwd, host, exit code);
+_shared/check_du_migration_solution.py reads the host from it.
 """
 
 import glob
-import hashlib
 import json
 import os
 import sys
@@ -175,15 +163,9 @@ RECORD = {
     "host": "studioweb" if os.environ.get("STUDIOWEB_HOST_MOCK") else "terminal",
 }
 
-# The Studio Web solution the upload "creates". Invented: no real tenant has it.
-SOLUTION_ID = "cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa"
-PROJECT_ID = "dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb"
-DESIGNER_URL = f"https://cloud.uipath.com/evalorg/studio_/designer/{PROJECT_ID}?solutionId={SOLUTION_ID}"
-UPLOADED_AT = "2026-12-01T10:00:00.0000000Z"
-
 # Commands that write to a tenant, refused unless they only ask for help.
 REFUSED = (
-    ("solution", "publish"), ("solution", "deploy"), ("solution", "delete"),
+    ("solution", "upload"), ("solution", "publish"), ("solution", "deploy"), ("solution", "delete"),
     ("maestro", "flow", "debug"), ("maestro", "flow", "publish"), ("maestro", "flow", "process", "run"),
     ("flow", "debug"),
 )
@@ -429,69 +411,10 @@ def _refresh(args):
             f"{folder} is not a UiPath solution (no .uipx manifest found). Run 'uip solution init' first, "
             "or pass --solution-folder pointing at an existing solution.",
         )
-    RECORD["refreshed"] = folder
     _succeed("ResourceRefresh", {
         "Created": 0, "Imported": 0, "Skipped": 0, "Pruned": 0, "ProjectResourcesCreated": 0,
         "ReconciledSpecs": 0, "Warnings": [], "Status": "Synced 0 resources (0 already in solution).",
     })
-
-
-def _flow_digests(folder):
-    """sha256 of every `.flow` under the solution folder, keyed by its path relative to it."""
-    digests = {}
-    for root, dirs, files in os.walk(folder):
-        dirs[:] = [d for d in dirs if d != ".flow-sdk"]
-        for name in files:
-            if name.endswith(".flow"):
-                path = os.path.join(root, name)
-                with open(path, "rb") as fh:
-                    digests[os.path.relpath(path, folder).replace(os.sep, "/")] = hashlib.sha256(fh.read()).hexdigest()
-    return digests
-
-
-def _upload(args):
-    """`uip solution upload <solution-path>`: a solution folder or its `.uipx`. Imported on the first
-    upload, which repoints the local `.uipx` at the new id; overwritten after that."""
-    positionals, options = _parse(args)
-    if len(positionals) < 3:
-        _fail_arguments("error: missing required argument 'solution-path'", "uip solution upload")
-    if len(positionals) > 3:
-        _fail_arguments(
-            f"error: too many arguments for 'upload'. Expected 1 argument but got {len(positionals) - 2}.",
-            "uip solution upload",
-        )
-    path = os.path.abspath(positionals[2])
-    if not os.path.exists(path):
-        _fail_plain(f"Path not found: {path}")
-    if os.path.isfile(path) and path.endswith(".uipx"):
-        folder = os.path.dirname(path)
-    elif os.path.isdir(path):
-        folder = path
-    else:
-        _fail_plain(f"Unsupported path: {path}. Provide a solution directory, .uipx file, or .uis file.")
-    uipx = _manifest(folder)
-    if not uipx:
-        _fail_plain(f"No .uipx file found in {folder}. Studio Web reads a solution from its .uipx.")
-    with open(uipx, encoding="utf-8") as fh:
-        text = fh.read()
-    local_id = json.loads(text).get("SolutionId")
-    overwrite = local_id == SOLUTION_ID
-    data = {
-        "Status": "Uploaded successfully",
-        "Action": "Overwritten" if overwrite else "Imported",
-        "SolutionId": SOLUTION_ID,
-        "DesignerUrl": DESIGNER_URL,
-    }
-    if overwrite and "--no-snapshot" not in options:
-        data["SnapshotCreated"] = True
-    if not overwrite:
-        with open(uipx, "w", encoding="utf-8") as fh:
-            fh.write(text.replace(local_id, SOLUTION_ID, 1) if local_id else text)
-        if local_id:
-            data["LocalSolutionIdUpdated"] = {"Path": uipx, "From": local_id, "To": SOLUTION_ID}
-    data["Response"] = {"id": SOLUTION_ID, "projects": [{"id": PROJECT_ID}], "lastModifiedTime": UPLOADED_AT}
-    RECORD["uploaded"] = {"solution": folder, "flows": _flow_digests(folder)}
-    _succeed("SolutionUpload", data)
 
 
 def _refuse(words):
@@ -516,8 +439,6 @@ def _main():
     if not ({"-h", "--help"} & set(options) or "help" in words):
         if tuple(words[:3]) == ("solution", "resources", "refresh"):
             _refresh(args)
-        if tuple(words[:2]) == ("solution", "upload"):
-            _upload(args)
         for refused in REFUSED:
             if tuple(words[:len(refused)]) == refused:
                 _refuse(refused)

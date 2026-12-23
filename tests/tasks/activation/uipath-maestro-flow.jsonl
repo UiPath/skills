@@ -67,3 +67,4 @@
 {"id": "uipath-maestro-flow-067", "prompt": "Convert the document types of our DU modern project into Extract document nodes in a Maestro flow", "expected_skill": "uipath-maestro-flow"}
 {"id": "uipath-maestro-flow-068", "prompt": "Move the fields of my DU modern project over to IXP converged so the flow extracts the same things", "expected_skill": "uipath-maestro-flow"}
 {"id": "uipath-maestro-flow-069", "prompt": "We're retiring Document Understanding: rebuild the invoices document type from our modern DU project as an extract document node", "expected_skill": "uipath-maestro-flow"}
+{"id": "uipath-maestro-flow-070", "prompt": "migrate the taxonomy for custom doctype from my demo project to ixp", "expected_skill": "uipath-maestro-flow"}
