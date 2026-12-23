@@ -103,11 +103,11 @@ flows through.
 2. Build, register, **re-ingest**, query:
 
    ```bash
-   uip pm transformations create <app> models/Workload_weekly.sql --file ./Workload_weekly.sql
-   uip pm transformations apply <app> --wait
-   uip pm apps data-model add-table <app> --file ./Workload_weekly.table.json  # edits /dev/dataModel + applyCurrentDatamodel
-   uip pm ingestions create <app> --wait                                       # REQUIRED — materializes the table
-   uip pm query run <app> --group-by Service_Component --metric Closed_Interactions:sum --output table
+   uip pm transformations create '<app>' models/Workload_weekly.sql --file ./Workload_weekly.sql
+   uip pm transformations apply '<app>' --wait
+   uip pm apps data-model add-table '<app>' --file ./Workload_weekly.table.json  # edits /dev/dataModel + applyCurrentDatamodel
+   uip pm ingestions create '<app>' --wait                                       # REQUIRED — materializes the table
+   uip pm query run '<app>' --group-by Service_Component --metric Closed_Interactions:sum --output table
    ```
 
    Where `Workload_weekly.table.json` is the DataModelDto entry above.

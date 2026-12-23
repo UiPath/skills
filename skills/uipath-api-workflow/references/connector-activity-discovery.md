@@ -29,7 +29,7 @@ The stub re-fetches TypeCache and IS Elements metadata, chooses Http versus IntS
 ### Step 1 — Resolve the activity
 
 ```bash
-uip api-workflow registry resolve "<keyword>" --output json
+uip api-workflow registry resolve '<keyword>' --output json
 ```
 
 Search is server-side (`projectType=Api`) followed by whitespace-token AND matching against `displayName`, `description`, `connectorKey`, `objectName`, and `fullName`. Use `--limit <n>` when the default maximum of 50 is insufficient. `ActivityType: "Curated"` is directly stub-able; `ActivityType: "Generic"` also requires `--object-name` and exposes an `Operation` such as `List`, `Retrieve`, `Create`, `Update`, `Replace`, or `Delete`.
@@ -79,7 +79,7 @@ uip api-workflow registry stub <activity-type-id> \
   [--inputs '<json>'] \
   [--instance <n>] \
   [--slot-key <PascalCase>] \
-  [--object-name <object>] \
+  [--object-name '<object>'] \
   [--resource-key '<field>=<key>'] \
   --output json
 ```

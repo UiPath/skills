@@ -59,8 +59,8 @@ Source for names and permissions: [Orchestrator default roles — Standard roles
 ### Step 1: Find the principal and read current roles
 
 ```bash
-uip or users list --username "<USERNAME>" --output json
-uip or roles user-roles list "<USERNAME>" --output json
+uip or users list --username '<USERNAME>' --output json
+uip or roles user-roles list '<USERNAME>' --output json
 ```
 
 `users list` returns the user key (`Key`; `--username` is a contains match, so pick the exact `UserName`). `roles user-roles list` returns one row per assignment — `Scope` (`Tenant` or `Folder`), `FolderPath`, `Role` (the role name). For a robot account, a group, or an external application, pass `--type Robot`, `--type Group`, or `--type ExternalApplication`. Note every role already held at the scope you change.
@@ -95,8 +95,8 @@ uip or users assign --user-key <USER_KEY> --folder-path '<FOLDER_PATH>' --role-k
 ### Step 5: Check effective permissions
 
 ```bash
-uip or roles user-permissions list "<USERNAME>" --output json
-uip or roles user-permissions list "<USERNAME>" --folder-path '<FOLDER_PATH>' --output json
+uip or roles user-permissions list '<USERNAME>' --output json
+uip or roles user-permissions list '<USERNAME>' --folder-path '<FOLDER_PATH>' --output json
 ```
 
 Without a folder option: tenant-level roles and permissions. With one: roles and permissions in that folder. Expected permission missing → recheck Step 3–4 payloads before considering a custom role.

@@ -65,13 +65,13 @@ Ask for confirmation before using `create`. Explain that `users invite` is stand
 1. Check for duplicates:
 
    ```bash
-   uip admin users list --search "<USERNAME>" --output json
+   uip admin users list --search '<USERNAME>' --output json
    ```
 
 2. Create the user:
 
    ```bash
-   uip admin users create "<USERNAME>" --email '<EMAIL>' --name '<FIRST_NAME>' --surname '<LAST_NAME>' --output json
+   uip admin users create '<USERNAME>' --email '<EMAIL>' --name '<FIRST_NAME>' --surname '<LAST_NAME>' --output json
    ```
 
    Check `Data.Succeeded`. `Result: "Success"` only means Identity answered. When `Data.Succeeded` is `false`, report `Data.Errors` verbatim and stop; do not retry the same request.
@@ -79,7 +79,7 @@ Ask for confirmation before using `create`. Explain that `users invite` is stand
 3. Verify:
 
    ```bash
-   uip admin users list --search "<USERNAME>" --output json
+   uip admin users list --search '<USERNAME>' --output json
    ```
 
 ## Update a User

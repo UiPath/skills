@@ -515,7 +515,7 @@ These are **CLI session** scope failures — distinct from the app's own runtime
 
 ```bash
 uip login --client-id env.UIPATH_CLIENT_ID --client-secret env.UIPATH_CLIENT_SECRET \
-  --organization <org> --tenant <tenant> \
+  --organization '<org>' --tenant '<tenant>' \
   --scope "OR.Default Apps.Read Apps.Write"
 ```
 

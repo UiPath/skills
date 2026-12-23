@@ -73,7 +73,7 @@ If `uip mobile --help` lists no subcommands, this `uip` build has no mobile comm
 2. Create the session. It waits for the server to allocate a device (`--timeout <SECONDS>`, default 600).
 
    ```bash
-   uip mobile sessions create '<SESSION_NAME>' --server-url <APPIUM_SERVER_URL> --input <CAPABILITIES_FILE> --output json
+   uip mobile sessions create '<SESSION_NAME>' --server-url '<APPIUM_SERVER_URL>' --input <CAPABILITIES_FILE> --output json
    ```
 
 3. Read the screen.
@@ -216,7 +216,7 @@ A test case is a list of steps; each has an action text and an expected result. 
    3. Close the step, with what the screen shows as the comment:
 
       ```bash
-      uip mobile traces checkpoint --session '<SESSION_NAME>' --step <STEP_NUMBER> --result <Passed|Failed> --comment "<COMMENT>" --output json
+      uip mobile traces checkpoint --session '<SESSION_NAME>' --step <STEP_NUMBER> --result <Passed|Failed> --comment '<COMMENT>' --output json
       ```
 
    4. `Failed`: stop here (Rule 11). An action the device refused or an element that is not there fails the step too: do not work around the app to make a step pass.

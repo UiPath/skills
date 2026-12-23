@@ -214,7 +214,7 @@ When picking a reference value for a curated cascade root field (e.g. `fields.is
 ### jq filter
 
 ```bash
-uip is resources run list "<connector>" "<reference-object>" \
+uip is resources run list "<connector>" '<reference-object>' \
   --connection-id "<id>" --output json \
 | jq '.Data | map(select(.scope == null or .scope.project.id == "<target-project-id>"))'
 ```
@@ -396,7 +396,7 @@ Two-step resolution:
 1. **Pick the leaf object.** Take the last path segment singular form. For `/project/{fields.project.key}/issuetypes` use `issuetype` (drop trailing `s` if present).
 2. **List the leaf object and filter by scope.** Many connectors return both global (`scope: null`) and parent-scoped rows in the same listing:
    ```bash
-   uip is resources run list "<connector>" "<leaf-object>" \
+   uip is resources run list "<connector>" '<leaf-object>' \
      --connection-id "<id>" --output json
    ```
    - If your baked value resolves to a global entry, pick the row with `scope: null`.

@@ -214,7 +214,7 @@ Use **`uip tm`** for runtime Test Manager operations (manual cases, runs, result
 All take standard `--project-dir` and `--output json`:
 
 ```bash
-uip rpa tm connect --url "https://cloud.uipath.com/<org>/<tenant>/testmanager_" --project-dir "<PROJECT_DIR>" --output json
+uip rpa tm connect --url 'https://cloud.uipath.com/<org>/<tenant>/testmanager_' --project-dir "<PROJECT_DIR>" --output json
 uip rpa tm set-default-project --id <project-guid> --name '<project-name>' --key "<KEY>" --project-dir "<PROJECT_DIR>" --output json
 uip rpa tm status --project-dir "<PROJECT_DIR>" --output json
 ```

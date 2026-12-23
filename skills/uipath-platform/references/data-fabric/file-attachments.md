@@ -47,7 +47,7 @@ Response: `{ Code: "FileDownloaded", Data: { EntityId, RecordId, FieldName, Outp
 ```bash
 uip df files delete <entity-id> <record-id> '<field-name>' \
   [--folder-key <folder-guid>] \
-  --yes --reason "<why>" \
+  --yes --reason '<why>' \
   --output json
 ```
 

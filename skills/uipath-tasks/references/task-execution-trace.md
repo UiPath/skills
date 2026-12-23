@@ -49,7 +49,7 @@ uip traces feedback create \
   --trace-id <trace-id> \
   --folder-key <folder-key> \
   --positive \
-  --comment "<comment>" \
+  --comment '<comment>' \
   --output json
 ```
 

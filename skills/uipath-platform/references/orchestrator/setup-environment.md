@@ -136,10 +136,10 @@ uip or roles list --limit 1000 --output json
 uip or roles permissions list --limit 1000 --output json
 
 # Effective permissions for one user (tenant + folder roles merged)
-uip or roles user-permissions list <username> --folder-path "Finance" --output json
+uip or roles user-permissions list '<username>' --folder-path "Finance" --output json
 
 # Roles assigned to a user (tenant + folder)
-uip or roles user-roles list <username> --output json
+uip or roles user-roles list '<username>' --output json
 
 # Manage user assignments on a single role (add/remove users at the role level)
 uip or roles users set <role-key> --add-user-keys <user-key-1>,<user-key-2> --output json

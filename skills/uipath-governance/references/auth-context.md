@@ -81,7 +81,7 @@ When the user needs a different **org** or **authority** (e.g. an Automation Sui
 ```bash
 # Full re-login — browser OAuth flow
 uip login                                       # cloud.uipath.com (default)
-uip login --authority "<AUTHORITY_URL>"         # non-default host (Automation Suite, dedicated)
+uip login --authority '<AUTHORITY_URL>'         # non-default host (Automation Suite, dedicated)
 ```
 
 **Show this to the user** when the mismatch block fires — the tenant set path is much faster than a full re-login when they're already in the right org.

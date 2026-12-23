@@ -89,7 +89,7 @@ Semantic search over a fully-ingested index.
 ```bash
 uip context-grounding search \
   --index-name '<INDEX_NAME>' \
-  --query "<NATURAL_LANGUAGE_QUERY>" \
+  --query '<NATURAL_LANGUAGE_QUERY>' \
   --folder-path '<FOLDER_PATH>' \
   --limit 5 \
   --output json

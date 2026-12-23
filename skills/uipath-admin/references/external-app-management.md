@@ -23,7 +23,7 @@ The app name, scopes, and redirect URI come from the user's request. Map a state
 2. Run:
    ```bash
    uip admin external-apps create '<APP_NAME>' \
-     --app-scope "<APP_SCOPES>" \
+     --app-scope '<APP_SCOPES>' \
      --output json
    ```
 3. Save the response immediately: `id` is the Client ID and `secret` is the Client Secret, shown only once.
@@ -35,7 +35,7 @@ Run:
 uip admin external-apps create '<APP_NAME>' \
   --non-confidential \
   --user-scope "<USER_SCOPES>" \
-  --redirect-uri "<REDIRECT_URI>" \
+  --redirect-uri '<REDIRECT_URI>' \
   --output json
 ```
 
@@ -46,9 +46,9 @@ Public apps have no client secret, require `--redirect-uri`, and support only `-
 Run:
 ```bash
 uip admin external-apps create '<APP_NAME>' \
-  --app-scope "<APP_SCOPES>" \
+  --app-scope '<APP_SCOPES>' \
   --user-scope "<USER_SCOPES>" \
-  --redirect-uri "<REDIRECT_URI>" \
+  --redirect-uri '<REDIRECT_URI>' \
   --output json
 ```
 
@@ -73,7 +73,7 @@ Provide at least one update flag. Scopes are replaced, not merged; provide the c
 ```bash
 uip admin external-apps update <CLIENT_ID> \
   --name '<NEW_NAME>' \
-  --app-scope "<APP_SCOPES>" \
+  --app-scope '<APP_SCOPES>' \
   --output json
 ```
 
@@ -99,7 +99,7 @@ uip admin external-apps federated-credentials create <CLIENT_ID> \
   --name '<CREDENTIAL_NAME>' \
   --issuer "<ISSUER>" \
   --audience "<AUDIENCE>" \
-  --subject "<SUBJECT>" \
+  --subject '<SUBJECT>' \
   --output json
 ```
 
@@ -122,7 +122,7 @@ uip admin external-apps federated-credentials update <CLIENT_ID> <CREDENTIAL_ID>
   --name '<CREDENTIAL_NAME>' \
   --issuer "<ISSUER>" \
   --audience "<AUDIENCE>" \
-  --subject "<SUBJECT>" \
+  --subject '<SUBJECT>' \
   --output json
 ```
 
@@ -137,7 +137,7 @@ uip admin external-apps federated-credentials delete <CLIENT_ID> <CREDENTIAL_ID>
 
 Give the user this command for their CI/CD pipeline, external API integration, service-to-service call, or automated script. Never run it in this session: it replaces the stored login that every other session on the machine shares (Critical Rule 4), and it puts the client secret on your command line. Leave `<CLIENT_SECRET>` as a placeholder, or write `env.<SECRET_VARIABLE>` so the CLI reads the pipeline's secret variable; never fill in the value, which would show the secret a second time (Critical Rule 7).
 ```bash
-uip login --client-id "<CLIENT_ID>" --client-secret "<CLIENT_SECRET>" --tenant '<TENANT_NAME>' --output json
+uip login --client-id "<CLIENT_ID>" --client-secret '<CLIENT_SECRET>' --tenant '<TENANT_NAME>' --output json
 ```
 
 ## Error Handling

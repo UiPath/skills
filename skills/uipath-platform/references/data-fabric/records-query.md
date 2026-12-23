@@ -202,7 +202,7 @@ Deletion is irreversible. `--yes` and `--reason` are required and server-gated, 
 ```bash
 uip df records delete <entity-id> <id1> <id2> <id3> \
   [--folder-key <…>] \
-  --yes --reason "<why>" \
+  --yes --reason '<why>' \
   --output json
 ```
 

@@ -369,7 +369,7 @@ Never collapse the last three into "not found". Writing a display name or a reme
 Some resources support `offset`/`limit` via `--query`:
 
 ```bash
-uip is resources run list "<connector-key>" "<object>" \
+uip is resources run list "<connector-key>" '<object>' \
   --connection-id "<id>" --query "limit=50&offset=0" --output json
 # → next page: --query "limit=50&offset=50"
 ```

@@ -63,7 +63,7 @@ Result shape:
 ### sessions create
 
 ```bash
-uip mobile sessions create '<SESSION_NAME>' --server-url <APPIUM_SERVER_URL> --input <CAPABILITIES_FILE> --output json
+uip mobile sessions create '<SESSION_NAME>' --server-url '<APPIUM_SERVER_URL>' --input <CAPABILITIES_FILE> --output json
 ```
 
 | Option | Required | Meaning |
@@ -221,7 +221,7 @@ uip mobile gestures swipe --direction <DIRECTION> --session '<SESSION_NAME>' --d
 ### links open
 
 ```bash
-uip mobile links open "<URL>" --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
+uip mobile links open '<URL>' --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
 ```
 
 App session: sends the link to the device as a deep link, for the session's app or the app `--app-id <APP_ID>` names. Browser session: loads the link in the page; the session must be in the page's context, in `NATIVE_APP` it fails with `not_supported`. The link is never printed, and is masked where the new screen shows it.
@@ -284,7 +284,7 @@ Needs an open session. `Data`: `TraceId`, `Title`, `StepCount`, `OpenStep` (1), 
 ### traces checkpoint
 
 ```bash
-uip mobile traces checkpoint --session '<SESSION_NAME>' --step <STEP_NUMBER> --result <Passed|Failed> --comment "<COMMENT>" --output json
+uip mobile traces checkpoint --session '<SESSION_NAME>' --step <STEP_NUMBER> --result <Passed|Failed> --comment '<COMMENT>' --output json
 ```
 
 | Option | Required | Meaning |

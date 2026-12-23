@@ -30,7 +30,7 @@ This guide covers `extraction start`, the schema, the prompt and the extraction 
 ## extraction start
 
 ```bash
-uip documents extraction start --document-id "<DOCUMENT_ID>" --output-schema-file "<SCHEMA_PATH>" [--folder-path '<FOLDER_PATH>'] [--prompt "<PROMPT>"] [--page-range <RANGE>] [--wait] [--timeout <SECONDS>] --output json
+uip documents extraction start --document-id "<DOCUMENT_ID>" --output-schema-file "<SCHEMA_PATH>" [--folder-path '<FOLDER_PATH>'] [--prompt '<PROMPT>'] [--page-range <RANGE>] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 Starts one run and prints the run envelope ([Results Guide § Run envelope](results-guide.md#run-envelope)). Start it with `--wait` (SKILL.md Critical Rule 5). There is no `--idempotency-key`: every call starts a new run.

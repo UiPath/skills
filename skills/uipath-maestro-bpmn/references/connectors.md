@@ -212,7 +212,7 @@ Each picker takes `{ name, folder }` as on an [entity trigger](#6-connector-even
 
 ```bash
 uip is triggers objects <connector> <EVENT> --connection-id <id> --output json   # what a generic event can watch
-uip is triggers describe <connector> <EVENT> <object> --connection-id <id> --output json
+uip is triggers describe <connector> <EVENT> '<object>' --connection-id <id> --output json
 ```
 
 Payload/failure go to `outputVar` (default `<id>_result`) and `<id>_Error`; downstream payload fields use `=js:vars.<id>_result.subject`. `outputs` sources read under `response`, e.g. `outputs: { subject: '=response.subject' }`; bare `'=subject'` reads nothing. `folderPath` is deprecated and ignored: the task names its folder by the `folder` binding alone, so drop it. Test Manager (`uipath-uipath-testmanager`) has no usable event: the library has none and `uip is triggers` uppercases names (`Created` → 404 `Event operation 'CREATED' was not found`). Do not author `.eventTrigger()` or `.waitForEvent()` for it; tell the user and poll with an activity.

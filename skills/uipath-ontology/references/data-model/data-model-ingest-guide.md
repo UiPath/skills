@@ -111,7 +111,7 @@ uip df connectors list --output json
 uip is connectors list --output json
 uip is connections list --all-folders --refresh --output json
 uip is resources list <CONNECTOR_KEY> --connection-id <CONNECTION_ID> --output json
-uip is resources describe <CONNECTOR_KEY> <OBJECT> --connection-id <CONNECTION_ID> --operation List --output json
+uip is resources describe <CONNECTOR_KEY> '<OBJECT>' --connection-id <CONNECTION_ID> --operation List --output json
 ```
 
 `df connectors list` returns the tenant's allow-list of connectors usable as federated sources, backed by the `fqs-connectors-list` feature flag — an empty list means the flag is unset, not that nothing is supported. **A connector outside that list can never back a federated entity**, so describing its objects is wasted work and every class bound to it is dead before phase 5. Allow-list membership and connection state are independent: a connector can be allow-listed with every connection `Failed`, or `Enabled` with no allow-list entry at all. Require both.

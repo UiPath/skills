@@ -202,7 +202,7 @@ uip or kb change-proposal close <PROPOSAL_ID> --folder-path '<FOLDER_PATH>' --bu
 uip or skill-bundles download <BUNDLE> --folder-path '<FOLDER_PATH>' --destination ./skills
 # ...edit files under ./skills...
 uip or skill-bundles status --input ./skills            # offline: every path you are about to publish
-uip or skill-bundles publish <BUNDLE> --folder-path '<FOLDER_PATH>' --input ./skills -m "<MESSAGE>"
+uip or skill-bundles publish <BUNDLE> --folder-path '<FOLDER_PATH>' --input ./skills -m '<MESSAGE>'
 ```
 
 - **The base comes from the marker.** In a downloaded workspace, `publish` diffs against the marker's version and sends only what changed, with every base file missing from the directory as a deletion (`DeletedPaths` in the result lists them; check it against what you meant to remove). A directory without a marker is accepted only for the first version: on a bundle with content it is refused with `This bundle already has content.` — download a workspace instead.

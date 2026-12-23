@@ -75,7 +75,7 @@ These are capabilities added to the primary product, not standalone products. Wh
 
 ```bash
 uip is connectors list --output json                          # full catalog
-uip is connectors list --filter "<KEYWORD>" --output json     # narrow by system name
+uip is connectors list --filter '<KEYWORD>' --output json     # narrow by system name
 ```
 
 - **Connector exists →** reuse it, whether or not a connection is configured yet. Flag `Access Method = Integration Service — <CONNECTOR_SLUG>`; the connection is a platform dependency set up by `uipath-platform`, and a missing connection is an `[SME REVIEW]` provisioning item.

@@ -50,7 +50,7 @@ source .venv/bin/activate
 uip context-grounding setup
 uip context-grounding list --folder-path '<folder-path>' --format json
 uip context-grounding search \
-  --index-name '<index-name>' --query "<one bounded evidence query>" \
+  --index-name '<index-name>' --query '<one bounded evidence query>' \
   --folder-path '<folder-path>' --limit 5 --format json
 ```
 

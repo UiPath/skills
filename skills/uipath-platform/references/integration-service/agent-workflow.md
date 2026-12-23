@@ -88,11 +88,11 @@ Search the full resource list, not just exact names: resources are endpoint-gene
 
 ```bash
 # All operations + all fields
-uip is resources describe "<connector-key>" "<object>" \
+uip is resources describe "<connector-key>" '<object>' \
   --connection-id "<id>" --output json
 
 # Filter to a single operation (reduces output size)
-uip is resources describe "<connector-key>" "<object>" \
+uip is resources describe "<connector-key>" '<object>' \
   --connection-id "<id>" --operation <Create|List|Retrieve|Update|Delete|Replace> --output json
 ```
 
@@ -151,7 +151,7 @@ See [reference-resolution.md — Validate Required Fields Before Executing](refe
 Run:
 
 ```bash
-uip is resources run <verb> "<connector-key>" "<object>" \
+uip is resources run <verb> "<connector-key>" '<object>' \
   --connection-id "<id>" --body '{"field": "value"}' --output json
 ```
 

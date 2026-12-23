@@ -98,7 +98,7 @@ Write the object as the task said it and let `check` print the command:
 ```
 
 ```bash
-uip maestro registry prepare <connector-key> --action <operation> --object <object> --connection '<name>' --folder '<name>'
+uip maestro registry prepare <connector-key> --action <operation> --object '<object>' --connection '<name>' --folder '<name>'
 ```
 
 `--object` matches exact, then case-insensitive API or display names, narrowed to objects that support the action's verb.

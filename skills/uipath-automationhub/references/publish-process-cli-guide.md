@@ -184,7 +184,7 @@ Attach every supplied document — default to all; ask only when two files look 
 
 ```bash
 uip ah documents create $PROCESS_ID \
-  --title 'PDD - <name>' --description "<desc>" \
+  --title 'PDD - <name>' --description '<desc>' \
   --document-type-id <n> --file "<path>" --output json
 ```
 

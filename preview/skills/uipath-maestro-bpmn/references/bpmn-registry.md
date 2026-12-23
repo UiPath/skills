@@ -15,7 +15,7 @@
   mkdir -p "$E"
   uip maestro bpmn registry pull --output json > "$E/pull.json"
   uip maestro bpmn registry list --limit -1 --output json > "$E/list.json"
-  uip maestro bpmn registry search <TERM> --output json > "$E/search-<TERM>.json"
+  uip maestro bpmn registry search '<TERM>' --output json > "$E/search-<TERM>.json"
   uip maestro bpmn registry get '<TYPE_NAME>' --output json > "$E/get-<TYPE_NAME>.json"
   ```
   Run `get` for every needed type, then stop and report found names. Preserve a response with `"Result": "Failure"` exactly and report it; never fabricate JSON.

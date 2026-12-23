@@ -103,7 +103,7 @@ For a selected Official/Marketplace template, pass `--template-package-id` and o
 Use this when the user requests a domain-specific or named package, or wants to browse templates. Run:
 
 ```bash
-uip rpa templates search --query "<SEARCH_TERM>" --output json
+uip rpa templates search --query '<SEARCH_TERM>' --output json
 ```
 
 This needs no open project and returns a JSON array of `TemplateSearchResult` objects with fields `packageId`, `version`, `title`, `description`, `authors`, `source`, and `tags` (an array). `--query` is a string filter (omit to list all); `--limit` is an integer, default `20`; `--include-prerelease` is a flag, default `false`.

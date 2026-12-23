@@ -32,7 +32,7 @@ The steps are in [SKILL.md § Test Run](../SKILL.md#test-run). Beyond them:
 4. **Close the step.**
 
    ```bash
-   uip mobile traces checkpoint --session '<SESSION_NAME>' --step <STEP_NUMBER> --result <Passed|Failed> --comment "<COMMENT>" --output json
+   uip mobile traces checkpoint --session '<SESSION_NAME>' --step <STEP_NUMBER> --result <Passed|Failed> --comment '<COMMENT>' --output json
    ```
 
    `Data.OpenStep` is the step that is open now.

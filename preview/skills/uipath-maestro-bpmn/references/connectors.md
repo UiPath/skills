@@ -239,7 +239,7 @@ Both read the registry lock and the `connection`/`folder` ledger row, with a dif
 
 ```bash
 uip is triggers objects <connector> <EVENT> --connection-id <id> --output json   # what a generic event can watch
-uip is triggers describe <connector> <EVENT> <object> --connection-id <id> --output json
+uip is triggers describe <connector> <EVENT> '<object>' --connection-id <id> --output json
 ```
 
 Payload/failure go to `outputVar` (default `<id>_result`) and `<id>_Error`; downstream payload fields use `=js:vars.<id>_result.subject`.

@@ -53,8 +53,8 @@ routes differ in who supplies the ETag:
   **and its new ETag**, re-apply your change on top, then update again with the new `--etag`.
 
 ```bash
-uip pm apps model get <app> --destination model.json     # prints Data.ETag
-uip pm apps model update <app> --file model.json --etag 'W/"3"'
+uip pm apps model get '<app>' --destination model.json     # prints Data.ETag
+uip pm apps model update '<app>' --file model.json --etag 'W/"3"'
 ```
 
 Prefer `fields set` for a targeted change: no ETag to thread, and it can't clobber unrelated parts of

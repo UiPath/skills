@@ -70,7 +70,7 @@ Same principle throughout: **pass the selector the activity needs, get back its 
 
 ```bash
 uip login                                                       # production (cloud.uipath.com)
-uip login --authority "<AUTHORITY_URL>"                         # non-default host (Automation Suite, dedicated)
+uip login --authority '<AUTHORITY_URL>'                         # non-default host (Automation Suite, dedicated)
 ```
 
 The command is **interactive** (opens a browser). If you need the user to run it themselves, ask them to type `! uip login` so the token lands in the current session.
@@ -87,7 +87,7 @@ uip rpa packages install --packages id=UiPath.IntegrationService.Activities --pr
 ### Step 2 — Find the operation's `activityTypeId`
 
 ```bash
-uip rpa activities find --query "<search terms>" --project-dir "<PROJECT_DIR>" --output json
+uip rpa activities find --query '<search terms>' --project-dir "<PROJECT_DIR>" --output json
 ```
 
 In each result, look for:

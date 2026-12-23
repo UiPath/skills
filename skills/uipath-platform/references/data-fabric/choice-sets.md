@@ -128,7 +128,7 @@ Never fall back to `STRING`. Never auto-create without confirming the values.
 ## Deleting a choice set
 
 ```bash
-uip df choice-sets delete <choice-set-id> [--folder-key <…>] --yes --reason "<why>" --output json
+uip df choice-sets delete <choice-set-id> [--folder-key <…>] --yes --reason '<why>' --output json
 ```
 
 Irreversible. Before invoking, run `entities list --output json` and find every entity whose `Fields[].ChoiceSetId == <choice-set-id>`. Surface those entities to the user and ask: *"This choice set is used by `<entity>.<field>` — delete it anyway (those fields will break), pick a replacement choice set, or stop?"* Apply only what the user confirms.

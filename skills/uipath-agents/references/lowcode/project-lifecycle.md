@@ -275,7 +275,7 @@ Two supported invocations:
 uip solution resources list --solution-folder <SOLUTION_DIR> --source local --output json
 
 # Remote (Orchestrator / RCS): --kind and --search supported.
-uip solution resources list --solution-folder <SOLUTION_DIR> --source remote [--kind <kind>] [--search <term>] --output json
+uip solution resources list --solution-folder <SOLUTION_DIR> --source remote [--kind <kind>] [--search '<term>'] --output json
 ```
 
 **Flags:**

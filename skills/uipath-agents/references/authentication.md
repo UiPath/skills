@@ -19,13 +19,13 @@ Authenticate before running cloud commands. Do not hand-edit auth tokens — use
 uip login status --output json
 
 # Production cloud (one-shot browser sign-in, org/tenant pre-selected — see Critical Rules for who runs it)
-uip login --organization "<ORG>" --tenant "<TENANT>" --output json
+uip login --organization '<ORG>' --tenant '<TENANT>' --output json
 
 # Non-default host (Automation Suite, dedicated, or other custom authority)
-uip login --authority "<AUTHORITY_URL>" --organization "<ORG>" --tenant "<TENANT>" --output json
+uip login --authority '<AUTHORITY_URL>' --organization '<ORG>' --tenant '<TENANT>' --output json
 
 # Service principal (unattended)
-uip login --client-id "<ID>" --client-secret "<SECRET>" --base-url "<URL>" --output json
+uip login --client-id "<ID>" --client-secret '<SECRET>' --base-url '<URL>' --output json
 ```
 
 ## Critical Rules
@@ -50,7 +50,7 @@ uip login --client-id "<ID>" --client-secret "<SECRET>" --base-url "<URL>" --out
 ## Unattended (Service Principal)
 
 ```bash
-uip login --client-id "<ID>" --client-secret "<SECRET>" --base-url "<URL>" --output json
+uip login --client-id "<ID>" --client-secret '<SECRET>' --base-url '<URL>' --output json
 ```
 
 Works without a browser. Values for `--client-id` and `--client-secret` can be passed as `env.VAR_NAME` to read from an environment variable.
@@ -58,7 +58,7 @@ Works without a browser. Values for `--client-id` and `--client-secret` can be p
 ## If the User Doesn't Know Their Tenant
 
 ```bash
-uip login --organization "<ORG>" --output json
+uip login --organization '<ORG>' --output json
 uip login tenant list --output json
 # Present tenants, ask which one:
 uip login tenant set "<SELECTED>" --output json

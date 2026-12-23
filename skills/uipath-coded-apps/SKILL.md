@@ -177,7 +177,7 @@ Authenticate before any cloud command:
 ```bash
 uip login status --output json         # check if logged in
 uip login                              # interactive OAuth (opens browser)
-uip login --authority "<AUTHORITY_URL>"   # non-default host (Automation Suite, dedicated)
+uip login --authority '<AUTHORITY_URL>'   # non-default host (Automation Suite, dedicated)
 
 # Client-credentials (headless/CI) — scope MUST name one Orchestrator scope AND
 # the two Apps-service scopes. Neither set covers the other:
@@ -189,10 +189,10 @@ uip login --authority "<AUTHORITY_URL>"   # non-default host (Automation Suite, 
 uip login \
   --client-id env.UIPATH_CLIENT_ID \
   --client-secret env.UIPATH_CLIENT_SECRET \
-  --organization <org> \
-  --tenant <tenant> \
+  --organization '<org>' \
+  --tenant '<tenant>' \
   --scope "OR.Default Apps.Read Apps.Write" \
-  --authority "<AUTHORITY_URL>"   # omit --authority for cloud.uipath.com
+  --authority '<AUTHORITY_URL>'   # omit --authority for cloud.uipath.com
 ```
 
 > **Never handle the client secret in the conversation.** Do not ask the user to paste it into chat, do not write it into a command line or file, and do not echo it. If `UIPATH_CLIENT_ID` / `UIPATH_CLIENT_SECRET` are not set, ask the user to export them in their own shell, then run the command above.

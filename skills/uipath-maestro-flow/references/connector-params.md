@@ -196,7 +196,7 @@ If all parents were resolved separately, paste the exact `-f NAME=VALUE` re-run 
 **1. Find parents.** Describe with no values and inspect each input's reference. A parent has `Reference.Path` containing a `{placeholder}` naming another field; resolve the field a placeholder names first (`fields.project.key` before `fields.issuetype.id`):
 
 ```bash
-uip is resources describe <connector-key> <object> \
+uip is resources describe <connector-key> '<object>' \
   --connection-id <connection-id> --operation <Operation> --output json
 ```
 
@@ -222,8 +222,8 @@ Copy parent names exactly from this operation's describe; they are operation-spe
 
 ```bash
 uip is resources list <connector-key> --connection-id <connection-id> --output json   # find the object
-uip is resources describe <connector-key> <object> --connection-id <connection-id>    # confirm its Path
-uip is resources run list <connector-key> <object> --connection-id <connection-id> \
+uip is resources describe <connector-key> '<object>' --connection-id <connection-id>    # confirm its Path
+uip is resources run list <connector-key> '<object>' --connection-id <connection-id> \
   --query '<path-param>=<value-from-the-previous-parent>' --output json
 ```
 

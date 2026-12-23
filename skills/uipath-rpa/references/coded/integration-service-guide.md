@@ -144,7 +144,7 @@ cat "<METADATA_FILE_PATH>" | python3 -c "import json,sys; d=json.load(sys.stdin)
 If the describe output has `referenceFields`, resolve each one before calling `ExecuteAsync`:
 
 ```bash
-uip is resources run list "<CONNECTOR_KEY>" "<REFERENCED_OBJECT>" \
+uip is resources run list "<CONNECTOR_KEY>" '<REFERENCED_OBJECT>' \
   --connection-id "<CONNECTION_ID>" --output json
 # Pick the correct id from the results
 ```

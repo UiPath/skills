@@ -74,8 +74,8 @@ uip api-workflow pack <project-path> <output-path> \
   [--package-id <id>] \
   [--package-version <version>] \
   [--signing-certificate-path <path>] \
-  [--signing-certificate-password <password>] \
-  [--signing-timestamp-server <url>] \
+  [--signing-certificate-password '<password>'] \
+  [--signing-timestamp-server '<url>'] \
   [--output json]
 ```
 
@@ -182,7 +182,7 @@ Look up DAP / connector activities (StudioWeb TypeCache, `projectType=Api`) and 
 Search the API-workflow-compatible TypeCache by keyword. Returns candidate activities and triggers with the GUID, connector key, object name, and HTTP method or event needed for `stub`.
 
 ```bash
-uip api-workflow registry resolve <keyword> [--kind <kind>] [--limit <n>] --output json
+uip api-workflow registry resolve '<keyword>' [--kind <kind>] [--limit <n>] --output json
 ```
 
 | Argument / Flag | Required | Description |

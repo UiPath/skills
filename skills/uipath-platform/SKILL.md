@@ -128,11 +128,11 @@ uip login --profile dev --output json
 ```
 Custom authority (Automation Suite, dedicated, or other non-default host):
 ```bash
-uip login --authority "<AUTHORITY_URL>" --it --output json
+uip login --authority '<AUTHORITY_URL>' --it --output json
 ```
 Noninteractive CI/CD uses secrets from environment variables, never chat or command line:
 ```bash
-uip login --client-id env.UIPATH_CLIENT_ID --client-secret env.UIPATH_CLIENT_SECRET --tenant "<TENANT>" --output json
+uip login --client-id env.UIPATH_CLIENT_ID --client-secret env.UIPATH_CLIENT_SECRET --tenant '<TENANT>' --output json
 ```
 
 ### Step 2 — Select a Tenant

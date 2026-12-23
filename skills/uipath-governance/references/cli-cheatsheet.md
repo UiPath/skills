@@ -15,7 +15,7 @@ Every command accepts `--output json`. Parse the structured response:
 ```bash
 uip login status --output json                 # Data.Status == "Logged in"
 uip login                                      # interactive OAuth
-uip login --authority "<AUTHORITY_URL>"        # non-default host
+uip login --authority '<AUTHORITY_URL>'        # non-default host
 ```
 
 See [auth-context.md](auth-context.md) for reading tenant and organization names and IDs from `uip login status --output json` (`Data.Tenant`, `Data.TenantId`, `Data.Organization`, `Data.OrganizationId`).
@@ -108,16 +108,16 @@ Bare `formData` object, NOT wrapped in `{ "data": ... }`. The CLI adds the wrapp
 uip gov aops-policy deployment tenant list [--product-name <p>] [--limit N --offset M] --output json
 
 # Get a specific tenant + all its assignments
-uip gov aops-policy deployment tenant get <tenant-identifier> --output json
+uip gov aops-policy deployment tenant get '<tenant-identifier>' --output json
 
 # Configure — atomic: one call assigns ALL policies for a tenant
-uip gov aops-policy deployment tenant configure <tenant-identifier> \
+uip gov aops-policy deployment tenant configure '<tenant-identifier>' \
   --tenant-name '<name>' \
   --input <path-to-assignment-array.json> \
   --output json
 
 # Remove a single assignment by (tenant, product, licenseType)
-uip gov aops-policy deployment tenant remove <tenant-identifier> ...
+uip gov aops-policy deployment tenant remove '<tenant-identifier>' ...
 ```
 
 `--input` JSON shape — pure array:
@@ -157,7 +157,7 @@ Resolves the policy actually enforced at request time through `USER → GROUP �
 
 ```bash
 # Caller's own effective policy — no extra flags (runs under the user token from `uip login`)
-uip gov aops-policy deployed-policy get <license-type> '<product-name>' <tenant-identifier> --output json
+uip gov aops-policy deployed-policy get <license-type> '<product-name>' '<tenant-identifier>' --output json
 
 # List effective policies for a subject across products
 uip gov aops-policy deployed-policy list --tenant-identifier <tenantGuid> --output json

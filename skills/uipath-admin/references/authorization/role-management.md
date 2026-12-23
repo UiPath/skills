@@ -282,7 +282,7 @@ The endpoint is the same upsert. The CLI builds the body from positional `<ID>`,
      --scope Tenant \
      --tenant-id <TENANT_ID> \
      --name '<NEW_NAME>' \
-     --description "<NEW_DESC>" \
+     --description '<NEW_DESC>' \
      --file ./actions.json --output json
    ```
 
