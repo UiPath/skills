@@ -37,6 +37,22 @@ function allowsRetiredRule(content) {
   }
 }
 
+// A SessionStart hook's stderr goes only to the debug log. `systemMessage` is
+// shown to the user and stays out of the model's context.
+function showToUser(message) {
+  process.stdout.write(`${JSON.stringify({ systemMessage: message })}\n`);
+}
+
+// SessionStart also fires on resume, clear, compact and fork.
+function isNewSession() {
+  try {
+    const { source } = JSON.parse(fs.readFileSync(0, "utf8"));
+    return !source || source === "startup";
+  } catch {
+    return true;
+  }
+}
+
 function main() {
   // Only run inside a Claude Code plugin context.
   if (!process.env.CLAUDE_PLUGIN_ROOT) return;
@@ -44,6 +60,8 @@ function main() {
   // Codex exposes Claude-compatible plugin environment variables for hook
   // compatibility. This nudge is Claude-specific, so keep Codex sessions silent.
   if (process.env.PLUGIN_ROOT) return;
+
+  if (!isNewSession()) return;
 
   // Candidate settings files, most-to-least specific.
   const candidates = [];
@@ -67,8 +85,8 @@ function main() {
   // A retired group rule in `allow` came from an earlier version of the command,
   // not from a decision of the user, so ask the user to run the command again.
   if (contents.some(allowsRetiredRule)) {
-    process.stderr.write(
-      "uipath: Your allowlist has uip group rules that also approve writes and remote commands. To replace them, run: /uipath:install-permissions\n",
+    showToUser(
+      "uipath: Your allowlist has uip group rules that also approve writes and remote commands. To replace them, run: /uipath:install-permissions",
     );
     return;
   }
@@ -79,11 +97,8 @@ function main() {
   // we don't second-guess by nudging them toward a permissive allowlist.
   if (contents.some((content) => content.includes("Bash(uip"))) return;
 
-  // No allowlist detected — print a one-line nudge to stderr (the Claude Code
-  // SessionStart convention for status messages).
-  process.stderr.write(
-    "uipath: To skip 25+ approval prompts per uip build, run: /uipath:install-permissions\n",
-  );
+  // No allowlist detected.
+  showToUser("uipath: To skip 25+ approval prompts per uip build, run: /uipath:install-permissions");
 }
 
 try {
