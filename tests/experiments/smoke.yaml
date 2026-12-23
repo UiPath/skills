@@ -29,7 +29,7 @@ defaults:
         - CODEX_BASE_URL
       extra_mounts:
         # Read-only seed, never the live login: the first pre_run below copies
-        # it to a container-private /.uipath, so one container's `uip` cannot
+        # it to a container-private $HOME/.uipath, so one container's `uip` cannot
         # change the directory or file every other container reads.
         - ~/.uipath:/.uipath-host:ro
 
