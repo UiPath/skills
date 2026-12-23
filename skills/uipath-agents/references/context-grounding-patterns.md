@@ -11,7 +11,7 @@ Shared decision logic for picking the right context-grounding mode and surface.
 
 Hard rule: BatchTransform accepts CSV only; DeepRAG accepts PDF or TXT only. No subjective tiebreaker.
 
-Exception: when the user asks for Summarize 2.0, or to move a low-code agent off DeepRAG, use neither. Summarize 2.0 is a Maestro Flow node with no built-in tool: put it in a Flow and add that Flow as a tool ([lowcode/capabilities/process/process.md § Maestro Flow as a Tool](lowcode/capabilities/process/process.md#maestro-flow-as-a-tool)).
+Exception: when the user asks for Summarize 2.0, or to move a low-code agent off DeepRAG, use neither. Summarize 2.0 reads PDF only, with a prompt fixed in the node. It is a Maestro Flow node with no built-in tool: put it in a Flow and add that Flow as a tool ([lowcode/capabilities/process/process.md § Maestro Flow as a Tool](lowcode/capabilities/process/process.md#maestro-flow-as-a-tool)).
 
 ## The Three Modes
 

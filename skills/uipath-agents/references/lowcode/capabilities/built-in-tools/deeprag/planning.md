@@ -37,8 +37,9 @@ Two valid shapes for enabling DeepRAG on a low-code agent. This skill documents 
 | Decision | Rule |
 |---|---|
 | `deep-rag` vs `analyze-attachments` | Prefer `deep-rag`. It handles larger files, returns citations (with optional bounding-box anchors), and produces denser output. `analyze-attachments` is one-shot synthesis with lower page limits — reach for it only when the document is small and the task is a single-shot extraction. |
-| `deep-rag` vs `load-attachments` | `load-attachments` only makes attachment text available to the agent; `deep-rag` runs an iterative synthesis pass. Use `load-attachments` when the agent will reason directly over short contents; use `deep-rag` for long / multiple docs. |
-| `deep-rag` vs Summarize 2.0 | Keep `deep-rag` unless the user asks for Summarize 2.0 or to move off Deep RAG. Summarize 2.0 has no built-in tool and no `toolType`: build a Maestro Flow with the Summarize 2.0 node (`uipath-maestro-flow` skill), then add it as a `type: "flow"` tool per [../../process/process.md § Maestro Flow as a Tool](../../process/process.md#maestro-flow-as-a-tool). |
+| `deep-rag` vs `load-attachments` | `load-attachments` only makes attachment text available to the agent; `deep-rag` runs an iterative synthesis pass. Use `load-attachments` when the agent will reason directly over short contents; use `deep-rag` for long docs. |
+| Several documents | The tool reads one attachment per call. Tell the agent in its system prompt to call it once per file, then combine the answers. |
+| `deep-rag` vs Summarize 2.0 | Keep `deep-rag` unless the user asks for Summarize 2.0 or to move off Deep RAG. Summarize 2.0 has no built-in tool and no `toolType`: build a Maestro Flow with the Summarize 2.0 node (`uipath-maestro-flow` skill), then add it as a `type: "flow"` tool. It reads PDF only and its prompt is fixed, so check what the agent would lose first. See [../../process/process.md § Maestro Flow as a Tool](../../process/process.md#maestro-flow-as-a-tool). |
 | Standalone agent vs inline-in-flow | Same `resource.json` shape for both. The flow wiring differs — inline requires an edge from the agent's `tool` port to the tool node's `input` port. See [impl-json.md](impl-json.md). |
 
 ## Bindings / Permissions

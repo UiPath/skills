@@ -190,10 +190,24 @@ Build each property from the variable's `type`:
 
 Each schema is `{ "type": "object", "properties": { … } }` with no top-level `required` list — the packed entry point has none. No matching variable → `{ "type": "object", "properties": {} }`. These schemas are built, not copied, so [Copy the process schema exactly](#copy-the-process-schema-exactly) does not apply to them.
 
-**The Flow must end when it fails.** Maestro keeps a faulted Flow run open for a retry, so its job stays `Running` and the agent stays `Suspended` with no error and no timeout. Before adding a Flow as a tool, check that each step that can fail has an error path to an End that fills an `error` output. If one does not, tell the user the agent can hang; changing the Flow belongs to the `uipath-maestro-flow` skill, and changing one the user did not ask you to touch needs their OK. When the Flow has an `error` output, tell the agent in its system prompt to report it when it is not empty. To unblock an agent that is already waiting, retry or cancel the faulted run:
+**The Flow must end when it fails.** Maestro keeps a faulted Flow run open for a retry, so its job stays `Running` and the agent stays `Suspended` with no error and no timeout. Check before adding a Flow as a tool:
+
+- **Flow project in the same solution:** each step that can fail has an error path to an End that fills an `error` output. The path can be the step's own, or that of the sub-flow or loop that contains it. If one is missing, tell the user the agent can hang. Changing the Flow belongs to the `uipath-maestro-flow` skill, and changing one the user did not ask you to touch needs their OK.
+- **Deployed Flow:** its steps are not visible here. If its outputs have no `error`, or nobody can confirm how it handles failures, tell the user the agent may hang.
+
+When the Flow has an `error` output, tell the agent in its system prompt to report it when it is not empty.
+
+**An agent that is already waiting** resumes when the faulted run is retried and finishes, or is canceled. Find the run by the deployed Flow's process key (`Key` in `uip or processes list`), and match its start time to the agent's job:
 
 ```bash
-uip maestro flow instances list --status Faulted --folder-path "<FOLDER_PATH>" --output json
+uip maestro flow instances list --status Faulted --process-key "<PROCESS_KEY>" --folder-path "<FOLDER_PATH>" --output json
+uip maestro flow instances incidents "<INSTANCE_ID>" --folder-path "<FOLDER_PATH>" --output json
+```
+
+Read why it faulted, then name the run to the user and get their OK for one of these. Retry only when the cause is gone; canceling ends the run for good:
+
+```bash
+uip maestro flow instances retry "<INSTANCE_ID>" --folder-path "<FOLDER_PATH>" --output json
 uip maestro flow instances cancel "<INSTANCE_ID>" --folder-path "<FOLDER_PATH>" --output json
 ```
 

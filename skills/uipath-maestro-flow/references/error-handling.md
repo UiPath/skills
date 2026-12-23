@@ -56,7 +56,7 @@ Handle every step that can fail, even when the request does not mention failures
 .return({ result: out('work', '…'), error: '' })
 ```
 
-Test it with an input that makes the step fail, and confirm the run reaches `Completed` with `error` filled. A `Faulted` run is the hang. If the Flow cannot start at all, for example because the attachment does not exist, the agent gets that error without a handler.
+Test it with an input that makes the step fail, and confirm the run succeeds (`Completed`, or `Successful` or `Succeeded` on a debug status line) with `error` filled. A `Faulted` run is the hang. If the Flow cannot start at all, for example because the attachment does not exist, the agent gets that error without a handler.
 
 Complete example with a document: [summarize.md](summarize.md#as-an-agents-tool).
 

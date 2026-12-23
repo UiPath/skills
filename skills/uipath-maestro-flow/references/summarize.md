@@ -89,12 +89,17 @@ export default flow('SummarizeDocument') // keep the scaffold's id
 2. **Write the whole prompt in the node.** It is saved with the processor, so an input or expression in it is not filled in at run time. When the agent needs different kinds of summary, build one Flow per kind, or one prompt that covers them all. When the agent answers questions, the question cannot reach the node either: write a prompt that covers every detail users may ask about, and have the agent say when the summary does not contain the answer.
 3. **Return the citations.** The agent sees only the Flow's outputs. `citations` is a JSON object keyed by the `n` in each `[n]` marker of `summary`: `{ "1": { "sources": [{ "pageNumber": 1, "references": [{ "box": [32.5, 49.8, 49.6, 10.4] }] }] } }`. It has no quoted text.
 4. **Accept one warning.** `validate` reports `EXPRESSION_TYPE_MISMATCH` on `summary` (`string | Record<string, any>`), because the node can also return JSON. With any format but `'Json'` it is a string.
-5. **Add the Flow to the agent** with the `uipath-agents` skill: a `type: "flow"` tool, and a file input on the agent to pass as `document`. In the agent's system prompt, say when to call the tool, to keep the citation markers, and to report `error` when it is not empty.
+5. **Add the Flow to the agent.** This step belongs to the `uipath-agents` skill. If you cannot move to it yourself, give the user the Flow's name, inputs, and outputs, and ask them to switch. The agent needs a `type: "flow"` tool, and a file input on the agent to pass as `document`. In the agent's system prompt, say when to call the tool, to keep the citation markers, and to report `error` when it is not empty.
 6. **Test through the agent, deployed,** with a good PDF and a broken one (a text file renamed to `.pdf`). Both agent jobs must finish, and the second must give the reason. Expect one to two minutes for a one-page document.
 
 Agent Builder shows Flows in its tool picker only on tenants where the Flow tool is enabled.
 
-To replace a Deep RAG tool, move its prompt into the node, point the agent's prompt at the new tool, then remove the old one. Do this only when the user asks: the Deep RAG tool still works.
+To replace a Deep RAG tool, first check what the agent would lose. Do this only when the user asks: the Deep RAG tool still works.
+
+- **Text files:** Deep RAG reads PDF and TXT; Summarize 2.0 reads PDF only.
+- **A new question on each call:** a Deep RAG tool whose `query.variant` is not `static` gets its prompt from the agent at run time. The node's prompt is fixed, so there is none to move: write one, as in step 2.
+
+If either applies, tell the user and keep Deep RAG unless they accept the change. Several documents are not a difference: both tools read one document per call. Then move or write the prompt, point the agent's prompt at the new tool, test it, and remove the old one.
 
 ## General
 
