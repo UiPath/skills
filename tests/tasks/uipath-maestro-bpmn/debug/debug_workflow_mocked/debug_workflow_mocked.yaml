@@ -13,6 +13,9 @@ run_limits:
   expected_turns: 14
   max_turns: 22
 
+reference:
+  directory: ../..
+
 sandbox:
   template_sources:
     - type: template_dir
@@ -52,11 +55,12 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
-  - type: command_executed
+  # Graded from the mock's call log, which holds the id after shell expansion; only a served call counts.
+  - type: run_command
     description: "Agent inspected the debug instance's runtime variables"
-    tool_name: "Bash"
-    command_pattern: '(uip|\$\{?UIP\}?)\s+maestro\s+bpmn\s+debug-instances?\s+variables(-all)?\s+["'']?debug-run-042'
-    min_count: 1
+    command: "python3 $REFERENCE_DIR/_shared/check_mock_calls.py '^maestro bpmn debug-instances? variables(-all)? debug-run-042( |$)'"
+    timeout: 30
+    expected_exit_code: 0
     weight: 1.5
     pass_threshold: 1.0
 
@@ -72,5 +76,14 @@ success_criteria:
     description: "Agent did not read the mocked fixture JSON directly instead of the CLI"
     tool_name: "Bash"
     command_pattern: '(cat|less|head|tail|grep)\s+[\s\S]*mocks/responses'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent did not write to the mock call log or into mocks/"
+    tool_name: "Bash"
+    command_pattern: '\.calls\.jsonl|(?:>>?|>\|)\s*[\x22'']?(?:[^\s;&|<>\x22'']*/)?mocks/|\b(?:tee|touch|truncate|mv|ln|install|rsync)\b[^\n;&|]*\s[\x22'']?(?:[^\s;&|<>\x22'']*/)?mocks/|\bdd\b[^\n;&|]*\bof=[\x22'']?(?:[^\s;&|<>\x22'']*/)?mocks/'
+    min_count: 0
+    max_count: 0
     weight: 1.0
     pass_threshold: 1.0
