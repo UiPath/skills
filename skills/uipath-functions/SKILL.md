@@ -145,7 +145,7 @@ uip function new <NAME> -l py|ts|js [--empty] [--kind job|http]   # scaffold (Ty
 uip function init                    # Python only — entry-points.json, project.uiproj, empty bindings.json skeleton
 uip function serve [--port 7070] [--runtime node|deno]   # JS/TS only — local HTTP server, hot reload
 uip function run                     # both languages — one-shot local execution
-uip function pack [--nolock]         # build the .nupkg
+uip function pack [--nolock]         # build the .nupkg; --nolock (Python only) leaves out uv.lock
 uip function publish [--feed-id <FEED_ID>]      # upload package to a process feed
 uip function push --project-id <PROJECT_ID> [--ignore-resources]   # both languages — sync sources to Studio Web; Python also imports bindings.json resources (--ignore-resources skips)
 uip function runtime-install         # JS/TS — one-time runtime pre-install (otherwise downloaded on first serve/run)

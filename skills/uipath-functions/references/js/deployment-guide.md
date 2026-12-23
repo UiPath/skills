@@ -7,14 +7,13 @@ Pack → publish → release update → live HTTP endpoint. Covers package anato
 ## Pack
 
 ```bash
-uip function pack            # -> .uipath/<PACKAGE>.<VERSION>.nupkg
-uip function pack --nolock   # exclude package-lock.json from the package
+uip function pack   # -> .uipath/<PACKAGE>.<VERSION>.nupkg
 ```
 
 `<PACKAGE>`/`<VERSION>` come from `package.json` `name`/`version`. The package ships **raw sources — no bundling, no compilation**:
 
 - Entire project tree copied verbatim into `content/`, excluding `node_modules`, `.git`, `.env`, `.deno`, `dist`, `.uipath`, `*.nupkg` (extra excludes via `uipath.json` `packOptions.directoriesExcluded`/`filesExcluded`).
-- `package-lock.json` included by default; `--nolock` or `packOptions.includeLockFile: false` drops it.
+- `package-lock.json` is always included. `--nolock` and `packOptions.includeLockFile: false` are ignored for JS/TS projects.
 - `.npmrc` ships **sanitized**: `@uipath:*` scope lines and credential lines (`_authToken`, `_auth`, `_password`) are stripped; the file is omitted entirely if only comments remain. Custom scope routes (e.g. `@acme:registry=...`) survive.
 - Generated manifests: `entry-points.json`, `bindings_v2.json`, `operate.json`, `package-descriptor.json` — see [bindings-guide.md](bindings-guide.md).
 
