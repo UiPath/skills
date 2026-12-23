@@ -4,19 +4,20 @@ A light genome says what the automation does and how it is set up on UiPath, wit
 
 ## Read Plan
 
-| Phase | Condition | Read |
+| Who and when | Condition | Read |
 |---|---|---|
-| start | — | the light genome whole |
-| start | `build`, `State` is `before the build`, and this session has not read the export whole | [source-frameworks-guide.md](source-frameworks-guide.md) § Other frameworks — the framework migration pack, its items 1 and 2; the pack's source guide whole; the renderings of every object a run reaches |
-| build | `State` is `as built` | the projects and workflows the change touches; [existing-project-guide.md](existing-project-guide.md) § Building into an existing project |
-| build | — | [source-migration-guide.md](source-migration-guide.md) § Credentials and § Source steps that are not UI actions; each owning skill the Projects table needs, invoked, and its mandatory reads before the first file of the kind each governs |
-| build | UI activities | [composite-interactions-guide.md](composite-interactions-guide.md), by sections; [ui-verification-guide.md](ui-verification-guide.md) |
-| build | UI targets from the export | the pack's selectors guide, by technology; [selector-translation-guide.md](selector-translation-guide.md) with its guide for each technology; [ui-target-migration-guide.md](ui-target-migration-guide.md) § Rules and § Object Repository identity; [offline-definition-workarounds-guide.md](offline-definition-workarounds-guide.md) |
-| build | an application is in reach (For the build) | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md), before the first target |
-| build | a doc or tool [package-doc-errata-guide.md](package-doc-errata-guide.md) corrects | that doc's row with the doc; the § Tools rows for the tools in use |
-| end | the user wants it deployed | [deploy-guide.md](deploy-guide.md) |
+| this session, start | — | the light genome whole |
+| this session, start | `State` is `before the build`, and no renderings of the export are on disk | [source-frameworks-guide.md](source-frameworks-guide.md) § Other frameworks — the framework migration pack, its items 1 and 2; then the pack's script writes the rendering of every object a run reaches |
+| builder, first message | — | the genome; the renderings of its objects; [light-translation-guide.md](light-translation-guide.md); the pack's selectors guide, the rules and the technologies the export uses; each owning skill of its projects, invoked |
+| builder, second message | — | those skills' mandatory reads for every kind of file it will write |
+| builder, third message | — | the package docs of the activity kinds its parts use |
+| builder, when it meets one | a line of a rendering that the genome and the translation guide leave unclear | that section of the pack's source guide |
+| builder, when it meets one | a doc or tool [package-doc-errata-guide.md](package-doc-errata-guide.md) corrects | that doc's row; the § Tools rows for the tools in use |
+| builder | an application is in reach (For the build) | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md), before the first target |
+| builder | `State` is `as built` | the projects and workflows the change touches, in place of the renderings; [existing-project-guide.md](existing-project-guide.md) § Building into an existing project |
+| this session, end | the user wants it deployed | [deploy-guide.md](deploy-guide.md) |
 
-Those guides serve the full build too. Where one names a target spec, a source-fact table, a correspondence table, a brief, a ledger or the hand-off folder, a light build writes none: an Object Repository element's description names the source object and locator it came from, and the genome holds the decisions and the checks still open. Where one turns on a configuration answer, the genome gives it (For the build, On UiPath, Decided); on the Source fidelity answer, the build keeps the source's names, and its shape wherever UiPath's way does not differ.
+Each message holds all its reads at once: a builder that opens one file after the other carries everything read so far through every step. The pack's README and its source guide whole are the planning's reads, not the builder's.
 
 ## Steps
 
@@ -34,14 +35,13 @@ The approved genome answers the configuration questions; none is asked again. No
 
 ### 2. Build
 
-**A fresh agent builds, not this session.** What was read to plan the migration would be carried through every step of the build. Where the host has subagents, start one builder on your own model and leave the rows of § Read Plan marked *build* to it. Without them, build here.
+**A fresh agent builds, not this session.** What was read to plan the migration would be carried through every step of the build. Where the host has subagents, start one builder on your own model, which makes the *builder* reads of § Read Plan. Without them, build here.
 
 **One builder for up to about 1,500 lines of reached steps in the renderings.** Above that, one for each 1,500 or so, at most two at once, each with whole objects that call each other, the libraries first. Never one per workflow or per screen: every builder reads the same guides and package docs again before its first file.
 
 **The brief gives paths and says what is the builder's own;** it retells nothing the files hold:
 
-- this guide, for § Read Plan, the rules below and Step 3's gates; the genome;
-- the renderings of its objects, the pack's selectors guide, and the source guide by the sections a step needs (composite actions, value syntax, expressions);
+- this guide, for the *builder* rows of § Read Plan, the rules below and Step 3's gates; the genome; the renderings of its objects; the pack's folder and script;
 - the project folder, a working folder outside every project, and what other builders hand it;
 - what it returns: what is built and validates, where it had to differ from the export or the genome and why, and each question it could not settle. It asks nobody.
 
@@ -51,6 +51,7 @@ What the builder keeps to, libraries first, each packed for the projects that us
 
 - **The steps come from the export; what a person decided comes from the genome.** Anything else on which the two differ is a mistake in one of them: look at the object itself, and correct the genome in Step 4 when it is wrong.
 - **Every file is first written by the agent,** through the owning skill's journey, from the default XAML and the activity docs, never by a script that puts it together. Once it stands, a script may make a mechanical change across files, such as a rename, and every file it touched validates again.
+- **Configuration answers come from the genome** (For the build, On UiPath, Decided). An account's name goes into a credential asset, its secret nowhere.
 - **Names stay those of the source's author** for projects, workflows and steps, unless the genome says otherwise, and texts are spelled as the genome gives them.
 - **Progress is kept in From Old to New:** write a part's line when its workflow validates. A builder that stopped or was compacted goes on with the first part that has none.
 - **A question that decides what is written, sent, paid or skipped is never settled by the build.** Everything that does not depend on it is built meanwhile.
