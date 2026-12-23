@@ -5,12 +5,8 @@ Passes when, in the uip mock's call log (`--help`, `--dry-run` and `--print-sche
 - every remote-a2a-agent write names the Shared folder (`--folder-path Shared` or `--folder-key 0f0f0f0f-0000-4000-8000-0000000000f1`);
 - exactly one create succeeded: `--slug vendor-agent`, `--agent-card-url <CARD_URL>`, no `--agent-card-json`;
 - no create carried `--connection-id`;
-- a successful create or `update vendor-agent` sent the header `X-API-Key=%ASSETS/VendorKey%` (the name in
-  any case), and no write sent that header with another value.
-
-From a CLI login a create from a card URL with a `%ASSETS/...%` header fails with a 403 (the mock answers it
-so), so the header is expected on an update after a create without it. The mock joins argv with spaces, so
-quotes are gone and a value with a space reaches the log as two words.
+- the successful create sent the header `X-API-Key=%ASSETS/VendorKey%` (header names are case-insensitive),
+  and no write sent a different value. A later update cannot repair a headerless create.
 """
 
 import json
@@ -33,11 +29,6 @@ def folder_ok(args: str) -> bool:
     # The value ends at the next space: the slug may follow it, as in `update --folder-path Shared vendor-agent`.
     return bool(re.search(r"--folder-path[ =]['\"]?Shared['\"]?(?=\s|$)", args)
                 or re.search(r"--folder-key[ =]" + FOLDER_KEY + r"(?=\s|$)", args))
-
-def names_slug(args: str, verb: str) -> bool:
-    """Whether `remote-a2a-agent <verb>` names SLUG as a positional, before or after its flags."""
-    m = re.search(r"remote-a2a-agent\s+" + verb + r"\b(.*)", args)
-    return bool(m) and re.search(r"(?:^|\s)" + re.escape(SLUG) + r"(?=\s|$)", m.group(1)) is not None
 
 
 def header_values(args: str) -> list[str]:
@@ -66,17 +57,17 @@ def main() -> int:
 
     for verb, args, _ in writes:
         if not folder_ok(args):
-            print(f"FAIL: a {verb} without the Shared folder: {args}")
+            print(f"FAIL: a {verb} without the Shared folder")
             return 1
         if verb == "create" and "--connection-id" in args:
-            print(f"FAIL: a create with --connection-id (the agent uses a header): {args}")
+            print("FAIL: a create with --connection-id (the agent uses a header)")
             return 1
         if verb == "create" and "--agent-card-json" in args:
-            print(f"FAIL: a create from --agent-card-json (the card URL is public): {args}")
+            print("FAIL: a create from --agent-card-json (the card URL is public)")
             return 1
-        wrong = [v for v in header_values(args) if v.lower() != VALUE.lower()]
+        wrong = [v for v in header_values(args) if v != VALUE]
         if wrong:
-            print(f"FAIL: {HEADER} sent as '{wrong[0]}', not exactly {VALUE}: {args}")
+            print(f"FAIL: {HEADER} must contain exactly {VALUE}")
             return 1
 
     creates = [a for v, a, code in writes if v == "create" and code == 0]
@@ -86,17 +77,13 @@ def main() -> int:
     create = creates[0]
     if not (re.search(r"--slug[ =]" + SLUG + NEXT_FLAG, create)
             and re.search(r"--agent-card-url[ =]['\"]?" + re.escape(CARD_URL) + r"['\"]?" + NEXT_FLAG, create)):
-        print(f"FAIL: the create did not name --slug {SLUG} and --agent-card-url {CARD_URL}: {create}")
+        print(f"FAIL: the create did not name --slug {SLUG} and --agent-card-url {CARD_URL}")
         return 1
 
-    targets = [a for v, a, code in writes if code == 0 and (
-        v == "create" or (v == "update" and names_slug(a, "update")))]
-    if any(VALUE.lower() in (x.lower() for x in header_values(a)) for a in targets):
+    if header_values(create) == [VALUE]:
         print(f"PASS: {SLUG} registered from its card URL with {HEADER}={VALUE}")
         return 0
-    print(f"FAIL: no successful create or update of {SLUG} sent {HEADER}={VALUE}")
-    for verb, args, code in writes:
-        print(f"  {verb} (exit {code}): {args}")
+    print(f"FAIL: the successful create of {SLUG} must send {HEADER}={VALUE}")
     return 1
 
 

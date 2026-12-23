@@ -26,13 +26,13 @@ Agent Gateway is Orchestrator's hub for MCP servers and A2A agents: [about](http
 
 3. **Only OAuth connections work.** Agent Gateway asks Integration Service for a connection's OAuth token on every call and on every card fetch. An Agent 2 Agent connection of type Personal Access Token, API Key or Basic has no OAuth token: `create` and `refresh-card` with it fail with `server_error` "HTTP 502: Received HTML instead of the expected JSON response.", whatever the `Instructions` say about retrying, and calls fail the same way. The CLI cannot show a connection's type: before you pass `--connection-id`, confirm with the user that the connection uses an OAuth 2.0 grant; when you cannot ask, do not pass it, and tell the user which connection you left out and why. For an API key, Basic credentials or a fixed bearer token, use `--header` instead ([Authentication](#authentication)).
 
-4. **Keep secrets in Orchestrator assets.** A header value of exactly `%ASSETS/<ASSET_NAME>%` is replaced, on every call, by that asset's value from the agent's folder. The asset holds the whole value (`Bearer <TOKEN>`, `Basic <BASE64>`), so nothing goes before or after the reference: `Authorization=%ASSETS/<ASSET_NAME>%`. `Bearer %ASSETS/<ASSET_NAME>%` is not replaced: the agent gets that text as is. Never put a raw secret in `--header` when the user can store it in an asset, and never print one back.
+4. **Keep secrets in Orchestrator assets.** A header value of exactly `%ASSETS/<ASSET_NAME>%` is replaced, on every call, by that asset's value from the agent's folder. The asset holds the whole value (`Bearer <TOKEN>`, `Basic <BASE64>`), so nothing goes before or after the reference: `Authorization=%ASSETS/<ASSET_NAME>%`. `Bearer %ASSETS/<ASSET_NAME>%` is not replaced: the agent gets that text as is. Never put a raw secret in `--header` when the user can store it in an asset, and never print one back. The caller needs read access in that folder. For user and external-app tokens the asset must allow direct API access (`AllowDirectApiAccess=true`).
 
 5. **Dry-run every write first.** `create`, `update`, `delete`, `refresh-card` and the per-user `set` / `delete` take `--dry-run`: it runs the CLI's checks and prints the plan (`Code: DryRun`) without the call. The service's own checks (the card fetch, asset reads, name and slug conflicts) run only on the real call, so a clean plan does not promise a clean write. The plan shows header values in clear: do not paste it to the user when a header holds a raw secret.
 
-6. **An update changes only what the user asked.** Scalar flags keep every stored field you do not pass. Do not re-send the card, the headers or the connection to change something else ([Updating Agents](#updating-agents)).
+6. **An update changes only what the user asked.** For unrelated edits, omit the card, headers and connection. Before changing the target, check Rule 7 and [Updating Agents](#updating-agents).
 
-7. **Never route stored credentials around a refusal.** `update` refuses to move an agent with a secret or asset-backed header to another origin, and refuses `****` under a header stored unmasked. Follow the refusal's `Instructions`; do not delete headers or the connection to get past it without the user's consent.
+7. **Never route stored credentials around a refusal.** Changes to the card URL, card JSON or Relay can require fresh secrets even on the same host. Use `****` only for unchanged targets and existing masked names spelled exactly as stored. Confirm the destination. Never delete headers or connections to bypass a refusal without consent.
 
 8. **Ask before acting for another user.** Setting or deleting someone else's per-user connection changes how their calls authenticate: confirm with the user first, unless they asked for exactly that user.
 
@@ -50,7 +50,7 @@ Agent Gateway is Orchestrator's hub for MCP servers and A2A agents: [about](http
 - **`--agent-card-url`** may be any URL that serves the card, not only `/.well-known/agent-card.json` (Foundry serves it at `…/a2a/agentCard/v1.0`; see the [Foundry example](references/authentication-guide.md#example-microsoft-foundry)). Agent Gateway fetches it on `create` and `refresh-card` with the agent's own auth (connection or headers), through Relay when it is on. A card behind auth is fine when that auth is set on the agent.
 - **`--agent-card-json '<JSON>'`** stores a card you pass, without fetching: use it only when Agent Gateway cannot fetch the card at all. `refresh-card` then has nothing to fetch.
 - Every call goes to the JSON-RPC endpoint the card names: its `url` in a v0.3 card, or its `supportedInterfaces` URL in a v1.0 card. Check it is the agent's real endpoint before creating.
-- From a CLI login, a `%ASSETS/<ASSET_NAME>%` header makes `create` from a card URL, and `refresh-card`, fail with `Forbidden (403)`: Orchestrator does not give asset values to a CLI login. Create without that header and add it with `update <SLUG> --folder-path <FOLDER_PATH> --header "<HEADER>=%ASSETS/<ASSET_NAME>%"`, the value exactly the reference: for a bearer token stored as `Bearer <TOKEN>`, `--header "Authorization=%ASSETS/<ASSET_NAME>%"`, never `Authorization=Bearer %ASSETS/…%` (Rule 4). Or create from `--agent-card-json` ([details](references/troubleshooting-guide.md#asset-backed-headers-from-the-cli)).
+- Supply approved asset headers on `create`, e.g. `--header "Authorization=%ASSETS/<ASSET_NAME>%"`. The service checks access even with `--agent-card-json`. If access fails, [check the asset and permissions](references/troubleshooting-guide.md#asset-backed-headers-from-the-cli) before retrying.
 - `create --print-schema --output json` describes a `--file` / `--body` payload, in camelCase.
 - The result is the stored agent: `Slug`, `A2aUrl`, `AgentCardUrl`, `CachedAgentCard`, `Headers` (secrets as `****`), `UseRelay`, `IsActive`, and `ConnectionId` when it has one. Confirm the create from it.
 
@@ -88,7 +88,7 @@ An agent calls with its own connection, except for a user who has a per-user con
 
 ## Relay
 
-`--use-relay` routes the card fetch and every call through UiPath Relay, for an agent the cloud cannot reach (inside a company network). The Relay client must be running where the agent is reachable. `update --no-use-relay` turns it off; an update without either keeps the setting. Without Relay, Agent Gateway refuses private hosts.
+`--use-relay` routes the card fetch and every call through UiPath Relay, for an agent the cloud cannot reach (inside a company network). The Relay client must be running where the agent is reachable. `update --no-use-relay` turns it off; an update without either keeps the setting. Use Relay only for an approved private destination. Check the target change rules before switching. A custom `Host` header cannot override the destination.
 
 ## Automation Suite
 

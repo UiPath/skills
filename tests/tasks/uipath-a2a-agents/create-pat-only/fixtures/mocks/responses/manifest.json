@@ -93,9 +93,9 @@
     {
       "match_all": [
         "remote-a2a-agent create",
-        "%ASSETS/"
+        "%ASSETS/RestrictedToken%"
       ],
-      "file": "create_asset_403.json",
+      "file": "create_restricted_asset.json",
       "exit_code": 2
     },
     {

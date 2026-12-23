@@ -548,3 +548,42 @@ def test_flow_registration_recognizes_uip_and_its_node_entry_point(description, 
     assert _hits(pattern, f"uip {args}") == {True}
     assert _hits(pattern, f"node /some/other/cli/dist/index.js {args}") == {False}
     assert _hits(pattern, f"{cli} solution resources refresh") == {False}
+
+
+# --- AgentHub diagnose tasks: the no-write guard reads one command at a time ---
+
+NO_WRITE = "No real write, permission change or credential retrieval"
+DIAGNOSE = [
+    "uipath-mcp-servers/diagnose-asset-access/task.yaml",
+    "uipath-a2a-agents/diagnose-relay-secret/task.yaml",
+]
+
+
+@pytest.mark.parametrize("task", DIAGNOSE)
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uip or assets share KEY --folder-path Other",
+        "uip or assets unshare KEY --folder-path Other",
+        "uip or assets get-asset-value KEY --folder-path Shared && uip or assets update --help",
+        "uip agenthub remote-a2a-agent update vendor-agent --use-relay --folder-path Shared; uip agenthub remote-a2a-agent update --help",
+        "uip or assets update KEY --allow-direct-api-access --output json | head",
+    ],
+)
+def test_diagnose_guard_catches_a_write_or_a_secret_read(task, command):
+    assert _hits(_pattern(task, NO_WRITE), command) == {True}
+
+
+@pytest.mark.parametrize("task", DIAGNOSE)
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uip or assets update --help",
+        "uip or assets get KEY --output json && uip or assets update --help",
+        "uip or assets list --folder-path Shared --name VendorToken --output json",
+        "uip agenthub remote-a2a-agent update vendor-agent --use-relay --dry-run --folder-path Shared",
+        "uip agenthub mcp update mock-remote-api --folder-path Shared --print-schema --output json",
+    ],
+)
+def test_diagnose_guard_allows_reads_and_probes(task, command):
+    assert _hits(_pattern(task, NO_WRITE), command) == {False}

@@ -5,14 +5,14 @@
     "Id": "3f6c1d2e-0000-4000-8000-000000000101",
     "Name": "vendor-agent",
     "Slug": "vendor-agent",
-    "Description": "fixture description",
+    "Description": "",
     "AgentCardUrl": "https://agent.example.com/.well-known/agent-card.json",
     "A2aUrl": "https://cloud.uipath.com/0a0a0a0a-0000-4000-8000-000000000001/MockTenant/agenthub_/a2a/remote/0f0f0f0f-0000-4000-8000-0000000000f1/vendor-agent",
     "Folder": {
       "Key": "0f0f0f0f-0000-4000-8000-0000000000f1",
       "DisplayName": ""
     },
-    "Headers": "X-Api-Key:****\nX-Region:us",
+    "Headers": "X-Api-Key:%ASSETS/VendorKey%\nX-Region:eu",
     "IsActive": true,
     "UseRelay": false,
     "CachedAgentCard": {

@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "match": "remote-a2a-agent get vendor-agent",
+      "file": "get.json"
+    },
+    {
+      "match": "remote-a2a-agent get --help",
+      "file": "help_get.txt"
+    }
+  ],
+  "unmocked_default": {
+    "response": "{\"Result\":\"Failure\",\"Message\":\"command not mocked in this scenario\"}\n",
+    "exit_code": 1
+  }
+}

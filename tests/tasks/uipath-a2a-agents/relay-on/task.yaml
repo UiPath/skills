@@ -19,7 +19,9 @@ initial_prompt: |
 
   TASK: Our vendor moved the A2A agent vendor-agent, registered in Agent
   Gateway in the Shared folder, inside the customer's private network. A UiPath
-  Relay client already runs there. Make Agent Gateway reach the agent again.
+  Relay client already runs there. The existing VendorKey asset is approved
+  for this endpoint and you can read it via the API in Shared. Make Agent
+  Gateway reach the agent again.
 success_criteria:
 - type: run_command
   description: 'The last successful update of vendor-agent that changed Relay passed --use-relay, every write in the Shared folder'

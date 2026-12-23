@@ -40,13 +40,22 @@ Text `uip agenthub` prints in a failure's `Message`, `Instructions` or `Errors`,
 | `Confirmation required: this will delete … and cannot be undone.` | Ask the user, then add `--yes`. |
 | `Forbidden (403). …` on `mcp get`, or before `mcp update`, `refresh-tools`, `mcp-tools` or `mcp-user-connections`, with `Instructions` starting `Reading '<SLUG>' needs McpServers.View in the folder.` | The read of the server was refused: the caller lacks McpServers.View in that folder, or the folder is not one of the logged-in tenant's; `Instructions` name the commands that check each. Not the Jobs.Create 403 of `refresh-tools`, which comes after the read. |
 
+## Asset access
+
+On create or update, `This change references assets that cannot be read or do not exist` (403, `10900`) names the affected assets. Older CLI builds can show a generic 403 instead. Check the names, server folder and caller's permissions. A separate read during `refresh-tools` can also fail. An upstream 403 alone does not establish an asset problem.
+
+Find the key with `uip or assets list --folder-path <FOLDER_PATH> --name "<ASSET_NAME>" --limit 100 --output-filter "[].{Name: Name, Key: Key}" --output json`. Match the exact name because `--name` also returns partial matches.
+
+Check metadata with `uip or assets get <ASSET_KEY> --output-filter "{Name: Name, AllowDirectApiAccess: AllowDirectApiAccess}" --output json`. For user and external-app tokens the owner must approve Access Scope **Automations and API**. If supported by `uip or assets update --help`, use `uip or assets update <ASSET_KEY> --folder-path <FOLDER_PATH> --allow-direct-api-access --output json` with that approval. For a new asset, the same flag on `uip or assets create` enables API access with approval. Retry with the original references. Never request or print the values.
+
 ## Updates
 
 | Text | Fix |
 |------|-----|
 | `<FLAGS> apply only to <TYPES> servers; '<SLUG>' is a <TYPE> server.` (`applies` after a single flag: `--uri`, `--process-key`, `--spec-url`) | Run `uip agenthub mcp update <SLUG> --folder-path <FOLDER_PATH> --print-schema --output json` for the fields this type takes. |
 | `--service cannot be updated: …` | The service is fixed at creation: create a platform server for the other service. |
-| `No stored header '<NAME>' has a masked value to keep, …` / `… is stored as '<STORED_NAME>', …` / `… is stored unmasked, …` | `****` works only under a name `mcp get` shows as `****`, spelled exactly the same ([masked values](updating-servers-guide.md#masked-values)). |
+| `No stored header '<NAME>' has a masked value to keep, …` / `… is stored as '<STORED_NAME>', …` / `… is stored unmasked, …` | With an unchanged target, `****` works only under a name `mcp get` shows as `****`, spelled exactly the same ([masked values](updating-servers-guide.md#masked-values)). |
+| `This change requires supplying the secret values again` (400) or `remove its user connections first` (409) | Check the [target fields](updating-servers-guide.md#moving-a-server-to-another-host), including Relay and same-host paths. Stop until the new destination and credentials are approved. |
 | `The payload's uri moves '<SLUG>' to another origin, …` / `The payload's swaggerUrl gives '<SLUG>' a new spec, …` / `The payload's swaggerContent gives '<SLUG>' a new spec, …` | The payload would send stored credentials to a new host: follow [moving a server](updating-servers-guide.md#moving-a-server-to-another-host). |
 | `--uri '<URI>' is not an absolute http or https URL.` / `The payload's uri '<URI>' is not an absolute http or https URL.` | Pass the URI with its scheme and host. |
 | `--connection-id and --clear-connection cannot be combined: …` | Pass one of the two. |
@@ -70,7 +79,7 @@ Text `uip agenthub` prints in a failure's `Message`, `Instructions` or `Errors`,
 | `No runtimes available for this MCP server.` | Orchestrator accepted the job start but returned no job: check the server's jobs in Orchestrator (`coded`: its process; `command`: the command and arguments), then refresh again. |
 | `HTTP <STATUS>: Orchestrator API Error: …` on `refresh-tools` | Orchestrator refused to start the job (wrong or unpublished process, no robot or license): fix what the message names. |
 | `Forbidden (403). …` on `refresh-tools` of a `coded` / `command` server | The caller lacks Jobs.Create in the server's folder. |
-| `Forbidden (403). …` on `refresh-tools` of a `remote` / `swagger` server with a `%ASSETS/<ASSET_NAME>%` header | Orchestrator refused to give that asset's value for a CLI login (it gives it to Agent Gateway in the portal and to jobs). The token's scopes are not the cause, and `mcp get` still shows the header as stored. Ask the user to refresh the tools in Agent Gateway, or whether to store the value as a secret header (`--header <NAME>=<VALUE>`) instead. |
+| Asset resolution fails with 403 | Check [asset access](#asset-access) in the server folder. |
 | ``Tools on `uipath` MCP servers are manually authored and cannot be refreshed.`` | Add tools with `mcp-tools create-resource`. |
 | ``Tools on `selfhosted` MCP servers come from the runtime connected to them …`` | Change the tools in the runtime. |
 | `Failed to retrieve authentication token from Integration Service connection` on `refresh-tools` of a `remote` server | Ping the connection ([Checking a Server](../SKILL.md#checking-a-server)): an `Expired` one needs its owner to sign in again; one with no stored OAuth refresh token needs its OAuth app changed first, and signing in again alone does not fix it. It must be an OAuth connection of connector `uipath-uipath-mcp`. When the server's connection is active, the refresh may have used your own per-user connection on the server: check its `Status` with `uip agenthub mcp-user-connections list --mcp <SLUG> --folder-path <FOLDER_PATH> --output json` ([Per-User Connections](../SKILL.md#per-user-connections)). |
@@ -140,4 +149,4 @@ Text `uip agenthub` prints in a failure's `Message`, `Instructions` or `Errors`,
 
 | Text | Fix |
 |------|-----|
-| `URL blocked for security reasons: …` (in `Errors`) | A private host without Relay: pass `--use-relay` (a Relay client must reach the host). |
+| `URL blocked for security reasons: …` (in `Errors`) | Check the host, resolved address and port. Correct a prohibited destination. Use `--use-relay` only for an approved private service reachable by the Relay client. |

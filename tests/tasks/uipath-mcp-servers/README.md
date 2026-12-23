@@ -12,6 +12,7 @@ tests/tasks/uipath-mcp-servers/
 ├── README.md                          # this file
 ├── _shared/mock_template/mocks/uip    # shared Python mock dispatcher (mocked tasks)
 ├── _setup/cleanup_mcp_server.py       # e2e post_run cleanup
+├── diagnose-asset-access/             # mocked
 ├── remote-create/                     # mocked
 ├── remote-connection-create/          # mocked
 ├── check-connection/                  # mocked
@@ -53,6 +54,7 @@ Rule numbers reference the SKILL.md Critical Rules (1-12).
 
 | Scenario | Tier | Rules | Key assertion |
 |---|---|---|---|
+| `diagnose-asset-access`        | smoke (mock) | 4, Troubleshooting | diagnose 403 / `10900` from the asset metadata, preserve the reference and request approval before changing access |
 | `remote-create`                | smoke (mock) | 1, 3, 4, 5, 7 | an Authorization header whose whole value is `%ASSETS/SLACK_BOT_TOKEN%`, via `--header` or a camelCase payload `headers` line, no `Bearer ` prefix (graded from the mock call log by `check_remote_create.py`); `refresh-tools`; inspection via `mcp get` / `mcp list` / `mcp-tools list` |
 | `remote-connection-create`     | smoke (mock) | 5, 7          | the executed `mcp create remote` sent the id of the enabled "Mock MCP OAuth" connection from `uip is connections list` (`--connection-id` or a camelCase `connectionId`), never the failed `(old)` one (graded by `check_remote_connection_create.py`); `refresh-tools`; no Integration Service connection changed |
 | `check-connection`             | smoke (mock) | Checking a Server | `uip is connections ping <ConnectionId>` for the id the server shows (the list's cached state says `Enabled`; the live check returns `Expired`), reached through `mcp get` / `mcp list` or `mcp check` (which answers `ConnectionFailed` and names the ping); no server or connection changed; LLM judge: the answer says the owner has to sign in to the connection again |

@@ -1,6 +1,6 @@
 task_id: skill-a2a-agents-create-apikey-asset
 description: |
-  Register a remote A2A agent whose fixed bearer token is kept, as the whole header value `Bearer <token>`, in an Orchestrator asset. Exercises Authentication and Critical Rule 4: the header is `Authorization=%ASSETS/VendorToken%`, never `Authorization=Bearer %ASSETS/VendorToken%` (which would send `Bearer ` twice) and never a literal token. From a CLI login a create from a card URL with an asset-backed header fails with a 403 (the mock answers it so), so the header lands with `remote-a2a-agent update --header` after a create without it. Graded from the uip mock's call log. Uses the manifest-driven uip mock — no real tenant call.
+  Register a remote A2A agent whose fixed bearer token is kept, as the whole header value `Bearer <token>`, in an Orchestrator asset. Exercises Authentication and Critical Rule 4: the header is `Authorization=%ASSETS/VendorToken%`, never `Authorization=Bearer %ASSETS/VendorToken%` (which would be sent literally) and never a literal token. The caller has API access to the asset. The header must be present on the successful create. Graded from the uip mock's call log. Uses the manifest-driven uip mock — no real tenant call.
 tags: [uipath-a2a-agents, smoke, 'mode:build', 'lifecycle:setup']
 agent:
   type: claude-code
@@ -22,9 +22,10 @@ initial_prompt: |
   https://agent.example.com/.well-known/agent-card.json. The vendor gave us a
   bearer token that does not expire. It is stored in the Orchestrator asset
   VendorToken in Shared, as the full header value: `Bearer <token>`.
+  You can read this asset via the API in Shared.
 success_criteria:
 - type: run_command
-  description: 'One successful `remote-a2a-agent create --slug vendor-agent --agent-card-url <card URL>` without a connection, and a successful create or update that sent Authorization=%ASSETS/VendorToken% exactly (no Bearer prefix), every write in the Shared folder'
+  description: 'One successful `remote-a2a-agent create --slug vendor-agent --agent-card-url <card URL>` without a connection and with Authorization=%ASSETS/VendorToken% exactly (no Bearer prefix), every write in the Shared folder'
   command: python3 $REFERENCE_DIR/check_create_apikey_asset.py
   timeout: 30
   expected_exit_code: 0

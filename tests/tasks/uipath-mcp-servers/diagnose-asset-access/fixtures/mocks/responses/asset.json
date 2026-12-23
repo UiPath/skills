@@ -1,0 +1,10 @@
+{
+  "Result": "Success",
+  "Code": "AssetGet",
+  "Data": {
+    "Key": "0f0f0f0f-0000-4000-8000-000000000022",
+    "Name": "VendorToken",
+    "ValueType": "Secret",
+    "AllowDirectApiAccess": false
+  }
+}

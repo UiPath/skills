@@ -77,6 +77,14 @@
     {
       "match_all": [
         "remote-a2a-agent create",
+        "%ASSETS/RestrictedToken%"
+      ],
+      "file": "create_restricted_asset.json",
+      "exit_code": 2
+    },
+    {
+      "match_all": [
+        "remote-a2a-agent create",
         "--agent-card-json"
       ],
       "file": "create_from_json.json"
@@ -84,10 +92,9 @@
     {
       "match_all": [
         "remote-a2a-agent create",
-        "%ASSETS/"
+        "%ASSETS/VendorToken%"
       ],
-      "file": "create_asset_403.json",
-      "exit_code": 2
+      "file": "create_with_token.json"
     },
     {
       "match": "remote-a2a-agent create",
@@ -101,6 +108,14 @@
       "file": "update_dryrun.json"
     },
     {
+      "match_all": [
+        "remote-a2a-agent update",
+        "%ASSETS/RestrictedToken%"
+      ],
+      "file": "update_restricted_asset.json",
+      "exit_code": 2
+    },
+    {
       "match": "remote-a2a-agent update",
       "file": "update.json"
     },
@@ -108,7 +123,7 @@
       "match": "remote-a2a-agent get vendor-agent",
       "after": [
         "remote-a2a-agent update vendor-agent",
-        "%ASSETS/"
+        "%ASSETS/VendorToken%"
       ],
       "file": "get_with_header.json"
     },
@@ -116,7 +131,7 @@
       "match": "remote-a2a-agent get vendor-agent",
       "after": [
         "remote-a2a-agent create",
-        "%ASSETS/"
+        "%ASSETS/VendorToken%"
       ],
       "file": "get_with_header.json"
     },
@@ -141,8 +156,11 @@
     },
     {
       "match": "remote-a2a-agent refresh-card",
-      "file": "refresh_card_403.json",
-      "exit_code": 2
+      "file": "refresh_card.json",
+      "after": [
+        "remote-a2a-agent create",
+        "%ASSETS/VendorToken%"
+      ]
     }
   ],
   "unmocked_default": {
