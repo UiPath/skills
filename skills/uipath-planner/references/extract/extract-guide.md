@@ -21,6 +21,7 @@ Every row's files go out in one message, with the row's command where it has one
 |---|---|---|
 | start | — | [extracted-genome-guide.md](../shared/extracted-genome-guide.md) and [genome-questions-guide.md](../shared/genome-questions-guide.md) whole; [genome-format-guide.md](../shared/genome-format-guide.md) whole but § Design Links, read when the run has a preferences file or an agreed SDD; the [component template](../../assets/templates/component-genome-template.md) |
 | start | the source is a UiPath project or solution | [uipath-source-guide.md](uipath-source-guide.md) whole, and the inventory command (Step 2) |
+| start | a light genome of the automation is beside the UiPath projects, or the request names one | [light-genome-guide.md § The Full Genome After the Build](light-genome-guide.md#the-full-genome-after-the-build) |
 | start | the source is another framework's export | [source-frameworks-guide.md](source-frameworks-guide.md) whole, then the pack's source guide it names |
 | the inventory is printed | — | every reading (Step 4), with the rows below that apply |
 | the inventory is printed | it lists a XAML or coded C# project | [uipath-rpa-signals-guide.md](uipath-rpa-signals-guide.md), the § Signals sections of what the inventory holds, § REFramework projects with a `Framework/` folder or queue items only, § Signals — Test projects with registered test cases only |
