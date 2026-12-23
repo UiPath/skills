@@ -4,7 +4,7 @@
 
 ## UiPath sources
 
-A UiPath source (`.uipx`, `project.json`, `project.uiproj`, `.xaml`/`.cs`, `.flow`, `.bpmn`, `caseplan.case`, `caseplan.json`, `agent.json`, `Workflow.json`, `uipath.json`) is read whole with [uipath-source-guide.md](uipath-source-guide.md), deployed state included. A `.bpmn` here is an existing process project to document; a BPMN model handed over as the design to build from is input to `design`, not a source.
+A UiPath source (`.uipx`, `project.json`, `project.uiproj`, `.xaml`/`.cs`, `.flow`, `.bpmn`, `caseplan.case`, `caseplan.json`, `agent.json`, `Workflow.json`, `uipath.json`) is read whole with [uipath-source-guide.md](uipath-source-guide.md), its deployed state with [uipath-deployed-state-guide.md](uipath-deployed-state-guide.md). A `.bpmn` here is an existing process project to document; a BPMN model handed over as the design to build from is input to `design`, not a source.
 
 ## Other frameworks — the framework migration pack
 

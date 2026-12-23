@@ -86,6 +86,14 @@ def test_code_token_fails_strict_only(tmp_path):
     assert run(tmp_path, text, profile="strict") == 1
 
 
+def test_file_name_passes_only_inside_a_quoted_text(tmp_path):
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8")
+    quoted = text.replace("## Workflow\n", "## Workflow\n\nLogs `Main.xaml ended with {count} errors`.\n", 1)
+    assert run(tmp_path, quoted, profile="strict") == 0
+    for line in ("Runs `Main.xaml`.", 'Runs "Process Invoice.xaml".', 'Reads the 5" label, then Main.xaml writes "x y".'):
+        assert run(tmp_path, text.replace("## Workflow\n", f"## Workflow\n\n{line}\n", 1), profile="strict") == 1
+
+
 def test_unmarked_question_fails_strict_only(tmp_path):
     text = re.sub(r"\((setting|constant); default:", "(default:", COMPONENT_EXAMPLE.read_text(encoding="utf-8"), count=1)
     assert run(tmp_path, text, profile="core") == 0

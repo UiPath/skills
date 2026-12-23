@@ -4,7 +4,7 @@
 
 ## Read Plan
 
-These rows add to the rows of [author-guide.md § Read Plan](author-guide.md) that hold for every input; a goal has no SDD, so that plan's Step 7 rows hold too.
+These rows add to the rows of [author-guide.md § Read Plan](author-guide.md) that hold for every input; a goal has no SDD, so its rows for an input that is not an agreed SDD hold too.
 
 | Phase | Condition | Read |
 |---|---|---|
@@ -27,4 +27,4 @@ These rows add to the rows of [author-guide.md § Read Plan](author-guide.md) th
 
    Cover different shapes of [skill-mapping-guide.md § Common Combinations](../shared/skill-mapping-guide.md) where the answers allow — one skill on one application, no UI application, several skills across applications — so the pick sets the scope while complexity is still inferred ([author-guide.md](author-guide.md) Step 5). Invent the storyline for the answers: the combinations give shapes, the templates the depth, not stories. Present the cards as one single-select structured question, one card per option; the user merges or amends cards in a free-text answer.
 3. **An invented scenario names where its input comes from:** a public source, sample files the build writes as data files, or a generator component in the Components table. A described process brings its inputs; an invented one has none until the scenario gives them. The genome names the source in Target Applications (Actors and Systems in a process genome), and the acceptance criteria take their inputs from it.
-4. **The pick is the description.** Continue at [author-guide.md](author-guide.md) Step 4 with the chosen, merged or amended card. A prototype or workshop has no sign-off, so it gets no SDD.
+4. **The pick is the description.** An unattended run asks neither round: it proposes scenarios for what the request names, takes the first as the pick, and names the others in the closing message. Continue at [author-guide.md](author-guide.md) Step 4 with the chosen, merged or amended card. A prototype or workshop has no sign-off, so it gets no SDD.

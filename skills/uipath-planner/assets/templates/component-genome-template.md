@@ -101,7 +101,7 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 ## Configuration Questions
 
-{Questions to answer before building. Extracted genomes ask only the values the source leaves open, with the source value as the default. A value bound to the environment (host, mailbox, recipient, path or share, queue, asset or credential name) is always open. Every value the source fixes stays in the section where it acts (genome questions guide § Configuration Questions). Authored genome whose Transactional Shape is not the stub: one constant asks the item retry count and the consecutive-failure stop (transactional shape guide rule 4). Each question names its kind — setting or constant (genome questions guide § Configuration Questions).}
+{Questions to answer before building. Extracted genomes ask only the values the source leaves open, with the source value as the default. A value bound to the environment (host, mailbox, recipient, path or share, queue, asset or credential name) is always open. Every value the source fixes stays in the section where it acts (extracted genome guide § Open values). Authored genome whose Transactional Shape is not the stub: one constant asks the item retry count and the consecutive-failure stop, or the retry count alone where the items are worked in order (transactional shape guide rule 4). Each question names its kind — setting or constant (genome questions guide § Configuration Questions).}
 
 1. {Question}? ({setting | constant}; default: {value})
 2. {Question}? ({setting | constant}; default: {value})
@@ -116,7 +116,7 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 2. {The point as a question}? ({run behaviour}; answered by: {the process owner}; recommended: {the evident intent, in words}; builds now: {the source's behaviour}) — step {N}, {step name}
 3. {The reading as a question}? ({reading}; answered by: {whoever knows the process}; reading: {what the genome takes it to be, and why it is inferred}) — step {N}, {step name}
 4. {What to supply}? ({material}; answered by: {whoever holds the source}; until answered: {a placeholder, a stop}) — step {N}, {step name}
-5. {A decided question}? (decided {YYYY-MM-DD}: {the answer})
+5. {A decided question}? (decided {YYYY-MM-DD} by {role}: {the answer})
 
 *Stub when the genome has never had one: "No open decisions."*
 
@@ -178,7 +178,7 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 ## Transactional Shape
 
-{Describe, never decide: layout and rules per the transactional shape guide (§ Layout, § Rules). A component of a process keeps, per flow it takes part in, only the `Role:` line, the As-is rows of its role and `Split options: per the process genome, Flow N.`}
+{Describe, never decide: layout and rules per the transactional shape guide (§ Layout, § Rules). A component of a process keeps, per flow it takes part in, only the `Role:` line, the As-is rows of its role, a consumer's outcomes table, Configuration and Traceability, and `Split options: per the process genome, Flow N.`}
 
 **Flows:** Flow 1 — {unit}: steps {a–b} → steps {c–d}. *(standalone project only)*
 

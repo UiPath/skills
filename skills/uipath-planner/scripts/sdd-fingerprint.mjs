@@ -8,7 +8,8 @@
 // An SDD: sha256 of the SDD with LF line endings, without its `Genome` handoff row (written after the SDD is
 // agreed), an older SDD's `Tasks file` row and its `## Action Required — SME Review Items` section (the open
 // questions, written again from the genome after every write). A solution root SDD (`Project SDD role` root) is
-// hashed followed by each child SDD it lists, each normalized the same way.
+// hashed followed by each child SDD it lists, each normalized the same way. An SDD in another format (a PDF, a Word
+// file) is hashed whole.
 // A genome: sha256 of the genome with LF line endings, a process genome followed by each component genome its
 // Components table links, in order, once each.
 // check-genome.mjs imports both, and genomeRow: its strict profile fails a genome whose SDD changed since the genome
