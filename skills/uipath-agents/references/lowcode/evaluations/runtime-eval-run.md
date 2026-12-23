@@ -37,8 +37,8 @@ uip or processes get <process-key> --all-fields --output json
 ```
 
 1. **Keep an eval set and its evaluators on one workload ID.** Scheduled runs load only evaluators stored under the set's workload ID. The Evaluations tab stores an agent's under the agent ID, so a set stored under the process key cannot use them on a schedule.
-2. **Process already has evaluators or eval sets:** reuse the `WorkloadId` that `uip eval evaluator list` and `uip eval eval-set list` print, even when it is the process key.
-3. An older `uip` requires `--workload-id` on every process. There, pass the process key for a Flow or BPMN process.
+2. **Process already has evaluators or eval sets:** reuse the `WorkloadId` in the output of [evaluator list](#evaluator-list) or [eval-set list](#eval-set-list), even when it is the process key.
+3. If the command's `--help` does not say `--workload-id` defaults to the process key, the `uip` is older and requires it. Pass the process key for a Flow or BPMN process.
 4. The workload ID cannot be changed later. To move, create the evaluators and the set again.
 
 ---
@@ -170,7 +170,7 @@ CRUD for evaluators scoped by process key.
 uip eval evaluator list --process-key <guid> [--limit <n>] [--offset <n>] [--tenant <tenant>] --output json
 ```
 
-Output code: `EvaluatorList`. Fields: EvaluatorId, ExternalId, Name, Description, EvaluatorTypeId, Version, CreatedAt. Includes `Pagination` field.
+Output code: `EvaluatorList`. Fields: EvaluatorId, ExternalId, WorkloadId, Name, Description, EvaluatorTypeId, Version, CreatedAt. Includes `Pagination` field.
 
 > **Important**: Use the `ExternalId` (not `EvaluatorId`) when linking evaluators to eval sets via `--evaluator-refs`.
 
@@ -278,7 +278,7 @@ CRUD for eval sets (dataset containers) scoped by process key.
 uip eval eval-set list --process-key <guid> [--limit <n>] [--offset <n>] [--tenant <tenant>] --output json
 ```
 
-Output code: `EvalSetList`. Fields: EvalSetId, Name, Description, Version, BatchSize, EvaluatorRefs, CreatedAt. Includes `Pagination` field.
+Output code: `EvalSetList`. Fields: EvalSetId, Name, WorkloadId, Description, Version, BatchSize, EvaluatorRefs, CreatedAt. Includes `Pagination` field.
 
 ### eval-set get
 

@@ -17,13 +17,7 @@ Command reference for every `uip eval` verb: [runtime-eval-run.md](runtime-eval-
 uip or processes list --folder-path "<folder path>" --process-type Agent --output json
 ```
 
-Use `Data[].Key` as `--process-key` and `Data[].FolderKey` as `--folder-key`. `--workload-id` is the agent ID, `Data.ProjectKey` of:
-
-```bash
-uip or processes get <process-key> --all-fields --output json
-```
-
-If the process already has evaluators or eval sets, reuse the `WorkloadId` that `uip eval evaluator list` prints instead: a set and its evaluators must share one workload ID. Details: [runtime-eval-run.md § Workload ID](runtime-eval-run.md#workload-id).
+Use `Data[].Key` as `--process-key` and `Data[].FolderKey` as `--folder-key`. `--workload-id` is the agent ID, or the workload ID the process's evals already have: see [Workload ID](runtime-eval-run.md#workload-id).
 
 ## Step 2a — Import existing evaluators
 
