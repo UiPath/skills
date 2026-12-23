@@ -35,24 +35,28 @@ The approved genome answers the configuration questions; none is asked again. No
 
 **One builder writes the libraries and the processes,** for up to about 2,000 lines of reached steps in the renderings. Above that, one for each 2,000 or so, at most two at once, each with whole objects that call each other. Never one for the libraries and one for the processes of a smaller export, nor one per workflow or screen: every builder makes the same reads before its first file.
 
-**The brief is this text, filled in.** Its reads are complete: add none. What only you know (a setting, a limit of the machine, what the user said about the build) goes under Yours.
+**The brief is this text, filled in.** Its reads are complete: add none. An overview of the export (its profile, its cards, its list of settings) is no rendering of an object: what the build needs of one goes under Yours, with what only you know (a limit of the machine, what the user said about the build).
 
 ```text
 You build <ALL | PART> of a migration in <ROOT>. Work with absolute paths and write nothing outside <ROOT>.
 
-Message 1, all in parallel: read <GENOME_MD>, <RENDERING_FILES>, <SKILL_DIR>/references/light-build-guide.md,
-<SKILL_DIR>/references/light-translation-guide.md, and <PACK_DIR>/<FRAMEWORK>/selectors-guide.md (its rules and the
-sections of <TECHNOLOGIES>); invoke <OWNING_SKILLS>.
+Message 1, all in parallel: read <GENOME_MD>, <OBJECT_RENDERINGS, one per object you take over>, <TARGET_CATALOG>,
+<SKILL_DIR>/references/light-build-guide.md, <SKILL_DIR>/references/light-translation-guide.md, and
+<PACK_DIR>/<FRAMEWORK>/selectors-guide.md (its rules and the sections of <TECHNOLOGIES>); invoke <OWNING_SKILLS>.
 Message 2, all in parallel: those skills' mandatory reads for every kind of file you will write.
 Message 3, all in parallel: the package docs of the activity kinds your parts use.
-Then write. Open no other guide of uipath-genome and no other file of the pack: only when a line of a rendering
-stays unclear, that one section of <PACK_DIR>/<FRAMEWORK>/source-guide.md, and only for a doc or tool that misbehaves,
-its row of <SKILL_DIR>/references/package-doc-errata-guide.md.
+Open no other guide of uipath-genome and no other file of the pack: only when a line of a rendering stays unclear,
+that one section of <PACK_DIR>/<FRAMEWORK>/source-guide.md, and only for a doc or tool that misbehaves, its row of
+<SKILL_DIR>/references/package-doc-errata-guide.md.
+
+Then write, every workflow with its own Write call. The first few go one at a time, each validated before the next, and
+the analyzer runs on them: what it says of names and nesting holds for every file still to write. After that, write the
+workflows of a project together, several Write calls in one message (up to about 60 KB of text), and validate them with
+one command that prints only the errors: every message carries all that was read before it.
 
 Yours: <PROJECTS, each with the objects it takes over>, in <PROJECTS_DIR>. Working folder: <WORK_DIR>.
-Keep to § 2 Build of the build guide, from "What the builder keeps to" on. Validate each workflow once it is written,
-then analyze, build and pack every project. Analyze the first project after its first few workflows: what the analyzer
-says of names and nesting there holds for every file still to write. Then check your part as § 3 directions 2 and 3 say.
+Keep to § 2 Build of the build guide, from "What the builder keeps to" on. Once a project's workflows validate, analyze,
+build and pack it. Then check your part as § 3 directions 2 and 3 say.
 Ask nobody. Return: what is built and validates; where you had to differ from the export or the genome, and why;
 each question that decides what is written, sent, paid or skipped, with what each answer does to one real case.
 ```
@@ -62,7 +66,7 @@ A question it returns goes to the user, and the answer back to the same builder,
 What the builder keeps to, libraries first, each packed for the projects that use it, then the processes in the order work passes through them:
 
 - **The steps come from the export; what a person decided comes from the genome.** Anything else on which the two differ is a mistake in one of them: look at the object itself, and correct the genome in Step 4 when it is wrong.
-- **Every file is first written by the agent,** through the owning skill's journey, from the default XAML and the activity docs, never by a script that puts it together. Once it stands, a script may make a mechanical change across files, such as a rename, and every file it touched validates again.
+- **Every file is first written by the agent,** through the owning skill's journey, from the default XAML and the activity docs, never by a script that puts it together, nor by one that puts new content into the header of a finished file: what such a script writes was never read as a file. A file that does the same in another project is copied. Once it stands, a script may make a mechanical change across files, such as a rename, and every file it touched validates again.
 - **Configuration answers come from the genome** (For the build, On UiPath, Decided). An account's name goes into a credential asset, its secret nowhere.
 - **Names stay those of the source's author** for projects, workflows and steps, unless the genome says otherwise, and texts are spelled as the genome gives them.
 - **Progress is kept in From Old to New:** write a part's line when its workflow validates. A builder that stopped or was compacted goes on with the first part that has none.
