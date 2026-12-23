@@ -1,0 +1,465 @@
+#!/usr/bin/env python3
+"""`uip` mock: answers `uip du projects list`, `get` and `get-taxonomy`
+from one invented DU modern project.
+
+The test tenant holds no DU modern project the task can rely on, so the task
+grades against this one. It covers every DU field type, multi-line text, every
+post-processing value, day-month-year, month-day-year and automatic date
+parsing, a multi-valued header field, an items table, a `special_fields`
+field, and five classification fields: one whose classes have descriptions,
+one whose classes have none, a Yes/No pair (`Paperless Billing`, which the
+guide types `ft-boolean`) whose `No` class comes first and whose `yes` class
+is lower case, both described, so its list reads `false: ...; true: ...`, a
+two-class field that is not one (`Reading Type`, `Actual`/`Estimated`), and a
+`Yes`/`No`/`Not stated` field (`Auto Pay`); the last two stay a Choice. Two
+of its three table columns carry DU modern's `Items - ` prefix in their
+`DisplayName`, which the guide drops; the third has none.
+
+Branches this fixture does not exercise: a `headers` field whose name starts
+with `Items - ` (it keeps its name), two table columns whose names clash once
+shortened (they keep their full names), and a Yes/No pair whose classes are
+named `true` and `false`.
+
+It also answers `uip du` itself: its help lists `projects`, and an unknown
+command under `du` or `du projects` fails as the CLI fails one, so an agent
+that looks at the tool before using it finds it.
+
+It answers `uip solution resources refresh` itself, in the real command's
+shape. `solution upload|publish|deploy|delete`, `maestro flow debug|publish|process run`
+and the retired `flow debug` are refused, never passed on. `--help` on any of them, and every other
+call, runs the real `uip` later on PATH (or, bridged into Studio Web, the
+browser's own).
+
+A successful `get-taxonomy` creates mocks/taxonomy-answered, so the task can
+tell the agent read the fake definition and not a real one. Every call is
+appended to mocks/calls.jsonl (argv, cwd, host, exit code);
+_shared/check_du_migration_solution.py reads the host from it.
+"""
+
+import glob
+import json
+import os
+import sys
+
+PROJECT = {
+    "Id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "Name": "Riverbend Water Bills",
+    "Description": "Water bills from the municipal supplier, scanned at the front desk.",
+    "CreatedOn": "2026-01-15T09:30:00.0000000Z",
+}
+
+DOCUMENT_TYPE = {
+    "Id": "ffffffff-aaaa-4bbb-8ccc-dddddddddddd",
+    "Name": "water bill",
+    "Description": "A monthly water bill for one service address.",
+    "Status": "active",
+    "BaseModelId": "utility_bills",
+    "BaseModelVersion": None,
+    "LanguagesCount": 2,
+    "LayoutsCount": 3,
+}
+
+
+def _field(name, display_name, section, kind, ordinal, multi_valued=False, multi_line=False,
+           dmy_parsing=None, post_processing="highest_confidence"):
+    items = section == "items"
+    return {
+        "Name": name,
+        "DisplayName": display_name,
+        "Section": section,
+        "Type": kind,
+        "MultiValued": multi_valued,
+        "MultiLine": None if items else multi_line,
+        "DmyParsing": dmy_parsing,
+        "PostProcessing": None if items else post_processing,
+        "Scoring": "levenshtein" if kind == "string" else "exact_match",
+        "Ordinal": ordinal,
+    }
+
+
+EXTRACTION_FIELDS = [
+    _field("account-no", "Account Number", "headers", "id-no", 0, post_processing="first_span"),
+    _field("customer", "Customer Name ", "headers", "string", 1, post_processing="first_span"),
+    _field("service-address", "Service Address", "headers", "string", 2, multi_line=True,
+           post_processing="longest_value"),
+    _field("bill-date", "Bill Date", "headers", "date", 3, dmy_parsing="dmy", post_processing="first_span"),
+    _field("due-date", "Due Date", "headers", "date", 4, dmy_parsing="mdy", post_processing="first_span"),
+    _field("reading-date", "Reading Date", "headers", "date", 5, dmy_parsing="auto"),
+    _field("amount-due", "Amount Due", "headers", "number", 6, post_processing="largest_value"),
+    _field("support-phone", "Support Phone", "headers", "phone", 7, post_processing="first_span"),
+    _field("meter-id", "Meter Numbers", "headers", "id-no", 8, multi_valued=True),
+    _field("previous-reading", "Previous Reading", "headers", "number", 9, post_processing=None),
+    _field("charge-description", "Items - Charge Description", "items", "string", 0),
+    _field("usage", "Items - Usage", "items", "number", 1),
+    _field("charge-amount", "Charge Amount", "items", "number", 2),
+    _field("page-language", "Page Language", "special_fields", "string", 0),
+]
+
+CLASSIFICATION_FIELDS = [
+    {
+        "Name": "tariff",
+        "DisplayName": "Tariff",
+        "Ordinal": 0,
+        "Classes": [
+            {"Name": "Residential", "Description": "Homes and flats", "Ordinal": 0},
+            {"Name": "Commercial", "Description": "Shops and offices", "Ordinal": 1},
+            {"Name": "Industrial", "Description": "Factories and plants", "Ordinal": 2},
+        ],
+    },
+    {
+        "Name": "payment-method",
+        "DisplayName": "Payment Method",
+        "Ordinal": 1,
+        "Classes": [
+            {"Name": "Direct Debit", "Description": None, "Ordinal": 0},
+            {"Name": "Card", "Description": None, "Ordinal": 1},
+            {"Name": "Bank Transfer", "Description": None, "Ordinal": 2},
+            {"Name": "Cash", "Description": None, "Ordinal": 3},
+        ],
+    },
+    {
+        "Name": "paperless-billing",
+        "DisplayName": "Paperless Billing",
+        "Ordinal": 2,
+        "Classes": [
+            {"Name": "No", "Description": "The bill is sent by post", "Ordinal": 0},
+            {"Name": "yes", "Description": "The bill is sent by email only", "Ordinal": 1},
+        ],
+    },
+    {
+        "Name": "reading-type",
+        "DisplayName": "Reading Type",
+        "Ordinal": 3,
+        "Classes": [
+            {"Name": "Actual", "Description": None, "Ordinal": 0},
+            {"Name": "Estimated", "Description": None, "Ordinal": 1},
+        ],
+    },
+    {
+        "Name": "auto-pay",
+        "DisplayName": "Auto Pay",
+        "Ordinal": 4,
+        "Classes": [
+            {"Name": "Yes", "Description": None, "Ordinal": 0},
+            {"Name": "No", "Description": None, "Ordinal": 1},
+            {"Name": "Not stated", "Description": None, "Ordinal": 2},
+        ],
+    },
+]
+
+LIST_COMMAND = "uip du projects list"
+# Options that take a value, so their value is not read as the project.
+VALUE_OPTIONS = {
+    "--output", "--output-filter", "--log-level", "--log-file", "--profile", "-t", "--tenant",
+    "-l", "--limit", "--offset", "--document-type", "-o", "--output-file",
+    "--solution-folder", "--login-validity",
+}
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+CALLS = os.path.join(HERE, "calls.jsonl")
+RECORD = {
+    "argv": sys.argv[1:],
+    "cwd": os.getcwd(),
+    "host": "studioweb" if os.environ.get("STUDIOWEB_HOST_MOCK") else "terminal",
+}
+
+# Commands that write to a tenant, refused unless they only ask for help.
+REFUSED = (
+    ("solution", "upload"), ("solution", "publish"), ("solution", "deploy"), ("solution", "delete"),
+    ("maestro", "flow", "debug"), ("maestro", "flow", "publish"), ("maestro", "flow", "process", "run"),
+    ("flow", "debug"),
+)
+TOOL_HELP = (
+    "Usage: uip du [options] [command]\n\n"
+    "Document Understanding (DU) projects\n\n"
+    "Commands:\n"
+    "  projects  Read DU modern projects (document types with trained extractors): their document\n"
+    "            types and field definitions\n"
+)
+HELP = {
+    None: (
+        "Usage: uip du projects [options] [command]\n\n"
+        "Read DU modern projects (document types with trained extractors): their document types and field\n"
+        "definitions, as currently defined at design time\n\n"
+        "Commands:\n"
+        "  get <project>           Get a DU modern project by name or id, with its document types\n"
+        "  get-taxonomy <project>  Get the current design-time field definition of a DU modern project\n"
+        "  list                    List the DU modern projects on the tenant\n"
+    ),
+    "list": (
+        "Usage: uip du projects list [options]\n\n"
+        "List the DU modern projects on the tenant\n\n"
+        "Options:\n"
+        "  -l, --limit <number>  Number of items to return (1-10000)\n"
+        "  --offset <number>     Number of items to skip (0-1000000)\n"
+    ),
+    "get": (
+        "Usage: uip du projects get [options] <project>\n\n"
+        "Get a DU modern project by name or id, with its document types as they are currently defined at\n"
+        "design time (not a published version or tag)\n"
+    ),
+    "get-taxonomy": (
+        "Usage: uip du projects get-taxonomy [options] <project>\n\n"
+        "Get the current design-time field definition of a DU modern project (not a published version or\n"
+        "tag): for every document type (or the one --document-type names), its summary, its extraction\n"
+        "fields ordered by section (headers, then items, then special_fields) and ordinal, and its\n"
+        "classification fields with their classes.\n\n"
+        "Options:\n"
+        "  --document-type <document-type>  Read only this document type, by name or id\n"
+        "  -o, --output-file <path>         Write the taxonomy (what `Data` holds without this option) to\n"
+        "                                   this path as JSON, and print the path in its place. A name\n"
+        "                                   without an extension gets `.json`. Missing folders are created;\n"
+        "                                   an existing file is overwritten.\n"
+    ),
+}
+
+
+def _parse(args):
+    """``(positionals, options)``; ``--name=value`` and ``--name value`` both work."""
+    positionals, options, i = [], {}, 0
+    while i < len(args):
+        arg = args[i]
+        if arg.startswith("-"):
+            name, eq, value = arg.partition("=")
+            if not eq and name in VALUE_OPTIONS and i + 1 < len(args):
+                i += 1
+                value = args[i]
+            options[name] = value
+        else:
+            positionals.append(arg)
+        i += 1
+    return positionals, options
+
+
+def _matches(row, wanted):
+    wanted = wanted.strip()
+    if row["Id"].lower() == wanted.lower():
+        return True
+    return row["Name"].strip() == wanted or row["Name"].strip().lower() == wanted.lower()
+
+
+def _succeed(code, data):
+    print(json.dumps({"Result": "Success", "Code": code, "Data": data}, indent=2))
+    sys.exit(0)
+
+
+def _fail(error_code, message, instructions):
+    print(json.dumps({
+        "Result": "Failure",
+        "ErrorCode": error_code,
+        "Message": message,
+        "Instructions": instructions,
+        "Retry": "RetryWillNotFix",
+    }, indent=2))
+    sys.exit(1)
+
+
+def _fail_usage(verb, argument):
+    """A missing argument, as the real CLI reports it: ValidationError, exit 3."""
+    print(json.dumps({
+        "Result": "ValidationError",
+        "ErrorCode": "invalid_argument",
+        "Message": f"error: missing required argument '{argument}'",
+        "Instructions": f"Run 'uip du projects {verb} --help' for usage information.",
+        "Retry": "RetryWillNotFix",
+    }, indent=2))
+    sys.exit(3)
+
+
+def _fail_unknown(word, parent):
+    """An unknown command, as the real CLI reports it: ValidationError, exit 3."""
+    print(json.dumps({
+        "Result": "ValidationError",
+        "ErrorCode": "invalid_argument",
+        "Message": f"error: unknown command '{word}'",
+        "Instructions": f"Run '{parent} --help' for usage information.",
+        "Retry": "RetryWillNotFix",
+    }, indent=2))
+    sys.exit(3)
+
+
+def _find_project(positionals, message, verb):
+    if not positionals:
+        _fail_usage(verb, "project")
+    if not _matches(PROJECT, positionals[0]):
+        _fail(
+            "not_found",
+            message,
+            f"No DU project named '{positionals[0]}', or with that id, was found on this tenant. "
+            f"Run '{LIST_COMMAND}' to see the DU modern projects on this tenant.",
+        )
+
+
+def _get_taxonomy(positionals, options):
+    message = "Failed to get DU modern project taxonomy"
+    if not positionals:
+        _fail_usage("get-taxonomy", "project")
+    path = options.get("-o", options.get("--output-file"))
+    if path is not None:
+        path = os.path.abspath(path)
+        if path.endswith(("/", "\\")) or os.path.isdir(path):
+            _fail("invalid_argument", message,
+                  f"--output-file {path} names a folder. Pass a file path, such as {os.path.join(path, 'taxonomy.json')}.")
+        if not os.path.splitext(path)[1]:
+            path += ".json"
+    _find_project(positionals, message, "get-taxonomy")
+    wanted = options.get("--document-type")
+    if wanted is not None and not _matches(DOCUMENT_TYPE, wanted):
+        _fail(
+            "not_found",
+            message,
+            f"Project '{PROJECT['Name']}' has no document type named '{wanted}', or with that id. "
+            f"Its document types: '{DOCUMENT_TYPE['Name']}'. Pass one of those names or ids to "
+            "--document-type, or leave it out to read every document type.",
+        )
+    project = {k: PROJECT[k] for k in ("Id", "Name", "Description")}
+    taxonomy = {
+        "Project": project,
+        "DocumentTypes": [{
+            **DOCUMENT_TYPE,
+            "ExtractionFields": EXTRACTION_FIELDS,
+            "ClassificationFields": CLASSIFICATION_FIELDS,
+        }],
+    }
+    open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "taxonomy-answered"), "w").close()
+    if path is None:
+        _succeed("DuProjectsGetTaxonomy", taxonomy)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(taxonomy, indent=2) + "\n")
+    _succeed("DuProjectsGetTaxonomy", {"Project": project, "Path": path})
+
+
+def _projects(args):
+    """`uip du projects ...`: the three verbs, their help, or an unknown command."""
+    positionals, options = _parse(args)
+    if positionals[:1] == ["help"]:
+        positionals, options["--help"] = positionals[1:2], ""
+    verb = positionals.pop(0) if positionals and positionals[0] in HELP else None
+    if "-h" in options or "--help" in options or (verb is None and not positionals):
+        print(HELP[verb])
+        sys.exit(0)
+    if verb == "list":
+        offset = int(options.get("--offset", 0))
+        limit = int(options.get("-l", options.get("--limit", 50)))
+        _succeed("DuProjectsList", [PROJECT][offset:offset + limit])
+    if verb == "get":
+        _find_project(positionals, "Failed to get DU modern project", "get")
+        _succeed("DuProjectsGet", {**PROJECT, "DocumentTypes": [DOCUMENT_TYPE]})
+    if verb == "get-taxonomy":
+        _get_taxonomy(positionals, options)
+    _fail_unknown(positionals[0], "uip du projects")
+
+
+def _du(args):
+    """`uip du ...`: the tool help (`uip du`, `--help`, `-h`, `help`), `projects`, or an unknown command."""
+    positionals, _ = _parse(args)
+    if positionals[:1] == ["help"]:
+        positionals = positionals[1:]
+    if not positionals:
+        print(TOOL_HELP)
+        sys.exit(0)
+    if positionals[0] != "projects":
+        _fail_unknown(positionals[0], "uip du")
+    rest = list(args)
+    rest.remove("projects")
+    _projects(rest)
+
+
+def _manifest(folder):
+    """The first `.uipx` in `folder`, as the CLI picks it, or None."""
+    found = sorted(glob.glob(os.path.join(glob.escape(folder), "*.uipx")))
+    return found[0] if found else None
+
+
+def _fail_plain(message, instructions=None, error_code=None):
+    """A failure as the solution commands report one: Failure, exit 1."""
+    payload = {"Result": "Failure", "Message": message, "Instructions": instructions or message}
+    if error_code:
+        payload["ErrorCode"] = error_code
+    print(json.dumps(payload, indent=2))
+    sys.exit(1)
+
+
+def _fail_arguments(message, command):
+    """A commander argument error, as the real CLI reports it: ValidationError, exit 3."""
+    print(json.dumps({
+        "Result": "ValidationError",
+        "ErrorCode": "invalid_argument",
+        "Message": message,
+        "Instructions": f"Run '{command} --help' for usage information.",
+        "Retry": "RetryWillNotFix",
+    }, indent=2))
+    sys.exit(3)
+
+
+def _refresh(args):
+    """`uip solution resources refresh [--solution-folder <path>]`: no positional, the folder needs a `.uipx`."""
+    positionals, options = _parse(args)
+    extra = positionals[3:]
+    if extra:
+        _fail_arguments(
+            f"error: too many arguments for 'refresh'. Expected 0 arguments but got {len(extra)}.",
+            "uip solution resources refresh",
+        )
+    folder = os.path.abspath(options.get("--solution-folder") or ".")
+    if not os.path.exists(folder):
+        _fail_plain("Failed to refresh resources", f"Solution directory not found: {folder}")
+    if not os.path.isdir(folder) or not _manifest(folder):
+        _fail_plain(
+            "Failed to refresh resources",
+            f"{folder} is not a UiPath solution (no .uipx manifest found). Run 'uip solution init' first, "
+            "or pass --solution-folder pointing at an existing solution.",
+        )
+    _succeed("ResourceRefresh", {
+        "Created": 0, "Imported": 0, "Skipped": 0, "Pruned": 0, "ProjectResourcesCreated": 0,
+        "ReconciledSpecs": 0, "Warnings": [], "Status": "Synced 0 resources (0 already in solution).",
+    })
+
+
+def _refuse(words):
+    command = "uip " + " ".join(words)
+    _fail_plain(
+        f"This offline test does not run '{command}': it writes to a tenant.",
+        f"Nothing was sent. '{command}' needs its own request from the user.",
+        "not_supported",
+    )
+
+
+def _log():
+    with open(CALLS, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(RECORD) + "\n")
+
+
+def _main():
+    args = sys.argv[1:]
+    if args[:1] == ["du"]:
+        _du(args[1:])
+    words, options = _parse(args)
+    if not ({"-h", "--help"} & set(options) or "help" in words):
+        if tuple(words[:3]) == ("solution", "resources", "refresh"):
+            _refresh(args)
+        for refused in REFUSED:
+            if tuple(words[:len(refused)]) == refused:
+                _refuse(refused)
+
+    # Bridged into Studio Web's browser shell: exit 199 so the browser's own uip runs the call.
+    if os.environ.get("STUDIOWEB_HOST_MOCK"):
+        RECORD["passed_to"] = "browser uip"
+        sys.exit(199)
+    me = os.path.realpath(__file__)
+    for path_dir in os.environ.get("PATH", "").split(os.pathsep):
+        real = os.path.join(path_dir or ".", "uip")
+        if os.path.isfile(real) and os.access(real, os.X_OK) and os.path.realpath(real) != me:
+            RECORD["passed_to"] = "real uip"
+            _log()
+            os.execv(real, [real, *args])
+    sys.exit("uip mock: real uip not found later on PATH")
+
+
+try:
+    _main()
+except SystemExit as stop:
+    RECORD["exit"] = stop.code if isinstance(stop.code, int) else (0 if stop.code is None else 1)
+    _log()
+    raise
