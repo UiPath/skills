@@ -97,6 +97,13 @@ uip or triggers get <TRIGGER_KEY> --type form --folder-key "<FOLDER_KEY>" --outp
    yet. In both cases, tell the user to copy the link in Orchestrator: the
    deployed folder → **Triggers** → **Form triggers**, then the trigger's
    copy button (**Copy form URL**).
+6. Anyone signed in to the tenant can open the link, but only people whose
+   role can start jobs in the trigger's folder can submit the form; others
+   get "Folder does not exist or the user does not have access to the
+   folder." A personal workspace has no one but its owner. When the user
+   wants other people to fill in a form deployed to their personal
+   workspace, say so with the link, and offer to deploy the solution to a
+   shared folder where those people have such a role.
 
 Never compose the link from parts. Outside steps 3 and 4, never tell the
 user the form has no link.
