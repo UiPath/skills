@@ -73,9 +73,9 @@ Legend: ⏰ time trigger · 🔔 queue trigger · ⚡ event or API trigger · �
 
 ### Queues
 
-| Queue | One item is | Item fields | Unique reference | Retries | Added by | Worked by |
-|-------|-------------|-------------|------------------|---------|----------|-----------|
-| {e.g. InvoiceQueue} | {one invoice} | {InvoiceNumber: Text, Amount: Number} | {InvoiceNumber, on} | {2} | {component 1} | {component 2} |
+| Queue | One item is | Item fields | Unique reference | Retries | Retention | Added by | Worked by |
+|-------|-------------|-------------|------------------|---------|-----------|----------|-----------|
+| {e.g. InvoiceQueue} | {one invoice} | {InvoiceNumber: Text, Amount: Number} | {InvoiceNumber, on} | {2} | {deleted after 365 days · deleted after 30 days, or —} | {component 1} | {component 2} |
 
 ### Assets
 
@@ -105,6 +105,13 @@ Legend: ⏰ time trigger · 🔔 queue trigger · ⚡ event or API trigger · �
 
 <!-- Optional: only when a data model ships; delete the line otherwise. With the line, the table has no Fields and Links columns. -->
 Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
+
+### Data model use
+
+<!-- Optional: only with the Ontology line above; delete the heading and the table otherwise. One row per component per distinct access pattern, never merged. -->
+| Component | Object | Access | With |
+|-----------|--------|--------|------|
+| {component} | {the object the access starts from} | {read / write / read-write} | {the other objects read in the same access, or —} |
 
 ### Triggers
 

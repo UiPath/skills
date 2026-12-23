@@ -29,6 +29,7 @@
 /preview/skills/uipath-maestro-case @dmetzgar @tmatup @UiPath/maestro-cli-team
 /preview/skills/uipath-maestro-bpmn @dmetzgar @tmatup @UiPath/maestro-cli-team
 /preview/skills/uipath-maestro-flow @chandusailella @mukundbayyaram @UiPath/maestro-cli-team
+/preview/skills/uipath-solution/ @tmatup @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
 
 # Activity references (bundled inside uipath-rpa skill)
 /skills/uipath-rpa/references/activity-docs/ @DragosUnguru
@@ -54,6 +55,8 @@
 
 # Bundles skill (preview — tracks `uip or kb` and `uip or skill-bundles`)
 /skills/uipath-bundles/ @alexenica @UiPath/team-merlot @UiPath/team-orange
+/tests/tasks/uipath-bundles/ @alexenica @UiPath/team-merlot @UiPath/team-orange
+/tests/tasks/activation/uipath-bundles.jsonl @alexenica @UiPath/team-merlot @UiPath/team-orange
 /tests/tasks/uipath-platform/ @gabrielavaduva @alexenica @andreiopr @vlad-voinea-uipath @emanueldejanu @gcoman @puscasu-ion-daniel @razvalex @aeremencu @alinahornet @DinuDanNicolae @florin-munteanu-uipath @StefanPopaUi @razvanpotcoveanu @vladbucur-8 @busesorin94 @dmorosanu @MarinRzv @vladimir-cozma @UiPath/team-merlot @UiPath/team-orange @UiPath/DatafabricCodingAgent @biftime @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
 /tests/tasks/uipath-platform/orchestrator/ @gabrielavaduva @alexenica @andreiopr @vlad-voinea-uipath @emanueldejanu @gcoman @puscasu-ion-daniel @razvalex @aeremencu @alinahornet @DinuDanNicolae @florin-munteanu-uipath @StefanPopaUi @razvanpotcoveanu @vladbucur-8 @busesorin94 @dmorosanu @MarinRzv @vladimir-cozma @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
 /tests/tasks/uipath-platform/resources/ @gabrielavaduva @alexenica @andreiopr @vlad-voinea-uipath @emanueldejanu @gcoman @puscasu-ion-daniel @razvalex @aeremencu @alinahornet @DinuDanNicolae @florin-munteanu-uipath @StefanPopaUi @razvanpotcoveanu @vladbucur-8 @busesorin94 @dmorosanu @MarinRzv @vladimir-cozma @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
@@ -161,6 +164,12 @@
 # Solution skill (uip solution lifecycle)
 /skills/uipath-solution/ @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
 /tests/tasks/uipath-solution/ @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
+/docs/guides/uipath-solution-rule-map.md @tmatup @UiPath/team-merlot @UiPath/team-orange
+/scripts/check-solution-rule-map.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
+/tests/scripts/check-solution-rule-map.test.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
+/preview/skills/uipath-solution.upstream.json @tmatup @UiPath/team-merlot @UiPath/team-orange
+/scripts/sync-preview-solution.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
+/tests/scripts/sync-preview-solution.test.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
 
 # Flow skill
 /skills/uipath-maestro-flow/ @chandusailella @mukundbayyaram @UiPath/maestro-cli-team
@@ -190,8 +199,8 @@
 /tests/tasks/activation/uipath-rules.jsonl @UiPath/maestro-cli-team @UiPath/business-rules
 
 # API Workflow skill
-/skills/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie
-/tests/tasks/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie
+/skills/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie @UiPath/sw-purple
+/tests/tasks/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie @UiPath/sw-purple
 
 # HITL skill
 /skills/uipath-human-in-the-loop/ @dushyant-uipath
