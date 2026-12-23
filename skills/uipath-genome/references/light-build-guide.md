@@ -13,7 +13,7 @@ A light genome says what the automation does and how it is set up on UiPath, wit
 | builder | `State` is `as built` | the projects and workflows the change touches, in place of the renderings; [existing-project-guide.md](existing-project-guide.md) § Building into an existing project |
 | this session, end | the user wants it deployed | [deploy-guide.md](deploy-guide.md) |
 
-A builder makes its reads all at once, since one file after the other carries everything read so far through every step.
+A builder makes the brief's reads all at once, since one file after the other carries everything read so far through every step.
 
 ## Steps
 
@@ -35,16 +35,15 @@ The approved genome answers the configuration questions; none is asked again. No
 
 **One builder writes the libraries and the processes,** for up to about 2,000 lines of reached steps in the renderings. Above that, one for each 2,000 or so, at most two at once, each with whole objects that call each other. Never one for the libraries and one for the processes of a smaller export, nor one per workflow or screen: every builder makes the same reads before its first file.
 
-**The brief is this text, filled in.** Its reads are complete: add none. An overview of the export (its profile, its cards, its list of settings) is no rendering of an object: what the build needs of one goes under Yours, with what only you know (a limit of the machine, what the user said about the build).
+**The brief is this text, filled in.** Its reads are complete: add none, and name no file of an owning skill. An overview of the export (its profile, its cards, its list of settings) is no rendering of an object: what the build needs of one goes under Yours, with what only you know (a limit of the machine, what the user said about the build).
 
 ```text
 You build <ALL | PART> of a migration in <ROOT>. Work with absolute paths and write nothing outside <ROOT>.
 
-Message 1, all in parallel: read <GENOME_MD>, <OBJECT_RENDERINGS, one per object you take over>, <TARGET_CATALOG>,
+Read in one message: <GENOME_MD>, <OBJECT_RENDERINGS, one per object you take over>, <TARGET_CATALOG>,
 <SKILL_DIR>/references/light-build-guide.md, <SKILL_DIR>/references/light-translation-guide.md, and
-<PACK_DIR>/<FRAMEWORK>/selectors-guide.md (its rules and the sections of <TECHNOLOGIES>); invoke <OWNING_SKILLS>.
-Message 2, all in parallel: those skills' mandatory reads for every kind of file you will write.
-Message 3, all in parallel: the package docs of the activity kinds your parts use.
+<PACK_DIR>/<FRAMEWORK>/selectors-guide.md (its rules and the sections of <TECHNOLOGIES>). Then invoke <OWNING_SKILLS>
+and build as each says: what to read of a skill and of the package docs, and when, is the skill's to say.
 Open no other guide of uipath-genome and no other file of the pack: only when a line of a rendering stays unclear,
 that one section of <PACK_DIR>/<FRAMEWORK>/source-guide.md, and only for a doc or tool that misbehaves, its row of
 <SKILL_DIR>/references/package-doc-errata-guide.md.
