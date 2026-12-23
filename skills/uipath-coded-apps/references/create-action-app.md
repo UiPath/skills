@@ -223,7 +223,7 @@ After collecting all answers, scaffold the project. **[assets/templates/action-a
 The sections below describe the schema-driven adaptations; copy the CSS files verbatim (per rules 4–5) and copy the small TS scaffolding (`main.tsx`, `vite.config.ts`, `App.tsx`) from the template for the parts they don't override.
 
 <!--skill-flavor:scaffold-commands:start-->
-The app is part of a solution when the working folder, or a folder above it, holds a `.uipx` file. Follow the matching block, never both.
+The app is part of a solution when the working folder, or a folder above it, holds a `.uipx` file. If the `.uipx` is elsewhere in the workspace, a new app goes in that solution too (SKILL.md Critical Rule 1). Follow the matching block, never both.
 
 **Standalone** (no `.uipx`):
 
