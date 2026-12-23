@@ -23,6 +23,26 @@ uip eval
 
 ---
 
+## Workload ID
+
+Evaluators and eval sets are stored under a workload ID as well as a process key.
+
+| Deployed process | Workload ID | Pass `--workload-id` |
+|------------------|-------------|----------------------|
+| Agent | Agent ID: `Data.ProjectKey` of the command below | Yes |
+| Flow or BPMN process | Process key | No, it is the default |
+
+```bash
+uip or processes get <process-key> --all-fields --output json
+```
+
+1. **Keep an eval set and its evaluators on one workload ID.** Scheduled runs load only evaluators stored under the set's workload ID. The Evaluations tab stores an agent's under the agent ID, so a set stored under the process key cannot use them on a schedule.
+2. **Process already has evaluators or eval sets:** reuse the `WorkloadId` that `uip eval evaluator list` and `uip eval eval-set list` print, even when it is the process key.
+3. An older `uip` requires `--workload-id` on every process. There, pass the process key for a Flow or BPMN process.
+4. The workload ID cannot be changed later. To move, create the evaluators and the set again.
+
+---
+
 ## execute-and-evaluate
 
 Submit a runtime eval run for a published agent. Two modes:
@@ -51,7 +71,7 @@ uip eval execute-and-evaluate \
 
 ### Inline mode
 
-Pass `--items` and `--evaluators` directly for full control. Requires `--workload-id`.
+Pass `--items` and `--evaluators` directly for full control. For an agent, pass `--workload-id`.
 
 ```bash
 uip eval execute-and-evaluate \
@@ -69,7 +89,7 @@ uip eval execute-and-evaluate \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID). |
-| `--workload-id` | Yes (inline) | Workload ID (GUID) — use the process key |
+| `--workload-id` | Agents | Workload ID (GUID). Agent: its agent ID. Flow or BPMN process: omit. See [Workload ID](#workload-id). |
 | `--items` | Yes (inline) | JSON array of eval items. See [Evaluations](#evaluation-data-points). |
 | `--evaluators` | Yes (inline) | JSON array of evaluator configs. See [Evaluators](#evaluators). |
 | `--eval-set-id` | No | Eval set ID; defaults to zero GUID in inline mode |
@@ -181,7 +201,7 @@ uip eval evaluator create \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID) |
-| `--workload-id` | Yes | Workload ID (GUID) — use the process key |
+| `--workload-id` | Agents | Workload ID (GUID). Agent: its agent ID. Flow or BPMN process: omit. See [Workload ID](#workload-id). |
 | `--folder-key` | Yes | Folder key (GUID) |
 | `--name` | Yes | Evaluator name |
 | `--description` | Yes | Evaluator description |
@@ -211,7 +231,7 @@ uip eval evaluator import \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID) |
-| `--workload-id` | Yes | Workload ID (GUID) — use the process key |
+| `--workload-id` | Agents | Workload ID (GUID). Agent: its agent ID. Flow or BPMN process: omit. See [Workload ID](#workload-id). |
 | `--folder-key` | Yes | Folder key (GUID) of the process's folder |
 | `--input` | Yes | Evaluator JSON files, or directories whose `*.json` files are all imported |
 
@@ -287,7 +307,7 @@ uip eval eval-set create \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID) |
-| `--workload-id` | Yes | Workload ID (GUID) — use the process key |
+| `--workload-id` | Agents | Workload ID (GUID). Agent: its agent ID. Flow or BPMN process: omit. See [Workload ID](#workload-id). |
 | `--folder-key` | Yes | Folder key (GUID) |
 | `--name` | Yes | Eval set name |
 | `--description` | No | Description |
@@ -600,7 +620,7 @@ uip eval schedule create \
 | `Process not found` | Invalid process key | Verify with `uip or processes list` |
 | `personal workspace not found` | No personal workspace | Pass `--folder-key` explicitly |
 | `typing.Any must be a subclass of BaseEvaluatorConfig` | Evaluator config missing `name` | Update evaluator: add `"name"` inside `--evaluator-config` JSON |
-| `WorkloadId must not be equal to zero GUID` | Missing or zero `--workload-id` | Pass the process key |
+| `WorkloadId must not be equal to zero GUID` | Zero or missing workload ID | See [Workload ID](#workload-id) |
 | `The eval set has no evaluations (data points)` | Empty eval set | Add evaluations with `uip eval evaluation create` |
 | `--items is not a valid JSON array` | Malformed JSON | Check JSON syntax; must be array of objects |
 | `--simulations is not a valid JSON array` | Malformed simulations JSON | Each object needs `componentId` and `componentType` |
