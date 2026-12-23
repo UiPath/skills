@@ -44,7 +44,7 @@ Before `uip solution init`, run `find . -maxdepth 2 -name '*.uipx'`. If solution
 
 ```bash
 uip solution init "<Solution>"
-( cd "<Solution>" && uip maestro flow init <Name> --sdk-source )
+( cd "<Solution>" && uip maestro flow init '<Name>' --sdk-source )
 # edit <Solution>/<Name>/.flow-sdk/<Name>.flow.ts, then run the Lifecycle loop below
 ```
 
@@ -90,11 +90,11 @@ Choose one loop before any build command; never mix loops or use one as the othe
 `uip maestro flow` delegates to the installed SDK. Emit-only is project-scoped: the nearest upward `package.json` declaring `flowSdk.emitOnly` decides it; a nested file without `flowSdk` inherits, and `emitOnly: false` opts out. In emit-only mode `flow check` refuses (`EMIT_ONLY_CHECK_REFUSED`) and product `validate` verifies structure. A new flow's pass is emit, required artifact bindings, then validate:
 
 ```bash
-( cd "<Solution>/<Name>" && uip maestro flow compile .flow-sdk/<Name>.flow.ts -o <Name>.flow )
-uip maestro flow validate "<Solution>/<Name>/<Name>.flow" --output json
+( cd '<Solution>/<Name>' && uip maestro flow compile .flow-sdk/<Name>.flow.ts -o <Name>.flow )
+uip maestro flow validate '<Solution>/<Name>/<Name>.flow' --output json
 # Stated runtime claim; ask per references/operate.md
 ( cd "<Solution>" && uip solution resources refresh --solution-folder . --output json )
-( cd "<Solution>" && uip maestro flow debug <Name> --log-level error \
+( cd "<Solution>" && uip maestro flow debug '<Name>' --log-level error \
   --output-filter "{status:finalStatus,instance:instanceId,url:studioWebUrl,failed:elementExecutions[?status!='Completed'].{id:elementId,status:status},<Out>:variables.globals.<Out>,incidents:incidents}" \
   --output json )
 ```

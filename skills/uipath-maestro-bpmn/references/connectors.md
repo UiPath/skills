@@ -169,14 +169,14 @@ Only when `prepare` cannot reach the tenant may you use a hand-filled `.activity
 uip is connections list <CONNECTOR_KEY> --all-folders --output json      # the connection id
 uip is activities list <CONNECTOR_KEY> --output json                     # Name + ObjectName + MethodName + IsCurated
 uip maestro bpmn registry get Intsvc.ActivityExecution \
-    --connection-id <id> --object-name <ObjectName> --operation <Verb> \
+    --connection-id <id> --object-name '<ObjectName>' --operation <Verb> \
     --input-details '{}' --output json                                     # the V2 element (Data.V2.ElementXml), with the describe
 ```
 
 The identity comes from the catalog, never from the connector's OpenAPI document. Use catalog `objectName` (`UploadAttachment`, `TestSet`) and verb `method` (`POST`, `GETBYID`, `PATCH`, `DELETE`), not REST slugs; curated matching is exact. A node carrying `objectName="v2::attachment::upload"` validates and then dispatches to nothing. `check` holds a hand-filled task to the catalog (`INTSVC_*`), which `validate` does not; fix what it reports. Set the `.activity()` `path` to `Operation.Path` from this describe, saved from an earlier session or run now:
 
 ```bash
-uip is resources describe <CONNECTOR_KEY> <OBJECT_NAME> --operation <VERB> --output json
+uip is resources describe <CONNECTOR_KEY> '<OBJECT_NAME>' --operation <VERB> --output json
 ```
 
 Examples: `/curated_create_issue`, `/curated_get_issue/{issueId}`. It differs per operation and is not always `/<objectName>` (`issue_properties` is `/issue/{issueIdOrKey}/properties`), so never derive it.

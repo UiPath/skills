@@ -214,8 +214,8 @@ Semantics and recipes: [guardrails.md § Files and attachments](guardrails.md#fi
 Write the new guardrail blocks to `agent.json`'s `guardrails[]` array. Then run:
 
 ```bash
-uip agent refresh "<AgentName>" --output json
-uip agent validate "<AgentName>" --output json
+uip agent refresh '<AgentName>' --output json
+uip agent validate '<AgentName>' --output json
 ```
 
 `refresh` regenerates `entry-points.json` and `bindings_v2.json` so Studio Web sees the updated guardrails — always run it before `validate`, matching [guardrails.md](guardrails.md)'s base walkthrough.

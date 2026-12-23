@@ -29,7 +29,7 @@ Instructions/prompts are at most **4096 characters** at every level; names/field
 There is **no `get-model-config` command**; `configure-model` only writes. Run:
 
 ```bash
-uip ixp projects get-taxonomy <project-name> --output json
+uip ixp projects get-taxonomy '<project-name>' --output json
 ```
 
 Read `Data.dataset._model_config.model_version` and report it verbatim as `--model` (for example `gemini_2_5_flash`), never `list-models.ModelName` (`gemini_ixp`), which has no pre-processing information. Invert `_model_config.input_config`:
@@ -64,7 +64,7 @@ Run `uip ixp documents upload <project-name> <file> --output json` once per file
 cd "<folder-with-docs>"
 for f in *.pdf *.png *.jpg *.jpeg *.gif *.tif *.tiff *.bmp; do
     [ -e "$f" ] || continue   # skip unmatched glob patterns
-    uip ixp documents upload <project-name> "$f" --output json
+    uip ixp documents upload '<project-name>' "$f" --output json
 done
 ```
 

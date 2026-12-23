@@ -5,7 +5,7 @@
 For an existing project keep its source and lockfile. For a new TypeScript node, check `npm config get @uipath:registry` first. GitHub Packages can produce a lockfile that the Functions runtime and index cannot read. If that setting points to a private registry, use the public registry for this new public scaffold only where permitted. On macOS or Linux prefix the creation command with `npm_config_userconfig=/dev/null npm_config_registry=https://registry.npmjs.org/`. Preserve the user's global settings. For an existing project identify the offending lock entries and agree on a scoped repair before regenerating a lockfile.
 
 ```bash
-uip function new <PROJECT_NAME> --language ts --empty
+uip function new '<PROJECT_NAME>' --language ts --empty
 cd <PROJECT_NAME>
 ```
 

@@ -161,7 +161,7 @@ Never silently downshift to a similar-looking permission.
 Propose one intent-derived name using `<Service><Scope>-<Capability>` in PascalCase or kebab-case, such as `OrchestratorTenant-ReadOnly` or `IdentityOrg-GroupAdmin`. Check collisions by running:
 
 ```bash
-uip admin authorization roles list --role-type Custom --filter "<SUGGESTED_NAME>" --output json
+uip admin authorization roles list --role-type Custom --filter '<SUGGESTED_NAME>' --output json
 ```
 
 If matched, append `-2`, `-3`, and so on, rechecking until unique. Present the final name and let the user accept or override it in one reply.
@@ -205,40 +205,40 @@ Run the shape-matching command:
 uip admin authorization roles create \
   --scope Tenant \
   --tenant-id <TENANT_ID> \
-  --name "<CONFIRMED_NAME>" \
+  --name '<CONFIRMED_NAME>' \
   --file ./actions.json --output json
 
 # Service-bound tenant role: scope inferred from registry
 uip admin authorization roles create \
   --service documentunderstanding \
   --tenant-id <TENANT_ID> \
-  --name "<CONFIRMED_NAME>" \
+  --name '<CONFIRMED_NAME>' \
   --file ./actions.json --output json
 
 # Organization: multi-service org role
 uip admin authorization roles create \
   --scope Organization \
-  --name "<CONFIRMED_NAME>" \
-  --description "<DESCRIPTION>" \
+  --name '<CONFIRMED_NAME>' \
+  --description '<DESCRIPTION>' \
   --file ./actions.json --output json
 
 # TenantGlobal: reusable template
 uip admin authorization roles create \
   --scope TenantGlobal \
-  --name "<CONFIRMED_NAME>" \
+  --name '<CONFIRMED_NAME>' \
   --file ./actions.json --output json
 
 # Service-inferred: studio → Tenant
 uip admin authorization roles create \
   --service studio \
-  --name "<CONFIRMED_NAME>" \
+  --name '<CONFIRMED_NAME>' \
   --file ./actions.json --output json
 
 # Project: service required
 uip admin authorization roles create \
   --scope Project \
   --service documentunderstanding \
-  --name "<CONFIRMED_NAME>" \
+  --name '<CONFIRMED_NAME>' \
   --file ./actions.json --output json
 ```
 
@@ -281,7 +281,7 @@ The endpoint is the same upsert. The CLI builds the body from positional `<ID>`,
    uip admin authorization roles update <ROLE_ID> \
      --scope Tenant \
      --tenant-id <TENANT_ID> \
-     --name "<NEW_NAME>" \
+     --name '<NEW_NAME>' \
      --description "<NEW_DESC>" \
      --file ./actions.json --output json
    ```

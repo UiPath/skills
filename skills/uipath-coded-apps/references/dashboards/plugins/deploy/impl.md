@@ -290,7 +290,7 @@ Three flags differ from pack/publish — getting these wrong is the most common 
 ```bash
 cd <PROJECT_DIR> && uip codedapp deploy \
   -n '<APP_NAME>' \
-  --path-name "<ROUTING_NAME>" \
+  --path-name '<ROUTING_NAME>' \
   --folder-key "<FOLDER_KEY>" \
   --tags "<TAGS>" \
   --output json

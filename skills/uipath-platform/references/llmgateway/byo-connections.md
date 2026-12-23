@@ -127,7 +127,7 @@ The gateway exposes no per-request logs through CLI. Re-probe the configuration 
 
    ```bash
    uip gov aops-policy deployed-policy resolve \
-     --product AITrustLayer --license-type <type> --tenant <name> --output json
+     --product AITrustLayer --license-type <type> --tenant '<name>' --output json
    ```
 
    See [uipath-governance](/uipath:uipath-governance) for full AOps policy diagnostics.

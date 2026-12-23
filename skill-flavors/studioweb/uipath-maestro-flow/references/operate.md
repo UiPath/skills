@@ -107,7 +107,7 @@ a repeatable `--attachment`; the left side is the input name, and `--inputs`
 then carries only the other inputs:
 
 ```bash
-uip maestro flow debug "<Project>" --attachment <inputName>=<absolute path>
+uip maestro flow debug "<Project>" --attachment '<inputName>'=<absolute path>
 ```
 
 - **Where the file comes from.** A file the user attached in chat is under

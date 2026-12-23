@@ -4,7 +4,7 @@
 
 ```bash
 uip df records list <entity-id> --limit 50 --output json
-uip df records list <entity-id> --limit 50 --cursor <cursor-value> --output json
+uip df records list <entity-id> --limit 50 --cursor '<cursor-value>' --output json
 ```
 
 Response: `{ Result, Code: "RecordList" | "RecordQuery", Data: { Items, TotalCount, HasNextPage, NextCursor, CurrentPage, TotalPages, SupportsPageJump } }`. Records are in `Data.Items`, never `Data.Records`. `Data.NextCursor` is `{ "Value": "<base64-string>" }`; pass only `Data.NextCursor.Value` to `--cursor`, never the wrapper. Continue while `Data.HasNextPage` is true.

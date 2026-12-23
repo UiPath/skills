@@ -7,7 +7,7 @@ All run commands require the agent's solution to be uploaded to Studio Web first
 ## Start an Eval Run
 
 ```bash
-uip agent eval run start --set "<eval_set_name>" --path <agent_dir> --wait --output json
+uip agent eval run start --set '<eval_set_name>' --path <agent_dir> --wait --output json
 ```
 
 **Options:**
@@ -52,7 +52,7 @@ With `--wait`, the CLI polls every 5 seconds (hardcoded interval) until the run 
 ## Check Run Status
 
 ```bash
-uip agent eval run status <eval_set_run_id> --set "<eval_set_name>" --path <agent_dir> --output json
+uip agent eval run status <eval_set_run_id> --set '<eval_set_name>' --path <agent_dir> --output json
 ```
 
 **Output:**
@@ -75,7 +75,7 @@ Terminal states: `completed` or `failed`.
 
 ```bash
 uip agent eval run results <eval_set_run_id> \
-  --set "<eval_set_name>" \
+  --set '<eval_set_name>' \
   --path <agent_dir> \
   --output json
 ```
@@ -119,7 +119,7 @@ Status enum values from the SDK: `0 = pending`, `1 = running`, `2 = completed`, 
 ## List Past Runs
 
 ```bash
-uip agent eval run list --set "<eval_set_name>" --path <agent_dir> --output json
+uip agent eval run list --set '<eval_set_name>' --path <agent_dir> --output json
 ```
 
 **Per-row output:** `EvalSetRunId`, `Status`, `Score`, `TestCases`, `Duration`, `EvaluatorScores`, `CreatedAt`.
@@ -131,7 +131,7 @@ Compare two eval runs side by side to see score changes:
 ```bash
 uip agent eval run compare <run_id_a> \
   --compare-to <run_id_b> \
-  --set "<eval_set_name>" \
+  --set '<eval_set_name>' \
   --path <agent_dir> \
   --output json
 ```

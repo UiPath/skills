@@ -35,7 +35,7 @@ uip documents discovery digitization-engines get [--kind <ocr|layout>] --output 
 ## digitize start
 
 ```bash
-uip documents digitize start --document-id "<DOCUMENT_ID>" [--folder-path "<FOLDER_PATH>"] [--page-range <RANGE>] [--ocr-engine <ENGINE>] [--apply-ocr-on-pdf <auto|always|never>] [--layout-engine uipath] [--wait] [--timeout <SECONDS>] --output json
+uip documents digitize start --document-id "<DOCUMENT_ID>" [--folder-path '<FOLDER_PATH>'] [--page-range <RANGE>] [--ocr-engine <ENGINE>] [--apply-ocr-on-pdf <auto|always|never>] [--layout-engine uipath] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 Starts one run and prints the run envelope ([Results Guide § Run envelope](results-guide.md#run-envelope)). Start it with `--wait` (SKILL.md Critical Rule 5).
@@ -68,8 +68,8 @@ Starts one run and prints the run envelope ([Results Guide § Run envelope](resu
 ## Read the document or a page
 
 ```bash
-uip documents digitize get "<RUN_ID>" --format <text|markdown|dom> [--folder-path "<FOLDER_PATH>"] [--output-file "<OUTPUT_PATH>"] [--wait] [--timeout <SECONDS>] --output json
-uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format <text|markdown|dom> [--folder-path "<FOLDER_PATH>"] [--output-file "<OUTPUT_PATH>"] --output json
+uip documents digitize get "<RUN_ID>" --format <text|markdown|dom> [--folder-path '<FOLDER_PATH>'] [--output-file "<OUTPUT_PATH>"] [--wait] [--timeout <SECONDS>] --output json
+uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format <text|markdown|dom> [--folder-path '<FOLDER_PATH>'] [--output-file "<OUTPUT_PATH>"] --output json
 ```
 
 **`digitize get`** reads the whole digitized document; **`digitize pages get`** reads one page of it. Both only read: neither starts a run.

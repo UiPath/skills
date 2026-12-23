@@ -262,7 +262,7 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
 
    ```bash
    cd "<SolutionName>"
-   uip maestro flow init "<FlowName>" --output json
+   uip maestro flow init '<FlowName>' --output json
    ```
 
    This already registers the flow as a project in the `.uipx`. Right after it, still register the Flow project `<FlowName>` with the `uipath-solution` skill, so the solution skill can record it (on the CLI route this changes nothing). Whether it is already registered is that skill's call; an "already registered" or "already exists" answer means carry on.
@@ -279,7 +279,7 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
    source .venv/bin/activate        # .venv\Scripts\activate on Windows
    uv pip install <framework-package>   # e.g. uipath-langchain for LangGraph
    uip codedagent setup --force
-   uip codedagent new "<AgentName>"
+   uip codedagent new '<AgentName>'
    uv add uipath-dev --dev
    uv sync
    ```

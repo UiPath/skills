@@ -235,7 +235,7 @@ Write the JSON to disk via `Write` — pick a path under the current working dir
 Before calling create, sanity-check the name is free:
 
 ```bash
-uip aops pipeline list --search "<PIPELINE_NAME>" --output json
+uip aops pipeline list --search '<PIPELINE_NAME>' --output json
 ```
 
 Empty `Data: []` means the name is available. Prefer `pipeline list --search` over `pipeline search --name` for uniqueness checks — `list --search` returns a curated list reliably, while `search --name` exits 1 with a not-found error when nothing matches.

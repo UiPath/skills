@@ -126,7 +126,7 @@ For event triggers (for example, when a record is created or updates are listene
 3. Describe the selected object:
 
    ```bash
-   uip is triggers describe "<connector-key>" "<OPERATION>" "<object-name>" \
+   uip is triggers describe "<connector-key>" "<OPERATION>" '<object-name>' \
      --connection-id "<id>" --output json
    ```
 

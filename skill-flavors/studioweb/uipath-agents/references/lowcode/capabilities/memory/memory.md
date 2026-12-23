@@ -8,7 +8,7 @@ uip agent memory list --path "<AGENT_PROJECT_DIR>" --output json
 uip agent memory item list SupportRecall --path "<AGENT_PROJECT_DIR>" --output json
 uip agent refresh "<AGENT_PROJECT_DIR>" --output json
 uip agent validate "<AGENT_PROJECT_DIR>" --output json
-uip solution resources add --source remote --kind MemorySpace --name "<MemorySpaceName>" --folder-path "<Folder>" --output json
+uip solution resources add --source remote --kind MemorySpace --name '<MemorySpaceName>' --folder-path '<Folder>' --output json
 uip solution resources list --source local --output json
 ```
 

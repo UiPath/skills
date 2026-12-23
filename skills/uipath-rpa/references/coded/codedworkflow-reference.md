@@ -346,7 +346,7 @@ The `packages inspect` verb is built into the UiPath CLI. No separate build step
 
 #### Inspect a package from a NuGet feed
 ```bash
-uip rpa packages inspect --package-name <PackageName> --package-version <Version> [--feed-url <NuGetV3FeedUrl>]
+uip rpa packages inspect --package-name '<PackageName>' --package-version <Version> [--feed-url <NuGetV3FeedUrl>]
 ```
 
 When `--feed-url` is omitted, the tool downloads from the UiPath Official feed first and falls back to nuget.org.

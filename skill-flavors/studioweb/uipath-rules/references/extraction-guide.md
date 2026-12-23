@@ -35,16 +35,16 @@ decision the cases check (several decisions: one evaluator each, and `--evaluato
 its first case, and run it once, so a failure shows before any bulk work:
 
 ```bash
-uip rules eval evaluators create <EVALUATOR_NAME> --type exact-match --target-key <DECISION_NAME> --path <PROJECT_DIR> --output json
-uip rules eval sets create <SET_NAME> --evaluators <EVALUATOR_NAME> --path <PROJECT_DIR> --output json
-uip rules eval create <CASE_NAME> --set <SET_NAME> --inputs '<INPUTS_JSON>' --expected '<EXPECTED_JSON>' --path <PROJECT_DIR> --output json
+uip rules eval evaluators create '<EVALUATOR_NAME>' --type exact-match --target-key '<DECISION_NAME>' --path <PROJECT_DIR> --output json
+uip rules eval sets create '<SET_NAME>' --evaluators '<EVALUATOR_NAME>' --path <PROJECT_DIR> --output json
+uip rules eval create '<CASE_NAME>' --set '<SET_NAME>' --inputs '<INPUTS_JSON>' --expected '<EXPECTED_JSON>' --path <PROJECT_DIR> --output json
 ```
 
 `<INPUTS_JSON>` is the case's input object; `<EXPECTED_JSON>` is
 `{"<DECISION_NAME>":{"<OUTPUT_NAME>":<VALUE>}}` (Evaluate Guide, Critical Rule 2).
 
 ```bash
-uip rules eval runs start --set <SET_NAME> --solution-id <SOLUTION_ID> --wait --path <PROJECT_DIR> --output json
+uip rules eval runs start --set '<SET_NAME>' --solution-id <SOLUTION_ID> --wait --path <PROJECT_DIR> --output json
 uip rules eval runs results <RUN_ID> --only-failed --verbose --solution-id <SOLUTION_ID> --path <PROJECT_DIR> --output json
 ```
 
@@ -55,7 +55,7 @@ without `--solution-id`. For these cases only, any `runs start` failure (a Failu
 written, run the cases one by one with `debug`, and say so in the summary:
 
 ```bash
-uip rules debug "<RULE_NAME>" --inputs '<INPUTS_JSON>'
+uip rules debug '<RULE_NAME>' --inputs '<INPUTS_JSON>'
 ```
 
 `<RULE_NAME>` is the project name in the open solution, not a path; `@file` is not supported. The output is plain text:

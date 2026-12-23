@@ -78,7 +78,7 @@ success_criteria:
   - type: command_executed
     description: "Agent created CEFolderScopeTest in a folder with a valid schema body"
     tool_name: "Bash"
-    command_pattern: '(?s)uip\s+df\s+entities\s+create\s+"?CEFolderScopeTest"?(?=.*--folder-key)(?=.*(\\?\"name\\?\"|--file))'
+    command_pattern: '(?s)uip\s+df\s+entities\s+create\s+["\x27]?CEFolderScopeTest["\x27]?(?=.*--folder-key)(?=.*(\\?\"name\\?\"|--file))'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0

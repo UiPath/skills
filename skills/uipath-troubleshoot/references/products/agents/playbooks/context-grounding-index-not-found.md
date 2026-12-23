@@ -33,7 +33,7 @@ What to look for:
    uip traces spans get <trace-id> --output json
 
    # or
-   uip traces spans get --job-key <job-key> --folder-path "<folder-path>" --output json
+   uip traces spans get --job-key <job-key> --folder-path '<folder-path>' --output json
    ```
 
 2. Find the `contextGroundingTool` span and extract the index reference:
@@ -55,7 +55,7 @@ What to look for:
 5. Check whether that index exists in the deployment folder:
 
    ```bash
-   uip context-grounding list --folder-path "<folder-path>" --output json
+   uip context-grounding list --folder-path '<folder-path>' --output json
    ```
 
    If the index name is absent from the output, the index was deleted or never created. If present, check its status field — anything other than `Active` indicates it is not ready.
@@ -65,9 +65,9 @@ What to look for:
 **If the index was deleted — re-create it:**
 
   ```bash
-  uip context-grounding create --index-name "<index-name>" --bucket-source "<bucket-name>" --folder-path "<folder-path>" --output json
-  uip context-grounding ingest --index-name "<index-name>" --folder-path "<folder-path>" --output json
-  uip context-grounding retrieve --index-name "<index-name>" --folder-path "<folder-path>" --output json
+  uip context-grounding create --index-name '<index-name>' --bucket-source '<bucket-name>' --folder-path '<folder-path>' --output json
+  uip context-grounding ingest --index-name '<index-name>' --folder-path '<folder-path>' --output json
+  uip context-grounding retrieve --index-name '<index-name>' --folder-path '<folder-path>' --output json
   ```
 
   Ingestion is async: after `ingest`, poll `retrieve` until `last_ingestion_status` is `Successful` before searching — the index is not queryable earlier. No agent project change or publication is needed when the existing resource reference already names this index and folder; the runtime resolves it directly.
@@ -88,9 +88,9 @@ What to look for:
 **If the index was never created:**
 
   ```bash
-  uip context-grounding create --index-name "<index-name>" --bucket-source "<bucket-name>" --folder-path "<folder-path>" --output json
-  uip context-grounding ingest --index-name "<index-name>" --folder-path "<folder-path>" --output json
-  uip context-grounding retrieve --index-name "<index-name>" --folder-path "<folder-path>" --output json
+  uip context-grounding create --index-name '<index-name>' --bucket-source '<bucket-name>' --folder-path '<folder-path>' --output json
+  uip context-grounding ingest --index-name '<index-name>' --folder-path '<folder-path>' --output json
+  uip context-grounding retrieve --index-name '<index-name>' --folder-path '<folder-path>' --output json
   ```
 
   After ingestion is `Successful`, add `<AgentName>/resources/<ContextName>/resource.json` using the `contextType: "index"` shape from the Index Context reference, then refresh and validate the agent:

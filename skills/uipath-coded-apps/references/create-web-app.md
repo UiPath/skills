@@ -66,7 +66,7 @@ Then `cd` into `<app-name>`. Every subsequent step runs from this directory.
 **In a solution** (a `.uipx` in the working folder or above): the app is a solution project, and its React sources live in the project's `source/` folder. From the solution folder, register the project, which also writes the app's starter:
 
 ```bash
-uip codedapp init ./<app-name> --output json
+uip codedapp init './<app-name>' --output json
 ```
 
 Init writes the project files (`project.uiproj`, `webAppManifest.json` with `bundlePath: "source/dist"`, `.env.example`, the `.uipx` entry and the app's solution resource) and, under `source/`, a bare React + Vite + TypeScript starter: `index.html`, `vite.config.ts` (`base: './'`, the `@uipath/coded-apps-dev` plugin), the tsconfigs, `src/main.tsx`, `src/App.tsx`, `src/uipath.ts`, a `package.json` with a `build` script and a `uipath.json` with blank values. No `dist/`: the build writes it.

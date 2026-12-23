@@ -12,7 +12,7 @@ Studio Web works on one open solution, already scaffolded as the workspace root 
 ```bash
 # Studio Web creates the project inside the open solution; there is no
 # solution to create and no `.uipx` to register with.
-uip agent init "<AGENT_NAME>"
+uip agent init '<AGENT_NAME>'
 ```
 
 Run it from the solution root (`/solution`). The agent lands at `/solution/<AGENT_NAME>/` — wherever the steps below write `<SOLUTION_NAME>/<AGENT_NAME>`, use that path.

@@ -73,8 +73,8 @@ Pass `--activity-version 4.0.0` only when the activity's `configuration` JSON re
 The resource argument follows the same rule: `4.0.0` activities are addressed by **object name** — pass the `objectName` from the `configuration` JSON.
 
 ```bash
-uip is resources describe <connector-key> <object-name> --output json
-uip is resources describe <connector-key> <object-name> --activity-version 4.0.0 --operation <METHOD> --output json
+uip is resources describe <connector-key> '<object-name>' --output json
+uip is resources describe <connector-key> '<object-name>' --activity-version 4.0.0 --operation <METHOD> --output json
 ```
 
 Pass `--operation` with the HTTP verb for `4.0.0` describes — without it the response is an operation summary with no `requestFields`. `4.0.0` reference fields carry `reference.scriptRef` instead of `objectName`; resolve them with `uip is resources run script --script-ref`, not `run list` — see [reference-resolution.md — 4.0.0 Activities — Script References](reference-resolution.md#400-activities--script-references-scriptref).
@@ -135,7 +135,7 @@ First run the describe without `-f` (same `--connection-id` and `--operation`) a
 uip is resources describe uipath-uipath-dataservice CreateEntityRecord_V3 \
   --connection-id "<id>" --operation Create \
   -f entityScope=folder \
-  -f folderEntityName="<entity-name>" \
+  -f folderEntityName='<entity-name>' \
   --solution-folder <solution-dir> \
   --output json
 # → RequestFields lists the entity's fields; a choice-set field's Enum holds the option NumberIds
@@ -253,7 +253,7 @@ Expressions are evaluated against `Data`, so they start at `Data` and never carr
 
 ```bash
 # Extract only id, name, and email from a user list
-uip is resources run list "<CONNECTOR_KEY>" "<OBJECT_NAME>" \
+uip is resources run list "<CONNECTOR_KEY>" '<OBJECT_NAME>' \
   --connection-id "<CONNECTION_ID>" \
   --output json \
   --output-filter "items[].{id: id, name: name, email: profile.email}"
@@ -320,7 +320,7 @@ uip is resources run list "<connector-key>" "<resource>" \
 
 # Subsequent pages — use nextPage as the query param name (NOT nextPageToken)
 uip is resources run list "<connector-key>" "<resource>" \
-  --connection-id "<id>" --query "nextPage=<value-from-NextPageToken>" --output json
+  --connection-id "<id>" --query 'nextPage=<value-from-NextPageToken>' --output json
 # → Continue until Data.Pagination.HasMore is "false" or target item is found
 ```
 

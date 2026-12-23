@@ -18,7 +18,7 @@ See [../authentication.md](../authentication.md) for the full guide.
 Scaffold a new agent project at the given path.
 
 ```bash
-uip agent init "<AGENT_NAME>" --output json
+uip agent init '<AGENT_NAME>' --output json
 ```
 
 The `<path>` argument is relative or absolute; the command can run from any directory. Creates agent.json, entry-points.json, project.uiproj, and default eval directories inside the target path. Run `uip agent refresh` after editing to regenerate `entry-points.json` and `bindings_v2.json`.
@@ -136,8 +136,8 @@ Manage low-code agent memory space features and seed items. These commands write
 
 ```bash
 uip agent memory add SupportRecall \
-  --memory-space "<MEMORY_SPACE_NAME>" \
-  --folder-path "<FOLDER_PATH>" \
+  --memory-space '<MEMORY_SPACE_NAME>' \
+  --folder-path '<FOLDER_PATH>' \
   --path "<AGENT_PROJECT_DIR>" \
   --output json
 
@@ -234,10 +234,10 @@ Publishes the `.zip` to Orchestrator. Requires login.
 
 ```bash
 uip solution deploy run \
-  --name "<DEPLOYMENT_NAME>" \
-  --package-name "<SOLUTION_NAME>" \
+  --name '<DEPLOYMENT_NAME>' \
+  --package-name '<SOLUTION_NAME>' \
   --package-version "<VERSION>" \
-  --folder-name "<FOLDER_NAME>" \
+  --folder-name '<FOLDER_NAME>' \
   --parent-folder-path "<ORCHESTRATOR_FOLDER>" \
   --output json
 ```
@@ -249,19 +249,19 @@ Creates the folder, provisions resources, and activates the deployment in one ca
 Run only when `--skip-activate` was passed during deploy, or to retry a failed auto-activation after fixing the underlying cause (e.g. missing config).
 
 ```bash
-uip solution deploy activate "<DEPLOYMENT_NAME>" --output json
+uip solution deploy activate '<DEPLOYMENT_NAME>' --output json
 ```
 
 ### Uninstall Deployment
 
 ```bash
-uip solution deploy uninstall "<DEPLOYMENT_NAME>" --output json
+uip solution deploy uninstall '<DEPLOYMENT_NAME>' --output json
 ```
 
 Uninstall removes the resources and the folder; the deployment itself stays in `deploy list`. Remove it with a second command:
 
 ```bash
-uip solution deploy delete "<DEPLOYMENT_NAME>" --yes --output json
+uip solution deploy delete '<DEPLOYMENT_NAME>' --yes --output json
 ```
 
 ## Resource Discovery
@@ -362,7 +362,7 @@ All commands run from the same working directory — no `cd` needed. Pass paths 
 # the agent path lives inside the solution directory. Confirm via
 # `Data.SolutionRegistration.Status` in the response (`Registered` or
 # `AlreadyRegistered`).
-uip agent init "<SOLUTION_NAME>/<AGENT_NAME>" --output json
+uip agent init '<SOLUTION_NAME>/<AGENT_NAME>' --output json
 # Then, even when init already registered it (skip for `OptedOut`;
 # for `NotInSolution`, only when a solution should hold it):
 # register the agent project <SOLUTION_NAME>/<AGENT_NAME> with the uipath-solution skill
@@ -401,8 +401,8 @@ uip solution upload . --output json
 **Orchestrator** (for production deployment — only when explicitly requested):
 ```bash
 uip solution pack . ./dist -v "1.0.0" --output json
-uip solution publish ./dist/<SOLUTION_NAME>_1.0.0.zip --output json   # pack names the zip <name>_<version>.zip
-uip solution deploy run --name "<NAME>" --package-name "<SOLUTION_NAME>" --package-version "1.0.0" --output json
+uip solution publish './dist/<SOLUTION_NAME>_1.0.0.zip' --output json   # pack names the zip <name>_<version>.zip
+uip solution deploy run --name '<NAME>' --package-name '<SOLUTION_NAME>' --package-version "1.0.0" --output json
 ```
 
 ## Versioning

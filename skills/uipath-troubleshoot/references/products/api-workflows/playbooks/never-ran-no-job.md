@@ -34,7 +34,7 @@ A published workflow can always be started on demand, so "no trigger" never mean
 1. Make sure the job really doesn't exist, rather than you not having found it yet:
 
    ```bash
-   uip or jobs list --folder-path "<FOLDER_PATH>" --process-name "<PROCESS_NAME>" --created-after <FROM_TIMESTAMP> --output json
+   uip or jobs list --folder-path '<FOLDER_PATH>' --process-name '<PROCESS_NAME>' --created-after <FROM_TIMESTAMP> --output json
    ```
 
    You must pass one of `--folder-path`, `--folder-key` or `--all-folders`. An empty result from the wrong folder proves nothing — check the folder is right before you conclude anything.
@@ -43,8 +43,8 @@ A published workflow can always be started on demand, so "no trigger" never mean
 4. **Scheduled or on-demand trigger** — list the folder's triggers, find the one whose `ReleaseKey` matches step 2, then read its history:
 
    ```bash
-   uip or triggers list --type time --folder-path "<FOLDER_PATH>" --output json
-   uip or triggers history <TRIGGER_KEY> --folder-path "<FOLDER_PATH>" --output json
+   uip or triggers list --type time --folder-path '<FOLDER_PATH>' --output json
+   uip or triggers history <TRIGGER_KEY> --folder-path '<FOLDER_PATH>' --output json
    ```
 
    Use `--type api` for an on-demand trigger. The listing gives you `Enabled`, `ReleaseKey`, `ReleaseName`, `StartProcessCron` and `TimeZoneId`. The history gives you `TimeStamp`, `EventType`, `Level`, `Message` and `TriggerKey`, and reads like this:

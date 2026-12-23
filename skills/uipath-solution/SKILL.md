@@ -137,7 +137,7 @@ Find source through the deployed package:
 
 ```bash
 uip solution deploy list --folder-path <parent-folder> --output json
-uip solution packages download <PackageName> <PackageVersion> --destination <dir> --output json
+uip solution packages download '<PackageName>' <PackageVersion> --destination <dir> --output json
 uip solution download <SolutionId> --destination <dir> --extract --output json
 ```
 

@@ -182,8 +182,8 @@ Triage failures as Structure > Expression > Activity Config > Logic; see [refere
 Packaging needs a passing `validate` (rule 20), not a local run — on a build/package/publish request, pack right away (rule 21 gates `run`, never `pack`). Confirm init-produced shape, then:
 
 ```bash
-uip solution pack <solutionDir> <outputDir> --name <PACKAGE_NAME> --version 1.0.0 --output json
-uip solution publish <outputDir>/<package>.zip --tenant <TENANT_NAME> --output json
+uip solution pack <solutionDir> <outputDir> --name '<PACKAGE_NAME>' --version 1.0.0 --output json
+uip solution publish <outputDir>/<package>.zip --tenant '<TENANT_NAME>' --output json
 ```
 
 Publishing requires `uip login`. The packager detects `Type: "Api"`, validates/copies workflows, generates deployment metadata, and produces a `.nupkg` inside a `.zip`. After deployment, operate through Orchestrator/API triggers, jobs, connections, logs, and traces; local `uip api-workflow` verbs no longer operate the published workflow. See [references/operating-published-workflows.md](references/operating-published-workflows.md), delegating depth to `uipath-platform` or `uipath-troubleshoot` when appropriate.
@@ -193,16 +193,16 @@ Publishing requires `uip login`. The packager detects `Type: "Api"`, validates/c
 ## Quick Start (CREATE from scratch)
 
 ```bash
-uip solution init <SolutionName> --output json
+uip solution init '<SolutionName>' --output json
 cd <SolutionName>
-uip api-workflow init <ProjectName> --output json
+uip api-workflow init '<ProjectName>' --output json
 # If <ProjectName>/evals/ exists, stop and apply rule 22; otherwise edit after WorkflowStart.
-uip api-workflow validate ./<ProjectName>/Workflow.json --output json
+uip api-workflow validate './<ProjectName>/Workflow.json' --output json
 # Ask for consent, then run if approved:
-uip api-workflow run ./<ProjectName>/Workflow.json --no-auth --output json
-uip solution pack . ./build --name <PackageName> --version 1.0.0 --output json
+uip api-workflow run './<ProjectName>/Workflow.json' --no-auth --output json
+uip solution pack . ./build --name '<PackageName>' --version 1.0.0 --output json
 uip login
-uip solution publish ./build/<package>.zip --tenant <TenantName> --output json
+uip solution publish ./build/<package>.zip --tenant '<TenantName>' --output json
 ```
 <!--skill-flavor:quick-start-create:end-->
 

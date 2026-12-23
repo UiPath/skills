@@ -13,7 +13,7 @@ Append `--output json` to any command whose output you parse — it is parsed th
 ## List Indexes
 
 ```bash
-uip context-grounding list --folder-path "<FOLDER_PATH>" --output json
+uip context-grounding list --folder-path '<FOLDER_PATH>' --output json
 ```
 
 Returns an array of index objects (`id`, `name`, `last_ingestion_status`, `data_source`, …). Use to confirm an index exists and resolve its name before `retrieve` / `search` / `ingest`.
@@ -26,9 +26,9 @@ Creation does **not** ingest — trigger ingestion separately (see [Ingest](#tri
 
 ```bash
 uip context-grounding create \
-  --index-name "<INDEX_NAME>" \
-  --bucket-source "<BUCKET_NAME>" \
-  --folder-path "<FOLDER_PATH>" \
+  --index-name '<INDEX_NAME>' \
+  --bucket-source '<BUCKET_NAME>' \
+  --folder-path '<FOLDER_PATH>' \
   --output json
 ```
 
@@ -48,9 +48,9 @@ Optional: `--description "<TEXT>"`, `--file-type pdf` (filter ingested files), `
 
    ```bash
    uip context-grounding create \
-     --index-name "<INDEX_NAME>" \
+     --index-name '<INDEX_NAME>' \
      --source-file "<CONFIG>.json" \
-     --folder-path "<FOLDER_PATH>" \
+     --folder-path '<FOLDER_PATH>' \
      --output json
    ```
 
@@ -61,7 +61,7 @@ Optional: `--description "<TEXT>"`, `--file-type pdf` (filter ingested files), `
 Re-index after its source documents change. Runs asynchronously.
 
 ```bash
-uip context-grounding ingest --index-name "<INDEX_NAME>" --folder-path "<FOLDER_PATH>" --output json
+uip context-grounding ingest --index-name '<INDEX_NAME>' --folder-path '<FOLDER_PATH>' --output json
 ```
 
 ## Poll Status
@@ -69,7 +69,7 @@ uip context-grounding ingest --index-name "<INDEX_NAME>" --folder-path "<FOLDER_
 `retrieve` returns the full index object including ingestion status. This is how you check whether an index is ready.
 
 ```bash
-uip context-grounding retrieve --index-name "<INDEX_NAME>" --folder-path "<FOLDER_PATH>" --output json
+uip context-grounding retrieve --index-name '<INDEX_NAME>' --folder-path '<FOLDER_PATH>' --output json
 ```
 
 Read `last_ingestion_status` from the JSON:
@@ -88,9 +88,9 @@ Semantic search over a fully-ingested index.
 
 ```bash
 uip context-grounding search \
-  --index-name "<INDEX_NAME>" \
+  --index-name '<INDEX_NAME>' \
   --query "<NATURAL_LANGUAGE_QUERY>" \
-  --folder-path "<FOLDER_PATH>" \
+  --folder-path '<FOLDER_PATH>' \
   --limit 5 \
   --output json
 ```
@@ -101,10 +101,10 @@ Optional: `--limit <N>` (default 10), `--threshold <0.0-1.0>` (minimum similarit
 
 ```bash
 # Preview without deleting
-uip context-grounding delete --index-name "<INDEX_NAME>" --folder-path "<FOLDER_PATH>" --dry-run --output json
+uip context-grounding delete --index-name '<INDEX_NAME>' --folder-path '<FOLDER_PATH>' --dry-run --output json
 
 # Delete without the confirmation prompt
-uip context-grounding delete --index-name "<INDEX_NAME>" --folder-path "<FOLDER_PATH>" --confirm --output json
+uip context-grounding delete --index-name '<INDEX_NAME>' --folder-path '<FOLDER_PATH>' --confirm --output json
 ```
 
 Always `--dry-run` first to confirm the target. `--confirm` skips the interactive prompt — required for non-interactive/agent runs.

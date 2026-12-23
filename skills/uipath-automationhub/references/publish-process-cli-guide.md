@@ -55,7 +55,7 @@ The discovery commands are independent — run the ones you need (`auth-info get
 **Never block the publish on an owner lookup.** If you look the owner up at all, do a targeted search and treat a miss as no signal:
 
 ```bash
-uip ah users list --search "<owner-email>" --invite-status all
+uip ah users list --search '<owner-email>' --invite-status all
 ```
 
 Both flags: `--search` keeps it server-side and off the page limit; `--invite-status all` is required because the default filter hides users who can still own a process. Whatever it returns, use the `auth-info` email verbatim, submit, and let the API decide — only a real `Cannot identify owner by email` from the create is an owner problem (Step 5).
@@ -184,7 +184,7 @@ Attach every supplied document — default to all; ask only when two files look 
 
 ```bash
 uip ah documents create $PROCESS_ID \
-  --title "PDD - <name>" --description "<desc>" \
+  --title 'PDD - <name>' --description "<desc>" \
   --document-type-id <n> --file "<path>" --output json
 ```
 

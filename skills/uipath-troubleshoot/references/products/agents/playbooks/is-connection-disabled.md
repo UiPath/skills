@@ -36,7 +36,7 @@ What to look for:
    uip traces spans get <trace-id> --output json
 
    # or
-   uip traces spans get --job-key <job-key> --folder-path "<folder-path>" --output json
+   uip traces spans get --job-key <job-key> --folder-path '<folder-path>' --output json
    ```
 
 2. Find the faulting `toolCall` span and extract IS connection details:
@@ -52,7 +52,7 @@ What to look for:
 
    ```bash
    uip is connections list --output json \
-     --output-filter "[?Name == '<connection-name>'].{id: Id, name: Name, connector: ConnectorName, state: State}"
+     --output-filter '[?Name == `"<connection-name>"`].{id: Id, name: Name, connector: ConnectorName, state: State}'
    ```
 
 4. Ping the connection to confirm lockout:

@@ -183,7 +183,7 @@ Read only the guide for patterns actually used. Its node table marks **Entry** (
 
 <!--skill-flavor:validation-loop:start-->
 ```bash
-uip maestro bpmn init <Name> --output json    # once; <Project> is Data.Path (see step 1)
+uip maestro bpmn init '<Name>' --output json    # once; <Project> is Data.Path (see step 1)
 # register the BPMN project <Project> with the uipath-solution skill (see step 1)
 uip maestro bpmn check <Name>.bpmn.ts --source
 uip maestro bpmn check <Name>.bpmn.ts --graph   # resolved wiring; ~> means implied

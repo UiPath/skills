@@ -519,7 +519,7 @@ test("Studio Web inherits API Workflow authoring guidance and applies its host c
   );
   assert.match(
     builtContract,
-    /uip solution publish --location "<key or name>" \[--description <text>\] \[--release-notes <text>\] \[--version <version>\]/,
+    /uip solution publish --location "<key or name>" \[--description '<text>'\] \[--release-notes '<text>'\] \[--version <version>\]/,
   );
   assert.match(builtContract, /--personal-workspace/);
   assert.match(builtContract, /request was accepted[\s\S]*Publish history/);
@@ -559,7 +559,7 @@ test("Studio Web inherits API Workflow authoring guidance and applies its host c
     join(REPO_ROOT, "skills", "uipath-api-workflow", "references", "cli-reference.md"),
     "utf8",
   );
-  assert.match(defaultCliReference, /^uip api-workflow init <name>/m);
+  assert.match(defaultCliReference, /^uip api-workflow init '<name>'/m);
   assert.match(defaultCliReference, /^uip api-workflow run <file>/m);
   assert.match(defaultCliReference, /^uip solution publish <package-path>/m);
   assert.match(

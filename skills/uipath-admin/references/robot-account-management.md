@@ -20,7 +20,7 @@ See [Key Concepts — Robot Accounts vs External Apps](key-concepts.md#robot-acc
 Run:
 
 ```bash
-uip admin robot-accounts update <ROBOT_ACCOUNT_ID> --display-name "<NEW_DISPLAY_NAME>" --output json
+uip admin robot-accounts update <ROBOT_ACCOUNT_ID> --display-name '<NEW_DISPLAY_NAME>' --output json
 ```
 
 ## Delete a Robot Account

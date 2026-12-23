@@ -92,8 +92,8 @@ Choose one loop before any build command; never mix loops or use one as the othe
 `uip maestro flow` delegates to the installed SDK. Emit-only is project-scoped: the nearest upward `package.json` declaring `flowSdk.emitOnly` decides it; a nested file without `flowSdk` inherits, and `emitOnly: false` opts out. In emit-only mode, `compile` only serializes source, both `flow check` modes refuse, and product `validate` verifies structure. A new flow's pass is emit, required artifact bindings, then validate:
 
 ```bash
-( cd "<Solution>/<Name>" && uip maestro flow compile .flow-sdk/<Name>.flow.ts -o <Name>.flow )
-uip maestro flow validate "<Solution>/<Name>/<Name>.flow" --output json
+( cd '<Solution>/<Name>' && uip maestro flow compile .flow-sdk/<Name>.flow.ts -o <Name>.flow )
+uip maestro flow validate '<Solution>/<Name>/<Name>.flow' --output json
 # Stated runtime claim; ask per references/operate.md
 # refresh "<Solution>"'s resources with the uipath-solution skill, then:
 ( cd "<Solution>" && uip maestro flow debug <Name> --log-level error \

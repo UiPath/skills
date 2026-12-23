@@ -69,7 +69,7 @@ uip login tenant list --output json
 # → returns Data[].TenantName
 
 # 2. Switch to the target tenant (no browser auth needed)
-uip login tenant set <TENANT_NAME> --output json
+uip login tenant set '<TENANT_NAME>' --output json
 
 # 3. Verify
 uip login status --output json

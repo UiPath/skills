@@ -83,13 +83,13 @@ When already deployed, `deploy run` normally stops and points here. Under client
 
 ```bash
 uip solution deploy upgrade <DEPLOYMENT_KEY> --output json
-uip solution deploy upgrade --name <DEPLOYMENT_NAME> --package-name <PACKAGE_NAME> --output json
-uip solution deploy upgrade --name <DEPLOYMENT_NAME> --package-name <PACKAGE_NAME> --version 2.0.0 --output json
-uip solution deploy upgrade --name <DEPLOYMENT_NAME> --package-name <PACKAGE_NAME> --personal-workspace --output json
-uip solution deploy upgrade --name <DEPLOYMENT_NAME> --package-name <PACKAGE_NAME> --no-wait --output json
+uip solution deploy upgrade --name '<DEPLOYMENT_NAME>' --package-name '<PACKAGE_NAME>' --output json
+uip solution deploy upgrade --name '<DEPLOYMENT_NAME>' --package-name '<PACKAGE_NAME>' --version 2.0.0 --output json
+uip solution deploy upgrade --name '<DEPLOYMENT_NAME>' --package-name '<PACKAGE_NAME>' --personal-workspace --output json
+uip solution deploy upgrade --name '<DEPLOYMENT_NAME>' --package-name '<PACKAGE_NAME>' --no-wait --output json
 uip solution deploy upgrade <DEPLOYMENT_KEY> --version 2.0.0 --discard-draft --output json
 uip solution deploy upgrade <DEPLOYMENT_KEY> --version <DEPLOYED_VERSION> --config-file config.json --output json
-uip solution deploy upgrade --name <DEPLOYMENT_NAME> --package-name <PACKAGE_NAME> --tags critical region=EMEA --business-area Finance --output json
+uip solution deploy upgrade --name '<DEPLOYMENT_NAME>' --package-name '<PACKAGE_NAME>' --tags critical region=EMEA --business-area Finance --output json
 uip solution deploy upgrade <DEPLOYMENT_KEY> --version 2.0.0 --acknowledge-permanent-deletion --output json
 ```
 
@@ -125,10 +125,10 @@ Newer CLIs check whether the folder can run unattended jobs of new-version RPA p
 `deploy upgrade` accepts the same JSON/YAML file as `deploy run --config-file`. Pin the deployed version so only configuration changes and history/`InstallDeploymentKey` remain.
 
 ```bash
-uip solution deploy config get <PACKAGE_NAME> --package-version <DEPLOYED_VERSION> -d config.json --output json
-uip solution deploy config link config.json <RESOURCE_NAME> --name <EXISTING_NAME> --folder-path <FOLDER_PATH>
+uip solution deploy config get '<PACKAGE_NAME>' --package-version <DEPLOYED_VERSION> -d config.json --output json
+uip solution deploy config link config.json '<RESOURCE_NAME>' --name '<EXISTING_NAME>' --folder-path '<FOLDER_PATH>'
 uip solution deploy upgrade <DEPLOYMENT_KEY> --version <DEPLOYED_VERSION> --config-file config.json --output json
-uip solution deploy activate <DEPLOYMENT_NAME> --output json
+uip solution deploy activate '<DEPLOYMENT_NAME>' --output json
 ```
 
 1. Keep only changed resources in the file. Named resources apply as written; a raw `config get` file resets them to package defaults and an empty required value, such as an asset's, is refused. Omitted resources retain configured values ([Behavior and limits](#upgrade-a-deployment-in-place)).

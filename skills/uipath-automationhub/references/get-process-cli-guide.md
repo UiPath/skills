@@ -9,7 +9,7 @@ Fetches one process (by id or search) and its documents, and downloads document 
 - Caller gave an **id** → use it.
 - Otherwise search:
   ```bash
-  uip ah automations list --search "<name>" --limit 20 --output json
+  uip ah automations list --search '<name>' --limit 20 --output json
   ```
   One clear match → its `Id`. Several → show name + id + owner, ask. None → say so and stop.
 

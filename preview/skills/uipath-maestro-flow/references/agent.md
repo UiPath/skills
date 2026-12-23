@@ -62,15 +62,15 @@ When asked to CREATE a coded agent in this solution, scaffold it as a sibling pr
 5. Compile into the nested Flow project, validate, refresh resources, and debug the Flow ([ask first](operate.md#debug--a-real-end-to-end-run)).
 
 ```bash
-uip solution init <SolutionName> --output json
-( cd <SolutionName> && uip maestro flow init <FlowName> --output json )
+uip solution init '<SolutionName>' --output json
+( cd '<SolutionName>' && uip maestro flow init '<FlowName>' --output json )
 
 mkdir -p <SolutionName>/<AgentProject>
 ( cd <SolutionName>/<AgentProject> \
   && uv venv --python 3.13 \
   && uv pip install <framework-package> \
   && uip codedagent setup --force --output json \
-  && uip codedagent new <AgentName> )
+  && uip codedagent new '<AgentName>' )
 ```
 
 **Install the framework package BEFORE `new`.** `new` defaults to `--type auto` and selects the template from the active venv; without an installed framework it scaffolds a coded FUNCTION.
@@ -96,7 +96,7 @@ Register the sibling, refresh, and read both identifiers back:
 ```bash
 ( cd <SolutionName> && \
   uip solution projects add <AgentProject> <SolutionName>.uipx --output json )
-uip solution resources refresh --solution-folder <SolutionName> --output json
+uip solution resources refresh --solution-folder '<SolutionName>' --output json
 uip maestro flow registry list --local --output json
 ```
 

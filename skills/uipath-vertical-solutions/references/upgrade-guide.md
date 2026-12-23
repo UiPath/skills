@@ -10,8 +10,8 @@ An upgrade installs a newer version over an existing deployment, in the same fol
 6. **Dry run.** Run it with `--action upgrade` and without `--yes`, then follow steps 5 to 8 of the guided deploy:
 
    ```bash
-   uip vss deploy --package-name <PACKAGE_NAME> --action upgrade \
-     --folder-key <FOLDER_KEY> --config <KEY>=<VALUE> --no-seed --no-interactive \
+   uip vss deploy --package-name '<PACKAGE_NAME>' --action upgrade \
+     --folder-key <FOLDER_KEY> --config <KEY>='<VALUE>' --no-seed --no-interactive \
      --output json
    ```
 

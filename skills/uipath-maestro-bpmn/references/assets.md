@@ -81,7 +81,7 @@ to the existing asset instead:
 
 ```bash
 uip solution deploy config get <package> -d config.json
-uip solution deploy config link config.json "<name>" --name "<name>" --folder-path "<folder>"
+uip solution deploy config link config.json '<name>' --name '<name>' --folder-path '<folder>'
 ```
 
 Link every `secret` and `credential` asset. Never fill `secretValue` instead.

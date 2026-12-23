@@ -16,9 +16,9 @@ Workflows for `uip admin users`. See [identity-commands.md](identity-commands.md
 
    ```bash
    uip admin users invite \
-     --email "<USER_EMAIL>" \
-     --name "<FIRST_NAME>" \
-     --surname "<LAST_NAME>" \
+     --email '<USER_EMAIL>' \
+     --name '<FIRST_NAME>' \
+     --surname '<LAST_NAME>' \
      --output json
    ```
 
@@ -36,7 +36,7 @@ Workflows for `uip admin users`. See [identity-commands.md](identity-commands.md
 
    ```bash
    uip admin users list \
-     --search "<USER_EMAIL>" --output json
+     --search '<USER_EMAIL>' --output json
    ```
 
 4. List groups and assign the user:
@@ -71,7 +71,7 @@ Ask for confirmation before using `create`. Explain that `users invite` is stand
 2. Create the user:
 
    ```bash
-   uip admin users create "<USERNAME>" --email "<EMAIL>" --name "<FIRST_NAME>" --surname "<LAST_NAME>" --output json
+   uip admin users create "<USERNAME>" --email '<EMAIL>' --name '<FIRST_NAME>' --surname '<LAST_NAME>' --output json
    ```
 
    Check `Data.Succeeded`. `Result: "Success"` only means Identity answered. When `Data.Succeeded` is `false`, report `Data.Errors` verbatim and stop; do not retry the same request.
@@ -93,7 +93,7 @@ Ask for confirmation before using `create`. Explain that `users invite` is stand
 2. Update at least one field:
 
    ```bash
-   uip admin users update <USER_ID> --email "<NEW_EMAIL>" --output json
+   uip admin users update <USER_ID> --email '<NEW_EMAIL>' --output json
    ```
 
    Check `Data.Succeeded`. `Result: "Success"` only means Identity answered. When `Data.Succeeded` is `false`, report `Data.Errors` verbatim and stop; do not retry the same request.

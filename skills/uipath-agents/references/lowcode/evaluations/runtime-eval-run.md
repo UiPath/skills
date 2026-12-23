@@ -37,7 +37,7 @@ uip eval execute-and-evaluate \
   --eval-set-id <guid> \
   [--batch-size <n>] \
   [--folder-key <folder-guid>] \
-  [--tenant <tenant-name>] \
+  [--tenant '<tenant-name>'] \
   --output json
 ```
 
@@ -62,7 +62,7 @@ uip eval execute-and-evaluate \
   [--eval-set-id <guid>] \
   [--batch-size <n>] \
   [--folder-key <folder-guid>] \
-  [--tenant <tenant-name>] \
+  [--tenant '<tenant-name>'] \
   --output json
 ```
 
@@ -169,8 +169,8 @@ uip eval evaluator create \
   --process-key <guid> \
   --workload-id <guid> \
   --folder-key <guid> \
-  --name <name> \
-  --description <text> \
+  --name '<name>' \
+  --description '<text>' \
   --evaluator-type-id <id> \
   --evaluator-config <json> \
   [--version <version>] \
@@ -223,8 +223,8 @@ Output code: `EvaluatorsImported`, one row per file with `EvaluatorId`, `Externa
 ```bash
 uip eval evaluator update <evaluator-id> \
   --process-key <guid> \
-  [--name <name>] \
-  [--description <text>] \
+  [--name '<name>'] \
+  [--description '<text>'] \
   [--evaluator-type-id <id>] \
   [--evaluator-config <json>] \
   [--version <version>] \
@@ -275,8 +275,8 @@ uip eval eval-set create \
   --process-key <guid> \
   --workload-id <guid> \
   --folder-key <guid> \
-  --name <name> \
-  [--description <text>] \
+  --name '<name>' \
+  [--description '<text>'] \
   [--batch-size <n>] \
   [--timeout-minutes <n>] \
   [--evaluator-refs <refs...>] \
@@ -302,8 +302,8 @@ Output code: `EvalSetCreated`.
 ```bash
 uip eval eval-set update <eval-set-id> \
   --process-key <guid> \
-  [--name <name>] \
-  [--description <text>] \
+  [--name '<name>'] \
+  [--description '<text>'] \
   [--batch-size <n>] \
   [--timeout-minutes <n>] \
   [--evaluator-refs <refs...>] \
@@ -364,10 +364,10 @@ uip eval evaluation create \
   --process-key <guid> \
   --eval-set-id <guid> \
   --folder-key <guid> \
-  --name <name> \
+  --name '<name>' \
   --inputs <json> \
   [--expected-output <json>] \
-  [--expected-behavior <text>] \
+  [--expected-behavior '<text>'] \
   [--evaluation-criterias <json>] \
   [--simulations <json>] \
   [--tenant <tenant>] \
@@ -394,10 +394,10 @@ Output code: `EvaluationCreated`.
 uip eval evaluation update <evaluation-id> \
   --process-key <guid> \
   --eval-set-id <guid> \
-  [--name <name>] \
+  [--name '<name>'] \
   [--inputs <json>] \
   [--expected-output <json>] \
-  [--expected-behavior <text>] \
+  [--expected-behavior '<text>'] \
   [--evaluation-criterias <json>] \
   [--simulations <json>] \
   [--tenant <tenant>] \

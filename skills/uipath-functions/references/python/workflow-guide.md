@@ -7,9 +7,9 @@ The end-to-end Python Coded Function workflow: scaffold → schema → logic →
 ## Step 1: Scaffold
 
 ```bash
-uip function new <name> --language py       # Python Coded Function
-uip function new <name> --language ts       # TypeScript Function → ../js/
-uip function new <name> --language js       # JavaScript Function → ../js/
+uip function new '<name>' --language py       # Python Coded Function
+uip function new '<name>' --language ts       # TypeScript Function → ../js/
+uip function new '<name>' --language js       # JavaScript Function → ../js/
 ```
 
 **`--language py` is required for Python.** The default language is TypeScript — omitting `--language` scaffolds a JS/TS project. Always pass `-l py` or `--language py` when building a Python Coded Function.

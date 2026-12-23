@@ -177,7 +177,7 @@ The `draft` verb skips Stages 3–4 (no solution, no entities) and goes to Stage
 <!--skill-flavor:solution-create:start-->
 1. When `SOLUTION_DIR` does not exist yet, create the solution from its parent folder:
    ```bash
-   cd "<SOLUTION_PARENT>" && uip solution init "<SOLUTION_NAME>" --output json
+   cd "<SOLUTION_PARENT>" && uip solution init '<SOLUTION_NAME>' --output json
    ```
 <!--skill-flavor:solution-create:end-->
 2. For each `connectionName` in `FEDERATED_SOURCES`, find the folder that holds it (`uip is connections list --output json` lists candidates; ask when several match or the folder is unclear), then import it. This is the `uipath-solution` connection flow:
@@ -200,7 +200,7 @@ The `uip df` commands take no `--solution-folder`: prefix each with `cd "<SOLUTI
 2. Choice sets, then their values one by one, in order:
    ```bash
    uip df choice-sets create <C> --local --display-name '<DISPLAY_NAME>' --output json
-   uip df choice-set-values create <C> <VALUE> --local --output json
+   uip df choice-set-values create <C> '<VALUE>' --local --output json
    ```
 3. Native entities in dependency order (a referenced entity first), showing each schema before the create. Showing is not asking: Stage 2's confirmation covers it, so create without waiting. Each body is read from its Stage 2 file: when `<WORKDIR>/input/entities/<E>.json` is missing, write it first, and never pass a native entity's body inline. When a create changes a confirmed name or type (`NAME_RESERVED`, a refused type), ask, then save the change to `model.md` and to that file:
    ```bash
@@ -234,8 +234,8 @@ Fix every ERROR; show WARNINGs and fix them when the fix is mechanical. In a con
 ### Stage 6 — Create the ontology resource and add its files
 
 ```bash
-uip ont create <Name> --local --entity <E1> --entity <E2> [--display-name '<DISPLAY_NAME>'] [--description '<DESCRIPTION>'] --solution-folder "<SOLUTION_DIR>" --output json
-uip ont files add <Name> <FILES…> --local --solution-folder "<SOLUTION_DIR>" --output json
+uip ont create '<Name>' --local --entity <E1> --entity <E2> [--display-name '<DISPLAY_NAME>'] [--description '<DESCRIPTION>'] --solution-folder "<SOLUTION_DIR>" --output json
+uip ont files add '<Name>' <FILES…> --local --solution-folder "<SOLUTION_DIR>" --output json
 ```
 
 `files add` checks every file again; one ERROR attaches nothing. Re-adding a file name replaces it (`Replaced`). The cross-file rules (`XF-…`) run at validate.
@@ -257,7 +257,7 @@ Clean means no ERROR and `ServiceValidation` is `"Done"`. Validation always call
 ```bash
 uip solution pack "<SOLUTION_DIR>" "<SOLUTION_DIR>/out" --dry-run --output json
 uip solution pack "<SOLUTION_DIR>" "<SOLUTION_DIR>/out" --output json
-uip ont files list <Name> --package "<PACKAGE_PATH>" --output json
+uip ont files list '<Name>' --package "<PACKAGE_PATH>" --output json
 ```
 
 Show the dry-run listing first. `PACKAGE_PATH` is the zip the real pack reports in `Data.Packages` (one path for this solution). The packed listing must equal the validated set; a mismatch means a file changed after validation (see the recovery table).
@@ -278,18 +278,18 @@ The saved model is the record of what was built. When `<WORKDIR>/input/model.md`
 
 1. Read the current state:
    ```bash
-   uip ont get <Name> --local --solution-folder "<SOLUTION_DIR>" --output json
+   uip ont get '<Name>' --local --solution-folder "<SOLUTION_DIR>" --output json
    cd "<SOLUTION_DIR>" && uip df entities list --local --output json
    ```
 2. Change locally, then link or unlink the entity. Report, never delete, entities that are no longer linked.
    ```bash
    cd "<SOLUTION_DIR>" && uip df entities create <E> --local --body "$(cat "<WORKDIR>/input/entities/<E>.json")" --output json   # or: entities update <E>
-   uip ont update <Name> --local --add-entity <E> --solution-folder "<SOLUTION_DIR>" --output json   # or: --remove-entity <E>
+   uip ont update '<Name>' --local --add-entity <E> --solution-folder "<SOLUTION_DIR>" --output json   # or: --remove-entity <E>
    ```
 3. Attach new or changed files, and remove dropped ones:
    ```bash
-   uip ont files add <Name> <FILES…> --local --solution-folder "<SOLUTION_DIR>" --output json
-   uip ont files remove <Name> <FILE> --local --solution-folder "<SOLUTION_DIR>" --output json
+   uip ont files add '<Name>' <FILES…> --local --solution-folder "<SOLUTION_DIR>" --output json
+   uip ont files remove '<Name>' <FILE> --local --solution-folder "<SOLUTION_DIR>" --output json
    ```
 4. Validate (Stage 7), then pack (Stage 8) with a version above the deployed one: `uip solution pack "<SOLUTION_DIR>" "<SOLUTION_DIR>/out" --version <NEXT_VERSION> --output json`. Without `--version` the pack is `1.0.0` again, which the feed already holds.
 5. Hand off to `uipath-solution` to publish the new version and upgrade the existing deployment in place (its *deploy upgrade* flow, by deployment name and `<NEXT_VERSION>`). The upgrade keeps the deployment's folder, its entity data and its resource links (a linked connection stays linked). A new `deploy run` would create a second folder instead.
@@ -317,7 +317,7 @@ Read-only, logged in. Pass the deployment folder as exactly one of `--folder-pat
 
 ```bash
 uip ont list --folder-path '<FOLDER_PATH>' --output json
-uip ont get <Name> --folder-path '<FOLDER_PATH>' --output json
+uip ont get '<Name>' --folder-path '<FOLDER_PATH>' --output json
 ```
 
 `list` takes `--limit` and `--offset` and then reports `Pagination`. A deployed ontology is changed only by changing its solution locally (§ Updating an existing solution) and upgrading through `uipath-solution`; never edit it on the tenant.

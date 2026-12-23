@@ -60,10 +60,10 @@ The locale-resource is the runtime equivalent of the static `property-labels.jso
 ```bash
 # CREATE — --input holds the bare formData object (CLI wraps in { data: … } internally)
 uip gov aops-policy create \
-  --name <policyName> \
-  --product-name <product-name> \
+  --name '<policyName>' \
+  --product-name '<product-name>' \
   --input <path> \
-  --description <text> --priority <n> --availability <n> \
+  --description '<text>' --priority <n> --availability <n> \
   --output json
 # Response: Data.identifier = the new policy GUID
 
@@ -79,9 +79,9 @@ uip gov aops-policy get <policy-identifier> --output json
 # UPDATE — ALL metadata flags required, see cli-known-issues.md #2
 uip gov aops-policy update \
   --identifier <guid> \
-  --name <policyName> \
-  --product-name <product-name> \
-  --description <text> --priority <n> --availability <n> \
+  --name '<policyName>' \
+  --product-name '<product-name>' \
+  --description '<text>' --priority <n> --availability <n> \
   --input <path> \
   --output json
 
@@ -112,7 +112,7 @@ uip gov aops-policy deployment tenant get <tenant-identifier> --output json
 
 # Configure — atomic: one call assigns ALL policies for a tenant
 uip gov aops-policy deployment tenant configure <tenant-identifier> \
-  --tenant-name <name> \
+  --tenant-name '<name>' \
   --input <path-to-assignment-array.json> \
   --output json
 
@@ -137,7 +137,7 @@ uip gov aops-policy deployment tenant remove <tenant-identifier> ...
 uip gov aops-policy deployment group list --output json
 uip gov aops-policy deployment group get <group-identifier> --output json
 uip gov aops-policy deployment group configure <group-identifier> \
-  --group <name> [--source <local|aad|cloud>] --input <path> --output json
+  --group '<name>' [--source <local|aad|cloud>] --input <path> --output json
 uip gov aops-policy deployment group delete ...
 ```
 
@@ -147,7 +147,7 @@ uip gov aops-policy deployment group delete ...
 uip gov aops-policy deployment user list --output json
 uip gov aops-policy deployment user get <user-identifier> --output json
 uip gov aops-policy deployment user configure <user-identifier> \
-  --user <name> [--source <local|aad|cloud>] --input <path> --output json
+  --user '<name>' [--source <local|aad|cloud>] --input <path> --output json
 uip gov aops-policy deployment user delete ...
 ```
 
@@ -157,7 +157,7 @@ Resolves the policy actually enforced at request time through `USER → GROUP �
 
 ```bash
 # Caller's own effective policy — no extra flags (runs under the user token from `uip login`)
-uip gov aops-policy deployed-policy get <license-type> <product-name> <tenant-identifier> --output json
+uip gov aops-policy deployed-policy get <license-type> '<product-name>' <tenant-identifier> --output json
 
 # List effective policies for a subject across products
 uip gov aops-policy deployed-policy list --tenant-identifier <tenantGuid> --output json

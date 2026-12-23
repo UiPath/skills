@@ -59,8 +59,8 @@ Copy the complete example that matches the request and adapt the values — e.g.
 ### Step 4 — Refresh and validate
 
 ```bash
-uip agent refresh  "<AGENT_NAME>" --output json
-uip agent validate "<AGENT_NAME>" --output json
+uip agent refresh  '<AGENT_NAME>' --output json
+uip agent validate '<AGENT_NAME>' --output json
 ```
 
 Confirm the guardrails appear in the validated output without errors. Refresh regenerates `entry-points.json` and `bindings_v2.json` so Studio Web sees the updated guardrails.

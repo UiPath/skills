@@ -15,7 +15,7 @@ Or keep the existing ontology and create a new one under another name:
 
 ```bash
 uip solution deploy config set <config.json> <Ontology> conflictFixingAction RenameInSolution
-uip solution deploy config set <config.json> <Ontology> name <NewName>
+uip solution deploy config set <config.json> <Ontology> name '<NewName>'
 ```
 
 `Replace` keeps the existing ontology's id and replaces its artifacts. `RenameInSolution` creates a new ontology under the new name. In the solution's resource editor and in Studio Web, every ontology property is read only while authoring; only the `uipath-ontology` skill's `uip ont update --local` and `uip ont files` commands change them. In the deployment configuration a deployer can change `name`, `displayName` and `description`; `entities`, the attached file and `ontologyManifest` stay read only. The ontology service never offers `UseExisting`, `MergeConfiguration` or `RenameExisting` for an ontology: never set them, and never set an ontology's action with `--all`.
@@ -23,7 +23,7 @@ uip solution deploy config set <config.json> <Ontology> name <NewName>
 **Post-deploy check.** After `deploy run`, confirm the ontology landed with two read-only calls in the deployment folder:
 
 ```bash
-uip ont get <ONTOLOGY_NAME> --folder-key <DEPLOY_FOLDER_KEY> --output json
+uip ont get '<ONTOLOGY_NAME>' --folder-key <DEPLOY_FOLDER_KEY> --output json
 uip df entities list --folder-key <DEPLOY_FOLDER_KEY> --output json
 ```
 

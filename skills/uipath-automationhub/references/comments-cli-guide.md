@@ -35,8 +35,8 @@ When summarizing, attribute each point to its author, and say which comments are
 Posting notifies the automation's followers, the same as a comment typed in Automation Hub. So **show the user the exact text and get a confirmation before posting**, unless they dictated it word for word.
 
 ```bash
-uip ah comments create <automation-id> --text "<text>" --output json
-uip ah comments create <automation-id> --text "<text>" --reply-to <comment-id> --output json
+uip ah comments create <automation-id> --text '<text>' --output json
+uip ah comments create <automation-id> --text '<text>' --reply-to <comment-id> --output json
 ```
 
 - **Text** is plain text, up to 2000 characters. Line breaks are kept; Markdown is **not** rendered (it shows literally), and there are no @-mentions. Blank text is refused.
@@ -54,7 +54,7 @@ A success returns `Code: AhCommentsCreate` with `Data: { Id, ParentId, Text, Aut
 Find the comment's `Id` in Step 2 (a reply's `Id` is in its parent's `Replies`), and check its `AuthorEmail` is the caller (or the `--submitter` user, for a token with no associated user) — anyone else's comment is refused with 403, so don't try.
 
 ```bash
-uip ah comments update <comment-id> --automation <automation-id> --text "<new text>" --output json
+uip ah comments update <comment-id> --automation <automation-id> --text '<new text>' --output json
 uip ah comments delete <comment-id> --automation <automation-id> --yes --output json
 ```
 

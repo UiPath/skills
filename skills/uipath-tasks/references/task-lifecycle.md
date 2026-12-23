@@ -11,7 +11,7 @@ uip tasks list --folder-id <folder-id> --output json
 
 # Same, by folder path or key — the values `uip or folders list` prints.
 # Quote the path: folder paths may contain spaces.
-uip tasks list --folder-path "<folder-path>" --output json
+uip tasks list --folder-path '<folder-path>' --output json
 uip tasks list --folder-key <folder-key> --output json
 
 # List tasks as admin (elevated access)

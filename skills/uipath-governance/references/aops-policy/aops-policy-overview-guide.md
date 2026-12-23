@@ -144,8 +144,8 @@ See [aops-policy-manage-guide.md — Step 4 review template](./aops-policy-manag
 
 ```bash
 uip gov aops-policy create \
-  --product-name "<PRODUCT_NAME>" \
-  --name "<POLICY_NAME>" \
+  --product-name '<PRODUCT_NAME>' \
+  --name '<POLICY_NAME>' \
   --input "$SESSION_DIR/aops-policy-data.json" \
   --output json
 ```

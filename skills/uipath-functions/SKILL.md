@@ -86,7 +86,7 @@ Job-startable functions are invoked from Maestro BPMN/Flow (Service Task), coded
 ### Python
 
 ```bash
-uip function new <NAME> -l py    # scaffold a Python function project
+uip function new '<NAME>' -l py    # scaffold a Python function project
 # author: Pydantic Input/Output + @traced entrypoint, lazy UiPath() singleton, errors returned not raised
 uip function init                # generate entry-points.json / project.uiproj; bindings.json starts empty
 # sync bindings.json from the SDK resource calls — references/python/bindings-reference.md
@@ -103,10 +103,10 @@ Full workflow (schema, template, `uipath.json` registration, `pyproject.toml`, S
 ### JS/TS
 
 ```bash
-uip function new <NAME> -l ts    # or -l js; --empty for no sample
+uip function new '<NAME>' -l ts    # or -l js; --empty for no sample
 # author: one default-exported defineFunction per functions/ file — method+path for HTTP, neither for run-as-job
 uip function serve               # HTTP on :7070, hot reload; test with curl
-uip function run --function <NAME> --input '{}'   # one-shot local job execution
+uip function run --function '<NAME>' --input '{}'   # one-shot local job execution
 uip function pack && uip function publish         # then update the Function Release in Orchestrator
 ```
 
@@ -141,7 +141,7 @@ Authoring detail, local dev, HTTP semantics, deployment, bindings, Coded App wir
 ## CLI Reference
 
 ```bash
-uip function new <NAME> -l py|ts|js [--empty] [--kind job|http]   # scaffold (TypeScript default; --empty and --kind are JS/TS only, --kind http = HTTP-only project)
+uip function new '<NAME>' -l py|ts|js [--empty] [--kind job|http]   # scaffold (TypeScript default; --empty and --kind are JS/TS only, --kind http = HTTP-only project)
 uip function init                    # Python only — entry-points.json, project.uiproj, empty bindings.json skeleton
 uip function serve [--port 7070] [--runtime node|deno]   # JS/TS only — local HTTP server, hot reload
 uip function run                     # both languages — one-shot local execution

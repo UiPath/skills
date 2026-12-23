@@ -56,7 +56,7 @@ graph LR
 
 ```bash
 uip or processes list \
-  --folder-path "<FOLDER_PATH>" \
+  --folder-path '<FOLDER_PATH>' \
   --process-type "<ORCHESTRATOR_PROCESS_TYPE>" \
   --name "<SUBSTRING>" \
   --limit 50 \
@@ -162,7 +162,7 @@ uip or folders list --limit 1000 \
 For the `actorRule.values[].type: "User"` entry, resolve user names / emails to UUIDs with `uip admin users list` (Identity Server — see [/uipath:uipath-admin — user-management.md](../../../uipath-admin/references/user-management.md)):
 
 ```bash
-uip admin users list --search "<NAME_OR_EMAIL>" --output json
+uip admin users list --search '<NAME_OR_EMAIL>' --output json
 ```
 
 `--search` matches both `userName` and `email` server-side. Response: `Data` is an array; each entry has camelCase fields `id` (UUID), `userName`, `email`, `name`, `surname`, `displayName`, `groupIds[]`. Take the matching record's `id` as the User UUID for `actorRule.values[]`.
@@ -176,7 +176,7 @@ When you need to enumerate all users (no name yet), omit `--search` and page thr
 A robot is a kind of user in the UiPath identity model (Critical Rule #16). To use a robot in `actorRule`, the policy emits `type: "User"` with the robot's identity UUID, never `type: "Robot"`. Resolve via Identity Server's robot-accounts list:
 
 ```bash
-uip admin robot-accounts list --search "<ROBOT_NAME>" --output json
+uip admin robot-accounts list --search '<ROBOT_NAME>' --output json
 ```
 
 Response: `Data` is an array; each entry has `id` (UUID), `name`, `displayName`, `creationTime`, `groupIds[]`. Take the matching record's `id` directly — it is the same UUID the access-policy server expects under `type: "User"`. **Emit `type: "User"`** in the policy JSON — see [plugins/actor/impl.md — Example E](./plugins/actor/impl.md#e-robot-only-trigger-resolves-to-user).

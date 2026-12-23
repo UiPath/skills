@@ -88,7 +88,7 @@ When `check` rejects a connection-specific field or warns that schema is unprepa
 ```bash
 uip maestro registry prepare <connector-key> --action <action>
 # Generic operation: materialize the one connected object the task uses.
-uip maestro registry prepare <connector-key> --action <action> --object <api-object-name>
+uip maestro registry prepare <connector-key> --action <action> --object '<api-object-name>'
 # Use --all-objects only when the task truly needs the full connected catalog.
 ```
 
@@ -224,7 +224,7 @@ Copy parent names exactly from this operation's describe; they are operation-spe
 uip is resources list <connector-key> --connection-id <connection-id> --output json   # find the object
 uip is resources describe <connector-key> <object> --connection-id <connection-id>    # confirm its Path
 uip is resources run list <connector-key> <object> --connection-id <connection-id> \
-  --query "<path-param>=<value-from-the-previous-parent>" --output json
+  --query '<path-param>=<value-from-the-previous-parent>' --output json
 ```
 
 For Jira, `/project/{key}/issuetypes` is covered by `project_statuses` (`/project/{projectIdOrKey}/statuses`).
@@ -328,7 +328,7 @@ Operation pages and generated-descriptor comments list lookup helpers and search
 Use this manual route only when a field carries no lookup, or to inspect a collection; resolve against the same bound connection, never by copying an id from another connection or session. Prepare first, then read the target input's `reference` in `.flow-sdk/connectors-local/*.v1def.json`: `reference.path` identifies the exact collection and placeholders; `reference.objectName` is only a starting point. Use `objectName` only when `uip is resources describe <connector-key> <objectName>` reports a matching `Path`; otherwise find the object whose `Path` covers it and pass placeholders as query parameters. Never substitute a similar collection.
 
 ```bash
-uip is resources run list <connector-key> <object-name> \
+uip is resources run list <connector-key> '<object-name>' \
   --connection-id <connection-id> \
   --output-filter '{items:items[].{Id:Id,Name:Name},page:Pagination.{HasMore:HasMore,NextPageToken:NextPageToken}}' \
   --output json
@@ -337,9 +337,9 @@ uip is resources run list <connector-key> <object-name> \
 `--output-filter` selects from `Data`; replace `Id` and `Name` with exact prepared-reference fields and retain pagination fields. When `Data.Pagination.HasMore` is `"true"`, keep operation/connection and pass the token as `nextPage`:
 
 ```bash
-uip is resources run list <connector-key> <object-name> \
+uip is resources run list <connector-key> '<object-name>' \
   --connection-id <connection-id> \
-  --query "nextPage=<value-from-NextPageToken>" \
+  --query 'nextPage=<value-from-NextPageToken>' \
   --output-filter '{items:items[].{Id:Id,Name:Name},page:Pagination.{HasMore:HasMore,NextPageToken:NextPageToken}}' \
   --output json
 ```

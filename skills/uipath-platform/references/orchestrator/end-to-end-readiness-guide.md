@@ -28,7 +28,7 @@ Check what the tenant can do **before** offering to take an automation from a bu
 ## Check Execution Readiness
 
 ```bash
-uip or folders runtimes "<folder>" --output json
+uip or folders runtimes '<folder>' --output json
 ```
 
 Each row of `Data` has `Type`, `Total`, `Connected` and `Available`. Read the row for the runtime type the trigger or job will use (`--runtime-type`; `Unattended` unless the user chose otherwise):

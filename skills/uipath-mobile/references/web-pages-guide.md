@@ -12,9 +12,9 @@ A session is in one context at a time: `NATIVE_APP`, its native screen, or the p
 | App session | `NATIVE_APP` | Open the screen that shows the web view, then `contexts list` and `contexts switch` |
 
 ```bash
-uip mobile contexts list --session <SESSION_NAME> --output json
-uip mobile contexts switch <CONTEXT_NAME> --session <SESSION_NAME> --output json
-uip mobile screens get --session <SESSION_NAME> --output json
+uip mobile contexts list --session '<SESSION_NAME>' --output json
+uip mobile contexts switch '<CONTEXT_NAME>' --session '<SESSION_NAME>' --output json
+uip mobile screens get --session '<SESSION_NAME>' --output json
 ```
 
 - `contexts list` marks the current context (`Current: true`). `uip mobile sessions get <SESSION_NAME> --output json` shows it as `Data.Context`.
@@ -87,7 +87,7 @@ uip mobile screens get --session <SESSION_NAME> --output json
 An id the task gives for a page element is a `css` locator:
 
 ```bash
-uip mobile elements tap --locator "#<ELEMENT_ID>" --strategy css --session <SESSION_NAME> --description "<DESCRIPTION>" --output json
+uip mobile elements tap --locator "#<ELEMENT_ID>" --strategy css --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
 ```
 
 ## Covered Elements

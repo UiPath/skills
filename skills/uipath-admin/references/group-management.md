@@ -41,7 +41,7 @@ Group membership commands use **user IDs** (UUIDs), not usernames. Always resolv
 ## Workflow: Rename a Group
 
 ```bash
-uip admin groups update <GROUP_ID> --name "<NEW_NAME>" --output json
+uip admin groups update <GROUP_ID> --name '<NEW_NAME>' --output json
 ```
 
 ## Workflow: Delete a Group

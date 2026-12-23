@@ -74,7 +74,7 @@ For non-CRUD operations, use the activity's `ObjectName` without an objects call
 Run:
 
 ```bash
-uip is triggers describe "<connector-key>" "<OPERATION>" "<object-name>" \
+uip is triggers describe "<connector-key>" "<OPERATION>" '<object-name>' \
   --connection-id "<id>" --output json
 ```
 
@@ -87,10 +87,10 @@ In `triggers objects`, find an `api`-type `Design.Actions[]` action whose `Rules
 Pass the parent values with `-f` as on [`is resources describe`](resources.md#solution-resource-pickers) — for a picker, the resource **name**, plus `--solution-folder` for a local-solution resource.
 
 ```bash
-uip is triggers describe uipath-uipath-dataservice "<OPERATION>" "<object-name>" \
+uip is triggers describe uipath-uipath-dataservice "<OPERATION>" '<object-name>' \
   --connection-id "<id>" \
   -f entityScope=folder \
-  -f folderEntityName="<entity-name>" \
+  -f folderEntityName='<entity-name>' \
   --solution-folder <solution-dir> \
   --output json
 ```
@@ -248,10 +248,10 @@ Polling triggers fire on the next poll, not immediately. An empty `jobs list` im
 # Fire a Salesforce Contact CREATED trigger, then confirm the job started
 uip is resources run create "uipath-salesforce-sfdc" "Contact" \
   --connection-id "<id>" --body '{"LastName": "Doe"}' --output json
-uip or jobs list --process-name "<process>" --folder-path "<folder>" --output json
+uip or jobs list --process-name "<process>" --folder-path '<folder>' --output json
 
 # No job? Read the trigger's failed fire attempts
-uip or triggers history <trigger-key> --folder-path "<folder>" --output json
+uip or triggers history <trigger-key> --folder-path '<folder>' --output json
 ```
 
 ## Happy-Path Example

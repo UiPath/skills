@@ -43,7 +43,7 @@ Run:
 
 ```bash
 uip admin tenants list --output json
-uip admin tenants list --filter "<NAME_FRAGMENT>" --output json
+uip admin tenants list --filter '<NAME_FRAGMENT>' --output json
 uip admin tenants list --status Enabled --service orchestrator --output json
 uip admin tenants list --include-services --output json
 ```
@@ -106,7 +106,7 @@ Run:
 
 ```bash
 uip admin tenants update <TENANT_ID> \
-  --name "<NEW_NAME>" \
+  --name '<NEW_NAME>' \
   --region "<NEW_REGION>" \
   --environment "<NEW_ENV>" \
   --output json
@@ -147,7 +147,7 @@ This is asynchronous; `<TENANT_ID>` defaults to the login tenant. Output code: `
 Run:
 
 ```bash
-uip admin tenants disable <TENANT_ID> --reason "<FREE_TEXT_REASON>" --output json
+uip admin tenants disable <TENANT_ID> --reason '<FREE_TEXT_REASON>' --output json
 ```
 
 `<TENANT_ID>` is optional but defaults to the login tenant; always pass it explicitly. `--reason <text>` is optional free-text audit reason. This is asynchronous. Output code: `OmsTenantDisabled`.

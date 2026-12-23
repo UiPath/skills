@@ -49,9 +49,9 @@ Every capability shares `discovery capabilities list`, `uploads create` and `run
 The common case: digitize one file and get its text back as markdown. Engines, page ranges and output formats: [Digitize Guide](references/digitize-guide.md).
 
 ```bash
-uip documents uploads create "<FILE_PATH>" [--folder-path "<FOLDER_PATH>"] --output json
-uip documents digitize start --document-id "<DOCUMENT_ID>" [--folder-path "<FOLDER_PATH>"] --wait --timeout <SECONDS> --output json
-uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format markdown [--folder-path "<FOLDER_PATH>"] --output json
+uip documents uploads create "<FILE_PATH>" [--folder-path '<FOLDER_PATH>'] --output json
+uip documents digitize start --document-id "<DOCUMENT_ID>" [--folder-path '<FOLDER_PATH>'] --wait --timeout <SECONDS> --output json
+uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format markdown [--folder-path '<FOLDER_PATH>'] --output json
 ```
 
 1. **Upload** → keep `Data.DocumentId`. Skip this step when the user already gave a `DocumentId`.

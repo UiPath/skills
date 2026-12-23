@@ -101,7 +101,7 @@ uip is resources describe "<connector-key>" "<resource>" \
 
 # 2. For each reference field, list the referenced object
 #    Use reference.objectName as the object name (including any query params)
-uip is resources run list "<connector-key>" "<reference.objectName>" \
+uip is resources run list "<connector-key>" '<reference.objectName>' \
   --connection-id "<id>" --output json
 
 # 3. Match the user's input against reference.lookupNames in the results
@@ -161,7 +161,7 @@ Reference fields on `4.0.0` activities (the activity's `configuration` JSON repo
 ```bash
 # 1. Describe with --activity-version 4.0.0 AND --operation <verb> — without --operation the
 #    response is an operation summary and carries no requestFields/reference blocks
-uip is resources describe "<connector-key>" "<object-name>" \
+uip is resources describe "<connector-key>" '<object-name>' \
   --activity-version 4.0.0 --operation <METHOD> --output json
 
 # 2. For each reference field, run its script against the bound connection
@@ -329,7 +329,7 @@ uip is resources run list "<connector-key>" "<resource-a>" \
 # → pick value
 
 # Step 2: Resolve Field B scoped to Field A's value
-uip is resources run list "<connector-key>" "<resource-a>/<resolved-value>/sub-resource" \
+uip is resources run list "<connector-key>" '<resource-a>/<resolved-value>/sub-resource' \
   --connection-id "<id>" --output json
 # → only values valid for this scope
 ```
@@ -381,7 +381,7 @@ When baking a **static value** for a field that has a `.reference` block (any co
 ### Resolving `displayName`
 
 ```bash
-uip is resources run list "<connector>" "<reference.objectName>" \
+uip is resources run list "<connector>" '<reference.objectName>' \
   --connection-id "<id>" --output json
 ```
 

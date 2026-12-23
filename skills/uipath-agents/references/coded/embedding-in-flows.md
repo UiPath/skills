@@ -62,7 +62,7 @@ If the solution and flow project don't yet exist, create the solution `"<Solutio
    source .venv/bin/activate       # .venv/Scripts/activate on Windows
    uv pip install <FRAMEWORK_PACKAGE>   # e.g. uipath-langchain for LangGraph
    uip codedagent setup --force
-   uip codedagent new <agent-name>
+   uip codedagent new '<agent-name>'
    uv sync
    ```
 

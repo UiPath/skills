@@ -41,7 +41,7 @@ uv venv --python 3.13                        # uv defaults to the latest Python;
 source .venv/bin/activate                    # Windows: .venv\Scripts\activate
 uv pip install <FRAMEWORK_PACKAGE>
 uip codedagent setup --force
-uip codedagent new <PROJECT_NAME>
+uip codedagent new '<PROJECT_NAME>'
 # verify: <framework>.json must exist — see § Verify the Scaffold
 uv add uipath-dev --dev                      # required by `uip codedagent dev` (local dev web server)
 uv sync

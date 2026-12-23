@@ -40,7 +40,7 @@ Six facts that change what you do:
 `get`, `update` and `delete` take a single `<rule>` positional that accepts **either** the rule's name or its `policyId`. A GUID is used as it stands and costs no lookup; a name is matched against the organization's rules (exactly first, then case-insensitively).
 
 ```bash
-uip admin audit org exclusions get "<RULE_NAME>" --output json
+uip admin audit org exclusions get '<RULE_NAME>' --output json
 uip admin audit org exclusions get <POLICY_ID> --output json
 ```
 
@@ -61,7 +61,7 @@ There is no `audit tenant exclusions`. The service takes the owning organization
 
 ```bash
 uip admin audit org exclusions create \
-  --name "<RULE_NAME>" \
+  --name '<RULE_NAME>' \
   --exclude-tenant <TENANT_ID> \
   --type <EVENT_TYPE_ID> \
   --output json
@@ -125,7 +125,7 @@ Wait for explicit confirmation. See [Before any write](#before-any-write--the-co
 
 ```bash
 uip admin audit org exclusions create \
-  --name "<RULE_NAME>" \
+  --name '<RULE_NAME>' \
   --type <EVENT_TYPE_ID> \
   --status Success \
   --output json
@@ -140,7 +140,7 @@ The rule name must be unique among the organization's **active** rules (max 256 
 Read the rule back and report from the response, not from the command you typed:
 
 ```bash
-uip admin audit org exclusions get "<RULE_NAME>" --output json
+uip admin audit org exclusions get '<RULE_NAME>' --output json
 ```
 
 Confirm `IsActive`, `Enforcement`, and that `Selectors` carries every dimension you intended. Report `PolicyId` and `ActivatedOn` — the instant exclusion starts. `ActivatedOn` is `null` on an inactive rule.
@@ -159,7 +159,7 @@ Procedure:
 
 ```bash
 uip admin audit org exclusions update "<RULE>" \
-  --name "<NEW_NAME>" \
+  --name '<NEW_NAME>' \
   --type <EVENT_TYPE_ID> \
   --status Success \
   --output json

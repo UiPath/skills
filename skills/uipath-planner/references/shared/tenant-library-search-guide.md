@@ -53,7 +53,7 @@ For orgs that publish libraries with cryptic Titles but a stable `Authors` value
 
 ```bash
 uip or libraries list --limit 1000 \
-  --output-filter "[?Authors != null && contains(Authors, '<OrgName>')]" \
+  --output-filter '[?Authors != null && contains(Authors, `"<OrgName>"`)]' \
   --output json
 ```
 

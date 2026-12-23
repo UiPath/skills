@@ -101,7 +101,7 @@ uip api-workflow registry stub <activity-type-id> \
 After every stub, read `Data.Warnings`, which names every required field the stub left empty, and the `required` flags in `Data.Parameters` (query, path, header, and multipart parameters, each with its `type`) and `Data.RequestFields` (body fields). The activity's `metadata.configuration` carries only `essentialConfiguration`, not field definitions. A parameter with a `reference`, such as LLM Call's `modelName`, takes one of the records its `reference.path` lookup returns, using the field named by `reference.lookupValue`. To see an operation's full schema, run:
 
 ```bash
-uip is resources describe <connector-key> <object-name> \
+uip is resources describe <connector-key> '<object-name>' \
   --operation <op> --connection-id <uuid> --output json
 ```
 
@@ -139,7 +139,7 @@ Skip this step for Http (`call: "UiPath.Http"`, connector `uipath-uipath-http`),
 For a Solution layout (`Solution/<ProjectName>/Workflow.json`), every vendor connection must exist in the Solution catalogue and per-user debug overwrites. Run:
 
 ```bash
-uip api-workflow bindings sync --workflow Solution/<ProjectName>/Workflow.json --output json
+uip api-workflow bindings sync --workflow 'Solution/<ProjectName>/Workflow.json' --output json
 uip solution resources refresh --solution-folder Solution --output json
 ```
 
@@ -181,8 +181,8 @@ Run:
 
 ```bash
 uip is resources list <connector-key> --connection-id <uuid> --output json
-uip is resources describe <connector-key> <object-name> --connection-id <uuid> --operation <Op> --output json
-uip api-workflow registry stub <activity-type-id> --object-name <object-name> --connection-id <uuid> --output json
+uip is resources describe <connector-key> '<object-name>' --connection-id <uuid> --operation <Op> --output json
+uip api-workflow registry stub <activity-type-id> --object-name '<object-name>' --connection-id <uuid> --output json
 ```
 
 Generic activities require `--object-name` unless the definition pins one, and require IS metadata to resolve verb and path; unlike Curated activities they hard-fail when metadata is unavailable or the object lacks the operation. Operation casing is normalized to lowercase in `metadata.configuration`. Prefer Curated activities because Generic operations are auto-generated and less thoroughly verified. Inspect describe metadata for path-parameter formats; on a 404, cross-check with the path-parameter diagnostic below, then fall back to a Curated activity or Http kind.

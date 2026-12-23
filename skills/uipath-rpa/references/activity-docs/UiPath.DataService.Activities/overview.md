@@ -37,7 +37,7 @@ Activity patterns for `UiPath.DataService.Activities`. All activities are generi
 a. Resolve the entity name from context (user's request or workflow intent). If no entity name is known from context, ask the user *which entity* to use — not to manually import.
 b. Run:
    ```bash
-   uip rpa data-fabric-entities install --add "<ENTITY_NAME>" --project-dir "<PROJECT_DIR>" --output json
+   uip rpa data-fabric-entities install --add '<ENTITY_NAME>' --project-dir "<PROJECT_DIR>" --output json
    ```
 c. On success, re-run `data-fabric-entities list` to confirm `installed: true`, then read `EntitiesStore.json` for metadata and proceed.
 d. On failure, apply error mitigations below. Escalate to the user only for errors marked **Yes** that the mitigation cannot resolve.

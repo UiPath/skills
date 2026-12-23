@@ -103,7 +103,7 @@ Confirm the target validator is listed. Record the exact parameter `id` values a
 **Step 1 — Discover the app** using `--kind App` from the solution root:
 
 ```bash
-uip solution resources list --kind App --source remote --search "<app-name>" --output json
+uip solution resources list --kind App --source remote --search '<app-name>' --output json
 ```
 
 Filter results for `"Type": "Workflow Action"`. Use these three fields from the result:
@@ -219,8 +219,8 @@ The check is **name-only** (types, `required` flags, `isList` are not checked); 
 Run from the solution root:
 
 ```bash
-uip agent refresh   <AgentName> --output json
-uip agent validate  <AgentName> --output json
+uip agent refresh   '<AgentName>' --output json
+uip agent validate  '<AgentName>' --output json
 <!--skill-flavor:escalation-guide-refresh-command:start-->
 # refresh the solution's resources with the uipath-solution skill
 <!--skill-flavor:escalation-guide-refresh-command:end-->

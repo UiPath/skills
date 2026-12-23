@@ -126,8 +126,8 @@ find . -maxdepth 4 \( -name "*.bpmn" -o -name "*.bpmn.ts" \) | head -3
 # Success → use `solution init` (post-rename, default).
 # `unknown command` → CLI predates the rename; substitute `uip solution new <SolutionName>` below.
 
-uip solution init <SolutionName> --output json
-cd <SolutionName> && uip maestro flow init <ProjectName>
+uip solution init '<SolutionName>' --output json
+cd '<SolutionName>' && uip maestro flow init '<ProjectName>'
 # Creates: <SolutionName>/<ProjectName>/<ProjectName>.flow
 ```
 

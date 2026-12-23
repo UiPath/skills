@@ -181,7 +181,7 @@ Read only the guide for patterns actually used. Its node table marks **Entry** (
 
 <!--skill-flavor:validation-loop:start-->
 ```bash
-uip maestro bpmn init <Name> --output json    # once; <Project> is Data.Path (see step 1)
+uip maestro bpmn init '<Name>' --output json    # once; <Project> is Data.Path (see step 1)
 uip maestro bpmn check <Name>.bpmn.ts
 uip maestro bpmn check <Name>.bpmn.ts --graph   # resolved wiring; ~> means implied
 uip maestro bpmn compile <Name>.bpmn.ts -o <Project>/<Name>.bpmn

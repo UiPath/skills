@@ -102,7 +102,7 @@ uip login tenant set MyTenant
 uip login status --output json
 
 # Switch tenant if needed
-uip login tenant set <tenant-name>
+uip login tenant set '<tenant-name>'
 
 # List all tasks across folders
 uip tasks list --output json
@@ -200,7 +200,7 @@ uip tasks complete <task-id> --type ExternalTask --folder-id <folder-id> --outpu
 ```bash
 # 0. Ensure correct tenant
 uip login status --output json
-uip login tenant set <tenant-name>   # only if needed
+uip login tenant set '<tenant-name>'   # only if needed
 
 # 1. Discover
 uip tasks list --output json

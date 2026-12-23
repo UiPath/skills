@@ -24,7 +24,7 @@ Run `uip login status --output json`. If a solution and agent do not yet exist, 
 ### Step 2 — Find the index (identity)
 
 ```bash
-uip solution resources list --kind Index --source remote --search "<INDEX_NAME>" --output json
+uip solution resources list --kind Index --source remote --search '<INDEX_NAME>' --output json
 ```
 
 Response wrapper: `{Result, Code: "ResourceList", Data: [...]}` — parse `.Data[]`.
@@ -219,8 +219,8 @@ See § Agent-Level Resource Shape above for the full field reference, including 
 ### Step 5 — Refresh and validate
 
 ```bash
-uip agent refresh  "<AGENT_NAME>" --output json
-uip agent validate "<AGENT_NAME>" --output json
+uip agent refresh  '<AGENT_NAME>' --output json
+uip agent validate '<AGENT_NAME>' --output json
 ```
 
 Refresh writes the binding. Validate is read-only. Confirm `Validated.resources` includes the context, then inspect the emitted binding:

@@ -41,7 +41,7 @@ A Business Rules project holds one `.dmn` rule of one or more decisions. DMN and
 
 <!--skill-flavor:scaffold:start-->
 ```bash
-uip rules init <RULE_NAME> --output json
+uip rules init '<RULE_NAME>' --output json
 ```
 
 Run `init` from the solution folder when one exists; outside a solution it creates `<RULE_NAME>Solution/<RULE_NAME>/`. The rule is the one `.dmn` file in the project folder. After `Data.RuleStatus: "Created"`, only the scaffolded **table** is a placeholder, which step 3 replaces; keep the root element and its `extensionElements`, which carry the authoring surface. `Data.RuleStatus: "Preserved"` means the project already held a rule and `init` left it untouched: Critical Rule 11 applies.
@@ -121,11 +121,11 @@ uip traces spans get <TRACE_ID> --output json
 
 <!--skill-flavor:deployed-rules:start-->
 ```bash
-uip rules list --folder-path <FOLDER_PATH> --output json
+uip rules list --folder-path '<FOLDER_PATH>' --output json
 uip rules list --all-folders --output json
-uip rules get <RULE_NAME> --folder-path <FOLDER_PATH> --output json
-uip rules versions <RULE_NAME> --folder-path <FOLDER_PATH> --output json
-uip rules describe <RULE_NAME> --folder-path <FOLDER_PATH> --output json
+uip rules get '<RULE_NAME>' --folder-path '<FOLDER_PATH>' --output json
+uip rules versions '<RULE_NAME>' --folder-path '<FOLDER_PATH>' --output json
+uip rules describe '<RULE_NAME>' --folder-path '<FOLDER_PATH>' --output json
 ```
 
 Each command takes `--folder-path` or `--folder-key`, never both. Exception: `list --all-folders` spans every folder you can see (mutually exclusive with the folder flags) — use it to locate a rule when its folder is unknown. `describe` returns the active version's entry points, with `InputArguments` and `OutputArguments` as JSON Schema strings. `OutputArguments` carrying `"x-uipath-decision-keyed": true` nests each output under its decision's name.

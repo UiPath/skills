@@ -218,7 +218,7 @@ uip or users list-available --folder-path "Finance" --search "jane" --output jso
 uip or users update <user-key-guid> \
   --allow-unattended \
   --license-type Unattended \
-  --unattended-username "DOMAIN\\jane.doe" --unattended-password "<secret-or-cred-store-name>" \
+  --unattended-username "DOMAIN\\jane.doe" --unattended-password '<secret-or-cred-store-name>' \
   --output json
 
 # Remove from a single folder (does NOT delete the principal in IS)

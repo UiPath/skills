@@ -138,7 +138,7 @@ uip login --client-id env.UIPATH_CLIENT_ID --client-secret env.UIPATH_CLIENT_SEC
 ### Step 2 — Select a Tenant
 ```bash
 uip login tenant list --output json
-uip login tenant set "<TENANT_NAME>" --output json
+uip login tenant set '<TENANT_NAME>' --output json
 ```
 
 ### Step 3 — Explore Orchestrator

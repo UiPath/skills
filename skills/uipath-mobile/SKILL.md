@@ -73,13 +73,13 @@ If `uip mobile --help` lists no subcommands, this `uip` build has no mobile comm
 2. Create the session. It waits for the server to allocate a device (`--timeout <SECONDS>`, default 600).
 
    ```bash
-   uip mobile sessions create <SESSION_NAME> --server-url <APPIUM_SERVER_URL> --input <CAPABILITIES_FILE> --output json
+   uip mobile sessions create '<SESSION_NAME>' --server-url <APPIUM_SERVER_URL> --input <CAPABILITIES_FILE> --output json
    ```
 
 3. Read the screen.
 
    ```bash
-   uip mobile screens get --session <SESSION_NAME> --output json
+   uip mobile screens get --session '<SESSION_NAME>' --output json
    ```
 
    ```json
@@ -111,13 +111,13 @@ If `uip mobile --help` lists no subcommands, this `uip` build has no mobile comm
 4. Act. The result is the new screen in the same shape, with `Action` and `SettledMs` beside it: take the next ref from it.
 
    ```bash
-   uip mobile elements tap e4 --session <SESSION_NAME> --description "<DESCRIPTION>" --output json
+   uip mobile elements tap e4 --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
    ```
 
 5. End the session you created (Rule 7).
 
    ```bash
-   uip mobile sessions delete <SESSION_NAME> --yes --output json
+   uip mobile sessions delete '<SESSION_NAME>' --yes --output json
    ```
 
 ## Commands
@@ -173,9 +173,9 @@ A field holds text: read it from the `Text` column; `uip mobile elements get <RE
 - A browser session (capabilities with a `browserName`) starts on its page. An app session starts in `NATIVE_APP`; `Data.WebViews` above 0 on a screen says the app shows a web view. List the contexts, switch, then read the screen:
 
   ```bash
-  uip mobile contexts list --session <SESSION_NAME> --output json
-  uip mobile contexts switch <CONTEXT_NAME> --session <SESSION_NAME> --output json
-  uip mobile screens get --session <SESSION_NAME> --output json
+  uip mobile contexts list --session '<SESSION_NAME>' --output json
+  uip mobile contexts switch '<CONTEXT_NAME>' --session '<SESSION_NAME>' --output json
+  uip mobile screens get --session '<SESSION_NAME>' --output json
   ```
 
 - On a page the table lists the elements in view: `Class` is the tag (`input[text]`, `a`), `Id` is `#id`, `name=…` or `data=…`, `Description` is the label, the placeholder or a link's path; `Data` adds `Context`, `Url` and `Title`. `X`, `Y`, `Width` and `Height` are CSS pixels, not pixels of the screenshot.
@@ -206,7 +206,7 @@ A test case is a list of steps; each has an action text and an expected result. 
    ```
 
    ```bash
-   uip mobile traces start --session <SESSION_NAME> --input <TRACE_INPUT_FILE> --output json
+   uip mobile traces start --session '<SESSION_NAME>' --input <TRACE_INPUT_FILE> --output json
    ```
 
 3. Read the screen once (Rule 2).
@@ -216,14 +216,14 @@ A test case is a list of steps; each has an action text and an expected result. 
    3. Close the step, with what the screen shows as the comment:
 
       ```bash
-      uip mobile traces checkpoint --session <SESSION_NAME> --step <STEP_NUMBER> --result <Passed|Failed> --comment "<COMMENT>" --output json
+      uip mobile traces checkpoint --session '<SESSION_NAME>' --step <STEP_NUMBER> --result <Passed|Failed> --comment "<COMMENT>" --output json
       ```
 
    4. `Failed`: stop here (Rule 11). An action the device refused or an element that is not there fails the step too: do not work around the app to make a step pass.
 5. Finish the trace. `Data.Steps` lists each closed step with its result and `StepFile`; `Data.Manifest` is the list of step files.
 
    ```bash
-   uip mobile traces finish --session <SESSION_NAME> --output json
+   uip mobile traces finish --session '<SESSION_NAME>' --output json
    ```
 
 6. End the session you created (Rule 7).

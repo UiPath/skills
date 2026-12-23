@@ -98,7 +98,7 @@ Write the object as the task said it and let `check` print the command:
 ```
 
 ```bash
-uip maestro registry prepare <connector-key> --action <operation> --object <object> --connection <name> --folder <name>
+uip maestro registry prepare <connector-key> --action <operation> --object <object> --connection '<name>' --folder '<name>'
 ```
 
 `--object` matches exact, then case-insensitive API or display names, narrowed to objects that support the action's verb.
@@ -156,7 +156,7 @@ Run the printed command with every parent value:
 ```bash
 uip maestro registry prepare uipath-atlassian-jira --action create-issue \
   -f fields.project.key=<PROJECT_KEY> -f fields.issuetype.id=<ISSUE_TYPE_ID> \
-  --connection <CONNECTION_NAME> --folder <FOLDER_NAME>
+  --connection '<CONNECTION_NAME>' --folder '<FOLDER_NAME>'
 ```
 
 - A parent field is any input whose `reference.path` holds a `{placeholder}` naming another field; resolve the field a placeholder names first (`fields.project.key` before `fields.issuetype.id`).
@@ -168,7 +168,7 @@ uip maestro registry prepare uipath-atlassian-jira --action create-issue \
 
   ```bash
   uip maestro registry prepare uipath-uipath-dataservice --action create-entity-record \
-    -f tenantEntityName=<ENTITY_NAME> --connection <CONNECTION_NAME> --folder <FOLDER_NAME>
+    -f tenantEntityName='<ENTITY_NAME>' --connection '<CONNECTION_NAME>' --folder '<FOLDER_NAME>'
   ```
 
 Preparation needs a live connection (or the saved files of [offline inputs](registry-loop.md#offline-inputs)).
@@ -220,7 +220,7 @@ channel: lookup('uipath-salesforce-slack', 'send-message-to-channel', 'channel')
 
 ```bash
 uip maestro registry prepare uipath-salesforce-slack --action send-message-to-channel \
-  --resolve 'channel:name=<CHANNEL_NAME>' --connection <CONNECTION_NAME> --folder <FOLDER_NAME>
+  --resolve 'channel:name=<CHANNEL_NAME>' --connection '<CONNECTION_NAME>' --folder '<FOLDER_NAME>'
 ```
 
 - The connection row must exist first (`LEDGER_ROW_MISSING`'s command).
@@ -256,7 +256,7 @@ The field's `reference.path` on the page identifies the exact collection and pla
 Never substitute a similar collection.
 
 ```bash
-uip is resources run list <connector-key> <object-name> \
+uip is resources run list <connector-key> '<object-name>' \
   --connection-id <connection-id> \
   --output-filter '{items:items[].{Id:Id,Name:Name},page:Pagination.{HasMore:HasMore,NextPageToken:NextPageToken}}' \
   --output json

@@ -154,9 +154,9 @@ Prepare a target only when the user asks for it or agrees when asked (Rule 11). 
 
 ```bash
 uip rpa remote configure \
-  --folder-path "<FOLDER_PATH>" \
-  --machine "<MACHINE_NAME>" \
-  --robot "<ROBOT_NAME>" \
+  --folder-path '<FOLDER_PATH>' \
+  --machine '<MACHINE_NAME>' \
+  --robot '<ROBOT_NAME>' \
   --live-authoring \
   --project-dir "<PROJECT_DIR>" --output json
 ```
@@ -165,10 +165,10 @@ Pinned to one host of a machine template (§ When to Pass `--runtime`):
 
 ```bash
 uip rpa remote configure \
-  --folder-path "<FOLDER_PATH>" \
-  --machine "<MACHINE_NAME>" \
-  --robot "<ROBOT_NAME>" \
-  --runtime "<RUNTIME_NAME>" \
+  --folder-path '<FOLDER_PATH>' \
+  --machine '<MACHINE_NAME>' \
+  --robot '<ROBOT_NAME>' \
+  --runtime '<RUNTIME_NAME>' \
   --live-authoring \
   --project-dir "<PROJECT_DIR>" --output json
 ```
@@ -202,7 +202,7 @@ Look up each value the user has not named with these read-only commands, in orde
 2. **Remote targets in the folder** — robots, machines, and hosts in one call:
 
    ```bash
-   uip rpa remote targets --folder-path "<FOLDER_PATH>" --project-dir "<PROJECT_DIR>" --output json
+   uip rpa remote targets --folder-path '<FOLDER_PATH>' --project-dir "<PROJECT_DIR>" --output json
    ```
 
    Example output (trimmed):

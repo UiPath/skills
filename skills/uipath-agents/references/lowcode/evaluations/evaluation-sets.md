@@ -7,7 +7,7 @@ Evaluation sets group test cases and reference which evaluators to use. Each set
 ### Add an eval set
 
 ```bash
-uip agent eval set add <name> --path <agent_dir> --output json
+uip agent eval set add '<name>' --path <agent_dir> --output json
 ```
 
 **Options:**
@@ -38,8 +38,8 @@ Test cases live inside eval sets. Each test case defines an input, expected outp
 ### Add a test case
 
 ```bash
-uip agent eval add <name> \
-  --set "<eval_set_name>" \
+uip agent eval add '<name>' \
+  --set '<eval_set_name>' \
   --inputs '{"input":"hello"}' \
   --expected '{"content":"greeting response"}' \
   --path <agent_dir> \
@@ -63,13 +63,13 @@ uip agent eval add <name> \
 ### List test cases
 
 ```bash
-uip agent eval list --set "<eval_set_name>" --path <agent_dir> --output json
+uip agent eval list --set '<eval_set_name>' --path <agent_dir> --output json
 ```
 
 ### Remove a test case
 
 ```bash
-uip agent eval remove <id_or_name> --set "<eval_set_name>" --path <agent_dir> --output json
+uip agent eval remove <id_or_name> --set '<eval_set_name>' --path <agent_dir> --output json
 ```
 
 ## Test Case Design

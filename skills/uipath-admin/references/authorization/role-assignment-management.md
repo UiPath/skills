@@ -83,7 +83,7 @@ Platform shape: `/tenant/<TENANT_ID>/<SERVICE_OR_FOLDER>/project/<PROJECT_ID>`.
 1. **Run** the applicable principal search and follow the [Echo-before-mutate protocol](#echo-before-mutate-protocol).
 2. **Run**:
    ```bash
-   uip admin authorization roles list --filter "<ROLE_NAME>" --output json
+   uip admin authorization roles list --filter '<ROLE_NAME>' --output json
    ```
 3. **Run** the role pre-flight above; extract `ownerServiceName` and `scopeType`, validate the path, and echo the role binding.
 4. **Run** the matching create command.
