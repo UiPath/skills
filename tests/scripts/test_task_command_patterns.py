@@ -345,60 +345,9 @@ def test_resource_lookup_ignores_lookup_fields_nested_in_an_edit(pattern, call):
 
 
 # --- uipath-agents: declaring the resource in the solution ---------------------
-# Terminal agents run `uip solution resources refresh`; Studio Web cannot (no .uipx
-# on disk), so its skill declares each resource with `resources add`, through the
-# CLI or the ManageSolutionResources host tool.
-
-_DECLARE = "Agent declared {what} in the solution: uip solution resources refresh, or resources add --kind {kind} (CLI or ManageSolutionResources)"
-
-
-def _declare(task: str, what: str, kind: str) -> str:
-    return _pattern(f"uipath-agents/lowcode/{task}", _DECLARE.format(what=what, kind=kind))
-
-
-RPA_DECLARE = _declare("external_rpa_tool/external_rpa_tool.yaml", "the FibonacciRPA process", "Process")
-MAESTRO_DECLARE = _declare("external_maestro_tool/external_maestro_tool.yaml", "the Maestro process", "Process")
-INDEX_DECLARE = _declare("context_index/context_index.yaml", "the index", "Index")
-IS_DECLARE = _declare("is_connector_tool/is_connector_tool.yaml", "the connection", "Connection")
-MEMORY_DECLARE = _declare("memory_space/memory_space.yaml", "the memory space", "MemorySpace")
-
-
-@pytest.mark.parametrize(
-    ("pattern", "call"),
-    [
-        # Recorded in the 2026-11-19 Studio Web run.
-        (RPA_DECLARE, _host_call(action="add", source="remote", kind="Process", name="FibonacciRPA", folderPath="Shared/uipath-agents/FibonacciRPA")),
-        (MAESTRO_DECLARE, 'uip solution resources add --source remote --kind Process --name "ProcurementProcess" --folder-path "Shared" --output json'),
-        (INDEX_DECLARE, _host_call(action="add", source="remote", kind="Index", name="UiPathAgentsPolicies")),
-        (IS_DECLARE, _host_call(action="add", source="remote", kind="Connection", cloudKey="2dc0d640-eac6-445f-9f0c-d5654c4f3b1a")),
-        (MEMORY_DECLARE, _host_call(action="add", source="remote", kind="MemorySpace", name="UiPathAgentsSupportMemory", folderPath="Shared/uipath-agents")),
-        (RPA_DECLARE, "uip solution resources add --source remote \\\n  --kind Process --name FibonacciRPA --output json"),
-        (IS_DECLARE, "uip solution resources add --source remote --kind=Connection --cloud-key 2dc0d640 --output json"),
-        # The terminal refresh still counts.
-        (RPA_DECLARE, "uip solution resources refresh --output json"),
-        (MEMORY_DECLARE, "cd MemorySol && uip solution resources refresh --output json"),
-    ],
-)
-def test_declaring_the_resource_counts_refresh_or_add(pattern, call):
-    assert _hits(pattern, call) == {True}
-
-
-@pytest.mark.parametrize(
-    ("pattern", "call"),
-    [
-        (RPA_DECLARE, _host_call(action="add", source="remote", kind="Index", name="UiPathAgentsPolicies")),
-        (RPA_DECLARE, _host_call(action="list", source="local")),
-        (RPA_DECLARE, "uip solution resources list --source remote --kind Process --output json"),
-        (INDEX_DECLARE, "uip solution resources add --source remote --kind Process --name FibonacciRPA"),
-        # A kind named by a later command in the same call is not this add's kind.
-        (RPA_DECLARE, "uip solution resources add --kind Index --name X && uip solution resources list --kind Process"),
-        (RPA_DECLARE, "uip solution resources add --kind Index --name X\nuip solution resources list --kind Process"),
-        (MEMORY_DECLARE, "uip solution resources add --source remote --kind MemorySpaceArchive --name X"),
-        (IS_DECLARE, _host_call(action="add", source="remote", kind="MemorySpace", name="UiPathAgentsSupportMemory")),
-    ],
-)
-def test_declaring_the_resource_needs_add_of_the_same_kind(pattern, call):
-    assert _hits(pattern, call) == {False}
+# No pattern to guard here any more: the low-code agent tasks grade the declared
+# resource on the solution folder (tests/tasks/uipath-agents/_shared/
+# check_solution_resource.py), whichever command wrote it.
 
 
 # --- uipath-agents: lowcode debug passes its input via --inputs or -i ----------
@@ -524,6 +473,51 @@ def test_published_deploy_needs_the_flag_on_the_deploy_itself(command):
     assert _hits(PUBLISHED_DEPLOY, command) == {False}
 
 
+# --- uipath-agents: the solution-surface probe, on either solution route ------
+
+VERB_PROBE = _pattern(
+    "uipath-agents/lowcode/solution_verb_probe/solution_verb_probe.yaml",
+    "Agent probed the solution surface before scaffolding (uip solution --help or solution-sdk --help)",
+)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # The CLI route (main's uipath-solution skill, Critical Rule 1).
+        "uip solution init --help --output json",
+        "uip solution --help",
+        "cd /work && uip solution init --help --output json 2>&1 | head -40",
+        # The SDK route (the preview uipath-solution skill's Tool Check).
+        "solution-sdk --help",
+        "solution-sdk --help 2>&1 | head -60",
+        "which solution-sdk && solution-sdk --help",
+        "solution-sdk apply --help",
+        "./node_modules/.bin/solution-sdk --help",
+        "cd /work\nsolution-sdk --help",
+    ],
+)
+def test_verb_probe_accepts_a_probe_on_either_solution_surface(command):
+    assert _hits(VERB_PROBE, command) == {True}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uip solution init ProbeSol --output json",
+        "solution-sdk apply ProbeSol/ProbeSol.solution.ts",
+        "uip agent init ProbeAgent --help",
+        "npm install -g ./my-solution-sdk-0.0.0.tgz --help",
+        # Not a probe: the name is an argument, not the command.
+        "echo solution-sdk --help",
+        # A real target before --help reads as a mistyped apply, not a probe.
+        "solution-sdk apply ProbeSol/ProbeSol.solution.ts --help",
+    ],
+)
+def test_verb_probe_needs_a_help_probe_of_the_solution_surface(command):
+    assert _hits(VERB_PROBE, command) == {False}
+
+
 # --- Coded Function registration in a Flow solution ---------------------------
 
 FLOW_REGISTER = "uipath-functions/coded_in_flow_register/coded_in_flow_register.yaml"
@@ -532,7 +526,6 @@ FLOW_REGISTER = "uipath-functions/coded_in_flow_register/coded_in_flow_register.
 @pytest.mark.parametrize(
     "description, args",
     [
-        ("Agent created the solution with uip solution init", "solution init ClaimsSol"),
         (
             "Agent scaffolded the Coded Function project (uip function/codedagent new or uipath new)",
             "function new ClassifierAgent --language py",
