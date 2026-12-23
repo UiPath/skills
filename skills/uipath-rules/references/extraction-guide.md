@@ -174,7 +174,8 @@ after the build.
 - **Mark where each input's value comes from.** Give each `<inputData>` one `uipath:inputHints`; read how with
   `uip rules extensions get --output json` (`Data.Schema`). `fromDocument` only for a value the file a request arrives
   with holds, its `source` naming that file, the same on every input read from it: never a section inside it, nor the
-  policy the rules were read from. Everything else is `fromSystem`, including another decision's result. A
+  policy the rules were read from. A part of a printed value (one code inside a modifier) is still `fromDocument`,
+  its `instructions` asking for that part. Everything else is `fromSystem`, including another decision's result. A
   `fromDocument` input's cells test only what its `instructions` ask extraction to return. Check them with `validate`
   and `uip rules inputs list --dmn <DMN_FILE> --from document`, and change each hint in `Data.Refused`.
 - **Describe every input.** Give each `<inputData>` a `<description>`: what the caller supplies, in the policy's words,
