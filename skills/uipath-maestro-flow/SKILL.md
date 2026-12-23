@@ -165,7 +165,7 @@ Read each node's `Reference` before writing it (Critical Rule 2). `Example` name
 | Scheduled trigger | `core.trigger.scheduled` | `scheduled(...)` | [scheduled-trigger.md](references/scheduled-trigger.md) | `examples/HerbariumDispatch.flow.ts` |
 | Connector event trigger; HTTP start | `uipath.connector.trigger.<key>.<event>` | `onEvent(...)` | [event-trigger.md](references/event-trigger.md), [HTTP call](references/event-trigger.md#started-by-an-http-call) | `examples/DoorbellLog.flow.ts` |
 | Connector event wait | `uipath.connector.event.<key>.<event>` | `waitForEvent(...)` | [event-trigger.md](references/event-trigger.md) | `examples/PlanetariumConfirmation.flow.ts` |
-| Form trigger | `core.trigger.form` | `formTrigger(...)` | [form-trigger.md](references/form-trigger.md) | `examples/BakeOffEntryForm.flow.ts` |
+| Form trigger; a deployed form's link, sharing it | `core.trigger.form` | `formTrigger(...)` | [form-trigger.md](references/form-trigger.md) | `examples/BakeOffEntryForm.flow.ts` |
 | Conversation trigger | `core.trigger.conversation` | `conversationTrigger(...)` | [conversational.md](references/conversational.md) | `examples/LibraryDeskChat.flow.ts` |
 | Voice trigger | `core.trigger.voice` | `voiceTrigger(...)` | [voice.md](references/voice.md) | `examples/HarbourRadioLine.flow.ts` |
 | HTTP (`managed: false` no longer runs) | `core.action.http.v2` | `http({ managed: true, ... })` | [http.md](references/http.md) | `examples/ObservatorySeeing.flow.ts` |
@@ -224,8 +224,6 @@ Read each node's `Reference` before writing it (Critical Rule 2). `Example` name
 <!--skill-flavor:sdk-operate:start-->
 Upload, deploy, debug, trigger, inspect jobs, and drive instance lifecycle only with `uip login`; refresh the solution's resources with the `uipath-solution` skill before every upload, publish, or debug. `flow debug` is a REAL run, not a validation step: ask first, as it says. Read **[`references/operate.md`](references/operate.md)**.
 <!--skill-flavor:sdk-operate:end-->
-
-A deployed form trigger has a link where people fill in the form. When the user asks for it, or how to share the form or where their team fills it in, follow [form-trigger.md § The form's link](references/form-trigger.md#the-forms-link).
 
 ## Diagnosing a failed run
 
