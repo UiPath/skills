@@ -50,7 +50,7 @@ A question it returns goes to the user, and the answer back to the same builder,
 What the builder keeps to, libraries first, each packed for the projects that use it, then the processes in the order work passes through them:
 
 - **The steps come from the export; what a person decided comes from the genome.** Anything else on which the two differ is a mistake in one of them: look at the object itself, and correct the genome in Step 4 when it is wrong.
-- **Files are written through the owning skill's journey,** by hand, from the default XAML and the activity docs; no script generates or edits a workflow.
+- **Every file is first written by the agent,** through the owning skill's journey, from the default XAML and the activity docs, never by a script that puts it together. Once it stands, a script may make a mechanical change across files, such as a rename, and every file it touched validates again.
 - **Names stay those of the source's author** for projects, workflows and steps, unless the genome says otherwise, and texts are spelled as the genome gives them.
 - **Progress is kept in From Old to New:** write a part's line when its workflow validates. A builder that stopped or was compacted goes on with the first part that has none.
 - **A question that decides what is written, sent, paid or skipped is never settled by the build.** Everything that does not depend on it is built meanwhile.
