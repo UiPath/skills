@@ -55,7 +55,7 @@ Project skills do not type solution commands. They send one of these steps here;
 
 ## Critical Rules
 
-These are the rules of this route. Rules 3 and 8–15 apply on both routes and are in [SKILL.md](../SKILL.md#critical-rules); the numbers are the same everywhere.
+These are the rules of this route. Rules 3 and 7–14 apply on both routes and are in [SKILL.md](../SKILL.md#critical-rules); the numbers are the same everywhere.
 
 <!--skill-flavor:probe-rule:start-->
 1. **Probe the CLI surface before the first `uip solution` command in a session.** Run `uip solution init --help --output json`; `Success` selects post-rename, `unknown command` selects pre-rename and its fallback table. Re-probe after any later `unknown command`.
@@ -63,9 +63,8 @@ These are the rules of this route. Rules 3 and 8–15 apply on both routes and a
 2. **Always use `--output json`** for parsed `uip solution` output; it is the compact, stable default for non-interactive runs.
 4. **Never hand-edit `resources/solution_folder/`.** `projects add` / `import` generate it and `projects remove` cleans it; edits desync `.uipx` and cause silent failures. See [scenarios/manual-edits.md](scenarios/manual-edits.md).
 5. **`.uipx` and `resources/solution_folder/` must always agree on the project set.** Repair differences with `uip solution projects add/remove`, never by editing either side.
-6. **Run `uip solution resources refresh` before `pack` or `upload`.** It updates bundled artefacts and `userProfile/<userId>/debug_overwrites.json`; otherwise bindings may be stale.
 <!--skill-flavor:appv2-registration-rule:start-->
-7. **AppV2 coded apps register in `.uipx` when authored inside a solution.** `uip codedapp init` is the solution-side registration entry point; run it from inside a `.uipx` solution. It writes `project.uiproj` (`ProjectType: "AppV2"`), `webAppManifest.json` (`bundlePath: "source/dist"`), and `Type: "AppV2"` resources under `resources/solution_folder/app/{Coded,CodedAction}/`; it also writes the React + Vite starter under `source/`, with a `build` script and no `dist/`. Build it with [/uipath:uipath-coded-apps](/uipath:uipath-coded-apps). A static `source/dist/index.html` beside a `package.json` without `build` is only a placeholder; replace it with that skill's *In a solution* scaffold command. Init requires an empty project folder, so run it first; after sources exist in `source/`, never rerun with `--force` because it can overwrite `package.json` and `uipath.json`.
+6. **AppV2 coded apps register in `.uipx` when authored inside a solution.** `uip codedapp init` is the solution-side registration entry point; run it from inside a `.uipx` solution. It writes `project.uiproj` (`ProjectType: "AppV2"`), `webAppManifest.json` (`bundlePath: "source/dist"`), and `Type: "AppV2"` resources under `resources/solution_folder/app/{Coded,CodedAction}/`; it also writes the React + Vite starter under `source/`, with a `build` script and no `dist/`. Build it with [/uipath:uipath-coded-apps](/uipath:uipath-coded-apps). A static `source/dist/index.html` beside a `package.json` without `build` is only a placeholder; replace it with that skill's *In a solution* scaffold command. Init requires an empty project folder, so run it first; after sources exist in `source/`, never rerun with `--force` because it can overwrite `package.json` and `uipath.json`.
 
    `uip solution projects add` / `import` also accept existing AppV2 folders and read `webAppManifest.config.isActionApp` to choose `Coded` / `CodedAction` (legacy folders without a manifest default to `Coded`). `uip solution pack` bundles them and `uip solution deploy run` provisions them. Standalone coded apps are owned by [/uipath:uipath-coded-apps](/uipath:uipath-coded-apps): they are not created with `uip codedapp init`, use a root `dist/`, and follow `uip codedapp pack` → `uip codedapp publish` → `uip codedapp deploy`.
 <!--skill-flavor:appv2-registration-rule:end-->
@@ -77,7 +76,7 @@ The typical lifecycle for a UiPath Solution:
 <!--skill-flavor:solution-lifecycle-steps:start-->
 ```
 1. init / project add  → Create solution, register projects (.uipx + resources/solution_folder/)
-2. resources refresh   → Sync bundled artefacts and debug overwrites with cloud state
+2. resources refresh   → Optional: run the sync pack and upload also run, to see what it imports or creates
 3. (optional) restore  → Resolve NuGet deps in place (including authenticated Orchestrator feeds); login first
 4. pack                → Produce deployable .zip package
 5. login               → uip login (if not already authenticated)
@@ -103,7 +102,6 @@ This is the terminal step of an SDD build: `uipath-planner` produces the SDD/tas
 
 ## Anti-patterns
 
-The anti-patterns of both routes are in [SKILL.md](../SKILL.md#anti-patterns); these two are this route's.
+The anti-patterns of both routes are in [SKILL.md](../SKILL.md#anti-patterns); this one is this route's.
 
 2. **Editing `resources/solution_folder/` directly.** Use `uip solution projects add/remove`.
-3. **Skipping `uip solution resources refresh` before `pack` or `upload`.** Ships stale bindings and debug-overwrite state.

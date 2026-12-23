@@ -79,16 +79,12 @@ Rules:
 ## Refresh solution resources first
 
 <!--skill-flavor:refresh-command:start-->
-```bash
-uip solution resources refresh --solution-folder <SolutionDir> --output json
-```
+Refresh them with the `uipath-solution` skill (its resource refresh for `<SolutionDir>`).
 <!--skill-flavor:refresh-command:end-->
 
 <!--skill-flavor:refresh-when:start-->
 Run this before `solution upload`, `solution pack` or `flow debug`, every time. It syncs connection and process declarations from `bindings_v2.json`; stale declarations cause runtime binding errors even when the `.flow` is correct.
 <!--skill-flavor:refresh-when:end-->
-
-There is no positional solution argument. Omit `--solution-folder` only from the solution root.
 
 ## Publish
 
@@ -208,6 +204,8 @@ uip maestro flow process run <process-key> <folder-key> --output json \
 ```
 
 `process list` also accepts `--folder-path <path>` instead of `--folder-key`. For `process list`, take `<folder-key>` from the user or `Key` in `uip or folders list --output json`; for `process run`, its list entry's `folderKey` also works.
+
+A flow with a form trigger starts when a person submits its form. The form's link, and who can submit it: [form-trigger.md § The form's link](form-trigger.md#the-forms-link).
 
 Only `process run` lets `--attachment` override `--inputs` on key collision. Its `--validate` accepts pre-uploaded attachment references for file slots and is not a dry run: after validation it starts a real job. Give `types.file` inputs with `flow process run --attachment`, never `uip or jobs start --attachment`.
 

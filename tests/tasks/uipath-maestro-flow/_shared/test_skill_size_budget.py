@@ -75,7 +75,10 @@ MAX_SECTION_BYTES = 1300
 # H2 title -> its own byte budget, for the sections that must stay larger.
 # Each is the #3718 size plus ~5%.
 SECTION_BUDGETS = {
-    "Project layout": 8_500,  # scaffold + node choice + connector loop (7,725); re-set for the Extract document routing and its init exception (8,474)
+    # scaffold + node choice + connector loop (7,725); re-set for the Extract document routing and its init exception (8,474);
+    # 8,500 -> 8,750 in #5689 (8,723 bytes, +~223 / ~87 tok): the uipath-solution hand-off rule (create, register after
+    # `flow init`) plus #5845's "a new automation is a new solution" rule. Both are needed on every new build.
+    "Project layout": 8_750,
     "Lifecycle": 2_500,  # loop choice + the emit-only command block (2,374)
     # brownfield pointer + pipeline block (1,495); +~120 bytes (~46 tok) in
     # skills#4226 for the `check --baseline` line: compile stops linting, so
