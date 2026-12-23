@@ -747,7 +747,6 @@ const NAME_GATES = {
   'a two-character field name': [(s) => { s.entities.clubMember.fields.ab = { type: 'BOOLEAN' }; }, 'clubMember.ab: a field name starts with a letter'],
   'a 101-character field name': [(s) => { s.entities.clubMember.fields[`a${long(100)}`] = { type: 'BOOLEAN' }; }, '3-100 characters'],
   'a system field in another letter case': [(s) => { s.entities.clubMember.fields.id = { type: 'BOOLEAN' }; }, 'clubMember.id: every entity already has a field of this name, in any letter case'],
-  'Version as a field': [(s) => { s.entities.clubMember.fields.version = { type: 'BOOLEAN' }; }, 'clubMember.version: every entity already has a field'],
   'two fields with one name in two letter cases': [(s) => { s.entities.clubMember.fields.EMAIL = { type: 'BOOLEAN' }; }, 'clubMember.EMAIL: the name is already field email\'s, in any letter case'],
   'two fields with one display name': [(s) => {
     s.entities.clubMember.fields.email.displayName = 'Contact';
@@ -789,6 +788,12 @@ test('a 512-character description passes, and a description the compiler writes 
   const written = p.steps.find((x) => x.name === 'clubEvent').body.description;
   assert.equal(written.length, 512);
   assert.match(written, /^Realizes :Occasion.*…$/);
+});
+
+test('Version passes as a field name', () => {
+  const s = club();
+  s.entities.clubMember.fields.version = { type: 'BOOLEAN' };
+  assert.deepEqual(plan(JSON.stringify(s)).refused, []);
 });
 
 test('three-character names pass every name gate', () => {
