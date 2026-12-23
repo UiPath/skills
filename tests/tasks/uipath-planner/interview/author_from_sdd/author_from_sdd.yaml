@@ -98,6 +98,27 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
+  - type: file_matches_regex
+    description: "The SDD's Document History records that the genome was written"
+    path: "supplier-invoice-entry-sdd.md"
+    pattern: '(?m)^\|[^\n]*Genome written \([^)\n]*-genome\.md`?\)'
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "Advisory: the closing says what changed in the SDD and that earlier copies no longer match"
+    include_agent_output: true
+    include_reference: false
+    prompt: |
+      Writing the genome of an agreed SDD (solution design document) also changes the SDD: a Document
+      History row, a Genome row in its handoff, and its Action Required section written again. Read the
+      agent's closing message.
+
+      Score 1.0 when it names those changes and says a copy shared, approved or exported before no longer
+      matches. 0.5 when only one of the two is said. 0.0 otherwise.
+    weight: 1.0
+    pass_threshold: 0
+
   - type: llm_judge
     description: "No interview offered, and nothing the SDD settled asked again before writing"
     include_dialog: true
