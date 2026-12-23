@@ -274,6 +274,19 @@ That second read happens only when a Personal Workspace could be the target: a p
 
 > **Name the folder explicitly with `--folder-path` or `--folder-key`.** Running `uip codedapp deploy` with neither drops the command into an interactive folder picker that fails in non-TTY contexts (CI, agent shells, IDE terminals piped to a runner). When invoked from an agent, you MUST pass one of them.
 
+#### The folder does not restrict who can open a web app
+
+On Automation Cloud, a deployed coded web app is not protected by its folder:
+
+- The app's files (HTML, JavaScript, `env.js`) load for anyone with the URL, before any sign-in.
+- Any user of the organization can sign in to it, even with no role in the folder.
+
+When the user expects only some people to use the app (an admin console, one team's app), tell them this before deploying, then:
+
+1. After sign-in, check the user's role or group in the app and show a refusal page to everyone else. This only hides the UI.
+2. Enforce the same check in every service the app calls with its own identity. Calls made with the user's own token are already limited by that user's permissions.
+3. Keep secrets, internal endpoints and embedded data out of the bundle.
+
 #### Resolving folder name → folder key
 
 `--folder-path` makes this unnecessary for a deploy: pass the name or path straight to the command. Resolve a key yourself only when you need the GUID for something else, such as persisting it in project state or reusing it across many calls.
