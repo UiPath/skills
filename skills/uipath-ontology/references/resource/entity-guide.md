@@ -12,8 +12,7 @@ For field options beyond this table, delegate to `uipath-platform` (Data Fabric)
 
 | Schema range | Field type | Note |
 |---|---|---|
-| `xsd:string` | `STRING` | `MULTILINE_TEXT` for long free text |
-| `xsd:anyURI` | `STRING` | |
+| `xsd:string` | `STRING` | URLs too, never `xsd:anyURI`. `MULTILINE_TEXT` for long free text |
 | `xsd:decimal`, `xsd:double`, `xsd:float` | `DECIMAL` | set `decimalPrecision` when known |
 | `xsd:integer`, `xsd:int`, `xsd:long` | `DECIMAL` | `decimalPrecision: 0` |
 | `xsd:boolean` | `BOOLEAN` | |
