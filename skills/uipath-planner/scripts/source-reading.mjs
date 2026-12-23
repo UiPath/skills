@@ -384,31 +384,70 @@ function maskText(source, ext) {
       return cells.map((c, k) => (goes[k - 1] ? ` ${HIDDEN} ` : maskProse(c))).join("|");
     }).join("\n");
   }
-  const text = maskCode(/^\.ya?ml$/.test(ext) ? maskBelow(source) : source, ext === ".vb");
+  const text = maskCode(/^\.ya?ml$/.test(ext) ? maskYaml(source) : source, ext === ".vb");
   if (!/^\.(ya?ml|toml)$/.test(ext)) return maskWords(text, ext);
   return maskWords(text.replace(SETTING_LINE, (all, lead, name, sep, value) => (isSecret(name, value) ? `${lead}${name}${sep}${HIDDEN}` : all))
     .replace(/^([^\S\n]*(?:-[^\S\n]+)?(?:name|key):[^\S\n]*(["']?)([^\n"']+)\2[^\S\n]*\r?\n[^\S\n]*value:[^\S\n]*)([^\n]*\S)/gm, (all, lead, q, name, value) => (isSecret(name, value) ? lead + HIDDEN : all)), ext);
 }
 // The value ends at the line's end or at a comment, which a space precedes: a `#` inside it is its own. `${X}`, `$(X)` and `$vars.x` only name one.
-const SETTING_LINE = new RegExp(`^([^\\S\\n]*(?:-[^\\S\\n]+)?["']?)([${LETTER}][${LETTER}. -]*?)(["']?[^\\S\\n]*[:=][^\\S\\n]*(?:[&!]\\S*[^\\S\\n]+)*)(?!["'|>&*!{[<#]|\\$(?:[({[]|\\w+\\.))(\\S(?:[^\\n]*?\\S)?)(?=[^\\S\\n]+#|[^\\S\\n]*$)`, "gmu");
+const SETTING_LINE = new RegExp(`^([^\\S\\n]*(?:-[^\\S\\n]+)?["']?)([${LETTER}][${LETTER}. -]{0,120}?)(["']?[^\\S\\n]{0,40}[:=][^\\S\\n]*(?:[&!]\\S*[^\\S\\n]+)*)(?!["'|>&*!{[<#]|\\$(?:[({[]|\\w+\\.))(\\S(?:[^\\n]*?\\S)?)(?=[^\\S\\n]+#|[^\\S\\n]*$)`, "gmu");
 
-const YAML_KEY = new RegExp(`^((?: *- +)* *)(["']?)([${LETTER}][${LETTER}. /-]*?)\\2 *:(?=\\s|$)(.*)$`, "u");
-/** YAML without what a secret's key holds on the lines below its own: a block (`|`, `>`), a text that goes on, the items of a list.
- *  An entry below it that has a name is judged by that name. */
-function maskBelow(source) {
-  let held = null, named = "";  // the secret's key the lines belong to; the `name:` on the line before
-  return source.split("\n").map((line) => {
-    const [indent, dash] = line.match(/^ *(- +)?/), depth = indent.length - (dash?.length ?? 0), own = line.match(YAML_KEY);
-    if (held && line.trim()) {
-      const below = depth > held.column || (!held.block && dash && depth === held.column);
-      if (!below) held = null;
-      else if (held.block || (!own && !/^ *#/.test(line))) return `${indent}${HIDDEN}`;
-      else if (own) held = null;
+const YAML_KEY = new RegExp(`^( *(?:- +)*)("[^"]*"|'[^']*'|[${LETTER}][${LETTER}. /-]{0,120}?) {0,40}:(?=\\s|$)(.*)$`, "u");
+const YAML_MARKS = /^\s*(?:[&!]\S*\s+)*(?:[&!]\S*$)?/;  // an anchor or a tag before the value
+const NAMES_ONE = /^\$(?:[({[]|\w+\.)|^\*/;  // `${X}`, `$(X)`, `$vars.x`, an alias: it only names a secret
+const unquoted = (name) => name.trim().replace(/^(["'])(.*)\1$/, "$2");
+/** Where the quote that opens TEXT closes, or -1. */
+const quoteEnd = (text, quote) => { for (let i = 1; i < text.length; i++) if (quote === '"' && text[i] === "\\") i++; else if (text[i] === quote) { if (quote === "'" && text[i + 1] === "'") i++; else return i; } return -1; };
+const FLOW_NAME = /(?:^|[{,\s])["']?(?:name|key)["']?\s{0,40}:\s{0,40}("[^"]*"|'[^']*'|[^\s,{}[\]"'][^,{}[\]]*)/;
+const FLOW_OPEN = /(["']?)([\p{L}\p{N}_.-]{1,120})\1\s{0,40}:\s{0,40}(["'])((?:''|\\.|(?!\3).)*)$/u;
+/** The entries of a `{…}` without the values of those whose name is a secret's, or that hold the value of a SECRET: [text, the quote a
+ *  secret's value leaves open at the line's end]. */
+function maskFlow(text, secret) {
+  const about = secret || isSecret(unquoted(text.match(FLOW_NAME)?.[1] ?? ""), "set"), isHeld = (name, value) => isSecret(name, value) || (about && VALUE_KEY.test(name));
+  const masked = text.replace(/(["']?)([\p{L}\p{N}_.-]{1,120})\1(\s{0,40}:\s{0,40})("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'(?!')|[^\s,{}[\]"'][^,{}[\]]*)/gu,
+    (all, q, name, colon, value) => (isHeld(name, unquoted(value)) && !NAMES_ONE.test(value) ? `${q}${name}${q}${colon}${HIDDEN}` : all));
+  const left = masked.match(FLOW_OPEN);
+  return left && isHeld(left[2], "set") ? [`${masked.slice(0, masked.length - left[4].length - 1)}${HIDDEN}`, left[3]] : [masked, ""];
+}
+/** YAML without its secrets. A key's own line and the lines below it belong together: a secret's block (`|`, `>`), quoted or plain text over
+ *  several lines and list are hidden whole; an entry below it that has a name is judged by that name, but for `value` and its like. */
+function maskYaml(source) {
+  const open = [];  // what the line stands under: {column, secret, text: the value is a text, quote: it is still open, name: its entry's `name:`}
+  return source.split("\n").map((raw) => {
+    const end = raw.endsWith("\r") ? "\r" : "", line = end ? raw.slice(0, -1) : raw, hidden = (lead) => `${lead}${HIDDEN}${end}`;
+    const inFlow = (text, secret, column) => { const [masked, quote] = /[{[]/.test(text) || open.length ? maskFlow(text, secret) : [text, ""]; if (quote) open.push({ column, secret: true, text: true, quote }); return masked; };
+    const last = open.at(-1);
+    if (last?.quote) {
+      if (quoteEnd(last.quote + line, last.quote) >= 0) last.quote = "";
+      return line.trim() ? hidden(line.match(/^ */)[0]) : raw;
     }
-    const before = named;
-    named = own && /^(?:name|key)$/.test(own[3]) ? own[4].trim().replace(/^(["'])(.*)\1$/, "$2") : "";
-    if (own && isSecret(own[3] === "value" && before ? before : own[3], "set")) held = { column: own[1].length, block: /^\s*(?:[&!]\S*\s+)*[|>][-+\d]*\s*(?:#.*)?$/.test(own[4]) };
-    return line;
+    if (!line.trim()) return raw;
+    const [indent, dash] = line.match(/^ *(- +|-$)?/), depth = indent.length - (dash?.length ?? 0);
+    while (open.length && !(depth > open.at(-1).column || (dash && depth === open.at(-1).column && !open.at(-1).text && !open.at(-1).item))) open.pop();
+    const under = open.at(-1);
+    if (under?.text) { if (under.naming) under.naming.name = line.trim(); return under.secret ? hidden(indent) : raw; }
+    const own = line.match(YAML_KEY);
+    if (!own) {
+      if (!under?.secret || /^ *#/.test(line)) return inFlow(line, false, depth) + end;
+      const item = line.slice(indent.length).replace(YAML_MARKS, ""), quote = /^["']/.test(item) && quoteEnd(item, item[0]) < 0 ? item[0] : "";
+      if (dash && item) open.push({ column: depth, secret: true, text: true, quote }); else if (!dash) Object.assign(under, { text: true, quote });
+      return dash && !item ? raw : hidden(indent);
+    }
+    const [, lead, written, rest] = own, name = unquoted(written), marks = rest.match(YAML_MARKS)[0], value = rest.slice(marks.length), block = /^[|>][-+\d]*\s*(?:#.*)?$/.test(value);
+    if (dash) open.push({ column: depth, item: true, secret: Boolean(under?.secret) });  // the entries of one item belong together
+    const entry = open.at(-1), secret = isSecret(name, "set") || (VALUE_KEY.test(name) && (Boolean(entry?.secret) || isSecret(entry?.name ?? "", "set")));
+    const key = { column: lead.length, secret, text: false, quote: "" }, bare = /^(?:#|$)/.test(value);
+    if (entry && /^(?:name|key)$/.test(name)) { entry.name = block ? "" : unquoted(value); if (block) Object.assign(key, { text: true, naming: entry }); }
+    open.push(key);
+    if (!secret || bare) return bare ? raw : inFlow(line, false, lead.length) + end;
+    if (value[0] === "{") return `${line.slice(0, line.length - value.length)}${inFlow(value, true, lead.length)}${end}`;
+    if (block) { key.text = true; return raw; }
+    if (NAMES_ONE.test(value) || !isSecret("password", unquoted(value.replace(/\s#.*$/, ""))) || (/tokens?$/i.test(name) && /^\d+$/.test(value))) return raw;
+    key.text = true;
+    const start = `${lead}${written}:${marks || " "}`, quote = /^["']/.test(value) ? value[0] : "", closes = quote ? quoteEnd(value, quote) : -1;
+    if (quote && closes < 0) { key.quote = quote; return hidden(start); }
+    const note = value[0] === "[" ? "" : (quote ? value.slice(closes + 1) : value).match(/\s#.*$/)?.[0] ?? "";
+    return `${start}${quote}${HIDDEN}${quote}${note}${end}`;
   }).join("\n");
 }
 

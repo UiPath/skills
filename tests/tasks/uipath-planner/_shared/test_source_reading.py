@@ -503,7 +503,13 @@ SECRETS = {
     "lines below a YAML key": {"conf.yaml": "db:\n  password: |\n    SECRET-48\n\n    SECRET-49\n  token: >-\n    SECRET-50\npasswords:\n- SECRET-51\npwd: first\n  SECRET-52\n"
                                             "env:\n  - name: DB_PASSWORD\n    value: |\n      SECRET-53\n"},
     "YAML value with a mark in it": {"conf.yaml": "password: a#SECRET-54\nsecret: $SECRET-55\ntoken: !!str SECRET-56\napi_key: &k SECRET-57\n"},
+    "YAML text over several lines": {"conf.yaml": "password: \"first\n  note: SECRET-58\n\n  end\"\ndb:\n  passphrase: 'it''s\n    SECRET-59'\ntoken: plain\n  looks: SECRET-60\n"
+                                                  "passwords:\n- |\n  SECRET-61\n\n  host: SECRET-62\n- 'a\n  SECRET-63'\n"},
+    "YAML value under the name of a secret": {"conf.yaml": "password:\n  value: SECRET-64\napiKey:\n  type: string\n  default: SECRET-65\nenv:\n- name: DB_PASSWORD\n  from: vault\n  value: SECRET-66\n"
+                                                           "- name: |-\n    apiToken\n  value: SECRET-67\n"},
+    "YAML on one line": {"conf.yaml": "passwords: [SECRET-68, 'SECRET # 69']\ndb: {password: SECRET-70, host: x}\npwd: {value: SECRET-71}\nitems: [{name: api_key, value: 'SECRET-72'}]\nuser: {token: 'SECRET-73\n    SECRET-74'}\n"},
 }
+SECRETS |= {f"{where}, Windows line ends": {name: text.replace("\n", "\r\n").encode() for name, text in files.items()} for where, files in SECRETS.items() if "YAML" in where}
 
 
 @pytest.mark.parametrize("where", list(SECRETS))
@@ -541,6 +547,12 @@ def test_yaml_beside_a_secret_is_printed(tmp_path):
     text = read(root, tmp_path / "work")[1]["Bot"]
     for kept in ("host: db1", "scope: finance", "${DB_PASSWORD}", "$vars.token", "# rotated monthly", "the second line"):
         assert kept in text, text
+
+
+def test_masking_a_long_line_takes_no_time(tmp_path):
+    lines = ["password" + " " * 60_000 + "!", "password: a" + " " * 60_000 + "b", "-   " * 60 + "!", "{" + "a: '" * 9_000, "password: " + "a #" * 9_000]
+    root = make(tmp_path / "Bot", {"Main.cs": "public class Main { }\n", "conf.yaml": "\n".join(lines)})
+    subprocess.run(["node", str(READING), "read", str(root), "--out", str(tmp_path / "work")], capture_output=True, check=True, timeout=20)
 
 
 def test_an_archive_that_unpacks_to_too_much_is_named_and_not_read(tmp_path):
