@@ -118,7 +118,7 @@ node store-eval-file.cjs ./march.pdf <agent_dir> application/pdf
 ```
 
 - `FullName` must equal the file name in `evaluationFiles/`. Studio Web finds the file by that name.
-- **Start the run in Studio Web** after `uip solution upload`. `uip agent eval run start` does not upload these files, so every case fails with `INVALID_ATTACHMENT_ID`.
+- **Start the run in Studio Web** after `uip solution upload`. A run started from the CLI does not upload these files, so every case fails with `INVALID_ATTACHMENT_ID`.
 - To change a file, store it under a new name and update the reference. Studio Web can keep using the first copy uploaded under a name.
 - `uip solution download` returns these files in the storage format, even when the name ends in `.pdf`. Do not open them as PDFs and do not wrap them again.
 
