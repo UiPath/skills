@@ -108,7 +108,7 @@ A field name also cannot equal its entity name, ignoring case.
 | `new`, `internal`, `class` | refused | refused | refused |
 | `New`, `Internal`, `Class` | refused | refused | **ok** — this validator is case-sensitive |
 
-**Reserved field names** (case-insensitive): `Id`, `CreatedBy`, `CreateTime`, `UpdatedBy`, `UpdateTime`, `RecordOwner`, `Version`
+**Reserved field names** (case-insensitive): `Id`, `CreatedBy`, `CreateTime`, `UpdatedBy`, `UpdateTime`, `RecordOwner`
 
 Within one create/add batch, field names and effective display names must each be unique ignoring case. An entity supports at most 10 `MULTILINE_MAX` fields.
 
