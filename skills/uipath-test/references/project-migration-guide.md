@@ -43,7 +43,7 @@ Test sets travel only as `.tmh`, so don't ask. Test cases and requirements can a
 
 ## Test case PDF
 
-`uip tm testcases export --project-key <PROJECT_KEY> --format pdf --test-case-keys <KEY>` writes one test case's PDF report.
+`uip tm testcases export --project-key <PROJECT_KEY> --format pdf --test-case-keys <TEST_CASE_KEY>` writes one test case's PDF report.
 
 - Test case: pass the key as given, or `--test-case-ids <TEST_CASE_ID>` when you have the id; both together exit 3. With only a name, find the key with `uip tm testcases list`.
 - One test case only. Zero or several exit 3 `invalid_argument` before any request; for several test cases use the default `--format excel`.
