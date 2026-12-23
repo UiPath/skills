@@ -510,7 +510,7 @@ export const masked = (text) => (text.includes("PRIVATE KEY") ? text.replace(PRI
 
 // --- Texts --------------------------------------------------------------------------
 
-const TWO_WORDS = /\p{L}{2,}[^\p{L}\n]*\s[^\p{L}\n]*\p{L}{2,}/u;
+const TWO_WORDS = /\p{L}{2,}(?=[^\p{L}\n]*\s)[^\p{L}\n]+\p{L}{2,}/u;
 const TEXT_PROPERTY = /^(value|default|.*(message|text|subject|body|title|caption|content|prompt))$/i;
 /** The literals of a piece of code. */
 const strings = (code, vb) => [...code.matchAll(vb ? VB_TOKEN : CODE_TOKEN)].map((m) => literal(m[0])?.body).filter(Boolean);
@@ -1081,7 +1081,7 @@ function readText(source, ext = ".txt") {
   const rows = source.replace(/^\uFEFF/, "").split(/\r?\n/), said = fileTexts(source.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n"), ext);
   const lines = rows.map((text, i) => {
     const bare = text.trim();
-    return { depth: 0, text: text.replace(/\s+$/, "").replace(/\t/g, "  "), line: i + 1, end: i + 1, texts: said.get(i + 1) ?? [], must: /[\p{L}\p{N}]/u.test(bare) && !/^\w+:$|^→ goto |^(using [\w.]+( = [^;]+)?;|import |from .* import |namespace |#region|#endregion|\/\/\/|<\/|<\?xml)/.test(bare), blank: !bare };
+    return { depth: 0, text: text.trimEnd().replace(/\t/g, "  "), line: i + 1, end: i + 1, texts: said.get(i + 1) ?? [], must: /[\p{L}\p{N}]/u.test(bare) && !/^\w+:$|^→ goto |^(using [\w.]+( = [^;]+)?;|import |from .* import |namespace |#region|#endregion|\/\/\/|<\/|<\?xml)/.test(bare), blank: !bare };
   }).filter((l) => !l.blank);
   lines.reduceRight((below, l) => { if (!l.must) return below; l.end = Math.max(l.line, below - 1); return l.line; }, rows.length + 1);
   return lines;
@@ -1120,7 +1120,7 @@ function readMarkdown(source) {
     if (!bare || (!fence && /^<!--.*-->$/.test(bare)) ||/^\|?[\s:|-]+$/.test(bare)) { joined = false; return; }
     const heading = !fence && /^#{1,6} /.test(bare), names = bare.startsWith("|") && /^\|?[\s:|-]*-[\s:|-]*$/.test(rows[i + 1]?.trim() ?? "");
     const own = fence || heading || bare.startsWith("|") || ITEM.test(row) || !joined;
-    if (own) out.push({ depth: 0, text: row.replace(/\s+$/, ""), line: i + 1, end: i + 1, must: !heading && !names });
+    if (own) out.push({ depth: 0, text: row.trimEnd(), line: i + 1, end: i + 1, must: !heading && !names });
     else Object.assign(out[out.length - 1], { text: `${out[out.length - 1].text} ${bare}`, end: i + 1 });
     joined = !fence && !heading && !bare.startsWith("|");
   });
@@ -1131,7 +1131,7 @@ function readMarkdown(source) {
  *  can take several; any other is joined up to the next list item. A page's header or footer is left out: up to three lines
  *  that open or end several pages, with nothing between them and the edge but lines that do too. */
 export function readPlain(source) {
-  const pages = source.split("\f").map((page) => page.split(/\r?\n/).map((r) => r.replace(/\s+$/, ""))), same = (r) => r.trim().replace(/\d+/g, "#");
+  const pages = source.split("\f").map((page) => page.split(/\r?\n/).map((r) => r.trimEnd())), same = (r) => r.trim().replace(/\d+/g, "#");
   const edgeOf = (page, from, step) => { let i = from; while (page[i] !== undefined && !page[i].trim()) i += step; const out = []; for (; page[i]?.trim() && out.length < EDGE; i += step) out.push(i); return out; };
   const edges = pages.map((page) => [edgeOf(page, 0, 1), edgeOf(page, page.length - 1, -1)]), on = new Map();
   pages.forEach((page, p) => new Set(edges[p].flat().map((i) => same(page[i]))).forEach((r) => on.set(r, (on.get(r) ?? 0) + 1)));
@@ -1410,7 +1410,7 @@ const isFramework = (dir, files) => files.some((f) => /^(Framework\/)?SetTransac
 
 const SHIPPED = 'The framework as shipped, true of every line "as in the template"';
 
-const oneLine = (text) => masked(text).replace(/\s*[\r\n]\s*/g, " ⏎ ");  // a line break would start a line with a number of its own
+const oneLine = (text) => masked(text).replace(/(?<!\s)\s*[\r\n]\s*/g, " ⏎ ");  // a line break would start a line with a number of its own
 const whyUnread = (e) => (e instanceof Unreadable ? e.message : `damaged, or of another kind than its name says (${e.code ?? e.name})`);
 
 /** The record of a numbered line: where it stands in the source, and its texts. */
