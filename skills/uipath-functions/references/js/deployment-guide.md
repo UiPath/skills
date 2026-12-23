@@ -83,8 +83,8 @@ https://api.<HOST>/<ORG_ID>/<TENANT_ID>/orchestrator_/t/<FOLDER_KEY>/<TRIGGER_PA
 | `<TRIGGER_PATH>` | `<PROCESS_SLUG>/<SLUG>` when the process has a slug, `<SLUG>` alone when it has none. Read it from the trigger (below); do not build it from the package name |
 
 - `<SLUG>` is the `defineFunction` `path` without the leading `/`.
-- `<PROCESS_SLUG>` belongs to the process (release), not the package. For a package that asks for one (`operate.json` → `deploymentOptions.generateSlug: true`, which JS/TS `pack` writes), Orchestrator derives it from the **process name**, with each run of non-alphanumeric characters turned into `-`: process `My Functions` → `My-Functions`. It equals the package name only when the process was named after the package.
-- A process whose package does not ask for a slug has none, so its URL has no segment between `<FOLDER_KEY>` and `<SLUG>`.
+- `<PROCESS_SLUG>` belongs to the process (release), not the package. For a package that asks for one (`operate.json` → `deploymentOptions.generateSlug: true`, which JS/TS `pack` writes), Orchestrator sets it once from the **process name**, with each run of non-alphanumeric characters turned into `-`: process `My Functions` → `My-Functions`. Renaming the process does not change it, and users can edit it, so always read it from `ExternalReference`.
+- When the process has no slug, the URL has no segment between `<FOLDER_KEY>` and `<SLUG>`.
 
 ```bash
 curl -s -X POST "https://api.<HOST>/<ORG_ID>/<TENANT_ID>/orchestrator_/t/<FOLDER_KEY>/<TRIGGER_PATH>" \
@@ -100,7 +100,7 @@ curl -s "https://api.<HOST>/<ORG_ID>/<TENANT_ID>/orchestrator_/odata/HttpTrigger
   -H "Authorization: Bearer <TOKEN>" -H "X-UIPATH-OrganizationUnitId: <FOLDER_ID>"
 ```
 
-Each row carries `Method`, `Slug`, `Release.Name` (the process name), and `ExternalReference` of the form `<METHOD> <TRIGGER_PATH> <FOLDER_KEY>`. Copy the last two parts into the URL as they are. For a `path` with a pattern such as `/orders/:id`, replace the pattern segments with real values.
+Each row carries `Method`, `Slug`, `Release.Name` (the process name), and `ExternalReference` of the form `<METHOD> <TRIGGER_PATH> <FOLDER_KEY>`. Copy the last two parts into the URL as they are. For a `path` with a pattern such as `/orders/:id`, replace the pattern segments with real values. This needs a process slug: without one, Orchestrator matches the path literally and `orders/42` returns `404 errorCode 1623`.
 
 | Wrong move | Result |
 |---|---|
