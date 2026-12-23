@@ -116,7 +116,7 @@ A `400` whose message starts `Invalid Application Data.` names the problem — f
 
 #### Fallback: no `new_applications` in the schema
 
-The property is absent on Automation Hub builds that predate it, and whenever the admin has disabled adding applications for that section. Then, and only then, create through the inventory API. `uip ah applications` has no `create` verb — **creation happens through `update`**, by sending an element whose `application_id` is `null`. The service upserts: an element with a real id updates that application, an element with `null` inserts a new one. (The CLI's own `update --help` claims it cannot add one; that is wrong, and it is why agents give up here.)
+The property is absent on Automation Hub builds that predate it, and whenever the admin has disabled adding applications for that section. Then, and only then, create through the inventory API. `uip ah applications` has no `create` verb — **creation happens through `update`**, by sending an element whose `application_id` is `null`. The service upserts: an element with a real id updates that application, an element with `null` inserts a new one. (`update --help` in `uip` 1.202 and older says it cannot add one; that is wrong.)
 
 All five fields are required by the request schema, and `categoryIds` needs at least one valid id from `uip ah categories get`:
 
@@ -188,7 +188,7 @@ uip ah documents create $PROCESS_ID \
   --document-type-id <n> --file "<path>" --output json
 ```
 
-- `--document-type-id` from the fixed platform table in [`api-endpoints.md`](api-endpoints.md) — read it there; do not guess ids. **A `.bpmn` process map is always `6`**: under any other type AH shows it download-only, with no editor. The CLI does not infer the type from the extension, so pass it every time. A case plan (`caseplan.json`) is download-only whatever its type — the same table entry says how to handle it.
+- `--document-type-id` from the fixed platform table in [`api-endpoints.md`](api-endpoints.md) — read it there; do not guess ids. **A `.bpmn` process map is always `6`**: under any other type AH shows it download-only, with no editor. From `uip` 1.205.0 the CLI defaults a `.bpmn` `--file` to `6`; older versions don't, so pass it every time. A case plan (`caseplan.json`) is download-only whatever its type — the same table entry says how to handle it.
 - `--file` uploads the bytes (the CLI base64s it; any file type; 200 MB cap). Use `--embed-link <url>` *instead* only when the caller has a URL and no bytes — exactly one of the two, and never invent a URL.
 - Record `Data.Id` (document id) and `Data.FileId` from each response. On a validation error, surface the message and continue with the remaining documents. A `409 Duplicate document with title found` means a document with the same type **and file name** is already attached; the title is not checked (see [`api-endpoints.md`](api-endpoints.md)). Report it with that document and continue with the remaining documents. Never rename or retitle and retry on your own. Re-uploading a `.bpmn` that is already attached as `9` with `--document-type-id 6` succeeds and leaves both copies. Tell the caller the old download-only copy should be deleted in the AH web UI.
 
