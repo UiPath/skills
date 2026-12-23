@@ -413,6 +413,11 @@ def test_url_range_is_xsd_string():
     """The service refuses the range xsd:anyURI at deploy, whatever the mapping says (UV-20534)."""
     row = next(l for l in read(GUIDE_DIR / "owl-patterns-guide.md").splitlines() if l.startswith("| URL, link, URI |"))
     assert row.split("|")[2].strip().startswith("`xsd:string`")
+    for guide in GUIDE_DIR.glob("*.md"):
+        for line in read(guide).splitlines():
+            if line.startswith("| `XF-022`"):
+                continue
+            assert "xsd:anyURI" not in line.replace("never `xsd:anyURI`", ""), f"{guide.name} offers xsd:anyURI: {line}"
 
 
 def test_recovery_rows_are_local_fixes():
