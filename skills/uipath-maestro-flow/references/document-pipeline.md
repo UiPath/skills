@@ -109,7 +109,10 @@ in [When it refuses](extract-document-taxonomy.md#when-it-refuses). The format,
 with a worked example, is in
 [extract-document-taxonomy.md](extract-document-taxonomy.md).
 
-Classification lands at `out('classify', ...)`. What the node emits at run time
+Classification lands at `out('classify', ...)` as a processed document: the
+document type is at `result.output.segments[<n>].documentTypeName`, with one
+segment for a classification and one per document for a split. `check` does not
+verify reads of it. What the Extract document node emits at run time
 is a processed document, with the extracted values at `result.output`, one
 property per field group holding its fields, and their page provenance under
 `result.attribution` ([Reading what it extracts](extract-document-node.md#reading-what-it-extracts)).
