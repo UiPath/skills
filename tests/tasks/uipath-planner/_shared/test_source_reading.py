@@ -508,6 +508,14 @@ SECRETS = {
     "YAML value under the name of a secret": {"conf.yaml": "password:\n  value: SECRET-64\napiKey:\n  type: string\n  default: SECRET-65\nenv:\n- name: DB_PASSWORD\n  from: vault\n  value: SECRET-66\n"
                                                            "- name: |-\n    apiToken\n  value: SECRET-67\n"},
     "YAML on one line": {"conf.yaml": "passwords: [SECRET-68, 'SECRET # 69']\ndb: {password: SECRET-70, host: x}\npwd: {value: SECRET-71}\nitems: [{name: api_key, value: 'SECRET-72'}]\nuser: {token: 'SECRET-73\n    SECRET-74'}\n"},
+    "YAML value before its name": {"conf.yaml": "env:\n- value: SECRET-75\n  name: DB_PASSWORD\n- id: apiToken\n  key: prod\n  default: |\n    SECRET-76\nmore: [{name: HOST, value: h}, {value: SECRET-77, name: DB_PASSWORD}]\n"},
+    "YAML pair at the top": {"conf.yaml": "value: SECRET-78\ntype: text\nname: |-\n  DB_PASSWORD\n"},
+    "YAML value for each environment": {"conf.yaml": "db_password:\n  prod: SECRET-79\n  dev: SECRET-80\nenvironment:\n  - DB_PASSWORD=SECRET-81\n"},
+    "YAML inside an inline collection": {"conf.yaml": "x: {db: {passwords: [SECRET-82, SECRET-83]}}\ny: {apiKey: {type: string, default: SECRET-84}}\nz: {value: SECRET-85,\n  name: DB_PASSWORD}\nargs: [--password, SECRET-86]\n"},
+    "YAML reference with more than a name": {"conf.yaml": "password: ${X}SECRET-87\ntoken: ${X:-SECRET-88}\nsecret: $SECRET.x89\naws:secret_key: SECRET-90\n"},
+    "name that ends in pass": {"conf.yaml": "smtp:\n  pass: SECRET-91\n  port: 25\n# db_pass: SECRET-92 for the test\n", "conn.py": 'db_pass = "SECRET-93"\nport = 1\n'},
+    "YAML command": {"conf.yaml": "args:\n- --password=SECRET-94\nrun: docker run -e DB_USER=a -e DB_PASSWORD=SECRET-95 app\ndeploy: tool deploy --token SECRET-96\nenv:\n- DB_PASSWORD=${DB_PASSWORD:-SECRET-97}\n"},
+    "private key": {"conf.yaml": "tls:\n  key: |\n    -----BEGIN PRIVATE KEY-----\n    SECRET-98\n    -----END PRIVATE KEY-----\n"},
 }
 SECRETS |= {f"{where}, Windows line ends": {name: text.replace("\n", "\r\n").encode() for name, text in files.items()} for where, files in SECRETS.items() if "YAML" in where}
 
@@ -543,14 +551,16 @@ def test_what_only_names_or_computes_a_secret_is_printed(tmp_path):
 
 def test_yaml_beside_a_secret_is_printed(tmp_path):
     root = make(tmp_path / "Bot", {"Main.cs": "public class Main { }\n", "conf.yaml": "db:\n  password: |\n    SECRET-1\n  host: db1\nsecrets:\n  scope: finance\npassword: ${DB_PASSWORD}\ntoken: $vars.token\n"
-                                                                                       "secret: SECRET-2 # rotated monthly\nnote: |\n  the second line\n"})
+                                                                                       "secret: SECRET-2 # rotated monthly\nnote: |\n  the second line\nservices:\n  token-service:\n    image: app1\n"
+                                                                                       "api_key: ${{ secrets.A || secrets.B }}\nstep: login --username bob\n"})
     text = read(root, tmp_path / "work")[1]["Bot"]
-    for kept in ("host: db1", "scope: finance", "${DB_PASSWORD}", "$vars.token", "# rotated monthly", "the second line"):
+    for kept in ("host: db1", "scope: finance", "${DB_PASSWORD}", "$vars.token", "# rotated monthly", "the second line", "image: app1", "secrets.B", "--username bob"):
         assert kept in text, text
 
 
 def test_masking_a_long_line_takes_no_time(tmp_path):
-    lines = ["password" + " " * 60_000 + "!", "password: a" + " " * 60_000 + "b", "-   " * 60 + "!", "{" + "a: '" * 9_000, "password: " + "a #" * 9_000]
+    lines = ["password" + " " * 60_000 + "!", "password: a" + " " * 60_000 + "b", "-   " * 60 + "!", "{" + "a: '" * 9_000, "password: " + "a #" * 9_000,
+             "name:" + " " * 6_000, "# token: " + "." * 60_000 + "x", "key: |\n" + "  some words in here\n" * 15_000]
     root = make(tmp_path / "Bot", {"Main.cs": "public class Main { }\n", "conf.yaml": "\n".join(lines)})
     subprocess.run(["node", str(READING), "read", str(root), "--out", str(tmp_path / "work")], capture_output=True, check=True, timeout=20)
 
