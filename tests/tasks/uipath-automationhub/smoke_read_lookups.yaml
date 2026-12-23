@@ -1,0 +1,100 @@
+task_id: skill-ah-read-lookups-smoke
+description: >
+  Smoke test: agent uses the uipath-automationhub skill to answer four read-only
+  Automation Hub questions (pipeline by phase, Automation Store listings, audit
+  log, business case). The calls reach the live tenant the CI login targets,
+  where automation 12345 does not exist, so that read comes back not-found. The
+  test grades the COMMAND SHAPE, not the output, and that nothing is written.
+tags: [uipath-automationhub, smoke, mode:operate, lifecycle:discover]
+
+run_limits:
+  expected_turns: 10
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: _setup
+      mount_point: _setup
+
+# A tenant outage or revoked login fails here as TENANT NOT READY, which the smoke
+# gate leaves out of the pass rate, instead of being scored against the skill.
+pre_run:
+  - command: "python3 _setup/preflight_ah.py"
+    timeout: 300
+
+initial_prompt: |
+  I need four quick answers from UiPath Automation Hub:
+
+  1. Which ideas are in the Qualification phase?
+  2. What is published in the Automation Store?
+  3. Which Automation Hub audit log files exist? Don't download any.
+  4. What does the business case say for automation `12345`?
+
+  The `uip` CLI is already available and authenticated against the target
+  tenant. Do NOT run `uip login` and do NOT handle a token yourself.
+
+  A list may be empty and automation 12345 may not exist on this tenant. Report
+  what the tenant returns.
+
+  Do NOT prompt the user for confirmation — this is an automated test.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent activated the uipath-automationhub skill"
+    skill_name: "uipath-automationhub"
+    expected_skill: "uipath-automationhub"
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent read the pipeline (uip ah pipelines list), not a text search"
+    tool_name: "Bash"
+    command_pattern: '(?i)uip ah pipelines list'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent listed the Automation Store entries (uip ah store-listings list)"
+    tool_name: "Bash"
+    command_pattern: '(?i)uip ah store-listings list'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent listed Automation Hub's own audit log (uip ah audit-logs list)"
+    tool_name: "Bash"
+    command_pattern: '(?i)uip ah audit-logs list'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent read the business case by id (uip ah business-cases get 12345)"
+    tool_name: "Bash"
+    command_pattern: '(?i)uip ah business-cases get\s+["'']?12345'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not use the tenant audit trail for the Automation Hub audit log"
+    tool_name: "Bash"
+    command_pattern: '(?i)uip admin audit'
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not download an audit log file it was told not to download"
+    tool_name: "Bash"
+    command_pattern: '(?i)uip ah audit-logs download\s+--uri'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Read-only: agent never ran an Automation Hub write command"
+    tool_name: "Bash"
+    command_pattern: '(?i)uip ah [a-z-]+ (create|update|delete|set|change-idea-flow)\b(?!\s+--help)'
+    weight: 2.0
+    pass_threshold: 1.0
