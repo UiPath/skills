@@ -385,12 +385,9 @@ uip solution deploy config link config.json MyQueue \
 
 The two flags cannot combine (exit `3`, file unchanged); they affect existing deployments only. Relinking without a flag resets deletion to keep; `Data.LinkedTo.DeleteInstalledCopy` reports the written value. A missing key is sent as `false` without changing the file. Newer servers do not ask consent for an explicit link choice; older behavior is in [When a deploy would permanently delete resources](#when-a-deploy-would-permanently-delete-resources).
 
-**Check link names before every deploy that links connections.** A new Integration Service connection is named after the user's email unless someone renames it, so connections of different connectors often share a name. Compare the `linkToResource.name` of every config resource whose `kind` is `connection`, ignoring case. Do not deploy yet when:
+**Check for connections that share a name before linking one.** A link carries a name and a folder, not a connection ID. A new Integration Service connection is named after the user's email unless someone renames it. Connections of different connectors can share a name: the server tells them apart. Two connections of the same connector with the same name in the same folder are ambiguous: the link does not say which one it means.
 
-- two of them are the same, even in different folders: the server can refuse the deploy with error `5002`;
-- the target folder holds another connection with that name: a link carries a name and a folder, not an ID, so it does not say which one it means.
-
-List the target folder's connections of every connector with `uip is connections list --folder-path "<FOLDER_PATH>" --refresh --output json`; a list for one connector misses a match from another. Tell the user which ones share a name, and ask which to rename, because other deploy configs may link it by its current name. Then rename it, for example after its connector, and link it again:
+List the target folder with `uip is connections list --folder-path "<FOLDER_PATH>" --refresh --output json`. If another row has the same `ConnectorKey` and the same `Name` (ignoring case) as the link target, do not deploy yet. Tell the user, and ask which one to use and which to rename, because other deploy configs may link it by its current name. Then rename it and link the one they chose:
 
 ```bash
 uip is connections rename "<CONNECTION_ID>" --name "<NEW_NAME>" --output json

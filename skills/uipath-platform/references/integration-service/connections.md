@@ -83,7 +83,7 @@ Always pass `--all-folders` when discovering connections; otherwise only the act
 
 ### Name a New Connection
 
-A connection created with `uip is connections create` in the browser is named after the user's email, so connections of different connectors end up with the same name. Solution deploys link connections by name and can then be refused. If the connection you just created has the email as its name, rename it after its connector and tell the user the new name:
+A connection created with `uip is connections create` in the browser is named after the user's email, so several connections end up with the same name. Users cannot tell them apart in a list, and a solution deploy links a connection by name, so two of the same connector in one folder are ambiguous. If the connection you just created has the email as its name, rename it after its connector and tell the user the new name:
 
 ```bash
 uip is connections rename "<connection-id>" --name "Outlook 365" --output json
