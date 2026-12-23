@@ -33,7 +33,7 @@ Track baseline metrics and `ModelVersion`, the previous successful iteration's c
 
 ## Waiting for retrain
 
-Every model-input change—labellings, instructions, document upload/delete, or taxonomy edit—triggers a full retrain. Never read metrics mid-retrain:
+Every model-input change—labellings, instructions, document upload/delete, or taxonomy edit—triggers a full retrain. A labelling retrain refreshes metrics but does not teach the model from the labels. Never read metrics mid-retrain:
 
 1. Record `ModelVersion` from the last metrics read **before** the change.
 2. Wait 2 minutes, then run `uip ixp projects get-metrics <project-name> --output json`.
