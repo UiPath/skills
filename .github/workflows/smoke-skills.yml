@@ -93,8 +93,12 @@ jobs:
           apply_cap() {
             shopt -s globstar nullglob
             local tokens="$1" t f
-            local files=()
-            for t in $tokens; do
+            local files=() token_list=()
+            # Split without pathname expansion. Tokens are relative to tests/, so
+            # an unquoted $tokens is globbed from the repo root, where nullglob
+            # drops every whole-skill glob and the cap never applies.
+            read -ra token_list <<< "$tokens"
+            for t in "${token_list[@]}"; do
               for f in tests/$t; do
                 [ -f "$f" ] || continue
                 grep -qE '^tags:.*\bsmoke\b' "$f" || continue
