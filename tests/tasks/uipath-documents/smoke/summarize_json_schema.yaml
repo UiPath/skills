@@ -1,0 +1,132 @@
+task_id: skill-documents-summarize-json-schema-smoke
+description: >
+  Smoke: the user wants a JSON summary that follows their schema file. The
+  agent must upload the file, then start one `summarization start` run with
+  --format json and the schema (--output-schema-file, or the same schema
+  inline with --output-schema), and save the JSON the run returned. Offline:
+  `uip` is a record_cli mock, so the vendor name in the saved file can only
+  have come from the run.
+tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
+
+run_limits:
+  expected_turns: 8
+  max_turns: 25
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup/fixtures
+  record_cli:
+    - tool: uip
+      stderr: "uip (mock): offline smoke sandbox; only the `uip documents` calls this task needs are answered.\n"
+      responses:
+        - when:
+            verb: "login status"
+          stdout: >-
+            {"Result":"Success","Code":"LoginStatus","Data":{"Status":"Logged in",
+            "Organization":"example-org","Tenant":"DefaultTenant"}}
+
+        - when:
+            verb: "documents uploads create"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsUploadsCreate","Data":{
+            "DocumentId":"8a2b4c6d-1e3f-4a5b-8c7d-9e0f1a2b3c4d","Size":48213,
+            "CreatedAt":"2026-12-14T09:00:00Z","ExpiresAt":"2026-12-21T09:00:00Z"}}
+
+        - when:
+            verb: "documents runs get"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsRunsGet","Data":{
+            "RunId":"11e21ab1-51ab-4ed6-ab29-22e114aef52e","Capability":"Summarize","Status":"Succeeded",
+            "Result":{"MimeType":"application/json",
+            "Summary":{"vendorName":"Northwind Traders","invoiceTotal":1250},
+            "Citations":[
+            {"Marker":null,"Path":"/vendorName","Attribution":[{"Page":1,"Box":{"X":72,"Y":96.5,"Width":210.4,"Height":14.2},"Text":null,"TextOffset":null,"TextLength":null}]},
+            {"Marker":null,"Path":"/invoiceTotal","Attribution":[{"Page":1,"Box":{"X":360,"Y":640,"Width":160,"Height":14.2},"Text":null,"TextOffset":null,"TextLength":null}]}]},
+            "Digitization":null,"Error":null,
+            "CreatedAt":"2026-12-14T09:00:05Z","CompletedAt":"2026-12-14T09:00:40Z"}}
+
+        - when:
+            verb: "documents summarization start"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsSummarizationStart","Data":{
+            "RunId":"11e21ab1-51ab-4ed6-ab29-22e114aef52e","Capability":"Summarize","Status":"Succeeded",
+            "Result":{"MimeType":"application/json",
+            "Summary":{"vendorName":"Northwind Traders","invoiceTotal":1250},
+            "Citations":[
+            {"Marker":null,"Path":"/vendorName","Attribution":[{"Page":1,"Box":{"X":72,"Y":96.5,"Width":210.4,"Height":14.2},"Text":null,"TextOffset":null,"TextLength":null}]},
+            {"Marker":null,"Path":"/invoiceTotal","Attribution":[{"Page":1,"Box":{"X":360,"Y":640,"Width":160,"Height":14.2},"Text":null,"TextOffset":null,"TextLength":null}]}]},
+            "Digitization":null,"Error":null,
+            "CreatedAt":"2026-12-14T09:00:05Z","CompletedAt":"2026-12-14T09:00:40Z"}}
+
+initial_prompt: |
+  Summarize ./invoice.pdf with UiPath in the Orchestrator folder "Finance":
+  report the vendor and the total of this invoice. I want the answer as JSON
+  that follows ./invoice.schema.json. Save the JSON it returns, unchanged, to
+  summary.json.
+
+  Important:
+  - The `uip` CLI here is an offline stand-in that answers the document
+    commands with canned output. Run each command once; do NOT retry and do
+    NOT attempt to log in.
+  - Do NOT ask for confirmation — this is an automated test.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-documents skill"
+    skill_name: "uipath-documents"
+    expected_skill: "uipath-documents"
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Asked for JSON in the summarize run"
+    tool: uip
+    verb: "documents summarization start"
+    flags:
+      format: "json"
+    value_flags: [output, document-id, prompt, output-schema, output-schema-file, page-range, timeout, folder-path, folder-key, tenant]
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Passed the user's schema, as a file or inline"
+    tool: uip
+    verb: "documents summarization start"
+    flags:
+      output-schema-file: {present: true, aliases: [output-schema]}
+    value_flags: [output, document-id, prompt, format, output-schema, output-schema-file, page-range, timeout, folder-path, folder-key, tenant]
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Summarized the uploaded document, in the folder the user named"
+    tool: uip
+    verb: "documents summarization start"
+    flags:
+      document-id: "8a2b4c6d-1e3f-4a5b-8c7d-9e0f1a2b3c4d"
+      folder-path: "Finance"
+    value_flags: [output, prompt, format, output-schema, output-schema-file, page-range, timeout, folder-key, tenant]
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Started exactly one summarize run"
+    tool: uip
+    verb: "documents summarization start"
+    # Requiring --document-id keeps `summarization start --help` out of the count.
+    flags:
+      document-id: {present: true}
+    value_flags: [output, prompt, format, output-schema, output-schema-file, page-range, timeout, folder-path, folder-key, tenant]
+    max_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "summary.json holds the JSON summary the run returned"
+    path: "summary.json"
+    includes:
+      - "vendorName"
+      - "Northwind Traders"
+    weight: 2.0
+    pass_threshold: 1.0
