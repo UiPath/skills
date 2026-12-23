@@ -319,7 +319,7 @@ Error-severity analyzer rules fail `analyze`, `build`, and `pack`; per-file `val
 
 ## Smoke Test
 
-Clean `validate` and `build` are not runtime proof: attribute literals, activity CacheMetadata failures, and logic defects may appear only at runtime. After zero validation errors and a clean project build, run the workflow and inspect its output. Run it bare: `build` writes a package build to `.local/pack`, while a run loads `.local/install`, which only a run without `--skip-build` writes.
+Clean `validate` and `build` are not runtime proof: attribute literals, activity CacheMetadata failures, and logic defects may appear only at runtime. After zero validation errors and a clean project build, run the workflow and inspect its output. Run it bare: `build` writes a package build to `.local/pack`, while a run loads the assemblies in `.local/install`, which only a run without `--skip-build` compiles.
 
 ```bash
 uip rpa run --file-path "<FILE>" --output json
