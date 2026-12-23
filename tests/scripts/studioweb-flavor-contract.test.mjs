@@ -860,8 +860,15 @@ for (const [flavor, build] of [["default", buildDefault], ["studioweb", buildStu
     // The link ends the turn's final message; `connections wait` never blocks in the foreground.
     const noConnection = bindings.split("## No connection yet")[1];
     assert.match(noConnection, /in the final message of your turn: the link is its last line, on a line of its own/);
-    assert.match(noConnection, /never run the `uip is connections wait` command that the `create` output names in the foreground/);
-    assert.match(noConnection, /start `wait` there first, then send the message\. Otherwise skip `wait`/);
+    assert.match(noConnection, /Then run `uip is connections list <connector-key> --all-folders/);
+    if (flavor === "studioweb") {
+      // The browser bundle cannot run `connections wait`: the turn just ends with the link.
+      assert.doesNotMatch(noConnection, /connections wait/);
+      assert.match(noConnection, /So run no command after `create` in that turn: the turn ends with the link\. Go on when the user says it is done\./);
+    } else {
+      assert.match(noConnection, /never run the `uip is connections wait` command that the `create` output names in the foreground/);
+      assert.match(noConnection, /start `wait` there first, then send the message\. Otherwise skip `wait`/);
+    }
 
     const report = readFileSync(join(root, "uipath-maestro-flow", "references", "final-report-template.md"), "utf8");
     assert.match(report, /Never report a fallback \(a direct API call in place of a connector\) that the flow does not have/);
