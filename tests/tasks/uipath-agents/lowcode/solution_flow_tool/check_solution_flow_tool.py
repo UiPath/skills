@@ -25,8 +25,7 @@ Validates the tool resource under OrderDeskAgent/resources/:
      from the Flow's `in` / `out` variables. The `inout` variable is not part
      of the packed entry point and must appear in neither schema.
   7. inputSchema.properties.customer carries the nested fields {email,
-     accountNumber}. `uip maestro flow variables list` reports the variable as
-     a bare `object`; the fields are in `variables.globals[].schema` in the
+     accountNumber}. The fields are in `variables.globals[].schema` in the
      Flow file, and packing keeps them. A bare `{"type": "object"}` hides
      them from the model.
 """
@@ -201,8 +200,8 @@ def assert_schemas(resource: dict) -> None:
         sys.exit(
             "FAIL: inputSchema.properties.customer should carry exactly the nested "
             f"fields {sorted(EXPECTED_CUSTOMER_FIELDS)} from the Flow variable's "
-            "`schema` (`variables.globals[]` in OrderFlow.flow — `uip maestro flow "
-            f"variables list` does not return it), got {got!r}"
+            "`schema` (`variables.globals[]` in OrderFlow.flow), "
+            f"got {got!r}"
         )
     print(f"OK: inputSchema.properties.customer.properties={sorted(nested)}")
 

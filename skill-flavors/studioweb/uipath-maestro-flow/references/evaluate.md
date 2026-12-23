@@ -17,3 +17,7 @@ solution and project ids from the open project, and pass them with
 <!--skill-flavor:eval-annotate-lock:start-->
 This host keeps the project open in the designer, which holds its lock, so `upload` is always refused here; never take the lock over. Download, edit and `--dry-run` work. Report the dry run, and tell the user that committing it needs `uip` outside Studio Web with the designer tab closed.
 <!--skill-flavor:eval-annotate-lock:end-->
+
+<!--skill-flavor:summarize-evals:start-->
+The browser bundle does not run the Summarize eval commands. Tell the user to build a Summarize 2.0 node's eval set in the node's Evaluate tab: add the documents, write or draft each checklist and approve it, set the pass bars, and run. Never approve a checklist on the user's behalf.
+<!--skill-flavor:summarize-evals:end-->
