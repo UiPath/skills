@@ -385,16 +385,16 @@ uip solution deploy config link config.json MyQueue \
 
 The two flags cannot combine (exit `3`, file unchanged); they affect existing deployments only. Relinking without a flag resets deletion to keep; `Data.LinkedTo.DeleteInstalledCopy` reports the written value. A missing key is sent as `false` without changing the file. Newer servers do not ask consent for an explicit link choice; older behavior is in [When a deploy would permanently delete resources](#when-a-deploy-would-permanently-delete-resources).
 
-**Check link names before every deploy that links connections.** A new Integration Service connection is named after the user's email unless someone renames it, so connections of different connectors often share a name. Compare the `linkToResource.name` of all connections in the config file, ignoring case. Do not deploy yet when:
+**Check link names before every deploy that links connections.** A new Integration Service connection is named after the user's email unless someone renames it, so connections of different connectors often share a name. Compare the `linkToResource.name` of every config resource whose `kind` is `connection`, ignoring case. Do not deploy yet when:
 
 - two of them are the same, even in different folders: the server can refuse the deploy with error `5002`;
 - the target folder holds another connection with that name: a link carries a name and a folder, not an ID, so it does not say which one it means.
 
-List each connector's connections with `uip is connections list "<connector-key>" --all-folders --output json`. Tell the user which ones share a name, and ask which to rename, because other deploy configs may link it by its current name. Then rename it and link it again:
+List the target folder's connections of every connector with `uip is connections list --folder-path "<FOLDER_PATH>" --refresh --output json`; a list for one connector misses a match from another. Tell the user which ones share a name, and ask which to rename, because other deploy configs may link it by its current name. Then rename it, for example after its connector, and link it again:
 
 ```bash
-uip is connections rename "<CONNECTION_ID>" --name "Outlook 365" --output json
-uip solution deploy config link config.json "<RESOURCE>" --name "Outlook 365" --folder-path "<FOLDER_PATH>" --output json
+uip is connections rename "<CONNECTION_ID>" --name "<NEW_NAME>" --output json
+uip solution deploy config link config.json "<RESOURCE>" --name "<NEW_NAME>" --folder-path "<FOLDER_PATH>" --output json
 ```
 
 Four link refusals; `5028` and `5002` stop before installation but retain a pending draft with `ErrorCode: invalid_argument`, `Retry: RetryWillNotFix` (see [A deploy that stops in `Draft`](#a-deploy-that-stops-in-draft)):

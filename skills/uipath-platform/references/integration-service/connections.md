@@ -112,7 +112,7 @@ BYOA uses an OAuth app registered by the customer. Requirements are per event ob
    ```bash
    uip is connections list "<connector-key>" --byoa --all-folders --refresh --output json
    ```
-   If still empty, stop and tell the user: "This trigger requires a BYOA connection for `<connector-key>`. None found. Create one in the Integration Service portal or with `uip is connections create "<connector-key>"`, then re-run." Never build a portal URL by hand.
+   If still empty, stop and tell the user: "This trigger requires a BYOA connection for `<connector-key>`. None found. Create one in the Integration Service portal or with `uip is connections create "<connector-key>"`, then re-run." After they create one, [name it](#name-a-new-connection). Never build a portal URL by hand.
 4. If `byoaConnection: false`, use step 1's connection and verify it:
    ```bash
    uip is connections ping "<id>" --output json
