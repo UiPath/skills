@@ -79,7 +79,17 @@ Always pass `--all-folders` when discovering connections; otherwise only the act
    ```bash
    uip is connections list "<connector-key>" --all-folders --refresh --output json
    ```
-   If still empty, run `uip is connections create "<connector-key>" --no-wait --output json` (add `--folder-path` or `--folder-key` for a folder other than Personal Workspace) and give the user the whole `AuthUrl` it prints, and say when it expires (`ExpiresAt` is epoch time: give it as local time or minutes from now). Never build a connections URL by hand. After the user finishes, list again.
+   If still empty, run `uip is connections create "<connector-key>" --no-wait --output json` (add `--folder-path` or `--folder-key` for a folder other than Personal Workspace) and give the user the whole `AuthUrl` it prints, and say when it expires (`ExpiresAt` is epoch time: give it as local time or minutes from now). Never build a connections URL by hand. After the user finishes, list again, then [name the new connection](#name-a-new-connection).
+
+### Name a New Connection
+
+A connection created with `uip is connections create` in the browser is named after the user's email, so connections of different connectors end up with the same name. Solution deploys link connections by name and can then be refused. If the connection you just created has the email as its name, rename it after its connector and tell the user the new name:
+
+```bash
+uip is connections rename "<connection-id>" --name "Outlook 365" --output json
+```
+
+If another connection already has that name, add what sets this one apart, such as `Outlook 365 - Finance`. Ask before renaming a connection that existed before this session: others may use its name.
 
 ### For BYOA Connections (Webhook Triggers)
 
