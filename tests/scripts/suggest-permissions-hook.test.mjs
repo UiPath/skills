@@ -7,12 +7,12 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const HOOK = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "suggest-permissions.mjs");
-const NUDGE = "uipath: To skip 25+ approval prompts per uip build, run: /uipath:install-permissions\n";
+const NUDGE = "uipath: To skip 25+ approval prompts per uip build, run: /uipath:install-permissions";
 const RETIRE_NUDGE =
-  "uipath: Your allowlist has uip group rules that also approve writes and remote commands. To replace them, run: /uipath:install-permissions\n";
+  "uipath: Your allowlist has uip group rules that also approve writes and remote commands. To replace them, run: /uipath:install-permissions";
 
 /** Runs the hook in a sandbox: empty HOME, empty cwd, no project dir unless given. */
-function run({ env = {}, setup } = {}) {
+function run({ env = {}, setup, source = "startup" } = {}) {
   const root = mkdtempSync(join(tmpdir(), "sp-"));
   const home = join(root, "home");
   const cwd = join(root, "cwd");
@@ -25,6 +25,7 @@ function run({ env = {}, setup } = {}) {
     const result = spawnSync(process.execPath, [HOOK], {
       cwd,
       encoding: "utf8",
+      input: JSON.stringify({ hook_event_name: "SessionStart", source }),
       env: { ...base, CLAUDE_PLUGIN_ROOT: join(root, "plugin"), ...env },
     });
     return { ...result, root, home, cwd };
@@ -33,6 +34,18 @@ function run({ env = {}, setup } = {}) {
   }
 }
 
+const assertShown = (result, message) => {
+  assert.equal(result.status, 0);
+  assert.deepEqual(JSON.parse(result.stdout), { systemMessage: message });
+  assert.equal(result.stderr, "");
+};
+
+const assertSilent = (result) => {
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, "");
+  assert.equal(result.stderr, "");
+};
+
 const writeSettings = (dir, name, content) => {
   mkdirSync(join(dir, ".claude"), { recursive: true });
   writeFileSync(join(dir, ".claude", name), content);
@@ -40,21 +53,17 @@ const writeSettings = (dir, name, content) => {
 
 test("outside a Claude plugin context the hook stays silent", () => {
   const result = run({ env: { CLAUDE_PLUGIN_ROOT: "" } });
-  assert.equal(result.status, 0);
-  assert.equal(result.stderr, "");
+  assertSilent(result);
 });
 
 test("Codex sessions (PLUGIN_ROOT set) stay silent", () => {
   const result = run({ env: { PLUGIN_ROOT: "/codex" } });
-  assert.equal(result.status, 0);
-  assert.equal(result.stderr, "");
+  assertSilent(result);
 });
 
-test("no uip allowlist anywhere: prints the one-line nudge to stderr and exits 0", () => {
+test("no uip allowlist anywhere: shows the one-line nudge to the user and exits 0", () => {
   const result = run();
-  assert.equal(result.status, 0);
-  assert.equal(result.stderr, NUDGE);
-  assert.equal(result.stdout, "");
+  assertShown(result, NUDGE);
 });
 
 test("settings files that do not mention uip still get the nudge", () => {
@@ -64,8 +73,7 @@ test("settings files that do not mention uip still get the nudge", () => {
       writeSettings(home, "settings.json", "{ not even json");
     },
   });
-  assert.equal(result.status, 0);
-  assert.equal(result.stderr, NUDGE);
+  assertShown(result, NUDGE);
 });
 
 for (const [where, place] of [
@@ -75,15 +83,13 @@ for (const [where, place] of [
 ]) {
   test(`a uip rule in ${where} (allow, ask or deny) silences the nudge`, () => {
     const result = run({ setup: place });
-    assert.equal(result.status, 0);
-    assert.equal(result.stderr, "");
+    assertSilent(result);
   });
 }
 
 test("a CLAUDE_PROJECT_DIR without settings still gets the nudge", () => {
   const result = run({ env: { CLAUDE_PROJECT_DIR: join(tmpdir(), "sp-does-not-exist") } });
-  assert.equal(result.status, 0);
-  assert.equal(result.stderr, NUDGE);
+  assertShown(result, NUDGE);
 });
 
 test("a uip rule in CLAUDE_PROJECT_DIR settings silences the nudge", () => {
@@ -91,8 +97,7 @@ test("a uip rule in CLAUDE_PROJECT_DIR settings silences the nudge", () => {
   try {
     writeSettings(project, "settings.local.json", '{"permissions":{"allow":["Bash(uip:*)"]}}');
     const result = run({ env: { CLAUDE_PROJECT_DIR: project } });
-    assert.equal(result.status, 0);
-    assert.equal(result.stderr, "");
+    assertSilent(result);
   } finally {
     rmSync(project, { recursive: true, force: true });
   }
@@ -103,8 +108,7 @@ test("a retired group rule in allow prints the replace nudge", () => {
     setup: ({ home }) =>
       writeSettings(home, "settings.json", '{"permissions":{"allow":["Bash(uip login status *)","Bash(uip rpa *)"]}}'),
   });
-  assert.equal(result.status, 0);
-  assert.equal(result.stderr, RETIRE_NUDGE);
+  assertShown(result, RETIRE_NUDGE);
 });
 
 test("a retired group rule in any candidate file wins over a current allowlist in another", () => {
@@ -114,8 +118,7 @@ test("a retired group rule in any candidate file wins over a current allowlist i
       writeSettings(home, "settings.json", '{"permissions":{"allow":["Bash(uip is *)"]}}');
     },
   });
-  assert.equal(result.status, 0);
-  assert.equal(result.stderr, RETIRE_NUDGE);
+  assertShown(result, RETIRE_NUDGE);
 });
 
 test("a retired group rule in deny or ask is the user's decision and stays silent", () => {
@@ -123,6 +126,11 @@ test("a retired group rule in deny or ask is the user's decision and stays silen
     setup: ({ cwd }) =>
       writeSettings(cwd, "settings.json", '{"permissions":{"deny":["Bash(uip rpa *)"],"ask":["Bash(uip is *)"]}}'),
   });
-  assert.equal(result.status, 0);
-  assert.equal(result.stderr, "");
+  assertSilent(result);
 });
+
+for (const source of ["resume", "clear", "compact", "fork"]) {
+  test(`a session that starts from ${source} does not repeat the nudge`, () => {
+    assertSilent(run({ source }));
+  });
+}
