@@ -1,4 +1,4 @@
-# Look Up Automation Hub Data — `uip ah` CLI flow
+# Look Up Automation Hub Data — CLI flow
 
 Read-only answers about the pipeline, the Automation Store, the Automation Hub audit log, an automation's business case, and the assessment questions. CLI only.
 
@@ -62,4 +62,4 @@ uip ah questionnaires list --assessment high-level --all-fields --limit 1000 --o
 - `--assessment` is required: `high-level`, `detailed` or `citizen-development`. If the user doesn't say which one, run all three.
 - Keep `--all-fields`: without it, some `uip` versions return the questions without their text.
 - Only active questions are listed. Add `--no-active-only` for inactive ones too, or `--mandatory-only` for the required ones.
-- These are the classic assessments. For the questions of a specific idea flow, such as Business Process, use `uip ah automations schema get --idea-flow-id <id>` instead.
+- These are the classic assessments. For the questions of a specific idea flow, such as Business Process, fetch that flow's schema instead: [`publish-process-cli-guide.md`](publish-process-cli-guide.md) → Step 3.
