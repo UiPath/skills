@@ -70,7 +70,7 @@ Do not change field types, write federated records, or work around rejected name
 
 7. **CSV headers must match `Fields[].DisplayName` case-sensitively**, not internal `Name`; discover them with `entities get`. See [`bulk-import.md`](bulk-import.md).
 
-8. **Never create duplicate entities.** Run `entities list` first and reuse an existing entity. Entity and choice-set `displayName` values must also be unique; if absent, derive a collision-resistant one from requested `Name`, not a generic label. On `409` / `RetryWillNotFix`, do not repeat the create or treat an environment ID from the error as a resource ID; surface the conflict and ask for another name or display name.
+8. **Never create duplicate entities.** Run `entities list` first (add `--folder-key <key>` for a folder) and reuse an existing entity. **`Name` and `displayName` are each unique within one folder, or within the tenant level, not across the tenant.** Case is ignored, and entities and choice sets count together. The same names can be used again in another folder or at tenant level. If `displayName` is absent, derive a collision-resistant one from requested `Name`, not a generic label. On `409` / `RetryWillNotFix`, do not repeat the create or treat an environment ID from the error as a resource ID; surface the conflict and ask for another name or display name.
 
 9. **Record writes are native-only.** Run `entities list --native-only` before any record write. Federated entities are read-only for records because data lives in the source, but creating and reading them (`records list` / `records query`) is supported → [`federated-entity-creation.md`](federated-entity-creation.md).
 
