@@ -44,7 +44,7 @@ When several connectors expose similar names, include the connector name in the 
 
 ### Step 2 — Verify a vendor connection (IntSvc only)
 
-Skip this step for `uipath-uipath-http`; HTTP uses `connectionId: "ImplicitConnection"` and needs no real connection. Every other connector needs one, UiPath's own included: a Data Fabric (`uipath-uipath-dataservice`) activity sent with `ImplicitConnection` answers 404. Use the exact `ConnectorKey` from resolution.
+Skip this step for `uipath-uipath-http` with manual authentication; it uses `connectionId: "ImplicitConnection"` and needs no real connection. Every other connector needs one, UiPath's own included: a Data Fabric (`uipath-uipath-dataservice`) activity sent with `ImplicitConnection` answers 404. Use the exact `ConnectorKey` from resolution.
 
 ```bash
 uip is connections list <connector-key> --output json
@@ -134,7 +134,7 @@ Do not use `--no-auth` for IntSvc. It requires `uip login`; `--no-auth` is valid
 <!--skill-flavor:solution-metadata:start-->
 ### Step 5 — Solutions-mode IntSvc connection synchronization
 
-Skip this step for Http (`call: "UiPath.Http"`, connector `uipath-uipath-http`), activities without connections, and standalone projects with top-level `project.json` and no `Solution/` wrapper.
+Skip this step for Http with `authentication: "manual"`, activities without connections, and standalone projects with top-level `project.json` and no `Solution/` wrapper.
 
 For a Solution layout (`Solution/<ProjectName>/Workflow.json`), every vendor connection must exist in the Solution catalogue and per-user debug overwrites. Run:
 
@@ -152,10 +152,19 @@ If offline hand-authoring is unavoidable, write `Solution/resources/solution_fol
 
 | Connector key | Kind/call | Connection | Endpoint |
 |---|---|---|---|
-| `uipath-uipath-http` | Http / `UiPath.Http` | `ImplicitConnection` | `/http-request` |
+| `uipath-uipath-http`, manual authentication | Http / `UiPath.Http` | `ImplicitConnection` | `/http-request` |
+| `uipath-uipath-http`, connector authentication | Http / `UiPath.Http` | Pinged vendor UUID | `/http-request` |
 | Any vendor key | IntSvc / `UiPath.IntSvc` | Pinged UUID | Full IS Elements path |
 
-Never use Http kind with a vendor UUID, the simple `call: "http"` form, or a vendor URL in place of the IS endpoint. The HTTP-passthrough variant with `bodyParameters.targetConnector` is not generally available and requires a specially authorized HTTP connection.
+Never use the simple `call: "http"` form, a vendor key in an Http step's `with.connector`, or a vendor URL in place of the IS endpoint of an IntSvc step.
+
+Prefer the connector's own activity. When it has none for the call, use an HTTP Request on the connector's connection. Stub it with `--connection-id <pinged UUID>` and these inputs:
+
+```json
+{"authentication":"connector","targetConnector":"uipath-salesforce-slack","connection":"<same UUID>","method":"GET","url":"/auth.test"}
+```
+
+`url` is the path on the vendor API. In a solution, `bindings sync` must count the step in `IntSvcActivities`. If it does not, the installed `uip` does not bind HTTP steps yet: update it, or the deployed process keeps the connection it was built with.
 
 ### Http kind
 
