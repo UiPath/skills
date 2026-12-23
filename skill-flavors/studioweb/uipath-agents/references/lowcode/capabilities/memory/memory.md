@@ -1,5 +1,5 @@
 <!--skill-flavor:memory-solution-refresh-rule:start-->
-4. **Refresh, validate, then add the memory space to the solution.** Memory bindings are generated during `uip agent refresh`; do not edit `bindings_v2.json` directly. `uip solution resources refresh` fails in Studio Web, so declare the memory space yourself: `uip solution resources add --source remote --kind MemorySpace --name "<MemorySpaceName>" --folder-path "<Folder>" --output json` (see [critical-rules.md](../../critical-rules/critical-rules.md) Anti-pattern 7).
+4. **Refresh, validate, then add the memory space to the solution.** Memory bindings are generated during `uip agent refresh`; do not edit `bindings_v2.json` directly. `uip solution resources refresh` fails in Studio Web, so declare the memory space yourself: `uip solution resources add --source remote --kind MemorySpace --name '<MemorySpaceName>' --folder-path '<Folder>' --output json` (see [critical-rules.md](../../critical-rules/critical-rules.md) Anti-pattern 7).
 <!--skill-flavor:memory-solution-refresh-rule:end-->
 
 <!--skill-flavor:memory-verify-solution-refresh:start-->

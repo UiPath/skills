@@ -368,7 +368,7 @@ uip agent init '<SOLUTION_NAME>/<AGENT_NAME>' --output json
 # register the agent project <SOLUTION_NAME>/<AGENT_NAME> with the uipath-solution skill
 ```
 
-Creating the solution first is optional: running `uip agent init "<AGENT_NAME>"` alone outside any solution auto-scaffolds `<AGENT_NAME>Solution/<AGENT_NAME>/` and registers the project (response carries `Data.AutoCreatedSolution`). Create it first when you want a solution name distinct from the agent name.
+Creating the solution first is optional: running `uip agent init '<AGENT_NAME>'` alone outside any solution auto-scaffolds `<AGENT_NAME>Solution/<AGENT_NAME>/` and registers the project (response carries `Data.AutoCreatedSolution`). Create it first when you want a solution name distinct from the agent name.
 
 Registration finds the nearest `.uipx` by searching up from the agent path.
 <!--skill-flavor:e2e-scaffold:end-->
@@ -386,8 +386,8 @@ Read [agent-definition.md](agent-definition.md) for the full schema, which diffe
 
 1. Add fields to `agent.json` → `inputSchema` and `outputSchema`. Note that modifying `outputSchema` only applies for autonomous agents.
 2. Mirror in `entry-points.json`
-3. Refresh (writes migrated files + regenerates `entry-points.json` and `bindings_v2.json`): `uip agent refresh "<SOLUTION_NAME>/<AGENT_NAME>" --output json`
-4. Validate: `uip agent validate "<SOLUTION_NAME>/<AGENT_NAME>" --output json`
+3. Refresh (writes migrated files + regenerates `entry-points.json` and `bindings_v2.json`): `uip agent refresh '<SOLUTION_NAME>/<AGENT_NAME>' --output json`
+4. Validate: `uip agent validate '<SOLUTION_NAME>/<AGENT_NAME>' --output json`
 
 ### Step 5 — Publish to Studio Web or deploy to Orchestrator
 
@@ -456,7 +456,7 @@ All solution lifecycle operations go through `uip solution` CLI or the `uipath-s
 <!--skill-flavor:create-solution-row:start-->
 | Create solution | create the solution `"<NAME>"` for an agent project with the `uipath-solution` skill | Any directory | — |
 <!--skill-flavor:create-solution-row:end-->
-| Scaffold agent | `uip agent init "<NAME>" --output json` | Any directory (auto-scaffolds `<NAME>Solution/` if outside a solution) | — |
+| Scaffold agent | `uip agent init '<NAME>' --output json` | Any directory (auto-scaffolds `<NAME>Solution/` if outside a solution) | — |
 | Scaffold inline agent | `uip agent init "<FLOW_PROJECT_DIR>" --inline-in-flow --output json` | Any directory | — |
 | Verify project registration | Check `Data.SolutionRegistration.Status` from `agent init` response (`Registered` / `AlreadyRegistered` = in the `.uipx`; `OptedOut` = `--skip-solution-registration` passed) | Solution directory | — |
 <!--skill-flavor:register-project-row:start-->
@@ -476,8 +476,8 @@ All solution lifecycle operations go through `uip solution` CLI or the `uipath-s
 | Pack | `uip solution pack . ./dist -v "1.0.0" --output json` | Solution directory | — |
 | Publish | `uip solution publish ./dist/<PKG>.zip --output json` | Any directory | — |
 | Deploy | `uip solution deploy run --name ... --output json` | Any directory | `DeploymentSucceeded`, `DeploymentFailed`, `ValidationFailed` |
-| Activate | `uip solution deploy activate "<NAME>" --output json` | Any directory | `SuccessfulActivate`, `FailedActivate` |
-| Uninstall | `uip solution deploy uninstall "<NAME>" --output json` | Any directory | `SuccessfulUninstall`, `FailedUninstall` |
-| Delete deployment record | `uip solution deploy delete "<NAME>" --yes --output json` | Any directory | `Deleted` |
+| Activate | `uip solution deploy activate '<NAME>' --output json` | Any directory | `SuccessfulActivate`, `FailedActivate` |
+| Uninstall | `uip solution deploy uninstall '<NAME>' --output json` | Any directory | `SuccessfulUninstall`, `FailedUninstall` |
+| Delete deployment record | `uip solution deploy delete '<NAME>' --yes --output json` | Any directory | `Deleted` |
 | Deploy status | `uip solution deploy status <pipeline-deployment-id> --output json` | Any directory | — |
 | List deployments | `uip solution deploy list --output json` | Any directory | — |

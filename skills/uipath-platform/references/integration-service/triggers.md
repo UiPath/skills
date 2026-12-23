@@ -148,7 +148,7 @@ Each object has a `name` for describe and may include:
 | `dataType` | Type (`string`, `number`, `boolean`, …) |
 | `required` | `true` must be supplied before configure; `false` optional |
 | `description` | User-facing field hint |
-| `reference` | Lookup ID; resolve with `uip is resources run list "<connector-key>" "<reference.objectName>" --connection-id "<id>"` before configuring; IDs are connection-scoped |
+| `reference` | Lookup ID; resolve with `uip is resources run list "<connector-key>" '<reference.objectName>' --connection-id "<id>"` before configuring; IDs are connection-scoped |
 | `design.position` | `"primary"` is top-level card input; other values are layout hints — ignore for configure |
 | `type` | Bucket in the node's `inputs.detail`: `"query"` → `queryParameters`; `"path"` → `pathParameters`; otherwise → `eventParameters` |
 
@@ -230,9 +230,9 @@ For `eventMode: "webhooks"`, retrieve and register the URL only when `isWebhookU
 | Verb | How | CLI |
 |---|---|---|
 | **Create** | Publish and deploy the automation containing the trigger (Maestro Flow / Case trigger node, or RPA process with IS trigger). `uip solution deploy run` creates it **disabled**; enable it in deploy config first; see *Triggers Deploy Disabled* in [`uipath-solution`](/uipath:uipath-solution). | Owned by `uipath-maestro-flow`, `uipath-maestro-case`, or `uipath-rpa` |
-| **Fire** | Cause the external event. For CREATED / UPDATED / DELETED, run matching `create`, `update`, or `delete` on the watched object through the same connection. Register webhook URLs first. | `uip is resources run create "<connector-key>" "<object-name>" --connection-id "<id>" --body '<json>' --output json` |
-| **Confirm it fired** | A fire starts a job for the trigger's process. | `uip or jobs list --process-name "<process>" --folder-path "<folder>" --output json` |
-| **Diagnose a miss** | Failed fire attempts (license, no machine, disabled) are logged per trigger; an empty log does not prove it ran. | `uip or triggers history <trigger-key> --folder-path "<folder>" --output json` |
+| **Fire** | Cause the external event. For CREATED / UPDATED / DELETED, run matching `create`, `update`, or `delete` on the watched object through the same connection. Register webhook URLs first. | `uip is resources run create "<connector-key>" '<object-name>' --connection-id "<id>" --body '<json>' --output json` |
+| **Confirm it fired** | A fire starts a job for the trigger's process. | `uip or jobs list --process-name "<process>" --folder-path '<folder>' --output json` |
+| **Diagnose a miss** | Failed fire attempts (license, no machine, disabled) are logged per trigger; an empty log does not prove it ran. | `uip or triggers history <trigger-key> --folder-path '<folder>' --output json` |
 | **Enable / Disable** | Orchestrator → folder → **Triggers** → **Event triggers** → toggle. | **None.** |
 | **Delete** | Remove it in Orchestrator, or remove the node and redeploy. | **None** |
 

@@ -230,7 +230,7 @@ Look up each value the user has not named with these read-only commands, in orde
 
    The number of `Available` hosts per machine decides whether to pass `--runtime` (§ When to Pass `--runtime`).
 
-   When the user already named the robot or machine, narrow the listing: `--robot "<ROBOT_NAME>"` lists only the machines that robot can use and the hosts that serve it — the same check `configure --robot` runs; `--machine "<MACHINE_NAME>"` lists only that machine's hosts.
+   When the user already named the robot or machine, narrow the listing: `--robot '<ROBOT_NAME>'` lists only the machines that robot can use and the hosts that serve it — the same check `configure --robot` runs; `--machine '<MACHINE_NAME>'` lists only that machine's hosts.
 
 3. **Robot version of each candidate host** — every remote target, in both modes, needs Robot 26.10.0 or later on the host, also when the user named the target. `remote targets` does not report the version: read it from the host's session in Orchestrator through the `uipath-platform` skill, or ask the user to check it in the Orchestrator web UI when that skill is unavailable. Older → the host is not usable: ask the user to upgrade the Robot on it, or pick another host.
 

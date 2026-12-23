@@ -24,9 +24,9 @@ Role and assignment scope vocabularies differ:
 
 | Principal type | Search command | Identity flag |
 |---|---|---|
-| `User` | `uip admin users list --search "<NAME_OR_EMAIL>" --output json` ([user-management.md](../user-management.md)) | `--identity-type User` |
-| `Group` | `uip admin groups list --filter "<NAME>" --output json` ([group-management.md](../group-management.md)) | `--identity-type Group` |
-| `Robot` | `uip admin robot-accounts list --search "<NAME>" --output json` ([robot-account-management.md](../robot-account-management.md)) | `--identity-type Robot` |
+| `User` | `uip admin users list --search '<NAME_OR_EMAIL>' --output json` ([user-management.md](../user-management.md)) | `--identity-type User` |
+| `Group` | `uip admin groups list --filter '<NAME>' --output json` ([group-management.md](../group-management.md)) | `--identity-type Group` |
+| `Robot` | `uip admin robot-accounts list --search '<NAME>' --output json` ([robot-account-management.md](../robot-account-management.md)) | `--identity-type Robot` |
 | `ExternalApplication` | `uip admin external-apps list --output json` (filter client-side) ([external-app-management.md](../external-app-management.md)) | `--identity-type ExternalApplication` |
 
 ### Echo-before-mutate protocol
@@ -186,7 +186,7 @@ Data Fabric (`dataservice`) manages its own roles. Use `uip df roles` and `uip d
 | List the Data Fabric roles (system and user-defined) with their IDs | `uip df roles list --output json`. Add `--no-stats` to skip the counts. |
 | List the principals (users, groups, applications) with their Data Fabric roles, for example "who has Data Fabric Admin?" | `uip df directory list --limit <LIMIT> --offset <OFFSET> --output json` |
 | Add roles to principals | `uip df directory assign-roles <PRINCIPAL_ID> --type <User\|Group\|Application> --role-ids <DF_ROLE_ID_1>,<DF_ROLE_ID_2> --output json` |
-| Remove all direct Data Fabric roles of principals | `uip df directory revoke-roles <PRINCIPAL_ID> --yes --reason "<REASON>" --output json` |
+| Remove all direct Data Fabric roles of principals | `uip df directory revoke-roles <PRINCIPAL_ID> --yes --reason '<REASON>' --output json` |
 
 `assign-roles` and `revoke-roles` accept more than one `<PRINCIPAL_ID>`. `uip df directory list` returns a page of 50 principals by default. Page with `--limit` and `--offset` to the end before you decide that a principal is not in the list.
 

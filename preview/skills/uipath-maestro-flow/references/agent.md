@@ -65,8 +65,8 @@ When asked to CREATE a coded agent in this solution, scaffold it as a sibling pr
 uip solution init '<SolutionName>' --output json
 ( cd '<SolutionName>' && uip maestro flow init '<FlowName>' --output json )
 
-mkdir -p <SolutionName>/<AgentProject>
-( cd <SolutionName>/<AgentProject> \
+mkdir -p '<SolutionName>/<AgentProject>'
+( cd '<SolutionName>/<AgentProject>' \
   && uv venv --python 3.13 \
   && uv pip install <framework-package> \
   && uip codedagent setup --force --output json \
@@ -94,8 +94,8 @@ Run `uv sync` before `init`: `uip codedagent init` imports the entry-point graph
 Register the sibling, refresh, and read both identifiers back:
 
 ```bash
-( cd <SolutionName> && \
-  uip solution projects add <AgentProject> <SolutionName>.uipx --output json )
+( cd '<SolutionName>' && \
+  uip solution projects add '<AgentProject>' '<SolutionName>.uipx' --output json )
 uip solution resources refresh --solution-folder '<SolutionName>' --output json
 uip maestro flow registry list --local --output json
 ```
@@ -108,7 +108,7 @@ Run `registry list --local` from the Flow project directory; it is the authorita
 Find that file; do not assume its path. `uip solution projects add` reads the project type from the manifest. A `uipath.json` without `ProjectType` falls back to `Function` when it has a `functions` map, including an empty scaffolded map, so the resource may be under `process/function/<AgentProject>.json` rather than `process/agent/`. Glob for it instead of hard-coding either:
 
 ```bash
-ls <SolutionName>/resources/solution_folder/process/*/<AgentProject>.json
+ls '<SolutionName>'/resources/solution_folder/process/*/'<AgentProject>.json'
 ```
 
 `uip solution projects list --output json` reports the type resolved from the manifest. `Type: Function` on a coded agent is this fallback, not a wiring error; re-adding the project or hand-editing `uipath.json` will not change it. Read the identifiers and wire the Flow instead.

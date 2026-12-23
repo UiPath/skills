@@ -75,7 +75,7 @@ uip eval evaluator create \
   --workload-id <process-key> \
   --folder-key <folder-key> \
   --name '<name>' \
-  --description "<what it scores>" \
+  --description '<what it scores>' \
   --evaluator-type-id <type-id> \
   --evaluator-config '<config JSON>' \
   --output json

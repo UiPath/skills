@@ -17,7 +17,7 @@ How to author an Integration Service connector activity (HTTP Request, Gmail, Ou
 ## Discovery flow
 
 <!--skill-flavor:discovery-flow:start-->
-1. Run `uip api-workflow registry resolve "<keyword>" --output json` and select the correct activity GUID.
+1. Run `uip api-workflow registry resolve '<keyword>' --output json` and select the correct activity GUID.
 2. For IntSvc activities, run `uip is connections list <connector-key>`, use the unfiltered and `--all-folders` fallbacks when necessary, and run `uip is connections ping <uuid>`. A successful ping is mandatory.
 3. Run `uip api-workflow registry stub <activity-type-id> --connection-id <uuid> [--inputs '<json>'] --output json` (Http kind: `--connection-id` only when the request goes through a connection); then run `uip is resources describe <connector-key> <object-name> --operation <op> --connection-id <uuid> --output json` to cross-check required fields.
 4. Drop `Data.Activity` into the root sequence after `WorkflowStart`, fill missing required fields, replace every placeholder, and validate.

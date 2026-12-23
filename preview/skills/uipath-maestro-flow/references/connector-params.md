@@ -263,7 +263,7 @@ uip is resources run list <connector-key> '<object-name>' \
 ```
 
 `--output-filter` selects from `Data`; replace `Id` and `Name` with the exact reference fields and retain the pagination fields.
-When `Data.Pagination.HasMore` is `"true"`, keep the operation and connection and pass the token as `nextPage`: add `--query "nextPage=<value-from-NextPageToken>"`.
+When `Data.Pagination.HasMore` is `"true"`, keep the operation and connection and pass the token as `nextPage`: add `--query 'nextPage=<value-from-NextPageToken>'`.
 Stop when the target appears; otherwise continue until `HasMore` is `"false"`.
 A first-page miss proves nothing; the parameter is `nextPage`, not `nextPageToken`.
 

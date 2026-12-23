@@ -21,7 +21,7 @@ Every `uip mobile` command with its options, limits and output fields. Rules for
 | --- | --- | --- |
 | `--output json` | Every command | JSON result on stdout. |
 | `--session <SESSION_NAME>` | Every command but `sessions` | Required. The session the command acts on. |
-| `--description "<DESCRIPTION>"` | Every action | Required. What the action does for the task or the test step. |
+| `--description '<DESCRIPTION>'` | Every action | Required. What the action does for the task or the test step. |
 | `--state-dir <STATE_DIR>` | Every command | Optional. Folder that holds one folder per session; default `~/.uipath/mobile`. Pass the same one on every command of a session. |
 
 A session name is up to 64 letters, digits, `-` and `_`, matched in exact case.
@@ -156,7 +156,7 @@ One kind of target per command:
 uip mobile elements set-text <REF> --text '<TEXT>' --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
 ```
 
-Replaces the text of a field. Exactly one of `--text "<TEXT>"` and `--text-file <SECRET_FILE>`, at most 10,000 characters. `--text` on a password field is refused (exit 3). Text from a file shows as `<masked>` in this command's output; a line break at the end of the file is dropped.
+Replaces the text of a field. Exactly one of `--text '<TEXT>'` and `--text-file <SECRET_FILE>`, at most 10,000 characters. `--text` on a password field is refused (exit 3). Text from a file shows as `<masked>` in this command's output; a line break at the end of the file is dropped.
 
 ### elements clear
 
@@ -291,7 +291,7 @@ uip mobile traces checkpoint --session '<SESSION_NAME>' --step <STEP_NUMBER> --r
 | --- | --- | --- |
 | `--step <STEP_NUMBER>` | Yes | The open step, from 1. Another number is refused (exit 3). |
 | `--result <Passed\|Failed>` | Yes | Result of the step. |
-| `--comment "<COMMENT>"` | No | Why it passed or failed; up to 2,000 characters. |
+| `--comment '<COMMENT>'` | No | Why it passed or failed; up to 2,000 characters. |
 
 `Data`: `Step`, `Result`, `Comment`, `Actions` (actions recorded in the step), `StepFile`, `OpenStep` (the next step), `StepCount`. Works on a session that has ended.
 

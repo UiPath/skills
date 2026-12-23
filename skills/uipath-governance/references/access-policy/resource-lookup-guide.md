@@ -169,7 +169,7 @@ uip admin users list --search '<NAME_OR_EMAIL>' --output json
 
 When you need to enumerate all users (no name yet), omit `--search` and page through with `--limit`/`--offset`.
 
-> **"Only me" intent.** `uip admin users` has no `current`/`me` subcommand. When the user says "only me" / "just my account", ask them to confirm their email or display name, then resolve via `uip admin users list --search "<EMAIL>" --output json`. Do not assume — different IdP profiles may share a name.
+> **"Only me" intent.** `uip admin users` has no `current`/`me` subcommand. When the user says "only me" / "just my account", ask them to confirm their email or display name, then resolve via `uip admin users list --search '<EMAIL>' --output json`. Do not assume — different IdP profiles may share a name.
 
 ### Robots resolve to `type: User`
 
@@ -277,9 +277,9 @@ The policy's tenant name (for the warning above) is `Data.Tenant` in `uip login 
 | A process / agent / flow / case-management UUID by name | `uip or processes list --folder-path "<PATH>" --process-type "<ORCHESTRATOR_TYPE>" --name "<SUBSTR>" --output json` — paste the response's `Key` into `values[]`. Do not use `ProcessKey` (dotted string), `ProcessVersion`, or the folder UUID. |
 | All processes of a given access-policy type in a folder | `uip or processes list --folder-path "<PATH>" --process-type "<ORCHESTRATOR_TYPE>" --output json` — paste each row's `Key` into `values[]`. |
 | Details on a specific process UUID | `uip or processes get "<UUID>" --output json` |
-| A user UUID by username / email | `uip admin users list --search "<TERM>" --output json` — paste the matched row's `id` into `actorRule.values[]`. |
-| The currently authenticated user's UUID | Ask the user to confirm their email / display name (no `current` subcommand on `uip admin`), then `uip admin users list --search "<TERM>" --output json`. |
+| A user UUID by username / email | `uip admin users list --search '<TERM>' --output json` — paste the matched row's `id` into `actorRule.values[]`. |
+| The currently authenticated user's UUID | Ask the user to confirm their email / display name (no `current` subcommand on `uip admin`), then `uip admin users list --search '<TERM>' --output json`. |
 | A Resource Catalog tag name (for `tags.values[]`) | `uip admin rcs tag list --output json` — paste each row's `displayName` into `tags.values[]`. Do NOT pass `--tenant` when verifying tags for the policy under construction (see [§ 4 Tenant alignment](#tenant-alignment)). |
-| A robot's identity UUID (for `actorRule`, `type: "User"`) | `uip admin robot-accounts list --search "<NAME>" --output json` — paste the matched row's `id` into `actorRule.values[]`. Same UUID space as `uip admin users`; emit as `type: "User"`. |
+| A robot's identity UUID (for `actorRule`, `type: "User"`) | `uip admin robot-accounts list --search '<NAME>' --output json` — paste the matched row's `id` into `actorRule.values[]`. Same UUID space as `uip admin users`; emit as `type: "User"`. |
 | A group UUID | `uip admin groups list --output json` — filter client-side on `displayName`; paste `id` into `actorRule.values[]` (see [§ 3 Groups](#groups-uip-admin-fallback)). Falls back to an Open question only if the lookup returns nothing. |
 | An external application UUID | **Not supported** by access policies today (Critical Rule #16) — route to a `User` or `Group` workaround |

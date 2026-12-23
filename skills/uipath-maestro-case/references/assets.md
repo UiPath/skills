@@ -59,7 +59,7 @@ pastes one, don't use it or repeat it; ask them to create the asset themselves.
 
 ## Before you compile, check the asset exists
 
-1. Run `uip or assets list --folder-path "<folder>"` (the job's folder when
+1. Run `uip or assets list --folder-path '<folder>'` (the job's folder when
    `folderPath` is omitted). It lists names and types, never values.
 2. Found: carry on.
 3. Missing `secret` or `credential`: stop and ask the user to create it in

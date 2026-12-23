@@ -32,7 +32,7 @@ uip context-grounding create \
   --output json
 ```
 
-Optional: `--description "<TEXT>"`, `--file-type pdf` (filter ingested files), `--extraction-strategy LLMV4|NativeV1` (default `LLMV4`).
+Optional: `--description '<TEXT>'`, `--file-type pdf` (filter ingested files), `--extraction-strategy LLMV4|NativeV1` (default `LLMV4`).
 
 ### Connection-backed (Google Drive / OneDrive / Dropbox / Confluence)
 

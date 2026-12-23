@@ -150,7 +150,7 @@ Where the resource is looked up:
 | Situation | What to do |
 |-----------|-----------|
 | The catalog has the name in several folders → `ErrorCode: "invalid_argument"`, `Data.Candidates` lists every folder as `{ FolderPath, FolderKey }` | Add `-f <field>_folderKey=<FolderKey>` for the folder you mean (the same companion field the activity stores); `Instructions` names the field. This is a `-f` field, not the `--folder-key` option used for folder-scoped connections. |
-| No resource of that kind has the name → `ErrorCode: "not_found"`, `Message` names the value and the field | Check the name and kind — `uip solution resources list --kind <kind> --search "<name>"` (add `--source remote` for the tenant). |
+| No resource of that kind has the name → `ErrorCode: "not_found"`, `Message` names the value and the field | Check the name and kind — `uip solution resources list --kind <kind> --search '<name>'` (add `--source remote` for the tenant). |
 
 Do not drop the picker field and retry when the lookup fails: a design action with a body, sent without the graph, fails with `400 … Value for required parameter 'body' not found`. A `GET` design action that substitutes only the name (e.g. `FetchObjectMetadataTenant` over `tenantEntityName`) needs no lookup.
 
@@ -310,7 +310,7 @@ Most IS connectors use the `elements-*` pagination protocol. The CLI returns pag
 - **`Data.Pagination.HasMore`**: `"true"` or `"false"` — indicates if more pages exist
 - **`Data.Pagination.NextPageToken`**: the token value to use for the next page
 
-**IMPORTANT:** The query parameter name is `nextPage` (NOT `nextPageToken`). Pass the value from `Data.Pagination.NextPageToken` as `--query "nextPage=<value>"`.
+**IMPORTANT:** The query parameter name is `nextPage` (NOT `nextPageToken`). Pass the value from `Data.Pagination.NextPageToken` as `--query 'nextPage=<value>'`.
 
 ```bash
 # First page (do not pass pageSize unless the user explicitly requests a specific page size)

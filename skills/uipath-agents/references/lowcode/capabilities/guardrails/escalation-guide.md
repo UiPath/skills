@@ -138,7 +138,7 @@ Example entry:
 - Exact app row found: immediately run
   `uip solution resources get "<Key from the row>" --output json`.
 - No exact app row/key found: immediately run
-  `uip solution resources get "<requested app name>" --output json` once and
+  `uip solution resources get '<requested app name>' --output json` once and
   treat its failure as `GET_ERROR`.
 
 Do not edit files, refresh, validate, or respond to the user between

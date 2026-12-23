@@ -158,7 +158,7 @@ Procedure:
 3. Send `update` with `<RULE>` first, then every flag.
 
 ```bash
-uip admin audit org exclusions update "<RULE>" \
+uip admin audit org exclusions update '<RULE>' \
   --name '<NEW_NAME>' \
   --type <EVENT_TYPE_ID> \
   --status Success \

@@ -81,14 +81,14 @@ Before `init`, apply these rules:
 
 | User says... | Action |
 |---|---|
-| "REFramework", "ERP template", "SAP template", "based on X template", or any specific template name | Run `uip rpa templates search --query "<term>" --output json` (see § "Search and select" below) |
+| "REFramework", "ERP template", "SAP template", "based on X template", or any specific template name | Run `uip rpa templates search --query '<term>' --output json` (see § "Search and select" below) |
 | "library", "library project" | Use `--template-id LibraryProcessTemplate` (built-in, no search) |
 | "test project", "test automation" | Run `uip rpa templates search --query "Test Automation Framework" --output json` and create from the Official Test Automation Framework template ([testing-guide.md § Test Automation Framework](testing-guide.md#test-automation-framework)); `--template-id TestAutomationProjectTemplate` (built-in, no search) only when the user asks for a blank test project |
 | Nothing template-related | Use `--template-id BlankTemplate` (default) |
 
 **Search and select**
 
-Run `uip rpa templates search --query "<term>" --output json` and evaluate `Data[*]` top-down:
+Run `uip rpa templates search --query '<term>' --output json` and evaluate `Data[*]` top-down:
 
 - If the user named a specific non-Official template (e.g. "Enhanced REFramework", "Lite ReFrameWork", a specific package name) and a `Marketplace` item’s `title` or `packageId` substring-matches that qualifier ("Enhanced", "Lite", etc.), ask the user and treat the Official item plus that Marketplace item as candidates; do not auto-pick.
 - If exactly one `source == "Official"` item exists and no non-Official template was named, pick it without prompting.

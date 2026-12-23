@@ -5,7 +5,7 @@ Studio Web works on one open solution, already scaffolded as the workspace root 
 <!--skill-flavor:create-solution:end-->
 
 <!--skill-flavor:register-project:start-->
-`uip agent init "<AgentName>"` creates the project inside the open solution at `/solution/<AgentName>/`. Studio Web owns the solution manifest — there is no `.uipx` on disk to register with and no auto-scaffolded sibling solution, so `--skip-solution-registration` and `uip solution projects add` have nothing to do here.
+`uip agent init '<AgentName>'` creates the project inside the open solution at `/solution/<AgentName>/`. Studio Web owns the solution manifest — there is no `.uipx` on disk to register with and no auto-scaffolded sibling solution, so `--skip-solution-registration` and `uip solution projects add` have nothing to do here.
 <!--skill-flavor:register-project:end-->
 
 <!--skill-flavor:e2e-scaffold:start-->

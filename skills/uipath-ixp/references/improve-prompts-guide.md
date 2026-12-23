@@ -8,7 +8,7 @@ Prompts can fix wrong values (precision), missed values (recall, with location h
 
 ## How prompt updates work
 
-Run `uip ixp projects update-prompt <project> --prompt "<text>"` to overwrite the full project **Overall extraction instructions** seen for every field; always submit the full text. Run `uip ixp groups update-prompts <project> --updates-file <path>` for label_def/group instructions, matching by label_def name. Run `uip ixp fields update-prompts <project> --updates-file <path>` for field instructions, matching by field group name + field name and failing if either is absent. Group and field updates change only supplied entries and preserve the rest; run commands back-to-back for multiple levels.
+Run `uip ixp projects update-prompt <project> --prompt '<text>'` to overwrite the full project **Overall extraction instructions** seen for every field; always submit the full text. Run `uip ixp groups update-prompts <project> --updates-file <path>` for label_def/group instructions, matching by label_def name. Run `uip ixp fields update-prompts <project> --updates-file <path>` for field instructions, matching by field group name + field name and failing if either is absent. Group and field updates change only supplied entries and preserve the rest; run commands back-to-back for multiple levels.
 
 ## Before Starting
 

@@ -28,7 +28,7 @@ When a profile is active (`--profile <name>`), pass the same flag to `uip login 
 
 Before any capability runs, verify that `uip login status --output json` returns `Data.Status == "Logged in"` and a non-empty `Data.TenantId`.
 
-If either fails, halt and ask the user to run `uip login` (or `uip login --authority "<AUTHORITY_URL>"` for a non-default host).
+If either fails, halt and ask the user to run `uip login` (or `uip login --authority '<AUTHORITY_URL>'` for a non-default host).
 
 ## Tenant-intent validation (Apply / Advise / Diagnose)
 

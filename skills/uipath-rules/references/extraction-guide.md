@@ -18,7 +18,7 @@ cut a long table short. A text, markdown or pasted policy is read as it is (the 
 section and Cite each row.
 
 `uip documents` runs in the signed-in user's Personal Workspace unless a folder is given. When the request names a
-folder, add `--folder-path "<FOLDER_PATH>"` to every `uip documents` call below, the same folder on each. When it names
+folder, add `--folder-path '<FOLDER_PATH>'` to every `uip documents` call below, the same folder on each. When it names
 none, pass no folder flag and do not ask for one.
 
 A caller with no Personal Workspace (a robot or an app) gets `settings-invalid`. Then ask which folder to digitize in, in a
