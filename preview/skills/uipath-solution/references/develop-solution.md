@@ -19,13 +19,13 @@ Create a solution, add automation projects, and sync resource declarations.
 
 ```mermaid
 graph LR
-    A[solution init] --> B[project add / import]
-    B --> C[resource refresh]
-    C --> D[resource list]
-    D --> G[resource get]
-    D --> H[resource add / remove / edit]
+    A[solution init] --> B[projects add / import]
+    B --> C[resources refresh]
+    C --> D[resources list]
+    D --> G[resources get]
+    D --> H[resources add / remove / edit]
     D --> E[upload]
-    B --> F[project remove]
+    B --> F[projects remove]
 ```
 
 `refresh` does bulk reconciliation from `bindings_v2.json`. `add`, `remove`, and `edit` are the atomic, single-resource siblings — use them when you're mutating one resource at a time (a coding agent making a single change, scripted CI step, etc.) and don't want to re-scan the whole solution. `add` is idempotent (a re-run returns `Status: "Unchanged"`); `remove` fails cleanly with `Resource not found in solution` if the key is already gone; `edit` is the only command that mutates an existing resource — `refresh` never overwrites. `edit` takes the new values either from you (`--patch`) or from the cloud definition the resource was imported from (`--source remote`).

@@ -136,7 +136,7 @@ When the download answers `not_found`, the solution is not in Studio Web, and th
 | [CLI route](references/cli-route.md) | Author with `uip solution`: CLI Surface Probe, rules 1, 2, 4–6, workflow, steps in [Develop a Solution](references/develop-solution.md) |
 | [SDK route](references/sdk-route.md) | Author with the solution file and `solution-sdk`: workflow, SDK rules, hand-off steps, adopting an existing solution |
 <!--skill-flavor:develop-solution-row:start-->
-| [Develop a Solution](references/develop-solution.md) | The CLI route's steps: `uip solution init / project add / import / remove / resources refresh / resources add / resources remove / resources edit`; gotchas. The SDK route's copy: [sdk-develop-solution.md](references/sdk-develop-solution.md) |
+| [Develop a Solution](references/develop-solution.md) | The CLI route's steps: `uip solution init / projects add / import / remove / resources refresh / resources add / resources remove / resources edit`; gotchas. The SDK route's copy: [sdk-develop-solution.md](references/sdk-develop-solution.md) |
 <!--skill-flavor:develop-solution-row:end-->
 | [Solution Overview](references/solution-overview.md) | Solution concepts, `.uipx` manifest, structure, lifecycle, command tree |
 | [Pack and Deploy](references/pack-and-deploy.md) | `restore / pack / publish / deploy run / feeds list`, non-tenant feeds (`--feed` / `--personal-workspace`), configs, CI/CD |
