@@ -4,6 +4,8 @@ Execute evaluations against the Agent Runtime, check status, view results, and c
 
 All run commands require the agent's solution to be uploaded to Studio Web first (`uip solution upload`). The Agent Runtime executes test cases in the cloud using the uploaded agent definition.
 
+If test cases have file inputs, start the run in Studio Web instead — see [evaluation-sets.md § File inputs](evaluation-sets.md#file-inputs).
+
 ## Start an Eval Run
 
 ```bash
