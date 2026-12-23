@@ -18,7 +18,7 @@ For tools the **client** executes rather than the server — user forms, host-ap
 | `process` | RPA process (XAML) | `process/process/` | Raw .NET — `inputArgumentsSchema` / `outputArgumentsSchema` |
 | `agent` | Low-code autonomous agent / coded agent | `process/agent/` | JSON Schema — `inputArgumentsSchemaV2` / `outputArgumentsSchemaV2` |
 | `api` | API workflow | `process/api/` | JSON Schema — V2 fields |
-| `function` | Coded function (`uip function`) | `process/function/` | JSON Schema — for an in-solution function, the `input` / `output` of its entry point |
+| `function` | Coded function (Python or JS/TS) | `process/function/` | JSON Schema — for an in-solution function, the `input` / `output` of its entry point |
 | `processOrchestration` | Agentic process / process orchestration | `process/processOrchestration/` | JSON Schema — V2 fields |
 | `flow` | Maestro Flow | `process/flow/` | JSON Schema — V2 fields (deployed Flow); the Flow's own variables (in-solution Flow project) — see [§ Maestro Flow as a Tool](#maestro-flow-as-a-tool) |
 
@@ -161,7 +161,7 @@ Copy the process's `input` / `output` schemas into the tool's `inputSchema` / `o
 
 `type: "function"` follows the same steps as the other subtypes. Two things to know:
 
-- Run `uip function init` in the function project first. It writes the `entry-points.json` that the tool's schemas are copied from.
+- The function project needs its `entry-points.json` first: the tool's schemas are copied from it. The `init` step of the uipath-functions skill writes it.
 - The agent can send `null` for an optional input it leaves out, so a Python default such as `repeat: int | None = 1` is not applied. Handle `None` in the function.
 
 ### Debug a tool that runs a project of the same solution
