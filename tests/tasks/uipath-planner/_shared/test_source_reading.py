@@ -513,8 +513,11 @@ SECRETS = {
     "YAML value for each environment": {"conf.yaml": "db_password:\n  prod: SECRET-79\n  dev: SECRET-80\nenvironment:\n  - DB_PASSWORD=SECRET-81\n"},
     "YAML inside an inline collection": {"conf.yaml": "x: {db: {passwords: [SECRET-82, SECRET-83]}}\ny: {apiKey: {type: string, default: SECRET-84}}\nz: {value: SECRET-85,\n  name: DB_PASSWORD}\nargs: [--password, SECRET-86]\n"},
     "YAML reference with more than a name": {"conf.yaml": "password: ${X}SECRET-87\ntoken: ${X:-SECRET-88}\nsecret: $SECRET.x89\naws:secret_key: SECRET-90\n"},
-    "name that ends in pass": {"conf.yaml": "smtp:\n  pass: SECRET-91\n  port: 25\n# db_pass: SECRET-92 for the test\n", "conn.py": 'db_pass = "SECRET-93"\nport = 1\n'},
-    "YAML command": {"conf.yaml": "args:\n- --password=SECRET-94\nrun: docker run -e DB_USER=a -e DB_PASSWORD=SECRET-95 app\ndeploy: tool deploy --token SECRET-96\nenv:\n- DB_PASSWORD=${DB_PASSWORD:-SECRET-97}\n"},
+    "name that ends in pass": {"conf.yaml": "smtp:\n  pass: SECRET-91\n  port: 25\n# db_pass: SECRET-92 for the test\n", "conn.py": 'db_pass = "SECRET-93"\nport = 1\n',
+                               "more.yaml": "connection_pass: SECRET-99\nproductionPass: SECRET-100\nthe name of the orders database password: SECRET-101\n"},
+    "YAML command": {"conf.yaml": "args:\n- --password=SECRET-94\nrun: docker run -e DB_USER=a -e DB_PASSWORD=SECRET-95 app\ndeploy: tool deploy --token SECRET-96 --api-key 'SECRET 102'\nenv:\n- DB_PASSWORD=${DB_PASSWORD:-SECRET-97}\n"},
+    "YAML value the line before announces": {"conf.yaml": "args:\n- --api-key\n- SECRET-105\n- run\napi_tokens:\n  github: SECRET-106\n--- {password: !!str 'SECRET,107'}\n"},
+    "private key of a JSON file and a text": {"config.json": json.dumps({"cert": "-----BEGIN PRIVATE KEY-----\nSECRET-103\n-----END PRIVATE KEY-----\n"}), "note.txt": "-----BEGIN PGP PRIVATE KEY BLOCK-----\nSECRET-104\n-----END PGP PRIVATE KEY BLOCK-----\n"},
     "private key": {"conf.yaml": "tls:\n  key: |\n    -----BEGIN PRIVATE KEY-----\n    SECRET-98\n    -----END PRIVATE KEY-----\n"},
 }
 SECRETS |= {f"{where}, Windows line ends": {name: text.replace("\n", "\r\n").encode() for name, text in files.items()} for where, files in SECRETS.items() if "YAML" in where}

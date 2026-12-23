@@ -151,7 +151,7 @@ const ARGUMENT = /^(In|Out|InOut)Argument$/;
 
 // Every file is masked before it is read or shown: what a name or its form gives away as a secret goes. One under a name that does not say so stays.
 const HIDDEN = "(secret, not shown)";
-const SECRET_NAME = new RegExp(["pass?wor[dt]", "passwd", "pass[-_ ]?phrase", "passcode", "(?<!(?:on|by)[-_ ]?)pass$", "pwd", "secret(?!ar)", "token(?!i[sz])", "secure[-_ ]?(?:text|string)",
+const SECRET_NAME = new RegExp(["pass?wor[dt]", "passwd", "pass[-_ ]?phrase", "passcode", "(?<!(?<![a-z])(?:on|by)[-_ ]?)pass$", "pwd", "secret(?!ar)", "token(?!i[sz])", "secure[-_ ]?(?:text|string)",
   "(?:api|access|account|private|shared|subscription|signing|encryption|auth|ssh|master)[-_ ]?key",
   "kennwort", "geheimnis", "wachtwoord", "mot[-_ ]?de[-_ ]?passe", "(?<![a-z])mdp(?![a-z])", "contrase(?:ñ|n\\u0303?)a",
   "(?<!palabras?[-_ ]?|en|con|es|auto)clave(?!l|cin)", "(?<!de)senha", "parol(?:a\\u0306?|ă)"].join("|"), "i");
@@ -351,10 +351,12 @@ function maskRows(rows, secret = isSecret) {
   return rows.map((cells, i) => { const goes = secretCells(i > top ? rows[top] ?? [] : [], cells, secret); return cells.map((c, k) => (goes[k] ? hiddenLike(c) : maskProse(c))); });
 }
 
+const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----(?:(?!-----)[^])*(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----)?/g;
 /** The key a JSON value stands under: its own, or for a `value` or a `default` the name beside it or above it. */
 const VALUE_KEY = /^(value|default|defaultValue|currentValue|const|example|examples)$/i;
 /** Parsed JSON without its secrets, changed in place. */
 function maskJson(v, key = "") {
+  if (typeof v === "string" && v.includes("PRIVATE KEY")) v = v.replace(PRIVATE_KEY, hiddenLike);
   if (typeof v === "string") return isSecret(key, v) ? hide(v, false, JSON_EXPRESSION.test(v)) : CODE_KEY.test(key) || JSON_EXPRESSION.test(v) ? maskWords(maskCode(v), ".js") : maskProse(maskCode(v));
   if (typeof v === "number") return Math.abs(v) >= 1000 && isSecret(key, String(v)) ? HIDDEN : v;
   if (!v || typeof v !== "object") return v;
@@ -365,10 +367,9 @@ function maskJson(v, key = "") {
 
 const splitRow = (line, mark) => line.match(new RegExp(`(?:"(?:[^"]|"")*"|[^${mark}])*(?:${mark === "\t" ? "\\t" : mark}|$)`, "g")) ?? [];
 
-const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?!-----)[^])*(?:-----END [A-Z ]*PRIVATE KEY-----)?/g;
 /** A text file without its secrets, line for line. */
 function maskText(given, ext) {
-  const source = given.includes("PRIVATE KEY-----") ? given.replace(PRIVATE_KEY, hiddenLike) : given;
+  const source = given.includes("PRIVATE KEY") ? given.replace(PRIVATE_KEY, hiddenLike) : given;
   if (/^\.(xaml|xml|config|bpmn|html)$/.test(ext)) return maskXml(source, ext === ".xaml");
   if (!MAY_HOLD.test(source)) return source;
   if (ext === ".csv") {
@@ -388,14 +389,14 @@ function maskText(given, ext) {
   }
   const text = maskCode(/^\.ya?ml$/.test(ext) ? maskYaml(source) : source, ext === ".vb");
   if (!/^\.(ya?ml|toml)$/.test(ext)) return maskWords(text, ext);
-  const plain = (all, lead, name, sep, value) => (isSecret(name, value) && isKey(name) && !NAMES_ONE.test(value) ? `${lead}${name}${sep}${HIDDEN}` : all);
+  const plain = (all, lead, name, sep, value) => (isSecret(name, value) && (isKey(name) || isWrittenSecret(name, value)) && !NAMES_ONE.test(unquoted(value)) ? `${lead}${name}${sep}${HIDDEN}` : all);
   return maskWords(text.replace(SETTING_LINE, plain).replace(COMMAND_ARGUMENT, plain).replace(NEXT_WORD, plain), ext);
 }
 // The value ends at the line's end or at a comment, which a space precedes: a `#` inside it is its own. `${X}`, `$(X)` and `$vars.x` only name one.
 const SETTING_LINE = new RegExp(`^([^\\S\\n]*(?:-[^\\S\\n]+)?["']?)([${LETTER}][${LETTER}. -]{0,120}?)(["']?[^\\S\\n]{0,40}(?:=[^\\S\\n]*(?!["'<])|:[^\\S\\n]*(?!["'|>&*!{[<#])))(\\S(?:[^\\n]*?\\S)?)(?=[^\\S\\n]+#|[^\\S\\n]*$)`, "gmu");
 // `--password=…`, `--token …`, `-e DB_PASSWORD=…` in a command.
-const COMMAND_ARGUMENT = new RegExp(`((?:^|[\\s"'])(?:--?|-D)?)([${LETTER}][${LETTER}.-]{0,80})(=)(?!["'(<])([^\\s"',;]+)`, "gu");
-const NEXT_WORD = new RegExp(`((?:^|[\\s"'])--)([${LETTER}][${LETTER}.-]{0,80})([^\\S\\n]{1,9})(?!["'(<|&;\\\\$-])([^\\s"',;]+)`, "gu");
+const COMMAND_ARGUMENT = new RegExp(`((?:^|[\\s"'])(?:--?|-D)?)([${LETTER}][${LETTER}.-]{0,80})(=)(?!["'(<])([^\\s"']+)`, "gu");
+const NEXT_WORD = new RegExp(`((?:^|[\\s"'])--)([${LETTER}][${LETTER}.-]{0,80})([^\\S\\n]{1,9})(?![(<|&;\\\\-])("[^"\\n]*"|'[^'\\n]*'|[^\\s"',;]+)`, "gu");
 
 const YAML_KEY = /^( *(?:- +)*)("[^"]*"|'[^']*'|[^\s"'#{}[\],&*!|>%@`][^"'{}[\]]{0,160}?) {0,40}:(?=\s|$)(.*)$/u;
 const YAML_MARKS = /^\s*(?:[&!]\S*\s+)*(?:[&!]\S*$)?/;  // an anchor or a tag before the value
@@ -422,7 +423,7 @@ function maskFlow(text) {
       else if (c === quote && quote === "'" && text[i + 1] === "'") i++;
       else if (c === quote) quote = "";
       else piece += c;
-    } else if ((c === '"' || c === "'") && !piece.trim()) quote = c;
+    } else if ((c === '"' || c === "'") && /^\s*(?:[&!]\S*\s+)*$/.test(piece)) quote = c;
     else if (c === "#" && /\s/.test(text[i - 1] ?? "")) { while (i + 1 < text.length && text[i + 1] !== "\n") i++; }
     else if (c === "{" || c === "[") { settle(); open.push({ from: i }); }
     else if (c === "}" || c === "]") { close(i); if (!open.length) end = i + 1; }
@@ -442,6 +443,7 @@ function maskYaml(source) {
   const walk = () => {
     const out = [...lines], hide = (i, lead) => { if (lines[i].trim()) out[i] = lead + HIDDEN; };
     let open = [{ column: -1, line: -1 }];  // what a line stands under: {column, line, item, secret, text: its value is a text, quote: still open, names: the entry it names, said}
+    let flagged = -1;
     const hear = (key, said) => { if (key.said.length > 200) return; key.said = `${key.said} ${said.slice(0, 200)}`.trim(); if (isSecret(key.said, "set")) held.add(key.names); };
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i], last = open.at(-1);
@@ -452,17 +454,19 @@ function maskYaml(source) {
         continue;
       }
       if (!line.trim()) continue;
-      if (/^(?:---|\.\.\.)(?:\s|$)/.test(line)) { open = [{ column: -1, line: i }]; continue; }
-      const [indent, dash] = line.match(/^ *(- +|-$)?/), depth = indent.length - (dash?.length ?? 0);
+      const marker = line.match(/^(?:---|\.\.\.)(?:\s+|$)/);
+      if (marker) { open = [{ column: -1, line: i }]; if (/^(?:#|$)/.test(line.slice(marker[0].length))) continue; }
+      const [indent, dash] = marker ? [marker[0]] : line.match(/^ *(- +|-$)?/), depth = indent.length - (dash?.length ?? 0);
       while (open.length > 1 && !(depth > open.at(-1).column || (dash && depth === open.at(-1).column && !open.at(-1).text && !open.at(-1).item))) open.pop();
       const under = open.at(-1);
       if (under.text) { if (under.secret) hide(i, indent); else hear(under, line); continue; }
       const found = line.match(YAML_KEY), own = found && isKey(found[2]) ? found : null, lead = own ? own[1] : indent, after = own ? own[3] : line.slice(indent.length), marks = after.match(YAML_MARKS)[0], value = after.slice(marks.length);
       const name = own ? unquoted(own[2]) : "", start = line.slice(0, line.length - value.length), bare = /^(?:#|$)/.test(value);
-      if (own && dash) open.push({ column: depth, line: i, item: true, secret: under.secret });  // the entries of one item belong together
+      if (own && dash) open.push({ column: depth, line: i, item: true, secret: under.secret, whole: under.whole });  // the entries of one item belong together
       const entry = open.at(-1), id = `${entry.line}${entry.item ? "-" : ""}`;
-      const secret = own ? isSecret(name, "set") || (VALUE_KEY.test(name) && held.has(id)) || Boolean(entry.secret && (VALUE_KEY.test(name) || EACH_CASE.test(name))) : Boolean(under.secret && !bare);
-      const key = { column: own ? lead.length : depth, line: i, secret, text: false, quote: "", names: id, said: "" };
+      const secret = own ? isSecret(name, "set") || (VALUE_KEY.test(name) && held.has(id)) || Boolean(entry.secret && (VALUE_KEY.test(name) || EACH_CASE.test(name) || (entry.whole && isWrittenSecret("password", unquoted(value.replace(/\s#.*$/, "")))))) : Boolean((under.secret || flagged === depth) && !bare);
+      flagged = dash && !own && /^["']?--?[\w.-]+["']?\s*$/.test(value) && isSecret(unquoted(value), "set") ? depth : -1;  // `- --password`: the next item is its value
+      const key = { column: own ? lead.length : depth, line: i, whole: /(?:pass?wor[dt]|pass|pwd|token|secret|key)s?$/i.test(name), secret, text: false, quote: "", names: id, said: "" };
       if (own || dash) open.push(key);
       if (bare) continue;
       if (value[0] === "{" || value[0] === "[") {  // it can go on over the lines below
@@ -496,7 +500,7 @@ const QUERY_KEYS = "sig|token|key|code|access_token|refresh_token|id_token|api[-
 const QUERY = new RegExp(`((?:[?&](?:amp;)?(?:${QUERY_KEYS})|\\b(?:client_secret|client_assertion|refresh_token|access_token))=)(?![[{(<=])[^&\\s"'<>]+`, "gi");
 /** A printed line without the secrets its text spells out: an address that is itself a secret or names its user's password, a key in
  *  a query or a form, a connection string's password. */
-export const masked = (text) => text
+export const masked = (text) => (text.includes("PRIVATE KEY") ? text.replace(PRIVATE_KEY, hiddenLike) : text)
   .replace(/(https?:\/\/)([^\s"'<>/?]*)((?:[/?][^\s"'<>]*)?)/gi, (all, scheme, host, rest) => (/^(?:[^@]*@)?hooks\.|webhook|logic\.azure|powerplatform/i.test(host) || /webhook/i.test(rest)) && !/^(?:docs|learn|support|developer)\./i.test(host) && rest.length > 1 ? `${scheme}${host}/${HIDDEN}` : all)
   .replace(/(\b[a-z][a-z\d+.-]*:\/\/[^\s:/?#@"'<>]*:)(?![[{(<])[^\s/?#@"'<>]+(?=@)/gi, `$1${HIDDEN}`)
   .replace(QUERY, `$1${HIDDEN}`)
