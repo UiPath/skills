@@ -31,7 +31,7 @@ The approved genome answers the configuration questions; none is asked again. No
 
 ### 2. Build
 
-**A fresh agent builds, not this session.** What was read to plan the migration would be carried through every step of the build. Where the host has subagents, start one builder on your own model. Without them, build here, with the reads of the brief below.
+**A fresh agent builds, not this session.** What was read to plan the migration would be carried through every step of the build. Where the host has subagents, start one builder, on a smaller model of your family but never its smallest; with none between, on your own. Without subagents, build here, with the reads of the brief below.
 
 **One builder writes the libraries and the processes,** for up to about 2,000 lines of reached steps in the renderings. Above that, one for each 2,000 or so, at most two at once, each with whole objects that call each other. Never one for the libraries and one for the processes of a smaller export, nor one per workflow or screen: every builder makes the same reads before its first file.
 
@@ -78,7 +78,7 @@ What the builder keeps to, libraries first, each packed for the projects that us
 2. **Genome to projects:** every rule, message, file, setting and decision is built as written.
 3. **Projects to both:** every condition, message, file and default in the projects stands in the export or in the genome. One that stands in neither goes out, or to the user as a question.
 
-Where the host has subagents, a fresh reader for each process, at most two at once, does the first direction: it gets the renderings, the projects and the genome, changes nothing, and returns each difference with both places. Confirm a difference in the files before it is corrected. The builder does the other two directions for its own part.
+Where the host has subagents, a fresh reader for each process, on the builder's model, at most two at once, does the first direction: it gets the renderings, the projects and the genome, changes nothing, and returns each difference with both places. Confirm a difference in the files before it is corrected. The builder does the other two directions for its own part.
 
 The builder corrects what differs, then validates, builds and packs every project, and runs what can be run where it is: on an application only as For the build allows.
 
@@ -100,4 +100,4 @@ The final message: what was built and where, what differs from today, what was n
 1. **Deploy it, with its triggers off or started, or not now?** Only the user's answer deploys anything; `State` then also names where it runs.
 2. **Do you also want the full genome?** It describes every step of the finished robot. It is worth having when others will maintain the robot, or when its documentation or a process map is to be made from it; otherwise the light genome is enough.
 
-**On a yes to the full genome:** it is written with `uipath-planner`, `extract "<PROJECTS_DIR>"`, naming the light genome and quoting the yes. Where the host has subagents, start one on your own model for it, since this session's context is full of the build: it invokes the skill, asks nobody, and returns the genome's path, its `CHECK` files, its open questions and where the light genome differs from the projects. An agent that was started cannot start others, so start the reader of each `CHECK` file yourself, on the next model down from yours in its family, never the family's smallest (none between: your own), with this prompt alone: "Follow the instructions at the top of `<CHECK file>`." Hand what they return, and the user's answers to the open questions, back to it. Without subagents, invoke the skill here. `uipath-planner` not installed → say the full genome needs it.
+**On a yes to the full genome:** it is written with `uipath-planner`, `extract "<PROJECTS_DIR>"`, naming the light genome and quoting the yes. Where the host has subagents, start one on your own model for it, since this session's context is full of the build: it invokes the skill, asks nobody, and returns the genome's path, its `CHECK` files, its open questions and where the light genome differs from the projects. An agent that was started cannot start others, so start the reader of each `CHECK` file yourself, on the builder's model, with this prompt alone: "Follow the instructions at the top of `<CHECK file>`." Hand what they return, and the user's answers to the open questions, back to it. Without subagents, invoke the skill here. `uipath-planner` not installed → say the full genome needs it.
