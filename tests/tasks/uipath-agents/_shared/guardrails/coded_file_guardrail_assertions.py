@@ -64,6 +64,7 @@ class _Binding:
     column: int
     value: ast.expr | None = None
     imported: str | None = None
+    function: ast.FunctionDef | None = None
 
 
 class Bindings:
@@ -116,6 +117,11 @@ class Bindings:
         found = self._lookup(node.id, node)
         return self._added.get((id(found[0]), node.id), []) if found else []
 
+    def function(self, node: ast.Name) -> ast.FunctionDef | None:
+        """The local ``def`` that ``node`` names where it is used, or ``None`` for any other binding."""
+        found = self._lookup(node.id, node)
+        return found[1].function if found else None
+
     def _lookup(self, name: str, at: ast.AST) -> tuple[ast.AST, _Binding] | None:
         line = getattr(at, "lineno", None)
         holding = self._ancestors(at)
@@ -146,7 +152,7 @@ class Bindings:
                 if arg is not None:
                     yield node, arg.arg, _Binding(*at)
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            yield here, node.name, _Binding(*at)
+            yield here, node.name, _Binding(*at, function=node if isinstance(node, ast.FunctionDef) else None)
         elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             if node.value is not None:
@@ -229,8 +235,9 @@ def call_arg(call: ast.expr | None, name: str) -> ast.expr | None:
 
 
 def elements(node: ast.expr | None, bindings: Bindings, depth: int = 0) -> Iterator[ast.expr]:
-    """The items of a list, tuple or set argument: names resolved, ``*`` and ``+`` followed, and the items
-    the code adds to a named list with ``+=``, ``.append``, ``.insert`` or ``.extend``."""
+    """The items of a list, tuple or set argument: names resolved, ``*`` and ``+`` followed, the items
+    the code adds to a named list with ``+=``, ``.append``, ``.insert`` or ``.extend``, and a call without
+    arguments to a local undecorated def followed through its first top-level return."""
     if node is None or depth > _MAX_HOPS:
         return
     if isinstance(node, ast.Name):
@@ -248,6 +255,15 @@ def elements(node: ast.expr | None, bindings: Bindings, depth: int = 0) -> Itera
     elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
         yield from elements(node.left, bindings, depth + 1)
         yield from elements(node.right, bindings, depth + 1)
+    elif (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and not (node.args or node.keywords)
+        and (helper := bindings.function(node.func)) is not None
+        and not helper.decorator_list
+    ):
+        # a call without arguments to a local def: the items of its first top-level return
+        yield from elements(next((s.value for s in helper.body if isinstance(s, ast.Return)), None), bindings, depth + 1)
     else:
         yield node
 
