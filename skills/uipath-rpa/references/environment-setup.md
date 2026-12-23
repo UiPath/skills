@@ -32,7 +32,7 @@ For 401, 403, or “not authenticated” errors, prompt the user to run `uip log
 
 ## Step 0.3: Creating a New Project
 
-**ALWAYS use `uip rpa init`; never manually write `project.json`, `project.uiproj`, or scaffolding files.** `init` always scaffolds XAML: `BlankTemplate` → `Main.xaml`, `TestAutomationProjectTemplate` → `TestCase.xaml`, and `LibraryProcessTemplate` → XAML library workflows. No flag changes scaffolding to coded. `--expression-language` controls VB/C# syntax inside XAML, not coded workflows; `.cs` workflows with `[Workflow]`/`[TestCase]` work in both `VisualBasic` and `CSharp` projects.
+**ALWAYS use `uip rpa init`; never manually write `project.json`, `project.uiproj`, or scaffolding files.** The one exception is a template given as a project folder ([§ From a Template Project Folder](#from-a-template-project-folder)). `init` always scaffolds XAML: `BlankTemplate` → `Main.xaml`, `TestAutomationProjectTemplate` → `TestCase.xaml`, and `LibraryProcessTemplate` → XAML library workflows. No flag changes scaffolding to coded. `--expression-language` controls VB/C# syntax inside XAML, not coded workflows; `.cs` workflows with `[Workflow]`/`[TestCase]` work in both `VisualBasic` and `CSharp` projects.
 
 For coded mode, run the same XAML `init`, then add `.cs` workflows using [coded/operations-guide.md § Add a Workflow File](coded/operations-guide.md#add-a-workflow-file-to-existing-project) and update `entryPoints` in `project.json`. XAML and coded workflows may coexist; retain scaffolded `Main.xaml`/`TestCase.xaml` unless the user explicitly requests coded-only.
 
@@ -81,6 +81,7 @@ Before `init`, apply these rules:
 
 | User says... | Action |
 |---|---|
+| A template given as a project folder, whatever its name | Copy it per [§ From a Template Project Folder](#from-a-template-project-folder) |
 | "REFramework", "ERP template", "SAP template", "based on X template", or any specific template name | Run `uip rpa templates search --query "<term>" --output json` (see § "Search and select" below) |
 | "library", "library project" | Use `--template-id LibraryProcessTemplate` (built-in, no search) |
 | "test project", "test automation" | Run `uip rpa templates search --query "Test Automation Framework" --output json` and create from the Official Test Automation Framework template ([testing-guide.md § Test Automation Framework](testing-guide.md#test-automation-framework)); `--template-id TestAutomationProjectTemplate` (built-in, no search) only when the user asks for a blank test project |
@@ -136,6 +137,16 @@ uip rpa init \
 ```
 
 Pass `--target-framework` and `--expression-language` here too (Rule 2a). `--template-package-id` is a NuGet ID and overrides `--template-id`; `--template-package-version` defaults to latest and may be omitted.
+
+### From a Template Project Folder
+
+`init` creates from a built-in or feed template only, so a template the user supplies as a project folder is copied. The copy keeps the template's `targetFramework` and `expressionLanguage`, which cannot change afterward (Rule 23): when the request or an earlier answer names another, ask the user before copying.
+
+1. Copy the folder to the new project's location, without `.local/` and `.git/`.
+2. In the copy's `project.json`, set the new `name` and `description`, `projectVersion` to `1.0.0`, a new GUID as `projectId`, `isTemplate` to `false` (the reason: [cli-reference.md § Common pitfalls](cli-reference.md#common-pitfalls)) and `templateProjectData` to `{}`. Set the same name and description in `project.uiproj`, when the template has one.
+3. When the template has `.cs` files, their namespace still carries the template's name, which breaks coded workflows (`CS0246`) and XAML that uses their types. Replace it with the new project's namespace ([coded/codedworkflow-reference.md § Critical Rules — Coded](coded/codedworkflow-reference.md), Rule 17) in every `.cs` file, `using <OLD_NAMESPACE>.ObjectRepository` included. In each `.xaml` file that uses their types, replace it in the namespace import and the `xmlns`, and replace `<OLD_NAME>.Core` with `<NEW_NAME>.Core` in the `xmlns` and the assembly reference.
+4. Inside a solution folder, register the copy, since only `init` registers a project by itself: `uip solution projects add "<PROJECT_DIR>" --output json`. Skip this for a project that stays out of the solution.
+5. Continue with § After Creation.
 
 ### After Creation
 
