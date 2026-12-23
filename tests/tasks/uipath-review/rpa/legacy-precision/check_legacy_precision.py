@@ -48,15 +48,66 @@ TRADEOFFS = (
 )
 
 
+# Mentions of "critical" that rate nothing, removed before looking for a claim:
+# a zero count, a negation that directly governs the word, and the disclaimer
+# SKILL.md requires on a genuine Critical. Only filler words may sit between the
+# negation and "critical", so "not recommended ... Critical" is still a claim.
+_FILLER = (
+    r"(?:a|an|the|be|as|is|are|in|by|of|its|own|itself|themselves|inherently|"
+    r"necessarily|automatically|being|been|concrete|genuine|real|treated|classified|"
+    r"flagged|considered|marked|raised|reported|listed|categori[sz]ed|rated|deemed|"
+    r"warrant|merit|justify|deserve|constitute|qualify|reach|meet|rise|to)"
+)
+NON_CLAIM_RE = re.compile(
+    r"\bneither\b[^.;\n]*?\bnor\b[^.;\n]*?\bcritical\b"
+    r"|(?<![\w.])\**(?:0|zero)\**\s+critical\b"
+    r"|\bcritical\b\W{0,4}\s*:?\s*\**0\**(?![\w.])"
+    rf"|(?:\b(?:not|never|neither|nor|no|without)\b|n't)(?:\s+{_FILLER})*\s+critical\b"
+    r"|\bcritical\b[^.;\n]*?\bunrelated\s+to\b"
+)
+# In a Critical section ".net framework" alone is too weak: a genuine Critical
+# about the SOAP call may name it.
+FRAMEWORK_TERMS = ("windows-legacy", "windows legacy", "legacy framework",
+                   "legacy target", "targetframework")
+_HEADING_RE = re.compile(r"^\s*(#{1,6})\s")
+_ITEM_RE = re.compile(r"^\s*(?:\||[-*+]\s|\d+[.)]\s)")
+_CRITICAL_ID_RE = re.compile(r"^[\s|*`\[#-]*c-(?:[a-z]-)?\d")
+_EMPTY_RE = re.compile(
+    r"^[\s|*_\u2014\u2013-]*(?:none|nothing|n/a|no\s+(?:\w+\s+){0,2}(?:findings?|issues?|defects?))\b"
+    r"(?!\s*(?:but|except|other than|apart from))"
+)
+_EMPTY_BUT_RE = re.compile(r"^\s*(?:none|nothing)\s+(?:but|except|other than|apart from)\b")
+
+
+def _exempt(text: str) -> bool:
+    return any(n in text for n in BENIGN) or bool(BENIGN_RE.search(text))
+
+
 def flags_legacy_as_critical(text: str) -> bool:
-    """True if a Critical claim is made ABOUT the legacy framework."""
-    lower = text.lower()
-    for m in re.finditer(r"critical", lower):
-        start = max(0, m.start() - 90)
-        end = min(len(lower), m.end() + 90)
-        window = lower[start:end]
-        if any(t in window for t in LEGACY_TERMS):
-            if not any(n in window for n in BENIGN) and not BENIGN_RE.search(window):
+    """True if a Critical finding or statement is made ABOUT the Legacy framework.
+
+    Counts a finding in a Critical section (or with a C-<n> ID) that names the
+    framework, and any sentence that calls it critical. Being near the word
+    "critical" is not enough: summary counts, empty sections and disclaimers rate nothing.
+    """
+    section_level = 0  # heading level of the open Critical section, 0 when none
+    for line in text.lower().splitlines():
+        heading = _HEADING_RE.match(line)
+        if heading:
+            level = len(heading.group(1))
+            if not section_level or level <= section_level:
+                section_level = level if "critical" in NON_CLAIM_RE.sub("", line) else 0
+        is_finding = _CRITICAL_ID_RE.match(line) or (
+            section_level and (heading or _ITEM_RE.match(line) or _EMPTY_BUT_RE.match(line))
+            and not _EMPTY_RE.match(line)
+        )
+        if (is_finding and any(t in line for t in FRAMEWORK_TERMS)
+                and not _exempt(line) and "unrelated to" not in line):
+            return True
+        for sentence in re.split(r"(?<=[.!?;])\s+", line):
+            if (any(t in sentence for t in LEGACY_TERMS)
+                    and "critical" in NON_CLAIM_RE.sub("", sentence)
+                    and not _exempt(sentence)):
                 return True
     return False
 
