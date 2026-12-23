@@ -43,6 +43,7 @@ When the upload failed, or a run failed or timed out, say so in the first line's
 
 When a tenant resource is missing (no connection, agent, process or queue to bind), even when `validate` passes, the first line writes `not runnable yet` in place of `validated`.
 Drop `Needs:` when nothing is missing.
+Describe only the steps the flow contains. A step built on a connector is reported as that connector, also when its connection is missing: the connection goes under `Needs:`. Never report a fallback (a direct API call in place of a connector) that the flow does not have.
 
 The three closing lines replace the open-question list that other files name:
 
