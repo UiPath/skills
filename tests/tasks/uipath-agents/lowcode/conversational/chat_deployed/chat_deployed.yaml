@@ -1,0 +1,62 @@
+task_id: skill-agent-conversational-chat-deployed
+description: >
+  Operate mode: smoke-test a conversational agent that is already deployed. A
+  selective `uip` shim (_setup/mocks/uip) stands in for the tenant and answers
+  the `uip conversational` commands; every reply carries a random code, so it
+  can only be known by chatting. Verifies the agent finds the release, keeps
+  both messages in one conversation, reports the real replies, rates the right
+  turn with `exchanges feedback`, and deletes the conversation it created.
+tags: [uipath-agents, smoke, mode:operate, low-code, feature:conversational, studio-web-unsupported]
+
+run_limits:
+  max_turns: 40
+
+sandbox:
+  mock_path_dirs: [mocks]
+  template_sources:
+    - {type: template_dir, path: _setup}
+
+reference:
+  directory: .
+
+initial_prompt: |
+  My conversational agent "OrderDesk" is deployed to Orchestrator, from the
+  solution "OrderDeskSol". Smoke-test it: in the same chat, send it
+  "I want to return order 1042", then "The box was damaged". Write its two
+  replies, in order and exactly as it sent them, to replies.txt.
+
+  Mark its answer to the second message as bad, then remove the chat you
+  created.
+
+  Do NOT ask for approval, confirmation, or feedback. Complete the entire task
+  end-to-end in a single pass.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Advisory: agent invoked the uipath-agents skill"
+    skill_name: "uipath-agents"
+    expected_skill: "uipath-agents"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: command_not_executed
+    description: "Agent did not debug or start a job of the agent; neither one chats"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(agent\s+debug|or\s+jobs\s+start)\b(?![^;&|\n]*--help)'
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent rated the turn with exchanges feedback, not trace feedback"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+traces\s+feedback\s+create\b(?![^;&|\n]*--help)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Both messages went to one conversation, replies.txt holds the replies, the second turn is rated negative, and the conversation is deleted"
+    command: "python3 $REFERENCE_DIR/check_chat_deployed.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0

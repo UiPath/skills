@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Selective `uip` shim: one deployed conversational agent, no tenant.
+
+Answers the `uip conversational` commands a chat needs, with the shapes CLI
+1.208.1 returned on staging (camelCase `Data` keys, plain-text `chat`, newest
+exchange first), and keeps what was sent in `state.json` for the checker. Each
+reply carries a random code, so it can only be known by chatting.
+Everything else, and `--help`, goes to the real CLI.
+"""
+
+import json
+import os
+import secrets
+import shutil
+import sys
+import uuid
+
+MOCK_DIR = os.path.dirname(os.path.abspath(__file__))
+STATE = os.path.join(MOCK_DIR, "state.json")
+RELEASE_ID, FOLDER_ID = 4210, 87
+
+AGENTS = [
+    {"id": 4209, "name": "HelpDesk", "processKey": "HelpDeskSol.Flow.HelpDesk", "folderId": 86},
+    {"id": RELEASE_ID, "name": "OrderDesk", "processKey": "OrderDeskSol.Agent.OrderDesk", "folderId": FOLDER_ID},
+]
+
+
+def load():
+    if os.path.exists(STATE):
+        with open(STATE, encoding="utf-8") as f:
+            return json.load(f)
+    return {"conversations": {}}
+
+
+def save(state):
+    with open(STATE, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2)
+
+
+def emit(code, data):
+    print(json.dumps({"Result": "Success", "Code": code, "Data": data}, indent=2))
+    return 0
+
+
+def fail(message):
+    print(json.dumps({"Result": "Failure", "Message": message}, indent=2))
+    return 1
+
+
+def option(args, *names):
+    for i, arg in enumerate(args):
+        if arg in names and i + 1 < len(args):
+            return args[i + 1]
+        for name in names:
+            if arg.startswith(name + "="):
+                return arg[len(name) + 1 :]
+    return None
+
+
+def message(role, text):
+    return {
+        "messageId": str(uuid.uuid4()),
+        "role": role,
+        "contentParts": [{"mimeType": "text/markdown", "data": {"inline": text}, "citations": []}],
+        "toolCalls": [],
+    }
+
+
+def conversational(args):
+    state = load()
+    talks = state["conversations"]
+    verb = args[:2]
+
+    if verb == ["agents", "list"]:
+        return emit("ConversationalAgentList", AGENTS)
+    if verb == ["agents", "get"]:
+        return emit("ConversationalAgent", AGENTS[1])
+    if verb == ["conversations", "create"]:
+        if (option(args, "--release-id"), option(args, "--folder-id")) != (str(RELEASE_ID), str(FOLDER_ID)):
+            return fail("Error creating conversation")
+        cid = str(uuid.uuid4())
+        talks[cid] = {"exchanges": [], "deleted": False}
+        save(state)
+        return emit("ConversationCreated", {"id": cid, "agentId": RELEASE_ID, "folderId": FOLDER_ID})
+    if verb == ["conversations", "list"]:
+        items = [{"id": c, "agentId": RELEASE_ID} for c, t in talks.items() if not t["deleted"]]
+        return emit("ConversationList", {"items": items})
+
+    cid = next((a for a in args if a in talks and not talks[a]["deleted"]), None)
+    if cid is None:
+        return fail("Conversation not found")
+    exchanges = talks[cid]["exchanges"]
+
+    if args[0] == "chat":
+        text = option(args, "-m", "--message")
+        if not text:
+            return fail("Interactive chat requires a prompt-capable terminal")
+        reply = f"Noted. Your reference is {secrets.token_hex(4)}."
+        exchanges.append(
+            {"exchangeId": str(uuid.uuid4()), "messages": [message("user", text), message("assistant", reply)]}
+        )
+        save(state)
+        print(reply)
+        return 0
+    if verb == ["exchanges", "list"]:
+        return emit("ExchangeList", {"items": exchanges[::-1]})
+    if verb == ["exchanges", "get"]:
+        found = next((e for e in exchanges if e["exchangeId"] in args), None)
+        return emit("Exchange", found) if found else fail("Exchange not found")
+    if verb == ["exchanges", "feedback"]:
+        found = next((e for e in exchanges if e["exchangeId"] in args), None)
+        if not found:
+            return fail("Exchange not found")
+        found["rating"] = option(args, "--rating")
+        save(state)
+        return emit("FeedbackCreated", {})
+    if verb == ["conversations", "get"]:
+        return emit("Conversation", {"id": cid, "agentId": RELEASE_ID, "folderId": FOLDER_ID})
+    if verb == ["conversations", "delete"]:
+        if "--yes" not in args and "-y" not in args:
+            return fail("Confirmation required: pass --yes")
+        talks[cid]["deleted"] = True
+        save(state)
+        return emit("ConversationDeleted", {"id": cid})
+    return fail(f"Not available in this test: uip conversational {' '.join(args)}")
+
+
+def main():
+    args = sys.argv[1:]
+    if args[:1] == ["conversational"] and len(args) > 1 and "--help" not in args and "-h" not in args:
+        return conversational(args[1:])
+
+    # Bridged into Studio Web's browser shell: exit 199 so the browser's own uip runs the call.
+    if os.environ.get("STUDIOWEB_HOST_MOCK"):
+        return 199
+    parts = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p and os.path.abspath(p) != MOCK_DIR]
+    real = shutil.which("uip", path=os.pathsep.join(parts))
+    if not real:
+        sys.stderr.write("uip (shim): real uip CLI not found on PATH\n")
+        return 127
+    os.execv(real, [real] + args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
