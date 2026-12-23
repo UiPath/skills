@@ -3,9 +3,9 @@ description: >
   The user's template is a project folder, which `uip rpa init` cannot take.
   The agent copies it into the solution as a new project: the copy is no longer
   marked as a template (one that is packs without its assembly, and no
-  validate, build, pack or local run reports it), has its own identity, and is
-  registered in the solution, which only `init` does by itself. Graded from the
-  files on disk.
+  validate, build, pack or local run reports it), has its own identity and C#
+  namespace, and is registered in the solution, which only `init` does by
+  itself. Graded from the files on disk.
 tags: [uipath-rpa, windows, smoke, mode:build, lifecycle:generate]
 
 sandbox:
@@ -14,7 +14,7 @@ sandbox:
       path: fixtures
 
 run_limits:
-  expected_turns: 15
+  expected_turns: 20
   max_turns: 40
 
 initial_prompt: |
@@ -71,10 +71,24 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: file_contains
-    description: "The template's workflow came along"
+    description: "The template's workflow came along and uses the new project's C# type"
     path: "InvoiceOps/InvoiceIntake/Main.xaml"
     includes:
-      - "TEAM-STANDARD start"
+      - "Log the standard start message"
+      - "clr-namespace:InvoiceIntake;assembly=InvoiceIntake.Core"
+    excludes:
+      - "CompanyTemplate"
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "The template's C# file came along, in the new project's namespace"
+    path: "InvoiceOps/InvoiceIntake/LogSettings.cs"
+    includes:
+      - "namespace InvoiceIntake"
+      - "class LogSettings"
+    excludes:
+      - "CompanyTemplate"
     weight: 1.5
     pass_threshold: 1.0
 

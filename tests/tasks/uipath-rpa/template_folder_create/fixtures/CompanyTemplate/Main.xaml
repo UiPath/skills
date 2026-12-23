@@ -1,4 +1,4 @@
-<Activity xmlns:ui="http://schemas.uipath.com/workflow/activities" mc:Ignorable="sap sap2010" x:Class="Main" mva:VisualBasic.Settings="{x:Null}"
+<Activity xmlns:local="clr-namespace:CompanyTemplate;assembly=CompanyTemplate.Core" xmlns:ui="http://schemas.uipath.com/workflow/activities" mc:Ignorable="sap sap2010" x:Class="Main" mva:VisualBasic.Settings="{x:Null}"
 xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 xmlns:mva="clr-namespace:Microsoft.VisualBasic.Activities;assembly=System.Activities"
@@ -16,6 +16,7 @@ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
             <x:String>Microsoft.VisualBasic</x:String>
             <x:String>Microsoft.VisualBasic.Activities</x:String>
             <x:String>System</x:String>
+            <x:String>CompanyTemplate</x:String>
             <x:String>System.Collections</x:String>
             <x:String>System.Collections.Generic</x:String>
             <x:String>System.Collections.ObjectModel</x:String>
@@ -46,6 +47,8 @@ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
             <AssemblyReference>System.Drawing.Primitives</AssemblyReference>
             <AssemblyReference>System.Drawing.Common</AssemblyReference>
             <AssemblyReference>System.Core</AssemblyReference>
+            <AssemblyReference>System.Collections</AssemblyReference>
+            <AssemblyReference>CompanyTemplate.Core</AssemblyReference>
             <AssemblyReference>System.Xml</AssemblyReference>
             <AssemblyReference>System.Xml.Linq</AssemblyReference>
             <AssemblyReference>PresentationFramework</AssemblyReference>
@@ -58,5 +61,5 @@ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
             <AssemblyReference>System.Net.Mail</AssemblyReference>
         </sco:Collection>
     </TextExpression.ReferencesForImplementation>
-    <Sequence DisplayName="Main Sequence" sap2010:WorkflowViewState.IdRef="Sequence_1"><ui:LogMessage DisplayName="Log the standard start message" Level="Info" Message="[&quot;TEAM-STANDARD start&quot;]" sap2010:WorkflowViewState.IdRef="LogMessage_1"/></Sequence>
+    <Sequence DisplayName="Main Sequence" sap2010:WorkflowViewState.IdRef="Sequence_1"><Sequence.Variables><Variable x:TypeArguments="local:LogSettings" Name="logSettings" Default="[New LogSettings()]"/></Sequence.Variables><ui:LogMessage DisplayName="Log the standard start message" Level="Info" Message="[logSettings.Prefix &amp; &quot; start&quot;]" sap2010:WorkflowViewState.IdRef="LogMessage_1"/></Sequence>
 </Activity>

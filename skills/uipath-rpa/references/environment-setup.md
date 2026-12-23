@@ -144,8 +144,9 @@ Pass `--target-framework` and `--expression-language` here too (Rule 2a). `--tem
 
 1. Copy the folder to the new project's location, without `.local/` and `.git/`.
 2. In the copy's `project.json`, set the new `name` and `description`, `projectVersion` to `1.0.0`, a new GUID as `projectId`, `isTemplate` to `false` (the reason: [cli-reference.md § Common pitfalls](cli-reference.md#common-pitfalls)) and `templateProjectData` to `{}`. Set the same name and description in `project.uiproj`, when the template has one.
-3. Inside a solution folder, register the copy, since only `init` registers a project by itself: `uip solution projects add "<PROJECT_DIR>" --output json`. Skip this for a project that stays out of the solution.
-4. Continue with § After Creation.
+3. When the template has `.cs` files, their namespace still carries the template's name, which breaks coded workflows (`CS0246`) and XAML that uses their types. Replace it with the new project's namespace ([coded/codedworkflow-reference.md § Critical Rules — Coded](coded/codedworkflow-reference.md), Rule 17) in every `.cs` file, `using <OLD_NAMESPACE>.ObjectRepository` included. In each `.xaml` file that uses their types, replace it in the namespace import and the `xmlns`, and replace `<OLD_NAME>.Core` with `<NEW_NAME>.Core` in the `xmlns` and the assembly reference.
+4. Inside a solution folder, register the copy, since only `init` registers a project by itself: `uip solution projects add "<PROJECT_DIR>" --output json`. Skip this for a project that stays out of the solution.
+5. Continue with § After Creation.
 
 ### After Creation
 
