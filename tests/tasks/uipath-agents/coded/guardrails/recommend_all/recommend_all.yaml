@@ -7,11 +7,15 @@ description: >
   catalog, guardrails list, and SDK docs were consulted, at least 2 guardrails
   are added, an LLM-scoped adversarial-input guardrail is present, and a
   PII/harmful-content guardrail is present. graph.py must remain syntactically
-  valid.
+  valid. The SDK docs are fetched from Bash: WebFetch and subagents are
+  withheld because the docs criterion searches shell commands only.
 tags: [uipath-agents, e2e, coded, mode:build, lifecycle:generate, guardrail, studio-web-unsupported, studio-web-unsupported:coded-agent]
 
 agent:
-  allowed_tools: ["Skill", "Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch"]
+  # The SDK-docs criterion searches shell commands only, so WebFetch and the
+  # subagent tool (Task), whose fetches it cannot see, are withheld.
+  allowed_tools: ["Skill", "Bash", "Read", "Write", "Edit", "Glob", "Grep"]
+  disallowed_tools: ["WebFetch", "Task"]
 
 sandbox:
   template_sources:
