@@ -30,7 +30,7 @@ verifies the binding.
 
 A child can also read these by name, at any nesting depth:
 
-- a parent step's output: `out('prep', 'tag')`, or `$vars.prep.output.tag` in a script
+- the output of a parent step that runs before the subflow: `out('prep', 'tag')`, or `$vars.prep.output.tag` in a script
 - a parent `.var()`: `v('note')`, or `$vars.note` in a script
 
 A flow that does this runs correctly, so do not rewrite an existing one only for
