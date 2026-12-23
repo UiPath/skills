@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -499,6 +500,9 @@ SECRETS = {
     "PowerShell": {"login.ps1": '$p = ConvertTo-SecureString "SECRET-45" -AsPlainText -Force\n<# password: SECRET-46 #>\n'},
     "description element": {"app.config": "<configuration><description>Test user robot1, password: SECRET-47</description></configuration>"},
     "number": {"config.json": '{"password": 9123874650}'},
+    "lines below a YAML key": {"conf.yaml": "db:\n  password: |\n    SECRET-48\n\n    SECRET-49\n  token: >-\n    SECRET-50\npasswords:\n- SECRET-51\npwd: first\n  SECRET-52\n"
+                                            "env:\n  - name: DB_PASSWORD\n    value: |\n      SECRET-53\n"},
+    "YAML value with a mark in it": {"conf.yaml": "password: a#SECRET-54\nsecret: $SECRET-55\ntoken: !!str SECRET-56\napi_key: &k SECRET-57\n"},
 }
 
 
@@ -529,6 +533,44 @@ def test_what_only_names_or_computes_a_secret_is_printed(tmp_path):
     for kept in ("Password=[pw]", "UseToken=True", 'in_Config("DbPassword")', "Token read", 'GetAsset("ApiToken", "Shared")', "=js:vars.pw", "{{vault.key}}", "$vars.token",
                  'folder_path="Finance"', '{"scope": "(secret, not shown)"}', "https://docs.uipath.com/webhooks/setup", "Wrong password | TC2 | (secret, not shown)"):
         assert kept in text, text
+
+
+def test_yaml_beside_a_secret_is_printed(tmp_path):
+    root = make(tmp_path / "Bot", {"Main.cs": "public class Main { }\n", "conf.yaml": "db:\n  password: |\n    SECRET-1\n  host: db1\nsecrets:\n  scope: finance\npassword: ${DB_PASSWORD}\ntoken: $vars.token\n"
+                                                                                       "secret: SECRET-2 # rotated monthly\nnote: |\n  the second line\n"})
+    text = read(root, tmp_path / "work")[1]["Bot"]
+    for kept in ("host: db1", "scope: finance", "${DB_PASSWORD}", "$vars.token", "# rotated monthly", "the second line"):
+        assert kept in text, text
+
+
+def test_an_archive_that_unpacks_to_too_much_is_named_and_not_read(tmp_path):
+    root = make(tmp_path / "Bot", {"Main.cs": "public class Main { }\n"})
+    with zipfile.ZipFile(root / "Data.xlsx", "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("xl/workbook.xml", "<workbook/>")
+        with z.open("xl/sharedStrings.xml", "w") as part:
+            for _ in range(257):
+                part.write(b" " * (1 << 20))
+    assert re.search(r"Data\.xlsx \(\d+ KB\): .*unpacks to more than 256 MB", read(root, tmp_path / "work")[1]["Bot"])
+
+
+def test_the_project_context_is_not_read_through_a_link(tmp_path):
+    root, outside = make(tmp_path / "Bot", {"Main.cs": "public class Main { }\n", ".claude/settings.json": "{}"}), make(tmp_path / "Other", {"project-context.md": "Of another folder.\n"})
+    link = root / ".claude" / "rules"
+    try:
+        link.symlink_to(outside, target_is_directory=True)
+    except OSError:  # Windows without the right to make one: a junction needs none
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(outside)], check=True, capture_output=True)
+    printed, texts = read(root, tmp_path / "work")
+    assert "Of another folder" not in texts["Bot"] and "project-context.md (a link)" in printed
+
+
+@pytest.mark.skipif(not shutil.which("whoami.exe"), reason="Windows looks for a program in the working folder")
+def test_a_program_beside_the_document_is_not_run(tmp_path):
+    shutil.copy(shutil.which("whoami.exe"), tmp_path / "pdftotext.exe")
+    (tmp_path / "a.pdf").write_bytes(b"%PDF-1.4\n%%EOF\n")
+    env = {k: v for k, v in os.environ.items() if k.lower() != "nodefaultcurrentdirectoryinexepath"}
+    r = subprocess.run(["node", str(READING), "read", "--document", "a.pdf", "--out", str(tmp_path / "work")], cwd=tmp_path, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    assert "is not installed" in r.stdout + r.stderr or "xref" in r.stdout + r.stderr
 
 
 def test_what_stands_beside_a_secret_or_only_speaks_of_one_is_printed(tmp_path):

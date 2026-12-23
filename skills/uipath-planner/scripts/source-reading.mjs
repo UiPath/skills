@@ -59,6 +59,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const SKIP_DIRS = new Set([".agent", ".agent-builder", ".claude", ".flow-sdk", ".local", ".codedworkflows", ".storage", ".tmh", ".screenshots", ".project", "node_modules", "dist",
   ".venv", "__pycache__", "userProfile", ".git", ".app", ".objects", "bin", "obj", "Exceptions_Screenshots"]);
+const SCRIPT_FOLDER = path.dirname(fileURLToPath(import.meta.url));
+const MAX_UNPACKED = 1 << 28;  // bytes the wanted parts of one archive may unpack to
 const PROJECT_CONTEXT = "rules/project-context.md";  // of a skipped `.claude`: what the author wrote about the project
 const SKIP_FILES = new Set(["CodedWorkflow.cs", "ConnectionsManager.cs", "ConnectionsFactory.cs", "ObjectRepository.cs",
   "WorkflowRunnerService.cs", "AppsRequestTrigger.xaml", "caseplan.case.bpmn", "package-descriptor.json", "package-lock.json", "uv.lock"]);
@@ -382,12 +384,33 @@ function maskText(source, ext) {
       return cells.map((c, k) => (goes[k - 1] ? ` ${HIDDEN} ` : maskProse(c))).join("|");
     }).join("\n");
   }
-  const text = maskCode(source, ext === ".vb");
+  const text = maskCode(/^\.ya?ml$/.test(ext) ? maskBelow(source) : source, ext === ".vb");
   if (!/^\.(ya?ml|toml)$/.test(ext)) return maskWords(text, ext);
   return maskWords(text.replace(SETTING_LINE, (all, lead, name, sep, value) => (isSecret(name, value) ? `${lead}${name}${sep}${HIDDEN}` : all))
     .replace(/^([^\S\n]*(?:-[^\S\n]+)?(?:name|key):[^\S\n]*(["']?)([^\n"']+)\2[^\S\n]*\r?\n[^\S\n]*value:[^\S\n]*)([^\n]*\S)/gm, (all, lead, q, name, value) => (isSecret(name, value) ? lead + HIDDEN : all)), ext);
 }
-const SETTING_LINE = new RegExp(`^([^\\S\\n]*(?:-[^\\S\\n]+)?["']?)([${LETTER}][${LETTER}. -]*?)(["']?[^\\S\\n]*[:=][^\\S\\n]*)(?!["'|>&*!{[<$])([^\\n#]*[^\\s#])`, "gmu");
+// The value ends at the line's end or at a comment, which a space precedes: a `#` inside it is its own. `${X}`, `$(X)` and `$vars.x` only name one.
+const SETTING_LINE = new RegExp(`^([^\\S\\n]*(?:-[^\\S\\n]+)?["']?)([${LETTER}][${LETTER}. -]*?)(["']?[^\\S\\n]*[:=][^\\S\\n]*(?:[&!]\\S*[^\\S\\n]+)*)(?!["'|>&*!{[<#]|\\$(?:[({[]|\\w+\\.))(\\S(?:[^\\n]*?\\S)?)(?=[^\\S\\n]+#|[^\\S\\n]*$)`, "gmu");
+
+const YAML_KEY = new RegExp(`^((?: *- +)* *)(["']?)([${LETTER}][${LETTER}. /-]*?)\\2 *:(?=\\s|$)(.*)$`, "u");
+/** YAML without what a secret's key holds on the lines below its own: a block (`|`, `>`), a text that goes on, the items of a list.
+ *  An entry below it that has a name is judged by that name. */
+function maskBelow(source) {
+  let held = null, named = "";  // the secret's key the lines belong to; the `name:` on the line before
+  return source.split("\n").map((line) => {
+    const [indent, dash] = line.match(/^ *(- +)?/), depth = indent.length - (dash?.length ?? 0), own = line.match(YAML_KEY);
+    if (held && line.trim()) {
+      const below = depth > held.column || (!held.block && dash && depth === held.column);
+      if (!below) held = null;
+      else if (held.block || (!own && !/^ *#/.test(line))) return `${indent}${HIDDEN}`;
+      else if (own) held = null;
+    }
+    const before = named;
+    named = own && /^(?:name|key)$/.test(own[3]) ? own[4].trim().replace(/^(["'])(.*)\1$/, "$2") : "";
+    if (own && isSecret(own[3] === "value" && before ? before : own[3], "set")) held = { column: own[1].length, block: /^\s*(?:[&!]\S*\s+)*[|>][-+\d]*\s*(?:#.*)?$/.test(own[4]) };
+    return line;
+  }).join("\n");
+}
 
 /** A source file's text without its secrets. */
 const readMasked = (file) => maskText(readSource(file), path.extname(file).toLowerCase());
@@ -471,7 +494,7 @@ const noteOf = (node) => attr(node, "sap2010:Annotation.AnnotationText") ?? node
 
 function connector(value) {
   try {
-    const c = JSON.parse(exactNumbers(zlib.gunzipSync(Buffer.from(value, "base64")).toString("utf8"))), own = c.InstanceParameters ?? {};
+    const c = JSON.parse(exactNumbers(zlib.gunzipSync(Buffer.from(value, "base64"), { maxOutputLength: MAX_UNPACKED }).toString("utf8"))), own = c.InstanceParameters ?? {};
     const picks = Object.entries(c.CachedLookupValues ?? {}).flatMap(([field, found]) => (found ?? []).map((v) => `${field}=${v.Id}${v.DisplayName && v.DisplayName !== v.Id ? ` "${v.DisplayName}"` : ""}`));
     const said = { connector: own.ConnectorKey, object: c.ObjectName ?? own.ObjectName, operation: c.Operation ?? own.Operation, call: [c.HttpMethod ?? own.HttpMethod, c.Path].filter(Boolean).join(" "), page: c.MaxPageSize, filter: c.FilterExpression };
     return `{${[...Object.entries(said).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`), ...picks.filter((p) => !/^ObjectName=/.test(p))].join(" ")}}`;
@@ -718,7 +741,7 @@ function cmdTemplate(args) {
 /** {name: Buffer} of the entries WANTED selects, read in memory from the archive's central directory. */
 function unzip(buffer, wanted) {
   const files = {};
-  let end = buffer.length - 22;
+  let end = buffer.length - 22, room = MAX_UNPACKED;
   while (end >= 0 && buffer.readUInt32LE(end) !== 0x06054b50) end--;
   if (end < 0) return files;
   let at = buffer.readUInt32LE(end + 16);
@@ -728,7 +751,10 @@ function unzip(buffer, wanted) {
     if (wanted(name)) {
       const from = start + 30 + buffer.readUInt16LE(start + 26) + buffer.readUInt16LE(start + 28);
       const data = buffer.subarray(from, from + size);
-      files[name] = method === 8 ? zlib.inflateRawSync(data) : data;
+      try { files[name] = method === 8 ? zlib.inflateRawSync(data, { maxOutputLength: Math.max(1, room) }) : data; } catch (e) {
+        throw e.code === "ERR_BUFFER_TOO_LARGE" ? new Unreadable(`too large to read: it unpacks to more than ${MAX_UNPACKED >> 20} MB`) : e;
+      }
+      room -= files[name].length;
     }
     at += 46 + n + buffer.readUInt16LE(at + 30) + buffer.readUInt16LE(at + 32);
   }
@@ -991,7 +1017,7 @@ export function readDocument(file) {
   const ext = path.extname(file).toLowerCase();
   if (ext === ".docx") return readWord(fs.readFileSync(file));
   if (ext !== ".pdf") return readMarkdown(maskText(readSource(file), ".md"));
-  const run = spawnSync("pdftotext", ["-layout", "-enc", "UTF-8", file, "-"], { encoding: "utf8", maxBuffer: 1 << 28 });
+  const run = spawnSync("pdftotext", ["-layout", "-enc", "UTF-8", path.resolve(file), "-"], { encoding: "utf8", maxBuffer: 1 << 28, cwd: SCRIPT_FOLDER });  // Windows looks for a program in this folder before the PATH
   if (run.error || run.status) throw new Unreadable(`${run.error?.code === "ENOENT" ? "`pdftotext` is not installed" : run.error?.message ?? run.stderr.trim()}. Read the document itself and compare it with the genome by hand`);
   return readPlain(run.stdout);
 }
@@ -1107,8 +1133,9 @@ function* walkFiles(dir, { apart, left } = {}) {
       if (apart?.has(full)) continue;
       if (samePath(full) === ownFolder) { if (left && countRead(full)) left.push([full, "the --out folder"]); continue; }
       if (!SKIP_DIRS.has(entry.name)) { yield* walkFiles(full, { apart, left }); continue; }
-      const context = path.join(full, PROJECT_CONTEXT), told = entry.name === ".claude" && fs.existsSync(context);
-      if (told) yield context;
+      const context = path.join(full, PROJECT_CONTEXT), there = entry.name === ".claude" && fs.existsSync(context);
+      const told = there && within(samePath(fs.realpathSync(full)), samePath(fs.realpathSync(context)));
+      if (told) yield context; else if (there) left?.push([context, "a link"]);
       const count = left ? countRead(full) - told : 0;
       if (count) left.push([full, `${count} ${count === 1 ? "file" : "files"}`]);
     } else if (entry.isSymbolicLink()) left?.push([full, "a link"]);
