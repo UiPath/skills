@@ -1,0 +1,6 @@
+{
+  "Name": "CompanyTemplate",
+  "ProjectType": "Process",
+  "Description": "Starting point for every automation of the team",
+  "MainFile": "Main.xaml"
+}

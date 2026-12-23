@@ -143,7 +143,7 @@ Pass `--target-framework` and `--expression-language` here too (Rule 2a). `--tem
 `init` creates from a built-in or feed template only, so a template the user supplies as a project folder is copied. The copy keeps the template's `targetFramework` and `expressionLanguage`, which cannot change afterward (Rule 23): when the request or an earlier answer names another, ask the user before copying.
 
 1. Copy the folder to the new project's location, without `.local/` and `.git/`.
-2. In the copy's `project.json`, set the new `name` and `description`, `projectVersion` to `1.0.0`, a new GUID as `projectId`, `isTemplate` to `false` (the reason: [cli-reference.md § Common pitfalls](cli-reference.md#common-pitfalls)) and `templateProjectData` to `{}`. Set the same name and description in `project.uiproj`.
+2. In the copy's `project.json`, set the new `name` and `description`, `projectVersion` to `1.0.0`, a new GUID as `projectId`, `isTemplate` to `false` (the reason: [cli-reference.md § Common pitfalls](cli-reference.md#common-pitfalls)) and `templateProjectData` to `{}`. Set the same name and description in `project.uiproj`, when the template has one.
 3. Inside a solution folder, register the copy, since only `init` registers a project by itself: `uip solution projects add "<PROJECT_DIR>" --output json`. Skip this for a project that stays out of the solution.
 4. Continue with § After Creation.
 

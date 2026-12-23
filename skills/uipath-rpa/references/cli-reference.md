@@ -45,7 +45,7 @@ If a command returns `not authenticated`, `401`, or `403`, run `uip login` and r
 
 Most `uip rpa` verbs use `--project-dir`, defaulting to the current directory. When elsewhere, pass the absolute folder containing `project.json` in long form. An 8.3 path such as `C:\\Users\\ABCDEF~1\\…` can make `run` fail at `Building for execution` with `An item with the same key has already been added. Key: <workflow path>`. `init` instead uses `--name` and `--location`; `build` and `pack` take the project directory positionally, so confirm each verb with `--help`.
 
-To create a project, see [environment-setup.md](environment-setup.md). Decide `--target-framework` and `--expression-language` before `init`; they are immutable afterward.
+To create a project, see [environment-setup.md](environment-setup.md).
 
 ## Headless Studio (Helm) vs Studio Desktop
 
@@ -394,7 +394,7 @@ uip rpa pack "<PROJECT_DIR>" "<OUTPUT_DIR>" --output json
 uip rpa publish "<NUPKG_PATH>" --output json
 ```
 
-`<PROJECT_DIR>` is positional 1 and contains `project.json`; `<OUTPUT_DIR>` is positional 2, must exist, and must be outside the project tree. `pack` refuses an in-tree output. Common optional flags (run `uip rpa pack --help` for the full set): `--package-version <SEMVER>` pins the version (otherwise project version); `--skip-analyze` skips the workflow-analyzer pass; use it only for known-clean builds or for a rule the user chose to skip ([§ Analyzer errors](#analyzer-errors)); `--governance-file-path <PATH>` applies governance; `--release-notes <TEXT>` stores notes `uip or packages get` returns; `--repository-{type,url,branch,commit}` record the source commit in the `.nuspec`. Capture JSON `PackagePath` (not merely `OutputPath`) for publishing. `pack` accepts neither `--project-path` nor `--project-dir`.
+`<PROJECT_DIR>` is positional 1 and contains `project.json`; `<OUTPUT_DIR>` is positional 2, must exist, and must be outside the project tree. `pack` refuses an in-tree output. Common optional flags (run `uip rpa pack --help` for the full set): `--package-version <SEMVER>` pins the version (otherwise project version); `--skip-analyze` skips the workflow-analyzer pass; use it only for known-clean builds or for a rule the user chose to skip ([§ Analyzer errors](#analyzer-errors)); `--governance-file-path <PATH>` applies governance; `--release-notes <TEXT>` stores notes `uip or packages get` returns; `--repository-{type,url,branch,commit}` record the source commit in the `.nuspec`. Capture JSON `PackagePath` (not merely `OutputPath`) for publishing.
 
 `publish` takes a package, never a project folder. Without a destination flag it uses the package type: process/test to the tenant Processes feed, library to tenant Libraries. Success returns `Data.Destination` (`TenantFeed`, `PersonalWorkspace`, `FolderFeed`, `SharedLibraries`), `Data.Feed`, and `Data.FeedId`. Pass at most one destination:
 
@@ -420,9 +420,9 @@ The folder `Key` is the UUID and `Path` is the human path. Either is accepted by
 
 ### Common pitfalls
 
-`uip solution publish` expects a packed `.zip`, so run `uip solution pack` first, then `uip solution publish "<ZIP_PATH>"`; standalone projects use `uip rpa publish`. `solution upload` targets Studio Web, while `solution publish` targets the packed solution feed and later `solution deploy`; they are not interchangeable. Re-publishing an existing `<id>:<version>` returns `409 Conflict - {"message":"Package already exists.","errorCode":1004}`; bump `--package-version` or `project.json` `projectVersion`. If `pack` succeeds but analyzer output contains errors, warnings may be the cause; run `uip rpa analyze "<PROJECT_DIR>"` (project directory positional) when a clean signal is needed.
+`uip solution publish` expects a packed `.zip`, so run `uip solution pack` first, then `uip solution publish "<ZIP_PATH>"`. Re-publishing an existing `<id>:<version>` returns `409 Conflict - {"message":"Package already exists.","errorCode":1004}`; bump `--package-version` or `project.json` `projectVersion`. If `pack` succeeds but analyzer output contains errors, warnings may be the cause; run `uip rpa analyze "<PROJECT_DIR>"` when a clean signal is needed.
 
-Before packing a project that is not itself a template, check that `isTemplate` in its `project.json` is `false`. With `true`, `validate`, `build`, `run` and packing, alone or in a solution, all succeed without reporting it, but the result is a template package with no compiled assembly in `lib/`, so every job of the published process fails before its first activity with `Could not load file or assembly '<PROJECT_NAME>, …'`.
+Pack a project only with `isTemplate` `false` in its `project.json`, unless it is itself a template. With `true`, `validate`, `build`, `run` and `pack`, alone or in a solution, all succeed, but the package has no compiled assembly in `lib/`, so every job of the published process fails before its first activity with `Could not load file or assembly '<PROJECT_NAME>, …'`.
 
 ## CLI Error Recovery
 

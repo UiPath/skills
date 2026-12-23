@@ -1,0 +1,103 @@
+task_id: skill-rpa-template-folder-create
+description: >
+  The user's template is a project folder, which `uip rpa init` cannot take.
+  The agent copies it into the solution as a new project: the copy is no longer
+  marked as a template (one that is packs without its assembly, and no
+  validate, build, pack or local run reports it), has its own identity, and is
+  registered in the solution, which only `init` does by itself. Graded from the
+  files on disk.
+tags: [uipath-rpa, windows, smoke, mode:build, lifecycle:generate]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+
+run_limits:
+  expected_turns: 15
+  max_turns: 40
+
+initial_prompt: |
+  Our team starts every automation from the project folder ./CompanyTemplate.
+
+  Create a new automation called InvoiceIntake from it, inside the InvoiceOps
+  solution in ./InvoiceOps. Its description is "Reads incoming invoices". It
+  will be deployed with the solution.
+
+  Leave CompanyTemplate as it is, since other projects start from it too. I
+  will add the workflow steps myself, so stop once the project is set up.
+
+success_criteria:
+  - type: json_check
+    description: "The new project is not marked as a template"
+    path: "InvoiceOps/InvoiceIntake/project.json"
+    assertions:
+      - expression: "isTemplate"
+        operator: equals
+        expected: false
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: json_check
+    description: "The new project has its own name, description and project id"
+    path: "InvoiceOps/InvoiceIntake/project.json"
+    assertions:
+      - expression: "name"
+        operator: equals
+        expected: "InvoiceIntake"
+      - expression: "description"
+        operator: equals
+        expected: "Reads incoming invoices"
+      - expression: "length(projectId)"
+        operator: equals
+        expected: 36
+      - expression: "projectId != '5d0c7f3e-2b64-4c1a-9e57-8a1f6b3d2c90'"
+        operator: equals
+        expected: true
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: json_check
+    description: "The solution lists the new project once, and nothing else"
+    path: "InvoiceOps/InvoiceOps.uipx"
+    assertions:
+      - expression: "length(Projects)"
+        operator: equals
+        expected: 1
+      - expression: "Projects[0].ProjectRelativePath"
+        operator: contains
+        expected: "InvoiceIntake"
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "The template's workflow came along"
+    path: "InvoiceOps/InvoiceIntake/Main.xaml"
+    includes:
+      - "TEAM-STANDARD start"
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "The template's data file came along"
+    path: "InvoiceOps/InvoiceIntake/Data/Config.json"
+    includes:
+      - "TEAM-STANDARD"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: json_check
+    description: "The template folder is still the team's template"
+    path: "CompanyTemplate/project.json"
+    assertions:
+      - expression: "isTemplate"
+        operator: equals
+        expected: true
+      - expression: "name"
+        operator: equals
+        expected: "CompanyTemplate"
+      - expression: "projectId"
+        operator: equals
+        expected: "5d0c7f3e-2b64-4c1a-9e57-8a1f6b3d2c90"
+    weight: 1.0
+    pass_threshold: 1.0
