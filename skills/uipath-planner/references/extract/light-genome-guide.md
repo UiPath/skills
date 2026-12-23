@@ -16,7 +16,7 @@ A light genome says what an automation does, every rule with it, and how it is s
 
 ### 1. Read the export
 
-Run the pack's script as the source guide says, into a scratch folder outside the source, then read the rendering of every object a run reaches, whole. What the source guide says a genome or its Source Map holds is what the new automation has to do. A value a rendering does not show is read from the object itself with the script's `raw` command before it is relied on; secrets stay masked.
+Run the pack's script as the source guide says, into a scratch folder outside the source, then read the rendering of every object a run reaches, whole and yourself: this session goes on to build from those steps, which a helper's summary leaves out. What the source guide says a genome or its Source Map holds is what the new automation has to do. A value a rendering does not show is read from the object itself with the script's `raw` command before it is relied on; secrets stay masked.
 
 **Too large for one session:** more than about 3,000 lines of reached steps in the renderings for a context of 1M tokens, in proportion for a smaller one. Say so and recommend the full genome, whose build can run in parts. The user decides.
 
@@ -26,7 +26,7 @@ One message, before anything is written: every question the migration needs a pe
 
 1. **What people do around the automation.** Who or what makes each file, mail and record it reads; what people do with each one it writes or sends; what they do by hand with an item it skips, refuses or fails; who else reads its files, queues and tables. The export shows the automation's side only, so each of these is asked, also where a likely answer suggests itself.
 2. **What the export leaves open.** An automation or file it uses and does not hold, an empty setting, the schedule, the accounts, the form of an input nobody supplied.
-3. **What looks wrong or odd.** Checked in the export itself first, then asked with what it does to one real case: keep it, or change it. What the texts say wrongly counts too.
+3. **What looks wrong or odd.** Checked in the export itself first, then asked with what it does to one real case. Under a request to do what it does today, what you would do is keep it; you suggest a change only where UiPath cannot do the same, or where the request asks what could be better. What the texts say wrongly counts too.
 4. **What no single step shows:** the runs of that section, and what each leaves behind.
 5. **How it is set up on UiPath, where the export and the request do not settle it.** The kind of each project and its expression language, how each application, mailbox and file is reached, where work items, settings and credentials live, what a construct with no counterpart becomes. The source's processes and libraries stay as they are cut; where the request asks what could be better, each hot spot found is a question with the source's shape among its options.
 6. **What the build needs:** where the robot will run (Automation Cloud, Automation Suite and its version, standalone Orchestrator), which decides the products and connectors to choose from; the folder for the projects; what it may create in the tenant; the applications it can reach, and whether it may run the robot on them and with which data, since a run changes data there. Also other documents about the process, and the team's preferences file.

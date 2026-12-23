@@ -36,6 +36,8 @@ The approved genome answers the configuration questions; none is asked again. No
 
 Libraries first, each packed for the projects that use it, then the processes in the order work passes through them.
 
+**One session writes everything.** It holds the export, the genome and the guides already; a helper that builds a part reads all of them again, which about doubles what the build costs and takes. Read each guide once, and write every file of a part in one message where its form is settled. Helpers only check (Step 3).
+
 - **The steps come from the export; what a person decided comes from the genome.** Anything else on which the two differ is a mistake in one of them: look at the object itself, and correct the genome in Step 4 when it is wrong.
 - **Files are written through the owning skill's journey,** by hand, from the default XAML and the activity docs; no script generates or edits a workflow.
 - **Names stay those of the source's author** for projects, workflows and steps, unless the genome says otherwise, and texts are spelled as the genome gives them.
@@ -48,6 +50,8 @@ Libraries first, each packed for the projects that use it, then the processes in
 1. **Export to projects:** object by object, every rule, text and failure path is built.
 2. **Genome to projects:** every rule, message, file, setting and decision is built as written.
 3. **Projects to both:** every condition, message, file and default in the projects stands in the export or in the genome. One that stands in neither goes out, or to the user as a question.
+
+Where the host has subagents, a fresh reader for each process, at most two at once, does the first direction: it gets the renderings, the projects and the genome, changes nothing, and returns each difference with both places. Confirm a difference in the files before you change anything. The other two directions are yours.
 
 Correct what differs, then validate, build and pack every project, and run what can be run where you are: on an application only as For the build allows.
 
