@@ -22,6 +22,8 @@ Returns an array of index objects (`id`, `name`, `last_ingestion_status`, `data_
 
 Creation does **not** ingest — trigger ingestion separately (see [Ingest](#trigger-ingestion)).
 
+**Index names are unique across the tenant**, not per folder, and letter case does not count. `list` and `retrieve` only see the folder you pass, so a name can be free there and still be taken elsewhere. To give each folder or user an index, put the folder or user in the name (`policy-<FOLDER>`), or share one index from a common folder.
+
 ### Bucket-backed
 
 ```bash
@@ -120,4 +122,5 @@ Always `--dry-run` first to confirm the target. `--confirm` skips the interactiv
 
 - **Searching before ingestion finishes.** `create` does not ingest, and `ingest` is async. Always poll `retrieve` for `last_ingestion_status: Successful` first.
 - **Omitting the folder.** → `400 "A folder is required for this action."` Pass `--folder-path`/`--folder-key` or set `UIPATH_FOLDER_PATH`.
+- **Retrying `create` after a `409`.** `"Cannot perform operation due to a duplicate data error."` means the name is taken in another folder, possibly one the user cannot see. Pick another `--index-name`.
 - **`delete` without `--confirm` in an agent run.** The interactive prompt hangs. Use `--dry-run` to preview, then `--confirm` to execute.
