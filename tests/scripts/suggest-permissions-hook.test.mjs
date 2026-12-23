@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 
 const HOOK = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "suggest-permissions.mjs");
 const NUDGE = "uipath: To skip 25+ approval prompts per uip build, run: /uipath:install-permissions\n";
+const RETIRE_NUDGE =
+  "uipath: Your allowlist has uip group rules that also approve writes and remote commands. To replace them, run: /uipath:install-permissions\n";
 
 /** Runs the hook in a sandbox: empty HOME, empty cwd, no project dir unless given. */
 function run({ env = {}, setup } = {}) {
@@ -94,4 +96,33 @@ test("a uip rule in CLAUDE_PROJECT_DIR settings silences the nudge", () => {
   } finally {
     rmSync(project, { recursive: true, force: true });
   }
+});
+
+test("a retired group rule in allow prints the replace nudge", () => {
+  const result = run({
+    setup: ({ home }) =>
+      writeSettings(home, "settings.json", '{"permissions":{"allow":["Bash(uip login status *)","Bash(uip rpa *)"]}}'),
+  });
+  assert.equal(result.status, 0);
+  assert.equal(result.stderr, RETIRE_NUDGE);
+});
+
+test("a retired group rule in any candidate file wins over a current allowlist in another", () => {
+  const result = run({
+    setup: ({ cwd, home }) => {
+      writeSettings(cwd, "settings.local.json", '{"permissions":{"allow":["Bash(uip rpa build *)"]}}');
+      writeSettings(home, "settings.json", '{"permissions":{"allow":["Bash(uip is *)"]}}');
+    },
+  });
+  assert.equal(result.status, 0);
+  assert.equal(result.stderr, RETIRE_NUDGE);
+});
+
+test("a retired group rule in deny or ask is the user's decision and stays silent", () => {
+  const result = run({
+    setup: ({ cwd }) =>
+      writeSettings(cwd, "settings.json", '{"permissions":{"deny":["Bash(uip rpa *)"],"ask":["Bash(uip is *)"]}}'),
+  });
+  assert.equal(result.status, 0);
+  assert.equal(result.stderr, "");
 });
