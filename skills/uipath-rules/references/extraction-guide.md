@@ -178,7 +178,7 @@ after the build.
   *unknown* (the request goes to the missing-information row) or *not met*. *Does not apply* is allowed only for an
   input the document makes optional; name the one presence input that says so (its criterion's cells accept blank, as
   with a guarded section). It is the only record of the input's meaning.
-- **Guard blank inputs.** An input can arrive blank: omitted (`--inputs '{}'`), never `""`, which is not null. A plain
+- **Guard blank inputs.** An input can arrive blank: omitted (`--inputs '{}'`), never `""`, which is not null. A field of a [structured input](drd-guide.md#structured-inputs) is never omitted: it arrives as `null`. A plain
   cell test (`>= 18`, `"x"`) needs no guard: a blank never matches it and falls through to a later row. In an input or
   literal expression, guard an input used in arithmetic, a comparison, `between`, or `sum`, `min`, `max` of a list (on
   null these give null or an engine error): test it first (`x != null and x > 10`), or route blanks to the
@@ -246,9 +246,10 @@ or a category, and let the profile's outcome decision, the one the caller reads,
 (`true` or a listed category). Give it a deny row for each boolean section's `false` before the catch-all row, or a failed
 section reaches the missing-information row; a null section output still falls through to it. The section
 decisions become entry points of a decision graph: name each for its section; the rule switches to
-`surface="decision-graph"`, so run `format` (see the [Decision Graphs Guide](drd-guide.md)). This is the exception to
-SKILL.md step 2's rule against splitting one answer. A top-decision row that only tests section outputs carries its
-section's criterion ids and needs no citation; the row a case fires is in whichever decision holds it.
+`surface="decision-graph"`, so run `format` (see the [Decision Graphs Guide](drd-guide.md)). This and a split by
+route are the exceptions to SKILL.md step 2's rule against splitting one answer. A top-decision row that only tests
+section outputs carries its section's criterion ids and needs no citation; the row a case fires is in whichever decision
+holds it.
 
 **Write each connective as the document words it.** "All of the following" is AND, each item its own criterion. A
 comparison ("validated against", "supported by", "consistent with") is not automatically `=`: choose `=`, `>=`, `<=` or

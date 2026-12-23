@@ -1,0 +1,582 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20230324/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:kie="https://kie.org/dmn/extensions/1.0" id="definitions_63497fe0-d438-45e9-b5f2-057f4f5cfe2b" name="Decision" namespace="http://uipath.com/dmn/ns_f7754ef7-4dc3-41e3-9f36-e589863cd70b" exporter="UiPath Maestro" xmlns:tns="http://uipath.com/dmn/ns_f7754ef7-4dc3-41e3-9f36-e589863cd70b" xmlns:uipath="https://uipath.com/schema/1.0/dmn/extensions">
+  <extensionElements>
+    <uipath:authoring surface="decision-graph" />
+  </extensionElements>
+  <itemDefinition id="itemDefinition_tIncident" name="tIncident">
+    <itemComponent id="itemComponent_tIncident_type" name="type">
+      <typeRef>string</typeRef>
+    </itemComponent>
+    <itemComponent id="itemComponent_tIncident_injury" name="injury">
+      <typeRef>boolean</typeRef>
+    </itemComponent>
+    <itemComponent id="itemComponent_tIncident_hazardousGoods" name="hazardousGoods">
+      <typeRef>boolean</typeRef>
+    </itemComponent>
+    <itemComponent id="itemComponent_tIncident_photosAttached" name="photosAttached">
+      <typeRef>boolean</typeRef>
+    </itemComponent>
+    <itemComponent id="itemComponent_tIncident_packagingIntact" name="packagingIntact">
+      <typeRef>boolean</typeRef>
+    </itemComponent>
+    <itemComponent id="itemComponent_tIncident_perishable" name="perishable">
+      <typeRef>boolean</typeRef>
+    </itemComponent>
+    <itemComponent id="itemComponent_tIncident_guaranteedDelivery" name="guaranteedDelivery">
+      <typeRef>boolean</typeRef>
+    </itemComponent>
+    <itemComponent id="itemComponent_tIncident_signatureOnFile" name="signatureOnFile">
+      <typeRef>boolean</typeRef>
+    </itemComponent>
+    <itemComponent id="itemComponent_tIncident_trackingActive" name="trackingActive">
+      <typeRef>boolean</typeRef>
+    </itemComponent>
+    <itemComponent id="itemComponent_tIncident_declaredValue" name="declaredValue">
+      <typeRef>number</typeRef>
+    </itemComponent>
+    <itemComponent id="itemComponent_tIncident_repairCost" name="repairCost">
+      <typeRef>number</typeRef>
+    </itemComponent>
+    <itemComponent id="itemComponent_tIncident_daysLate" name="daysLate">
+      <typeRef>number</typeRef>
+    </itemComponent>
+    <itemComponent id="itemComponent_tIncident_daysSinceLastScan" name="daysSinceLastScan">
+      <typeRef>number</typeRef>
+    </itemComponent>
+  </itemDefinition>
+  <decision id="decision_highValue" name="highValue" label="High value parcel">
+    <extensionElements>
+      <uipath:authoring editor="decision-table" />
+    </extensionElements>
+    <variable id="variable_highValue" name="highValue" typeRef="boolean" />
+    <informationRequirement id="ir_highValue_incident">
+      <requiredInput href="#inputData_incident" />
+    </informationRequirement>
+    <decisionTable id="dt_highValue" hitPolicy="FIRST">
+      <input id="in_highValue_0" label="Declared value">
+        <inputExpression id="iex_highValue_0" typeRef="number">
+          <text>incident.declaredValue</text>
+        </inputExpression>
+      </input>
+      <output id="out_highValue" label="High value parcel" name="highValue" typeRef="boolean" />
+      <annotation name="Annotation" />
+      <rule id="rule_highValue_0">
+        <inputEntry id="ie_highValue_0_0">
+          <text>&gt; 2000</text>
+        </inputEntry>
+        <outputEntry id="oe_highValue_0">
+          <text>true</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>High value</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_highValue_1">
+        <inputEntry id="ie_highValue_1_0">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="oe_highValue_1">
+          <text>false</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Standard value</text>
+        </annotationEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="decision_damagedParcel" name="damagedParcel" label="Damaged parcel handling">
+    <extensionElements>
+      <uipath:authoring editor="decision-table" />
+    </extensionElements>
+    <variable id="variable_damagedParcel" name="damagedParcel" typeRef="string" />
+    <informationRequirement id="ir_damagedParcel_incident">
+      <requiredInput href="#inputData_incident" />
+    </informationRequirement>
+    <informationRequirement id="ir_damagedParcel_highValue">
+      <requiredDecision href="#decision_highValue" />
+    </informationRequirement>
+    <decisionTable id="dt_damagedParcel" hitPolicy="FIRST">
+      <input id="in_damagedParcel_0" label="Photos attached">
+        <inputExpression id="iex_damagedParcel_0" typeRef="boolean">
+          <text>incident.photosAttached</text>
+        </inputExpression>
+      </input>
+      <input id="in_damagedParcel_1" label="High value">
+        <inputExpression id="iex_damagedParcel_1" typeRef="boolean">
+          <text>highValue</text>
+        </inputExpression>
+      </input>
+      <input id="in_damagedParcel_2" label="Packaging intact">
+        <inputExpression id="iex_damagedParcel_2" typeRef="boolean">
+          <text>incident.packagingIntact</text>
+        </inputExpression>
+      </input>
+      <input id="in_damagedParcel_3" label="Repair cost">
+        <inputExpression id="iex_damagedParcel_3" typeRef="number">
+          <text>incident.repairCost</text>
+        </inputExpression>
+      </input>
+      <output id="out_damagedParcel" label="Damaged parcel handling" name="damagedParcel" typeRef="string" />
+      <annotation name="Annotation" />
+      <rule id="rule_damagedParcel_0">
+        <inputEntry id="ie_damagedParcel_0_0">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_0_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_0_2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_0_3">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="oe_damagedParcel_0">
+          <text>&quot;Request photos&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>No photos</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_damagedParcel_1">
+        <inputEntry id="ie_damagedParcel_1_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_1_1">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_1_2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_1_3">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="oe_damagedParcel_1">
+          <text>&quot;Inspector&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>High value</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_damagedParcel_2">
+        <inputEntry id="ie_damagedParcel_2_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_2_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_2_2">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_2_3">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="oe_damagedParcel_2">
+          <text>&quot;Reject&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Packaging intact</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_damagedParcel_3">
+        <inputEntry id="ie_damagedParcel_3_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_3_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_3_2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_3_3">
+          <text>&gt; 150</text>
+        </inputEntry>
+        <outputEntry id="oe_damagedParcel_3">
+          <text>&quot;Replace&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Expensive repair</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_damagedParcel_4">
+        <inputEntry id="ie_damagedParcel_4_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_4_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_4_2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_damagedParcel_4_3">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="oe_damagedParcel_4">
+          <text>&quot;Repair&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Any other damage</text>
+        </annotationEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="decision_lateParcel" name="lateParcel" label="Late parcel handling">
+    <extensionElements>
+      <uipath:authoring editor="decision-table" />
+    </extensionElements>
+    <variable id="variable_lateParcel" name="lateParcel" typeRef="string" />
+    <informationRequirement id="ir_lateParcel_incident">
+      <requiredInput href="#inputData_incident" />
+    </informationRequirement>
+    <decisionTable id="dt_lateParcel" hitPolicy="FIRST">
+      <input id="in_lateParcel_0" label="Perishable goods">
+        <inputExpression id="iex_lateParcel_0" typeRef="boolean">
+          <text>incident.perishable</text>
+        </inputExpression>
+      </input>
+      <input id="in_lateParcel_1" label="Guaranteed delivery">
+        <inputExpression id="iex_lateParcel_1" typeRef="boolean">
+          <text>incident.guaranteedDelivery</text>
+        </inputExpression>
+      </input>
+      <input id="in_lateParcel_2" label="Days late">
+        <inputExpression id="iex_lateParcel_2" typeRef="number">
+          <text>incident.daysLate</text>
+        </inputExpression>
+      </input>
+      <output id="out_lateParcel" label="Late parcel handling" name="lateParcel" typeRef="string" />
+      <annotation name="Annotation" />
+      <rule id="rule_lateParcel_0">
+        <inputEntry id="ie_lateParcel_0_0">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="ie_lateParcel_0_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lateParcel_0_2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="oe_lateParcel_0">
+          <text>&quot;Refund&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Perishable goods</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_lateParcel_1">
+        <inputEntry id="ie_lateParcel_1_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lateParcel_1_1">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="ie_lateParcel_1_2">
+          <text>&gt;= 1</text>
+        </inputEntry>
+        <outputEntry id="oe_lateParcel_1">
+          <text>&quot;Refund&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Guaranteed delivery missed</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_lateParcel_2">
+        <inputEntry id="ie_lateParcel_2_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lateParcel_2_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lateParcel_2_2">
+          <text>&gt; 10</text>
+        </inputEntry>
+        <outputEntry id="oe_lateParcel_2">
+          <text>&quot;Voucher&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Very late</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_lateParcel_3">
+        <inputEntry id="ie_lateParcel_3_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lateParcel_3_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lateParcel_3_2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="oe_lateParcel_3">
+          <text>&quot;Apologize&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Any other delay</text>
+        </annotationEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="decision_lostParcel" name="lostParcel" label="Lost parcel handling">
+    <extensionElements>
+      <uipath:authoring editor="decision-table" />
+    </extensionElements>
+    <variable id="variable_lostParcel" name="lostParcel" typeRef="string" />
+    <informationRequirement id="ir_lostParcel_incident">
+      <requiredInput href="#inputData_incident" />
+    </informationRequirement>
+    <informationRequirement id="ir_lostParcel_highValue">
+      <requiredDecision href="#decision_highValue" />
+    </informationRequirement>
+    <decisionTable id="dt_lostParcel" hitPolicy="FIRST">
+      <input id="in_lostParcel_0" label="Signature on file">
+        <inputExpression id="iex_lostParcel_0" typeRef="boolean">
+          <text>incident.signatureOnFile</text>
+        </inputExpression>
+      </input>
+      <input id="in_lostParcel_1" label="Tracking active">
+        <inputExpression id="iex_lostParcel_1" typeRef="boolean">
+          <text>incident.trackingActive</text>
+        </inputExpression>
+      </input>
+      <input id="in_lostParcel_2" label="Days since last scan">
+        <inputExpression id="iex_lostParcel_2" typeRef="number">
+          <text>incident.daysSinceLastScan</text>
+        </inputExpression>
+      </input>
+      <input id="in_lostParcel_3" label="High value">
+        <inputExpression id="iex_lostParcel_3" typeRef="boolean">
+          <text>highValue</text>
+        </inputExpression>
+      </input>
+      <output id="out_lostParcel" label="Lost parcel handling" name="lostParcel" typeRef="string" />
+      <annotation name="Annotation" />
+      <rule id="rule_lostParcel_0">
+        <inputEntry id="ie_lostParcel_0_0">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="ie_lostParcel_0_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lostParcel_0_2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lostParcel_0_3">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="oe_lostParcel_0">
+          <text>&quot;Reject&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Signed for</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_lostParcel_1">
+        <inputEntry id="ie_lostParcel_1_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lostParcel_1_1">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="ie_lostParcel_1_2">
+          <text>&lt; 7</text>
+        </inputEntry>
+        <inputEntry id="ie_lostParcel_1_3">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="oe_lostParcel_1">
+          <text>&quot;Wait&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Recently scanned</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_lostParcel_2">
+        <inputEntry id="ie_lostParcel_2_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lostParcel_2_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lostParcel_2_2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lostParcel_2_3">
+          <text>true</text>
+        </inputEntry>
+        <outputEntry id="oe_lostParcel_2">
+          <text>&quot;Investigate&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>High value</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_lostParcel_3">
+        <inputEntry id="ie_lostParcel_3_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lostParcel_3_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lostParcel_3_2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_lostParcel_3_3">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="oe_lostParcel_3">
+          <text>&quot;Refund&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Any other loss</text>
+        </annotationEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="decision_handling" name="handling" label="Incident handling">
+    <extensionElements>
+      <uipath:authoring editor="decision-table" />
+    </extensionElements>
+    <variable id="variable_handling" name="handling" typeRef="string" />
+    <informationRequirement id="ir_handling_incident">
+      <requiredInput href="#inputData_incident" />
+    </informationRequirement>
+    <informationRequirement id="ir_handling_damagedParcel">
+      <requiredDecision href="#decision_damagedParcel" />
+    </informationRequirement>
+    <informationRequirement id="ir_handling_lateParcel">
+      <requiredDecision href="#decision_lateParcel" />
+    </informationRequirement>
+    <informationRequirement id="ir_handling_lostParcel">
+      <requiredDecision href="#decision_lostParcel" />
+    </informationRequirement>
+    <decisionTable id="dt_handling" hitPolicy="FIRST">
+      <input id="in_handling_0" label="Injury">
+        <inputExpression id="iex_handling_0" typeRef="boolean">
+          <text>incident.injury</text>
+        </inputExpression>
+      </input>
+      <input id="in_handling_1" label="Hazardous goods">
+        <inputExpression id="iex_handling_1" typeRef="boolean">
+          <text>incident.hazardousGoods</text>
+        </inputExpression>
+      </input>
+      <input id="in_handling_2" label="Incident type">
+        <inputExpression id="iex_handling_2" typeRef="string">
+          <text>incident.type</text>
+        </inputExpression>
+      </input>
+      <output id="out_handling" label="Incident handling" name="handling" typeRef="string" />
+      <annotation name="Annotation" />
+      <rule id="rule_handling_0">
+        <inputEntry id="ie_handling_0_0">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="ie_handling_0_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_handling_0_2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="oe_handling_0">
+          <text>&quot;Safety team&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Injury</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_handling_1">
+        <inputEntry id="ie_handling_1_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_handling_1_1">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="ie_handling_1_2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="oe_handling_1">
+          <text>&quot;Safety team&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Hazardous goods</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_handling_2">
+        <inputEntry id="ie_handling_2_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_handling_2_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_handling_2_2">
+          <text>&quot;Damaged&quot;</text>
+        </inputEntry>
+        <outputEntry id="oe_handling_2">
+          <text>damagedParcel</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Damaged parcel</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_handling_3">
+        <inputEntry id="ie_handling_3_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_handling_3_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_handling_3_2">
+          <text>&quot;Late&quot;</text>
+        </inputEntry>
+        <outputEntry id="oe_handling_3">
+          <text>lateParcel</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Late parcel</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_handling_4">
+        <inputEntry id="ie_handling_4_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_handling_4_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="ie_handling_4_2">
+          <text>&quot;Lost&quot;</text>
+        </inputEntry>
+        <outputEntry id="oe_handling_4">
+          <text>lostParcel</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Lost parcel</text>
+        </annotationEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <inputData id="inputData_incident" name="incident" label="Parcel incident">
+    <variable id="variable_incident" name="incident" typeRef="tIncident" />
+  </inputData>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_5ae1d1ed-1cdc-4516-812a-d031f4de8519">
+      <dmndi:DMNShape id="DMNShape_bdcfe021-52da-42e1-83d0-c961bb9a21c3" dmnElementRef="decision_highValue">
+        <dc:Bounds x="0" y="352" width="288" height="64" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_ff053e35-e921-4ed6-bd59-14920a51e751" dmnElementRef="decision_damagedParcel">
+        <dc:Bounds x="0" y="176" width="288" height="64" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_621c5512-9c8c-4c56-bfc6-4bafc829bd43" dmnElementRef="decision_lateParcel">
+        <dc:Bounds x="320" y="352" width="288" height="64" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_a987fbde-d98c-4926-be46-e96ea2f2bcf0" dmnElementRef="decision_lostParcel">
+        <dc:Bounds x="320" y="176" width="288" height="64" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_1806bad6-70b8-4b05-8261-3945bc811b24" dmnElementRef="decision_handling">
+        <dc:Bounds x="160" y="0" width="288" height="64" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_fec7a534-ca05-4ddb-a5d5-94b5f09a4a5f" dmnElementRef="inputData_incident">
+        <dc:Bounds x="192" y="528" width="240" height="64" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>
