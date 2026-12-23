@@ -219,17 +219,22 @@ A scope missing on the application makes the token request fail outright; a scop
 Skip for a standalone app, whose deploy sets both. A solution web app deploys at `https://<org>.uipath.host/<ROUTING_NAME>` (`<org>`: organization name in lowercase; on `<env>.uipath.com`, such as alpha or staging: `https://<org>.<env>.uipath.host/<ROUTING_NAME>`). Report that URL after the deploy. The deploy registers it as a redirect URI on the External Application, so register only the localhost ones yourself.
 
 <!--skill-flavor:solution-app-resource:start-->
-`uip codedapp init` leaves the app's solution resource with `routingName: "default-app"` and no `externalClientId`. Deploy refuses a missing `externalClientId` and a routing name another coded app in the organization holds; Studio Web debug reads the External Application from this resource, not from the deploy config. Set both on the resource before the first pack or upload:
+`uip codedapp init` leaves the app's solution resource with `routingName: "default-app"` and no `externalClientId`. Deploy refuses a missing `externalClientId` and a routing name another coded app in the organization holds; Studio Web debug reads the External Application from this resource, not from the deploy config. Newer CLIs fill both on `uip solution pack`, `upload` and `resources refresh`, so nothing needs setting before the first pack:
 
-1. Pick `<ROUTING_NAME>`: 4–32 lowercase letters, digits or hyphens. Check it is free with `uip codedapp validate --path-name <ROUTING_NAME> --output json`; on `Data.Available: false`, pick another.
+- `routingName` becomes the project name, sanitized like `uip codedapp deploy` names an app (lowercase, spaces and underscores to hyphens, other characters dropped, at most 64), only while the resource has none or `default-app`. A routing name set by hand or in Studio Web is kept. The pack that replaces `default-app` warns with the new URL: if the solution was already deployed with `default-app`, add that URL to the External Application's redirect URIs before the next deploy. A project name that gives no valid routing name (fewer than 4 characters, reserved, contains `uipath`, no ASCII letter or digit) keeps `default-app`, with a warning.
+- `externalClientId` comes from `clientId` in the project's `uipath.json` (Step 5.1): a real value is written on every pack, a placeholder only fills an empty key. If it is still empty, pack warns; deploy would refuse it.
+
+After the first pack or upload, read the resource's `spec` (`uip solution resources get <APP_RESOURCE_KEY> --solution-folder <SOLUTION_DIR> --output json`; the key comes from step 2 below). Set the values by hand when `routingName` is still `default-app` or another name is wanted, or `externalClientId` is empty (no `clientId` in `uipath.json`, or an older CLI):
+
+1. Pick `<ROUTING_NAME>`: 4–64 lowercase letters, digits or hyphens, not a reserved name and not containing `uipath`. Check it is free with `uip codedapp validate --path-name <ROUTING_NAME> --output json`; on `Data.Available: false`, pick another.
 2. Read the key of the entry whose `Name` is `<app-name>`: `uip solution resources list --kind App --source local --solution-folder <SOLUTION_DIR> --output json`.
-3. Set both:
+3. Set what is missing:
 
    ```bash
    uip solution resources edit <APP_RESOURCE_KEY> --patch '{"routingName":"<ROUTING_NAME>","externalClientId":"<CLIENT_ID>"}' --solution-folder <SOLUTION_DIR> --output json
    ```
 
-   `Data.Spec` must show both values. `uip solution deploy config get` then defaults to them, so the deploy config needs no `config set` for either.
+   `Data.Spec` must show both values. A later pack keeps the routing name, but writes a real `clientId` from `uipath.json` over `externalClientId`: keep the two equal. `uip solution deploy config get` then defaults to them, so the deploy config needs no `config set` for either.
 <!--skill-flavor:solution-app-resource:end-->
 
 ---
