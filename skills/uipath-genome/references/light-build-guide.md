@@ -51,7 +51,8 @@ its row of <SKILL_DIR>/references/package-doc-errata-guide.md.
 
 Yours: <PROJECTS, each with the objects it takes over>, in <PROJECTS_DIR>. Working folder: <WORK_DIR>.
 Keep to § 2 Build of the build guide, from "What the builder keeps to" on. Validate each workflow once it is written,
-then analyze, build and pack every project. Then check your part as § 3 directions 2 and 3 say.
+then analyze, build and pack every project. Analyze the first project after its first few workflows: what the analyzer
+says of names and nesting there holds for every file still to write. Then check your part as § 3 directions 2 and 3 say.
 Ask nobody. Return: what is built and validates; where you had to differ from the export or the genome, and why;
 each question that decides what is written, sent, paid or skipped, with what each answer does to one real case.
 ```
@@ -96,4 +97,4 @@ The final message: what was built and where, what differs from today, what was n
 1. **Deploy it, with its triggers off or started, or not now?** Only the user's answer deploys anything; `State` then also names where it runs.
 2. **Do you also want the full genome?** It describes every step of the finished robot. It is worth having when others will maintain the robot, or when its documentation or a process map is to be made from it; otherwise the light genome is enough.
 
-**On a yes to the full genome:** it is written with `uipath-planner`, `extract "<PROJECTS_DIR>"`, naming the light genome and quoting the yes. Where the host has subagents, start one on your own model for it, since this session's context is full of the build: it invokes the skill, asks nobody, and returns the genome's path, its open questions and where the light genome differs from the projects. Put the open questions to the user, and hand the answers back to it. Without subagents, invoke the skill here. `uipath-planner` not installed → say the full genome needs it.
+**On a yes to the full genome:** it is written with `uipath-planner`, `extract "<PROJECTS_DIR>"`, naming the light genome and quoting the yes. Where the host has subagents, start one on your own model for it, since this session's context is full of the build: it invokes the skill, asks nobody, and returns the genome's path, its `CHECK` files, its open questions and where the light genome differs from the projects. An agent that was started cannot start others, so start the reader of each `CHECK` file yourself, on a smaller model, with this prompt alone: "Follow the instructions at the top of `<CHECK file>`." Hand what they return, and the user's answers to the open questions, back to it. Without subagents, invoke the skill here. `uipath-planner` not installed → say the full genome needs it.
