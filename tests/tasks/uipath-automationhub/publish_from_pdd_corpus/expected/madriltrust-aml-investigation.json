@@ -27,6 +27,9 @@
   ],
   "Spreadsheets": [
    "spreadsheet"
+  ],
+  "KYC/CDD": [
+   "kyc"
   ]
  },
  "allow_other_category": true

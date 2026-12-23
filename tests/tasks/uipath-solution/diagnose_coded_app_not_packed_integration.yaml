@@ -4,11 +4,11 @@ description: >
   project in a solution folder isn't in the packed .uipx zip, and
   prescribes registering it as an AppV2 solution member (via
   `uip codedapp init` inside the solution, or `uip solution projects add`
-  on the existing folder). Covers Critical Rule 7: "AppV2 coded apps
+  on the existing folder). Covers Critical Rule 6: "AppV2 coded apps
   register in `.uipx` when authored inside a solution". Local reasoning
   — no tenant.
 
-  Ground truth verified against SKILL.md Critical Rule 7:
+  Ground truth verified against SKILL.md Critical Rule 6:
   - AppV2 coded apps ARE first-class solution members when they carry
     `ProjectType: "AppV2"` in `project.uiproj` and a `webAppManifest.json`
     at the project root.

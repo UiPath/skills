@@ -153,7 +153,8 @@ def check_authoring_surface(dmn_file: Path, root: ET.Element) -> None:
     expression is left alone: `editor` is per-decision, and which surface the designer wants for
     that file is not something this suite can evidence.
     """
-    element = root.find("dmn:extensionElements/uipath:authoring", {**NS, "uipath": UIPATH_NS})
+    # Only the schema's namespace counts: the designer ignores a marker whose prefix is bound anywhere else.
+    element = root.find(f"dmn:extensionElements/{{{UIPATH_NS}}}authoring", NS)
     surface = element.get("surface") if element is not None else None
     if not surface:
         fail(f"{dmn_file} declares no <uipath:authoring surface=\"...\" /> in the definitions' "

@@ -6,7 +6,7 @@ Content rules for every genome, however produced — `author`, `extract` and `ed
 
 `author`, `extract` and `edit` obey these on every write, beside the Critical Rules in SKILL.md. Each rule names its subject and the section that states it in full; the section's wording is the rule.
 
-1. **Choose the genome level before writing**: one buildable project is a component genome, two or more a process genome with one component genome per project — § Two Levels. From an SDD, a dispatcher and a performer over one queue count as one project.
+1. **Choose the genome level before writing**: one buildable project is a component genome, two or more a process genome with one component genome per project — § Two Levels. In an authored genome, a dispatcher and a performer over one queue count as one project.
 2. **Infer complexity, never ask for it** — § Complexity.
 3. **Replication-grade detail in behavioural wording**, with formulas kept and no activity names, variable names, file paths or code syntax in the body (a component built from its SDD excepted — § Components Built from the SDD) — § Workflow, § Business Rules and § Provenance.
 4. **Configuration Questions carry only the values left open** — [genome-questions-guide.md § Configuration Questions](genome-questions-guide.md).
@@ -30,7 +30,7 @@ Content rules for every genome, however produced — `author`, `extract` and `ed
 
 Rules:
 
-1. **Choose the level before writing, by the buildable projects the rebuild needs.** One project → component genome only. Two or more projects, or one coordinator plus anything it invokes → process genome plus one component genome per project. A dispatcher and the performer that works its queue are one project for this count: one `uipath-rpa` component, the split recorded in its Transactional Shape — two such projects alone make a component genome, never a process genome ([genome-from-sdd-guide.md](../author/genome-from-sdd-guide.md) item 3). The source's own units do not decide it: a single source workflow or bot whose parts the source guide's § Component Detection maps to different project types (a Flow and the RPA process it starts) is a process genome. Never flatten a multi-project process into one component genome; never split a single project into a process genome. A process genome left with one project stays a process genome (§ Build With / Components).
+1. **Choose the level before writing, by the buildable projects the rebuild needs.** One project → component genome only. Two or more projects, or one coordinator plus anything it invokes → process genome plus one component genome per project. In an authored genome, a dispatcher and the performer that works its queue are one project for this count: how one flow is split into projects is a choice its Transactional Shape records and the build makes, so they are one `uipath-rpa` component — two such projects alone make a component genome, never a process genome ([genome-from-sdd-guide.md](../author/genome-from-sdd-guide.md) item 3). An extracted genome counts the projects the source guide's § Component Detection maps, not the source's own units: a dispatcher and a performer the source keeps apart are two components, which the build may still merge ([transactional-shape-guide.md](transactional-shape-guide.md)), and a single source workflow or bot whose parts it maps to different project types (a Flow and the RPA process it starts) is a process genome. Never flatten a multi-project process into one component genome; never split a single project into a process genome. A process genome left with one project stays a process genome (§ Build With / Components).
    - **Test components are the one exception to "one component = one project".** Every test component of a process (a group of test cases over data rows for one business area) lives in a *single* test project, `<ProcessName>.Tests`, with one configuration for constants. Each group keeps its own component genome (Interface, rules, criteria), so the process genome still lists them as components, but Deployment counts one test project, and each group's Type cell names it (§ Build With (component) / Components (process)). Never emit one test project per business area. A UiPath test project that is the whole source takes the same shape when it holds two or more groups: a process genome whose components are its groups, plus one shared component for the execution template and the helpers the cases share, which that project already holds. A single group is a component genome. The procedures the test cases of any other source share are a library component (rule 6).
 2. **Component genomes inside a process carry the `Part of:` line** immediately after the blueprint blockquote, linking back to the process genome. Standalone component genomes omit it.
 3. **Detail lives at the lowest level that owns it.** Component-specific workflow steps, business rules, error handling, and acceptance criteria go in the component genome. The process genome holds only what spans components: process map, handoffs, shared platform dependencies, the transactional shape (its flows, producers and consumers), cross-cutting rules, end-to-end criteria, deployment. A process genome's cross-cutting rule is a rule of the work that steps of several components apply; how components connect — what a call carries, an asset's name in place of a secret included, and how one component reaches an application another opened — is stated in Handoffs and the components' Interfaces, never as a rule. A standalone component genome has no Deployment: its entry point and whether it runs attended are in Interface, how it starts in the Triggers table, and the data kept out of its logs is a Business Rule.
@@ -66,12 +66,13 @@ Every Orchestrator, Integration Service and other UiPath service resource the au
 
 | Kind | Columns |
 |---|---|
-| Queues | Queue · One item is · Item fields (name: type) · Unique reference · Retries · Added by · Worked by |
+| Queues | Queue · One item is · Item fields (name: type) · Unique reference · Retries · Retention (completed · uncompleted: deleted or archived to a named storage bucket after n days, or kept; `—` where the design sets none) · Added by · Worked by |
 | Assets | Asset · Type (Text, Integer, Bool, Secret) · Value (the fixed value, or the Configuration Question that asks it; never a secret) · Used by · Purpose |
 | Credentials | Asset · Account or persona · Signs in to · Used by |
 | Storage buckets | Bucket · Holds · Written by · Read by |
 | Connections | Connection · Connector · Signs in as · Used by |
 | Data model objects | in [its guide](genome-data-model-objects-guide.md) |
+| Data model use | in [the same guide](genome-data-model-objects-guide.md#data-model-use); only under an `Ontology:` line |
 | Triggers | Trigger · Starts · Kind (time, queue, event, API) · When (schedule and time zone, the queue, the event, or the API endpoint) · Runners |
 | each other service (Action Center, Document Understanding, Test Manager, Context Grounding) | Resource · Used by · Purpose |
 
@@ -79,7 +80,7 @@ A transactional flow's queues and triggers are its As-is: the split answers can 
 
 **Credentials: one credential asset per login account**, named after the account or persona, with its environment or tenant. Scenarios often sign in as several accounts with different roles on different tenants; never collapse them onto one login. The asset holds the secret; the genome and the data rows name the asset — a password, token or secret value never appears in a genome, a data file or a report, and dropping the account identity along with the secret loses which role each scenario ran as. A secret crosses no component boundary: an Interface argument, a Handoffs row and a start argument carry the asset's name, and the component that uses the secret reads it in the scope that uses it, unless a connection holds the secret (an Integration Service connection). A secret with no account behind it (an API key, a token) is a Secret asset.
 
-**Identifiers are not credentials.** An application registration's client id and tenant id, a service URL or a mailbox address are Text assets (or configuration values), one per value, even when the source stored them in its credential vault. Reason: a credential asset's second half is a secret that a consumer cannot read back as text without a conversion the workflow analyzer rejects at build. The genome names them as Text assets; execution declares them the same way.
+**An identifier alone is not a credential.** A tenant id, service URL, mailbox address or lone client id is a Text asset (or configuration value), one per value, even when the source vaulted it. An identifier its own secret authenticates (a client id and its secret) is one credential asset wherever read: user name the identifier, password the secret; a UiPath source that keeps the identifier in a Text asset and the secret in a Secret asset keeps both assets, under their names. No identifier goes in a password or a Secret asset: a consumer cannot read a secret back as text without a conversion the analyzer rejects.
 
 A value the source platform keeps per environment: [extracted-genome-guide.md § Source Constructs](extracted-genome-guide.md).
 
@@ -167,7 +168,7 @@ Same step-associated layout as Business Rules, plus `### Global`. Behavioural wo
 Whether the automation iterates over units of work — items that succeed, fail, are retried and are tracked independently of one another. When it does, also per flow: how the work is handled today and how it could be divided at build, asserting no split except one a `Decided:` line records. Full rules: [transactional-shape-guide.md](transactional-shape-guide.md). A genome with no unit of work carries the stub line (§ Stub Lines).
 
 ### Acceptance Criteria
-A numbered list (`1. …`), so the build report's verdicts and a comparison of two runs cite a criterion by its number. A criterion keeps its number: a new one goes at the end, and one no longer needed stays as `N. Withdrawn: {why}.` Patterns:
+A numbered list (`1. …`, in order from 1), so the build report's verdicts and a comparison of two runs cite a criterion by its number. A criterion keeps its number: a new one goes at the end, and one no longer needed stays as `N. Withdrawn: {why}.` Patterns:
 - "Given {specific input}, the automation {specific observable outcome}"
 - "When {condition}, the automation {expected behaviour}"
 - "{Specific action} produces {specific result}"
@@ -184,7 +185,19 @@ Banned: "completes successfully", "handles errors properly", and anything code-l
 | "SendMail sends to admin@company.com" | "When processing fails after retries, sends a notification to the configured administrator with invoice_number and failure reason" |
 
 ### Complexity
-`simple | medium | complex`. Never ask the user to declare it. Component genomes: inferred from the description, PDD or SDD ([author-guide.md](../author/author-guide.md) § Step 5 — Infer complexity) or from source signals ([extract-guide.md](../extract/extract-guide.md) § Step 7 — Infer complexity (component)); both default to the lower level when ambiguous and escalate when later evidence demands it. Process genomes are `medium` with at most three **buildable projects**, no human lanes and no `complex` component, otherwise `complex`; the test-case groups of the single test project count as that one project, not one component each. A human lane is a human actor whose action the process **waits on** (an approval, a task, a mailed decision); recipients of notifications are not lanes.
+`simple | medium | complex`. Never ask the user to declare it. A component genome written from a description, PDD or SDD is rated by what it lists, once its sections are drafted; [author-guide.md](../author/author-guide.md) § Step 5's signals give the first rating before then:
+
+| What the component genome lists | Simple | Medium | Complex |
+|---|---|---|---|
+| Workflow steps | 3-4 | 5-7 | 8+ |
+| Target applications and connectors | 1-2 | 3-4 | 5+ |
+| Entry points or triggers | 1 | 2 | 3+ |
+| Platform resources (queues, assets, buckets, connections) | 0 | 1-2 | 3+ |
+| Human-in-the-loop waits | 0 | — | 1+ |
+
+Take the middle level of the five rows, ordered simple to complex. Its Workflow steps are counted in the rating, so the Population Matrix's per-level step minimum does not apply to it: it takes the simple minimum, and the source or description decides how many steps it has (§ Population Matrix, minimums). A component extracted from a source is rated from source signals ([extract-guide.md](../extract/extract-guide.md) § Step 7 — Infer complexity (component)). Both default to the lower level when ambiguous and escalate when later evidence demands it.
+
+A process genome is `medium` with at most three **buildable projects**, no `complex` component, and no human lane unless it has one buildable project; otherwise `complex`. The test-case groups of the single test project count as that one project, not one component each. A human lane is a human actor whose action the process **waits on** (an approval, a task, a mailed decision); recipients of notifications are not lanes.
 
 ### Tags
 Comma-separated: business domain, target applications, platform features (document-understanding, queues, human-in-the-loop, …).
@@ -198,7 +211,7 @@ Where every part of an extracted genome came from — its contract rows, the ste
 |---|---|---|---|
 | Overview | 1 paragraph | 2-3 paragraphs | 2-3 paragraphs |
 | Target Applications, Build With, Platform Dependencies, Interface, Configuration Questions, Open Decisions, Complexity, Tags | Full | Full | Full |
-| Workflow | 3-5 steps minimum | 5+ steps, substeps where detailed | 8+ steps, substeps where detailed |
+| Workflow (minimum per level for an extracted genome; an authored one takes the simple minimum, § Complexity) | 3-5 steps minimum | 5+ steps, substeps where detailed | 8+ steps, substeps where detailed |
 | Business Rules | Stub allowed | Step-associated | Step-associated |
 | Error Handling | Stub allowed | Per step where applicable | Per step where applicable |
 | Transactional Shape | Full when a unit of work exists ([transactional-shape-guide.md](transactional-shape-guide.md) rule 1), else stub | Full when a unit of work exists, else stub | Full when a unit of work exists, else stub |

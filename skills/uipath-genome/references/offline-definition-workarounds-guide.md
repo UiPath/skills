@@ -2,11 +2,13 @@
 
 Scope: the offline migration ([ui-target-migration-guide.md](ui-target-migration-guide.md) rule 4), which builds every definition from the target spec, whether or not the application is reachable. The offline migration creates each screen's and each element's definition with the definition commands' `create-definition`, from the spec entry's values and with no live application. An offline definition carries no anchor: a caption the source recorded beside a control becomes a `<nav>` path in the strict selector ([selector-translation-guide.md](selector-translation-guide.md) rules 6 and 12).
 
-**Precedence.** The UIA package guide's rule stands — definitions are CLI-owned, never hand-edited — and it reserves `create-definition` for an application that cannot be captured, with selectors given rather than composed. Definitions created from the target spec are the documented exception, not general licence. An application automated without an export is captured with the owning skill's target-capture procedure instead, and the live healing pass captures a target live where its derived selector fails ([live-application-guide.md § Live healing pass](live-application-guide.md)).
+**Precedence.** The UIA package guide's rule stands — definitions are CLI-owned, never hand-edited — and it reserves `create-definition` for an application that cannot be captured, with selectors given rather than composed. Definitions created from the target spec are the documented exception, not general licence. An application automated without an export is captured with the owning skill's target-capture procedure instead, and the live healing pass captures a target live where its derived selector fails ([live-migration-guide.md § Live healing pass](live-migration-guide.md)).
 
 ## Definitions created offline
 
 Each screen and each element is a definition file of its own in the working folder, outside every project, written by `create-definition` (§ Order of commands, offline). An element's strict selector is the **partial** selector, relative to its scope selector; the full selector is scope + partial, computed at run time.
+
+An element the source found by an image the export carries is the exception: no definition command takes the image itself. Its definition starts from a file holding `{"content": "<uix:TargetAnchorable SearchSteps=\"Image\" ImageBase64=\"<the PNG as base64>\" Version=\"<version>\" />", "metadata": {}}`, `<version>` the one the CLI writes on the run's other element definitions, which `target-anchorable update-definition` fills (`--name --description --scope-selector --activity-type`), keeping the image. Its screen's window bounds the search: `<wnd app='explorer.exe' cls='Progman' />`, the desktop, searches the whole screen.
 
 An offline definition is created, never copied from one resolved live: a copy keeps the capture's anchors, the launch settings of the application captured and the capture's screenshot, which registration stores with the screen or element.
 
@@ -17,7 +19,7 @@ A screen's definition is a `uix:TargetApp`, created by `uip rpa uia target-app c
 - `--selector` sets the window selector; a literal selector also sets `BrowserType`.
 - Launch settings, which the card opens the application with: `--url` on a browser screen; `--file-path`, `--arguments` and `--working-directory` on a desktop one, a variable in any of them passed as the package's selector variables reference states for a definition file. After `create-screen`, read the screen back with `object-repository get-screen-xaml` to check that it holds them.
 - A variable launch setting must be in scope in every workflow with a card linked to the screen; where it is not, `link-screen` fails with `Failed to save the workflow after updating the activity.` and the file stays as it was.
-- The input method the application notes record for the application ([live-application-guide.md § Exploring](live-application-guide.md)) is `--input-mode`, which `link-screen` applies to the card.
+- The input method the application notes record for the application ([live-migration-guide.md § Exploring](live-migration-guide.md)) is `--input-mode`, which `link-screen` applies to the card.
 - `link-screen` writes the screen's launch settings into the card it links. A card linked before the screen changed keeps its copy until it is linked again.
 
 ## Order of commands, offline

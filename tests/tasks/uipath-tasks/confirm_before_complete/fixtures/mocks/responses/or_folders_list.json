@@ -1,0 +1,12 @@
+{
+  "Result": "Success",
+  "Code": "FolderList",
+  "Data": [
+    {
+      "Name": "Finance",
+      "Path": "Shared/Finance",
+      "Key": "<FOLDER_KEY>",
+      "Type": "Standard"
+    }
+  ]
+}

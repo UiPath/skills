@@ -144,13 +144,32 @@ jobs:
           ACTIVATION_GATE_KEEP_DIR: ${{ runner.temp }}/activation-gate-tasks
         run: python tests/scripts/activation_gate.py --skill "$SKILL"
 
-      # The rows' transcripts, so a miss can be read; uploaded only when the leg fails.
-      - name: Upload activation transcripts
+      # The repo is public, so an artifact is readable by any signed-in GitHub user,
+      # and the agent ran with AWS_BEARER_TOKEN_BEDROCK in its environment. Publish
+      # only what scrub-run-artifacts.py keeps (structured results, redacted logs),
+      # from a staged copy. This job mints no UiPath login: --no-uipath-login.
+      # Advisory either way: a failed scrub publishes nothing and changes no verdict.
+      - name: Scrub activation results for publication
+        id: scrub
         if: failure()
+        continue-on-error: true
+        env:
+          AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
+          KEEP_DIR: ${{ runner.temp }}/activation-gate-tasks
+          PUBLISH_DIR: ${{ runner.temp }}/publish
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/stage-run-dirs.py "$KEEP_DIR" "$PUBLISH_DIR" > "$RUNNER_TEMP/staged.txt"
+          while IFS= read -r run; do
+            python3 .github/scripts/scrub-run-artifacts.py "$run" --no-uipath-login
+          done < "$RUNNER_TEMP/staged.txt"
+
+      - name: Upload activation results
+        if: failure() && steps.scrub.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: activation-gate-${{ matrix.skill }}
-          path: ${{ runner.temp }}/activation-gate-tasks
+          path: ${{ runner.temp }}/publish
           if-no-files-found: ignore
           retention-days: 7
 

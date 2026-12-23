@@ -24,3 +24,14 @@ Run it from the solution root (`/solution`). The agent lands at `/solution/<AGEN
 <!--skill-flavor:registration-status:start-->
 The intercepted `uip agent init` prints a plain-text confirmation (no `Data.SolutionRegistration.Status` envelope, and `--output json` is reported as ignored); the host registers the project in the open solution when it creates it. There is no fallback registration command in Studio Web — if the project does not appear under `/solution/<AgentName>/`, report the exact command and output to the user and stop.
 <!--skill-flavor:registration-status:end-->
+
+<!--skill-flavor:register-project-row:start-->
+| Register project | none: the host registers the project in the open solution when `agent init` creates it | — | — |
+<!--skill-flavor:register-project-row:end-->
+
+<!--skill-flavor:solution-resources-row:start-->
+| Add or edit solution resources; pull a changed cloud definition | `uip solution resources add` / `edit` (Studio Web has no `resources refresh` or `remove`) | Solution root (`/solution`) | — |
+<!--skill-flavor:solution-resources-row:end-->
+
+<!--skill-flavor:placement-register-handoff:start-->
+<!--skill-flavor:placement-register-handoff:end-->
