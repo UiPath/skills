@@ -46,10 +46,9 @@ uip codedagent deploy ./my-agent --my-workspace
 
 ### Folder without its own feed
 
-`--folder` matches package feeds, not folders. `Folder '<name>' not found` also appears for a folder that exists but has no feed of its own, which is the default for a new folder. Do not create the folder again. Publish to the feed the folder uses, then create the process in the folder:
+`--folder` matches package feeds, not folders. `Folder '<name>' not found` also appears for a folder that exists but has no feed of its own, which is the default for a new folder. Do not create the folder again. Publish to the feed the folder uses (`--tenant` instead of `--folder`), then create the process in the folder:
 
 ```bash
-uip codedagent deploy --tenant
 uip or processes create --folder-path "Finance" --name <PROCESS_NAME> \
   --package-key <PACKAGE_NAME> --package-version <VERSION> --output json
 ```
