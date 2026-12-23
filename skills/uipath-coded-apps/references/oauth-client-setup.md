@@ -36,7 +36,7 @@ Pick scope names from [oauth-scopes.md](oauth-scopes.md). Discover valid names: 
 For a coded **web** app (dev on `http://localhost:5173`):
 
 ```bash
-uip admin external-apps create "<APP_NAME>" \
+uip admin external-apps create '<APP_NAME>' \
   --non-confidential \
   --user-scope "OR.Assets,OR.Execution,OR.Tasks.Read" \
   --redirect-uri "http://localhost:5173,http://localhost:5173/" \
@@ -54,7 +54,7 @@ uip admin external-apps create "<APP_NAME>" \
 ```bash
 uip admin external-apps get <CLIENT_ID> --output json     # read current redirect URIs
 uip admin external-apps update <CLIENT_ID> \
-  --redirect-uri "<existing_uris>,http://localhost:5173,http://localhost:5173/" \
+  --redirect-uri '<existing_uris>,http://localhost:5173,http://localhost:5173/' \
   --output json
 ```
 
@@ -67,7 +67,7 @@ Same replace semantics — `--user-scope` **replaces** all user scopes. Read cur
 ```bash
 uip admin external-apps get <CLIENT_ID> --output json     # read current scopes
 uip admin external-apps update <CLIENT_ID> \
-  --user-scope "<existing_scopes>,OR.Tasks.Read" \
+  --user-scope '<existing_scopes>,OR.Tasks.Read' \
   --output json
 ```
 

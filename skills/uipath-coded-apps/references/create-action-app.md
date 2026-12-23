@@ -191,7 +191,7 @@ Ask:
 **If the user says "create one":** Create it with the `uip admin external-apps` CLI — read [oauth-client-setup.md](oauth-client-setup.md) for prerequisites and full flags. Confirm `uip` is authenticated, then create with the scopes above, passing `<cloud-host>` as the redirect URI:
 
 ```bash
-uip admin external-apps create "<app name>" \
+uip admin external-apps create '<app name>' \
   --non-confidential \
   --user-scope "<deduced-scopes>" \
   --redirect-uri "<cloud-host>" \
