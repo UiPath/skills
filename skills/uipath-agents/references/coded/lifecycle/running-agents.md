@@ -40,7 +40,7 @@ The entrypoint name comes from `entry-points.json` (e.g., `main`, `agent`) — n
 | Purpose | Execute once with a given input | Iterate on the agent with hot-reload and prompted input | Execute a deployed agent in UiPath Cloud |
 | Location | Your machine | Your machine | UiPath Cloud workspace |
 | When to use | CI, scripted tests, one-off checks | Active development / debugging | After `uip codedagent deploy` |
-| Command | `uip codedagent run <ENTRYPOINT> '<input>'` | `uip codedagent dev` | `uip codedagent invoke <ENTRYPOINT> '<input>'` |
+| Subcommand | `run <ENTRYPOINT> '<input>'` | `dev` | `invoke <ENTRYPOINT> '<input>'` |
 
 `uip codedagent dev` always runs interactively (the wrapper appends `--interactive` automatically) — use it for REPL-style work, not inside non-interactive scripts.
 
