@@ -175,6 +175,7 @@ If `studio start` fails with `does not support rpa-tool` or `Requires Studio <MI
 ```
 MyProject/
 ├── project.json          # Project manifest (name, dependencies, settings)
+├── project.uiproj        # Name, description, type, and main workflow; pack takes the name and description from here
 ├── Main.xaml             # Default entry point (XAML mode) ─┐ typically one
 ├── Main.cs               # Default entry point (coded mode) ─┘ or the other
 ├── *.xaml                # Additional XAML workflow files
@@ -253,7 +254,7 @@ MyProject/
 }
 ```
 
-Important meanings: `name` is the package-output name; `main` is the relative default workflow; `dependencies` contains NuGet constraints; `expressionLanguage` is immutable `CSharp` or `VisualBasic` and defaults to `VisualBasic`; `designOptions.outputType` is `Process`, `Library`, or `Tests`; `targetFramework` is `Windows` (.NET 6 Windows-only), `Portable` (Cross-platform .NET 6+), or `Legacy` (Windows - Legacy, .NET Framework 4.6.1), selected explicitly at init; and `entryPoints` contains per-workflow metadata only for **Process** projects—Tests and Library projects use empty `[]`; `runtimeOptions.requiresUserInteraction` `false` makes a Process a background process (Studio: *Starts in Background*; the Background Process template ships `false`, REFramework `true`).
+Important meanings: `name` and `description` are copies of the values in `project.uiproj` ([§ Name, description, and main workflow](#name-description-and-main-workflow)); `main` is the relative default workflow; `dependencies` contains NuGet constraints; `expressionLanguage` is immutable `CSharp` or `VisualBasic` and defaults to `VisualBasic`; `designOptions.outputType` is `Process`, `Library`, or `Tests`; `targetFramework` is `Windows` (.NET 6 Windows-only), `Portable` (Cross-platform .NET 6+), or `Legacy` (Windows - Legacy, .NET Framework 4.6.1), selected explicitly at init; and `entryPoints` contains per-workflow metadata only for **Process** projects—Tests and Library projects use empty `[]`; `runtimeOptions.requiresUserInteraction` `false` makes a Process a background process (Studio: *Starts in Background*; the Background Process template ships `false`, REFramework `true`).
 
 ### Rules
 
@@ -266,6 +267,20 @@ Important meanings: `name` is the package-output name; `main` is the relative de
    - Never delete, rename, or move one: Studio owns it, and it is the user's only copy of their unsaved designer work.
    - Never stage or commit one. The `.gitignore` pattern that keeps them out of a repository is `~*`.
    - Its presence means Studio Desktop holds `<name>` with changes that are not on disk, and whichever copy is saved last overwrites the other. If `~<name>` exists before your first edit of `<name>` this session, the unsaved changes are the user's: ask them to save or discard `<name>` in Studio before you edit it. If it appeared only after your own edits or runs, continue, and in the final report tell the user that Studio Desktop holds unsaved changes to `<name>` and that saving them there overwrites your edits on disk.
+
+### Name, description, and main workflow
+
+`project.json` and `project.uiproj` both hold these three values. To change the description or the main workflow, edit both files so that they agree: `validate`, `build`, and `pack` do not report a difference.
+
+| Value | `project.json` | `project.uiproj` | `pack` takes it from |
+|---|---|---|---|
+| Name (package ID) | `name` | `Name` | `project.uiproj` |
+| Description | `description` | `Description` | `project.uiproj` |
+| Main workflow | `main` | `MainFile` | `project.json` |
+
+- `pack` writes the winning value to both files inside the `.nupkg` and leaves the project folder unchanged. A description edited only in `project.json` never reaches the package.
+- A project without `project.uiproj` packs with the `project.json` values. Do not create the file by hand.
+- Changing the name also changes the package ID, so the next publish creates a new package and not a new version of the old one, and it changes the namespace that coded workflows must use. Confirm with the user first.
 
 ### Common Activity Packages
 
