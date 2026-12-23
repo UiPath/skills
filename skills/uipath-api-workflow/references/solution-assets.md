@@ -108,6 +108,8 @@ Success output:
 - `Pending` — the asset is not in the solution yet (for `--source remote`, typically no session or no Resource Catalog). The declaration and binding are written. Run `uip login`, then `uip solution resources refresh`; a pack also adds it. If you passed `--value`, it was not stored: after the refresh, set it with `uip solution resources edit <RESOURCE_KEY> --patch '{"value":"<VALUE>"}' --output json`, where `<RESOURCE_KEY>` is the `Key` that `uip solution resources list --kind Asset --source local --output json` shows for `<NAME>`.
 - `NotInSolution` — the project is in no solution, so `--value` was not stored.
 
+A `Data.Warnings` entry `The solution's asset "<NAME>" holds <TYPE> values, not <type>: the declaration does not match it. …` (exit `0`) means another change added an asset of another type while the command ran. The declaration and binding are written, `--value` is not stored, and a run would fail with a type mismatch: run `uip api-workflow assets delete <ALIAS>`, then create again with the asset's type, or pick another `<name>`.
+
 Failure output: `Result: "Failure"`, `ErrorCode`, `Message`, `Instructions`, exit `1`. Every refusal comes before anything is written:
 - `Asset "<NAME>" is already declared in this workflow` — names compare ignoring case. Read it through its alias, or delete it first.
 - `Alias '<ALIAS>' is already declared in this workflow` / `Alias '<ALIAS>' is not a JavaScript identifier` / `--alias must not be empty` — pick another alias, or omit `--alias`.
@@ -115,6 +117,7 @@ Failure output: `Result: "Failure"`, `ErrorCode`, `Message`, `Instructions`, exi
 - `--folder-path names a tenant folder, which only a remote asset has` / `--value sets the value of an asset the solution creates; a remote asset keeps its tenant value` — drop the flag, or change `--source`.
 - `The solution's asset "<NAME>" holds <TYPE> values, not <type>` — the solution already holds that name with another type: pass that type with `--type`, or pick another `<name>`. `…, which $assets cannot read` (a Secret or Credential asset): pick another `<name>`.
 - `An activity already binds asset "<NAME>" from a tenant folder in <path>` — `--source local` only: pass `--source remote --folder-path <FOLDER>` from `Instructions`, or pick another `<name>`.
+- `An activity already binds asset "<NAME>" as <type> in <path>` — `--source local` only: pass that type with `--type`, or pick another `<name>`.
 - `The solution already has its own asset "<NAME>", which a binding with no folder would read instead of the tenant's` / `The solution already has an asset "<NAME>", and without the Resource Catalog it cannot be told to be the tenant's import` — `--source remote` without `--folder-path`: pass `--folder-path` (from `Instructions` when it names one), or `uip login` and run again, or pick another `<name>`.
 - `No asset "<NAME>" found in tenant folder "<FOLDER>"` (`not_found`), `Asset "<NAME>" … is of type <TYPE>, not <type>`, `<N> assets named "<NAME>" of type <type> exist in the tenant` — `--source remote` only; follow `Instructions` (another `--folder-path`, `--type`, or `--source local`).
 - `<path> is not a bindings file: …; nothing was changed` / `document.metadata in <path> is not an object` — fix that file first.
