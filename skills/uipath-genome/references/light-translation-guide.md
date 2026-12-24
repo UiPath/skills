@@ -98,6 +98,13 @@ The address in the export is the environment somebody recorded on. Written into 
 - The pages of one host share one window selector, with the part of the title that every page shows, or without a title. A page the source looks up by its title is the exception: its screen keeps that title, with the source's wildcards. Pages that share a selector are still separate screens in the Object Repository, although its guide reuses a screen whose selector matches.
 - A sign-in page on another host is a screen with a selector of its own.
 
+### Keep a locator that is a setting
+
+When the source reads its locators from settings and the genome keeps them there, read each one from its setting at run time. Whoever edits the setting after a release of the application expects the robot to follow, and a selector fixed in the project does not. Settle this before the first workflow with a card: every step on those screens depends on it.
+
+- A locator a selector can express is an element with a selector variable, set from the setting.
+- An XPath has no selector. One workflow evaluates it in the page: Inject Js Script on the page's `BODY` takes the locator as input, removes the mark of the call before, finds the node by the source's own rules (which match it takes, whether it must be visible or enabled), gives it an attribute of your own as the mark and returns what it found. The source's wait is a loop around that call. The UI activity then acts on the mark, one element for every such step: `<webctrl data-robot-mark='target' />`.
+
 ### Commands in order
 
 `$W` is a working folder outside the project, as an absolute `C:/` path. Put JSON and descriptions in files: a shell cuts a long batch and can change `%`, `|` and quotes in free text. In a JSON file a backslash, as in `\\s`, is written twice.
