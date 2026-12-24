@@ -170,7 +170,8 @@ flowchart LR
 
 ### Deterministic Decisions
 
-<!-- Every deterministic rule with a fixed answer lives here: the Validation Rules table, then one block per rule project. Classification and homes: business-rules-guide.md § 1. Empty: keep both subsections with their `None.` lines. -->
+<!-- In a host that compiles this section (the heading carries a `compiled-sdd-rules` marker above it), the blocks below are read from the saved rules projects, never typed: business-rules-guide.md § 2f.
+     Every deterministic rule with a fixed answer lives here: the Validation Rules table, then one block per rule project. Classification and homes: business-rules-guide.md § 1. Empty: keep both subsections with their `None.` lines. -->
 
 #### Validation Rules
 

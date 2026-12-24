@@ -146,6 +146,8 @@ consumer's own section does not have to read every table to find out.
   cites it.
 - **One rule, one project:** [Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step) rule 2.
 - **One decision, one block row and one table.** The block lists the decision; the table or formula below defines it.
+- **Compiled, in a host that compiles this section.** Read the blocks from the saved rules projects; never type
+  them ([§ 2f](#2f-a-host-that-compiles-the-rules-section)).
 - **No decisions:** omit the block with the Decisions subsection.
 
 ## 2c. Carrying a decision into the genome
@@ -233,6 +235,26 @@ every decision table, flattened. What carries over instead is Word's own collaps
 Word shows a collapse triangle beside `DD1 — Approval route` and the reader folds the table away there. The script
 turns each `<summary>` into a bold caption above the table so the row count is not lost. The initial state in Word
 is expanded; only the reader's click collapses it.
+
+## 2f. A host that compiles the rules section
+
+Some hosts compile this section instead of letting it be written. Cartographer is one: an English SDD's rules
+section is compiled from the map's saved rules projects and carries `<!-- compiled-sdd-rules:v1 -->`, and its
+assembly refuses an SDD that is missing that marker. The heading is this template's; the body underneath is the
+host's output.
+
+- **Never hand-write the Deterministic Decisions body under a compiled marker.** The `#### Rule:` blocks, the
+  `| Id | Decision | Reads | Output |` table and the `DD<n>` blocks are read from the saved models. Writing them by
+  hand produces a section that looks right and names things that do not exist — a project named in prose rather
+  than as its folder, an id nobody allocated — and nothing checks it, because a compiled section has no marker pair
+  to verify the way [§ 2d](#2d-the-rules-project-table)'s rows do.
+- **Judge the section by its marker, not its shape.** A `### Deterministic Decisions` heading with no
+  `<!-- compiled-sdd-rules:v1 -->` above it in a host that compiles means the compile step did not run. Run it
+  rather than filling the gap in; a hand-written block is the failure, not the repair.
+- **A host that does not compile** — a plain `uipath-planner` run on a folder — authors this section from
+  [§ 2](#2-shape-the-decision) to [§ 2c](#2c-carrying-a-decision-into-the-genome) as written.
+- **Either way the shape is the same**, so a reader and §7's `Source` links cannot tell the two apart. That is
+  deliberate: it is what lets a compiled SDD and an authored one carry the same cross-references.
 
 ## 3. Rules that need reasoning
 

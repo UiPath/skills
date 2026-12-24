@@ -162,7 +162,8 @@ flowchart LR
 
 ### Deterministic Decisions
 
-<!-- Every deterministic rule with a fixed answer lives here: the Validation Rules table, then one block per rule project. Classification and homes: business-rules-guide.md § 1. A behaviour rule — what the process does when a condition holds — is written on the §3 step, the §11 gateway or the §8 error row that applies it, opening `BR-12: <the rule>`, and has no table here. Empty: keep both subsections with their `None.` lines. -->
+<!-- In a host that compiles this section (the heading carries a `compiled-sdd-rules` marker above it), the blocks below are read from the saved rules projects, never typed: business-rules-guide.md § 2f.
+     Every deterministic rule with a fixed answer lives here: the Validation Rules table, then one block per rule project. Classification and homes: business-rules-guide.md § 1. A behaviour rule — what the process does when a condition holds — is written on the §3 step, the §11 gateway or the §8 error row that applies it, opening `BR-12: <the rule>`, and has no table here. Empty: keep both subsections with their `None.` lines. -->
 
 #### Validation Rules
 
