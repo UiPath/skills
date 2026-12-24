@@ -71,7 +71,7 @@ Studio Web runs the post-rename CLI — use the commands and flags as documented
 <!--skill-flavor:develop-solution-row:end-->
 
 <!--skill-flavor:when-to-use-existing:start-->
-- No solution is open and the user wants to work on one that already exists in Studio Web — find it with `uip solution list --search` and open it with `uip solution open` ([When No Solution Is Open](#when-no-solution-is-open))
+- No solution is open and the user wants to work on, pin or unpin a solution that already exists in Studio Web — find it with `uip solution list --search`, then open it with `uip solution open` or pin it with `uip solution pin`/`unpin` ([When No Solution Is Open](#when-no-solution-is-open))
 <!--skill-flavor:when-to-use-existing:end-->
 
 <!--skill-flavor:existing-solution:start-->
@@ -94,7 +94,15 @@ The rest of this skill assumes the designer has a solution open at `/solution`. 
   ```
 
   `list` searches both the Local and the cloud workspace (`--location local|cloud|all`, `--limit <n>`) and returns, for each solution, the projects in it that match. Open the one the user means, with the `--location` the result gives it; add `--project <project-id>` to open it on the project they named. When several solutions match and nothing in the request tells them apart, show the matches and ask which one; when exactly one matches, open it. When none matches, tell the user and offer to create one; run `init` only if they agree. A match with `autopilotAvailable: false` opens without Autopilot: tell the user its `reason` and open it only if they still want to.
+- **To pin or unpin a solution, find its id with `uip solution list`, then pin or unpin it in place; never open it for that.**
+
+  ```bash
+  uip solution pin <solution-id> --location <local|cloud> --output json
+  uip solution unpin <solution-id> --location <local|cloud> --output json
+  ```
+
+  Pass the `--location` that `list` gives the solution. The solution stays where it is and you stay on the homepage. Pin or unpin one solution per request; when the user names several, do the first and ask about the rest. When `pin` answers `limit-reached`, the pinned shelf is full: tell the user what is pinned (the result lists it) and unpin only a solution they name, then pin again; never unpin one on your own. A pinned project can only be unpinned by the user, on the homepage. `already-pinned` and `not-pinned` succeed (exit 0) but mean nothing changed; say so.
 - **Ask only for what you cannot decide** from the request or a command's result.
 - **A failure status exits non-zero.** Report it to the user with its reason, and do not retry on your own except as below. `init` answers `read-only`, `declined`, `local-unavailable` or `failed`. After `declined` (the user closed the folder picker), tell the user nothing was created and stop; do not suggest the cloud. After `local-unavailable`, never switch to the cloud silently: if you passed no location, ask the user once, Cloud recommended, whether to create it in the cloud instead, and rerun with `--location cloud` only if they agree; if the user named Local, tell them why and stop, and create it in the cloud only if they ask. `open` answers `declined`, `not-found`, `no-folder`, `local-unavailable` or `failed`; tell the user why and stop. After `no-folder`, add that they must select the solution's folder again in the Local workspace. When `open` succeeds with `autopilotAvailable: false`, tell the user its `reason`.
-- **End your turn once `init` or `open` succeeds; do not carry on with the user's request.** Studio Web then opens the designer, and the same conversation continues there with the solution open at `/solution`: its projects are created as [Workflow](#workflow) lists, by the skill that owns each project type. Do nothing else on the homepage.
+- **End your turn once `init` or `open` succeeds; do not carry on with the user's request.** Studio Web then opens the designer, and the same conversation continues there with the solution open at `/solution`: its projects are created as [Workflow](#workflow) lists, by the skill that owns each project type. On the homepage, do only what this section or Autopilot's homepage instructions describe.
 <!--skill-flavor:existing-solution:end-->
