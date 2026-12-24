@@ -116,6 +116,31 @@ def test_coded_files_are_reached_through_the_classes_they_name(tmp_path):
     assert re.search(r"no entry point reaches: OldLimits\.cs$", out, re.M), out
 
 
+def functions(tmp_path, files):
+    root = tmp_path / "Rates"
+    for name, text in {"package.json": '{"name": "rates"}', **files}.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8")
+    return root
+
+
+def test_unit_tests_beside_the_code_are_counted_and_not_read(tmp_path):
+    root = functions(tmp_path, {"src/rate.ts": "export const limit = 500;\n", "src/rate.test.ts": "expect(limit).toBe(501);\n", "src/latest.ts": "export const latest = 7;\n",
+                                "test/helpers.ts": "export const fake = 502;\n", "py/test_rate.py": "assert limit == 503\n", "py/contest.py": "winner = 8\n"})
+    out = run("read", root, "--out", tmp_path / "work").stdout
+    text = "".join(f.read_text(encoding="utf-8") for f in (tmp_path / "work").glob("*.txt"))
+    assert "unit tests not read: 3 files" in out and "Unit tests not read: 3 files" in text, out
+    assert all(there in text for there in ("limit = 500", "latest = 7", "winner = 8")) and not re.search(r"50[123]", text), text
+
+
+def test_a_decision_table_is_read_with_its_rules(tmp_path):
+    table = '<definitions name="Limits"><decision id="d1" name="Limit"><decisionTable hitPolicy="FIRST"><rule id="r1"><inputEntry><text>&gt; 500</text></inputEntry></rule></decisionTable></decision></definitions>'
+    root = functions(tmp_path, {"src/rate.ts": "export const limit = 500;\n", "rules/limits.dmn": table})
+    run("read", root, "--out", tmp_path / "work")
+    text = "".join(f.read_text(encoding="utf-8") for f in (tmp_path / "work").glob("*.txt"))
+    assert 'hitPolicy="FIRST"' in text and "Files not read" not in text, text
+
+
 def test_a_designed_file_reads_as_one_line_per_object_with_names_for_generated_ids(tmp_path):
     root = tmp_path / "Dispute"
     root.mkdir()
@@ -302,6 +327,19 @@ def test_a_check_file_gives_a_statement_as_the_genome_spells_it(reading, example
     table = "\n\n| Pattern | Use |\n|---|---|\n| `(lei\\|ron)` | the currency {@1} |"
     out = run("trace", reading[0], stating(example, SAID + table), "--lines", "1-3").stdout
     assert "Pattern: `(lei|ron)`" in Path(re.search(r"^CHECK (.+)$", out, re.M)[1]).read_text(encoding="utf-8")
+
+
+def test_a_large_round_is_split_into_files_a_reader_can_hold(tmp_path, example):
+    root = functions(tmp_path, {f"src/part{k}.ts": "".join(f"export const rate{k}x{n} = base{k} * {n} + offset{k} * {n} - discount{k} * {n};\n" for n in range(1500)) for k in range(10)})
+    printed = run("read", root, "--out", tmp_path / "work").stdout
+    last = int(re.search(r"^(\d+) numbered lines", printed, re.M)[1])
+    said = "\n".join(f"- The rates of part {k} follow its base {{@{k * 1500 + 1}-{(k + 1) * 1500}}}" for k in range(10))
+    genome = stating(example, said)
+    genome.write_text(genome.read_text(encoding="utf-8").replace("Main.xaml", "src/part0.ts"), encoding="utf-8")
+    out = run("trace", tmp_path / "work", genome, "--lines", f"1-{last}").stdout
+    checks = [Path(f) for f in re.findall(r"^CHECK (.+)$", out, re.M)]
+    assert len(checks) > 2 and max(f.stat().st_size for f in checks) < 600_000, out[-1500:]
+    assert all("start no other agent" in f.read_text(encoding="utf-8") for f in checks)
 
 
 def test_lines_only_a_part_s_notes_state_are_still_judged_in_the_genome_written_from_them(reading, tmp_path, example):
