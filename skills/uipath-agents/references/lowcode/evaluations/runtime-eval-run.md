@@ -38,7 +38,7 @@ uip or processes get <process-key> --all-fields --output json
 
 1. **Keep an eval set and its evaluators on one workload ID.** Scheduled runs load only evaluators stored under the set's workload ID. The Evaluations tab stores an agent's under the agent ID, so a set stored under the process key cannot use them on a schedule.
 2. **Process already has evaluators or eval sets:** reuse the `WorkloadId` in the output of [evaluator list](#evaluator-list) or [eval-set list](#eval-set-list), even when it is the process key.
-3. If the command's `--help` does not say `--workload-id` defaults to the process key, the `uip` is older and requires it. Pass the process key for a Flow or BPMN process.
+3. If the command's `--help` does not say `--workload-id` defaults to the process key, the `uip` is older and requires it. Pass the process key for a Flow or BPMN process. It also does not print `WorkloadId` for evaluators and eval sets: update `uip` before adding to an agent that already has evals.
 4. The workload ID cannot be changed later. To move, create the evaluators and the set again.
 
 ---
@@ -406,6 +406,8 @@ uip eval evaluation create \
 | `--evaluation-criterias` | No | Per-evaluator criteria overrides as JSON, keyed by each evaluator's `ExternalId` (not `EvaluatorId`) |
 | `--simulations` | No | JSON array of tool simulations. See [Simulations](#simulations). |
 
+> Older `uip` does not match `ExternalId` keys in a manual run, so the overrides are ignored. Update `uip` first. Scheduled runs always use `ExternalId`.
+
 Output code: `EvaluationCreated`.
 
 ### evaluation update
@@ -495,6 +497,8 @@ Eval-set mode `execute-and-evaluate` passes stored simulations through automatic
 
 - Each evaluation's own simulations.
 - The eval set's own simulations, on every evaluation. For the same `componentId`, the evaluation's entry wins.
+
+> **Older `uip` ignores the eval set's own simulations and runs those components for real, with no warning.** A mocked tool can then send real emails or write real data. Update `uip` before the run, or put the simulation on each evaluation.
 
 If it fails with `The eval set has a stored simulation that cannot run`, nothing was submitted. Fix the set's simulations in Studio Web, or update `uip`.
 
