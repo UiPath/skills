@@ -108,6 +108,15 @@ test("the studioweb solution skill creates or opens a solution when none is open
   assert.match(section, /one solution per request/);
   assert.match(section, /`limit-reached`.*tell the user what is pinned.*unpin only a solution they name/);
   assert.match(section, /do only what this section or Autopilot's homepage instructions describe/);
+  assert.match(section, /To duplicate, copy or clone one of the user's solutions, find its id with `uip solution list`, then run the command once and report the copy's name:/);
+  assert.match(section, /^ *uip solution duplicate <solution-id> --location <local\|cloud> --output json$/m);
+  assert.match(section, /the user must click "Select folder" in Studio Web and choose a destination/);
+  assert.match(section, /when the user gave a name for it, say that it cannot be chosen here and report the name the copy got/);
+  assert.match(section, /open the copy only when the request asks for it/);
+  assert.match(section, /passing the `id` and `location` that `duplicate` returned/);
+  assert.match(section, /Never run `duplicate` again on your own after `in-progress`, `unconfirmed`, a timeout or an interruption/);
+  assert.match(section, /A Git repository URL is not a solution to duplicate: point the user to \*\*Clone solution\*\*/);
+  assert.match(section, /After any other command fails, follow the `Instructions` in its result\./);
   assert.doesNotMatch(skill, /never create another/);
   assert.doesNotMatch(readFileSync(join(output, "uipath-solution", "references", "develop-solution.md"), "utf8"), /never create another/);
 });
