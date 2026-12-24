@@ -552,12 +552,14 @@ jobs:
           # is the evaluation-side model (llm_judge + the simulated user), which stays
           # on Claude on purpose — the grader must not move with the agent.
           AGENT_MODEL: ${{ vars.CODEX_MODEL }}
+          # Paths from the PR: expand them as data, never paste them into the script.
+          TASK_GLOBS: ${{ needs.detect.outputs.task_globs }}
         working-directory: tests
         id: smoke
         run: |
           shopt -s globstar nullglob
-          echo "Running: coder-eval run ${{ needs.detect.outputs.task_globs }} --type codex --model $AGENT_MODEL --tags smoke -j $TASK_PARALLELISM"
-          coder-eval run ${{ needs.detect.outputs.task_globs }} \
+          echo "Running: coder-eval run $TASK_GLOBS --type codex --model $AGENT_MODEL --tags smoke -j $TASK_PARALLELISM"
+          coder-eval run $TASK_GLOBS \
             -e experiments/smoke.yaml \
             --type codex \
             --model "$AGENT_MODEL" \
