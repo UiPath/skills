@@ -133,7 +133,8 @@ Without `bpmn-api.md`, use `dist/api-members.md` by field/method and `dist/api-i
 | Connectors/external work | `connector`, `externalAgent`, `externalWorkflow` | [Connectors](references/connectors.md) | `examples/NotifyChannel.bpmn.ts` |
 | Connector event start/wait | `eventTrigger`, `waitForEvent` | [Connector events](references/connectors.md#6-connector-events) | — |
 | A connector step in a draft with no connection (offline, or no real ids allowed) | symbolic `connector` bindings or bare `task` | [Unresolved connector draft](references/connectors.md#7-draft-with-an-unresolved-connector) | — |
-| Data Fabric | `dataService` | [Connections](references/bpmn-runtime.md#connectors-and-bindings) | `examples/ContractRegistry.bpmn.ts` |
+| Data Fabric record: create, read one, update, delete | `dataFabric` | [Connections](references/bpmn-runtime.md#connectors-and-bindings) | — |
+| Data Fabric files, multi-record queries, paging | `dataService` | [Connections](references/bpmn-runtime.md#connectors-and-bindings) | `examples/ContractRegistry.bpmn.ts` |
 | Any registry type, typed method or not | `activity` | [Registry extension types](references/bpmn-registry.md#registry-extension-types) | `examples/InvoiceApproval.bpmn.ts` |
 | Existing BPMN | `bpmn decompile`, `check`, `merge` | [Brownfield](references/bpmn-runtime.md#brownfield-editing) | `examples/NotifyChannel.bpmn.ts` |
 | Metadata/package/layout | `metadata`, project metadata, `bpmn format` | [Contract metadata](references/bpmn-packaging.md#contract-metadata) | `examples/NotifyChannel.bpmn.ts` |
