@@ -89,7 +89,7 @@ uip maestro bpmn eval add "approved route" \
 1. Name the evaluator in `--evaluators`; a set never links it by default.
 2. Give every data point of that set `--expected-steps` (space-separated element ids). Without it: exit 3, nothing written.
 3. Check each id against the `.bpmn` yourself. The CLI does not, because a step can belong to a called child process; a mistyped id only shows up as a failed score.
-4. Step order does not count by default (`matchMode` `by_step_id`). To grade order, set `evaluatorConfig.matchMode` in the evaluator's JSON file to `exact_order` or `ordered_subset`.
+4. Step order does not count by default (`matchMode` `by_step_id`). To grade order, set `evaluatorConfig.matchMode` in the evaluator's JSON file to `ordered_subset` when `--expected-steps` lists only the main steps, or `exact_order` when it lists every element the run passes through. `exact_order` compares by position, so one missing element fails every step after it.
 
 ## Simulations — stop an eval from really sending
 
