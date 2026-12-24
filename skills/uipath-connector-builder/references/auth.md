@@ -291,7 +291,7 @@ get a `validate` warning when it is missing. OAuth/JWT flows (token exchange cat
 creds), `none` (no credentials), and the FPS family (platform identity) are exempt —
 `validate` does not ask for a probe there. Details: [system-resources.md](system-resources.md) §provisionAuthValidation.
 
-Community route: do not pass `--validation-vendor-path` or the `--api-key-*` flags; they are refused. For auth, follow [auth-script.md](auth-script.md). `validate` does not ask for a probe there.
+Community route: do not pass `--validation-vendor-path` or the `--api-key-*` flags; they are refused. For auth, follow [auth-script.md](auth-script.md). A vendor that hands out its own token from a login call is covered there: [Token from a login call](auth-script.md#token-from-a-login-call). `validate` does not ask for a probe there.
 
 ## System (lifecycle) resources — `auth system`
 

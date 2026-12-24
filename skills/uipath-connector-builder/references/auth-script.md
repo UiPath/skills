@@ -88,6 +88,50 @@ async function test() {
 }
 ```
 
+## Token from a login call
+
+The vendor trades the user name and password, or a key, for a token at its own endpoint, and it is not OAuth: for example `GET /login?user=…&pass=…`, then `?token=…` on every call. Use `basic` (or `apiKey` when there is one secret). `connect` makes the login call and puts only the token in `requestBase`, so the activities never send the password. `execute` is as above, plus `case 'refresh': return refresh();`.
+
+```javascript
+const login = () => intsvc.http({
+  method: 'GET',
+  url: '<LOGIN_PATH>',
+  query: { user: cfg.get('username'), pass: cfg.get('password') },
+});
+
+async function connect() {
+  const r = await login();
+  if (!r.ok) return r;
+  const token = r.body?.data?.token;   // where the vendor's docs put it
+  if (!token) {
+    return { ok: false, status: 400, headers: { 'content-type': 'application/json' }, body: { message: 'The vendor returned no token.' } };
+  }
+  return {
+    ok: true,
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+    body: {
+      connectionIdentity: '<VENDOR_NAME> account',
+      config: {},
+      requestBase: { query: { token } },   // or { headers: { … } }
+      expiresIn: 3600,   // seconds, from the vendor's docs or reply; leave it out when the token does not expire
+    },
+  };
+}
+
+async function refresh() {
+  return connect();
+}
+
+async function test() {
+  const r = await connect();
+  if (!r.ok) return r;
+  return { ok: true, status: 200, headers: { 'content-type': 'application/json' }, body: {} };
+}
+```
+
+Send the credentials in the query only when the vendor takes them nowhere else: URLs end up in logs. Prefer its POST body or header.
+
 ## requestBase
 
 Always `{ headers }`, `{ query }` or both. A bare header map stores no credential and every activity call then fails.
