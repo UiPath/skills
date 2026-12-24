@@ -159,13 +159,13 @@ namespace MyTestProject
 ```
 
 **Assertion methods (via `testing` service):**
-- `testing.VerifyExpression(bool condition, string outputMessage = null)` — assert a boolean condition is true
-- `testing.VerifyAreEqual<T>(T expected, T actual, string outputMessage = null)` — assert equality
-- `testing.VerifyAreNotEqual<T>(T notExpected, T actual, string outputMessage = null)` — assert inequality
-- `testing.VerifyContains(string full, string part, string outputMessage = null)` — assert string containment
-- `testing.VerifyRange(double value, double min, double max, string outputMessage = null)` — assert value in range
-- `testing.SetTestDataQueueItems(...)` — set up test data from data queues
-- `testing.GetTestDataQueueItem(...)` — get next test data item
+- `testing.VerifyExpression(bool expression, string outputMessageFormat)` — assert a boolean condition is true
+- `testing.VerifyExpressionWithOperator(object first, Comparison operatorValue, object second, string outputMessageFormat = null)` — assert with an operator, e.g. `Comparison.RegexMatch`
+- `testing.VerifyRange(object expression, VerificationType verificationType, object lowerLimit, object upperLimit, string outputMessageFormat = null)` — assert a value `IsWithin` or `IsNotWithin` a range
+- `testing.VerifyAreEqual(object first, object second, string outputMessageFormat = null)` — assert equality. Same shape: `VerifyAreNotEqual`, `VerifyContains`, `VerifyIsGreater`, `VerifyIsGreaterOrEqual`, `VerifyIsLess`, `VerifyIsLessOrEqual`, `VerifyIsRegexMatch`
+- `testing.AddTestDataQueueItem(...)`, `testing.GetTestDataQueueItem(...)` — add a test data item, get the next one
+
+**Continue on failure, title, screenshots:** only `VerifyExpression`, `VerifyExpressionWithOperator` and `VerifyRange` have the overload that ends in `bool continueOnFailure, string alternativeVerificationTitle, bool takeScreenshotInCaseOfFailingAssertion, bool takeScreenshotInCaseOfSucceedingAssertion`. None of these has a default: pass the message and all four, or the call is `CS7036`. On any other `Verify*` method, `continueOnFailure:` is `CS1739`; use `VerifyExpressionWithOperator` instead.
 
 **Test cases can invoke other workflows:**
 ```csharp
@@ -428,7 +428,7 @@ Detailed coding rules, best practices, anti-patterns, and troubleshooting for co
 
 **CRITICAL: Only include `using` statements for namespaces actually used in the file.** Adding usings for packages not in `project.json` will cause compile errors.
 
-**Ignore editor "unnecessary using" hints.** A UiPath project has no `.csproj`, so IDE diagnostics on a `.cs` (`Using directive is unnecessary` / IDE0005) run without the project's references. `uip rpa validate` / `build` is the only compile verdict. There are no implicit or global usings: `System` supplies `Exception`, `TimeSpan`; `System.Collections.Generic` → `List<T>`, `IDictionary`; `UiPath.CodedWorkflows` → `[Workflow]`, `[TestCase]`, `LogLevel`, `IBeforeAfterRun`, `CodedWorkflowBase`.
+**Ignore editor "unnecessary using" hints.** A UiPath project has no `.csproj`, so IDE diagnostics on a `.cs` (`Using directive is unnecessary` / IDE0005) run without the project's references. `uip rpa validate` / `build` is the only compile verdict. There are no implicit or global usings: `System` supplies `Exception`, `TimeSpan`; `System.Collections.Generic` → `List<T>`, `IDictionary`; `UiPath.CodedWorkflows` → `[Workflow]`, `[TestCase]`, `LogLevel`, `IBeforeAfterRun`, `BeforeRunContext`, `AfterRunContext`, `CodedWorkflowBase`.
 
 **Minimal using statements** (always safe in any workflow/test case file):
 ```csharp
@@ -445,9 +445,12 @@ using UiPath.Core.Activities.Storage;       // only if using storage APIs
 using UiPath.Orchestrator.Client.Models;    // only if using Orchestrator models
 
 // If using testing.* service (UiPath.Testing.Activities package):
-using UiPath.Testing;
-using UiPath.Testing.Enums;                 // only if using testing enums
-using UiPath.Testing.Activities.TestData;   // only if using test data queues
+using UiPath.Testing;                       // Comparison (VerifyExpressionWithOperator)
+using UiPath.Testing.API;                   // ITestingService, only if a helper class takes it as a parameter
+using UiPath.Testing.Activities;            // VerificationType (VerifyRange)
+using UiPath.Testing.Enums;                 // Case (RandomString) only; Comparison is not here
+using UiPath.Testing.Core;                  // TestDataQueueItem
+using UiPath.Testing.Activities.TestDataQueues.Enums; // TestDataQueueItemStatus
 
 // If using uiAutomation.* service (UiPath.UIAutomation.Activities package):
 using UiPath.UIAutomationNext.API.Contracts; // IUiAutomationAppService

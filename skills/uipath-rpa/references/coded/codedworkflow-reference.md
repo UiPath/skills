@@ -64,7 +64,7 @@ For infrastructure/cloud packages (azure, gcp, aws, azureAD, citrix, hyperv, etc
 
 | Method | Description |
 |--------|-------------|
-| `Log(string message, LogLevel level = LogLevel.Info, IDictionary<string, object> additionalLogFields = null)` | Output log messages with optional level and custom fields. Valid `LogLevel` values: `Trace`, `Verbose`, `Info`, `Warn`, `Error`, `Fatal`. Note: `LogLevel.Warning` does not exist — use `LogLevel.Warn` |
+| `Log(string message, LogLevel level = LogLevel.Info, IDictionary<string, object> additionalLogFields = null)` | Output log messages with optional level and custom fields. Valid `LogLevel` (`UiPath.CodedWorkflows`) values: `Trace`, `Info`, `Warn`, `Error`, `Fatal`. Note: `LogLevel.Warning` and `LogLevel.Verbose` do not exist — use `LogLevel.Warn` and `LogLevel.Trace` |
 | `Delay(TimeSpan time)` / `Delay(int delayMs)` | Pause execution synchronously |
 | `DelayAsync(TimeSpan time)` / `DelayAsync(int delayMs)` | Pause execution asynchronously |
 | `BuildClient(string scope = "Orchestrator", bool force = true)` | Build an authenticated `HttpClient` for Orchestrator or custom scopes |
@@ -320,7 +320,7 @@ namespace MyProject
 - **They combine:** use `partial class CodedWorkflow : CodedWorkflowBase, IBeforeAfterRun` when you want hooks on every file
 - **Use `IBeforeAfterRun` on individual files** when only specific workflows/test cases need setup/teardown
 - **Use `partial class CodedWorkflow`** (without hooks) to add shared methods, properties, or constants
-- **Context objects** (`BeforeRunContext`, `AfterRunContext`) provide `RelativeFilePath`, `WorkflowFilePath`, etc.
+- **Context objects** (`BeforeRunContext`, `AfterRunContext`) provide `RelativeFilePath`; `AfterRunContext` adds `Exception` (`null` when the run succeeded). There is no `WorkflowFilePath`
 - **After() runs even on failure** — guaranteed cleanup
 
 ### When to Use Which
@@ -372,6 +372,10 @@ uip rpa packages inspect --package-name CsvHelper --package-version 33.1.0
 # Inspect a local .nupkg file directly
 uip rpa packages inspect --nupkg-path ~/.nuget/packages/csvhelper/33.1.0/csvhelper.33.1.0.nupkg
 ```
+
+### Official Docs
+
+`uip docsai ask "<question>" --output json` searches [docs.uipath.com](https://docs.uipath.com), including [coded automations](https://docs.uipath.com/studio/standalone/latest/user-guide/coded-automations-introduction) and the [testing APIs](https://docs.uipath.com/activities/other/latest/workflow/testing-apis). Use it for concepts and method descriptions. Those pages often leave out a type's namespace (`Comparison`, `LogLevel`, `BeforeRunContext`): never infer one. Take it from the package docs or `packages inspect`.
 
 ### When to Use
 
