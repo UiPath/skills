@@ -309,7 +309,7 @@ Error-severity analyzer rules fail `analyze`, `build`, and `pack`; per-file `val
 |---|---|---|
 | `ST-SEC-007` | A `SecureString` workflow argument | Carry the credential asset name; read the secret inside the consuming scope. |
 | `ST-SEC-008` | A `SecureString` variable used outside its declaring scope | Declare it on the Sequence directly containing both its creator and consumers. |
-| `ST-SEC-009` | Converting a `SecureString` to text (`NetworkCredential(…).Password`) for a plain-string property | Read an identifier from a Text asset or a credential asset's user name; pass request secrets as `SecureString` to the code step and convert inside it. |
+| `ST-SEC-009` | Converting a `SecureString` to text (`NetworkCredential(…).Password`) for a plain-string property | Read an identifier from a Text asset or a credential asset's user name; pass request secrets as `SecureString` to the code step and convert inside it. For an activity that takes its key only as text, such as `ApiKey` of UiPath Document OCR, make the call in a coded workflow that receives the asset name and reads the key itself. Where coded workflows are not an option (Studio Web), return the text from an Invoke Code step right before the activity, into a variable of the same Sequence, and never log or pass that variable. |
 | `ST-DBP-002` | More than 20 workflow arguments | Put them in one options object/coded class. |
 | `UI-REL-001` | Literal `idx` above 2 in a strict selector | Replace it with a stable attribute by reconfiguring the target (SKILL.md Rule 7). |
 
