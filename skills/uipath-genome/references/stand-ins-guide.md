@@ -25,11 +25,11 @@ It works in a folder outside every project, and opens and closes only its own wi
 ## The windows of a desktop application
 
 1. **List the controls** the source recognises in it: the executable, the window, and every attribute recorded on each control, the matched ones apart from the rest.
-2. **Write the program,** as small as it can be, under the recorded executable's name, in the technology the attributes come from:
+2. **Write the program,** as small as it can be, under an executable name no real program has (`<name>-standin.exe`), which the window selectors under trial then name instead of the recorded one: under the recorded name they could reach a window of the user's. It is written in the technology the attributes come from:
    - Win32: windows and controls created through the Windows API. A recorded class of another toolkit (`TEdit`, `ThunderRT6CommandButton`) is registered under that name with the behaviour of the standard control it stands for (`GetClassInfoEx` on `Edit`, `Button` or `ComboBox`, then `RegisterClassEx`), and each control gets its recorded id. The accessible names and roles follow from the captions and the standard control.
    - UI Automation: a WPF window whose controls carry the recorded id and name, with an automation peer that reports the recorded class and control type.
-   - Java: a Swing window whose components carry the recorded names and accessible names.
-   What repeats stands there twice, as on a page. A refusal or a question comes up as the window the source waits for.
+   - Java: a Swing window whose components carry the recorded names and accessible names, internal frames and panels nested as recorded. It runs as `java.exe`, so its title carries a mark the window selectors ask for.
+   What repeats stands there twice, as on a page. A refusal or a question comes up as the window the source waits for, opened once the click that causes it has returned (`SwingUtilities.invokeLater`): a simulated click otherwise waits until that window is closed.
 3. **Prove the program:** read each control's attributes with the UI Automation package's attribute listing. Every attribute the source matches holds, and only on the controls the source tells apart by a position.
 
 ## Every selector on every page
@@ -44,14 +44,14 @@ It works in a folder outside every project, and opens and closes only its own wi
 ## The automation on the stand-in
 
 1. **Write the cases before anything runs,** from the source alone, up to about ten: the plain good one, then one per outcome the source tells apart (a refused sign-in, nothing found, a refused value, no answer). Each has its input, how the stand-in answers, and what must happen, with its place in the source: what the stand-in receives, the outputs and messages, whether another try follows. Where the source does something odd, the case expects just that, and the oddity is returned.
-2. **Build the stand-in:** a server on this machine that answers as the case says and keeps everything it receives. A website serves the proven pages, in one layout, and changes them as the source expects after each click. A web service answers the calls the source makes, in the form the source reads. A desktop program opens the windows the source expects after each step and writes down what was typed, chosen and clicked.
+2. **Build the stand-in:** a server on this machine that answers as the case says and keeps everything it receives. A website serves the proven pages, in one layout, and changes them as the source expects after each click. A web service answers the calls the source makes, in the form the source reads. A desktop program opens the windows the source expects after each step and writes down what was typed, chosen and clicked. Every kind keeps the values it was sent, since most comparisons need them.
 3. **Make the copy that runs,** in your folder. Nothing it does may reach a real system:
-   - Every address in its settings is the stand-in's, every recipient `nobody@example.invalid`.
+   - Every address in its settings is the stand-in's, and every recipient setting has an address of its own that leads nowhere (`<setting>@example.invalid`), so that a case can check who gets what.
    - A step on anything else (a mail, an upload, a database, a queue, an asset, a credential) becomes a log line with what it would have sent and an assignment of what it would have returned. Workflows no case reaches are taken out. A library with such steps is packed from its own copy under a version of its own, into a feed in your folder that the copy installs it from.
-   - Waits may be shortened, the number of tries not. A private browser window becomes a normal one.
+   - Waits may be shortened, those typed in a workflow included, the number of tries not. A private browser window becomes a normal one.
    - Before the first run, search the copy for every address, recipient, account and shared path of the export and of the projects' settings. While one is left, nothing runs.
    A build error the replacements brought in is corrected in the copy and is no finding.
-4. **Run each case** from a clean stand-in, through a small workflow of your own that hands the automation its inputs and keeps its outputs.
+4. **Run each case** from a clean stand-in, through a small workflow of your own that hands the automation its inputs and keeps its outputs. It calls the outermost workflow whose steps are not all replaced. A run that cannot load the copy's library, although the copy builds, is served by a Studio host that was started before the library was installed: close the project in it and run again.
 5. **Compare** what the stand-in received, the outputs and the log with the case. For a difference, go back to the source and decide: the automation is wrong, the stand-in is wrong (correct it and run again), or the source leaves it open. An input method the program refuses is no fault of the automation, since the real application may take it: it becomes a live check.
 
 ## Return
