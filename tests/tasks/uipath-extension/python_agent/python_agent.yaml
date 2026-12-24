@@ -68,10 +68,9 @@ success_criteria:
     pass_threshold: 1.0
   - type: run_command
     description: "The finished agent passes local gates"
+    # validate refuses an environment inside the project, so the gates run under the workspace .venv, never echo/.venv
     command: |
-      if [ -f echo/.venv/bin/activate ]; then
-        . echo/.venv/bin/activate
-      elif [ -f .venv/bin/activate ]; then
+      if [ -f .venv/bin/activate ]; then
         . .venv/bin/activate
       fi
       cd echo && uip extension validate --output json
