@@ -35,6 +35,7 @@ Every change needs explicit approval for that node, version and tenant. Show the
 - Never pass a `--version` lower than `InstalledVersion`. The service does not downgrade a node. A current CLI rejects that request, and an older one reports a success that did not happen.
 - `upgrade` needs an install record and a newer version. Without a record it fails and names `install`.
 - Before asking for approval, compare the major version of `InstalledVersion` with the target. `view` has no `Major` field, and `--version` skips the CLI's own major stop. If the target major is higher, tell the user the change can break flows that use the node. Then pass the approved version with `--version`.
+- A matching major does not prove the change is safe for the caller, because the record can belong to another user. Before an `install` over an existing record, ask which version the user has now. If it has a lower major or they do not know, give the same warning.
 - Function and agent changes apply to the caller's personal workspace. Connector installs and upgrades apply to the whole tenant, so get approval for that scope. `uninstall` rejects connectors. Tell the user to remove a connector on the Integration Service page of the tenant.
 - `uninstall` removes every version from the caller's workspace only. Another user's record stays, so `view` can still show an installed version afterwards. Report that as expected.
 
