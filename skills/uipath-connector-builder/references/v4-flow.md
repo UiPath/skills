@@ -95,7 +95,7 @@ Only when the user picked the **Publish and Test** option. Start after `publish 
 uip is connections create <CONNECTOR_KEY> --output json
 
 # 2. After the user has authorized it, find the connection and check it.
-uip is connections list <CONNECTOR_KEY> --output json
+uip is connections list <CONNECTOR_KEY> --refresh --output json
 uip is connections ping <CONNECTION_ID>
 
 # 3. Run one script per call. Inputs: --query for query inputs, --body for request fields.
@@ -105,7 +105,7 @@ uip is resources run script --connection-id <CONNECTION_ID> \
 ```
 
 1. **Create the connection.** Run from your shell, `create` returns `AuthorizationPending` with `Data.AuthUrl`. Give the user that link in the final message of your turn, as its last line, with the expiry above it (it expires within minutes). Run no other command in the foreground after `create` in that turn, also when its output names one: the user sees in full only the final message of a turn, and a running command hides the link. Go on when the user says the connection is created. Never ask for a credential in the chat.
-2. **Find it.** Take the newest connection of the connector from `list`, and go on only when `ping` succeeds.
+2. **Find it.** Take the newest connection of the connector from `list`; `--refresh` reads the tenant, not the cached list, which can still show an older connection as the newest. Go on only when `ping` succeeds.
 3. **Ask what to test** (`AskUserQuestion`), with these three options as written:
 
    | Option | Scripts to run |
@@ -130,7 +130,7 @@ Only when the connector is built for use in a flow. A standalone build skips thi
 A flow can bind the connector only when the tenant has an enabled connection for it, and a plain publish creates none. After `publish --wait` ends in `SUCCESS`, whichever option the user picked, run:
 
 ```bash
-uip is connections list <CONNECTOR_KEY> --all-folders --output json
+uip is connections list <CONNECTOR_KEY> --all-folders --refresh --output json
 ```
 
 - **A row has `State: Enabled`** (the **Publish and Test** option leaves one): nothing to do.
