@@ -25,6 +25,7 @@ Act on each violation's `rule`, `file` and `suggestion` (`Rule`, `File`, `Sugges
 | `XF-014`, `XF-015` | local | Declare the object property or add the join per [mapping-yarrrml-guide.md](mapping-yarrrml-guide.md#joins) |
 | `XF-017` | local | A relationship cycle among the ontology's entities. After confirmation, remove one RELATIONSHIP field of the loop locally (`cd "<SOLUTION_DIR>" && uip df entities update <E> --local --body "$(cat "<CHANGE_FILE>")" --output json` with `removeFields`), keep the inverse in the schema ([owl-patterns-guide.md](owl-patterns-guide.md#inverse-properties)), then validate |
 | `XF-019` | local | Copy the choice-set value names exactly into `sh:in`; add a missing value with `cd "<SOLUTION_DIR>" && uip df choice-set-values create <C> <VALUE> --local --output json`, or author a missing choice set with `cd "<SOLUTION_DIR>" && uip df choice-sets create <C> --local --output json` and its values, then validate |
+| `XF-022` | local | Change the property's `DataPropertyRange` to `xsd:string` in `{name}.ofn`: that range is what fails at deploy. Then drop `xsd:anyURI` from its mapping entry and its `sh:datatype`, so the three files agree; `artifacts check`, `files add`, validate |
 | `ZIP-001` | local | The zip exceeds the service limits. Split large constraint files or trim summary and context, then `uip ont files add` again |
 | `SVC-001` | service | Every service finding is `SVC-001` on the named file. Fix the syntax it names; same loop |
 | `ENTITY_ID_IGNORED` | service | An `SVC-001` WARNING naming it; same fix as `MAP-012` |
