@@ -81,7 +81,8 @@ Use `uip insights` for job, queue, and machine monitoring, monitoring-scope disc
    ```
 
 2. Read the guide the Task Navigation table below names for this task, and none where it names none.
-3. For a job investigation, check `uip --version` first. **CLI 1.209 and older have no
+   For a job investigation, run `uip --version` first, because the guide depends on it.
+3. Job investigations depend on that version. **CLI 1.209 and older have no
    `jobs investigate`**: don't try it, and run the matching numbered chain in
    [`references/investigation-playbook-guide.md`](references/investigation-playbook-guide.md)
    instead. On a newer CLI, run one `uip insights jobs investigate` playbook instead of issuing the

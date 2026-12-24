@@ -15,8 +15,9 @@ what each playbook reads.
 | 6. Health for one folder | `investigate folder --folder-name <name>` | `filter-folders list`, `summary`, `top-failures` |
 
 Four traps in the raw API that the commands close. Each one is read off the backend handler the CLI
-source cites for that route. Both the playbooks and the seven plain reads project their responses,
-so a caller of either meets none of these, and the chains below are written against the projected
+source cites for that route. On a CLI newer than 1.209, both the playbooks and the seven plain reads
+project their responses, so a caller of either meets none of these. On 1.209 and older the plain
+reads print the raw response, so all four apply. The chains below are written against the projected
 shape:
 
 - `failures-by-reason` carries the terminal-job total, not a failure count. The controller fills it
@@ -28,7 +29,7 @@ shape:
   The reads name every one, so there is no "first series" to index into.
 - `failure-details` reports no machine name and no exception type, whatever the DTO suggests.
 
-Each command's `Instructions` names the caveats on the numbers it just returned. Quote those.
+Where a command returns `Instructions`, they name the caveats on its numbers. Quote those.
 
 ## The chains, for a CLI without the verb
 
