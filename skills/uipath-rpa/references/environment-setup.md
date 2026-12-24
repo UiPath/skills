@@ -28,7 +28,7 @@ For IS connections, workflow examples, or cloud features, run:
 uip login
 ```
 
-For 401, 403, or “not authenticated” errors, prompt the user to run `uip login` against their UiPath Cloud tenant.
+For 401 or “not authenticated” errors, prompt the user to run `uip login` against their UiPath Cloud tenant. A 403 while logged in is a missing permission: see [cli-reference.md § Authentication](cli-reference.md#authentication).
 
 ## Step 0.3: Creating a New Project
 
