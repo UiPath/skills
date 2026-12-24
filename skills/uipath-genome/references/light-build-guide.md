@@ -41,7 +41,7 @@ The approved genome answers the configuration questions; none is asked again. No
 You build <ALL | PART> of a migration in <ROOT>. Work with absolute paths and write nothing outside <ROOT>.
 
 Read in one message:
-- <GENOME_MD>, <OBJECT_RENDERINGS, one per object you take over>, <TARGET_CATALOG>
+- <GENOME_MD>, <OBJECT_RENDERINGS, one per object you take over>, <TARGET_CATALOG, only the elements those objects act on>
 - in <SKILL_DIR>/references/, whole: light-build-guide.md, composite-interactions-guide.md, ui-verification-guide.md,
   selector-translation-guide.md, <selector-translation-web-guide.md, -sap-guide.md, -desktop-guide.md: those of the
   applications>, offline-definition-workarounds-guide.md
@@ -52,10 +52,10 @@ Read in one message:
   empty value there is not always what the same word is in .NET
 The guides also serve a build from a full genome. Here an object's rendering stands for the step table and the table of
 source facts, <TARGET_CATALOG> for the target catalog, the light genome for every component genome, its Decided for the
-configuration answers, its To Prove on the Real Applications for the live checks and TODO rows, its From Old to New for the
-correspondence table, and what you return for every report. The Source fidelity answer is the one that keeps the source's
-names and shape where UiPath's way does not differ, unless the genome says otherwise. Keep a target spec, a link table or a
-registry only where it helps you. Follow no link from them to a guide that is not listed here.
+configuration answers, its To Prove on the Real Applications for the live-checks file and the TODO rows, its From Old to
+New for the correspondence table, and what you return for every report. The Source fidelity answer is the one that keeps
+the source's names and shape where UiPath's way does not differ, unless the genome says otherwise. Keep a target spec, a
+link table or a registry only where it helps you. Follow no link from them to a guide that is not listed here.
 Then invoke <OWNING_SKILLS> and build as each says: what to read of a skill and of the package docs, and when, is the
 skill's to say. With each package doc you read and each tool
 you use, read its row of <SKILL_DIR>/references/package-doc-errata-guide.md: some docs are wrong where nothing reports it.
@@ -137,7 +137,7 @@ It is the hand-off: no completion report and no hand-off folder is written besid
 
 The final message: what was built and where, what differs from today, what was not tested, what has to exist before the first run, and the path of the light genome. It ends with two questions, each skipped when the request answers it:
 
-1. **Deploy it, with its triggers off or started, or not now?** Only the user's answer deploys anything; `State` then also names where it runs. Offer started triggers only once the user has said that the old automation is switched off: until then both would work the same items, and switching it off stands in Before the First Run.
+1. **Deploy it, with its triggers off or started, or not now?** Only the user's answer deploys anything; `State` then also names where it runs. Offer started triggers only once the user has said that the old automation is switched off: until then both would work the same items, and switching it off stands in Before the First Run. Where both are to run side by side for a while, Before the First Run says what keeps them apart instead: an input, a queue, recipients or accounts of its own for each.
 2. **Do you also want the full genome?** It describes every step of the finished robot. It is worth having when others will maintain the robot, or when its documentation or a process map is to be made from it; otherwise the light genome is enough.
 
 **On a yes to the full genome:** it is written with `uipath-planner`, `extract "<PROJECTS_DIR>"`, naming the light genome and quoting the yes. Where the host has subagents, start one on your own model for it, since this session's context is full of the build: it invokes the skill, asks nobody, and returns the genome's path, its `CHECK` files, its open questions and where the light genome differs from the projects. An agent that was started cannot start others, so start the reader of each `CHECK` file yourself, on the builder's model, with this prompt alone: "Follow the instructions at the top of `<CHECK file>`." Hand what they return, and the user's answers to the open questions, back to it. Without subagents, invoke the skill here. `uipath-planner` not installed → say the full genome needs it.
