@@ -43,12 +43,12 @@ Examples:
 Run these selectors to extract GUIDs:
 
 ```bash
-jq -r '.Data[] | select(.name == "Orchestrator") | .id' /tmp/sources.json
-jq -r '.Data[] | select(.name == "Orchestrator") | .eventTargets[] | select(.name == "Folders") | .id' /tmp/sources.json
-jq -r '.Data[] | select(.name == "Orchestrator") | .eventTargets[] | select(.name == "Folders") | .eventTypes[] | select(.name == "Delete folder") | .id' /tmp/sources.json
+jq -r '.Data[] | select(.Name == "Orchestrator") | .Id' /tmp/sources.json
+jq -r '.Data[] | select(.Name == "Orchestrator") | .EventTargets[] | select(.Name == "Folders") | .Id' /tmp/sources.json
+jq -r '.Data[] | select(.Name == "Orchestrator") | .EventTargets[] | select(.Name == "Folders") | .EventTypes[] | select(.Name == "Delete folder") | .Id' /tmp/sources.json
 ```
 
-Use the CLI’s lowerCamelCase response fields (`name`, `id`, `eventTargets`, `eventTypes`) in `jq`, not the metadata shape (`Name`, `Id`, `EventTargets`, `EventTypes`).
+The CLI prints PascalCase fields (`Name`, `Id`, `EventTargets`, `EventTypes`); `jq` is case-sensitive.
 
 ### Step 3 — Query filtered events
 
@@ -65,19 +65,19 @@ uip admin audit tenant events \
   --output json
 ```
 
-For more than 50 results, increase `--limit`. The CLI paginates internally for `--limit > 200`; each server call is clamped to 200 and the tool follows `previous` automatically. Do not loop on `--from-date`/`--to-date` or chase cursor flags.
+For more than 50 results, increase `--limit`. The CLI paginates internally for `--limit > 200`; each server call is clamped to 200 and the tool follows `Previous` automatically. Do not loop on `--from-date`/`--to-date` or chase cursor flags.
 
 ### Step 4 — Present matching events
 
-For each `auditEvent` in `Data.auditEvents`, report `createdOn` in UTC; `actorName`, falling back to `actorEmail` or `actorId`; parsed JSON-encoded `eventDetails`, including resource-specific identifying fields; and `status`, translating `0` → `Success` and `1` → `Failure`.
+For each `auditEvent` in `Data.AuditEvents`, report `CreatedOn` in UTC; `ActorName`, falling back to `ActorEmail` or `ActorId`; parsed JSON-encoded `EventDetails`, including resource-specific identifying fields; and `Status`, translating `0` → `Success` and `1` → `Failure`.
 
-If `Data.previous` is non-null, say: “older results available — extend the window with `--from-date <earlier>` to see more.”
+If `Data.Previous` is non-null, say: “older results available — extend the window with `--from-date <earlier>` to see more.”
 
 ### Step 5 — Report no match safely
 
 A “who did it” query with no matching event means **no such event was found**. State the negative result plainly with scope, source/target/type, and window; offer to widen the window, try the other scope, or check whether the resource existed.
 
-Never identify an actor from an adjacent event, different resource, different type, or broad `--search` hit. Do not broaden filters until something returns and present that as the culprit. Two or three targeted empty queries are a complete investigation; stop and report them. Name an actor only when the cited event matches the requested resource and verb, and quote `createdOn` plus the identifying `eventDetails` field for verification.
+Never identify an actor from an adjacent event, different resource, different type, or broad `--search` hit. Do not broaden filters until something returns and present that as the culprit. Two or three targeted empty queries are a complete investigation; stop and report them. Name an actor only when the cited event matches the requested resource and verb, and quote `CreatedOn` plus the identifying `EventDetails` field for verification.
 
 Before concluding that the action never happened, rule out a deliberate gap: an active exclusion rule hides its matching events from both `events` and `export`, and neither response marks the omission. Run `uip admin audit org exclusions list --output json`; if a rule covers the source, target, type, or status you searched, report that the trail stops recording those events from the rule's `ActivatedOn` onward. That explains the silence — it never licenses naming an actor the query did not return. See [audit-exclusions-guide.md](./audit-exclusions-guide.md#when-an-investigation-comes-up-empty-check-the-exclusions).
 
@@ -85,9 +85,9 @@ Before concluding that the action never happened, rule out a deliberate gap: an 
 
 **Use scope `org`.** Org audit includes Identity Server / IdP authentication (`User Login`, password changes, MFA setup, federation, and SSO bindings), membership, license and billing, tenant lifecycle, org settings, and org-level robot accounts and external apps. Tenant-only activity includes Orchestrator runs, asset/queue/folder edits, Action Center tasks, Apps, AgentHub, Document Understanding, Integration Service, and Test Manager. AOps `Governance`, `Pipelines`, and `Source Control` are org sources.
 
-Audit events store actor identity in top-level indexed fields (`actorId`, `actorName`, `actorEmail`), not in `clientInfo`/`eventDetails`. Resolve `email → actorId` with `uip admin users list --search <email>`; do not use audit `--search <email>`. Audit `--search` scans `ClientInfo` (`ipAddress`/`ipCountry`) and `EventDetails` (such as login `Authentication`), neither of which contains the email.
+Audit events store actor identity in top-level indexed fields (`ActorId`, `ActorName`, `ActorEmail`), not in `ClientInfo`/`EventDetails`. Resolve `email → ActorId` with `uip admin users list --search <email>`; do not use audit `--search <email>`. Audit `--search` scans `ClientInfo` (`IpAddress`/`IpCountry`) and `EventDetails` (such as login `Authentication`), neither of which contains the email.
 
-### Step 1 — Resolve `actorId`
+### Step 1 — Resolve `ActorId`
 
 Run:
 
@@ -99,7 +99,7 @@ uip admin users list \
   --output-filter "[0].Id"
 ```
 
-The Identity Server user-list endpoint searches name/email columns and returns the user GUID, which equals the user’s audit-event `actorId`.
+The Identity Server user-list endpoint searches name/email columns and returns the user GUID, which equals the user’s audit-event `ActorId`.
 
 ### Step 2 — Find the `User Login` type GUID
 
@@ -107,10 +107,10 @@ Run `org sources`, not `tenant sources`:
 
 ```bash
 uip admin audit org sources --output json > /tmp/sources.json
-jq -r '.Data[] | select(.name == "Identity") | .eventTargets[] | select(.name == "Authentication") | .eventTypes[] | select(.name == "User Login") | .id' /tmp/sources.json
+jq -r '.Data[] | select(.Name == "Identity") | .EventTargets[] | select(.Name == "Authentication") | .EventTypes[] | select(.Name == "User Login") | .Id' /tmp/sources.json
 ```
 
-The path is `Identity` → `Authentication` → `User Login`, matching `event-metadata/definitions/org/identity.json`. `Robot Login`, `External App Login`, and `User Logout` are adjacent alternatives. If `jq` returns empty, run `.Data[].name` and `.eventTargets[].name` selectors to inspect candidate names; names can vary by region/version.
+The path is `Identity` → `Authentication` → `User Login`, matching `event-metadata/definitions/org/identity.json`. `Robot Login`, `External App Login`, and `User Logout` are adjacent alternatives. If `jq` returns empty, run `.Data[].Name` and `.EventTargets[].Name` selectors to inspect candidate names; names can vary by region/version.
 
 ### Step 3 — Query login events
 
@@ -142,13 +142,13 @@ uip admin audit org events \
   --output    json
 ```
 
-Only if Identity Server returns 4xx/5xx, the user is not in the org, or the sandbox blocks the call may you omit `--user-id`. Then query by `--type <USER_LOGIN_GUID>` plus dates and post-filter client-side on `actorEmail`/`actorName`; explicitly state that this fallback was used and why, and call the answer approximate.
+Only if Identity Server returns 4xx/5xx, the user is not in the org, or the sandbox blocks the call may you omit `--user-id`. Then query by `--type <USER_LOGIN_GUID>` plus dates and post-filter client-side on `ActorEmail`/`ActorName`; explicitly state that this fallback was used and why, and call the answer approximate.
 
-Use audit `--search` only for data in `clientInfo`/`eventDetails`, such as an IP (`--search "20.200.233.203"`), country code, authentication provider, or session ID. Do not use it for users.
+Use audit `--search` only for data in `ClientInfo`/`EventDetails`, such as an IP (`--search "20.200.233.203"`), country code, authentication provider, or session ID. Do not use it for users.
 
 ### Step 4 — Present
 
-For each event report `createdOn`, `clientInfo.ipAddress`/`clientInfo.ipCountry` parsed from `clientInfo`, and parsed `eventDetails`, typically including `AuthenticationProvider` and session information.
+For each event report `CreatedOn`, `ClientInfo.IpAddress`/`ClientInfo.IpCountry`, and parsed `EventDetails`, typically including `AuthenticationProvider` and session information.
 
 ## Investigation 3 — Give an audit dump for a date range
 
@@ -252,7 +252,7 @@ jq -r '.Data.AuditEvents | group_by(.EventType) | map({eventType: .[0].EventType
 
 ### Step 3 — Present
 
-Report the top 5 event types per scope, most active actors grouped by `actorName`, and events per day. For deeper analysis of one type, use Investigation 1’s `--source` and `--type` filtering pattern.
+Report the top 5 event types per scope, most active actors grouped by `ActorName`, and events per day. For deeper analysis of one type, use Investigation 1’s `--source` and `--type` filtering pattern.
 
 ## Choose the investigation
 
@@ -271,7 +271,7 @@ Exclusion rules are a configuration change, not an investigation: they are organ
 ## Common gotchas
 
 - **Tenant context:** `tenant` commands fail without an active tenant. Pass `--tenant-id <guid>` on every call, or ask the user to re-run `uip login` with a tenant.
-- **Pagination:** `next` means newer and is often null; `previous` means older. The CLI follows `previous` automatically for `--limit > 200`; do not reimplement it.
+- **Pagination:** `Next` means newer and is often null; `Previous` means older. The CLI follows `Previous` automatically for `--limit > 200`; do not reimplement it.
 - **Events dates:** a date-only ISO string means UTC midnight — `--from-date` given a bare `YYYY-MM-DD` resolves to `T00:00:00Z` on that day. To include the full final day, pass the day *after* the window as an exclusive `--to-date`, or give `--to-date` a full instant ending `T23:59:59.999Z`.
 - **Export dates:** bounds are inclusive whole UTC days. A whole month is its first and last day; a single day uses the same date for both. Do not use the events next-day convention for exports.
 - **Export lag:** the long-term store typically lags live `events` by up to 24–48 hours. Recent trailing days may be empty; offer to rerun later or end the window 2 days earlier when completeness matters.
@@ -287,5 +287,5 @@ Before waiting for a next-step choice, report:
 2. **Scope:** `org` or `tenant`, including any `--tenant-id` override.
 3. **Time window:** explicit ISO bounds, including bounds resolved from relative language.
 4. **Filters:** sources, types, users, and status.
-5. **Cursor state:** for `events`, state whether `Data.previous` is null (start of audit history) or populated (older results available; rerun with a larger `--limit`).
+5. **Cursor state:** for `events`, state whether `Data.Previous` is null (start of audit history) or populated (older results available; rerun with a larger `--limit`).
 6. **Next step:** ask whether to widen the window, export the slice, or filter by a user. Wait for the user’s choice unless the original request already asked for the follow-on sequence; complete that sequence before handing off. These are read-only queries, so do not pause to reconfirm already-requested work.

@@ -22,7 +22,7 @@ Run:
 uip admin users list --search "<EMAIL_OR_NAME>" --output json
 ```
 
-Extract `id` (GUID) and `isActive`. If `isActive` is `false`, the user is deactivated; that is the root cause — stop.
+Extract `Id` (GUID) and `IsActive`. If `IsActive` is `false`, the user is deactivated; that is the root cause — stop.
 
 ### Step 2 — Check effective access
 
@@ -38,7 +38,7 @@ For folder-level access, run:
 uip admin authorization check-access <USER_GUID> --scope Folder --folder-id <FOLDER_UUID> --output json
 ```
 
-Inspect `Data.roleAssignments[]`. Label every nested entry by `securityPrincipalType`: `User` with the queried id is a **direct** grant; `Group` is **inherited** through group membership. Record `roleName`, `ownerServiceName`, `scopeType`, and the grant's scope path for each granted role.
+Inspect `Data.RoleAssignments.Results[]`. Label every entry of its nested `RoleAssignments[]` by `SecurityPrincipalType`: `User` with the queried id is a **direct** grant; `Group` is **inherited** through group membership. Record `RoleName`, `ServiceName`, `RoleType`, and `Scope` (the grant's scope path) for each granted role.
 
 ### Step 3 — Check group membership
 
@@ -98,7 +98,7 @@ Run:
 uip admin users list --search "<EMAIL>" --output json
 ```
 
-Extract `id` for `--user-id`.
+Extract `Id` for `--user-id`.
 
 ### Step 2 — Discover login event types
 
@@ -111,7 +111,7 @@ uip admin audit org sources --output json > /tmp/sources.json
 Extract the User Login type GUID by running:
 
 ```bash
-jq -r '.Data[] | select(.name == "Identity") | .eventTargets[] | select(.name == "Authentication") | .eventTypes[] | select(.name == "User Login") | .id' /tmp/sources.json
+jq -r '.Data[] | select(.Name == "Identity") | .EventTargets[] | select(.Name == "Authentication") | .EventTypes[] | select(.Name == "User Login") | .Id' /tmp/sources.json
 ```
 
 ### Step 3 — Query login events
@@ -130,7 +130,7 @@ uip admin audit org events \
 
 ### Step 4 — Analyze
 
-For each `Data.auditEvents[]`, check `status` (`0` = Success, `1` = Failure), parse the `clientInfo` JSON string for `ipAddress` and `ipCountry`, and use `createdOn` as the UTC timestamp. Flag multiple failures from different IPs, unexpected countries, or logins outside business hours.
+For each `Data.AuditEvents[]`, check `Status` (`0` = Success, `1` = Failure), read `ClientInfo.IpAddress` and `ClientInfo.IpCountry`, and use `CreatedOn` as the UTC timestamp. Flag multiple failures from different IPs, unexpected countries, or logins outside business hours.
 
 ---
 
@@ -156,7 +156,7 @@ Run:
 uip admin ip-restriction my-ip --output json
 ```
 
-Use `Data.ipAddress` as the public IP seen by the platform.
+Use `Data.IpAddress` as the public IP seen by the platform.
 
 ### Step 3 — List allowed ranges
 
