@@ -138,6 +138,7 @@ Without `bpmn-api.md`, use `dist/api-members.md` by field/method and `dist/api-i
 | Existing BPMN | `bpmn decompile`, `check`, `merge` | [Brownfield](references/bpmn-runtime.md#brownfield-editing) | `examples/NotifyChannel.bpmn.ts` |
 | Metadata/package/layout | `metadata`, project metadata, `bpmn format` | [Contract metadata](references/bpmn-packaging.md#contract-metadata) | `examples/NotifyChannel.bpmn.ts` |
 | Package/upload/publish/debug/run/manage | `uip maestro bpmn refresh` / `pack` / `debug` / `process run` / `instance …`; publish: `uip solution publish` | [Operate](references/operate.md) | — |
+| Find or filter instances by a variable's value | `uip maestro bpmn process variable-tags` | [Filter instances](references/operate.md#filter-instances-by-a-variables-value) | — |
 | Debug with mock data: mock a step's output, "Enable mock" | `mocks.json` in the project root | [Debug with mock data](references/operate.md#debug-with-mock-data) | — |
 <!--skill-flavor:evaluate-row:start-->
 | Evaluate a process: evaluators, eval sets, data points, simulations, eval runs | `uip maestro bpmn eval` | [Evaluate](references/evaluate.md) | — |
