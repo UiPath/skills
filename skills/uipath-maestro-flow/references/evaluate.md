@@ -149,7 +149,7 @@ Run `uip login` first. Take `<project-id>` and `<solution-id>` from the Studio W
 | `annotations/<documentId>.json` | `{output, attribution}`: edit `output`, the values the document should yield. A document not annotated yet starts from its last prediction. `attribution` (where each value sits in the document) is context only; upload ignores it |
 | `schema.json` | The node's schema; every `output` must follow it |
 | `documents/<documentId>.<ext>` | The document itself |
-| `digitization/<documentId>/` | `text.txt` and `dom.json` from its last extraction run, to read values from |
+| `digitization/<documentId>/` | `text.txt` and `dom.json` from its last extraction run, to read values from. Also `document.md`, the same content as Markdown, when the service can render it |
 | `manifest.json` | What was downloaded; upload compares against it |
 
 `Data.Warnings` names each document missing a digitization (no extraction run yet) or a document file. Read the values from the document and its digitization. Change values only: keep every key and the shape the file came with, and format each value as the document shows it. Do not edit `manifest.json` or `schema.json`. Leave a document you did not check untouched; an unedited annotation uploads nothing. So a not-yet-annotated document whose predicted values are all correct shows `unchanged` in the dry run and stays unannotated: name those documents to the user as confirmed but not committed, never as annotated, and never alter a value to force a commit.

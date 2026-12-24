@@ -403,7 +403,7 @@ uip eval evaluation create \
 | `--inputs` | Yes | Input values as JSON |
 | `--expected-output` | No | Expected output as JSON (for output evaluators) |
 | `--expected-behavior` | No | Expected agent behavior (for trajectory evaluators) |
-| `--evaluation-criterias` | No | Per-evaluator criteria overrides as JSON |
+| `--evaluation-criterias` | No | Per-evaluator criteria overrides as JSON, keyed by each evaluator's `ExternalId` (not `EvaluatorId`) |
 | `--simulations` | No | JSON array of tool simulations. See [Simulations](#simulations). |
 
 Output code: `EvaluationCreated`.
@@ -491,7 +491,12 @@ For LLM strategy (default), `outputSchema` is auto-resolved from the simulatable
 | `behaviors` | No | Rule-based behaviors for Mockito strategy |
 | `childSimulations` | No | Nested simulations for child components |
 
-Simulations stored on evaluations are passed through automatically in eval-set mode `execute-and-evaluate`.
+Eval-set mode `execute-and-evaluate` passes stored simulations through automatically:
+
+- Each evaluation's own simulations.
+- The eval set's own simulations, on every evaluation. For the same `componentId`, the evaluation's entry wins.
+
+If it fails with `The eval set has a stored simulation that cannot run`, nothing was submitted. Fix the set's simulations in Studio Web, or update `uip`.
 
 ---
 
