@@ -71,8 +71,9 @@ uip is resources run create "<connector-key>" http-request \
 |---|---|---|
 | `method` | Yes | Uppercase HTTP verb |
 | `url` | Yes | **Relative** to the connection's vendor base URL (same convention as Managed HTTP Request connector mode) |
+| `query` | No | Query parameters as an object, unencoded: `{"query":"Engineering"}`. Put them here, not in `url`. |
 | `headers` | No | Extra headers. Do NOT set `Authorization`. |
-| `body` | For POST/PUT/PATCH | **Stringified** JSON. Only `application/json` is supported today — no other content type. |
+| `body` | For POST/PUT/PATCH | JSON as text (`"{\"a\":1}"`). Newer CLI versions also take a JSON object or array; if you get `400` with `Could not serialize the following field(s): body`, send it as text. Only `application/json` is supported today — no other content type. |
 
 `http-request` command uses the same connection that Managed HTTP Request will use at runtime, so auth + base URL are applied automatically - same convention as Managed HTTP Request itself.
 
@@ -90,13 +91,13 @@ User wants to create a Jira issue. Before composing the Managed HTTP Request pay
 # 1. Resolve project key (user said "Engineering project").
 uip is resources run create uipath-atlassian-jira http-request \
   --connection-id "<id>" \
-  --body '{"method":"GET","url":"/project/search?query=Engineering"}' --output json
+  --body '{"method":"GET","url":"/project/search","query":{"query":"Engineering"}}' --output json
 # → key "ENG"
 
 # 2. For project ENG, get available issue types + required custom fields.
 uip is resources run create uipath-atlassian-jira http-request \
   --connection-id "<id>" \
-  --body '{"method":"GET","url":"/issue/createmeta?projectKeys=ENG&expand=projects.issuetypes.fields"}' \
+  --body '{"method":"GET","url":"/issue/createmeta","query":{"projectKeys":"ENG","expand":"projects.issuetypes.fields"}}' \
   --output json
 # → match "Task" → id "10001"; required custom field: customfield_10010 (Story Points)
 ```
