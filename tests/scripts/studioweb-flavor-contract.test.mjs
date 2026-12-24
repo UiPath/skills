@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -14,13 +14,18 @@ import {
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const STUDIOWEB_ROOT = join(REPO_ROOT, "skill-flavors", "studioweb");
 
-// Studio Web works on one open solution, already scaffolded as the workspace
-// root, and its host refuses `uip solution init`. Guidance that tells the agent
-// to run it there sends every build down a dead end (coder_eval studio-web
-// nightly 13250238: 98 tasks). The studioweb flavor must therefore never
-// contain the command; every canonical mention sits in a marker block with a
-// sparse studioweb replacement.
+// In the designer Studio Web works on one open solution, already scaffolded as
+// the workspace root, and its host refuses `uip solution init`. Guidance that
+// tells the agent to run it there sends every build down a dead end (coder_eval
+// studio-web nightly 13250238: 98 tasks). Only on the homepage, where no
+// solution is open, does the host serve it (SW-34995). So the studioweb flavor
+// names the command only in uipath-solution, and only for that case: inside its
+// "When No Solution Is Open" section, or after "no solution is open" on the same
+// line. Every other canonical mention sits in a marker block with a sparse
+// studioweb replacement.
 const FORBIDDEN = "uip solution init";
+const NO_SOLUTION_SECTION = /^## When No Solution Is Open\n[\s\S]*?(?=^## |(?![\s\S]))/m;
+const NO_SOLUTION_LINE = /no solution is open/i;
 
 function markdownFiles(root) {
   const out = [];
@@ -42,16 +47,104 @@ function filesMentioning(root, needle) {
     .sort();
 }
 
-test("the built studioweb flavor never tells the agent to run `uip solution init`", (t) => {
+/** The line says "no solution is open" before it names `uip solution init`. */
+function conditionPrecedesInit(line) {
+  const condition = line.search(NO_SOLUTION_LINE);
+  return condition !== -1 && condition < line.indexOf(FORBIDDEN);
+}
+
+/** `file:line` of every `uip solution init` mention outside the no-solution-open case. */
+function initMentionsWithSolutionOpen(root) {
+  return markdownFiles(root).flatMap((file) => {
+    const rel = relative(root, file);
+    let text = readFileSync(file, "utf8");
+    if (rel === join("uipath-solution", "SKILL.md")) text = text.replace(NO_SOLUTION_SECTION, (section) => section.replace(/[^\n]/g, ""));
+    return text.split("\n").flatMap((line, index) =>
+      line.includes(FORBIDDEN) && !(rel.startsWith(`uipath-solution${sep}`) && conditionPrecedesInit(line))
+        ? [`${rel}:${index + 1}`]
+        : [],
+    );
+  });
+}
+
+test("the built studioweb flavor names `uip solution init` only for when no solution is open", (t) => {
   const output = mkdtempSync(join(tmpdir(), "studioweb-flavor-contract-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   materializeComposition(createCompositionPlan(REPO_ROOT, STUDIOWEB_ROOT), output);
 
   assert.deepEqual(
-    filesMentioning(output, FORBIDDEN),
+    initMentionsWithSolutionOpen(output),
     [],
-    `studioweb flavor still mentions \`${FORBIDDEN}\` — wrap the passage in a marker block and add a sparse override under skill-flavors/studioweb/`,
+    `studioweb flavor mentions \`${FORBIDDEN}\` where a solution is open — wrap the passage in a marker block and add a sparse override under skill-flavors/studioweb/`,
   );
+});
+
+test("the studioweb solution skill creates or opens a solution when none is open", (t) => {
+  const output = mkdtempSync(join(tmpdir(), "studioweb-flavor-contract-"));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  materializeComposition(createCompositionPlan(REPO_ROOT, STUDIOWEB_ROOT), output);
+  const skill = readFileSync(join(output, "uipath-solution", "SKILL.md"), "utf8");
+  const section = skill.match(NO_SOLUTION_SECTION)?.[0] ?? "";
+
+  assert.match(section, /^ *uip solution init --output json$/m);
+  assert.match(section, /^ *uip solution list --search "<text>" --output json$/m);
+  assert.match(section, /^ *uip solution open <solution-id> --location <local\|cloud> --output json$/m);
+  assert.match(section, /When none matches, tell the user and offer to create one; run `init` only if they agree/);
+  assert.match(section, /only when the user gave one/);
+  assert.match(section, /their words always win/);
+  assert.doesNotMatch(section, /uses the Local workspace/);
+  assert.match(section, /if you passed no location, ask the user once, Cloud recommended, whether to create it in the cloud instead, and rerun with `--location cloud` only if they agree/);
+  assert.match(section, /if the user named Local, tell them why and stop/);
+  assert.match(section, /`init` answers `read-only`, `declined`, `local-unavailable` or `failed`\./);
+  assert.match(section, /After `declined` \(the user closed the folder picker\), tell the user nothing was created and stop; do not suggest the cloud/);
+  assert.match(section, /After `no-folder`, add that they must select the solution's folder again in the Local workspace/);
+  assert.match(section, /End your turn once `init` or `open` succeeds; do not carry on with the user's request/);
+  assert.match(section, /Autopilot's instructions then say so: "No solution is open: you are on the Studio Web homepage"\. That is the only signal/);
+  assert.match(section, /Never decide it from `\/solution` yourself/);
+  assert.doesNotMatch(skill, /never create another/);
+  assert.doesNotMatch(readFileSync(join(output, "uipath-solution", "references", "develop-solution.md"), "utf8"), /never create another/);
+});
+
+// The domain skills forbid a new solution only while one is open. Each names
+// the homepage case once and hands it to uipath-solution, ending the turn there:
+// opening a solution remounts the chat in the designer, which carries on.
+const HOMEPAGE_POINTER =
+  "When none is open (Autopilot's homepage instructions say so), open or create one, then end your turn: `/uipath:uipath-solution` § When No Solution Is Open.";
+
+test("studioweb domain skills forbid a new solution only while one is open, and hand the homepage to uipath-solution", (t) => {
+  const output = mkdtempSync(join(tmpdir(), "studioweb-flavor-contract-"));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  materializeComposition(createCompositionPlan(REPO_ROOT, STUDIOWEB_ROOT), output);
+  const texts = markdownFiles(output).map((file) => [relative(output, file), readFileSync(file, "utf8").replace(/\s+/g, " ")]);
+
+  const unconditional = texts.flatMap(([rel, text]) =>
+    [...text.matchAll(/never create a solution(?! while one is open)|solution already exists\s*—\s*never create one|its one open solution/gi)].map(() => rel),
+  );
+  assert.deepEqual(unconditional, []);
+
+  const withPointer = texts.filter(([, text]) => text.includes("When none is open")).map(([rel, text]) => {
+    assert.ok(text.includes(HOMEPAGE_POINTER), `${rel} names the homepage case without the full pointer`);
+    return rel.split(sep)[0];
+  });
+  assert.deepEqual(
+    [...new Set(withPointer)].sort(),
+    ["uipath-agents", "uipath-genome", "uipath-maestro-bpmn", "uipath-maestro-case", "uipath-maestro-flow", "uipath-rules"],
+  );
+});
+
+test("the guard catches `uip solution init` outside the no-solution-open case", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "studioweb-init-guard-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, "uipath-solution"));
+  mkdirSync(join(root, "uipath-rpa"));
+  writeFileSync(
+    join(root, "uipath-solution", "SKILL.md"),
+    "## Workflow\nRun `uip solution init`.\n## When No Solution Is Open\nuip solution init\n## Next\nWhen no solution is open, run `uip solution init`.\nNever run `uip solution init`, even when no solution is open.\n",
+  );
+  writeFileSync(join(root, "uipath-rpa", "SKILL.md"), "When no solution is open, run `uip solution init`.\n");
+
+  assert.deepEqual(initMentionsWithSolutionOpen(root).sort((a, b) => a.localeCompare(b)), [join("uipath-rpa", "SKILL.md") + ":1", join("uipath-solution", "SKILL.md") + ":2", join("uipath-solution", "SKILL.md") + ":7"]);
+  assert.equal(NO_SOLUTION_SECTION.exec("## When No Solution Is Open\nuip solution init\n")?.[0], "## When No Solution Is Open\nuip solution init\n");
 });
 
 test("the default flavor keeps `uip solution init` (the guard is not vacuous)", (t) => {
@@ -145,7 +238,8 @@ test("the built studioweb member skills name `uipath-solution` only in allowlist
 
   const matched = new Map(STUDIOWEB_MENTION_ALLOWLIST.map((entry) => [entry, []]));
   const unexpected = [];
-  for (const hit of lines(output, (line) => line.includes("uipath-solution"))) {
+  // The homepage pointer is the one sanctioned hand-off; the domain-skills test above pins its exact wording.
+  for (const hit of lines(output, (line) => line.includes("uipath-solution") && !line.includes(HOMEPAGE_POINTER))) {
     const entry = STUDIOWEB_MENTION_ALLOWLIST.find((e) => e.file === hit.file && hit.text.includes(e.text));
     if (entry) matched.get(entry).push(hit);
     else unexpected.push(`${hit.file}:${hit.line}: ${hit.text.trim().slice(0, 160)}`);

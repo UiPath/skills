@@ -6,7 +6,7 @@
 4. deploy run        → uip solution deploy run (installs the published package into a folder)
 ```
 
-**Create each project in the open solution with its type's own step, run from `/solution`.** Never use `solution init` or `projects add`. The skill that owns the project type has the details.
+**Create each project in the open solution with its type's own step, run from `/solution`.** While a solution is open, never use `solution init` or `projects add`. The skill that owns the project type has the details.
 
 | Project type | Create it with |
 |---|---|
@@ -44,7 +44,8 @@
 <!--skill-flavor:when-to-use-detected-uipx:end-->
 
 <!--skill-flavor:when-to-use-create:start-->
-- User wants to inspect or edit the open Studio Web solution's resources (`uip solution resources list / get / add / edit`). Studio Web works on one open solution — each project is created inside it with its type's own step ([Workflow](#workflow) lists them), never with `solution init` or `projects add`
+- User wants to inspect or edit the open Studio Web solution's resources (`uip solution resources list / get / add / edit`). While a solution is open, each project is created inside it with its type's own step ([Workflow](#workflow) lists them), never with `solution init` or `projects add`
+- No solution is open and the user wants to build something new — create the solution with `uip solution init` ([When No Solution Is Open](#when-no-solution-is-open))
 <!--skill-flavor:when-to-use-create:end-->
 
 <!--skill-flavor:cli-surface-probe:start-->
@@ -70,7 +71,30 @@ Studio Web runs the post-rename CLI — use the commands and flags as documented
 <!--skill-flavor:develop-solution-row:end-->
 
 <!--skill-flavor:when-to-use-existing:start-->
+- No solution is open and the user wants to work on one that already exists in Studio Web — find it with `uip solution list --search` and open it with `uip solution open` ([When No Solution Is Open](#when-no-solution-is-open))
 <!--skill-flavor:when-to-use-existing:end-->
 
 <!--skill-flavor:existing-solution:start-->
+## When No Solution Is Open
+
+The rest of this skill assumes the designer has a solution open at `/solution`. Only on the Studio Web homepage is none open, and Autopilot's instructions then say so: "No solution is open: you are on the Studio Web homepage". That is the only signal; in the designer, your context names the open solution in `CurrentSolution.SolutionName` instead. Never decide it from `/solution` yourself: Studio Web keeps no `.uipx` there, an empty solution looks the same, and `init` is refused in the designer. Until a solution is open, nothing else in this skill applies.
+
+- **To build something new, create a solution:**
+
+  ```bash
+  uip solution init --output json
+  ```
+
+  Pass a name (`uip solution init "<Name>"`) only when the user gave one. When the user's words name a location ("a cloud solution", "in the Cloud workspace", "local", "on my machine"), pass `--location cloud` or `--location local`; their words always win. Otherwise pass no location: Studio Web uses its default name and the location the user chose in Studio Web. Do not ask for either; Studio Web asks for a Local folder itself.
+- **To work on a solution that already exists, find it, then open it:**
+
+  ```bash
+  uip solution list --search "<text>" --output json
+  uip solution open <solution-id> --location <local|cloud> --output json
+  ```
+
+  `list` searches both the Local and the cloud workspace (`--location local|cloud|all`, `--limit <n>`) and returns, for each solution, the projects in it that match. Open the one the user means, with the `--location` the result gives it; add `--project <project-id>` to open it on the project they named. When several solutions match and nothing in the request tells them apart, show the matches and ask which one; when exactly one matches, open it. When none matches, tell the user and offer to create one; run `init` only if they agree. A match with `autopilotAvailable: false` opens without Autopilot: tell the user its `reason` and open it only if they still want to.
+- **Ask only for what you cannot decide** from the request or a command's result.
+- **A failure status exits non-zero.** Report it to the user with its reason, and do not retry on your own except as below. `init` answers `read-only`, `declined`, `local-unavailable` or `failed`. After `declined` (the user closed the folder picker), tell the user nothing was created and stop; do not suggest the cloud. After `local-unavailable`, never switch to the cloud silently: if you passed no location, ask the user once, Cloud recommended, whether to create it in the cloud instead, and rerun with `--location cloud` only if they agree; if the user named Local, tell them why and stop, and create it in the cloud only if they ask. `open` answers `declined`, `not-found`, `no-folder`, `local-unavailable` or `failed`; tell the user why and stop. After `no-folder`, add that they must select the solution's folder again in the Local workspace. When `open` succeeds with `autopilotAvailable: false`, tell the user its `reason`.
+- **End your turn once `init` or `open` succeeds; do not carry on with the user's request.** Studio Web then opens the designer, and the same conversation continues there with the solution open at `/solution`: its projects are created as [Workflow](#workflow) lists, by the skill that owns each project type. Do nothing else on the homepage.
 <!--skill-flavor:existing-solution:end-->
