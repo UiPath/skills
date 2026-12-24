@@ -4,6 +4,7 @@
 The skeleton's own gate reply is a different template ([gate reply](gate-reply-template.md)).
 Read this file in full once `validate` passes, or fails only because tenant resources are missing, before any upload or other closing tool call.
 When the request already named the next step (*publish it*, *debug it*), do it first, as [operate.md](operate.md) says, and report its result here.
+The message that gives the user a link to set up a connection ([No connection yet](bindings.md#no-connection-yet), step 3) is not this report. The flow is not finished then, so this template does not apply to it: that message ends with the links.
 
 ## Upload the built flow
 

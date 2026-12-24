@@ -137,7 +137,7 @@ A connector published to one tenant (key `custom-<ORG>-<NAME>`, built with `uip 
    uip maestro flow registry search '<CONNECTOR_KEY>' --output json
    ```
 
-   Just after a publish, the registry can take up to about an hour to list a new connector (`Data.Hint` in the publish output says so). When the search finds nothing for a connector published in this session, run `uip maestro flow registry pull --force` once and search again. When it still finds nothing, finish the other nodes and report this step as waiting for the registry to list the connector. An empty search here is not a reason for `http()`.
+   Just after a publish, the registry can take up to about an hour to list a new connector (`Data.Hint` in the publish output says so). When the search finds nothing for a connector published in this session, run `uip maestro flow registry pull --force` once and search again. When it still finds nothing, try `uip maestro registry describe uipath.connector.<CONNECTOR_KEY>.<ACTION>` for each operation the flow uses, with the action spelled from the activity's display name (`List Voices` gives `list-voices`): the same hint says it works once publishing succeeds. When it answers, go on to step 2 with that action. When it does not, finish the other nodes and report this step as waiting for the registry to list the connector. An empty search here is not a reason for `http()`.
 
 2. Prepare each operation the flow uses, from the project folder.
 

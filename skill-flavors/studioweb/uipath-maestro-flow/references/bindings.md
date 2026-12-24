@@ -13,5 +13,5 @@ TypeScript to tenant resource keys. It lives in the SDK's work directory,
 <!--skill-flavor:no-connection-fallback:end-->
 
 <!--skill-flavor:connection-wait:start-->
-   So run no command after `create` in that turn: the turn ends with the link. Go on when the user says it is done.
+   So run no command after the last `create` in that turn: the turn ends with the links. Go on when the user says it is done.
 <!--skill-flavor:connection-wait:end-->
