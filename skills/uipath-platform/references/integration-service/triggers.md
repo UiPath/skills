@@ -24,7 +24,7 @@ Triggers fire on external events. Discover objects and fields from trigger metad
 ## Trigger Discovery Flow
 
 ```
-[ ] 1. List trigger activities → select one → note **Operation**
+[ ] 1. List trigger activities and event operations → select one → note **Operation**
 [ ] 2. For CREATED/UPDATED/DELETED, get objects → resolve object name (ask if unclear)
 [ ] 3. Describe the resolved object and operation → field metadata
     (if Design.Actions[] has an api action reading a parameter, pass it with -f; see Parent-field-driven fields)
@@ -40,7 +40,13 @@ Run:
 uip is activities list "<connector-key>" --triggers --output json
 ```
 
-Use activities where `isTrigger=true`; **Operation** is the event type.
+Use activities where `isTrigger=true`; **Operation** is the event type. When it is `N/A`, or to see every operation the connector has, run:
+
+```bash
+uip is connectors event-operations "<connector-key>" --output json
+```
+
+Pass `Operation` verbatim. Many connectors have their own names, such as `TICKET_CLOSED` or `ISSUE_CREATED`, beside or instead of CREATED, UPDATED and DELETED; `ObjectName`, when present, is the object to describe.
 
 ## Trigger Objects
 
@@ -57,7 +63,7 @@ uip is triggers objects "<connector-key>" "<OPERATION>" \
   --connection-id "<id>" --output json
 ```
 
-`<OPERATION>` must be uppercase: CREATED, UPDATED, DELETED. Use `--connection-id` for custom/connection-specific objects and `--refresh` to bypass cache.
+`<OPERATION>` is one of the connector's [event operations](#list-trigger-activities), in uppercase. Use `--connection-id` for custom/connection-specific objects and `--refresh` to bypass cache.
 
 ## Object Name Resolution
 
@@ -110,7 +116,7 @@ This resolves the picker and lists loaded fields in `outputs.responseFields`. Fo
 | Operation type | Objects step required? | How to get object name |
 |---|---|---|
 | **CREATED / UPDATED / DELETED** | Yes — run `triggers objects` first | Objects response |
-| **Other** (custom events) | No | Activity `ObjectName` |
+| **Other** (custom events) | No | `ObjectName` of the activity or event operation |
 
 ## Response Fields
 
