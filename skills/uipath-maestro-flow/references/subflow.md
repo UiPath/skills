@@ -33,10 +33,19 @@ A child can also read these by name, at any nesting depth:
 - the output of a parent step that runs before the subflow: `out('prep', 'tag')`, or `$vars.prep.output.tag` in a script
 - a parent `.var()`: `v('note')`, or `$vars.note` in a script
 
-A flow that does this runs correctly, so do not rewrite an existing one only for
-that. The child then works only under a parent that has that step or variable. An
-older `@uipath/maestro-builder-sdk` reports the read as `UNKNOWN_REF` or
-`EXPR_UNDECLARED_REF`, although it resolves at run time.
+The child then works only under a parent that has that step or variable. `check`
+in `@uipath/maestro-builder-sdk` 6.141.16 and earlier reports the read as
+`UNKNOWN_REF` or `EXPR_UNDECLARED_REF`, although it resolves at run time:
+
+- In a flow you write, pass the value in, so that `check` is clean.
+- In an existing flow that already runs, do not rewrite the read only for this
+  error. Ignore it when the name is a parent step that runs before the subflow, or
+  a parent `.var()`.
+
+Always pass the value in when the child that calls a nested child is itself
+called more than once. The second copy's steps are renamed (`midprep` becomes
+`two_midprep`), and in 6.141.16 and earlier the nested child still reads the old
+name. An input is renamed correctly.
 
 A parent INPUT does not resolve: `input('x')` in the child reads the child's own
 start node.
