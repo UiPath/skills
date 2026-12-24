@@ -69,7 +69,7 @@ pastes one, don't use it or repeat it; ask them to create the asset themselves.
    type. Check again once they say it is done. Headless: list it under Open
    questions as **[REQUIRED]**.
 4. Missing `string`, `integer` or `boolean`: confirm the value with the user,
-   then `uip or assets create '<name>' "<value>" --type Text|Integer|Bool
+   then `uip or assets create '<name>' '<value>' --type Text|Integer|Bool
    --folder-path '<folder>'`.
 
 ## Deploy

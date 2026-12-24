@@ -197,7 +197,7 @@ Show the page's `Apps` as a numbered list, each with its name and the first eigh
 ```bash
 uip admin external-apps create '<app name>' \
   --non-confidential \
-  --user-scope "<scopes>" \
+  --user-scope '<scopes>' \
   --redirect-uri "http://localhost:5173,http://localhost:5173/" \
   --output json
 ```

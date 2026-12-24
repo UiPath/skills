@@ -34,7 +34,7 @@ Run:
 ```bash
 uip admin external-apps create '<APP_NAME>' \
   --non-confidential \
-  --user-scope "<USER_SCOPES>" \
+  --user-scope '<USER_SCOPES>' \
   --redirect-uri '<REDIRECT_URI>' \
   --output json
 ```
@@ -47,7 +47,7 @@ Run:
 ```bash
 uip admin external-apps create '<APP_NAME>' \
   --app-scope '<APP_SCOPES>' \
-  --user-scope "<USER_SCOPES>" \
+  --user-scope '<USER_SCOPES>' \
   --redirect-uri '<REDIRECT_URI>' \
   --output json
 ```
@@ -58,7 +58,7 @@ Any app with `--user-scope` requires `--redirect-uri` for authorization-code flo
 
 Run the following to generate a secret; its value is shown only once:
 ```bash
-uip admin external-apps generate-secret <CLIENT_ID> --description '<DESCRIPTION>' --expiration "<EXPIRATION_DATE>" --output json
+uip admin external-apps generate-secret '<CLIENT_ID>' --description '<DESCRIPTION>' --expiration '<EXPIRATION_DATE>' --output json
 ```
 
 Confirm with the user first, then run the following to delete a secret; only the secret ID is required:

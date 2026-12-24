@@ -193,7 +193,7 @@ Ask:
 ```bash
 uip admin external-apps create '<app name>' \
   --non-confidential \
-  --user-scope "<deduced-scopes>" \
+  --user-scope '<deduced-scopes>' \
   --redirect-uri '<cloud-host>' \
   --output json
 ```
