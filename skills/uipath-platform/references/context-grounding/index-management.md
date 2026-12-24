@@ -44,7 +44,9 @@ Optional: `--description "<TEXT>"`, `--file-type pdf` (filter ingested files), `
 
    Omit `--type` to print all schemas. Types: `google_drive`, `onedrive`, `dropbox`, `confluence`.
 
-2. Write the source config to a file, then:
+2. Write the source config to a file and add `"type": "<TYPE>"` with the same value as `--type` (e.g. `"type": "onedrive"`). `source-schema` does not print this field. Without it, a OneDrive source is registered as Google Drive, because both have the same fields: `create` succeeds, then ingestion fails.
+
+3. Create the index:
 
    ```bash
    uip context-grounding create \
