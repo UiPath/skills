@@ -171,8 +171,15 @@ after the build.
   every value it can take, including `other` where the list is open, in its description. An extraction step reading
   the `.dmn` returns only values it is given; without them it writes free text that no cell matches. With a catalog,
   the values are the catalog's allowed values, exactly.
-- **Mark where each input's value comes from.** Give each `<inputData>` a `uipath:inputHints`; read how with
-  `uip rules extensions get --output json` (`Data.Schema`), and check it with `validate`.
+- **Mark where each input's value comes from.** Give each `<inputData>` one `uipath:inputHints`; read how with `uip
+  rules extensions get --output json` (`Data.Schema`). `fromDocument` for every value the file a request arrives with
+  holds, and only those, its `source` naming that file, the same on every input read from it: never a section inside it,
+  nor the policy the rules were read from. A part of a printed value (one code inside a modifier) is still
+  `fromDocument`, its `instructions` saying which part and what it looks like (the first letter of the two-letter
+  modifier), so extraction returns that part alone, never the whole value. Everything else is `fromSystem`, including
+  another decision's result. A `fromDocument` input's cells test only what its `instructions` ask extraction to return.
+  Check them with `validate` and `uip rules inputs list --dmn <DMN_FILE> --from document`, and change each hint in
+  `Data.Refused`.
 - **Describe every input.** Give each `<inputData>` a `<description>`: what the caller supplies, in the policy's words,
   with its unit, the page it comes from, the document or system its value comes from, and what a blank means for it:
   *unknown* (the request goes to the missing-information row) or *not met*. *Does not apply* is allowed only for an
@@ -278,6 +285,10 @@ Never report either as outstanding, or blame the file system, without having run
   line of the page, because a clause the page wraps can fail an exact-text match. When the clause wraps, add one entry
   per line, each line's words copied as the page shows them, so every line is highlighted.
 - A row read from several places, or from a clause that wraps, has one entry per place or line.
+- When the request names business rules by ID (e.g. `BR-001` from Cartographer's business-rules page), each entry
+  also lists the IDs its passage supports: `"businessRules": ["BR-001"]`. A named rule the row encodes that no entry
+  supports goes on the row itself, `<uipath:businessRule id="BR-001"/>` in its `<extensionElements>`, never one an
+  entry already lists.
 
 Store the PDF in the project as soon as the project exists, before authoring the table and before `cite`, so the Sources
 viewer has the document even when a later step fails. Name `<DOC_NAME>` after the document, in kebab case.
@@ -330,6 +341,10 @@ inputs and add it. Where one disagrees with your reading, re-read the document, 
 change. Fix the rule the case exposes; never special-case a case's inputs. Once the table is authored, the cases of this build are
 fixed: do not add cases after it passes. Tests the user accepts later (the offer at the end) are a new turn: write the
 offered kinds, add them to the set, and run it as below.
+
+When the user gives sample documents for the cases, take each case's document inputs from `uip rules inputs extract`
+on its sample ([Inputs Guide](inputs-guide.md)) instead of reading them yourself; the expected outcome still comes
+from the policy document.
 
 These cases are the extraction's own check, not tests the user asked for (SKILL.md Critical Rule 7).
 
