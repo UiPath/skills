@@ -120,7 +120,7 @@ npm install -D @uipath/coded-apps-dev --@uipath:registry=https://registry.npmjs.
 npm install -D tailwindcss@4 @tailwindcss/postcss postcss autoprefixer
 ```
 
-> **Why the registry flag?** Users may have `@uipath` scoped to GitHub Packages in their `.npmrc`, which requires authentication and causes a 401. The flag forces `@uipath/*` packages to install from the public npm registry.
+> **Why the registry flag?** Users may have `@uipath` scoped to GitHub Packages in their `.npmrc`, which requires authentication and causes a 401. The flag forces `@uipath/*` packages to install from the public npm registry. If an install fails with `EALLOWREMOTE` (npm 12 behind a company npm mirror), follow [debug.md](debug.md#npm-install-fails-with-eallowremote-for-an-uipath-package).
 
 **Then branch on the Q6 styling choice for the component layer only:**
 

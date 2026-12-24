@@ -237,6 +237,8 @@ Run that as one command — `SCAFFOLD_OK` is the scaffold gate (Critical Rule 20
 cd <app-name> && npm install @uipath/coded-action-app --@uipath:registry=https://registry.npmjs.org
 ```
 
+If an install fails with `EALLOWREMOTE` (npm 12 behind a company npm mirror), follow [debug.md](debug.md#npm-install-fails-with-eallowremote-for-an-uipath-package).
+
 If SDK services are needed (solution app: also declare resources and reach them by handle per [solution-resources-guide.md](solution-resources-guide.md)):
 ```bash
 npm install @uipath/uipath-typescript --@uipath:registry=https://registry.npmjs.org
