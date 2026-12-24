@@ -113,6 +113,7 @@ test("the studioweb solution skill creates or opens a solution when none is open
   assert.match(section, /the user must click "Select folder" in Studio Web and choose a destination/);
   assert.match(section, /when the user gave a name for it, say that it cannot be chosen here and report the name the copy got/);
   assert.match(section, /open the copy only when the request asks for it/);
+  assert.match(section, /passing the `id` and `location` that `duplicate` returned/);
   assert.match(section, /Never run `duplicate` again on your own after `in-progress`, `unconfirmed`, a timeout or an interruption/);
   assert.match(section, /A Git repository URL is not a solution to duplicate: point the user to \*\*Clone solution\*\*/);
   assert.match(section, /After any other command fails, follow the `Instructions` in its result\./);
