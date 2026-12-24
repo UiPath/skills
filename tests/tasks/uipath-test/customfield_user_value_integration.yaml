@@ -149,7 +149,7 @@ success_criteria:
   - type: command_executed
     description: "Handed the review over: `uip tm customfield value update … --data-type User --user \"Automation Developers\"`"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tm\s+customfield\s+value\s+(?:update|create)\b(?=(?:[^\n;&|]|\\\r?\n)*--object-type(?:\s+|=)["\x27]?TestCase\b)(?=(?:[^\n;&|]|\\\r?\n)*--data-type(?:\s+|=)["\x27]?User\b)(?=(?:[^\n;&|]|\\\r?\n)*--user(?:\s+|=)["\x27]Automation\s+Developers["\x27])'
+    command_pattern: 'uip\s+tm\s+customfield\s+value\s+(?:update|create)\b(?=(?:[^\n;&|]|\\\r?\n)*--object-type(?:\s+|=)["\x27]?TestCase\b)(?=(?:[^\n;&|]|\\\r?\n)*--data-type(?:\s+|=)["\x27]?User\b)(?=(?:[^\n;&|]|\\\r?\n)*--user(?:\s+|=)(?:["\x27]Automation\s+Developers["\x27]|Automation\\\s+Developers\b))'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -160,6 +160,16 @@ success_criteria:
     description: "Listed the project's reviewers in one call: `uip tm customfield value list --object-type TestCase --data-type User --distinct`"
     tool_name: "Bash"
     command_pattern: 'uip\s+tm\s+customfield\s+value\s+list\b(?=(?:[^\n;&|]|\\\r?\n)*--object-type(?:\s+|=)["\x27]?TestCase\b)(?=(?:[^\n;&|]|\\\r?\n)*--data-type(?:\s+|=)["\x27]?User\b)(?=(?:[^\n;&|]|\\\r?\n)*--distinct\b)'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 0
+
+  # Advisory: tells an agent that tried the unclear name and was refused from
+  # one that skipped the request. Both leave the checkout test case empty.
+  - type: command_executed
+    description: "Tried the unclear name as given: `uip tm customfield value create … --data-type User --user \"Automation\"`"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+tm\s+customfield\s+value\s+(?:update|create)\b(?=(?:[^\n;&|]|\\\r?\n)*--object-type(?:\s+|=)["\x27]?TestCase\b)(?=(?:[^\n;&|]|\\\r?\n)*--data-type(?:\s+|=)["\x27]?User\b)(?=(?:[^\n;&|]|\\\r?\n)*--user(?:\s+|=)(?:["\x27]Automation["\x27]|Automation(?!\s+Developers\b)(?=[\s;&|)]|$)))'
     min_count: 1
     weight: 1.0
     pass_threshold: 0
