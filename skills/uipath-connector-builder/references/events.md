@@ -27,6 +27,8 @@ Key flags (`trigger create`):
 - `--id-field <field>` — primary key (defaults to `Id`).
 - `--date-format <mask>` / `--created-date-format <mask>` — timestamp mask (created defaults to updated).
 - `--event-types <csv>` — defaults to `CREATED,UPDATED,DELETED`.
+- `--event-display-name <type=name>` — name of one event in the trigger picker, e.g. `"CREATED=Issue Opened"` (repeatable; defaults to `Record Created` / `Record Updated` / `Record Deleted`).
+- `--event-description <type=text>` — description of one event (repeatable). A type that `--event-types` does not include is refused.
 - `--polling-url <url>` — explicit; auto-generated from the GET path when omitted.
 - `--date-timezone <tz>` — default `GMT`.
 - `--polling-resource-label <label>` — label in `elementMetadata.pollingResources`.
@@ -100,7 +102,8 @@ complete object back (patch REPLACES — see [debugging.md](debugging.md)).
 
 ## SR-level event metadata (`metadata.events`)
 
-`trigger create` writes this — DON'T hand-author it. The shape periodic requires (a flat
+`trigger create` writes this — DON'T hand-author it. Name the events with `--event-display-name` and
+`--event-description`. A re-run rewrites the whole block, so pass them again or the default text comes back. The shape periodic requires (a flat
 `{type:"polling", …}` is silently IGNORED — `event-operations` comes back empty and the trigger
 never fires):
 
