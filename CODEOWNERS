@@ -22,7 +22,7 @@
 /skill-flavors/studioweb/uipath-maestro-bpmn/ @astridstaicu @UiPath/maestro-cli-team
 /skill-flavors/studioweb/uipath-maestro-case/ @astridstaicu @UiPath/maestro-cli-team
 /skill-flavors/studioweb/uipath-maestro-flow/ @astridstaicu @UiPath/maestro-cli-team
-/skill-flavors/studioweb/uipath-rules/ @astridstaicu @UiPath/maestro-cli-team @UiPath/business-rules
+/skill-flavors/studioweb/uipath-rules/ @astridstaicu @UiPath/maestro-cli-team @UiPath/business-rules @pateljay43 @tejaduggaraju @sergiu-paraschiv
 /preview/skill-flavors/studioweb/ @astridstaicu
 
 # preview skills
@@ -194,9 +194,9 @@
 /tests/tasks/activation/uipath-maestro-bpmn.jsonl @dmetzgar @tmatup @UiPath/maestro-cli-team
 
 # Rules skill
-/skills/uipath-rules/ @UiPath/maestro-cli-team @UiPath/business-rules
-/tests/tasks/uipath-rules/ @UiPath/maestro-cli-team @UiPath/business-rules
-/tests/tasks/activation/uipath-rules.jsonl @UiPath/maestro-cli-team @UiPath/business-rules
+/skills/uipath-rules/ @UiPath/maestro-cli-team @UiPath/business-rules @pateljay43 @tejaduggaraju @sergiu-paraschiv
+/tests/tasks/uipath-rules/ @UiPath/maestro-cli-team @UiPath/business-rules @pateljay43 @tejaduggaraju @sergiu-paraschiv
+/tests/tasks/activation/uipath-rules.jsonl @UiPath/maestro-cli-team @UiPath/business-rules @pateljay43 @tejaduggaraju @sergiu-paraschiv
 
 # API Workflow skill
 /skills/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie @UiPath/sw-purple
