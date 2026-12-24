@@ -27,7 +27,7 @@ The pattern works at every depth (`uip rpa uia <verb> --help`, `uip login --help
 
 ## Output format
 
-`--output` defaults to `json`; accepted values are `json`, `table`, `yaml`, and `plain`. Keep `json` for programmatic parsing; `table` can balloon to 100 KB+. `--output-filter "<JMESPath>"` filters the response envelope's `Data` field. Global `--log-level <debug|info|warn|error>` and `--log-file <path>` are available; raise the log level or add `--verbose` when diagnosing. Most envelopes are `{Result: "Success"|"Failure", Code, Data, Message?, Instructions?}`. Branch on `Result`, not stdout text: it says whether the command ran; what the command found is in `Data` (`validate`'s diagnostics: § validate).
+`--output` defaults to `json`; accepted values are `json`, `table`, `yaml`, and `plain`. Keep `json` for programmatic parsing; `table` can balloon to 100 KB+. `--output-filter "<JMESPath>"` filters the response envelope's `Data` field. Global: `--log-level <debug|info|warn|error>`, `--log-file <path>`; raise the log level or add `--verbose` when diagnosing. Most envelopes are `{Result: "Success"|"Failure", Code, Data, Message?, Instructions?}`. Branch on `Result`, not stdout text: it says whether the command ran; what the command found is in `Data` (`validate`'s diagnostics: § validate).
 
 ## Authentication
 
