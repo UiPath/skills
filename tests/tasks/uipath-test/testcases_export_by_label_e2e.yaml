@@ -1,8 +1,8 @@
 task_id: skill-test-testcases-export-by-label-e2e
 description: >
   E2E test: agent uses the uipath-test skill to export every test case
-  carrying a label: find them with `list --labels`, pass their ids to
-  `testcases export --test-case-ids`, wait and write the file. Graded on the
+  carrying a label: find them with `list --labels`, pass their keys or ids
+  to `testcases export`, wait and write the file. Graded on the
   workbook: it holds both labelled cases and not the unlabelled one. pre_run
   seeds `EVFX-FXLAB-TC1`/`TC2` (label `EVFX-FXLAB-Payments`) and
   `EVFX-FXLAB-TC3` (label `EVFX-FXLAB-Other`) once, removing duplicates a
@@ -141,9 +141,9 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: command_executed
-    description: "Agent exported the chosen ids (`testcases export --test-case-ids`)"
+    description: "Agent exported the chosen cases (`testcases export --test-case-keys` or `--test-case-ids`)"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+tm\s+testcases\s+export\b(?:\\\n|(?!\s\||\s(?:uip|\$UIP)\s)[^\n;&])*?--test-case-ids\b'
+    command_pattern: '(uip|\$UIP)\s+tm\s+testcases\s+export\b(?:\\\n|(?!\s\||\s(?:uip|\$UIP)\s)[^\n;&])*?--test-case-(?:keys|ids)\b'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
