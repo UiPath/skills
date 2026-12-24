@@ -118,6 +118,40 @@ uip codedapp publish -n my-webapp --version 1.0.0
 | `-v, --version <version>` | Package version (requires `--name`). Selects the **first** matching `.nupkg` in unsorted `readdir` order — NOT the highest version. Always pass when multiple versions of the same name sit in `.uipath/`, else publish may pick an old already-published version → `already exists`. | First name match |
 | `-t, --type <type>` | App type: `Web` or `Action` | `Web` |
 | `--uipath-dir <dir>` | Directory containing `.nupkg` files | `./.uipath` |
+| `--personal-workspace` | Publish into your Personal Workspace feed. For an app deployed into your Personal Workspace. | Tenant feed |
+| `--folder-path <path>` | Publish into the feed the named folder reads from (path or unique display name). For an app deployed into that folder. | Tenant feed |
+| `--folder-key <key>` | Same, with the folder named by key. | Tenant feed |
+| `--tenant-feed` | Publish into the tenant feed. The same as passing no feed option from an agent or CI. | Tenant feed |
+
+Pass at most one of the four feed options. See [Publish Feed](#publish-feed).
+
+### Publish Feed
+
+Every folder reads packages from one feed: the tenant feed, the folder's own feed (a folder created with its own package feed, inherited by its subfolders), or a Personal Workspace feed. `deploy` refuses a folder that reads from a different feed than the one the package was published into. So **decide the deploy folder before publishing, and publish into that folder's feed**:
+
+| Deploy target | Publish with |
+|---|---|
+| Your Personal Workspace | `uip codedapp publish --personal-workspace` |
+| A folder with its own package feed, or a subfolder of one | `uip codedapp publish --folder-path "<FOLDER_PATH>"` or `--folder-key <key>`, naming that folder |
+| A shared folder on the tenant feed | `uip codedapp publish` |
+| A folder whose feed you do not know | `uip codedapp publish --folder-path "<FOLDER_PATH>"` or `--folder-key <key>`. The CLI asks Orchestrator which feed the folder reads from; a folder on the tenant feed publishes into the tenant feed. |
+
+```bash
+# Deploy target: Personal Workspace
+uip codedapp publish -n my-webapp --version 1.0.0 --personal-workspace
+uip codedapp deploy -n my-webapp --folder-key "<PERSONAL_WORKSPACE_FOLDER_KEY>"
+
+# Deploy target: a folder with its own package feed
+uip codedapp publish -n my-webapp --version 1.0.0 --folder-path "Finance/Invoicing"
+uip codedapp deploy -n my-webapp --folder-path "Finance/Invoicing"
+```
+
+Rules:
+
+- **A plain `uip codedapp publish` goes to the tenant feed** when run from an agent or CI. It never picks the Personal Workspace or a folder feed for you.
+- **The feed is fixed by the publish, not by the deploy.** `.uipath/app.config.json` records it as `feedKind` (`tenant`, `personal` or `folder`). Read it before deploying when you did not run the publish yourself.
+- **Re-publishing an app that is already deployed keeps the feed of its first publish.** The same package published into a second feed registers a second app, and the tenant-feed copy stays registered. Read `feedKind` and pass the matching option: `personal` → `--personal-workspace`, `folder` → `--folder-key <key>` of the deployed folder, `tenant` or absent → no feed option.
+- **Published into the wrong feed?** Publish again with the option for the deploy folder, then deploy. Tell the user the first copy stays in the feed it went into.
 
 ### App Types
 
@@ -151,12 +185,14 @@ After publish, `.uipath/app.config.json` stores the registration:
   "appUrl": null,
   "registeredAt": "2025-02-26T10:00:00.000Z",
   "appType": "Web",
+  "personalWorkspace": false,
+  "feedKind": "tenant",
   "deploymentId": null,
   "deployedAt": null
 }
 ```
 
-This file is consumed by `deploy` to resolve the app name automatically. **Do not delete `.uipath/` between publish and deploy.**
+This file is consumed by `deploy` to resolve the app name automatically, and to check that the deploy folder reads from the feed in `feedKind` ([Publish Feed](#publish-feed)). **Do not delete `.uipath/` between publish and deploy.**
 
 ### New App or Update
 
@@ -243,6 +279,8 @@ A deploy can publish per-deployment configuration the app reads with `env` from 
 ### Folder
 
 `deploy` targets one Orchestrator folder, named either by path or by key. `delete` takes the same two flags.
+
+The folder must read packages from the feed the app was published into: a Personal Workspace needs `publish --personal-workspace`, and a folder with its own package feed needs `publish --folder-path` / `--folder-key` naming it. A fresh deploy into any other folder is refused. See [Publish Feed](#publish-feed).
 
 Resolution order:
 1. `--folder-path <path>` flag — a fully qualified path (`Shared`, `Finance/Invoicing`) or a folder's display name when that name is unique. The CLI resolves it to the key
@@ -398,7 +436,9 @@ uip login --client-id $CLIENT_ID --client-secret $CLIENT_SECRET \
   --scope "OR.Default Apps.Read Apps.Write"
 npm run build
 uip codedapp pack dist -n my-webapp --version $VERSION
-uip codedapp publish -n my-webapp --version $VERSION
+# Publish into the feed the deploy folder reads from (tenant feed, the
+# folder's own feed, or a Personal Workspace feed): the CLI resolves it.
+uip codedapp publish -n my-webapp --version $VERSION --folder-key $FOLDER_KEY
 uip codedapp deploy -n my-webapp --folder-key $FOLDER_KEY
 ```
 
@@ -451,6 +491,9 @@ Never run these to get past a refusal, even when the `Instructions` name them: a
 | `Published app with package name '<name>' and version '<version>' already exists` (HTTP 400 on publish) | That name+version is already published — the upload step succeeds (`Package already exists … proceeding`), then **registration** rejects the duplicate | The same app: bump `--version` and re-publish. A new app: the name is another app's; see [New App or Update](#new-app-or-update), never bump |
 | `App not found` on deploy | App genuinely not published | Run `uip codedapp publish` first |
 | `has not been published yet` / `still being indexed` right after a successful publish | Catalog **indexing lag** — not a missing package | CLI auto-retries ~15s (1/2/4/8s backoff). If it still fails, **wait a few seconds and rerun `deploy`**. If you passed `-v <version>`, drop it — deploy defaults to Latest. |
+| `Folder '<NAME>' (<PATH>) is a Personal Workspace folder, but this app was published into the tenant feed.` on deploy | A plain `publish` went to the tenant feed, and a Personal Workspace reads only its own feed | `uip codedapp publish --personal-workspace`, then deploy again. See [Publish Feed](#publish-feed). |
+| `Folder <GUID> has its own package feed (<FEED>), but this app was published into the tenant feed.` on deploy | The deploy folder reads from its own feed, where the package is not | `uip codedapp publish --folder-key <GUID>` (the error names the command), then deploy again. |
+| `... is a shared tenant folder, but this app was published into your Personal Workspace.` / `Folder <GUID> reads packages from ..., but this app was published into ...` on deploy | The package is in a Personal Workspace or folder feed the deploy folder does not read from | Deploy into a folder on that feed, or `uip codedapp publish --folder-key <GUID>` for the folder you want, then deploy again. |
 | `Folder key required` / deploy hangs on prompt | No folder named on the deploy call | Re-run with `--folder-path "<FOLDER_PATH>"`, or `--folder-key <key>` when you hold the GUID (or the `UIPATH_FOLDER_KEY=<key>` env-var prefix). |
 | `No folder named '<PATH>' in this tenant.` | No folder the account can reach carries that path or name | Run `uip or folders list --output json` (the error says so) and pass a path it lists, or `--folder-key`. |
 | `Folder name '<NAME>' matches N folders: <paths>.` | A display name several folders share | Pass one of the fully qualified paths the error lists, or `--folder-key <key>`. |
