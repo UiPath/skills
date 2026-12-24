@@ -60,7 +60,7 @@ Ask nobody. Return: what is built and validates; where you had to differ from th
 each question that decides what is written, sent, paid or skipped, with what each answer does to one real case.
 ```
 
-A question it returns goes to the user, and the answer back to the same builder, which still holds the work.
+A question it returns goes to the user, unless the export or the genome answers it. The answer goes back to the builder only when a part was left unbuilt for it; any other change is made in Step 3, since a builder called back loads everything it carries again.
 
 What the builder keeps to, libraries first, each packed for the projects that use it, then the processes in the order work passes through them:
 
@@ -99,12 +99,13 @@ Write every difference to <WORK_DIR>/check-<HALF>.md, with both places and what 
 
 Then invoke <OWNING_SKILLS> and correct each one as they say, in <YOUR FILES> alone, and validate every file you changed.
 Another agent corrects <OTHER FILES> at the same time: a command refused because another project is loaded is repeated.
-Ask nobody. Return: each difference with what you changed; each one in files that are not yours; each question that
-decides what is written, sent, paid or skipped, with what each answer does to one real case; and what only a run or the
-real application can show.
+Ask nobody. What the old automation does is no question: build it, or say what in UiPath stands in its way. Return: each
+difference with what you changed; each one in files that are not yours; each question that neither the export nor the
+genome answers and that decides what is written, sent, paid or skipped, with what each answer does to one real case; and
+what only a run or the real application can show.
 ```
 
-**This session does what is left,** with the owning skills: what touches both halves, what the genome or an earlier answer settles, and what the user's answers to the questions change. It then packs each changed library under a new version, installs it in the projects that use it, analyzes, builds and packs every project, and runs what can be run where it is: on an application only as For the build allows.
+**This session makes the changes that are left itself,** with the owning skills: what touches both halves, what the export, the genome or an earlier answer settles, and what the user's answers change, those given after the final message included. It then packs each changed library under a new version, installs it in the projects that use it, analyzes, builds and packs every project, and runs what can be run where it is: on an application only as For the build allows.
 
 Without subagents, this session does all three directions and the corrections.
 
