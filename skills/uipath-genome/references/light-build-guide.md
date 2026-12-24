@@ -11,7 +11,7 @@ A light genome says what the automation does and how it is set up on UiPath, wit
 | builder | — | what its brief names (§ 2) |
 | builder | an application is in reach (For the build) | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md), before the first target |
 | builder | `State` is `as built` | the projects and workflows the change touches, in place of the renderings; [existing-project-guide.md](existing-project-guide.md) § Building into an existing project |
-| this session, end | the user wants it deployed | [deploy-guide.md](deploy-guide.md) |
+| this session, end | the user wants it deployed | [deploy-guide.md](deploy-guide.md); its open items are the genome's Before the First Run |
 
 A builder makes the brief's reads all at once, since one file after the other carries everything read so far through every step.
 
@@ -42,11 +42,13 @@ You build <ALL | PART> of a migration in <ROOT>. Work with absolute paths and wr
 
 Read in one message: <GENOME_MD>, <OBJECT_RENDERINGS, one per object you take over>, <TARGET_CATALOG>,
 <SKILL_DIR>/references/light-build-guide.md, <SKILL_DIR>/references/light-translation-guide.md, and
-<PACK_DIR>/<FRAMEWORK>/selectors-guide.md (its rules and the sections of <TECHNOLOGIES>). Then invoke <OWNING_SKILLS>
-and build as each says: what to read of a skill and of the package docs, and when, is the skill's to say.
-Open no other guide of uipath-genome and no other file of the pack: only when a line of a rendering stays unclear,
-that one section of <PACK_DIR>/<FRAMEWORK>/source-guide.md, and only for a doc or tool that misbehaves, its row of
-<SKILL_DIR>/references/package-doc-errata-guide.md.
+<PACK_DIR>/<FRAMEWORK>/selectors-guide.md (its rules and the sections of <TECHNOLOGIES>), and of
+<PACK_DIR>/<FRAMEWORK>/source-guide.md § Expression Translation and § Framework Pitfalls: a function, a loop or an empty
+value there is not always what the same word is in .NET. Then invoke <OWNING_SKILLS> and build as each says: what to
+read of a skill and of the package docs, and when, is the skill's to say. With each package doc you read and each tool
+you use, read its row of <SKILL_DIR>/references/package-doc-errata-guide.md: some docs are wrong where nothing reports it.
+Open no other guide of uipath-genome and no other file of the pack, except the one section of that source guide for a
+line of a rendering that stays unclear.
 
 Then write, every workflow with its own Write call. The first few go one at a time, each validated before the next, and
 the analyzer runs on them: what it says of names and nesting holds for every file still to write. After that, write the
@@ -70,7 +72,7 @@ What the builder keeps to, libraries first, each packed for the projects that us
 - **Names stay those of the source's author** for projects, workflows and steps, unless the genome says otherwise, and texts are spelled as the genome gives them.
 - **Progress is kept in From Old to New:** write a part's line when its workflow validates. A builder that stopped or was compacted goes on with the first part that has none.
 - **A question that decides what is written, sent, paid or skipped is never settled by the build.** Everything that does not depend on it is built meanwhile.
-- **The tenant is not touched** beyond what the genome says the user allowed.
+- **The tenant is not touched** beyond what the genome says the user allowed. An activity's Orchestrator folder comes from a setting, filled for a local run and empty in the package, where empty means the folder the job runs in.
 
 ### 3. Check in three directions
 
@@ -87,12 +89,13 @@ You check half of a finished migration in <ROOT> against its export, then correc
 and write nothing outside <ROOT>.
 
 Read in one message: <GENOME_MD>, <OBJECT_RENDERINGS of your half>, the workflows and settings built from them in
-<PROJECTS_DIR>, <SKILL_DIR>/references/light-translation-guide.md § 1, and in
-<SKILL_DIR>/references/light-build-guide.md the list under "What the builder keeps to".
+<PROJECTS_DIR>, <SKILL_DIR>/references/light-translation-guide.md § 1, <PACK_DIR>/<FRAMEWORK>/source-guide.md
+§ Expression Translation and § Framework Pitfalls, and in <SKILL_DIR>/references/light-build-guide.md the list under
+"What the builder keeps to".
 
 Compare before you change anything; what the genome decided is no difference:
-1. Object by object: every rule and condition, the order of the steps, every default, wait, count and failure path, and
-   whether each value really travels from one workflow to the next.
+1. Object by object: every rule and condition, the order of the steps, every default, wait, count, computation and
+   failure path, and whether each value really travels from one workflow to the next.
 2. Text by text: list every text your objects write or compare with, log lines included, and search the projects for all
    of them with one command. One that is missing, or stands at another point or level, is a difference.
 Write every difference to <WORK_DIR>/check-<HALF>.md, with both places and what it does to one real case.
@@ -124,7 +127,7 @@ It is the hand-off: no completion report and no hand-off folder is written besid
 
 The final message: what was built and where, what differs from today, what was not tested, what has to exist before the first run, and the path of the light genome. It ends with two questions, each skipped when the request answers it:
 
-1. **Deploy it, with its triggers off or started, or not now?** Only the user's answer deploys anything; `State` then also names where it runs.
+1. **Deploy it, with its triggers off or started, or not now?** Only the user's answer deploys anything; `State` then also names where it runs. Offer started triggers only once the user has said that the old automation is switched off: until then both would work the same items, and switching it off stands in Before the First Run.
 2. **Do you also want the full genome?** It describes every step of the finished robot. It is worth having when others will maintain the robot, or when its documentation or a process map is to be made from it; otherwise the light genome is enough.
 
 **On a yes to the full genome:** it is written with `uipath-planner`, `extract "<PROJECTS_DIR>"`, naming the light genome and quoting the yes. Where the host has subagents, start one on your own model for it, since this session's context is full of the build: it invokes the skill, asks nobody, and returns the genome's path, its `CHECK` files, its open questions and where the light genome differs from the projects. An agent that was started cannot start others, so start the reader of each `CHECK` file yourself, on the builder's model, with this prompt alone: "Follow the instructions at the top of `<CHECK file>`." Hand what they return, and the user's answers to the open questions, back to it. Without subagents, invoke the skill here. `uipath-planner` not installed → say the full genome needs it.

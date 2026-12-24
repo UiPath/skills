@@ -28,6 +28,7 @@ Only the steps that act on a control or read one become UI activities. Waiting, 
 | Finds a row by its content, stores its number, acts on that row | The row's key in the selector. The search loop and the row number disappear. |
 | Calls its own library of generic verbs (click, type, wait) with a locator as argument | The UI activity at the call, on the element that locator names. The verb library is not rebuilt. |
 | Runs code for what an activity or one expression does | That activity or expression, when it gives the same result for every value the step can meet. Code stays for the part neither does. |
+| Saves a picture of the screen | Take Screenshot at the same point, every one, under a name that says what it shows. |
 | Writes a log line | A Log Message at the same point, with the source's wording and level. Levels below information become `Trace`, which reaches the job log only when the robot logs at that level: say so in the genome's Before the First Run. The engine's own record of every step it ran is not a log line. A log file the source writes becomes these messages; the file itself stays only when a step reads it or the person asks for it. Any other file a step writes is data, whatever the command is called. |
 | Takes inputs when somebody or a schedule starts it | Arguments of `Main`, each also listed in the project's `project.json`, `entryPoints[].input`, with its name, type and whether it has a default. The package offers the inputs listed there, and neither `validate` nor `build` reports a missing one. |
 | Holds a comment or a label nothing jumps to | An annotation, or nothing. |
@@ -39,6 +40,8 @@ Keep the names the source's author gave to steps as display names. The second pa
 ### Contracts that validate and still go wrong
 
 - **Comparisons.** Carry the operator, the case rule, the trimming and the pattern over unchanged. Do not loosen an equals to a contains, and copy a regular expression with its anchors and character classes instead of rewriting it: a slightly wider pattern accepts values the source rejects.
+- **Computations.** Carry over the rounding with its tie rule, the sort with what decides among equals, and what an empty, missing or unparsable value becomes. .NET rounds a tie to the even digit unless told otherwise.
+- **Empty settings.** Where an empty or malformed setting would change what the robot does without an error, such as an end time that then counts as reached, check it where the settings load and stop with its name, unless the source has a default for it.
 - **Outputs.** Assign every output argument on every path, the not-found paths included. One left out reaches the caller as an empty value.
 - **Failures handed back instead of thrown.** An activity that returns what it could not do (the refused rows of a bulk add, a flag, an empty result) fails nothing by itself. Test that output, and fail where the source's step fails.
 - **A failure while recovering.** A restart or a clean-up inside a handler can fail too. It goes where it goes in the source, usually to the handler of the item, so that the run continues with the next one. Trace each such failure outwards in the source before you place it.
@@ -79,7 +82,7 @@ Write one list from the output of the pack script's `targets` command before you
 | equals after trimming and collapsing spaces | a regex with `\s*` at both ends and `\s+` for each space, unless the attribute holds the text without padding |
 | not equal, does not contain, not empty | nothing: drop it and say so in the element's description |
 | XPath `following-sibling::div[n]`, `preceding-sibling::div[n]`, `..` | `<nav next='n' />`, `<nav prev='n' />`, `<nav up='1' />`. A step counts every sibling, the XPath only those of its tag |
-| XPath `following::select[1]`, the next one in the page | `<nav up='1' /><webctrl tag='SELECT' />` from the node before it. The export does not say how many levels up the two meet: the element goes on the list of what to check first |
+| XPath `following::select[1]`, the next one in the page | The export does not record the tree between the two, so write no path: the tag with the caption as its `aaname` where the page may tie them, else the tag alone, inside the nearest container you can name. It goes on the list of what to check first |
 
 **How many matches the source accepts.** A strict selector that matches two elements fails as ambiguous after its whole timeout. Where the export shows that the source meets several and takes the first, add `idx='1'`; where it takes the n-th, its number, counted from 1. An `idx` above 2 fails `build` (`UI-REL-001`), so look for another identity first.
 
@@ -89,7 +92,7 @@ Write one list from the output of the pack script's `targets` command before you
 
 **The element's purpose limits its tag.** On a field that is typed into or read, leave out the attributes that hold its content. The text recorded for an input field is usually the value it held that day.
 
-**No identity recorded.** Take the tag alone, inside the nearest container you can name. When the screen has several such nodes, the run fails there instead of acting on a wrong one. For a control the source found only by picture or coordinates, no command builds a target offline. Write the `semantic` step alone, a description a model resolves at run time, if the person you work for accepts that. Otherwise leave the activity without a target, start its display name with `TODO Indicate`, and report it.
+**No identity recorded.** Take the tag alone, inside the nearest container you can name. When the screen has several such nodes, the run fails there instead of acting on a wrong one. A picture the export carries is the target in a Windows project: start the definition from a file holding `{"content": "<uix:TargetAnchorable SearchSteps=\"Image\" ImageBase64=\"<PNG_BASE64>\" Version=\"<VERSION>\" />", "metadata": {}}`, the version being that of the run's other definitions, and fill it with `target-anchorable update-definition`. For a control the source found by coordinates, or by a picture the export lacks, no command builds a target offline. Write the `semantic` step alone, a description a model resolves at run time, if the person you work for accepts that. Otherwise leave the activity without a target, start its display name with `TODO Indicate`, and report it.
 
 ### Bind the address to a setting
 

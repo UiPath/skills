@@ -10,6 +10,7 @@ A light genome says what an automation does, every rule with it, and how it is s
 | Step 2 | — | [genome-questions-guide.md](../shared/genome-questions-guide.md) § What settles an entry and § What no single step shows |
 | Step 2 | the request asks what could be better than today | [refactor-hotspots-guide.md](../shared/refactor-hotspots-guide.md) § Hot spots |
 | Step 2 | a part goes to another product than the source guide's § Component Detection gives | [refactor-targets-guide.md](../shared/refactor-targets-guide.md) whole; [platform-availability-guide.md](../shared/platform-availability-guide.md), the rows of the products offered |
+| Step 2 | work items go into an Orchestrator queue | [transactional-cases-guide.md](../shared/transactional-cases-guide.md) § Item state beyond the queue |
 | Step 3 | — | the [template](../../assets/templates/light-genome-template.md) |
 
 ## Steps
@@ -29,7 +30,7 @@ One message, before anything is written: every question the migration needs a pe
 3. **What looks wrong or odd.** Checked in the export itself first, then asked with what it does to one real case. Under a request to do what it does today, what you would do is keep it; you suggest a change only where UiPath cannot do the same, or where the request asks what could be better. What the texts say wrongly counts too.
 4. **What no single step shows:** the runs of that section, and what each leaves behind.
 5. **How it is set up on UiPath, where the export and the request do not settle it.** The kind of each project and its expression language, how each application, mailbox and file is reached, where work items, settings and credentials live, what a construct with no counterpart becomes, what replaces a step of today that UiPath's rules would not build (a database statement put together from values, a password in a file). A part nothing in the new automation will use is not built: one the export calls nowhere, or only from a step the answers replace, a shared one included. Name it among what is dropped; whoever knows another caller says so. The source's processes and libraries stay as they are cut; where the request asks what could be better, each hot spot found is a question with the source's shape among its options.
-6. **What the build needs:** where the robot will run (Automation Cloud, Automation Suite and its version, standalone Orchestrator), which decides the products and connectors to choose from; the folder for the projects; what it may create in the tenant; the applications it can reach, and whether it may run the robot on them and with which data, since a run changes data there. Also other documents about the process, and the team's preferences file.
+6. **What the build needs:** where the robot will run (Automation Cloud, Automation Suite and its version, standalone Orchestrator), which decides the products and connectors to choose from; the Robot version of the machines, which decides the .NET version the projects may target (`net8.0` when nobody knows); the folder for the projects; what it may create in the tenant; the applications it can reach, and whether it may run the robot on them and with which data, since a run changes data there. Also other documents about the process, and the team's preferences file.
 
 What the export, the request or a document the user gave settles is no question. The build is ready to start only when every question is answered: answers are checked as § What settles an entry states, and what they or the writing raise is asked again.
 
@@ -39,6 +40,7 @@ What the export, the request or a document the user gave settles is no question.
 
 - **Every rule once,** with its condition, its boundary, what follows, and the text it gives, in the order the run applies them. Texts that people read or search for (subjects, messages, failure texts, file names, column headings) are spelled as in the source.
 - **The normal course is a few lines a process.** How a step is carried out, and how a control is recognised, stay in the export. A locator the source keeps in a settings file is no setting: the build makes it a target in the Object Repository, unless the user asks for it to stay editable.
+- **A value that differs between environments is a setting,** also where the source has it typed into a step: addresses, paths, shares, mailboxes, recipients, the names of queues and credentials.
 - **Each decision has a row in Decided:** its date, who took it (the user by role, you as `migration`), and why.
 - **A line that rests on neither the export nor an answer ends with `*[Inferred]*`,** and Still Open holds its question.
 
