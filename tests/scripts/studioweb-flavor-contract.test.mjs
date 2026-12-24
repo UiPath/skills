@@ -117,6 +117,15 @@ test("the studioweb solution skill creates or opens a solution when none is open
   assert.match(section, /Never run `duplicate` again on your own after `in-progress`, `unconfirmed`, a timeout or an interruption/);
   assert.match(section, /A Git repository URL is not a solution to duplicate: point the user to \*\*Clone solution\*\*/);
   assert.match(section, /After any other command fails, follow the `Instructions` in its result\./);
+  assert.match(section, /To move, upload, save or copy a solution to the cloud or to the user's Local workspace, find its id with `uip solution list`, then run the command once and report the saved solution's name:/);
+  assert.match(section, /^ *uip solution save <solution-id> --to <cloud\|local> --location <local\|cloud> --output json$/m);
+  assert.match(section, /When both workspaces list the name, save the one outside the `--to` workspace/);
+  assert.match(section, /When the user names no workspace, `--to` is the one the solution is not in; if it is in both, ask/);
+  assert.match(section, /When `list` shows it only in the `--to` workspace, tell the user it is already there and stop/);
+  assert.match(section, /The original stays where it was: say so, never say it was moved, and do not offer to delete it/);
+  assert.match(section, /"Copy" or "duplicate" with no other workspace named is `duplicate`, not `save`/);
+  assert.match(section, /only the user decides whether to overwrite/);
+  assert.match(section, /Never run `save` again on your own after `in-progress`, `unconfirmed`, a timeout or an interruption/);
   assert.doesNotMatch(skill, /never create another/);
   assert.doesNotMatch(readFileSync(join(output, "uipath-solution", "references", "develop-solution.md"), "utf8"), /never create another/);
 });
