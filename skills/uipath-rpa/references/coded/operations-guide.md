@@ -588,7 +588,7 @@ if (system.PathExists(@"C:\Reports\report.pdf", PathType.File, out ILocalResourc
 - **Start simple, iterate** — Create minimal working version first, then refine
 - **NEVER use C# `out` or `ref` keywords in `[Workflow]` methods** — The auto-generated `*+Activity.cs` wrapper does not handle them correctly. Symptoms: analyzer error ST-USG-017 at `analyze`/`build`/`pack`, compile error `CS1620`, or runtime `Using 'out' and 'ref' modifiers is not allowed for Coded Workflows executions.` Studio regenerates the wrapper on every save, so manual fixes are reverted. Use return values or tuples for outputs instead
 - **Only include using statements for packages in project.json** — Adding unused usings causes compile errors
-- **Match input parameter names exactly** — Execute method signature must match `--input` arguments (case-sensitive)
+- **Match input parameter names exactly** — Execute method signature must match `--input-arguments` keys (case-sensitive)
 - **Escape backslashes in paths** — Use `C:\\path\\file.txt` not `C:\path\file.txt` in input arguments
 - **Resolve paths portably** — accept file/dir paths as arguments and resolve relative to the run-time working directory (`Directory.GetCurrentDirectory()`, `Path.Combine`); a machine-specific absolute path baked into code or a default value breaks on every other machine
 
@@ -662,8 +662,8 @@ C) <user-driven approach>
 - Never assume create/edit succeeded without running the validation loop (Critical Rule #14)
 - Never continue retrying indefinitely — stop after 5 validation fix attempts or 2 runtime execution retries
 - Never make unrelated changes during retry — identify the root cause, fix only that, re-run and verify. Never bundle a speculative "improvement" with the actual fix (e.g., fixing a broken selector AND switching from TypeInto to KeyboardShortcut in the same edit). One change, one re-run.
-- Never execute a workflow with parameters without providing `--input` arguments
-- Never use parameter names in `--input` that don't match the Execute method signature (case-sensitive)
+- Never execute a workflow with parameters without passing `--input-arguments`
+- Never use parameter names in `--input-arguments` that don't match the Execute method signature (case-sensitive)
 
 ### Shell & Environment
 
