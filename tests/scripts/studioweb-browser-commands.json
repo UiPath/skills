@@ -1474,6 +1474,16 @@
   "uipath-troubleshoot": {
     "allow": [
       {
+        "file": "references/activity-packages/intelligent-ocr-activities/playbooks/ixp-model-not-resolved.md",
+        "command": "rpa debug",
+        "reason": "Prose: explains that a local `uip rpa` run ignores binding overrides, so only the literals in the XAML count. It is not a step to run."
+      },
+      {
+        "file": "references/activity-packages/intelligent-ocr-activities/playbooks/ixp-model-not-resolved.md",
+        "command": "rpa run",
+        "reason": "Prose: explains that a local `uip rpa` run ignores binding overrides, so only the literals in the XAML count. It is not a step to run."
+      },
+      {
         "file": "SKILL.md",
         "command": "is",
         "reason": "English prose (`Shell for file I/O and uip is fine.`), not a command."
