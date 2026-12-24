@@ -37,6 +37,39 @@ re-derive it, and do not invent a variable for the item:
 `$vars.enqueue.output.Key`, the spelling the runtime resolves. A `script()` step
 that reads the node and republishes the key is longer and adds nothing.
 
+## Act on an existing queue item
+
+Four built-in nodes finish or remove items that are already on a queue. They
+have no typed builder, so carry each with
+[`rawNode`](placeholder.md#unknown-node-types) at version `1.0`. Do not search
+for a connector or call Orchestrator over HTTP. The table is each node's
+complete input list.
+
+| To | `nodeType` | `inputs` |
+|---|---|---|
+| Finish a transaction | `core.action.queue.set-transaction-status` | `transactionItem`, `status`: `'Successful'` or `'Failed'`; with `'Failed'` also `errorType`: `'BusinessException'` or `'ApplicationException'`, `errorReason`, `errorDetails?` |
+| Show progress | `core.action.queue.set-transaction-progress` | `transactionItem`, `progress`: any text |
+| Put it back for later | `core.action.queue.postpone-transaction-item` | `transactionItem`, `postponeDate`, `dueDate?`: ISO 8601, `dueDate` not before `postponeDate` |
+| Delete items | `core.action.queue.delete-items` | `items`: an array of queue items |
+
+```ts
+.step('reject', rawNode({
+  nodeType: 'core.action.queue.set-transaction-status', version: '1.0',
+  inputs: { transactionItem: '=js:$vars.start.output.transaction', status: 'Failed',
+    errorType: 'BusinessException', errorReason: '=js:$vars.start.output.rejectReason' } }))
+```
+
+- **Copy the names and values exactly.** `validate` reports a missing required
+  input, but passes a misspelled optional one (`reason`) and any `status` text.
+- `transactionItem` is the whole queue item object, not its `Id`: the item also
+  carries the folder its queue is in. The item must be in progress; one that
+  `queueItem()` just created is not.
+- Delete takes only items still in `New`, each with its `Id` and `RowVersion`,
+  all from one folder. An empty list fails the step, so guard it with a
+  `.branch(...)` when the list can be empty.
+- Delete returns the number deleted: read `out('<step>')`, with no field. The
+  other three return nothing to read.
+
 ## Tenant settings
 
 Queue-level settings are not present in source. A queue may require unique

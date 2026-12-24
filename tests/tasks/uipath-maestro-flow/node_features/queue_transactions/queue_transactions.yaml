@@ -1,0 +1,76 @@
+task_id: skill-flow-queue-transactions
+description: >
+  Build a flow that works an Orchestrator queue transaction it was handed: show
+  its progress, then complete it, fail it, or postpone it, and delete stale
+  items. The prompt describes outcomes, not node names, because finding the
+  built-in nodes is part of the task: an agent that looks for a connector first
+  can run out of context before it writes the flow. `flow validate` accepts
+  a misspelled optional input or an unknown status, so the checker grades those.
+  Validate-only: running it would change a live queue.
+tags: [uipath-maestro-flow, integration, mode:build, lifecycle:generate, shape:multi-node, feature:registry]
+
+run_limits:
+  turn_timeout: 1200
+  task_timeout: 1500
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Build a UiPath Flow named InvoiceTransaction that finishes work on an
+  Orchestrator queue transaction. Another automation starts the flow and passes:
+
+  - transaction: the queue item being worked, as an object
+  - decision: "approve", "reject" or "later"
+  - rejectReason: why the invoice was rejected
+  - retryAt: the date and time to try again, as an ISO 8601 string
+  - staleItems: a list of queue items nobody has started that are no longer needed
+
+  As soon as it starts, people watching the queue should see "Validating invoice"
+  against the item. What happens next depends on the decision:
+
+  - approve: the item is done and should show as completed.
+  - reject: the item did not go through because of a problem with the invoice
+    itself, not a technical fault. Keep rejectReason with it.
+  - later: put the item back so nobody picks it up before retryAt.
+
+  Whatever the decision was, then clear staleItems out of their queue and return
+  how many went as the output deletedCount.
+
+  The flow is complete when `uip maestro flow validate` passes. Hand over the
+  validated file only: the queue is live, so a run would change real items.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+success_criteria:
+  - type: run_command
+    description: "uip maestro flow validate passes on the flow file"
+    command: "python3 $REFERENCE_DIR/_shared/validate_flow.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "All four queue steps are present with inputs the platform reads, and the deleted count is returned"
+    command: "python3 $REFERENCE_DIR/node_features/queue_transactions/check_queue_transactions.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "The flow was not run, uploaded, published or deployed"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(maestro\s+flow\s+(debug|publish)|solution\s+(upload|publish|deploy))\b(?!.*--help)'
+    weight: 1.0
+    pass_threshold: 1.0
