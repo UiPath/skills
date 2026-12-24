@@ -1,0 +1,117 @@
+{
+  "version": "1.2.0",
+  "settings": {
+    "model": "gpt-5.4",
+    "maxTokens": 16384,
+    "temperature": 0,
+    "engine": "basic-v2",
+    "maxIterations": 25,
+    "mode": "standard"
+  },
+  "inputSchema": {
+    "type": "object",
+    "properties": {}
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "riskLevel": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "weatherSummary": {
+        "type": "string"
+      },
+      "subject": {
+        "type": "string"
+      },
+      "customerMessage": {
+        "type": "string"
+      }
+    }
+  },
+  "metadata": {
+    "storageVersion": "50.0.0",
+    "isConversational": false,
+    "showProjectCreationExperience": false
+  },
+  "type": "lowCode",
+  "guardrails": [],
+  "messages": [
+    {
+      "role": "system",
+      "content": "Assess delivery delay risk from shipment dates and destination weather. A promised date before today is High risk. Severe weather that could threaten delivery is High risk. Otherwise choose Medium or Low based on the evidence. Draft a concise, professional customer message. Return a result conforming to the output schema.",
+      "contentTokens": [
+        {
+          "type": "simpleText",
+          "rawString": "Assess delivery delay risk from shipment dates and destination weather. A promised date before today is High risk. Severe weather that could threaten delivery is High risk. Otherwise choose Medium or Low based on the evidence. Draft a concise, professional customer message. Return a result conforming to the output schema."
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "Shipment: {{input.normalize__output}}\nLocation: {{input.location__output}}\nWeather response: {{input.weather__output__body}}\nPromised date: {{input.normalize__output__promisedDate}}\nToday: {{input.today__output}}\nCustomer email: {{input.manualTrigger1__output__customerEmail}}\nReturn riskLevel as exactly High, Medium, or Low; reason as a short evidence-based explanation; weatherSummary as a short summary; subject as a concise subject line; customerMessage as the complete customer-facing draft message.",
+      "contentTokens": [
+        {
+          "type": "simpleText",
+          "rawString": "Shipment: "
+        },
+        {
+          "type": "variable",
+          "rawString": "input.normalize__output"
+        },
+        {
+          "type": "simpleText",
+          "rawString": "\nLocation: "
+        },
+        {
+          "type": "variable",
+          "rawString": "input.location__output"
+        },
+        {
+          "type": "simpleText",
+          "rawString": "\nWeather response: "
+        },
+        {
+          "type": "variable",
+          "rawString": "input.weather__output__body"
+        },
+        {
+          "type": "simpleText",
+          "rawString": "\nPromised date: "
+        },
+        {
+          "type": "variable",
+          "rawString": "input.normalize__output__promisedDate"
+        },
+        {
+          "type": "simpleText",
+          "rawString": "\nToday: "
+        },
+        {
+          "type": "variable",
+          "rawString": "input.today__output"
+        },
+        {
+          "type": "simpleText",
+          "rawString": "\nCustomer email: "
+        },
+        {
+          "type": "variable",
+          "rawString": "input.manualTrigger1__output__customerEmail"
+        },
+        {
+          "type": "simpleText",
+          "rawString": "\nReturn riskLevel as exactly High, Medium, or Low; reason as a short evidence-based explanation; weatherSummary as a short summary; subject as a concise subject line; customerMessage as the complete customer-facing draft message."
+        }
+      ]
+    }
+  ],
+  "projectId": "ba3f642a-5b09-48ea-8048-5ea220077a22",
+  "id": "ba3f642a-5b09-48ea-8048-5ea220077a22",
+  "name": "assess",
+  "resources": [],
+  "features": []
+}

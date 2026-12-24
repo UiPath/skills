@@ -36,9 +36,9 @@ One RPA project, three entry points. The intake entry point runs every 15 minute
 
 ### Queues
 
-| Queue | One item is | Item fields | Unique reference | Retries | Added by | Worked by |
-|-------|-------------|-------------|------------------|---------|----------|-----------|
-| AP_InvoiceIntake | one invoice | as in the process genome's Handoffs row 1 | *[Inferred: process D1]* | *[Inferred: process D2]* | step 3 | component 1 |
+| Queue | One item is | Item fields | Unique reference | Retries | Retention | Added by | Worked by |
+|-------|-------------|-------------|------------------|---------|-----------|----------|-----------|
+| AP_InvoiceIntake | one invoice | as in the process genome's Handoffs row 1 | *[Inferred: process D1]* | *[Inferred: process D2]* | — | step 3 | component 1 |
 
 ### Credentials
 
@@ -101,14 +101,14 @@ No open decisions.
 ## Business Rules
 
 ### Step 5: Extract fields
-- Required fields: vendor, invoice number, total. Everything else may be missing without raising an exception.
+- Required fields: vendor, invoice number, total. Everything else may be missing without raising an exception. (BR-01)
 
 ### Step 7: Three-way match
-- Tolerance per Configuration Question 3, applied to line total, subtotal, and total independently.
-- Quantity may be below goods received (partial invoice) but never above.
+- Tolerance per Configuration Question 3, applied to line total, subtotal, and total independently. (BR-02)
+- Quantity may be below goods received (partial invoice) but never above. (BR-03)
 
 ### Step 9: Post to SAP
-- Post only in company codes from Configuration Question 4; another company code returns `ErpRejection` "company code out of scope" without touching SAP.
+- Post only in company codes from Configuration Question 4; another company code returns `ErpRejection` "company code out of scope" without touching SAP. (BR-04)
 
 ## Error Handling
 

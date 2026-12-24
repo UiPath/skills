@@ -33,7 +33,7 @@ Designer view state and layout sizes are not logic ([uipath-source-guide.md § R
 
 ### REFramework projects
 
-A project built on the Robotic Enterprise Framework template is recognised by its shape, not by a manifest flag: `Main.xaml` is a `<StateMachine>` whose states are Init, Get Transaction Data, Process Transaction and End Process; a `Framework/` folder holds the framework workflows. The framework **is** the Transactional Shape ([transactional-shape-guide.md](../shared/transactional-shape-guide.md)); the business logic is the Workflow. Which file feeds which row:
+A project built on the Robotic Enterprise Framework template is recognised by its shape, not by a manifest flag: `Main.xaml` is a `<StateMachine>` whose states are Init, Get Transaction Data, Process Transaction and End Process; a `Framework/` folder holds the framework workflows. The framework **is** the Transactional Shape ([transactional-shape-guide.md](../shared/transactional-shape-guide.md)), unless `Framework/GetTransactionData.xaml` is the template's linear-process shape: one item it builds itself when `in_TransactionNumber` is 1, `Nothing` after — a framework run once, no unit of work (that guide's rule 10). The business logic is the Workflow. Which file feeds which row:
 
 | Source | Feeds | How |
 |---|---|---|

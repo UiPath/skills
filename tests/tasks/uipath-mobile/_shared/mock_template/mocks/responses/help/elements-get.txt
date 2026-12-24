@@ -1,0 +1,15 @@
+Usage: uip mobile elements get [options] <ref>
+
+Get the whole text of an element of the latest screen, or one of its attributes
+
+Arguments:
+  ref                 Element ref from the table of the latest 'screens get',
+                      such as e5
+
+Options:
+  --session <name>    Session name: up to 64 letters, digits, '-' and '_'
+  --attribute <name>  Attribute to read in place of the text, as the driver
+                      names it
+  --state-dir <path>  Folder that holds the session folders (default:
+                      ~/.uipath/mobile)
+  -h, --help          display help for command

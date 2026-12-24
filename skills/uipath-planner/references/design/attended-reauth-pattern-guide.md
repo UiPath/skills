@@ -10,7 +10,7 @@ Apply when the PDD's robot-attendance or signing-modality signals show a human m
 
 1. **Approved application / certificate identity** — service principal, app registration, certificate/token auth against the target's API. No interactive factor to handle; confirm with the customer's security team first.
 2. **Interactive attended handoff (this pattern)** — the human completes the MFA login, the robot uses the authenticated session. The default whenever no approved application identity exists — for hardware and soft factors alike.
-3. **Scripted soft factor** (TOTP secret / SMS / email code the robot reads) — **never by default** (a factor the robot can read collapses MFA to one factor). Design it only with the security team's documented approval — flag `[SME REVIEW]`, store the secret in the Orchestrator credential store, record the approval in §16 Security & Data Handling.
+3. **Scripted soft factor** (TOTP secret / SMS / email code the robot reads) — **never by default** (a factor the robot can read collapses MFA to one factor). Design it only with the security team's documented approval — flag `[SME REVIEW]`, store the secret in the Orchestrator credential store, record the approval in §9 Security & Data Handling.
 
 Physical factors (hardware token, smart card, biometric) can never be scripted — options 1 or 2 only.
 
@@ -23,7 +23,7 @@ Pick **A** when the login is the first step; pick **B** when authentication recu
 
 ## Specify the handoff contract (shape B)
 
-Fill the §9 *Interactive Authentication / Re-auth Handoff* subsection with:
+Fill the §7 *Interactive Authentication / Re-auth Handoff* subsection with:
 
 1. **Handoff point** — the step where the robot pauses.
 2. **Human action** — exactly what the person does (insert token, complete portal login).
@@ -40,7 +40,7 @@ Fill the §9 *Interactive Authentication / Re-auth Handoff* subsection with:
 
 ## What goes where
 
-Specify in the SDD: the gate as a §2 process-map node; the handoff contract in §9; Attended in §11 Project Mode Decision; a re-auth scenario in §17 (handoff completes → resumes; handoff times out → aborts cleanly).
+Specify in the SDD: the gate as a §3 process-map node; the handoff contract in §7; Attended in §11 Project Mode Decision; a re-auth scenario in §10 (handoff completes → resumes; handoff times out → aborts cleanly).
 
 Route to `uipath-rpa`: the pause mechanism, the state-anchor check, retry/timeout, session handling. Do not name activities or describe the implementation.
 

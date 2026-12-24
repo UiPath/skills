@@ -85,8 +85,7 @@ Author case and stage milestones, and wait on them with `milestones-recorded`. L
   the output does not count.
   Milestones need SDK 6.129.0 or later and `uip` 1.209.0 or later.
 <!--skill-flavor:milestones-upgrade:start-->
-  Upgrade the one that is behind (the SDK with `npm install -g
-  @uipath/maestro-builder-sdk@latest`), then compile. If `uip` still does not
+  Upgrade the one that is behind (the SDK), then compile. If `uip` still does not
   list `milestones-recorded` after the upgrade, no `uip` on this machine
   supports it yet: stop and tell the user. Do not author a milestone or the
   rule, and never write a different rule in its place. Never remove a

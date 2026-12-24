@@ -20,10 +20,10 @@ reference:
   directory: ../..
 
 pre_run:
-  - command: "$(command -v python3.13 || command -v python3) _setup/cleanup_entities_by_name.py --name-prefix CE_CodedOrderSdk --include-folders"
+  - command: "$(command -v python3.13 || command -v python3) _setup/cleanup_entities_by_name.py --name-prefix CECodedOrderSdk --include-folders"
     timeout: 60
     fail_on_error: false
-  - command: "$(command -v python3.13 || command -v python3) _setup/seed_coded_order.py --entity-name CE_CodedOrderSdk"
+  - command: "$(command -v python3.13 || command -v python3) _setup/seed_coded_order.py --entity-name CECodedOrderSdk"
     timeout: 300
     fail_on_error: true
 
@@ -38,7 +38,7 @@ initial_prompt: |
 
   Implement it and initialize the project, but don't run or deploy it.
 post_run:
-  - command: "$(command -v python3.13 || command -v python3) _setup/cleanup_entities_by_name.py --name-prefix CE_CodedOrderSdk --include-folders"
+  - command: "$(command -v python3.13 || command -v python3) _setup/cleanup_entities_by_name.py --name-prefix CECodedOrderSdk --include-folders"
     timeout: 60
 
 success_criteria:

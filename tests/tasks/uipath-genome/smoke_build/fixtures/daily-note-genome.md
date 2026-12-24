@@ -54,7 +54,7 @@ No open decisions.
 ## Business Rules
 
 ### Step 3: Write the note
-- One note per business date: a second run on the same date replaces that date's note.
+- One note per business date: a second run on the same date replaces that date's note. (BR-01)
 
 ## Error Handling
 

@@ -1,0 +1,8 @@
+{
+  "Result": "Success",
+  "Code": "RemoteStop",
+  "Data": {
+    "success": true,
+    "message": "Remote session stopped."
+  }
+}

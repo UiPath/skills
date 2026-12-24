@@ -79,14 +79,14 @@ No open decisions.
 ## Business Rules
 
 ### Step 2: List the day's exports
-- Only files ending in `.csv` count; any other file in the input folder is left where it is.
+- Only files ending in `.csv` count; any other file in the input folder is left where it is. (BR-01)
 
 ### Step 4: Total the sales per region
-- If a line's Amount is less than the minimum amount, it is left out of the totals.
-- A line whose Amount is empty or not a number is left out of the totals and counted in the job log.
+- If a line's Amount is less than the minimum amount, it is left out of the totals. (BR-02)
+- A line whose Amount is empty or not a number is left out of the totals and counted in the job log. (BR-03)
 
 ### General
-- The run is all or nothing: files are archived only after the summary workbook is written.
+- The run is all or nothing: files are archived only after the summary workbook is written. (BR-04)
 
 ## Error Handling
 

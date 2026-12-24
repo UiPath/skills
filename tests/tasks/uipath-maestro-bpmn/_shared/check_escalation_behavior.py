@@ -27,7 +27,7 @@ Assertion map (Flow → BPMN):
   F check_escalation_behavior.py:143-148 'outlook'/'office365'/                -> same substrings, anywhere on a
                                          'graph.microsoft.com' on a             non-startEvent flow element
                                          non-trigger node
-  F check_escalation_behavior.py:151-157 'jira'/'servicenow'/'create-issue'/   -> same substrings, anywhere on a
+  F check_escalation_behavior.py:151-156 'jira'/'servicenow'/'create-issue'/   -> same substrings, anywhere on a
                                          'createissue'/'ticket' on a node        flow element
   I               locate/parse .bpmn (file exists, well-formed XML)           -> parse_bpmn()
   T               substring/text search across the whole element XML          -> node_text() / any_element_refs(),
@@ -46,6 +46,8 @@ Assertion map (Flow → BPMN):
                   declared Connection binding)
   DROPPED         gateway-precedes-branch sequence-flow reaches() ordering    (Flow only checked branch fan-out
                   check                                                        count, not order)
+  NOT PORTED      Flow step 6 also passes on a uipath.human-in-the-loop[.*]   (an Action Center ticket fails
+                  node (Action Center task)                                    here)
 
 The urgency/VIP search is scoped to those elements rather than to
 ``ET.tostring(root)``: the Flow source scopes every signal search per node,

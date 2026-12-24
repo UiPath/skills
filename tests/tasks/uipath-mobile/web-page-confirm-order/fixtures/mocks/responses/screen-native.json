@@ -1,0 +1,50 @@
+{
+  "Result": "Success",
+  "Code": "ScreensGet",
+  "Data": {
+    "Session": "web",
+    "Platform": "Android",
+    "AppId": "com.android.chrome",
+    "Width": 1080,
+    "Height": 2400,
+    "NodeCount": 3,
+    "WebViews": 1,
+    "ElementCount": 2,
+    "HiddenRows": 0,
+    "Elements": {
+      "Columns": [
+        "Ref",
+        "Class",
+        "Text",
+        "Id",
+        "Description",
+        "X",
+        "Y",
+        "Flags"
+      ],
+      "Rows": [
+        [
+          "e1",
+          "EditText",
+          "parcelpoint.example/checkout",
+          "url_bar",
+          "Address",
+          540,
+          200,
+          "clickable focusable"
+        ],
+        [
+          "e2",
+          "WebView",
+          "Checkout",
+          "",
+          "",
+          540,
+          1340,
+          "focusable scrollable"
+        ]
+      ]
+    },
+    "Screenshot": "__SANDBOX__/mobile-state/web/screens/0004.png"
+  }
+}

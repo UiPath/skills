@@ -1,0 +1,53 @@
+task_id: skill-planner-design-sdd-action-app-per-persona
+description: >
+  A persona's human tasks share one Action App: three tasks of one persona name
+  the same app, and another persona's task names its own. The agent writes the
+  task detail blocks of four human tasks from a short source, so the check is
+  quick enough for the PR gate. Guards MW-416: a design with one Action App per task.
+tags: [uipath-planner, smoke, lifecycle:generate]
+
+run_limits:
+  expected_turns: 14
+  task_timeout: 1500
+  turn_timeout: 1200
+
+reference:
+  directory: .
+
+initial_prompt: |
+  We are designing a Maestro Case, "Provider Referral", with the uipath-planner
+  skill. Load the skill first. Read its Case SDD template, its Case task
+  details template and what its Case design guides say about human (action)
+  tasks and the apps they use.
+
+  Write ONLY the task detail blocks of the four human tasks below, exactly as
+  the templates and the guides require them, to `human-tasks.md` in the current
+  directory. Do not write any other section, do not ask questions, do not run
+  `uip` commands, do not create a project.
+
+  The source says this about the people in the process:
+
+  - The Intake Specialist does three things in the stage "Intake":
+    `Verify Demographics` (confirms the patient's name, date of birth and
+    address; buttons Confirm / Correct), `Resolve Missing Information` (enters
+    the fields the referral lacks; button Submit) and `Confirm Insurance`
+    (confirms the member ID and the payer; buttons Confirm / Reject).
+  - The Medical Director does one thing in the stage "Exception Review":
+    `Approve Exception` (reads the reason and the clinical summary; buttons
+    Approve / Deny).
+  - Nothing in the source says which apps these tasks use.
+
+success_criteria:
+  - type: file_exists
+    description: "The task blocks were written"
+    path: "human-tasks.md"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The Intake Specialist's three tasks share one Action App; the Medical Director's has its own"
+    command: "python3 $REFERENCE_DIR/check_action_app_per_persona.py human-tasks.md"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0

@@ -32,10 +32,10 @@ export default bpmn('vendor-docs')
   .flowMode('sequence')
   .var('correlationKey', 'string')
   .var('slaDueAt', 'string')
-  .var('responseData', 'jsonSchema')
-  .var('responseValid', 'boolean', { default: false })
-  .var('validationIssue', 'string')
-  .var('reviewOutcome', 'string')
+  .var('responseData', 'jsonSchema', { elementId: 'replyReceived' })
+  .var('responseValid', 'boolean', { default: false, elementId: 'validateReply' })
+  .var('validationIssue', 'string', { elementId: 'validateReply' })
+  .var('reviewOutcome', 'string', { elementId: 'reviewReply' })
   .startEvent('start', { name: 'Document needed' })
   // The key and the deadline are computed ONCE, before the wait. The deadline is an
   // absolute instant, so re-entering the race below cannot push it back.
@@ -142,11 +142,12 @@ The local engine passes a receive straight through, so only a live run shows a r
 | Long-running probe | Can the far system push at all? | Poll on a timer instead of waiting for an event |
 
 **Multi-channel.** Replace the reply arm with one arm per channel (email, webhook, portal), each beginning with its own `.receiveMessage()` or `.waitForEvent()`.
+The first arm keeps `outputVar: 'responseData'`; every other arm keeps its default `outputVar` and writes `responseData` with `updates`, reading its own default `outputVar` (`'=js:vars.<armId>_response'` after `.receiveMessage()`, `'=js:vars.<armId>_result'` after `.waitForEvent()`) ([Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)), never a second `outputVar: 'responseData'`.
 Several arms now fall through, so the race emits `wait_join` before `validateReply`.
 The race already makes them exclusive: the first to arrive wins and the rest are dropped.
 A connector event as a channel is a `.waitForEvent()` arm ([Connector events](../connectors.md#6-connector-events)).
 
-**First valid response wins.** `.fork()` one send step per party, then race on the replies.
+**First valid response wins.** `.fork()` one send step per party, then race on the replies; the reply steps write `responseData` as in Multi-channel, and every check after the first writes `responseValid` and `validationIssue` with `updates`.
 An unacceptable reply is discarded and the arm ends in `.goto('wait')`; the first acceptable one triggers a notification closing out the remaining parties.
 Each request carries its own key, or replies cannot be told apart.
 
@@ -166,7 +167,7 @@ The deadline gate is what stops the loop; without it this shape never terminates
   The SLA is not a duration: set its length in `compose`, where `slaDueAt` is computed once, and keep `slaDeadline` on `timer: { date: '=js:vars.slaDueAt' }` ([Events](../bpmn-runtime.md#events-and-timers)).
   Never give a race that is re-entered a relative SLA timer.
   `check`, `compile` and `validate` accept the date expression; that the runtime resolves an expression on an intermediate catch timer is not yet confirmed on a live run.
-  If it does not, the fallback that also never resets is a `.subProcess()` around the race with an interrupting `onTimer('P10D', …)` in its body, armed once on entry.
+  If it does not, the fallback that also never resets is a `.subProcess()` around the race with an interrupting `onTimer('P10D', …)` in its body, armed once on entry. `validateReply` then reads `responseData` outside the sub-process: declare it as a process `.var()`, and have `replyReceived` keep its default `outputVar` and write it with `updates: { responseData: '=js:vars.replyReceived_response' }`.
 - **`validateReply`**: correlation match, parseable content, acceptable values.
 - **`reviewReply`**: `.humanTask()`; `Accept` falls through to `received`, `Request Resend` asks again and returns to the wait.
 - **`runEscalation`**: next-level contact, alternate channel, internal owner.

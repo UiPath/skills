@@ -59,6 +59,7 @@ import logging
 import os
 import re
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from audit_helpers import (  # noqa: E402  (path set above)
@@ -76,6 +77,19 @@ from audit_helpers import (  # noqa: E402  (path set above)
 
 logging.basicConfig(level=logging.INFO, format="verify_audit_export: %(message)s")
 logger = logging.getLogger(__name__)
+
+# One wait budget for the whole check, shared by every wait_for below. Each wait
+# used to take wait_for's own 90s default, and a missing artifact chains two of
+# them, so the script outlived the 60-90s criterion timeout: the harness killed
+# it and the run showed "timed out after 90 seconds" instead of the diagnosis.
+# Keep AUDIT_WAIT_S well under the task's criterion timeout.
+WAIT_BUDGET_S = env_int("AUDIT_WAIT_S", 40)
+_DEADLINE = time.monotonic() + WAIT_BUDGET_S
+
+
+def remaining():
+    """Seconds left in the shared wait budget (0 once spent: check once, no wait)."""
+    return max(0.0, _DEADLINE - time.monotonic())
 
 # LTS-schema columns/keys every exported audit record carries.
 REQUIRED_LTS = ("Identifier", "DateCreatedUtc", "OrganizationId", "ActorId",
@@ -180,7 +194,7 @@ def require_base_dir(base):
     # background runner and end its turn before the CLI finishes writing. The
     # assertion is that the export produced the artifact, not that it beat the
     # turn boundary.
-    if not wait_for(lambda: os.path.isdir(base)):
+    if not wait_for(lambda: os.path.isdir(base), timeout=remaining()):
         siblings = sorted(p for p in glob.glob("*") if os.path.isdir(p))[:10]
         fail(
             f"the export destination {base!r} does not exist — the export did not land where "
@@ -208,7 +222,7 @@ def _generated_dirs(base):
 
 def resolve_json_output(base):
     """Return (directory holding day files, description) for a json export."""
-    generated = wait_for(lambda: _generated_dirs(base) or None) or []
+    generated = wait_for(lambda: _generated_dirs(base) or None, timeout=remaining()) or []
     if not generated:
         present = sorted(os.listdir(base))[:12]
         fail(
@@ -291,7 +305,7 @@ def _generated_csvs(base):
 
 
 def resolve_csv_output(base):
-    generated = wait_for(lambda: _generated_csvs(base) or None) or []
+    generated = wait_for(lambda: _generated_csvs(base) or None, timeout=remaining()) or []
     if not generated:
         present = sorted(os.listdir(base))[:12]
         fail(

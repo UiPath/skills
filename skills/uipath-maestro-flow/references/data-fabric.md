@@ -11,7 +11,7 @@
 
 `resultMode: 'multiple'` publishes matches under `output.results` and selects read 1.4; plain `dataFabricRead()` reads one record on SDK-pinned 1.0. Wrong columns are dropped **SILENTLY**; `validate` passing is not evidence, so resolve columns with `uip df entities get` first. Delete publishes nothing. `Id`, `CreateTime`, `CreatedBy`, `UpdateTime`, and `UpdatedBy` are never writable. `fromRead` requires a single-record read. Folder-scoped entities use `entity: { name, folder: '<folder path>' }`; `check` prints the `prepare` command that records their keys ([below](#a-folder-scoped-entity-name-it-and-its-folder)).
 
-Still connector-only: get-by-id when the whole long-text value is needed (native reads return a 10,000-character preview, [see below](#long-text-queries-return-a-10000-character-preview)), file record fields, and Record Created/Updated events. Use `connector('uipath-uipath-dataservice', …)` plus `registry prepare -f entityName=<Entity>`.
+Still connector-only: get-by-id when the whole long-text value is needed (native reads return a 10,000-character preview, [see below](#long-text-queries-return-a-10000-character-preview)), file record fields, and Record Created/Updated events. Use `connector('uipath-uipath-dataservice', …)` plus `registry prepare -f tenantEntityName=<ENTITY_NAME>` (folder entity: `-f folderEntityName=<ENTITY_NAME>`).
 
 ## One product, two surfaces
 
@@ -34,20 +34,40 @@ To let an inline agent query entities while it reasons, not in a flow step, use 
 Data Fabric **events** (Record Created / Record Updated on an entity) are
 Integration Service connector events on `uipath-uipath-dataservice`, not this
 node family. They are curated events with the object built in, so do not pass
-`object`: the registry serves them as `record-created-preview-` and
-`record-updated-preview-`. A `_V3` connector activity (object name ending
-`_V3`, e.g. `get-entity-record-by-id-preview-`) takes its entity the same way.
-The keys here are the published library's, built from alpha, where these
-operations are labelled "(Preview)" and a key without `-preview-` is the older
-V2 operation. Staging and prod show them as GA, so a definition fetched from
-such a tenant names the V3 operation without `-preview-`. Pick the operation
-whose object ends `_V3` (`registry describe` prints it as **Object**), not by
-its key. See also
+`object`: write `record-created` or `record-updated`. When `check` refuses
+one with `EVENT_UNKNOWN` listing `record-created-preview-`, the SDK predates
+plain event names: write that `-preview-` spelling. Record and file activities
+(`get-entity-record-by-id`, `upload-file-to-record-field`, …) compile to their
+`_V3` operation. Write the plain key, and run `uip maestro registry prepare
+uipath-uipath-dataservice --action <KEY>` for each Data Fabric action and event
+before `compile`, even when `check` passes (the one `prepare` to run
+unasked): it records the spelling the tenant serves (alpha: `<KEY>-preview-`).
+Without it, a plain key on alpha gets a node type alpha serves as v2 and
+`validate` passes. Select the entity with
+`{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }` or
+`{ entityScope: 'folder', folderEntityName: { name, folder } }`, never
+`entityName`. Keep v2 only for a step decompile already wrote with `object`;
+it compiles unchanged, so leave it:
+
+```ts
+connector('uipath-uipath-dataservice', 'query-entity-records',
+  { queryExpression, entityName: 'BillingDisputeCRM' },
+  { connection, folder, object: 'QueryEntityRecordsCurated' })
+```
+
+A new step uses V3. When `check` refuses `entityName` on a step you write,
+switch it to those inputs.
+<!--skill-flavor:sdk-df-v3:start-->
+If `check` reports `CONNECTOR_INPUT` missing required input `entityName` on a
+plain key, the SDK resolves it to the old v2 operation: upgrade the SDK copy `uip` uses (workspace copy, else global) and check again; never
+switch to `entityName`.
+<!--skill-flavor:sdk-df-v3:end-->
+See also
 [`event-trigger.md`](event-trigger.md#tenant-discovery--check-names-it-prepare-does-it).
 
 - **Events.** The entity is plain fields in `where`; `waitForEvent` takes
   `where` the same way:
-  - tenant: `onEvent({ connector: 'uipath-uipath-dataservice', event: 'record-created-preview-', connection, folder, where: { entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' } })`;
+  - tenant: `onEvent({ connector: 'uipath-uipath-dataservice', event: 'record-created', connection, folder, where: { entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' } })`;
   - folder: `where: { entityScope: 'folder', folderEntityName: { name: '<ENTITY_NAME>', folder: '<FOLDER_PATH>' } }`, or the token `entity('<ENTITY_NAME>', { folder: '<FOLDER_PATH>' })`.
 
   `check` may warn `LOOKUP_LITERAL_ID` on `entityScope` and `tenantEntityName`:
@@ -66,7 +86,7 @@ its key. See also
   deployment folder and re-points every picker there: test records go into that
   copy, not the source folder's entity. Decompile writes it back as
   `{ name, folderKey, resourceKey }`, which recompiles as is.
-- **Two-entity query** (`query-multiple-entity-records-preview-`):
+- **Two-entity query** (`query-multiple-entity-records`):
   - two pickers, `primaryFolderEntityName` and `secondaryFolderEntityName`
     (tenant: `primaryTenantEntityName` / `secondaryTenantEntityName`);
   - `queryExpression` is a filter, not a query: name each field
@@ -110,10 +130,8 @@ its key. See also
   `node -p "const p=require.resolve('@uipath/maestro-builder-sdk/package.json',{paths:[process.cwd()]}); p+' '+require(p).version"`.
   On error the copy is global (`npm ls -g @uipath/maestro-builder-sdk`). Below
   6.127.0, upgrade that copy: when a `package.json` sits beside the
-  `node_modules` holding it (possibly in a parent directory), run
-  `npm install --save-dev @uipath/maestro-builder-sdk@latest` there; otherwise
-  tell the user the path, and never create a `package.json`. A global copy:
-  `npm install -g @uipath/maestro-builder-sdk@latest`. Then run `check` again.
+  `node_modules` holding it (possibly in a parent directory), upgrade it there; otherwise
+  tell the user the path, and never create a `package.json`. A global copy: upgrade it. Then run `check` again.
   When you cannot upgrade, tell the user that this SDK cannot write a folder
   entity's picker; tenant fields need no upgrade.
 <!--skill-flavor:event-entity-sdk-upgrade:end-->
@@ -203,7 +221,7 @@ Tenant-scoped entities use `entity: '<Name>'`; folder-scoped entities use the Or
 
 SDK 6.73.0 or later is required. An older SDK refuses `{ name, folder }` and has no key-less `prepare`,
 <!--skill-flavor:data-fabric-entity-ref-sdk:start-->
-so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+so upgrade the SDK copy `uip` uses (workspace copy, else global).
 If `uip maestro registry prepare --entity …` says `missing required argument 'connector-key'`, run the same command as `npx flow-sdk registry prepare --entity …`.
 <!--skill-flavor:data-fabric-entity-ref-sdk:end-->
 
@@ -215,7 +233,7 @@ uip maestro registry prepare --entity Orders --folder-path Finance/Prod
 # Recorded  ./.flow-sdk/resources.json
 ```
 
-For the native read, create, update and delete nodes, `compile` writes the folder key, resource key, two `resource: 'Entity'` binding rows, and the entity row in `bindings_v2.json`. For an event or a `_V3` connector activity, it writes one lowercase `entity` pair that every such node on the same entity shares, plus a `Property` row per event. Either way, `uip solution resources refresh` then declares it in the solution. Do not type keys; compile refuses an unrecorded entity.
+For the native read, create, update and delete nodes, `compile` writes the folder key, resource key, two `resource: 'Entity'` binding rows, and the entity row in `bindings_v2.json`. For an event or a `_V3` connector activity, it writes one lowercase `entity` pair that every such node on the same entity shares, plus a `Property` row per event. Either way, the solution's resource refresh (the `uipath-solution` skill) then declares it in the solution. Do not type keys; compile refuses an unrecorded entity.
 
 Run `prepare` from the directory used for `check` and `compile`, normally `<Solution>/<Name>/`; it records `./.flow-sdk/resources.json`. Within a solution (a `.uipx` in that folder or above), it searches the solution before the tenant.
 
@@ -229,14 +247,14 @@ Run `prepare` from the directory used for `check` and `compile`, normally `<Solu
 
 ### An entity the solution authors itself
 
-An entity from `uip df entities create <Name> --local` exists only in the solution until deployment and resolves the same way. Write `{ name: '<Name>' }`; from the Flow project folder, run the `prepare` printed by `check`. It reads the solution, records the entity in placeholder folder `99999999-9999-9999-9999-999999999999` (replaced by `flow debug` and `solution deploy`), and names `folder: 'solution_folder'` to pin.
+An entity from `uip df entities create <Name> --local` exists only in the solution until deployment and resolves the same way. Write `{ name: '<Name>' }`; from the Flow project folder, run `uip maestro registry prepare --entity <Name> --resource-source local --output json`. `check` prints that `prepare` without `--resource-source local`, which refuses with `RESOURCE_AMBIGUOUS` when a tenant entity has the same name; add the flag whenever you run or rerun `prepare`. `prepare` reads the solution, records the entity in placeholder folder `99999999-9999-9999-9999-999999999999` (replaced by `flow debug` and `solution deploy`), and names `folder: 'solution_folder'` to pin.
 
 Do not look it up on the tenant before deploy. Skipping that `prepare` leaves the keys out and makes it tenant-scoped; the run fails with `Entity <Name> does not exist`, naming an entity that does exist, and `flow validate` reports `INLINE_ENTITY_UNBOUND`. Fix it in `.flow.ts`, not in the compiled `.flow`, or the next `compile` reverts it. Creating and modelling follows the `uipath-platform` skill (Data Fabric, solution entities).
 
 A decompiled flow uses `folderKey` and `resourceKey`; leave that form unless the entity changes.
 
 <!--skill-flavor:local-entity-debugging:start-->
-**Debugging:** `uip maestro flow debug` works once for a solution with a local entity and fails from the second run because each later run overwrites the same Studio Web solution, which Studio Web cannot do for one holding an Entity project. Tell the user up front and recommend the UiPath extension for VS Code for repeated debugging. `pack` / `publish` / `deploy run` are unaffected.
+**Debugging:** `uip maestro flow debug` runs a solution with a local entity as often as needed. Studio Web imports and overwrites Entity projects, so every run uploads the Entity project with the flow and provisions the entity into the `Debug_<project>` folder. If the upload fails with `20039` and `This type of project has no import functionality implemented`, that Studio Web does not import Entity projects yet, so debug cannot run there; `pack` / `publish` / `deploy run` are unaffected.
 <!--skill-flavor:local-entity-debugging:end-->
 
 ## A delete publishes nothing
@@ -249,17 +267,21 @@ Connector entity-operation body fields come from the entity, so the static libra
 
 ```bash
 uip maestro registry prepare uipath-uipath-dataservice --action get-entity-record-by-id \
-  -f entityName=ContractRegistry
+  -f tenantEntityName=ContractRegistry
 # → .flow-sdk/connectors-local/ + .flow-sdk/bindings.json, with the entity's own fields as inputs
 ```
 
 ```ts
 .step('byId', connector('uipath-uipath-dataservice', 'get-entity-record-by-id',
-  { entityName: 'ContractRegistry', recordId: input('id') },
+  { entityScope: 'tenant', tenantEntityName: 'ContractRegistry', recordId: input('id') },
   { connection: 'dataservice', folder: 'shared' }))
 ```
 
-Full rules, including parent-field (`GenerateSchema` over `entityName`) shapes: [`connector-params.md`](connector-params.md).
+A folder entity is `-f folderEntityName=<ENTITY_NAME>` and `{ entityScope: 'folder', folderEntityName: { name, folder } }` ([activities](#one-product-two-surfaces)). Full rules, including parent-field shapes: [`connector-params.md`](connector-params.md).
+
+For create/update, pass the prepared entity columns directly as connector inputs, alongside the scope fields: `{ entityScope: 'tenant', tenantEntityName: 'Orders', title: 'Sample', description: 'Sample record', score: 42.5 }`. Do not wrap those columns in `body: { ... }`: that can emit `detail.bodyParameters.body`, which validates but sends the wrong record shape. After compile, check that `detail.bodyParameters` contains the columns themselves, with their intended types.
+
+If `prepare` reports that a plain action resolves to `_V3` and rejects `entityName`, use the reported action spelling and `-f tenantEntityName=<ENTITY_NAME>` (or the folder equivalent), remove the legacy `object` option, and retry. A failed prepare discards even bindings it reported staging. Do not retain a legacy object or invent a nested body to bypass that failure; check and compile against the successfully prepared operation. Names such as `DownloadFileFromRecordFieldV2` in a request describe file operations; use the supported registry operation for that behavior.
 
 ### A file field: connector example
 
@@ -267,35 +289,30 @@ File-record-field operations take a Flow file input ([`connector-params.md` § f
 
 ```bash
 uip maestro registry prepare uipath-uipath-dataservice \
-  --action upload-file-to-record-field \
-  --resolve entityName:displayName=LoanApplication
-# → .flow-sdk/connectors-local/uipath-uipath-dataservice.ts with typed descriptors
+  --action upload-file-to-record-field -f tenantEntityName=LoanApplication
 ```
 
 ```ts
-import { UploadFileToRecordField, DownloadFileFromRecordField }
-  from './connectors-local/uipath-uipath-dataservice.ts';
+const DF = 'uipath-uipath-dataservice';
 const BIND = { connection: 'dataservice', folder: 'shared' } as const;
+const LOAN = { entityScope: 'tenant', tenantEntityName: 'LoanApplication' } as const;
 
 .input({ recordId: types.string, doc: types.file })
-.step('attach', connector(UploadFileToRecordField, {
-  entityName: lookup(UploadFileToRecordField, 'entityName').byDisplayName('LoanApplication'),
-  recordId: input('recordId'), _fieldName: 'Contract', file: input('doc'),
+.step('attach', connector(DF, 'upload-file-to-record-field', {
+  ...LOAN, recordId: input('recordId'), _fieldName: 'Contract', file: input('doc'),
 }, BIND))
-.step('fetch', connector(DownloadFileFromRecordField, {
-  entityName: lookup(DownloadFileFromRecordField, 'entityName').byDisplayName('LoanApplication'),
-  recordId: input('recordId'), _fieldName: 'Contract',
+.step('fetch', connector(DF, 'download-file-from-record-field', {
+  ...LOAN, recordId: input('recordId'), _fieldName: 'Contract',
 }, BIND))
 ```
 
-`entityName` is a LOOKUP through `lookup(...).byDisplayName(...)`; do not paste a system name. The FILE column is `_fieldName` (leading underscore required); `fieldName` fails `check`. Debug CLI uploads with `--attachment doc=<path>` ([`operate.md` § types.file](operate.md)); download publishes the file reference under `output.Response`. Delete has the same shape with only the action name changed.
+Prepare each file action once; it adds `_fieldName`, whose values are the entity's FILE fields. `_fieldName` keeps its leading underscore; `fieldName` fails `check`. Debug CLI uploads with `--attachment doc=<path>` ([`operate.md` § types.file](operate.md)); a download's output is the file reference itself: `out('fetch')`. `out('fetch', 'Response')` is empty at run time, so the upload fails with 400 `Expected a multipart/form-data request`. Delete has the same shape as download with action `delete-file-from-record-field`.
 
-`file:` accepts any upstream file reference, including `out('fetch', 'Response')`:
+`file:` accepts any upstream file reference, including `out('fetch')`:
 
 ```ts
-.step('mirror', connector(UploadFileToRecordField, {
-  entityName: lookup(UploadFileToRecordField, 'entityName').byDisplayName('LoanApplication'),
-  recordId: input('mirrorId'), _fieldName: 'Contract', file: out('fetch', 'Response'),
+.step('mirror', connector(DF, 'upload-file-to-record-field', {
+  ...LOAN, recordId: input('mirrorId'), _fieldName: 'Contract', file: out('fetch'),
 }, BIND))
 ```
 
@@ -307,7 +324,7 @@ Run:
 ```bash
 uip maestro registry describe uipath.connector.uipath-uipath-dataservice.create-entity-record
 ```
-It prints the connector page (UiPath Data Fabric), HTTP route `POST /v2/{entityName}/CreateEntityRecord`, and exact `prepare-connector … -f entityName=<value>` line before anything is inferred.
+It prints the connector page (UiPath Data Fabric), the `_V3` HTTP route, and the exact `prepare` line before anything is inferred.
 <!--skill-flavor:operation-doc:end-->
 
 ## Evidence boundary

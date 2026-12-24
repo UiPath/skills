@@ -12,7 +12,7 @@ import os
 import sys
 import tempfile
 
-from admin_helpers import run_cli
+from admin_helpers import TEST_EMAIL_DOMAIN, run_cli
 
 logging.basicConfig(level=logging.INFO, format="cleanup_identity_maintain: %(message)s")
 logger = logging.getLogger(__name__)
@@ -26,7 +26,7 @@ BOTS = (
     "ce-identity-maintain-bot",
     "ce-identity-maintain-retired-bot",
 )
-MEMBER_EMAIL = "ce-identity-maintain-member@example.com"
+MEMBER_EMAIL = f"ce-identity-maintain-member@{TEST_EMAIL_DOMAIN}"
 MEMBER_SEARCH = "ce-identity-maintain-member"
 # robot-accounts/users list default to 20; without this, leaked fixtures past
 # page 1 are never cleaned up.

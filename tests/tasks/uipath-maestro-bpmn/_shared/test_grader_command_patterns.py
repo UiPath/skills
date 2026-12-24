@@ -1028,30 +1028,6 @@ _ADVISORY = [
             "uip maestro bpmn registry get Intsvc.ActivityExecution --object-name CreateEntityRecordCurated",
         ],
     ),
-    (
-        "evaluate/local_crud.yaml",
-        "created a solution",
-        ["uip solution init Foo", "uip maestro bpmn init SmokeEval", "uip solution init ./Foo", "uip solution init --output json Foo"],
-        ["uip maestro bpmn initialize", "uip maestro bpmn init --help", "uip maestro bpmn init && ls", "uip maestro bpmn check Process.bpmn", "uip solution init --help", "uip solution new -h", "uip solution init Foo --help"],
-    ),
-    (
-        "evaluate/evaluator_type_choice.yaml",
-        "created the solution",
-        ["uip solution init Bar", "uip maestro bpmn init EvalTypeChoice", "uip solution init ./Foo", "uip solution init --output json Foo"],
-        ["uip maestro bpmn eval evaluators create x --type exact-match", "uip solution init --help", "uip solution new -h", "uip solution init Foo --help"],
-    ),
-    (
-        "evaluate/no_auto_upload.yaml",
-        "created the solution",
-        ["uip solution init Baz", "uip maestro bpmn init LocalOnly", "uip solution init ./Foo", "uip solution init --output json Foo"],
-        ["uip maestro bpmn initialize", "uip maestro bpmn init --help", "uip maestro bpmn check Process.bpmn", "uip solution init --help", "uip solution new -h", "uip solution init Foo --help"],
-    ),
-    (
-        "evaluate/simulation/simulation_crud.yaml",
-        "Solution-creation telemetry",
-        ["uip solution init Foo", "uip maestro bpmn init SimEval", "uip solution init ./Foo", "uip solution init --output json Foo"],
-        ["uip maestro bpmn eval simulation add a --set s", "uip solution init --help", "uip solution new -h", "uip solution init Foo --help"],
-    ),
 ]
 
 
@@ -1066,3 +1042,68 @@ def test_advisory_pattern_accepts_the_correct_route_and_refuses_the_rest(
         assert _counts(task, part, command), command
     for command in refused:
         assert not _counts(task, part, command), command
+
+
+# The solution-creation advisory grades what every route leaves behind (a
+# .uipx), not a typed `solution init` / `bpmn init`: `solution-sdk apply`
+# runs those as child processes. No project.uiproj alternative: `bpmn init`
+# always writes one, so it would pass without a solution.
+_SOLUTION_CREATED = [
+    "evaluate/local_crud.yaml",
+    "evaluate/evaluator_type_choice.yaml",
+    "evaluate/no_auto_upload.yaml",
+    "evaluate/simulation/simulation_crud.yaml",
+]
+
+
+@pytest.mark.parametrize("task", _SOLUTION_CREATED)
+def test_solution_created_is_graded_on_the_folder_not_the_command(task: str) -> None:
+    crits = _criteria(task)
+    assert not [
+        c for c in crits if re.search(r"solution\\s\+\(new\|init\)", c.get("command_pattern") or "")
+    ], task
+    (advisory,) = [c for c in crits if c["type"] == "run_command" and "solution manifest (.uipx)" in c["description"]]
+    assert advisory["pass_threshold"] == 0.0
+    assert "*.uipx" in advisory["command"] and "project.uiproj" not in advisory["command"]
+
+
+# --- tidy_layout: format --relayout as shell text or as an argv list ---------------
+
+_TIDY = ("edit/tidy_layout/tidy_layout.yaml", "format --relayout")
+
+TIDY_RELAYOUT = [
+    "uip maestro bpmn format InvoiceEscalation.bpmn --relayout --output json",
+    "timeout 60 uip maestro bpmn format InvoiceEscalation.bpmn --relayout",
+    "python - <<'PY'\nimport subprocess\n"
+    "subprocess.run(['uip', 'maestro', 'bpmn', 'format', str(path), '--relayout', '--output', 'json'])\nPY",
+    'python3 -c \'run(["uip", "maestro", "bpmn", "format", p, "--relayout"])\'',
+    "subprocess.run(\n    [\n        'uip',\n        'maestro',\n        'bpmn',\n        'format',\n"
+    "        str(path),\n        '--relayout',\n    ]\n)",
+    "env X=1 uip maestro bpmn format InvoiceEscalation.bpmn --relayout",
+    "exec uip maestro bpmn format InvoiceEscalation.bpmn --relayout",
+    "out=$(uip maestro bpmn format InvoiceEscalation.bpmn --relayout)",
+    'uip maestro bpmn format "${f[0]}" --relayout',
+    "subprocess.run(['uip', 'maestro', 'bpmn', 'format', sys.argv[1], '--relayout'])",
+    # Known accepts: text that only quotes or writes the command; check_tidy_layout grades the diagram.
+    'echo "uip maestro bpmn format InvoiceEscalation.bpmn --relayout"',
+    "cat > run.sh <<'EOF'\nuip maestro bpmn format InvoiceEscalation.bpmn --relayout\nEOF",
+]
+
+TIDY_NOT_RELAYOUT = [
+    "uip maestro bpmn format InvoiceEscalation.bpmn --output json",
+    "uip maestro bpmn format --help | grep relayout",
+    "uip maestro bpmn format InvoiceEscalation.bpmn; uip maestro bpmn validate x --relayout",
+    "run(['uip', 'maestro', 'bpmn', 'format', p]), run(['uip', 'x', '--relayout'])",
+    "run(['uip', 'maestro', 'bpmn', 'validate', p, '--relayout'])",
+    'ARGS=(--relayout); uip maestro bpmn format InvoiceEscalation.bpmn "${ARGS[@]}"',
+]
+
+
+@pytest.mark.parametrize("command", TIDY_RELAYOUT)
+def test_tidy_relayout_counts(command: str) -> None:
+    assert _counts(*_TIDY, command)
+
+
+@pytest.mark.parametrize("command", TIDY_NOT_RELAYOUT)
+def test_tidy_relayout_rejects(command: str) -> None:
+    assert not _counts(*_TIDY, command)

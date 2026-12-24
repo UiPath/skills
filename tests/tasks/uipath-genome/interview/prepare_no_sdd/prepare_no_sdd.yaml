@@ -89,7 +89,7 @@ success_criteria:
     description: "The genome is byte-identical"
     command: >-
       node $REFERENCE_DIR/_shared/check_interview.mjs unchanged ecb-fx-rates-genome.md
-      a540659a348aae34d3ec5d5af5c5212079e458d60e6c52047ec0db18d6f4c3b0
+      85342d7627d52faf051678452065655368f45d1451d1e14c808a33cd3bfebb81
     timeout: 30
     expected_exit_code: 0
     weight: 1.5

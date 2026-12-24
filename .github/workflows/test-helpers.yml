@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
 
+# The package-age exclusion covers @uipath/maestro-builder-sdk only; every other package keeps the age check.
+env:
+  SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS: "@uipath/maestro-builder-sdk"
+
 jobs:
   tests:
     runs-on: uipath-ubuntu-latest
@@ -46,30 +50,34 @@ jobs:
           cat > "$RUNNER_TEMP/suites" <<'EOF'
           pytest tests/tasks/uipath-maestro-flow/ -v
           pytest tests/tasks/uipath-automationhub/ -v
-          pytest tests/tasks/uipath-maestro-bpmn/ tests/scripts/test_scrub_run_artifacts.py tests/scripts/test_run_coder_eval_publication_gate.py tests/scripts/test_run_coder_eval_seeded_experiment.py tests/scripts/test_rotate_auth.py tests/scripts/test_seed_uipath_auth.py -v
+          pytest tests/tasks/uipath-maestro-bpmn/ tests/scripts/test_scrub_run_artifacts.py tests/scripts/test_stage_run_dirs.py tests/scripts/test_run_coder_eval_publication_gate.py tests/scripts/test_run_coder_eval_seeded_experiment.py tests/scripts/test_rotate_auth.py tests/scripts/test_seed_uipath_auth.py -v
           pytest tests/scripts/test_check_task_driver.py tests/scripts/test_check_task_doc_citations.py -v
           python3 scripts/check-task-doc-citations.py
           pytest tests/tasks/uipath-genome/_shared/ tests/tasks/uipath-planner/_shared/test_genome_check.py tests/tasks/uipath-planner/_shared/test_genome_check_findings.py tests/tasks/uipath-planner/_shared/test_genome_contract.py tests/tasks/uipath-planner/_shared/test_sdd_fingerprint.py tests/tasks/uipath-planner/interview/_shared/test_check_interview.py -v
           pytest tests/tasks/uipath-maestro-case/ tests/scripts/test_tenant_catalog.py -v
+          pytest tests/scripts/test_case_timers_doc_example.py -rs -v
           pytest tests/tasks/uipath-planner/ -v --ignore=tests/tasks/uipath-planner/_shared/test_genome_check.py --ignore=tests/tasks/uipath-planner/_shared/test_genome_check_findings.py --ignore=tests/tasks/uipath-planner/_shared/test_genome_contract.py --ignore=tests/tasks/uipath-planner/_shared/test_sdd_fingerprint.py --ignore=tests/tasks/uipath-planner/interview/_shared/test_check_interview.py
           pytest tests/scripts/test_planner_sdd_contract.py -v
           pytest tests/tasks/uipath-rules/ -v
+          pytest tests/tasks/uipath-feedback/ -v
           pytest tests/scripts/test_build_uip_catalog.py tests/scripts/test_check_cli_verbs.py tests/scripts/test_check_connection_parity.py tests/scripts/test_check_skill_status.py tests/scripts/test_check_skill_verbs.py tests/scripts/test_check_skills_sh_findings.py tests/scripts/test_check_task_driver_edges.py tests/scripts/test_check_task_host_paths.py tests/scripts/test_parse_required_checks.py tests/scripts/test_prune_task_defaults.py tests/scripts/test_script_tests_run_in_ci.py tests/scripts/test_dockerfile_connectors_library_pin.py tests/scripts/test_task_command_patterns.py tests/scripts/test_byo_connector_discovery.py tests/scripts/test_e2e_adopt_validate_stand_in.py -v
           pytest tests/scripts/test_send_telemetry_hook.py tests/scripts/test_set_session_env_hook.py -v
           pytest tests/tasks/uipath-agents/ -v
+          pytest tests/tasks/uipath-solution/ -v
           pytest tests/tasks/uipath-review/ -v
           pytest tests/scripts/test_refresh_cli_declarations.py -v
           pytest tests/scripts/test_no_access_token_flag.py -v
           pytest tests/scripts/test_ontology_skill_contract.py tests/scripts/test_ontology_solution_golden.py tests/scripts/test_check_ontology_classes.py -v -rs
           pytest tests/scripts/test_check_sensitive_content.py -v
           pytest tests/scripts/test_required_checks_contract.py -v
-          pytest tests/scripts/test_bpmn_connector_request_contract.py tests/scripts/test_bpmn_doc_examples_parse.py tests/scripts/test_bpmn_draft_reply_contract.py tests/scripts/test_bpmn_project_scaffold_contract.py tests/scripts/test_bpmn_public_io_contract.py tests/scripts/test_bpmn_script_task_contract.py -v
+          pytest tests/scripts/test_bpmn_connector_request_contract.py tests/scripts/test_bpmn_doc_examples_parse.py tests/scripts/test_bpmn_doc_snippets_validate.py tests/scripts/test_bpmn_draft_reply_contract.py tests/scripts/test_bpmn_layout_contract.py tests/scripts/test_bpmn_project_scaffold_contract.py tests/scripts/test_bpmn_public_io_contract.py tests/scripts/test_bpmn_script_task_contract.py -v
           pytest tests/tasks/uipath-admin/_shared/ -v
           pytest tests/scripts/test_check_skills_sh.py -v
           pytest tests/tasks/uipath-ixp/ -v
           pytest tests/scripts/test_runtime_payload_key_casing.py -v
           pytest tests/tasks/uipath-coded-apps/ -v
           pytest tests/scripts/test_catalog_build_guards.py -v
+          pytest tests/scripts/test_maestro_filter_expression_copies.py -v
           pytest tests/tasks/uipath-functions/_shared/ -v
           EOF
           mkdir -p "$RUNNER_TEMP/logs"

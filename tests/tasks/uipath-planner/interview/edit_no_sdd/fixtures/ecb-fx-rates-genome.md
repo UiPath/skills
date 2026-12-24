@@ -105,18 +105,18 @@ Runs unattended with no arguments; outputs are the side effects listed in Workfl
 ## Business Rules
 
 ### Step 2: Work out the expected rates date
-- The ECB publishes reference rates only on TARGET working days. A weekday that is a TARGET closing day still gets a run, which expects the set of the TARGET working day before it.
-- The run never expects the run date's own set: the ECB publishes it at about 16:00 CET, after the 10:00 cut-off.
+- The ECB publishes reference rates only on TARGET working days. A weekday that is a TARGET closing day still gets a run, which expects the set of the TARGET working day before it. (BR-01)
+- The run never expects the run date's own set: the ECB publishes it at about 16:00 CET, after the 10:00 cut-off. (BR-02)
 
 ### Step 4: Check whether the expected set is published
-- If the set date is the expected set date or later, the rates count as published. Otherwise the run keeps checking until the cut-off.
-- No check starts after the cut-off. The check at the cut-off is the last one.
+- If the set date is the expected set date or later, the rates count as published. Otherwise the run keeps checking until the cut-off. (BR-03)
+- No check starts after the cut-off. The check at the cut-off is the last one. (BR-04)
 
 ### Step 5: Keep the four currencies
-- Only USD, GBP, CHF and RON are reported, in that order. A rate is reported as published, with no rounding.
+- Only USD, GBP, CHF and RON are reported, in that order. A rate is reported as published, with no rounding. (BR-05)
 
 ### General
-- Each run day sends exactly one mail to finance: either the rates e-mail or the missing-rates notice, never both and never neither (Open Decision 1 may change the repeat-day mail).
+- Each run day sends exactly one mail to finance: either the rates e-mail or the missing-rates notice, never both and never neither (Open Decision 1 may change the repeat-day mail). (BR-06)
 
 ## Error Handling
 

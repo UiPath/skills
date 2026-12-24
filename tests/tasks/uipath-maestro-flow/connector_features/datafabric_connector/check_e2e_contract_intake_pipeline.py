@@ -14,6 +14,8 @@ import glob
 import json
 import sys
 
+from df_entity import entity_name, plain_type
+
 ENTITY = "ContractRegistry"
 
 
@@ -22,7 +24,7 @@ def detail(node):
 
 
 def targets_entity(node):
-    return (detail(node).get("pathParameters") or {}).get("entityName") == ENTITY
+    return entity_name(detail(node)) == ENTITY
 
 
 def qparams(node):
@@ -82,7 +84,7 @@ def main() -> int:
         for n in doc.get("nodes", []):
             if not targets_entity(n):
                 continue
-            t = n.get("type", "")
+            t = plain_type(n)
             if t.endswith(".create-entity-record"):
                 creates.append(n)
             elif t.endswith(".get-entity-record-by-id"):

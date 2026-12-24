@@ -1,94 +1,31 @@
-# Coded Agent Node Guide
+# Python coded agent nodes
 
-A coded agent node is a Python agent, made with `uip codedagent new`, that Maestro Flow calls as a node. The `uip extension` commands are the same as for a function node. This guide lists what differs. The Critical Rules of the skill still apply.
+Use the author's `<publisher>.<name>`. The community index accepts third-party agent publishers. The `uipath` namespace requires write access. An agent must be non-conversational with `contentType` set to `agent`, `targetRuntime` set to `python` and one agent entry point with object input and output schemas.
 
-## Rules That Differ
+## Prepare the agent
 
-- **The publisher is `uipath`.** The index accepts coded agent nodes only under the `uipath` publisher, so the identity is `uipath.<NAME>`.
-- **The Python environment comes first.** `uip codedagent new` needs a virtual environment that holds an agent framework. The template's `main.py` imports the Bedrock and Vertex chat models, so install the framework with those extras, or `uip codedagent init` fails to import `main.py`.
-- **The package is `pyproject.toml`, not `package.json`.** Adopt sets `[project].name` to `uipath-extensions.uipath.<NAME>`. `submit` reads the version from `[project].version`.
-- **`uv.lock` must hold the renamed project.** The `uv-lockfile` gate needs the project in `uv.lock` once, as a local source, under its new name.
-- **Never edit `entry-points.json` by hand.** Run `uip codedagent init` after every change to the agent's input or output, and it writes the file from the code.
+For an existing project, activate its virtual environment and preserve `main.py` and its framework. Run `uip codedagent setup --force` to bind this environment if the CLI cached another project's interpreter. Never run `new` in an existing agent folder.
 
-## SKILL.md Sections That Differ
+For a new agent, confirm the framework if unspecified. The LangGraph example below includes the Bedrock and Vertex imports used by its scaffold. For LlamaIndex use `uipath-llamaindex[bedrock,vertex]` instead. Run in an empty folder. The scaffold uses the current directory.
 
-These parts of SKILL.md describe a function node. For a coded agent, read them as follows.
+```bash
+uv venv
+source .venv/bin/activate
+uv pip install "uipath-langchain[bedrock,vertex]"
+uip codedagent setup --force
+uip codedagent new <NAME>
+```
 
-- **Critical Rule 3 and the `contract` gate (Workflow step 4).** A coded agent has no `defineFunction` and no `contract` gate. The `agent-shape` gate reads `operate.json` and `entry-points.json`, and `uip codedagent init` writes both from the input and output models in `main.py`.
-- **Skipped gates (Workflow step 4).** A local `validate` runs `uv-lockfile`, `pack-options` and `agent-shape`, and skips `pypi-dependency-tree` and `package-id`, so `Data.Gates.Skipped` is 2. The index CI runs all five.
-- **Adopt deletes generated helper files (Workflow step 2).** SKILL.md says adopt never deletes a file. For a coded agent, adopt removes the copies of `AGENTS.md`, `CLAUDE.md` and the `.agent/` files that `uip codedagent init` wrote, when they match what `uipath` ships. It never removes a `.mermaid` diagram or a file the user changed. Show the removals with the plan.
-- **Fixtures (Workflow step 4).** A coded agent takes no `fixtures/`. Its source folders are `src`, `maestro` and `assets`, so `submit` fails with `fixtures/ is not on the allow list`. Skip the fixtures step.
-- **The version and `--bump` (Workflow step 5).** `submit` sends `[project].version` of `pyproject.toml`. `--bump` does not work for a coded agent yet. Set `[project].version`, run `uv lock`, then run `submit` without `--bump`.
-- **Dependencies (What NOT to Do).** The npm allow list is for function nodes. An agent's dependencies are the packages in `uv.lock`: `uv-lockfile` needs each one from `https://pypi.org/simple`, with a wheel, and `pypi-dependency-tree` checks them against PyPI in the index CI. The agent framework, such as `uipath-langchain`, is fine.
+Give model fields `Field(description=...)` help text. Use `uip codedagent init` after input or output changes to regenerate entry points. Never edit `entry-points.json` directly.
 
-## Workflow
+## Preview and verify
 
-1. For a coded agent the user already has (`pyproject.toml`, `uipath.json` and `main.py` from `uip codedagent new`), skip this step: activate its `.venv`, run `uip codedagent setup --force`, and go to step 2 in the project folder. Keep its `main.py` and do not run `uip codedagent new` there.
+1. Run `uip codedagent init` and `uv lock` before the adoption preview. Otherwise the preview can return `ConfirmationRequired` without listing writes or removals.
+2. Follow the main adoption workflow. Include `Data.Removes` in the plan. Adoption may remove unchanged generated copies of `AGENTS.md`, `CLAUDE.md` and `.agent/` files. Stop if any user edits would be lost. Never delete a diagram or user guidance to make a check pass.
+3. Check that `[project].authors` is populated for packing. Verify `[project].name` in `pyproject.toml` is `uipath-extensions.<publisher>.<name>`. Run `uv lock` after the rename. The lock must include exactly one local project under its normalized new name. Check PyPI sources and wheel availability. The index checks the dependency tree separately. The npm allow list and function fixtures do not apply to agents. Do not add `fixtures/`.
+4. Run discovered pytest cases, preferably with a fake model for local behavior tests. For an authorized, safe run use `uip codedagent run <ENTRY_POINT> '<INPUT_JSON>'` and check the actual output. The scaffold can invoke an external model. Report skipped calls. If discovery recreates helper files, inspect pack exclusions and any new adoption plan before proceeding.
+5. Return to the main validation and destination steps. A passing local check can still need manual review in the index. Inspect any rejected files such as `.python-version`. Add the file name to `packOptions.filesExcluded` in `uipath.json` and delete it only with the user's approval.
 
-   For a new agent, create the environment and the project in an empty folder. `uip codedagent new` scaffolds into the current folder, so stay in it for the next steps. Ask the user for the framework with `AskUserQuestion` when the request does not name one. `uipath-langchain[bedrock,vertex]` is the default, and `uipath-llamaindex[bedrock,vertex]` is the other choice, with the same extras.
+## Dev workspace cleanup
 
-   ```bash
-   uv venv
-   source .venv/bin/activate
-   uv pip install "uipath-langchain[bedrock,vertex]"
-   uip codedagent setup --force
-   uip codedagent new <NAME>
-   ```
-
-   `uip codedagent setup --force` makes the CLI find the Python of this `.venv`. Without it, a CLI that ran in another project can keep that project's cached Python and fail with `uipath executable not found`.
-
-2. Write the entry points and the lock, then adopt. Preview first, as for a function (Critical Rule 5), then write after the user agrees.
-
-   ```bash
-   uip codedagent init
-   uv lock
-   uip extension init uipath.<NAME> --no-interactive --output json
-   uip extension init uipath.<NAME> --yes --output json
-   uv lock
-   ```
-
-   Run `uip codedagent init` and `uv lock` before the preview. On a fresh `uip codedagent new` project the preview otherwise stops with `ConfirmationRequired` and empty `writes`, and the `--yes` run then writes the adopt files and removes the generated helper files unseen. After them, the plan lists the adopt writes and the helper files it removes. Show both to the user.
-
-   Run `uv lock` again right after `init --yes`. `init` renames the project after the lock was written, and an `init` from SDK 0.1.27 or older does not lock again, so `validate` then fails `uv-lockfile` with `uv.lock must hold the project "<PACKAGE_NAME>" once as a local source, found 0` and `pack-options` with `the packed uv.lock differs from the source uv.lock`. `validate` reports the SDK as `Data.GateLibraryVersion`. SDK 0.1.28 relocks by itself, and the extra `uv lock` changes nothing then.
-
-3. Ask the user for the icon, the name and the description, as in Workflow step 3 of the skill. The template is `uipath-extensions.json`, and the icon is the PNG in the project's `assets` folder that `display.icon` names.
-
-4. Write the agent in `main.py`. The input and output models are what Flow shows as the node's inputs and outputs. Then write the entry points again and try the agent on this machine.
-
-   ```bash
-   uip codedagent init
-   uip codedagent run <ENTRY_POINT> '<INPUT_JSON>'
-   ```
-
-   `uip codedagent init` also writes `AGENTS.md`, `CLAUDE.md`, a `.agent/` folder and `<ENTRY_POINT>.mermaid` for coding tools. Leave them. Adopt lists their names in `packOptions.filesExcluded` of `uipath.json`, and `submit` and `upload` never send them.
-
-5. Check the project, then try it on the tenant.
-
-   ```bash
-   uip extension validate --output json
-   uip extension upload --output json
-   uip extension run --input '<INPUT_JSON>' --output json
-   ```
-
-   A `uip` without `run` (1.207.0 and older) takes `uip extension upload --run --input '<INPUT_JSON>' --output json` instead of the last two commands.
-
-   `upload` puts `<VERSION>-dev.<TIMESTAMP>` in the personal workspace feed and creates the process `uipath__<NAME>__dev`. `run` starts that process as a job and waits for it. `Data.Job.Output` holds the agent's output.
-
-   Studio Web treats any release of a `uipath-extensions.*` package as the installed node, the dev release included. Before the user installs the node from the catalog in the same workspace, offer to delete the dev process with `uip or processes delete <PROCESS_KEY> --folder-key <FOLDER_KEY> --yes`, and delete it only after the user agrees. The `upload` result holds the keys: `Data.ReleaseKey` is the dev process, `Data.StrayProcessKey` is a second process `upload` leaves named after the package, and `Data.FolderKey` is the workspace folder. Delete both processes.
-
-6. Open the pull request, as in Workflow step 5 of the skill: `submit --dry-run` first, then `submit` after the user approves.
-
-   ```bash
-   uip extension submit --security-contact "<SECURITY_CONTACT_EMAIL>" --dry-run --output json
-   ```
-
-   When `uip codedagent init` wrote its helper files again after `init`, a `submit` on SDK 0.1.27 or older stops with `ConfirmationRequired`, because its adopt step plans to remove them. Show the user the plan, then repeat with `--yes`. SDK 0.1.28 leaves the files alone and does not ask.
-
-## Common Failures
-
-| Failure | Cause | Fix |
-|---|---|---|
-| `uip codedagent new` says no agent framework is installed | No virtual environment, or none with a framework | Run step 1 in the project folder |
-| `uip codedagent init` fails importing `main.py` | The framework was installed without the `bedrock` and `vertex` extras | `uv pip install "uipath-langchain[bedrock,vertex]"` |
-| `uv-lockfile` and `pack-options` fail in `validate` | `uv.lock` still names the project as it was before `init` | `uv lock`, then `validate` again |
-| `submit` refuses `.python-version` | `uv init` wrote it, and the index does not take it | Delete `.python-version`; use `uv venv`, not `uv init` |
+A dev process can make Studio Web show the node as installed. Before a catalog install in that workspace, inspect the upload result for `Data.FolderKey`, `Data.ReleaseKey` and an optional `Data.StrayProcessKey`. Verify each belongs to this dev upload. Only after approval for the exact processes run `uip or processes delete <PROCESS_KEY> --folder-key <FOLDER_KEY> --yes` for each approved key.

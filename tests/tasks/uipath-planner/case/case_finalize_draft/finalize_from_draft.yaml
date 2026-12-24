@@ -8,7 +8,7 @@ description: >
   (sdd_check: variable lineage, per-gate rule legality, task types, entry/exit
   conditions, interrupting semantics) plus domain coherence.
   Also verifies that unresolved runnable resources retain concrete portable names
-  in both their task blocks and the Section 4 integration rollup.
+  in both their task blocks and the §7 Systems and Integrations rollup.
 tags:
   - uipath-planner
   - integration
@@ -151,7 +151,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Unresolved agent tasks preserve concrete names in Section 2 and Section 4 while folder and identity remain unresolved"
+    description: "Unresolved agent tasks preserve concrete names in §3 and §7 while folder and identity remain unresolved"
     command: "python3 $REFERENCE_DIR/case/case_finalize_draft/check_resource_name_contract.py"
     timeout: 30
     expected_exit_code: 0

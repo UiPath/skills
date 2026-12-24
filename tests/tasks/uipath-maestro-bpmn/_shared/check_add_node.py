@@ -2,7 +2,8 @@
 """Add-node edit check.
 
 A new script task must be inserted between Task_Validate and Task_Notify, the old
-direct flow rewired, and everything the agent did not author preserved.
+direct flow rewired, and everything the agent did not author preserved,
+including the existing diagram: no re-layout was asked for.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from _shared.bpmn_check import parse_bpmn, require_di_for_visible_elements, require_sequence_integrity  # noqa: E402
 from _shared.edit_check import (  # noqa: E402
     assert_config_preserved,
+    assert_diagram_preserved,
     assert_no_orphan_di,
     assert_uipath_preserved,
     assert_variables_extended_only,
@@ -54,6 +56,7 @@ def main() -> None:
     require_sequence_integrity(edited)
     require_di_for_visible_elements(edited)
     assert_no_orphan_di(edited)
+    assert_diagram_preserved(original, edited)
     print("OK: script node inserted, flow rewired, untouched content preserved")
 
 

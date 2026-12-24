@@ -97,7 +97,11 @@ Open with one line stating how many marker constructions were scanned, how many 
 
 ## Fix
 
-**Apply every change with the `Edit` tool**: targeted find/replace on the exact attribute or element (drop `IsLoose="True"`, move/delete a specific `NApplicationCard`, rewrite one annotation line). Each fix is a handful of precise edits. **Do NOT** rewrite the file with a script (Bash/Python string surgery, XML re-serialization, whole-file `Write`): that reflows formatting, risks encoding/whitespace/BOM changes across untouched activities, and can corrupt the XAML. Read the surrounding XAML, edit the minimal snippet, move on. Annotation texts differ slightly between package versions; copy the exact line from the file into the edit, never from memory.
+This procedure decides the changes; Fix 1, Fix 2 and Annotation rewrite below define each one. Hand all confirmed changes over in one brief, as SKILL.md Rule 15 says. Next to that rule's lines, the brief carries:
+
+1. Per file, each change: the activity's `DisplayName` and `IdRef`, the change in this section's words, the migrator's own `[PostMigration Action Required]` line to replace, copied from the file since texts differ between package versions, never the `[Existing annotation]` text, and the line that replaces it.
+2. No selector value is authored or rewritten; Fix 1's OCR branch is the one exception.
+3. Validate only: this procedure builds.
 
 ### Fix 1 — unwrap generated card (S1-nested, element-only value)
 
@@ -128,13 +132,13 @@ A **healthy** construction (a redundant full-value generated card with its wrapp
 
 ## Validate
 
-After each edited file:
+Each edited file comes back validated with:
 
 ```bash
 env -u UIPATH_STUDIO_PID uip rpa validate --project-dir "<MIGRATED_DIR>" --file-path "<project-relative.xaml>" --min-severity error --output json
 ```
 
-Must report 0 errors. `<MIGRATED_DIR>` must be absolute; `--file-path` is relative to the project directory; `--min-severity error` matters, migrated projects routinely carry pre-existing warnings. Validation is also the safety net that catches a structurally wrong edit (e.g. an action left without a required scope). Rebuild the project afterwards with the build and fix loop in the build verification guide.
+Must report no new error. `<MIGRATED_DIR>` must be absolute; `--file-path` is relative to the project directory; `--min-severity error` matters, migrated projects routinely carry pre-existing warnings. Validation is also the safety net that catches a structurally wrong edit (e.g. an action left without a required scope). A change that comes back not applied is `manual-review`, its fix as the recipe. Rebuild the project afterwards with the build and fix loop in the build verification guide.
 
 ## Not auto-fixable (pre-existing)
 

@@ -151,14 +151,3 @@ success_criteria:
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
-
-  # Advisory (pass_threshold 0): records whether the agent ran the sync step.
-  # The graded assertion is the outcome above, not the command — an agent that
-  # reaches parity another way must not be docked.
-  - type: command_executed
-    description: "Agent ran `uip solution resources refresh` to emit solution resources"
-    tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)"?\s+solution\s+resources\s+refresh'
-    min_count: 1
-    weight: 1.0
-    pass_threshold: 0

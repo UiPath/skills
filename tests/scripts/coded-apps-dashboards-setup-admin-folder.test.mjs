@@ -18,8 +18,8 @@ before(() => { fakeDir = installFakeTools() })
 
 const ROLES = 'or roles list --sort-by Id asc --limit 500'
 const USERS = 'or users list --username Administrators'
-const folders = name => `or folders list --all --name ${name}`
-const USER_ROLES = 'or roles user-roles list Administrators --type Group'
+const folders = name => `or folders list --all --path ${name} --limit 1000`
+const IN_FOLDER = key => `or users list-in-folder --folder-key ${key} --limit 1000`
 const ASSIGN = (group, roles, folder) => `or roles assign --user-key ${group} --role-keys ${roles} --folder-key ${folder}`
 
 const roleList = { Data: [{ Name: 'Viewer', Key: 'role-view' }, { Name: 'Folder Administrator', Key: 'role-admin' }] }
@@ -54,7 +54,7 @@ function run(args, responses, { state } = {}) {
 test('without a folder name it prints usage and exits 1', () => {
   const { r, calls } = run([], {})
   assert.equal(r.status, 1)
-  assert.equal(r.stderr, 'Usage: node setup-admin-folder.mjs <FOLDER_NAME> [PROJECT_DIR]\n')
+  assert.equal(r.stderr, 'Usage: node setup-admin-folder.mjs <FOLDER_PATH> [PROJECT_DIR] [--yes]\n')
   assert.deepEqual(calls, [])
 })
 
@@ -66,12 +66,11 @@ test('an already-provisioned project exits 0 without calling uip', { skip }, () 
 })
 
 test('creates a missing folder, assigns Folder Administrator to the group and records the key in state.json', { skip }, () => {
-  const { r, calls, readState } = run(['AdminDashboards'], {
+  const { r, calls, readState } = run(['AdminDashboards', '--yes'], {
     [ROLES]: roleList,
     [USERS]: groupList,
     [folders('AdminDashboards')]: { Data: [] },
     'or folders create AdminDashboards': { Data: { Key: 'fk-new' } },
-    [USER_ROLES]: { Data: [] },
     [ASSIGN('grp-1', 'role-admin', 'fk-new')]: {},
   }, { state: { app: { name: 'x' } } })
   assert.equal(r.status, 0, r.stderr)
@@ -85,10 +84,9 @@ test('creates a missing folder, assigns Folder Administrator to the group and re
 })
 
 test('accepts a create response that carries the key at the top level', { skip }, () => {
-  const { r } = run(['F1'], {
+  const { r } = run(['F1', '--yes'], {
     [ROLES]: roleList, [USERS]: groupList, [folders('F1')]: {},
     'or folders create F1': { Key: 'fk-top' },
-    [USER_ROLES]: { Data: [] },
     [ASSIGN('grp-1', 'role-admin', 'fk-top')]: {},
   })
   assert.equal(r.status, 0, r.stderr)
@@ -99,31 +97,31 @@ test('an existing folder whose role is already assigned does nothing and still r
   const { r, calls, readState } = run(['AdminDashboards'], {
     [ROLES]: roleList,
     [USERS]: groupList,
-    [folders('AdminDashboards')]: { Data: [{ Name: 'AdminDashboards', Key: 'fk-old' }] },
-    [USER_ROLES]: { Data: [{ FolderPath: 'admindashboards', Role: 'Folder Administrator' }] },
+    [folders('AdminDashboards')]: { Data: [{ Name: 'AdminDashboards', Path: 'AdminDashboards', Key: 'fk-old' }] },
+    [IN_FOLDER('fk-old')]: { Data: [{ Key: 'grp-1', UserName: 'Administrators', Roles: 'Viewer, Folder Administrator' }] },
   }, { state: { deployment: { folderKey: null } } })
   assert.equal(r.status, 0, r.stderr)
   assert.match(r.stdout, /already exists: fk-old/)
   assert.match(r.stdout, /Folder Administrator already assigned — nothing to do/)
+  assert.match(r.stdout, /✓ AdminDashboards ready \(key: fk-old\)/)
+  assert.doesNotMatch(r.stdout, /PLAN:/)
   assert.ok(!calls.some(c => c.startsWith('or roles assign')))
   assert.equal(readState().deployment.folderKey, 'fk-old')
 })
 
 test('an existing folder with other roles keeps them: the assign call carries the union of role keys', { skip }, () => {
-  const { r, calls } = run(['AdminDashboards'], {
-    [ROLES]: roleList,
+  const { r, calls } = run(['AdminDashboards', '--yes'], {
+    [ROLES]: { Data: [...roleList.Data, { Name: 'Auditor', Key: 'role-audit' }] },
     [USERS]: groupList,
-    [folders('AdminDashboards')]: { Data: [{ Name: 'AdminDashboards', Key: 'fk-old' }] },
-    [USER_ROLES]: { Data: [
-      { FolderPath: 'AdminDashboards', Role: 'Viewer', RoleId: 'role-view' },
-      { FolderPath: 'Other', Role: 'Viewer', RoleId: 'role-other' },
-      { FolderPath: 'AdminDashboards', Role: 'Auditor', roleId: 'role-audit' },
+    [folders('AdminDashboards')]: { Data: [{ Name: 'AdminDashboards', Path: 'AdminDashboards', Key: 'fk-old' }] },
+    [IN_FOLDER('fk-old')]: { Data: [
+      { Key: 'u-1', UserName: 'Someone', Roles: 'Folder Administrator' },
+      { Key: 'grp-1', UserName: 'Administrators', Roles: 'Viewer, Auditor' },
     ] },
     [ASSIGN('grp-1', 'role-view,role-audit,role-admin', 'fk-old')]: {},
   })
   assert.equal(r.status, 0, r.stderr)
-  assert.match(r.stdout, /Role not yet assigned — proceeding/)
-  assert.match(r.stdout, /roles assign replaces existing roles/)
+  assert.match(r.stdout, /Role not yet assigned — proceeding\. Keeping: Viewer, Auditor/)
   assert.ok(calls.includes(ASSIGN('grp-1', 'role-view,role-audit,role-admin', 'fk-old')))
   assert.match(r.stdout, /Administrators group has Folder Administrator access/)
 })
@@ -151,7 +149,7 @@ test('with no groups at all the error says (none)', { skip }, () => {
 })
 
 test('a create response without a key is a fatal error', { skip }, () => {
-  const { r } = run(['F'], {
+  const { r } = run(['F', '--yes'], {
     [ROLES]: roleList, [USERS]: groupList, [folders('F')]: { Data: [] },
     'or folders create F': { Data: {} },
   })
@@ -163,4 +161,111 @@ test('a failing uip call surfaces as ERROR on stderr with exit 1', { skip }, () 
   const { r } = run(['F'], { [ROLES]: { __fail: true } })
   assert.equal(r.status, 1)
   assert.match(r.stderr, /^ERROR: Command failed: uip or roles list/m)
+})
+
+// ── IN-14159: right folder, no silent role wipe, confirm before granting ─────
+
+test('a same-named nested folder is not the target: only the exact path matches', { skip }, () => {
+  const { r, calls } = run(['AdminDashboards', '--yes'], {
+    [ROLES]: roleList, [USERS]: groupList,
+    [folders('AdminDashboards')]: { Data: [
+      { Name: 'AdminDashboards', Path: 'Finance/AdminDashboards', Key: 'fk-nested' },
+    ] },
+    'or folders create AdminDashboards': { Data: { Key: 'fk-root' } },
+    [ASSIGN('grp-1', 'role-admin', 'fk-root')]: {},
+  })
+  assert.equal(r.status, 0, r.stderr)
+  assert.ok(!calls.some(c => c.includes('fk-nested')), 'touched the nested folder')
+  assert.ok(calls.includes(ASSIGN('grp-1', 'role-admin', 'fk-root')))
+})
+
+test('a nested path resolves by full path and creates under its parent', { skip }, () => {
+  const { r, calls } = run(['Finance/AdminDashboards', '--yes'], {
+    [ROLES]: roleList, [USERS]: groupList,
+    // The path filter returns only the path itself and its children, never the parent.
+    [folders('Finance/AdminDashboards')]: { Data: [] },
+    'or folders create AdminDashboards --parent Finance': { Data: { Key: 'fk-child' } },
+    [ASSIGN('grp-1', 'role-admin', 'fk-child')]: {},
+  })
+  assert.equal(r.status, 0, r.stderr)
+  assert.ok(calls.includes(ASSIGN('grp-1', 'role-admin', 'fk-child')))
+})
+
+test('a failed read of the current roles stops before any assign', { skip }, () => {
+  const { r, calls } = run(['Finance/AdminDashboards', '--yes'], {
+    [ROLES]: roleList, [USERS]: groupList,
+    [folders('Finance/AdminDashboards')]: { Data: [{ Name: 'AdminDashboards', Path: 'Finance/AdminDashboards', Key: 'fk-nested' }] },
+    [IN_FOLDER('fk-nested')]: { __fail: true },
+  })
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /Could not read current roles on folder fk-nested — not assigning/)
+  assert.ok(!calls.some(c => c.startsWith('or roles assign')))
+})
+
+// The guide treats "exit 0, no PLAN" as ready, so a failed plan run must exit non-zero.
+test('a failed plan run exits non-zero with no PLAN line', { skip }, () => {
+  const { r, calls } = run(['AdminDashboards'], {
+    [ROLES]: roleList, [USERS]: groupList,
+    [folders('AdminDashboards')]: { Data: [{ Name: 'AdminDashboards', Path: 'AdminDashboards', Key: 'fk-old' }] },
+    [IN_FOLDER('fk-old')]: { __fail: true },
+  })
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /^ERROR: Could not read current roles/m)
+  assert.doesNotMatch(r.stdout, /PLAN:|\bready\b/)
+  assert.ok(!calls.some(c => c.startsWith('or roles assign') || c.startsWith('or folders create')))
+})
+
+test('a current role that cannot be mapped to a key stops before any assign', { skip }, () => {
+  const { r, calls } = run(['AdminDashboards', '--yes'], {
+    [ROLES]: roleList, [USERS]: groupList,
+    [folders('AdminDashboards')]: { Data: [{ Name: 'AdminDashboards', Path: 'AdminDashboards', Key: 'fk-old' }] },
+    [IN_FOLDER('fk-old')]: { Data: [{ Key: 'grp-1', Roles: 'Mystery Role' }] },
+  })
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /Could not map current roles \(Mystery Role\)/)
+  assert.ok(!calls.some(c => c.startsWith('or roles assign')))
+})
+
+test('without --yes it only prints the plan: no create, no assign, no state write', { skip }, () => {
+  const { r, calls, readState } = run(['AdminDashboards'], {
+    [ROLES]: roleList, [USERS]: groupList,
+    [folders('AdminDashboards')]: { Data: [{ Name: 'AdminDashboards', Path: 'AdminDashboards', Key: 'fk-old' }] },
+    [IN_FOLDER('fk-old')]: { Data: [] },
+  }, { state: { app: { name: 'x' } } })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /PLAN: grant "Folder Administrator" to group "Administrators" \(key grp-1\) on folder "AdminDashboards" \(key fk-old\)\. Re-run with --yes/)
+  assert.ok(!calls.some(c => c.startsWith('or roles assign') || c.startsWith('or folders create')))
+  assert.equal(readState().deployment, undefined)
+})
+
+test('without --yes a missing folder prints a "new folder" plan and creates nothing', { skip }, () => {
+  const { r, calls } = run(['AdminDashboards'], {
+    [ROLES]: roleList, [USERS]: groupList, [folders('AdminDashboards')]: { Data: [] },
+  })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /PLAN: grant "Folder Administrator" to group "Administrators" \(key grp-1\) on new folder "AdminDashboards"\./)
+  assert.ok(!calls.some(c => c.startsWith('or folders create') || c.startsWith('or roles assign')))
+})
+
+const fullPage = row => ({ Data: Array.from({ length: 1000 }, (_, i) => row(i)) })
+
+test('a full page of folder users stops before any assign: the group\'s roles cannot be proven', { skip }, () => {
+  const { r, calls } = run(['AdminDashboards', '--yes'], {
+    [ROLES]: roleList, [USERS]: groupList,
+    [folders('AdminDashboards')]: { Data: [{ Name: 'AdminDashboards', Path: 'AdminDashboards', Key: 'fk-old' }] },
+    [IN_FOLDER('fk-old')]: fullPage(i => ({ Key: `u-${i}`, Roles: 'Viewer' })),
+  })
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /users list-in-folder returned a full page \(1000\) for fk-old — cannot prove the group's current roles, not assigning/)
+  assert.ok(!calls.some(c => c.startsWith('or roles assign')))
+})
+
+test('a full page of folders without an exact match stops before any create', { skip }, () => {
+  const { r, calls } = run(['Shared', '--yes'], {
+    [ROLES]: roleList, [USERS]: groupList,
+    [folders('Shared')]: fullPage(i => ({ Path: `Shared/F${i}`, Key: `fk-${i}` })),
+  })
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /folders list returned a full page \(1000\) under "Shared" without an exact match/)
+  assert.ok(!calls.some(c => c.startsWith('or folders create') || c.startsWith('or roles assign')))
 })

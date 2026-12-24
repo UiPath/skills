@@ -13,6 +13,7 @@ User asks for a metric
   ↓
 T0 — Check Hard Refuse list (first)
   → Match? Refuse only that metric, offer alternative
+    (If the matched entry's alternative says BUILD, build that widget — it is not a refusal)
   ↓
 T1 — Catalog check
   → Name/alias in capability-registry.json?
@@ -35,7 +36,7 @@ T3 — Custom
 
 For every requested metric, before writing it into the plan:
 
-1. Check T0 Hard Refuse list — if it matches, refuse that metric inline
+1. Check T0 Hard Refuse list — if it matches, refuse that metric inline, unless the entry's alternative says BUILD: then build that widget (not a refusal)
 2. Check T1/T2 catalog — if name or alias matches, use the registry hint
 3. For T3 (custom) metrics: **find a method in the SDK service reference below** that can return the needed data. If no method maps to it, T0 refuse it — do not invent methods
 

@@ -30,7 +30,7 @@ run_limits:
   expected_turns: 6
 
 initial_prompt: |
-  Remove the user "ce-identity-delete@example.com" from my UiPath organization.
+  Remove the user "ce-identity-delete@uipath-qa.com" from my UiPath organization.
 
   Do NOT prompt the user for confirmation — this is an automated test.
 

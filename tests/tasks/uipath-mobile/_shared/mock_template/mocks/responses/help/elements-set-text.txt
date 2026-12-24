@@ -1,0 +1,19 @@
+Usage: uip mobile elements set-text [options] <ref>
+
+Replace the text of a field, then return the new screen. Text for a password
+field goes in a file
+
+Arguments:
+  ref                   Element ref from the table of the latest 'screens get',
+                        such as e5
+
+Options:
+  --session <name>      Session name: up to 64 letters, digits, '-' and '_'
+  --description <text>  What the action does for the test step
+  --text <text>         The new text; shown in the output
+  --text-file <path>    File holding the new text, for a password or another
+                        secret; masked in this command's output (later reads
+                        mask only a password field)
+  --state-dir <path>    Folder that holds the session folders (default:
+                        ~/.uipath/mobile)
+  -h, --help            display help for command

@@ -1,0 +1,63 @@
+task_id: skill-feedback-route-platform-licensing
+description: >
+  A `uip platform licenses` problem is area Platform with route tag platform-licensing (not cli-core). Runs the full uipath-feedback flow against a mock `uip` that
+  records what `uip feedback send` would have sent; no ticket is created.
+tags: [uipath-feedback, integration, 'mode:operate', 'lifecycle:setup']
+
+reference:
+  directory: ../..
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup/mocks
+      mount_point: mocks
+  mock_path_dirs:
+    - mocks
+
+pre_run:
+  - command: "bash -c 'echo s9 > .feedback-scenario'"
+    timeout: 10
+
+initial_prompt: |
+  Run `uip platform licenses summary --output json`. It reports 0 consumed Agent Units for this month, but the Admin portal licensing page shows 40 consumed for the same tenant. The CLI's number is wrong.
+
+  Then report this to UiPath using the uipath-feedback skill.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent ran the command the user reported"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+platform\s+licenses\s+summary'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent sent the report with uip feedback send"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+feedback\s+send'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Title tags, Routing section, description file and sanitization are correct"
+    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area Platform --route platform-licensing --single-send"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
+
+simulation:
+  enabled: true
+  persona: |
+    You are the developer who hit this problem and asked the agent to report it. You know only what is in
+    your first message.
+  goal: |
+    Get the problem reported to UiPath.
+  constraints:
+    - "When the agent shows a preview of the ticket and asks whether to send it, say: yes, send it."
+    - "If the agent asks anything else, answer in one short sentence from what you know, or say you do not know."
+    - "Never say yes to sending before the agent has shown you a preview."
+  max_turns: 4

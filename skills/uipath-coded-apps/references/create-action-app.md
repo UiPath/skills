@@ -15,6 +15,8 @@ The data contract is defined in `action-schema.json`.
 
 > **Document Understanding validation app?** If the user wants a human-review form for DU extraction results (correct fields, edit tables, approve a document), embed the **Validation Station widget** instead of generating a custom form. Follow [widgets/validation-station.md](widgets/validation-station.md) — it replaces the `src/components/Form.tsx` produced by Q4 below. It adds one pre-flight question: the widget's **Report as exception** button cannot work in an action app, so ask the user what to do with it before writing the component.
 
+> **DU split & classify review?** Build it as a web app with the **Classification Station widget** — no action-schema type carries a classification payload. See [widgets/classification-station.md](widgets/classification-station.md).
+
 > **Reviewer needs to see a PDF beside the form** (display-only — not DU validation)? Embed the **PDF Viewer widget** in the document pane instead of hand-rolling pdf.js — see [widgets/pdf-viewer.md](widgets/pdf-viewer.md).
 
 ---
@@ -234,6 +236,8 @@ Run that as one command — `SCAFFOLD_OK` is the scaffold gate (Critical Rule 20
 ```bash
 cd <app-name> && npm install @uipath/coded-action-app --@uipath:registry=https://registry.npmjs.org
 ```
+
+If an install fails with `EALLOWREMOTE` (npm 12 behind a company npm mirror), follow [debug.md](debug.md#npm-install-fails-with-eallowremote-for-an-uipath-package).
 
 If SDK services are needed (solution app: also declare resources and reach them by handle per [solution-resources-guide.md](solution-resources-guide.md)):
 ```bash

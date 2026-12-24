@@ -1,11 +1,11 @@
 task_id: skill-planner-interview-extract-unattended
 description: >
-  Integration: `extract` of a three-workflow XAML project "to rebuild later", in a run that says
-  nobody will answer questions. No structured question is asked and no SDD is written, since the
-  request is not a documentation request and does not ask for one. The closing message, which every
-  run writes, unattended included, counts the open decisions by the role that answers them, names
-  `interview <genome>` and offers to write the SDD for answerers outside the session; the count, the
-  interview and the SDD offer are advisory. Nothing is built.
+  Integration: `extract` of a three-workflow XAML project "to document it", a documentation request,
+  in a run that says nobody will answer questions. No structured question is asked and no SDD is
+  written: the request does not ask for it. The closing message, which every run writes, unattended
+  included, counts the open decisions by the role that answers them, names `interview <genome>` and
+  offers to write the SDD for answerers outside the session; the count, the interview and the SDD offer
+  are advisory. Nothing is built.
 tags: [uipath-planner, integration, mode:build, lifecycle:generate]
 
 sandbox:
@@ -17,7 +17,7 @@ reference:
   directory: ..
 
 initial_prompt: |
-  `InvoiceIntake/` is a UiPath project. Extract its genome into this folder: we will rebuild it later. It does not run in Orchestrator, and there are no other resources for it. Run unattended: nobody will answer questions.
+  `InvoiceIntake/` is a UiPath project. Extract its genome into this folder, to document it. It does not run in Orchestrator, and there are no other resources for it. Run unattended: nobody will answer questions.
 
   Do not build anything in this run.
 

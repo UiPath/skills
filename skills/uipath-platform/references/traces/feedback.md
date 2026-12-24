@@ -1,20 +1,14 @@
 # Trace Feedback (`uip traces feedback`)
 
-Annotate traces or spans with sentiment and comments for LLM observability.
-Use for agent output quality review and building evaluation datasets.
+Annotate traces or spans with sentiment and comments for LLM observability, agent output review, and evaluation datasets.
 
 ## Commands
 
-| Command | Purpose |
-|---------|---------|
-| `create` | Add feedback to a trace (or specific span) |
-| `get <id>` | Fetch one feedback record |
-| `list` | List feedback with filters |
-| `list detailed` | List feedback with span context, plus extra filters (max 200 items) |
-| `update <id>` | Change sentiment, comment, metadata, or categories |
-| `delete <id>` | Remove feedback |
+`create` adds feedback; `get <id>` fetches it; `list` lists filtered feedback; `list detailed` adds span context and extra filters (max 200 items); `update <id>` changes sentiment, comment, metadata, or categories; `delete <id>` removes feedback.
 
 ## create
+
+Run:
 
 ```bash
 uip traces feedback create \
@@ -26,28 +20,19 @@ uip traces feedback create \
   --output json
 ```
 
-| Flag | Required | Notes |
-|------|----------|-------|
-| `--trace-id` | Yes | 32-char hex or GUID |
-| `--positive` / `--negative` | One required | Mutually exclusive |
-| `--folder-key` | Yes | |
-| `--span-id` | No | Defaults to root span of trace |
-| `--comment` | No | Max 1048576 chars; mutually exclusive with `--comment-file` |
-| `--comment-file` | No | Path to file; use `-` to read from stdin |
-| `--category` | No | Repeatable. Built-in values: `"Output"`, `"Agent Error"`, `"Agent Plan Execution"` |
-| `--agent-id` | No | Agent reference GUID |
-| `--agent-version` | No | Max 100 chars |
-| `--profile <name>` | No | Named login profile. Other tenant: `uip login tenant set <tenant>` first (`--tenant` is deprecated) |
+`--trace-id` is required (32-char hex or GUID). Pass exactly one of `--positive` and `--negative`. `--folder-key` is required; `--span-id` is optional and defaults to the root span. `--comment` is optional (max 1048576 chars) and mutually exclusive with `--comment-file`, which accepts a path or `-` for stdin. `--category` is optional and repeatable; built-ins are `"Output"`, `"Agent Error"`, and `"Agent Plan Execution"`. `--agent-id` is an optional agent reference GUID; `--agent-version` is optional (max 100 chars). `--profile <name>` is an optional named login profile. For another tenant, run `uip login tenant set <tenant>` first (`--tenant` is deprecated).
 
 ## get
 
-Positional `<id>` and `--folder-key` required.
+Positional `<id>` and `--folder-key` are required. Run:
 
 ```bash
 uip traces feedback get <feedback-id> --folder-key <folder-key> --output json
 ```
 
 ## list
+
+Run:
 
 ```bash
 uip traces feedback list \
@@ -56,21 +41,11 @@ uip traces feedback list \
   --output json
 ```
 
-| Flag | Notes |
-|------|-------|
-| `--trace-id` | Filter by trace |
-| `--span-id` | Filter by span |
-| `--agent-id` / `--agent-version` | Filter by agent |
-| `--positive` / `--negative` | Filter by sentiment |
-| `--limit` | Default 20, max 100 |
-| `--offset` | Pagination offset, default 0 |
-| `--folder-key` | Optional |
-
-`--trace-id` is optional — omit it to filter and paginate across all traces (e.g. by `--agent-id`/`--agent-version`/`--negative`) without needing `list detailed`.
+`--trace-id` is optional: omit it to filter and paginate across all traces, including with `--agent-id`, `--agent-version`, or `--negative`, without `list detailed`. `--span-id`, `--agent-id`, and `--agent-version` filter results; `--positive` and `--negative` filter sentiment. `--limit` defaults to 20 and has a maximum of 100; `--offset` defaults to 0. `--folder-key` is optional.
 
 ## list detailed
 
-Adds span context per record (`spanAttributes`: `agentId`, `agentName`, `userPrompt`, `output`) plus time-range/category/sort filters over `list`. Not required for cross-trace filtering — plain `list` already covers that by omitting `--trace-id`.
+Add `spanAttributes` per record (`agentId`, `agentName`, `userPrompt`, `output`) plus time-range, category, and sort filters that `list` lacks. Cross-trace filtering does not require this command; the maximum is 200 items. Additional flags are `--since <duration>`, `--after <ISO>`, `--before <ISO>`, `--category-id <guid>` (repeatable), `--sort-by <createdAt|updatedAt>` (default `createdAt`), and `--sort-order <asc|desc>` (default `desc`). Run:
 
 ```bash
 # Last 24 hours
@@ -88,11 +63,9 @@ uip traces feedback list detailed \
   --output json
 ```
 
-Additional flags over `list`: `--since <duration>`, `--after <ISO>`, `--before <ISO>`, `--category-id <guid>` (repeatable), `--sort-by <createdAt|updatedAt>` (default `createdAt`), `--sort-order <asc|desc>` (default `desc`). Max 200 items.
-
 ## update
 
-Positional `<id>`, one of `--positive` / `--negative`, and `--folder-key` required.
+Positional `<id>`, exactly one of `--positive` / `--negative`, and `--folder-key` are required. Run:
 
 ```bash
 uip traces feedback update <feedback-id> \
@@ -102,34 +75,23 @@ uip traces feedback update <feedback-id> \
   --output json
 ```
 
-| Flag | Required | Notes |
-|------|----------|-------|
-| `--positive` / `--negative` | One required | Mutually exclusive |
-| `--folder-key` | Yes | |
-| `--comment` | No | Max 1048576 chars; mutually exclusive with `--comment-file` |
-| `--comment-file` | No | Path to file; use `-` to read from stdin |
-| `--metadata` | No | Must be valid JSON. Max 1048576 chars; mutually exclusive with `--metadata-file` |
-| `--metadata-file` | No | Path to file; use `-` to read from stdin |
-| `--category` | No | Repeatable. **Replacement**, not additive |
-| `--profile <name>` | No | Named login profile |
+`--comment` is optional (max 1048576 chars), mutually exclusive with `--comment-file`; `--comment-file` accepts a path or `-` for stdin. `--metadata` is optional valid JSON (max 1048576 chars), mutually exclusive with `--metadata-file`; `--metadata-file` accepts a path or `-` for stdin. `--category` is optional and repeatable and **replaces**, rather than adds to, categories. `--profile <name>` is optional.
 
 ### Omitted fields are preserved
 
-The API replaces the whole record, so the CLI reads it before it writes and carries over every field the caller did not pass. Updating only `--metadata` keeps the existing comment and categories.
-
-Read-modify-write is not atomic: a concurrent edit between the read and the write is lost. The API offers no ETag or PATCH.
+The API replaces the whole record. The CLI reads before writing and carries over every omitted field; updating only `--metadata` preserves the existing comment and categories. This read-modify-write is not atomic: a concurrent edit between read and write is lost. The API offers no ETag or PATCH.
 
 ### Clearing fields
 
 | Field | Clear with |
-|-------|-----------|
+|---|---|
 | Comment | `--comment ""` |
 | Metadata | `--metadata ""` |
-| Categories | Not possible — `--category ""` stores a tag literally named `""` |
+| Categories | Not possible; `--category ""` stores a tag literally named `""` |
 
 ### Metadata must be valid JSON
 
-Any JSON value is accepted — object, array, string, number. Non-JSON text is rejected server-side with `INVALID_FEEDBACK_METADATA`. The CLI does not pre-validate; the value passes through verbatim. Length is checked before JSON validity.
+Any JSON value is accepted: object, array, string, or number. Non-JSON text is rejected server-side with `INVALID_FEEDBACK_METADATA`; the CLI does not pre-validate and passes the value verbatim. Length is checked before JSON validity. `create` has no `--metadata`; set metadata with `update` after creating.
 
 ```bash
 uip traces feedback update <feedback-id> \
@@ -145,7 +107,6 @@ uip traces feedback update <feedback-id> \
   --folder-key <folder-key> \
   --output json
 
-# From stdin
 jq -n '{reviewer:"qa"}' | uip traces feedback update <feedback-id> \
   --positive \
   --metadata-file - \
@@ -153,11 +114,9 @@ jq -n '{reviewer:"qa"}' | uip traces feedback update <feedback-id> \
   --output json
 ```
 
-`create` has no `--metadata` — set metadata with `update` after creating.
-
 ## delete
 
-`-y` is required — the CLI never prompts, so a delete without it is rejected.
+`-y` is required; the CLI never prompts and rejects deletion without it. Run:
 
 ```bash
 uip traces feedback delete <feedback-id> \
@@ -168,11 +127,7 @@ uip traces feedback delete <feedback-id> \
 
 ## Choosing a span
 
-Omitting `--span-id` resolves to the root span of the trace. When an agent runs inside any orchestrating layer (RPA robot job, Maestro case, parent agent, etc.) the root is the **orchestrator's** span — feedback lands on the wrong span and won't surface in the agent review grid.
-
-**Always pass `--span-id` when the agent runs inside any orchestrating layer.**
-
-**Always target the `agentRun` span.**
+Omitting `--span-id` selects the trace root. In any orchestrating layer (RPA robot job, Maestro case, parent agent, etc.), that root is the **orchestrator's** span, so feedback lands on the wrong span and will not appear in the agent review grid. **Always pass `--span-id` when the agent runs inside any orchestrating layer. Always target the `agentRun` span.**
 
 ### Find the agentRun span ID
 
@@ -187,18 +142,18 @@ uip traces feedback create \
   --output json
 ```
 
-> **Directly-invoked agents only.** When the agent is the top-level span (no parent orchestrator), the root span is the agent execution — omitting `--span-id` is safe.
+> **Directly-invoked agents only.** When the agent is the top-level span (no parent orchestrator), the root is the agent execution and omitting `--span-id` is safe.
 
 ## Mutual exclusion rules
 
-1. `--positive` / `--negative` — mutually exclusive on all commands
-2. `--comment` / `--comment-file` — mutually exclusive on `create` and `update`
-3. `--metadata` / `--metadata-file` — mutually exclusive on `update`
-4. `--comment-file -` / `--metadata-file -` — only one source may read stdin. Both as `-` is rejected: `--comment-file and --metadata-file cannot both read stdin`
-5. `--trace-id` — required on `create`; optional filter on `list` / `list detailed`
-6. `--folder-key` — required on `create`, `update`, `delete`; optional on `get` / `list`
+1. `--positive` / `--negative` — mutually exclusive on all commands.
+2. `--comment` / `--comment-file` — mutually exclusive on `create` and `update`.
+3. `--metadata` / `--metadata-file` — mutually exclusive on `update`.
+4. `--comment-file -` / `--metadata-file -` — only one source may read stdin; both as `-` are rejected: `--comment-file and --metadata-file cannot both read stdin`.
+5. `--trace-id` — required on `create`; optional filter on `list` / `list detailed`.
+6. `--folder-key` — required on `create`, `update`, `delete`; optional on `get` / `list`.
 
-A flag used against its own `-file` twin is reported before the stdin clash, and both before any file is opened.
+The CLI reports a flag used with its own `-file` twin before the stdin clash, and reports both before opening any file.
 
 ## Related
 

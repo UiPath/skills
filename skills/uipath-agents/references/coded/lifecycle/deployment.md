@@ -15,7 +15,7 @@ Build and publish a coded agent to UiPath Cloud with a single command.
 uip codedagent deploy --my-workspace
 ```
 
-`deploy` validates the project, locks dependencies (`uv lock`), builds a `.nupkg`, and uploads it in one step. Use this as the standard path. The underlying `pack` and `publish` subcommands are disabled in the wrapper — do not call them directly.
+`deploy` validates the project, locks dependencies (`uv lock`), builds a `.nupkg`, and uploads it in one step. Use this as the standard path. The underlying `pack` and `publish` subcommands are disabled in the wrapper — do not call them directly. An agent that starts on a connector event (`EventTrigger` in `bindings.json`) deploys through a solution instead, since `deploy` creates no trigger: see [bindings-reference.md](bindings-reference.md#event-trigger-integration-service) § Event Trigger.
 
 ### Options
 

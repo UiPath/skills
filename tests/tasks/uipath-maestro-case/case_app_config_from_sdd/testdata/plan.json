@@ -1,0 +1,154 @@
+{
+  "id": "case-buXYurCjem",
+  "name": "ClaimSummaryCase",
+  "version": "32.0.3",
+  "bindings": [],
+  "variables": {
+    "inputOutputs": [
+      {
+        "id": "claimRef",
+        "name": "claimRef",
+        "type": "string",
+        "default": "CLM-1001",
+        "elementId": "root",
+        "custom": true
+      },
+      {
+        "id": "amount",
+        "name": "amount",
+        "type": "integer",
+        "default": "1250",
+        "elementId": "root",
+        "custom": true
+      }
+    ]
+  },
+  "metadata": {
+    "caseIdentifier": "CSC",
+    "caseAppEnabled": true,
+    "caseIdentifierType": "constant",
+    "publishVersion": 2,
+    "caseAppConfig": {
+      "caseSummary": "=js:vars.claimRef",
+      "sections": [
+        {
+          "id": "section-kqrwVt",
+          "title": "Overview",
+          "details": "{\"Claim\":\"=js:vars.claimRef\",\"Amount\":\"=js:vars.amount\",\"Urgent\":true}"
+        },
+        {
+          "id": "section-pRgSUa",
+          "title": "Handling",
+          "details": "{\"Queue\":\"Claims\",\"Open items\":3}"
+        }
+      ],
+      "caseAppAiSummaryEnabled": true
+    },
+    "caseExitRules": [
+      {
+        "id": "Condition_XhGs8y",
+        "displayName": "Case complete",
+        "rules": [
+          [
+            {
+              "rule": "required-stages-completed",
+              "id": "Rule_d8Ivvu"
+            }
+          ]
+        ],
+        "marksCaseComplete": true
+      }
+    ],
+    "intsvcActivityConfig": "v2"
+  },
+  "nodes": [
+    {
+      "id": "trigger_1",
+      "type": "uipath.case.trigger",
+      "data": {
+        "typeVersion": "1.0.0",
+        "display": {
+          "label": "Trigger 1"
+        },
+        "inputs": {
+          "serviceType": "None",
+          "entryPointId": "8fc3d36f-9f29-4ce0-aa41-c0fa4ad4c377"
+        }
+      }
+    },
+    {
+      "id": "Stage_juaCZX",
+      "type": "case-management:Stage",
+      "data": {
+        "label": "Review",
+        "parentElement": {
+          "id": "root",
+          "type": "case-management:root"
+        },
+        "isInvalidDropTarget": false,
+        "isPendingParent": false,
+        "tasks": [
+          [
+            {
+              "id": "t0ZrkX8pB",
+              "displayName": "Hold",
+              "type": "wait-for-timer",
+              "data": {
+                "timerType": "timeDuration",
+                "timeDuration": "PT5S"
+              },
+              "elementId": "Stage_juaCZX-t0ZrkX8pB",
+              "isRequired": true,
+              "entryConditions": [
+                {
+                  "id": "Condition_9YdzI7",
+                  "displayName": "Hold entry",
+                  "rules": [
+                    [
+                      {
+                        "rule": "current-stage-entered",
+                        "id": "Rule_dWYZlk"
+                      }
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
+        ],
+        "isRequired": true,
+        "entryConditions": [
+          {
+            "id": "Condition_P4vT3V",
+            "displayName": "Review entry",
+            "rules": [
+              [
+                {
+                  "rule": "case-entered",
+                  "id": "Rule_3KKLrI"
+                }
+              ]
+            ]
+          }
+        ],
+        "exitConditions": [
+          {
+            "id": "Condition_pEPaZG",
+            "displayName": "Review complete",
+            "rules": [
+              [
+                {
+                  "rule": "required-tasks-completed",
+                  "id": "Rule_zXOIPd"
+                }
+              ]
+            ],
+            "marksStageComplete": true,
+            "type": "exit-only"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": []
+}

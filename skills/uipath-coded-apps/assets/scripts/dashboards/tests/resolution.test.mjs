@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, mkdtempSync, writeFileSync, rmSync, mkdirSync, existsSync } from 'node:fs'
+import { readFileSync, mkdtempSync, writeFileSync, rmSync, mkdirSync, existsSync, readdirSync } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
-import { validateIntent, resolveMetric, buildWidgetFile, generateViewFile, generateKeyedDetailViewFile, buildViewSpec, compileColumns, compileDetailWidgets, emit, parseEvent, classifyEditIntent, resolveChangeMetric, widgetLayoutGroup, widgetGetsDetailView, setWidgetsDir, VALID_DISPLAY_TYPES, metricModuleSpecifier, buildVersions, readScaffoldVersion, INTENT_SCHEMA_VERSION, STATE_SCHEMA_VERSION, scaffoldDrift, runIntentMigrations, VALID_EDIT_OPS, MIN_SDK_VERSION } from '../build-dashboard.mjs'
+import { validateIntent, resolveMetric, buildWidgetFile, generateViewFile, generateKeyedDetailViewFile, buildViewSpec, compileColumns, compileDetailWidgets, emit, parseEvent, classifyEditIntent, resolveChangeMetric, widgetLayoutGroup, widgetGetsDetailView, setWidgetsDir, VALID_DISPLAY_TYPES, metricModuleSpecifier, buildVersions, readScaffoldVersion, INTENT_SCHEMA_VERSION, STATE_SCHEMA_VERSION, scaffoldDrift, runIntentMigrations, VALID_EDIT_OPS, MIN_SDK_VERSION, generateDashboardFiles, metricCodeFieldErrors, stateWidgetErrors, fillPlaceholders } from '../build-dashboard.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const REGISTRY_PATH = resolve(__dirname, '../capability-registry.json')
@@ -877,8 +877,8 @@ test('1.4.1: governance-verdicts donut uses name/value keys from defaults', () =
     entry,
     '7d'
   )
-  assert.ok(content.includes('dataKey="value"'))
-  assert.ok(content.includes('nameKey="name"'))
+  assert.ok(content.includes('dataKey={"value"}'))
+  assert.ok(content.includes('nameKey={"name"}'))
 })
 
 // ── metricModuleSpecifier tests ───────────────────────────────────────────────
@@ -1044,11 +1044,23 @@ test('scope: Insights RTM + PIMS present in all scope lists', () => {
   const build = readFileSync(resolve(__dirname, '../build-dashboard.mjs'), 'utf8')
   const scopesLine = build.match(/DASHBOARD_SCOPES\s*=\s*'([^']*)'/)?.[1] ?? ''
   const granted = scopesLine.split(/\s+/)
-  for (const s of ['Insights', 'Insights.RealTimeData', 'OR.Folders', 'PIMS']) {
+  for (const s of ['Insights', 'Insights.RealTimeData', 'OR.Folders.Read', 'PIMS']) {
     assert.ok(granted.includes(s), `DASHBOARD_SCOPES missing ${s}`)
   }
   const impl = readFileSync(resolve(__dirname, '../../../../references/dashboards/plugins/build/impl.md'), 'utf8')
   assert.ok(/--user-scope "[^"]*Insights,Insights\.RealTimeData[^"]*PIMS/.test(impl), 'full create command missing Insights RTM + PIMS')
+})
+
+test('scope: dashboards request read-only Orchestrator scopes and no org-wide redirect', () => {
+  const build = readFileSync(resolve(__dirname, '../build-dashboard.mjs'), 'utf8')
+  const granted = (build.match(/DASHBOARD_SCOPES\s*=\s*'([^']*)'/)?.[1] ?? '').split(/\s+/)
+  const impl = readFileSync(resolve(__dirname, '../../../../references/dashboards/plugins/build/impl.md'), 'utf8')
+  const implScopes = [...impl.matchAll(/--user-scope "([^"<]*)"/g)].flatMap(m => m[1].split(','))
+  assert.ok(implScopes.length > 0, 'no --user-scope lists found in build impl.md')
+  for (const s of [...granted, ...implScopes]) {
+    assert.ok(!s.startsWith('OR.') || s.endsWith('.Read'), `write-capable scope ${s}`)
+  }
+  assert.ok(!/--redirect-uri "[^"]*portal_/.test(impl), 'redirect list must not contain a portal_ base')
 })
 
 // ── Robustness fixes (Agent-Ops postmortem: KPI delta, row-click, columns, OData lint) ──
@@ -1632,4 +1644,197 @@ test('regression: fresh build refuses a nonexistent projectDir (absolute-path ma
   const src = readFileSync(resolve(__dirname, '../flows/build.mjs'), 'utf8')
   assert.ok(src.includes('projectDir does not exist'), 'build.mjs must refuse a nonexistent projectDir')
   assert.match(src, /if \(!existsSync\(P\)\)/, 'guard must run before any write/extract against P')
+})
+
+// ── IN-14162: user text is spliced as a string literal, never as code ─────────
+const TEXT_PAYLOADS = [
+  'Jobs ${(document.title="INJECTED")} by process',
+  'a" data-x={(document.title="INJECTED2")} b="',
+  "it's `tick` </script><script>alert(1)</script> {x} }) \\ end",
+]
+
+/** gen(text) must differ from gen('SAFE') only by the JSON literal of the text. */
+function assertOnlyLiteral(gen) {
+  const benign = gen('SAFE')
+  for (const p of TEXT_PAYLOADS) {
+    const out = gen(p)
+    assert.ok(out.includes(JSON.stringify(p)), `literal missing for ${p}`)
+    assert.equal(out.split(JSON.stringify(p)).join(JSON.stringify('SAFE')), benign, p)
+  }
+}
+
+test('IN-14162: view titles and subtitles become string literals', () => {
+  const base = { componentName: 'Jobs', moduleSpecifier: '@/metrics/jobs', detailExport: 'fetchDetail', detailColumns: null }
+  assertOnlyLiteral(t => generateViewFile({ ...base, title: t, subtitle: 'sub' }))
+  assertOnlyLiteral(t => generateViewFile({ ...base, title: 'T', subtitle: t }))
+  assertOnlyLiteral(t => generateKeyedDetailViewFile({ ...base, title: t, subtitle: 'sub' }))
+  assertOnlyLiteral(t => generateKeyedDetailViewFile({ ...base, title: 'T', subtitle: t }))
+  const view = generateKeyedDetailViewFile({ ...base, title: 'Jobs', subtitle: '' })
+  assert.ok(view.includes(`const heading = key ? "Jobs" + ': ' + decodeURIComponent(key) : "Jobs"`))
+})
+
+test('IN-14162: widget title, subtitle and empty message become string literals', { skip: !WIDGETS_DIR_FOR_TESTS }, () => {
+  for (const displayAs of ['kpi-card', 'data-table', 'bar-chart']) {
+    const m = { name: 'jobs', tier: 'T3', title: 'T', subtitle: 'S', emptyMessage: 'E', displayAs, fnBody: 'return []', xKey: 'name', yKey: 'value' }
+    assertOnlyLiteral(t => buildWidgetFile({ ...m, title: t }, null))
+    assertOnlyLiteral(t => buildWidgetFile({ ...m, subtitle: t }, null))
+    assertOnlyLiteral(t => buildWidgetFile({ ...m, emptyMessage: t }, null))
+  }
+})
+
+test("IN-14162: a single-quoted template string stays single-quoted and escapes the payload", { skip: !WIDGETS_DIR_FOR_TESTS }, () => {
+  for (const p of TEXT_PAYLOADS) {
+    const out = buildWidgetFile({ name: 'jobs', tier: 'T3', title: 'T', displayAs: 'kpi-card', fnBody: 'return []', valueLabel: p }, null)
+    const rhs = out.match(/^const VALUE_LABEL = (.*)$/m)[1]
+    assert.equal(new Function(`return ${rhs}`)(), p)
+  }
+})
+
+test('IN-14162: dashboard name and description become string literals', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dash-esc-'))
+  try {
+    assertOnlyLiteral(t => {
+      generateDashboardFiles(dir, [], t, t)
+      return readFileSync(join(dir, 'src', 'dashboard', 'Dashboard.tsx'), 'utf8')
+    })
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+// ── IN-14162: chart keys are filled as string literals ───────────────────────
+const KEY_PAYLOADS = [...TEXT_PAYLOADS, "o'k ${(globalThis.pwned=1)}", "x' + (globalThis.pwned=1) + '"]
+const LIT_RE = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g
+
+/** Replace every JS string literal in src that evaluates to value with LIT. */
+function swapLiterals(src, value) {
+  return src.replace(LIT_RE, lit => {
+    try { return new Function(`return ${lit}`)() === value ? 'LIT' : lit } catch { return lit }
+  })
+}
+
+/** gen(v) must equal gen('SAFE') once each literal holding the value is swapped out. */
+function assertKeyLiteral(gen) {
+  const benign = swapLiterals(gen('SAFE'), 'SAFE')
+  for (const p of KEY_PAYLOADS) assert.equal(swapLiterals(gen(p), p), benign, p)
+}
+
+test('IN-14162: chart keys and detail routes become string literals', { skip: !WIDGETS_DIR_FOR_TESTS }, () => {
+  const m = { name: 'jobs', tier: 'T3', title: 'T', fnBody: 'return []', xKey: 'day', yKey: 'count', rateNum: 'ok', rateDen: 'all', detailRoute: '/jobs' }
+  const cases = {
+    'line-chart': ['xKey', 'yKey', 'detailRoute'],
+    'donut-chart': ['xKey', 'yKey'],
+    'rate-chart': ['xKey', 'rateNum', 'rateDen', 'detailRoute'],
+  }
+  for (const [displayAs, keys] of Object.entries(cases)) {
+    for (const k of keys) assertKeyLiteral(v => buildWidgetFile({ ...m, displayAs, [k]: v }, null))
+  }
+  const rate = buildWidgetFile({ ...m, displayAs: 'rate-chart', rateNum: "a'b", rateDen: '${x}', xKey: 'd"ay' }, null)
+  const args = rate.match(/rateSeries\(raw, (.*)\)$/m)[1]
+  assert.deepEqual(new Function(`return [${args}]`)(), ["a'b", '${x}', 'd"ay'])
+  assert.equal(globalThis.pwned, undefined)
+})
+
+// Every shipped template, every text field: a new template that embeds a text key in
+// a larger string either throws in fillPlaceholders or fails here.
+test('IN-14162: every widget template and the shell fill every text field as a literal', { skip: !WIDGETS_DIR_FOR_TESTS }, () => {
+  const base = { name: 'jobs', tier: 'T3', title: 'T', subtitle: 'S', emptyMessage: 'E', fnBody: 'return []',
+    xKey: 'day', yKey: 'count', rateNum: 'ok', rateDen: 'all', detailRoute: '/jobs', headlineMode: 'sum', deltaPolarity: 'neutral' }
+  const charts = readdirSync(WIDGETS_DIR_FOR_TESTS).filter(f => f.endsWith('.tsx')).map(f => f.slice(0, -4))
+  assert.ok(charts.length >= 6, `expected the chart templates, got ${charts}`)
+  const reached = new Set()
+  const check = (field, gen) => { if (gen('SAFE').includes('SAFE')) reached.add(field); assertKeyLiteral(gen) }
+  const chartFields = ['title', 'subtitle', 'emptyMessage', 'xKey', 'yKey', 'rateNum', 'rateDen', 'detailRoute', 'headlineMode', 'deltaPolarity']
+  for (const displayAs of charts) {
+    for (const k of chartFields) check(k, v => buildWidgetFile({ ...base, displayAs, [k]: v }, null))
+  }
+  const shell = { ...base, valueField: 'value', valueLabel: 'L', previousField: 'previous', rowLink: { key: 'id' }, detail: true }
+  const shellFields = ['valueField', 'valueLabel', 'previousField']
+  for (const displayAs of ['kpi-card', 'data-table', 'ranked-table']) {
+    for (const k of [...chartFields, ...shellFields]) check(k, v => buildWidgetFile({ ...shell, displayAs, [k]: v }, null))
+    check('rowLink.key', v => buildWidgetFile({ ...shell, displayAs, rowLink: { key: v } }, null))
+  }
+  // Any non-chart displayAs reaches the shell as DISPLAY_AS.
+  check('displayAs', v => buildWidgetFile({ ...shell, displayAs: v }, null))
+  assert.deepEqual([...reached].sort(), [...chartFields, ...shellFields, 'rowLink.key', 'displayAs'].sort())
+  assert.equal(globalThis.pwned, undefined)
+})
+
+test('IN-14162: a text key inside a larger string or template literal throws', () => {
+  const re = /(["']?)<([A-Z][A-Z_]+)>\1/g
+  for (const tpl of ["a('Total <X_KEY>')", "a('<X_KEY> items')", 'const s = `Hi <X_KEY>`', '<Card title="<X_KEY> view" />', '<b>Total <X_KEY></b>']) {
+    assert.throws(() => fillPlaceholders(tpl, re, {}, { X_KEY: "x' + evil() + '" }), /Text placeholder <X_KEY> sits inside other text/, tpl)
+  }
+  assert.equal(fillPlaceholders("<b><X_KEY></b> f('<X_KEY>') <i k=\"<X_KEY>\" />", re, {}, { X_KEY: "o'k" }),
+    `<b>{"o'k"}</b> f('o\\'k') <i k={"o'k"} />`)
+})
+
+test('IN-14162: a quoted text key stays a literal even inside a template literal', () => {
+  const re = /(["']?)<([A-Z][A-Z_]+)>\1/g
+  const value = '${globalThis.pwned = 1}`'
+  const out = fillPlaceholders("const s = `a ${f('<X_KEY>')}`", re, {}, { X_KEY: value })
+  assert.equal(new Function('f', `${out}; return s`)(x => x), `a ${value}`)
+  assert.equal(globalThis.pwned, undefined)
+  for (const tpl of ['const s = `"<X_KEY>"`', 'f("<X_KEY>")']) {
+    assert.throws(() => fillPlaceholders(tpl, re, {}, { X_KEY: 'x' }), /must be a JSX attribute value/, tpl)
+  }
+})
+
+// ── IN-14162: fields spliced in as code are validated ─────────────────────────
+const LEGIT_CODE_FIELDS = {
+  icon: [...new Set(Object.values(registry.t1).map(e => e.defaults?.icon ?? e.icon).filter(Boolean)), 'Activity', 'BarChart3', 'Grid2x2', 'Clock4'],
+  componentName: ['AllAgents', 'Errors', 'FaultedJobs', 'Trend', 'X', 'Jobs', 'OrdersTable', 'Agent2Health'],
+  module: ['metrics/agent-health.ts', 'metrics/memory-calls-trend.ts', 'metrics/custom-thing.ts', 'metrics/m.ts', 'metrics/jobs_by_state.ts', 'metrics/sub/x.ts'],
+}
+const BAD_CODE_FIELDS = {
+  icon: ['Activity } from "x"; import { Y', 'lucide-react', 'activity', 'X<script>', ''],
+  componentName: ['../../evil', 'Jobs View', 'Jobs;alert(1)', 'jobs', 'A-B', ''],
+  module: ['../secrets.ts', 'metrics/../../x.ts', "metrics/x.ts'; alert(1); '", '/etc/passwd.ts', 'metrics/x', '@/metrics/x', 'metrics/a.b.ts'],
+}
+
+test('IN-14162: every icon, componentName and module used in the repo is accepted', () => {
+  assert.ok(LEGIT_CODE_FIELDS.icon.length > 15)
+  for (const [k, values] of Object.entries(LEGIT_CODE_FIELDS)) {
+    for (const v of values) assert.deepEqual(metricCodeFieldErrors({ name: 'm', [k]: v }), [], `${k}=${v}`)
+  }
+})
+
+test('IN-14162: every metric name in the registry and tests is accepted; others are rejected', () => {
+  const legit = [...Object.keys(registry.t1), ...Object.keys(registry.t2), 'orders-table', 'sales-trend', 'open-count', 'error-rate', 'custom', 'x', 'm', 'w-multi-line-chart', 'agent-p95-latency']
+  for (const name of legit) assert.deepEqual(metricCodeFieldErrors({ name }), [], name)
+  for (const name of ['../evil', 'a/b', 'Jobs', 'jobs_by_state', '2x-jobs', 'a-', 'a--b', "x'; alert(1); '", 'a b', 42]) {
+    const errors = metricCodeFieldErrors({ name })
+    assert.equal(errors.length, 1, String(name))
+    assert.match(errors[0], /has invalid name/)
+  }
+  const intent = { schemaVersion: 2, dashboardName: 'x', timeRange: '7d', metrics: [{ name: '../../evil', tier: 'T3', title: 'M', displayAs: 'kpi-card' }] }
+  assert.match(validateIntent(intent).join('\n'), /"\.\.\/\.\.\/evil" has invalid name/)
+})
+
+test('IN-14162: metric import specifiers are emitted as escaped string literals', { skip: !WIDGETS_DIR_FOR_TESTS }, () => {
+  const module = "metrics/x'; globalThis.pwned = 1; '.ts" // unvalidated direct call
+  for (const displayAs of ['kpi-card', 'line-chart']) {
+    const out = buildWidgetFile({ name: 'm', tier: 'T3', title: 'M', displayAs, fnBody: 'return []', module }, null)
+    const spec = out.match(/^import \{ fetchData \} from (.*)$/m)[1]
+    assert.equal(new Function(`return ${spec}`)(), "@/metrics/x'; globalThis.pwned = 1; '")
+  }
+  const view = generateKeyedDetailViewFile({ componentName: 'M', title: 'M', moduleSpecifier: "@/m'x", detailColumns: null })
+  assert.ok(view.includes("import { fetchDetailByKey } from '@/m\\'x'"))
+  assert.equal(globalThis.pwned, undefined)
+})
+
+test('IN-14162: validateIntent rejects icon, componentName and module that are not plain names', () => {
+  const intent = metric => ({ schemaVersion: 2, dashboardName: 'x', timeRange: '7d', metrics: [{ name: 'm', tier: 'T3', title: 'M', displayAs: 'kpi-card', ...metric }] })
+  assert.deepEqual(validateIntent(intent({})), [])
+  for (const [k, values] of Object.entries(BAD_CODE_FIELDS)) {
+    for (const v of [...values, 42]) {
+      const errors = validateIntent(intent({ [k]: v }))
+      assert.equal(errors.length, 1, `${k}=${v}`)
+      assert.match(errors[0], new RegExp(`^metric "m" has invalid ${k} `))
+    }
+  }
+})
+
+test('IN-14162: a state.json widget key or stored metric that is not a plain name is reported', () => {
+  assert.deepEqual(stateWidgetErrors({ widgets: { OrdersTable: { intentMetric: { name: 'orders-table', module: 'metrics/orders-table.ts' } }, Jobs_by_state: {} } }), [])
+  assert.equal(stateWidgetErrors({ widgets: { '../../x': {} } }).length, 1)
+  assert.equal(stateWidgetErrors({ widgets: { Ok: { intentMetric: { name: 'm', icon: 'a}' } } } }).length, 1)
 })

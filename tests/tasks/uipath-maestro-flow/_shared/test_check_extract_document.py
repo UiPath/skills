@@ -2,9 +2,11 @@
 
 import json
 import os
+import shlex
 import sys
 
 import pytest
+import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -253,6 +255,32 @@ def test_instructions_is_an_exact_match(write):
     assert _fields({"name": "Invoice Number", "instructions": "Drop the No. prefix."}) == 0
     assert _fields({"name": "Invoice Number", "instructions": "Drop the No. prefix"}) == 1
     assert _fields({"name": "Invoice Number", "instructions": "drop the no. prefix."}) == 1
+
+
+FIX_REJECTED_TASK = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "extract-document", "fix_rejected_taxonomy", "fix_rejected_taxonomy.yaml"
+)
+
+
+def _hatch_spec():
+    with open(FIX_REJECTED_TASK, encoding="utf-8") as f:
+        command = yaml.safe_load(f)["success_criteria"][0]["command"]
+    return next(s for s in json.loads(shlex.split(command)[-1]) if s.get("name_matches") == "hatch")
+
+
+# fix_rejected_taxonomy: the shortened year-of-hatch field keeps the user's sentence as its own sentence, before or after the words cut from its name.
+@pytest.mark.parametrize("instructions, code", [
+    ("The year the bird hatched, as printed in the year of hatch box.", 0),
+    ("Year in which the bird hatched, as printed in the year of hatch box. The year the bird hatched.", 0),
+    ("The year of hatch as printed in the year of hatch box.", 1),
+    ("Not the year the bird hatched; the year it was ringed.", 1),
+    ("Do not use: The year the bird hatched.", 1),
+])
+def test_hatch_instructions_keep_the_user_sentence_anywhere(write, instructions, code):
+    write(_flow(schema=_schema({"Bird": {"description": "d", "properties": {
+        "Year of Hatch": _field("ft-number", instructions),
+    }}})))
+    assert _fields(_hatch_spec()) == code
 
 
 def test_id_is_checked_on_the_named_field(write, capsys):
@@ -667,3 +695,35 @@ def test_processor_fails_a_keyless_flow_outside_a_solution(write, capsys):
 def test_processor_takes_no_values(write):
     write(_keyed_flow())
     assert _run("processor", "extra") == 2
+
+
+def _configured_flow(**settings):
+    flow = _flow()
+    flow["nodes"][1]["inputs"]["modelConfig"] = settings
+    return flow
+
+
+def test_model_config_passes_when_every_named_setting_has_its_value(write):
+    write(_configured_flow(model_version="gpt-6-luna", attribution_method="word_ids", input_config="none"))
+    assert _run("model-config", '{"model_version": "gpt-6-luna", "attribution_method": "word_ids"}') == 0
+
+
+def test_model_config_names_each_setting_with_another_value(write, capsys):
+    write(_configured_flow(model_version="gemini_2_5_flash"))
+    assert _run("model-config", '{"model_version": "gpt-6-luna", "attribution_method": "table_heuristic"}') == 1
+    assert (
+        'inputs.modelConfig: model_version is "gemini_2_5_flash", not "gpt-6-luna"; '
+        'attribution_method is null, not "table_heuristic"'
+    ) in capsys.readouterr().err
+
+
+def test_model_config_fails_a_node_without_model_settings(write, capsys):
+    write(_flow())
+    assert _run("model-config", '{"model_version": "gpt-6-luna"}') == 1
+    assert 'model_version is null, not "gpt-6-luna"' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("values", [[], ["{"], ["[]"], ["{}"], ['{"model_version": "a"}', "extra"]])
+def test_model_config_with_bad_values_is_a_usage_error(write, values):
+    write(_configured_flow(model_version="gpt-6-luna"))
+    assert _run("model-config", *values) == 2

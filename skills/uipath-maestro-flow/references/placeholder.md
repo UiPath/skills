@@ -21,11 +21,12 @@ writing it"](../SKILL.md) says, and use the node it finds; for extraction, an
 agent, or a process, run the search exactly as the family reference gives it
 ([`ixp.md`](ixp.md), [`agent.md`](agent.md)). Use a placeholder only when that
 search comes back empty; it makes the missing capability visible. Do not use it
-merely to disable a step or as the only work in a finished Flow.
+merely to disable a step or as the only work in a finished Flow. A [draft skeleton](draft-skeleton.md) is all `mock()` boxes by design.
 
 When `check` reports `MOCK_HAS_NO_OUTPUT` because a later step reads the mock,
 keep the mock and feed that step from a separate step, as in the example above;
 never replace the mock with a script that fakes its output.
+In a draft skeleton, route on an input or a `.var()` instead ([rule 6](draft-skeleton.md#what-a-skeleton-is)).
 
 ## At a glance
 
@@ -79,7 +80,7 @@ eval archive, every Data Fabric flow authored this way failed its checker. The
 situation that tempts it — `compile` refusing a body field as `unknown input`
 because the static library does not carry it — is what
 `uip maestro registry prepare <key> --action <action>` exists for (add
-`-f entityName=<Entity>` for a Data Service operation); see the
+`-f tenantEntityName=<Entity>` for a Data Service operation); see the
 [parent-field loop](connector-params.md#schema-dynamic-operations-the-parent-field-loop).
 
 `decompile` emits `rawNode(...)` for any node type it cannot name, hoisting the

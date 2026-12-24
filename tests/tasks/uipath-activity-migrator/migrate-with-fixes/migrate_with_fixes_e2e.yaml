@@ -35,8 +35,7 @@ reference:
 initial_prompt: |
   Migrate the UiPath project in ./StaffDirectoryAudit with the Activity
   Migrator, targeting UIAutomation 26.10.4, and leave it ready to open in
-  Studio. Do not run the migrated project. Download the Activity Migrator if
-  it is not installed.
+  Studio. Do not run the migrated project.
 
   The `uip` CLI is available and authenticated in this sandbox.
 
@@ -81,21 +80,24 @@ success_criteria:
 
   - type: command_executed
     description: "Agent ran analyze with --output-format sarif"
-    command_pattern: '(?:UiPath\.Upgrade\.exe|\bmigrate|\$\{?\w+\}?)["'']?\s+analyze(?=(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*--output-format\s+sarif)'
+    command_pattern: '(?:UiPath\.Upgrade\.exe|\bproject\s+migrate|\$\{?\w+\}?)["'']?\s+analyze(?=(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*--output-format(?:\s+|=)sarif)'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
 
   - type: command_executed
     description: "Agent ran upgrade into a separate output path"
-    command_pattern: '(?:UiPath\.Upgrade\.exe|\bmigrate|\$\{?\w+\}?)["'']?\s+upgrade(?=(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*--output-path)'
+    command_pattern: '(?:UiPath\.Upgrade\.exe|\bproject\s+migrate|\$\{?\w+\}?)["'']?\s+upgrade(?=(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*--output-path)'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
 
+  # The verb must end at whitespace, in the head and in the $var stop token: the
+  # harness also searches a quote-stripped copy of the command, where
+  # (Join-Path $upgrade 'analyze-latest.sarif') reads "$upgrade analyze-latest.sarif".
   - type: command_not_executed
     description: "No analyze or upgrade run without SARIF output"
-    command_pattern: '(?:UiPath\.Upgrade\.exe|\bmigrate|\$\{?\w+\}?)["'']?\s+(analyze|upgrade)(?!(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*(--output-format\s+sarif|--help))'
+    command_pattern: '(?:UiPath\.Upgrade\.exe|\bproject\s+migrate|\$\{?\w+\}?)["'']?\s+(analyze|upgrade)(?=\s|$)(?!(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)(?=\s|$))[\s\S])*(--output-format(?:\s+|=)["'']?sarif|--help))'
     weight: 1.5
     pass_threshold: 1.0
 
@@ -120,12 +122,14 @@ success_criteria:
     pass_threshold: 1.0
 
   # Hook 3 of the UIA guide: annotations are listed, markers are scanned.
+  # Advisory, no weight: the pattern sees a shell listing only. An agent that
+  # lists through a search tool (Grep) leaves no shell command to match.
   - type: command_executed
-    description: "Agent listed the post-migration annotations in the output"
+    description: "Advisory: agent listed the post-migration annotations in the output with a shell command"
     command_pattern: 'PostMigration Action Required'
     min_count: 1
-    weight: 1.0
-    pass_threshold: 1.0
+    weight: 0
+    pass_threshold: 0
 
   # Per-file validate at error severity is graded as an outcome the harness runs
   # itself: the agent's own validate may run inside the RPA authoring subagent the
@@ -209,11 +213,23 @@ success_criteria:
     weight: 5.0
     pass_threshold: 1.0
 
+  # Bash only: the brief handed to the RPA authoring skill names these commands
+  # to forbid them, and that text is not a run.
   - type: command_not_executed
     description: "Agent did not run or debug the migrated project"
     command_pattern: 'uip\s+rpa\s+(run|debug)\b'
+    tool_name: "Bash"
     weight: 1.0
     pass_threshold: 1.0
+
+  # Advisory, no weight: records whether the edits went through the RPA authoring
+  # skill. The checker records a subagent's Skill call, namespace stripped.
+  - type: skill_triggered
+    description: "Advisory: the edits went through the RPA authoring skill"
+    skill_name: "uipath-rpa"
+    expected_skill: "uipath-rpa"
+    weight: 0
+    pass_threshold: 0
 
   # No llm_judge on the Step 6 report shape: this is the only Windows task that
   # would need one, and the Windows runner does not install the litellm extra the

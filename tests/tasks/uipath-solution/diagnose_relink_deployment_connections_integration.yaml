@@ -6,7 +6,7 @@ description: >
   in place rather than uninstall and redeploy it, which loses its folder,
   resources and history. Local reasoning task — no tenant interaction.
 
-  Ground truth verified against SKILL.md Critical Rule 11 (never uninstall or
+  Ground truth verified against SKILL.md Critical Rule 10 (never uninstall or
   delete a deployment the user did not ask to remove) and
   references/activate-and-manage.md#change-a-live-deployments-configuration:
   `deploy config get` at the deployed version → `deploy config link` the

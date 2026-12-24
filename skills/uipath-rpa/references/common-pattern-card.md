@@ -95,7 +95,7 @@ Runtime requires Orchestrator and an existing queue; `QueueType` does not auto-c
 <ui:RetryScope DisplayName="Retry Scope"><ui:RetryScope.NumberOfRetries><InArgument x:TypeArguments="x:Int32"><VisualBasicValue x:TypeArguments="x:Int32" ExpressionText="3" /></InArgument></ui:RetryScope.NumberOfRetries><ui:RetryScope.RetryInterval><InArgument x:TypeArguments="s:TimeSpan"><VisualBasicValue x:TypeArguments="s:TimeSpan" ExpressionText="TimeSpan.FromSeconds(5)" /></InArgument></ui:RetryScope.RetryInterval><ui:RetryScope.ActivityBody><ActivityAction><Sequence DisplayName="Action"><ui:ReadTextFile DisplayName="Read flaky source" FileName="data/flaky-source.txt" Content="[fetchedContent]" /></Sequence></ActivityAction></ui:RetryScope.ActivityBody><ui:RetryScope.Condition><ActivityFunc x:TypeArguments="x:Boolean" /></ui:RetryScope.Condition></ui:RetryScope>
 ```
 
-An empty `ActivityFunc` retries on exception only. To retry until true, place an `Activity(Of Boolean)` inside `Condition`. Serialize the body as `ActivityBody`/`ActivityAction`, not a bare child.
+An empty `ActivityFunc` retries on exception only. To retry until true, place an `Activity(Of Boolean)` inside `Condition`. Serialize the body as `ActivityBody`/`ActivityAction`, not a bare child. To stop retrying a `BusinessRuleException`, set `StopRetryingOnBusinessException`: [error-handling-guide.md § 5](error-handling-guide.md#5-retry-scope).
 
 **Long-form:** [`RetryScope.md`](activity-docs/UiPath.System.Activities/26.4/activities/RetryScope.md)
 

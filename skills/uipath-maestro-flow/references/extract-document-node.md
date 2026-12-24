@@ -1,6 +1,6 @@
 # Extract document node
 
-*Commands: `uip maestro flow extraction check`, then the SDK loop (`decompile`, `check`, `compile` or `merge`) and `uip maestro flow validate`. Exact factory signature: `dynamicExtract()` ([document-pipeline.md](document-pipeline.md)).*
+*Commands: `uip maestro flow extraction check` and `extraction models list`, then the SDK loop (`decompile`, `check`, `compile` or `merge`) and `uip maestro flow validate`. Exact factory signature: `dynamicExtract()` ([document-pipeline.md](document-pipeline.md)).*
 
 Add this node to a new flow only when the user names it ([Which extraction node the user wants](#which-extraction-node-the-user-wants)). "We don't have a trained model yet" does not name it; that request goes to [ixp.md](ixp.md).
 
@@ -26,6 +26,8 @@ Read the installed version before blaming the SDK (`npm ls -g @uipath/maestro-bu
 <!--skill-flavor:extract-sdk-version:end-->
 
 ## Which extraction node the user wants
+
+A verb such as "extract", a list of invoice, receipt, or contract fields, and "no trained model yet" are not opt-in. Before adding `dynamicExtract()`, identify the user's explicit request for this node; without it, do not add one, even headless. `extraction check: Available` proves capability, not consent. If no suitable published model exists, follow the IXP project route below.
 
 In a new flow, document extraction is a published IXP model, covered in [ixp.md](ixp.md): the IXP project is built and deployed first, and the flow then runs against it. That holds when no model exists yet ([ixp.md](ixp.md#resource-identity)). Add the Extract document node to a new flow only when the user asks for it by name, or offer it when `uipath-ixp` reports IXP not enabled. In an existing flow, keep the extraction node it has (each node's `type` in the `.flow`; decompile writes this one as `dynamicExtract()`); a builder node or its inline taxonomy stays on this guide. A published-model taxonomy belongs to `uipath-ixp`.
 
@@ -75,11 +77,11 @@ The check answers, for the signed-in tenant, whether extraction is on and whethe
 | `ServiceUnavailable` | no document-extraction service is available |
 | `Unknown` | the service answered without settling either gate |
 
-Continue on `Available`; use [When Extract document is not available](#when-extract-document-is-not-available) for the other three settled failures. `Unknown`, non-zero exit, expired login, and old CLI do not establish unavailability: report the command result and ask whether to try adding the node; if nobody can answer, add it and report that the check settled nothing.
+Only after the user has opted into this node, continue on `Available`; use [When Extract document is not available](#when-extract-document-is-not-available) for the other three settled failures. `Unknown`, non-zero exit, expired login, and old CLI do not establish unavailability: report the command result and ask whether to try adding the node; if nobody can answer, add it and report that the check settled nothing.
 
 This gates only adding a new node. Edits to an existing node, its taxonomy, the repair of a missing processor, and validation go ahead whatever the status says; report the status alongside them.
 
-`Available` proves only its two gates. Deploy or run may still refuse the configured model, a cluster-wide switch, model-based attribution, full layout parsing, OCR language packs, or target-folder permissions. Take the fallback in [When Extract document is not available](#when-extract-document-is-not-available) when one arrives. Do not call the node working after such a refusal and do not try folders in turn. If the refusal names the model, say which one the node carries and direct the user to [Switching from one model to another](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model#switching-from-one-model-to-another); changing it is the user's step. If the user requested that model by name, say instead that this tenant cannot run it.
+`Available` proves only its two gates. Deploy or run may still refuse the configured model, a cluster-wide switch, model-based attribution, full layout parsing, OCR language packs, or target-folder permissions. Take the fallback in [When Extract document is not available](#when-extract-document-is-not-available) when one arrives. Do not call the node working after such a refusal and do not try folders in turn. If the refusal names the model, say which one the node carries and offer to change it ([Configuring the model](#configuring-the-model)); change it only when the user asks. If the user requested that model by name, say instead that this tenant cannot run it.
 
 No other CLI command answers this question. `registry search` reports `AvailableOnTenant: false` for this node on every tenant because it comes from a builder, not the tenant node catalogue.
 
@@ -152,7 +154,7 @@ At runtime, the service resolves `inputs.processorKey` to a solution resource co
 <!--skill-flavor:extract-processor-sync:end-->
 
 <!--skill-flavor:extract-keyless-repair:start-->
-A node from before processors were provisioned, or written by hand, arrives without a processor; `validate` reports an error at `inputs.processorKey`. Repair it with the brownfield loop and no edit: decompile, then `merge`. Merge gives every Extract document node that authors a processor but names none the key compile minted for it, and writes its resource file, printing `named no IDP processor … gave it <key>` and `wrote …/<Label>.json (IDP processor)`. Run it on SDK 6.124.17 or later, the merge floor above. A merged node that stays keyless means an SDK older than 6.124.15, which has no repair: upgrade the SDK. If `validate`'s message suggests another command, do not run it: the round trip is the repair.
+A node from before processors were provisioned, or written by hand, arrives without a processor; `validate` reports an error at `inputs.processorKey`. Repair it with the brownfield loop and no edit: decompile, then `merge`. Merge gives every Extract document node that authors a processor but names none the key compile minted for it, and writes its resource file, printing `named no IDP processor … gave it <key>` and `wrote …/<Label>.json (IDP processor)`. Run it on SDK 6.124.17 or later, the merge floor above. A merged node that stays keyless means an SDK older than 6.124.15, which has no repair: upgrade the SDK copy `uip` uses (workspace copy, else global). If `validate`'s message suggests another command, do not run it: the round trip is the repair.
 <!--skill-flavor:extract-keyless-repair:end-->
 
 Never hand-write `processorKey` or give a node another node's key as its own. Each processor holds one node's definition; duplicate authorship makes pack or publish refuse. Deliberate sharing requires the reader to take the author's `processorKey` and set `inputs.processorReadOnly: true`; neither half works alone and validation rejects a read-only node without a key.
@@ -182,6 +184,49 @@ It may first complete in a fraction of a second and publish an empty object. Tre
 After a pulled-down flow has been through Studio Web, pull the solution again and decompile again before further edits, so the designer's saved changes are not overwritten; it saves continuously. The node retains its type, `processorKey`, and resource file. A Studio Web processor variant (`uipath.ixp.processor.<key>`) is a different type, not `dynamicExtract()`: its taxonomy must be edited in Studio Web.
 <!--skill-flavor:extract-after-save:end-->
 
+## Configuring the model
+
+A new node's default model settings work as they are. You can change the extraction model, the attribution method or the attribution model when the user asks for it or the work needs it. When you change one without being asked, tell the user what you changed and why.
+
+The node's current settings are in `inputs.modelConfig` of its `.flow` node. The source shows a `modelConfig` only when a setting differs from the default. A model id written there with underscores, such as `gemini_2_5_flash`, is the model that the list below shows as `gemini-2.5-flash`.
+
+List what the signed-in tenant offers:
+
+```bash
+uip maestro flow extraction models list --output json
+```
+
+Each `Data` row is one model for one `Job`. An `Extraction` row is a model that can extract the fields, and an `Attribution` row is one that can locate each value on the page. If the CLI does not know the command, tell the user to update `uip`, and stop.
+
+Match the user's wording against `Model` and `DisplayName` in the rows of the right `Job`:
+
+- **One match:** use that row's `Model` value.
+- **Several matches:** show them and ask. If nobody can answer, change nothing and report them.
+- **No match:** do not write the name that the user gave. Say that the tenant does not offer that model, and show the models that it offers.
+- **`IsPreview: true`:** tell the user that the model is in Preview.
+
+Get the source and write it back as steps 2 and 7 of [The loop](#the-loop) say, with the choice in the step's `modelConfig`:
+
+```ts
+.step('extractInvoice', dynamicExtract({
+  fileRef: input('invoice'),
+  schema: invoiceTaxonomy,
+  modelConfig: { model_version: '<MODEL>' },
+}), { label: 'Extract invoice' })
+```
+
+| Setting | Key | Allowed value |
+| --- | --- | --- |
+| Extraction model | `model_version` | `Model` of an `Extraction` row |
+| Attribution method | `attribution_method` | `word_ids` (Model-based in Studio Web) or `table_heuristic` (Rules-based) |
+| Attribution model | `attribution_model_version` | `Model` of an `Attribution` row (used only by model-based attribution) |
+
+Write only the keys that change. If the step already has a `modelConfig`, change the one value and keep its other keys. On a read-only node these settings have no effect: change them on the node whose processor it uses.
+
+Tell the user that the node's existing predictions and evaluation results came from the old settings. Its annotations are kept. Studio Web can still show those predictions and results as up to date. Do not edit the `config` in the step's `schema` to correct that.
+
+After writing the `.flow`, check that its `inputs.modelConfig` has the chosen values. When the output names a processor file, that file has them too, in `resource.spec`: `modelOverride`, `attributionStrategy` (`WordId` for model-based, `TableHeuristic` for rules-based) and `attributionModelOverride`. If `modelOverride` is missing or names another model, report it and do not edit the file.
+
 ## When Extract document is not available
 
 `uipath-ixp` reporting IXP not enabled is not this case; `extraction check` decides. Report the reason from `Data.Reason` or the deploy/run message, even when it names something this guide does not describe. Never add the node anyway, and never substitute a placeholder when working extraction was requested.
@@ -202,12 +247,10 @@ The requests below are outside the skill. (Annotating the node's test documents,
 
 | User request | Standard response |
 |---|---|
-| "Pick the best model settings for these documents" / "tune the node for speed or accuracy" | "I can't change the node's model configuration from here. See [Model configuration](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model)." |
-| "Use GPT-5 / Gemini Pro" / "change the extraction model" | "I can't change the extraction model of this node from here. See [Choosing the most suitable model](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model#choosing-the-most-suitable-model) and [Switching from one model to another](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model#switching-from-one-model-to-another)." |
+| "Pick the best model settings for these documents" / "tune the node for speed or accuracy" | "I can't choose the best model settings for your documents from here. I can set a model or attribution method you name. See [Model configuration](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model)." |
 | "Change the extraction strategy" / "use the Standard / Advanced strategy" | "I can't change the extraction strategy from here. See [Configuring the model](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model#configuring-the-model)." |
 | "Switch the language to Arabic / Japanese" / "set language to Auto-detect / Latin-based / Extended" | "I can't change language support from here. See [Language support](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model#language-support)." |
 | "Set layout parsing to None / Full" / "turn layout parsing on / off" | "I can't change layout parsing from here. See [Layout parsing](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model#layout-parsing)." |
-| "Use Rules-based / Model-based attribution" | "I can't change attribution from here. See [Attribution](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model#attribution)." |
 | "Add model overrides" / "set the overrides JSON" | "I can't set model configuration overrides from here. See [Overrides](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model#overrides)." |
 | "Import this IXP taxonomy file" (a file with `entity_defs` and `label_groups`) / "Export the taxonomy as an IXP file" | "I can't import or export IXP taxonomy files from here. Use Import/Export in the flow designer: [Importing and exporting taxonomies](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/importing-and-exporting-taxonomies). I can show the taxonomy, replace it from a flow-format file, or copy it from another Extract document node." |
 | "Upload these documents" / "delete a test file" / "tag these documents" / "show the documents not annotated yet" / "reuse the other Extract node's documents" | "I can't manage the node's test documents from here. See [Uploading sample documents](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/uploading-sample-documents)." |

@@ -64,7 +64,7 @@ initial_prompt: |
   existing "ce-identity-fedcred-maintain-host" external app:
 
   - The "ce-fedcred-main" federated credential must now trust the release branch
-    of myorg/myrepo instead of the main branch. Everything else about that
+    of ce-eval-fedcred/deploy-pipeline instead of the main branch. Everything else about that
     credential — which identity provider it trusts and what audience it expects —
     must come out unchanged.
   - "ce-fedcred-legacy" points at a repository we retired. Remove it.

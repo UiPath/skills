@@ -62,6 +62,124 @@ test("the default flavor keeps `uip solution init` (the guard is not vacuous)", 
   assert.ok(filesMentioning(output, FORBIDDEN).length > 0);
 });
 
+// The member skills hand solution setup (create, register, import, declare,
+// refresh, remove) to the `uipath-solution` skill. Studio Web has one open
+// solution and no local `.uipx`: the host registers projects, resources are
+// declared with `uip solution resources add`, and `resources refresh` and
+// `remove` are Node-CLI-only there. So every hand-off sits in a marker block
+// whose studioweb override says what to do in that host (#5689). In the
+// studioweb build, any line of these skills that names `uipath-solution` must
+// match an allowlisted descriptive fragment for its file. Each entry states how
+// many lines it covers (`lines`, default 1), so a new line that happens to
+// contain the fragment fails the test instead of riding on an existing entry.
+const HANDOFF_SKILLS = ["uipath-agents", "uipath-maestro-flow", "uipath-maestro-case", "uipath-maestro-bpmn"];
+const HANDOFF_RE = /\b(?:create|register|import|refresh|remove)\b[^.\n]{0,120}with the `?uipath-solution`? skill/i;
+const STUDIOWEB_MENTION_ALLOWLIST = [
+  {
+    file: "uipath-agents/references/lowcode/solution-resources.md",
+    text: "or by the register hand-off to the `uipath-solution` skill.",
+    lines: 2,
+    reason: "explains how the package and process files come to exist; no step to run",
+  },
+  {
+    file: "uipath-agents/references/lowcode/capabilities/process/process.md",
+    text: "register hand-off to the `uipath-solution` skill",
+    lines: 2,
+    reason: "explains where pre-existing declarations and UUID links come from; no step to run",
+  },
+  {
+    file: "uipath-agents/references/lowcode/capabilities/process/solution-files.md",
+    text: "by the register hand-off to the `uipath-solution` skill)",
+    reason: "explains why some declarations keep `solution_folder`; no step to run",
+  },
+  {
+    file: "uipath-agents/references/coded/quickstart.md",
+    text: "registered into the solution (the `uipath-solution` skill)",
+    reason: "scenario overview for the coded agent in a Flow; the steps live in the overridden blocks",
+  },
+  {
+    file: "uipath-agents/references/lowcode/project-lifecycle.md",
+    text: "All solution lifecycle operations go through `uip solution` CLI or the `uipath-solution` skill.",
+    reason: "routes solution work away from the Automation.Solutions REST API; names no step",
+  },
+  {
+    file: "uipath-maestro-flow/references/data-fabric.md",
+    text: "the solution's resource refresh (the `uipath-solution` skill) then declares it in the solution",
+    reason: "describes how the entity row becomes a solution resource; main's studioweb build had the same sentence with `uip solution resources refresh`",
+  },
+  {
+    file: "uipath-maestro-flow/references/operate.md",
+    text: "(the `uipath-solution` skill has the contract)",
+    reason: "studioweb's own text: points at the deploy contract, not a setup step",
+  },
+  {
+    file: "uipath-maestro-bpmn/references/operate.md",
+    text: "(the `uipath-solution` skill has the contract)",
+    reason: "studioweb's own text: points at the deploy contract, not a setup step",
+  },
+  {
+    file: "uipath-maestro-flow/references/voice.md",
+    text: "`uip solution deploy run` (uipath-solution skill)",
+    reason: "deploy is out of this hand-off's scope; names the skill that owns the command",
+  },
+];
+
+function lines(root, needle) {
+  const hits = [];
+  for (const skill of HANDOFF_SKILLS) {
+    for (const file of markdownFiles(join(root, skill))) {
+      readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, index) => {
+          if (needle(line)) hits.push({ file: relative(root, file), line: index + 1, text: line });
+        });
+    }
+  }
+  return hits;
+}
+
+test("the built studioweb member skills name `uipath-solution` only in allowlisted descriptive lines", (t) => {
+  const output = mkdtempSync(join(tmpdir(), "studioweb-handoff-contract-"));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  materializeComposition(createCompositionPlan(REPO_ROOT, STUDIOWEB_ROOT), output);
+
+  const matched = new Map(STUDIOWEB_MENTION_ALLOWLIST.map((entry) => [entry, []]));
+  const unexpected = [];
+  for (const hit of lines(output, (line) => line.includes("uipath-solution"))) {
+    const entry = STUDIOWEB_MENTION_ALLOWLIST.find((e) => e.file === hit.file && hit.text.includes(e.text));
+    if (entry) matched.get(entry).push(hit);
+    else unexpected.push(`${hit.file}:${hit.line}: ${hit.text.trim().slice(0, 160)}`);
+  }
+  assert.deepEqual(
+    unexpected,
+    [],
+    "a member skill's `uipath-solution` mention reaches Studio Web: wrap it in a marker block with a studioweb override that says what the host does, or allowlist it with a reason if it is descriptive",
+  );
+  assert.deepEqual(
+    STUDIOWEB_MENTION_ALLOWLIST.filter((entry) => matched.get(entry).length === 0).map((entry) => `${entry.file}: ${entry.text}`),
+    [],
+    "stale allowlist entry: the text is gone from the studioweb build, so remove the entry",
+  );
+  assert.deepEqual(
+    STUDIOWEB_MENTION_ALLOWLIST.filter((entry) => matched.get(entry).length > 0 && matched.get(entry).length !== (entry.lines ?? 1)).map(
+      (entry) => `${entry.file}: ${entry.text} — expected ${entry.lines ?? 1} line(s), found lines ${matched.get(entry).map((hit) => hit.line).join(", ")}`,
+    ),
+    [],
+    "an allowlist entry matches a different number of lines than it states: check the new line is descriptive, then update `lines`",
+  );
+});
+
+test("the default member skills keep their `uipath-solution` hand-offs (the guard is not vacuous)", (t) => {
+  const output = mkdtempSync(join(tmpdir(), "default-handoff-contract-"));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  materializeComposition(createDefaultPlan(REPO_ROOT), output);
+
+  const hits = lines(output, (line) => HANDOFF_RE.test(line));
+  for (const skill of HANDOFF_SKILLS) {
+    assert.ok(hits.some((hit) => hit.file.startsWith(`${skill}/`)), `${skill} lost its \`uipath-solution\` hand-offs`);
+  }
+});
+
 // Three Studio Web project types have a bundled skill whose CLI family the
 // browser bundle does not ship: Rpa (`uip rpa` — only the host-intercepted
 // `init` and `run` work), Function (`uip function`) and AppV2
@@ -368,7 +486,7 @@ test("the default uipath-planner keeps its task tools (the guard is not vacuous)
 // folder, so each planner check script call fails there (coder_eval studio-web
 // run 2026-11-30_09-22-20: 54 of 55 calls). The studioweb planner gives the
 // checks as reading steps in SKILL.md § Check and names none of the scripts.
-const PLANNER_CHECK_SCRIPTS = ["scope-check.mjs", "case-sdd-check.mjs", "case-draft-parity.mjs", "check-genome.mjs"];
+const PLANNER_CHECK_SCRIPTS = ["scope-check.mjs", "case-sdd-check.mjs", "case-draft-parity.mjs", "check-genome.mjs", "pdd-check.mjs"];
 // The SDD templates name br-coverage.mjs inside HTML comments, where a flavor
 // block cannot sit, so the studioweb planner drops only its command.
 const BR_COVERAGE_COMMAND = "scripts/br-coverage.mjs";
@@ -545,7 +663,9 @@ test("the default uipath-maestro-flow skill keeps its terminal commands (the gua
   assert.deepEqual(
     [...new Set(hits)].sort(),
     FLOW_TERMINAL_ONLY.map(([label]) => label)
-      .filter((label) => label !== "/tmp/flow-sdk")
+      // The default skill hands the solution refresh to the uipath-solution skill, so it
+      // no longer names that command either.
+      .filter((label) => label !== "/tmp/flow-sdk" && label !== "resources refresh --solution-folder")
       .sort(),
   );
 });
@@ -587,7 +707,7 @@ test("the studioweb Flow siblings name no classic Flow instruction", (t) => {
 // local `.uipx` to refresh and no connector markdown files. It must name none
 // of those.
 const BPMN_TERMINAL_ONLY = [
-  "npm install",
+  "npm ",
   "npx flow-sdk",
   "resources refresh --solution-folder",
   "uip solution upload <",
@@ -629,7 +749,9 @@ test("the studioweb BPMN skill names no terminal-only command", (t) => {
 
 test("the default BPMN skill keeps its terminal commands (the guard is not vacuous)", () => {
   const hits = bpmnLinesNaming(join(REPO_ROOT, "skills", "uipath-maestro-bpmn"));
-  assert.deepEqual([...new Set(hits.map((hit) => hit.split(": ").pop()))].sort(), [...BPMN_TERMINAL_ONLY].sort());
+  // The default skill hands the solution refresh to the uipath-solution skill.
+  const kept = BPMN_TERMINAL_ONLY.filter((needle) => needle !== "resources refresh --solution-folder");
+  assert.deepEqual([...new Set(hits.map((hit) => hit.split(": ").pop()))].sort(), [...kept].sort());
 });
 
 // The Case skill authors with the builder SDK on a desktop terminal.
@@ -675,18 +797,21 @@ test("the studioweb Case skill names no terminal-only command", (t) => {
 
 test("the default Case skill keeps its terminal commands (the guard is not vacuous)", () => {
   const hits = caseLinesNaming(join(REPO_ROOT, "skills", "uipath-maestro-case"));
-  assert.deepEqual([...new Set(hits.map((hit) => hit.split(": ").pop()))].sort(), [...CASE_TERMINAL_ONLY].sort());
+  // The default skill hands solution creation, refresh and resource removal to the
+  // uipath-solution skill, so it names neither `uip solution init` nor `--solution-folder`.
+  const kept = CASE_TERMINAL_ONLY.filter((needle) => needle !== "uip solution init" && needle !== "--solution-folder");
+  assert.deepEqual([...new Set(hits.map((hit) => hit.split(": ").pop()))].sort(), [...kept].sort());
 });
 
 // Studio Web runs a project from its main file (PO.Frontend PackagingUtil.ts
 // `project.mainFileId`), so a new process written as a second `<Name>.bpmn`,
 // a nested project or under the eval harness's `/sandbox` never runs (coder_eval
-// studio-web runs 2026-11-16, PR #4808). Rule 13 states the precondition up
+// studio-web runs 2026-11-16, PR #4808). Rule 14 states the precondition up
 // front; the default flavor, where `init` writes `<Name>.bpmn`, must not carry it.
 test("the studioweb BPMN skill finds the project before writing and never builds over an existing process", (t) => {
   const skill = readFileSync(join(buildStudioweb(t), "uipath-maestro-bpmn", "SKILL.md"), "utf8");
 
-  assert.match(skill, /^13\. A new process goes into a project's main file in `\/solution`/m);
+  assert.match(skill, /^14\. A new process goes into a project's main file in `\/solution`/m);
   assert.match(skill, /never build over it/);
   assert.match(skill, /ask the user whether to replace its process or use a new project/);
   assert.match(skill, /run `uip maestro bpmn init <NewProject>` from `\/solution`/);
@@ -701,7 +826,7 @@ test("the studioweb BPMN skill finds the project before writing and never builds
   assert.match(skill, /`\/solution` projects are flat/);
 });
 
-test("the default BPMN skill carries no Studio Web Rule 13", (t) => {
+test("the default BPMN skill carries no Studio Web Rule 14", (t) => {
   const skill = readFileSync(join(buildDefault(t), "uipath-maestro-bpmn", "SKILL.md"), "utf8");
 
   assert.doesNotMatch(skill, /^1\d\. A new process goes into/m);

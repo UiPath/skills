@@ -72,7 +72,7 @@ The first line is `// @decompiled-from Deployed.flow sha256:<64 hex> scripts=fun
   writes no first line, and an older `merge` writes `merged.flow` beside you and
   leaves the original unchanged while every later check passes. So the loop
   merges only a stamped source and otherwise exits 1 with `no stamp: ... NOT
-  merged`: upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`
+  merged`: upgrade the SDK copy `uip` uses (workspace copy, else global)
   and decompile again.
 <!--skill-flavor:safe-project-loop:end-->
 
@@ -81,7 +81,7 @@ merge diffs edited against it, so a baseline of the edited source drops your cha
 
 With an edited `.flow.ts` and `--baseline-from`, `merge` checks the edited source and refuses an error in a changed node/subflow (`N error(s) in nodes merge takes from the edited flow`) or an unplaceable error introduced by the edit. An untouched-node/subflow error prints `DRAFT_NODE_KEPT` and the original is kept; an untouched node the SDK cannot compile is kept as saved too, printing `LOWERING_NODE_KEPT` (probable SDK defect; tell the user; 6.64.0 or later); an unplaceable finding also reported by the original round trip is `CHECK_FINDING_UNPLACED`. Fix findings in edited nodes. Require `@uipath/maestro-builder-sdk` 6.44.4 or later; older SDKs refuse writes for any unplaceable error on an untouched root node,
 <!--skill-flavor:merge-check-sdk-upgrade:start-->
-so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+so upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:merge-check-sdk-upgrade:end-->
 
 Do not leave a compiled `.flow` below the project directory (an earlier
@@ -98,7 +98,7 @@ skip it there, `validate` is the gate.
 
 Require `@uipath/maestro-builder-sdk` 6.64.0 or later. If baseline compile stops on a check code (for example pre-existing `HTTP_READ_WITHOUT_RETURNS`), `uip` reports `--baseline on flow check needs @uipath/maestro-builder-sdk >= 6.64.0; found <version>`, or older `uip` reports `error: unknown option '--baseline'`, the SDK is too old,
 <!--skill-flavor:check-baseline-sdk-upgrade:start-->
-so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+so upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:check-baseline-sdk-upgrade:end-->
 <!--skill-flavor:check-baseline-uip-version:start-->
 For `unknown option '--baseline'`, check the SDK with `npm ls -g @uipath/maestro-builder-sdk` or the project's `node_modules`. Below 6.64.0, upgrade it. With 6.64.0+ and the same error, `uip` is too old (1.205.0 is): run the same check through the SDK's own bin, which takes the same flags and exits the same way:
@@ -129,13 +129,17 @@ $ uip maestro flow check <Name>.flow.ts --source --baseline <original>.flow
 <!--skill-flavor:check-baseline-lowering:end-->
 - **`CHECK_INCOMPLETE`**: fix the whole-flow refusal first (for example two Ends whose names produce one node id), even if pre-existing, then check again.
 
-### Inline agents: merge carries `agent.json`
+### Trigger/wait filters
 
-An inline agent is two files: the node in the `.flow`, and its prompts, model
-and run settings in `<source>/agent.json` beside it. An edit to a prompt
-changes only that file. Merge compares the baseline's copy with the edited
-copy, applies only your change to the project's `agent.json`, and writes the
-result beside the merged `.flow`:
+Before editing one you did not author, follow [event-trigger.md](event-trigger.md#editing-an-unauthored-trigger-or-wait): SDK 6.134.9+ `merge` repairs its filter.
+
+### Edit inline agents in the flow source
+
+Edit the agent's prompt, model, or settings in `.flow.ts`, then run `check` and
+`merge`. Merge applies the change where the original flow stores the agent's
+configuration. For an embedded agent, it updates the node in `.flow` and
+requires SDK 6.117.2 or later. For a file-backed agent, it updates
+`<source>/agent.json`, as in this example:
 
 ```text
 flow-merge: wrote Deployed.flow (12 nodes, 13 edges)
@@ -158,8 +162,9 @@ Merge warns, omits carrying, and refuses with `--strict` when:
   your edit from the round trip's own changes (`the edited <source>/agent.json
   differs from the original's ... The change is NOT carried`). Keep a baseline
   file in a directory of its own, as [a supplied source](#a-supplied-source) does.
+  From SDK 6.131.5, merge refuses embedded prompt or model edits in this case
+  even without `--strict`.
 - an agent resource changed/removed cannot pair with a project resource because the canvas gave its node an id compile does not reproduce and its `resource.json` has fields compile does not write; make the change on the canvas;
-- with an SDK older than 6.117.2, an older canvas save embeds prompts on the agent node, so an `agent.json` edit would not change runtime behavior; edit on the canvas. From 6.117.2, merge carries a prompt, model or settings edit onto such a node; see [the embedded-agent warning](#merge-warnings-what-the-round-trip-changed).
 
 Never copy a compiled `<source>/` directory into the project by hand: it
 carries the round trip's changes along with yours.
@@ -197,6 +202,8 @@ No other step: do not read solution resource files or compile a scratch copy.
 <!--skill-flavor:swap-connection-finish:end-->
 
 ## Flows with draft nodes: let merge compile
+
+A `mock()` step whose label ends in `[<Kind>]` is a kept [skeleton box](draft-skeleton.md), not a canvas draft node. Leave it unless the request says to build it.
 
 <!--skill-flavor:draft-nodes:start-->
 A canvas flow may contain draft nodes: connector without connection, empty required input, generic operation without object, `waitForEvent` without connection, Transform without collection, or decision without condition. A draft trigger or connector tool still must be finished. Decompile carries each saved definition and marks `{ draft: true }`; compile warns `⚠ [CONNECTOR_INPUT_MISSING] ... Written as a draft`. Leave drafts unless requested. Examples: decision becomes `.branch("decision1", undefined, (t) => ..., (e) => ..., { draft: true })`; Transform becomes `transform({ operations: [] })` with `{ draft: true }`. `waitForEvent`, Transform, and decision drafts require SDK 6.86.5+; older SDKs refuse with `BINDING_MISSING`, `TRANSFORM_COLLECTION_LITERAL`, or `EXPR_SYNTAX`.
@@ -261,14 +268,12 @@ Decompile reconstructs branches, switches, loops, parallels, error/ref, and subf
 
 An agent context index, tool, or escalation retains identity through `nodeId` (the resource node's id), `source` (its `resources/<source>/` directory), or `label` (a context index's canvas label) in decompiled entries. Leave these unchanged. Removing them makes compile rename nodes `<agent>Context` / `Tool` / `Escalation` (then `2`, `3`, ...) and create a new directory, causing merge to drop the old node and add another. Do not add them to newly created or copied resources. `check` reports `FLOW_AGENT_RESOURCE_NODE_ID` (blank or duplicate `nodeId`), `FLOW_AGENT_RESOURCE_SOURCE_NOT_GUID` (non-uuid `source`), and `FLOW_AGENT_RESOURCE_SOURCE_DUP` (two resources on one agent share `source`: both would write one `resource.json`); older than 6.88.2 names them `INLINE_AGENT_RESOURCE_*`. Delete both `nodeId` and `source` from a copied entry. Require SDK 6.33.0+; older decompile omits these fields and compile renames nodes with new directories,
 <!--skill-flavor:resource-ids-sdk-upgrade:start-->
-so upgrade with
-`npm install -g @uipath/maestro-builder-sdk@latest`.
+so upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:resource-ids-sdk-upgrade:end-->
 
 A step id is its name with non-letter/digit/`_` characters replaced by `_` (`a b` → `a_b`); compile never uniquifies it. Duplicate names give `DUP_STEP`; colliding ids (`a b`/`a_b` or trigger id) give `STEP_ID_COLLISION`; give the new step a name of its own. Child-flow ids are checked separately and copied ids are prefixed `<caller>_<step>`. Route another path to an existing step with `.stepToRef('<name>')`. Require SDK 6.32.4+; older SDKs silently rename duplicates `<name>2`,
 <!--skill-flavor:dup-step-sdk-upgrade:start-->
-so upgrade with
-`npm install -g @uipath/maestro-builder-sdk@latest`.
+so upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:dup-step-sdk-upgrade:end-->
 
 Unsupported factory types round-trip as `rawNode({ nodeType, version, manifest, inputs })`; preserve them unless requested and edit `inputs`, not the hoisted `…Definition` manifest. If all declared exits are wired, a multi-exit definition (for example `core.logic.agentic-switch`, with `case-<id>` per `inputs.criteria` plus `default`) becomes `.stepSwitch('<id>', rawNode(…), [{ value: 'case-returns', body: … }, …])`, one arm per port; add/remove arms when choices change. If only some exits are wired, it becomes `.step('<id>', rawNode(…))` on the main port (`default` for agentic switch), with other wired exits as `.stepToList('case-<id>', …)` and unwired exits unwired. `mock()` means the flow really contains `core.logic.mock`, except one case: a node whose definition is missing from the file lowers to `mock() /* TODO: unsupported node type … */`; leave it untouched and merge restores the original.
@@ -298,10 +303,17 @@ flow-merge: warning: the merged edge route1@case-case_1 -> review1@input leaves 
 
 `agent "<id>" carries its prompts, model and settings on the node (embedded) …` means configuration is in `.flow`, not `<source>/agent.json`; merge keeps it embedded and applies node edits (input, output, label).
 From SDK 6.117.2, merge also writes a prompt, model or settings edit to an embedded agent onto the node and prints `flow-merge: carried the agent.json edit onto embedded agent "<id>"`.
-If merge prints no such line for your edit, the SDK does not carry it; edit it on the canvas.
+From SDK 6.131.5, a carried prompt lands in canvas form, `{{ $vars.<node>.output.<field> }}`, not `{{input.<name>}}`.
 Deleting a setting from the source is carried as its default value when compile writes one (for example `maxTokenPerResponse` becomes 16384); to keep a value, leave the setting in the source.
-A deletion merge cannot carry, such as `model`, warns `NOT carried`, and the node keeps its value.
-`--strict` refuses an edit merge cannot carry onto the node, a merged node that drops or changes configuration you did not edit, a prompt you edited that uses a new `{{input.X}}` the node does not declare, or a prompt that still uses an input your edit removed.
+From SDK 6.131.5, merge refuses (exit 1, nothing written), even without `--strict`, an embedded agent's prompt or model edit it cannot carry:
+
+- a deleted `model` (`… (settings.model) … Nothing is written`): restore or replace the model value in `.flow.ts`, then rerun merge;
+- no baseline: the `// @decompiled-from` stamp is gone and no `--baseline` was passed (`… merge has no baseline to carry the edit with`); keep the stamp, or pass `--baseline`;
+- a `--baseline` compiled into the edited flow's directory: give it its own directory.
+
+Another setting merge cannot carry (a deleted `temperature`) warns `NOT carried`; the node keeps its value.
+Before SDK 6.131.5, an uncarried prompt or model edit can warn `NOT carried` and exit 0 without `--strict`. Look for the carried line to confirm merge applied the edit.
+`--strict` also refuses an uncarried setting, a merged node that drops or changes configuration you did not edit, a prompt you edited that uses a new `{{input.X}}` the node does not declare, or a prompt that still uses an input your edit removed.
 An undeclared placeholder the original prompt already had is not refused.
 <!--skill-flavor:strict-merge:start-->
 - Pass `--strict` to make merge refuse (exit 1, no file written) instead of
@@ -338,7 +350,7 @@ Needs `@uipath/maestro-builder-sdk` 6.107.0 or later (its `dist/api-index.md` li
 
 Leave each shape below as decompile writes it. SDK 6.44.0+ is required; older versions write `js\`[object Object]\`` for envelopes, drop fork arms and `variable` rows with `has no spelling` / `cannot write back`, and compile refuses,
 <!--skill-flavor:envelope-sdk-upgrade:start-->
-— upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+— upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:envelope-sdk-upgrade:end-->
 
 Preserved shapes include:
@@ -359,7 +371,7 @@ Findings the source cannot carry print on stderr as `flow-decompile: warning: �
 - **Unexpressible context-index `context: [...]` setting:** retrieval settings (mode, query, threshold, result count, file extension) come from `<agent source>/resources/<source>/resource.json`; retain that folder beside the `.flow`. Static plain-text query, agent-argument query, disabled deeprag citations, and folder-path prefix may lack fields. Warning names the setting; compiled output writes SDK values beside `-o`; merge does not update the project copy. Do not copy the compiled file over it; if already done, tell the user to set the setting again in Studio Web.
 - **Fire-and-forget process output schema:** `agenticProcess()` refuses `returns` beside `completion: 'fire-and-forget'`, so source omits fields and warns. Require SDK 6.44.0+; older decompile writes `returns` and compile refuses,
 <!--skill-flavor:fire-and-forget-sdk-upgrade:start-->
-— upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+— upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:fire-and-forget-sdk-upgrade:end-->
   Recompile drops the schema; merge keeps the original's definition row, so a no-edit round trip loses nothing. To read output, use `completion: 'wait'` and declare `returns`.
 
@@ -373,18 +385,17 @@ Decompiled source carries that layout as a `.layout({ nodes })` block, one long-
 Keep it.
 A step the edit adds has no entry, so compile places it on its placeholder row and `merge` moves it next to its neighbours; to choose the spot yourself, add `<step>: at(x, y)` beside the neighbouring entries (`import { at } from '@uipath/maestro-builder-sdk'`); `merge` keeps a step you placed and moves only the ones compile left unplaced (`@uipath/maestro-builder-sdk` 6.114.0 or later; an older SDK also moves an `at()` where (x − 256) is a multiple of 288 on y = 144 or 304, so avoid those spots,
 <!--skill-flavor:placeholder-flag-sdk-upgrade:start-->
-or upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`).
+or upgrade the SDK copy `uip` uses (workspace copy, else global)).
 <!--skill-flavor:placeholder-flag-sdk-upgrade:end-->
 A container the edit grows can still push that spot aside, so keep where it lands.
 To move or resize an existing node, change or add its entry in the source (decompile writes none while every node of that flow or subflow is still where compile put it) and merge again: `merge` applies an entry whose position, size or collapsed state differs from the baseline to the original node, at the root and in subflows, and every other node keeps the original's geometry. For example, `review: at(640, 144)` changed to `at(640, 304)` moves only `review`. No hand edit of the merged `.flow` is needed.
 This needs `@uipath/maestro-builder-sdk` 6.115.0 or later. An older SDK keeps the original's position and size whatever the source says;
 <!--skill-flavor:layout-edit-sdk-upgrade:start-->
-with it, set `layout.nodes.<id>.position` or `.size` in the merged `.flow` instead (the node's `ui` only when the file has no `layout.nodes` map), or upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+with it, set `layout.nodes.<id>.position` or `.size` in the merged `.flow` instead (the node's `ui` only when the file has no `layout.nodes` map), or upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:layout-edit-sdk-upgrade:end-->
 `merge` still shifts later nodes and grows a container to fit added steps. A subflow the edit changed is taken from the edited compile whole; any other subflow keeps the original, plus the entries you changed (6.44.4 or later; an older SDK takes every subflow from the edited compile,
 <!--skill-flavor:subflow-layout-sdk-upgrade:start-->
-so upgrade with
-`npm install -g @uipath/maestro-builder-sdk@latest`.
+so upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:subflow-layout-sdk-upgrade:end-->
 Remove the entry of a step the edit removes. A leftover key does not fail compile: compile drops it and warns `LAYOUT_UNKNOWN_KEY`, and `check` reports the same warning (`@uipath/maestro-builder-sdk` 6.115.0 or later; an older SDK fails compile on it).
 Grid and rules: [`operate.md`](operate.md#lay-out-from-source-instead-layout-at-dim).

@@ -112,15 +112,15 @@ This is a directional recommendation; the build skill makes the final per-workfl
 
 ### Selection checklist before recommending Coded C#
 
-Before §13 Implementation Mode commits to Coded C#, confirm that at least **two** of the **Coded C#** rows of the [Level 2 table](#level-2--authoring-mode) hold. If **fewer than two** hold and the body is >70% UI, recommend XAML. The "cleaner control flow" line of reasoning is insufficient — strike it from the §13 justification.
+Before §11 Implementation Mode commits to Coded C#, confirm that at least **two** of the **Coded C#** rows of the [Level 2 table](#level-2--authoring-mode) hold. If **fewer than two** hold and the body is >70% UI, recommend XAML. The "cleaner control flow" line of reasoning is insufficient — strike it from the §11 Implementation Mode justification.
 
 ## Level 2.5 Part A — RPA Decomposition Signals
 
 Apply these signals **to every RPA Process project** in the scope. Skip for RPA Library, RPA Test Automation, and non-RPA products — those are always one project each.
 
-**Start from one project; every split earns its boundary.** A sub-project exists only when §10 can name the fact that requires it:
+**Start from one project; every split earns its boundary.** A sub-project exists only when §11 Master Project Architecture can name the fact that requires it:
 
-- (a) **scaling** — the §16 sizing needs a different robot count per stage;
+- (a) **scaling** — the §9 Scalability & Concurrency sizing needs a different robot count per stage;
 - (b) **failure isolation** — a stage's retry or replay must not repeat another stage's side effect (a costly re-extraction, a posting, a sent message);
 - (c) **a long wait** — a stage holds an item for hours (a person's validation) while the other stages must keep moving;
 - (d) **ownership or cadence** — another team, schedule or release cycle.
@@ -129,7 +129,7 @@ The signals below are where to look, counted once per fact (a DU validation wait
 
 **Reporting is never a reason to split.** A report reads the outcomes the processing stage already records (queue item status and output, a run record); a reporting queue filled only to be read back once a day is a data store, not a hand-off.
 
-> Queue design is independent of decomposition: a **Single Project** that is queue-triggered, consumes an existing queue, or self-dispatches still fills §12 Queue Architecture in the RPA template — only a project with no queue involvement omits it.
+> Queue design is independent of decomposition: a **Single Project** that is queue-triggered, consumes an existing queue, or self-dispatches still fills §11 Queue Architecture in the RPA template — only a project with no queue involvement omits it.
 
 | # | Signal in PDD | What it means |
 |---|---|---|
@@ -173,7 +173,7 @@ When the primary scope is RPA Process (not a Solution), Part A produces the fina
 | 1 | `<NAME>_Dispatcher` | Collect items from source, dispatch to processing queue | Sequence | — | `<QUEUE_1>` |
 | 2 | `<NAME>_Performer` | Process each transaction item | REFramework | `<QUEUE_1>` | — |
 
-Queue shape (`Queue Definitions` table + one `Queue Item Schema` subsection per queue) is owned by §12 of the RPA template (`assets/templates/rpa-sdd-template.md`); do not invent a different column layout in Part A or Part B.
+Queue shape (`Queue Definitions` table + one `Queue Item Schema` subsection per queue) is owned by §11 Queue Architecture of the RPA template (`assets/templates/rpa-sdd-template.md`); do not invent a different column layout in Part A or Part B.
 
 For Solutions, feed the rows produced by Part A into Level 2.5 Part B of [solution-composition-guide.md](solution-composition-guide.md#part-b--merge-into-the-final-project-list) to merge with the non-RPA projects.
 
@@ -240,7 +240,7 @@ The units of work satisfy R-04, whatever their source:
 | Single Project (no iteration at all) | **Sequence** | Linear pipeline, no transactions |
 | Process with an in-flight human approval / async wait (single process, not cross-product) | **Sequence or REFramework, + Persistence = YES** | Persistence is a modifier on the chosen framework, not a framework — see [Long-running workflows](#long-running-workflows-persistence--action-center) |
 
-**Proportionality — REFramework is a template, not a mandate.** R-04 decides the *semantics* the project needs (per-item retry, isolation, tracking); REFramework is the standard way to get them. For a genuinely trivial iteration — a 2-3 activity body, no per-item state beyond success/failure, and a full-run rerun that is safe and cheap — a Sequence with a per-item Try/Catch and a documented rerun rule delivers the same semantics; record that deviation in §13's justification. Volume and queue absence are never, by themselves, reasons to reject REFramework.
+**Proportionality — REFramework is a template, not a mandate.** R-04 decides the *semantics* the project needs (per-item retry, isolation, tracking); REFramework is the standard way to get them. For a genuinely trivial iteration — a 2-3 activity body, no per-item state beyond success/failure, and a full-run rerun that is safe and cheap — a Sequence with a per-item Try/Catch and a documented rerun rule delivers the same semantics; record that deviation in §11 Implementation Mode's justification. Volume and queue absence are never, by themselves, reasons to reject REFramework.
 
 When REFramework is selected for a project, §11 Project Mode Decision names it in the Framework column; `uipath-rpa` lays out the project.
 

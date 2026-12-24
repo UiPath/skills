@@ -1,6 +1,6 @@
 task_id: skill-ontology-sdd-document
 description: >
-  Smoke (Document mode): from a small equipment-maintenance SDD, the agent
+  Smoke (Resource mode, `derive` verb): from a small equipment-maintenance SDD, the agent
   confirms the model table by table with a simulated domain owner, saves it to
   input/model.md, writes the entity definitions and authors the choice set and
   entities locally in a new solution. The user stops the run at the artifact
@@ -25,6 +25,7 @@ run_limits:
   turn_timeout: 1200
 
 initial_prompt: |
+  Use the uipath-ontology skill.
   Create an ontology called "maintenance" from maintenance-sdd.md and build it
   as a new local UiPath solution named MaintenanceModel in the current
   directory.

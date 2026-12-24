@@ -12,6 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+from df_entity import plain_type
+
 
 FLOW = Path("MovieReportSolution/MovieReportFlow/MovieReportFlow.flow")
 SNAP = Path("MovieReportSolution/MovieReportFlow/pre_state.flow")
@@ -27,8 +29,7 @@ def load(p):
 
 def q_node(doc):
     for n in doc.get("nodes", []):
-        if (n.get("type", "")
-                .endswith(".query-entity-records")):
+        if plain_type(n).endswith(".query-entity-records"):
             return n
     return None
 

@@ -9,7 +9,7 @@ Choose one loop before any build command, as [SKILL.md — Lifecycle](../SKILL.m
 In eval/product mode, create the solution/project scaffold immediately after choosing the loop, before authoring. After the source first compiles, emit it into that nested project artifact—not `/tmp`—and keep the artifact current after every source edit.
 <!--skill-flavor:loop-choice:end-->
 
-Tenant discovery is not a loop phase. First choose the node ([SKILL.md, "Choose the node before writing it"](../SKILL.md)); `check` cannot flag a node never written, so a script or `mock()` substitution goes unflagged. Author from the task's words; source `check` names every owed tenant call—unresolved lookup, unmaterialized object, and out-of-snapshot field—with its exact `registry prepare` command. Spend that one expensive `registry prepare` call once, after the cheap pass finds all other errors.
+Tenant discovery is not a loop phase. First choose the node ([SKILL.md, "Choose the node before writing it"](../SKILL.md)), except in a [draft skeleton](draft-skeleton.md), which defers discovery to *Build it*; `check` cannot flag a node never written, so a script or `mock()` substitution goes unflagged. Author from the task's words; source `check` names every owed tenant call—unresolved lookup, unmaterialized object, and out-of-snapshot field—with its exact `registry prepare` command. Spend that one expensive `registry prepare` call once, after the cheap pass finds all other errors.
 
 Do not mix loops or use one mode as the other's probe; their output layouts and evidence contracts differ.
 
@@ -25,15 +25,11 @@ When editing an existing Flow, edit the supplied `.flow.ts`, preserve existing s
 Skip the install when the SDK is already installed: `npm ls -g @uipath/maestro-builder-sdk` lists it, or a prepared workspace has `node_modules/@uipath/maestro-builder-sdk` (a workspace copy is used before a global one).
 Every `uip maestro flow` authoring verb — `check`, `compile`, `decompile`, `merge` — runs from the installed package, so all of them refuse until it is installed; the package cannot bootstrap itself.
 
-Install globally once per machine, so the workspace needs no `package.json` or `node_modules/`:
+Install `@uipath/maestro-builder-sdk` 6.136.0 or later globally, once per machine, so the workspace needs no `package.json` or `node_modules/`.
 
-```bash
-npm install -g @uipath/maestro-builder-sdk
-```
+The public npm package needs no token and follows npm's configured registry/mirror. Only after E401 or E404 **and** `npm config get @uipath:registry` names GitHub Packages, retry once with `--@uipath:registry=https://registry.npmjs.org` appended. After EACCES, do not use `sudo`; install it into the workspace instead, which `uip` also finds. Report other failures (including timeout or mirror refusal) for the user's network/registry to fix; do not route around them.
 
-The public npm package needs no token and follows npm's configured registry/mirror. Only after E401 or E404 **and** `npm config get @uipath:registry` names GitHub Packages, retry once with `--@uipath:registry=https://registry.npmjs.org` appended. After EACCES, do not use `sudo`; run `npm install --save-dev @uipath/maestro-builder-sdk` in the workspace, which `uip` also finds. Report other failures (including timeout or mirror refusal) for the user's network/registry to fix; do not route around them.
-
-When `uip` reports the SDK below minimum, run the command in its `Instructions`, which specifies `-g` or `--save-dev` for the discovered copy. Connector-definition fetching requires `@uipath/maestro-builder-sdk` 6.97.0 or later, through either `uip` or `flow-sdk`. When `uip` says the SDK cannot fetch definitions, run its named upgrade (`npm install -g @uipath/maestro-builder-sdk@latest`, or `--save-dev` for a workspace copy); on cloud, `uip maestro registry pull` also works.
+When `uip` reports the SDK below minimum, upgrade the copy its `Instructions` name (global or workspace). Connector-definition fetching requires `@uipath/maestro-builder-sdk` 6.97.0 or later, through either `uip` or `flow-sdk`. When `uip` says the SDK cannot fetch definitions, upgrade the SDK (the workspace copy when it has one, else the global one); on cloud, `uip maestro registry pull` also works.
 
 ### Ask the SDK what it supports
 
@@ -56,7 +52,7 @@ Test one feature with `npx --no flow-sdk capabilities | grep -qx <name>`.
 Read the answer this way:
 
 - The list prints and has the name: the feature is there.
-- The list prints and lacks the name: the feature is not there. Upgrade the SDK, or use the fallback the reference gives.
+- The list prints and lacks the name: the feature is not there. Upgrade the SDK copy `uip` uses (workspace copy, else global), or use the fallback the reference gives.
 - `error: unknown command 'capabilities'`: the SDK is older than 6.101.0. For `flow-entry-point-default`, which shipped later, that means the feature is not there. For the other features below, which all shipped earlier, it says nothing: follow the version note in its reference (for example, `check --baseline` works from 6.64.0).
 
 The names are stable:
@@ -72,8 +68,8 @@ The names are stable:
 | `flow-entry-point-default` | `.entryPoint(id, spec, { default: true })` ([manual-trigger.md](manual-trigger.md#multiple-entry-points)); always absent when `capabilities` is unknown |
 
 To pin one SDK floor for a project, add `"flowSdk": { "minVersion": "<version>" }` to its `package.json`.
-From 6.101.0, `compile`, `check`, `decompile` and `merge` then refuse an older SDK with exit 2. The message names the copy that ran and the `npm install ...@latest` command that upgrades it (`--save-dev` in the project for a workspace copy, else `-g`).
-Both need `@uipath/maestro-builder-sdk` 6.101.0 or later (UiPath/builder-sdk#2009). An older SDK ignores `minVersion`, so a floor only takes effect once the SDK in use is 6.101.0 or later; upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` (or `--save-dev` for a workspace copy).
+From 6.101.0, `compile`, `check`, `decompile` and `merge` then refuse an older SDK with exit 2. The message names the copy that ran and the upgrade it needs (the project copy when it ran, else the global one).
+Both need `@uipath/maestro-builder-sdk` 6.101.0 or later (UiPath/builder-sdk#2009). An older SDK ignores `minVersion`, so a floor only takes effect once the SDK in use is 6.101.0 or later; upgrade the SDK copy in use.
 <!--skill-flavor:install-package:end-->
 
 ## Local authoring hard gates
@@ -107,7 +103,7 @@ These authoring verbs require a prerelease of `@uipath/cli` that exposes them.
 ## Product-CLI scaffold
 
 <!--skill-flavor:product-cli-scaffold:start-->
-The scaffold (`uip solution init`, `flow init --sdk-source` for the seed, and `--automate` for a Maestro Automate project) is in [SKILL.md — Project layout](../SKILL.md#project-layout); keep it there so copies cannot drift.
+The scaffold (the solution created for a Flow project with the `uipath-solution` skill, `flow init --sdk-source` for the seed, the register hand-off right after it, and `--automate` for a Maestro Automate project) is in [SKILL.md — Project layout](../SKILL.md#project-layout); keep it there so copies cannot drift.
 <!--skill-flavor:product-cli-scaffold:end-->
 
 ## Eval/product-CLI packaging: emit-only
@@ -130,7 +126,7 @@ The JSON envelope has top-level `Result`; successful validation also reports `Da
 Merge's warning that it writes a missing binding row is [that repair](brownfield.md#merge-warnings-what-the-round-trip-changed), not a failure. Validate reads only the `.flow`, so `bindings.json`, `bindings_v2.json` and solution resources cannot explain it.
 
 <!--skill-flavor:unresolved-binding-persists:start-->
-A connection placeholder still there after the merge: update the SDK copy `uip` runs, `npm install --save-dev @uipath/maestro-builder-sdk@latest` when the workspace has `node_modules/@uipath/maestro-builder-sdk` (that copy runs first), else `npm install -g @uipath/maestro-builder-sdk@latest`, and merge once more. Any other placeholder, or still there: report the node and placeholder.
+A connection placeholder still there after the merge: update the SDK copy `uip` runs, the workspace copy when it has `node_modules/@uipath/maestro-builder-sdk` (that copy runs first), else the global one, and merge once more. Any other placeholder, or still there: report the node and placeholder.
 <!--skill-flavor:unresolved-binding-persists:end-->
 
 A warning with no fix in this skill gets one bounded experiment ([below](#bounded-completion)), then is reported as a failure with its code and node.
@@ -232,7 +228,7 @@ A completed envelope has no `incidents`; its `Data` carries `finalStatus`, `entr
 For direct-input evidence (a real run: [ask first](operate.md#debug--a-real-end-to-end-run)), refresh first and retain `Result`, status, instance, URL, failed executions, required declared outputs (`<Out>` is each `direction: out` global), and incidents:
 
 ```bash
-( cd "<Solution>" && uip solution resources refresh --solution-folder . --output json )
+# refresh "<Solution>"'s resources with the uipath-solution skill, then:
 ( cd "<Solution>" && uip maestro flow debug <Name> --log-level error \
   --inputs @inputs.json \
   --output-filter "{status:finalStatus,instance:instanceId,url:studioWebUrl,failed:elementExecutions[?status!='Completed'].{id:elementId,status:status},<Out>:variables.globals.<Out>,incidents:incidents}" \

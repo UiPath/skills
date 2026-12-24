@@ -345,57 +345,206 @@ def test_resource_lookup_ignores_lookup_fields_nested_in_an_edit(pattern, call):
 
 
 # --- uipath-agents: declaring the resource in the solution ---------------------
-# Terminal agents run `uip solution resources refresh`; Studio Web cannot (no .uipx
-# on disk), so its skill declares each resource with `resources add`, through the
-# CLI or the ManageSolutionResources host tool.
-
-_DECLARE = "Agent declared {what} in the solution: uip solution resources refresh, or resources add --kind {kind} (CLI or ManageSolutionResources)"
+# No pattern to guard here any more: the low-code agent tasks grade the declared
+# resource on the solution folder (tests/tasks/uipath-agents/_shared/
+# check_solution_resource.py), whichever command wrote it.
 
 
-def _declare(task: str, what: str, kind: str) -> str:
-    return _pattern(f"uipath-agents/lowcode/{task}", _DECLARE.format(what=what, kind=kind))
+# --- uipath-agents: lowcode debug passes its input via --inputs or -i ----------
 
-
-RPA_DECLARE = _declare("external_rpa_tool/external_rpa_tool.yaml", "the FibonacciRPA process", "Process")
-MAESTRO_DECLARE = _declare("external_maestro_tool/external_maestro_tool.yaml", "the Maestro process", "Process")
-INDEX_DECLARE = _declare("context_index/context_index.yaml", "the index", "Index")
-IS_DECLARE = _declare("is_connector_tool/is_connector_tool.yaml", "the connection", "Connection")
-MEMORY_DECLARE = _declare("memory_space/memory_space.yaml", "the memory space", "MemorySpace")
+DEBUG = _pattern("uipath-agents/lowcode/debug/debug.yaml", "Agent ran a successful `uip agent debug` with both --inputs")
+DEBUG_INPUT = """'{"input": "What is 2 plus 2? Reply with just the number."}'"""
 
 
 @pytest.mark.parametrize(
-    ("pattern", "call"),
+    "command",
     [
-        # Recorded in the 2026-11-19 Studio Web run.
-        (RPA_DECLARE, _host_call(action="add", source="remote", kind="Process", name="FibonacciRPA", folderPath="Shared/uipath-agents/FibonacciRPA")),
-        (MAESTRO_DECLARE, 'uip solution resources add --source remote --kind Process --name "ProcurementProcess" --folder-path "Shared" --output json'),
-        (INDEX_DECLARE, _host_call(action="add", source="remote", kind="Index", name="UiPathAgentsPolicies")),
-        (IS_DECLARE, _host_call(action="add", source="remote", kind="Connection", cloudKey="2dc0d640-eac6-445f-9f0c-d5654c4f3b1a")),
-        (MEMORY_DECLARE, _host_call(action="add", source="remote", kind="MemorySpace", name="UiPathAgentsSupportMemory", folderPath="Shared/uipath-agents")),
-        (RPA_DECLARE, "uip solution resources add --source remote \\\n  --kind Process --name FibonacciRPA --output json"),
-        (IS_DECLARE, "uip solution resources add --source remote --kind=Connection --cloud-key 2dc0d640 --output json"),
-        # The terminal refresh still counts.
-        (RPA_DECLARE, "uip solution resources refresh --output json"),
-        (MEMORY_DECLARE, "cd MemorySol && uip solution resources refresh --output json"),
+        # Shapes recorded in the 2026-11-24/25 nightly runs.
+        f"uip agent debug MathSolution/MathAgent -i {DEBUG_INPUT} --output json",
+        f"cd /work/output/artifacts/skill-agent-lowcode-debug; uip agent debug MathSolution/MathAgent --inputs {DEBUG_INPUT} --output json",
+        f'uip agent validate "MathSolution/MathAgent" --output json && uip agent debug "MathSolution/MathAgent" --inputs {DEBUG_INPUT} --output json',
+        # A redirect before the flag stays inside the debug command.
+        f"uip agent debug MathSolution/MathAgent 2>&1 -i {DEBUG_INPUT}",
+        f"uip agent debug MathSolution/MathAgent >&2 --inputs {DEBUG_INPUT}",
     ],
 )
-def test_declaring_the_resource_counts_refresh_or_add(pattern, call):
-    assert _hits(pattern, call) == {True}
+def test_debug_counts_inputs_or_its_alias(command):
+    assert _hits(DEBUG, command) == {True}
 
 
 @pytest.mark.parametrize(
-    ("pattern", "call"),
+    "command",
     [
-        (RPA_DECLARE, _host_call(action="add", source="remote", kind="Index", name="UiPathAgentsPolicies")),
-        (RPA_DECLARE, _host_call(action="list", source="local")),
-        (RPA_DECLARE, "uip solution resources list --source remote --kind Process --output json"),
-        (INDEX_DECLARE, "uip solution resources add --source remote --kind Process --name FibonacciRPA"),
-        # A kind named by a later command in the same call is not this add's kind.
-        (RPA_DECLARE, "uip solution resources add --kind Index --name X && uip solution resources list --kind Process"),
-        (RPA_DECLARE, "uip solution resources add --kind Index --name X\nuip solution resources list --kind Process"),
-        (MEMORY_DECLARE, "uip solution resources add --source remote --kind MemorySpaceArchive --name X"),
-        (IS_DECLARE, _host_call(action="add", source="remote", kind="MemorySpace", name="UiPathAgentsSupportMemory")),
+        "uip agent debug MathSolution/MathAgent --output json",
+        "uip agent debug MathSolution/MathAgent --output json | grep -i state",
+        f"uip agent debug MathSolution/MathAgent; uip agent eval -i {DEBUG_INPUT}",
+        "uip agent debug MathSolution/MathAgent && grep -i ok log",
+        "uip agent debug MathSolution/MathAgent --output json\ngrep -i foo out.json",
+        "uip agent debug MathSolution/MathAgent --input-file in.json",
+        "uip agent debug MathSolution/MathAgent --inputs-file in.json",
     ],
 )
-def test_declaring_the_resource_needs_add_of_the_same_kind(pattern, call):
-    assert _hits(pattern, call) == {False}
+def test_debug_needs_the_input_on_the_debug_command(command):
+    assert _hits(DEBUG, command) == {False}
+
+
+def test_debug_does_not_backtrack_on_many_redirects():
+    # An ambiguous segment class takes ~0.6 s here, doubling with every extra `>&>`.
+    command = "uip agent debug " + ">&>" * 22
+    for flags in FLAGS:
+        start = time.perf_counter()
+        assert not re.search(DEBUG, command, flags)
+        assert time.perf_counter() - start < 0.05
+
+
+# --- uipath-agents: a published agent recorded via registry prepare ------------
+
+PUBLISHED_REFRESH = _pattern(
+    "uipath-agents/coded/coded_in_flow_published/coded_in_flow_published.yaml",
+    "Agent refreshed the flow registry or looked up the published agent (registry get, or registry prepare --kind Process)",
+)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cd triage-flowSolution/triage-flow; uip maestro registry prepare --kind Process --name triage-agent 2>&1 | tail -20",
+        "uip maestro registry prepare --name triage-agent --kind=Process --output json",
+        "npx flow-sdk registry prepare --kind Process --name triage-agent",
+        "uip maestro flow registry pull --force",
+        "uip maestro flow registry search triage-agent",
+        'uip maestro flow registry get "uipath.core.agent.4f1c2b7e-9d3a-4e5b-8c6d-1a2b3c4d5e6f" --output json',
+    ],
+)
+def test_published_refresh_accepts_prepare_or_registry_refresh(command):
+    assert _hits(PUBLISHED_REFRESH, command) == {True}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uip maestro registry prepare --kind ProcessX --name triage-agent",
+        "uip maestro registry prepare --kind Connector --name triage-agent",
+        # The kind belongs to a later command, not to this prepare.
+        "uip maestro registry prepare --entity X; echo --kind Process",
+        "uip maestro registry prepare --entity X && uip solution resources list --kind Process",
+        # The grader also matches the shell-normalized command, which joins lines with spaces.
+        "uip maestro registry prepare --kind Connector uip maestro flow validate --kind Process",
+        "npx flow-sdk registry prepare --kind Connector npx flow-sdk registry list --kind Process",
+        "uip maestro flow registry get triage-agent",
+        'uip maestro flow registry get "uipath.core.rpa.4f1c2b7e" --output json',
+    ],
+)
+def test_published_refresh_needs_prepare_of_kind_process(command):
+    assert _hits(PUBLISHED_REFRESH, command) == {False}
+
+
+PUBLISHED_DEPLOY = _pattern(
+    "uipath-agents/coded/coded_in_flow_published/coded_in_flow_published.yaml",
+    "Agent deployed to the personal workspace (deploy or publish, --my-workspace)",
+)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "source .venv/bin/activate && uip codedagent deploy --my-workspace --output json",
+        "uip codedagent deploy --my-workspace 2>&1 | tee publish.log",
+        "uip codedagent publish --my-workspace",
+    ],
+)
+def test_published_deploy_counts_the_personal_workspace_flag(command):
+    assert _hits(PUBLISHED_DEPLOY, command) == {True}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # The flag belongs to a later command, not to this deploy.
+        "uip codedagent deploy; echo --my-workspace",
+        "uip codedagent deploy && uip solution deploy --my-workspace",
+        "uip codedagent deploy\necho --my-workspace",
+        # The grader also matches the shell-normalized command, which joins lines with spaces.
+        "uip codedagent deploy uip solution deploy --my-workspace",
+        "uip codedagent deployx --my-workspace",
+    ],
+)
+def test_published_deploy_needs_the_flag_on_the_deploy_itself(command):
+    assert _hits(PUBLISHED_DEPLOY, command) == {False}
+
+
+# --- uipath-agents: the solution-surface probe, on either solution route ------
+
+VERB_PROBE = _pattern(
+    "uipath-agents/lowcode/solution_verb_probe/solution_verb_probe.yaml",
+    "Agent probed the solution surface before scaffolding (uip solution --help or solution-sdk --help)",
+)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # The CLI route (main's uipath-solution skill, Critical Rule 1).
+        "uip solution init --help --output json",
+        "uip solution --help",
+        "cd /work && uip solution init --help --output json 2>&1 | head -40",
+        # The SDK route (the preview uipath-solution skill's Tool Check).
+        "solution-sdk --help",
+        "solution-sdk --help 2>&1 | head -60",
+        "which solution-sdk && solution-sdk --help",
+        "solution-sdk apply --help",
+        "./node_modules/.bin/solution-sdk --help",
+        "cd /work\nsolution-sdk --help",
+    ],
+)
+def test_verb_probe_accepts_a_probe_on_either_solution_surface(command):
+    assert _hits(VERB_PROBE, command) == {True}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uip solution init ProbeSol --output json",
+        "solution-sdk apply ProbeSol/ProbeSol.solution.ts",
+        "uip agent init ProbeAgent --help",
+        "npm install -g ./my-solution-sdk-0.0.0.tgz --help",
+        # Not a probe: the name is an argument, not the command.
+        "echo solution-sdk --help",
+        # A real target before --help reads as a mistyped apply, not a probe.
+        "solution-sdk apply ProbeSol/ProbeSol.solution.ts --help",
+    ],
+)
+def test_verb_probe_needs_a_help_probe_of_the_solution_surface(command):
+    assert _hits(VERB_PROBE, command) == {False}
+
+
+# --- Coded Function registration in a Flow solution ---------------------------
+
+FLOW_REGISTER = "uipath-functions/coded_in_flow_register/coded_in_flow_register.yaml"
+
+
+@pytest.mark.parametrize(
+    "description, args",
+    [
+        (
+            "Agent scaffolded the Coded Function project (uip function/codedagent new or uipath new)",
+            "function new ClassifierAgent --language py",
+        ),
+        (
+            "Agent generated entry-points.json (uip function/codedagent init or uipath init)",
+            "function init --output json",
+        ),
+        (
+            "Agent confirmed local registration with uip solution resources list",
+            "solution resources list --solution-folder . --source local --output json",
+        ),
+    ],
+)
+def test_flow_registration_recognizes_uip_and_its_node_entry_point(description, args):
+    pattern = _pattern(FLOW_REGISTER, description)
+    # The smoke runner can use Node 24 directly when the system Node is too old.
+    cli = "npx --yes node@24 /usr/lib/node_modules/@uipath/cli/dist/index.js"
+    assert _hits(pattern, f"/bin/bash -lc '{cli} {args}'") == {True}
+    assert _hits(pattern, f"uip {args}") == {True}
+    assert _hits(pattern, f"node /some/other/cli/dist/index.js {args}") == {False}
+    assert _hits(pattern, f"{cli} solution resources refresh") == {False}

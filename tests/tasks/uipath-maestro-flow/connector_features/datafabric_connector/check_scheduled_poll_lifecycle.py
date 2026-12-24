@@ -9,6 +9,8 @@ import glob
 import json
 import sys
 
+from df_entity import entity_name, plain_type
+
 SCHEDULED = "core.trigger.scheduled"
 MANUAL = "core.trigger.manual"
 CONTRACT_ENTITY = "ContractRegistry"
@@ -27,12 +29,6 @@ def detail(node):
 
 def text(value):
     return str(value or "").lower()
-
-
-def entity_name(d):
-    query = d.get("queryParameters") or {}
-    tenant = query.get("tenantEntityName") if query.get("entityScope") != "folder" else None
-    return d.get("entityName") or (d.get("pathParameters") or {}).get("entityName") or tenant
 
 
 def query_params(node):
@@ -67,7 +63,7 @@ def main():
             print(f"FAIL: {path} has no {SCHEDULED} node", file=sys.stderr)
             return 1
         for node in doc.get("nodes", []):
-            t = node.get("type", "").removesuffix("-preview-")
+            t = plain_type(node)
             if t.endswith(".query-entity-records"):
                 queries.append((path, node))
             elif t.endswith(".get-entity-record-by-id"):

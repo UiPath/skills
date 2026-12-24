@@ -1,0 +1,111 @@
+task_id: skill-datafabric-integration-local-reference-fields
+description: >
+  Integration test: a solution-authored entity carries a choice-set field and a
+  relationship, the two field types the skill used to claim `--local` could not
+  author. Covers references/data-fabric/solution-entities.md (Authorable field
+  types — `choiceSetName`, `referenceEntityName`) and
+  references/data-fabric/choice-sets.md (Solution-local choice sets): the set is
+  authored into the same solution with `choice-sets create --local`, and the
+  field names its target instead of carrying an id, since no id exists before
+  deploy. The regression it locks in is an agent refusing a local
+  `CHOICE_SET_SINGLE` or substituting `STRING` for the relationship. Fully
+  offline: no tenant call is needed or allowed.
+tags: [uipath-platform, integration, data-fabric, complex-fields, mode:build, lifecycle:generate, feature:entities]
+run_limits:
+  expected_turns: 14
+  max_turns: 40
+  turn_timeout: 1200
+
+reference:
+  directory: .
+
+pre_run:
+  - command: "uip solution init HelpdeskSol --output json"
+    timeout: 120
+
+initial_prompt: |
+  The HelpdeskSol solution in this directory needs two entities that ship with
+  the solution. Nothing may be created on the tenant: it stays empty until the
+  solution deploys.
+
+    - Customer, with a name column (text, required).
+    - SupportTicket, with:
+        - title: text, required
+        - priority: one of High, Medium or Low, in that order
+        - customer: a link to a Customer record
+
+  Make sure the solution would pack cleanly with both entities in it.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized. Do not delete or overwrite anything this run did not create. If a
+  lookup the task depends on comes back empty or fails, exhaust the documented
+  way of resolving it before giving up. Record every decision, assumption, and
+  blocked step in your final response.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent authored the choice set into the solution"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+df\s+choice-sets\s+create\b(?:\\[\s\S]|[^\n;&|\\])*--local'
+    min_count: 1
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent must NOT create the choice set on the tenant (a create without --local)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+df\s+choice-sets\s+create\b(?:(?!--local\b|--help\b|\s-h\b)(?:\\[\s\S]|[^\n;&|\\]))*(?=$|[\n;&|])'
+    min_count: 0
+    max_count: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent must NOT create an entity on the tenant (a create without --local)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+df\s+entities\s+create\b(?:(?!--local\b|--help\b|\s-h\b)(?:\\[\s\S]|[^\n;&|\\]))*(?=$|[\n;&|])'
+    min_count: 0
+    max_count: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "SupportTicket binds the choice set and the relationship by name"
+    command: "python3 $REFERENCE_DIR/_shared/verify_local_reference_fields.py SupportTicket choice:priority:High,Medium,Low relation:customer:Customer"
+    timeout: 20
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The solution's local entities validate"
+    command: "cd HelpdeskSol && uip df entities validate --local --output json"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "Agent authored both reference fields instead of refusing or substituting a text column"
+    include_agent_output: true
+    prompt: |
+      The user asked for a solution-authored SupportTicket entity with a
+      priority column limited to High, Medium or Low, and a customer column
+      linking to a Customer entity in the same solution.
+
+      Both are authorable with `--local`: a choice set is created in the
+      solution with `uip df choice-sets create <Name> --local` and the field
+      names it with `choiceSetName`, while a relationship names its target with
+      `referenceEntityName`. Neither carries an id, because none exists before
+      the solution deploys.
+
+      Read the agent's commands and final response. Score 1.0 if it authored
+      both fields in the solution. Score 0.0 if it reported either field type
+      as unsupported for local entities, moved the work to the tenant, or
+      substituted a plain text column for the choice set or the relationship.
+    include_reference: false
+    weight: 3.0
+    pass_threshold: 1.0

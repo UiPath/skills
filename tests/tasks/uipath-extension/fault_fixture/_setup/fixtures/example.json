@@ -1,0 +1,5 @@
+{
+  "operation": "word-count",
+  "input": { "text": "one two" },
+  "output": { "words": 2 }
+}

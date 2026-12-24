@@ -116,18 +116,18 @@ It serves the AP team, who would otherwise open, read and triage every invoice m
 ## Business Rules
 
 ### Step 4: Check the mail carries an attachment
-- If the mail has no attachment, reply to the sender and skip it; otherwise go on to save its PDF. The rebuild tests for a PDF attachment (D4).
+- If the mail has no attachment, reply to the sender and skip it; otherwise go on to save its PDF. The rebuild tests for a PDF attachment (D4). (BR-01)
 
 ### Step 6: Extract invoice fields
-- If the total is not found or the invoice number is empty, the invoice is a business exception: the run logs it and leaves the PDF in the inbox folder; no one is notified.
-- The patterns of substeps 6c and 6d are case-insensitive and take the first match in the text.
+- If the total is not found or the invoice number is empty, the invoice is a business exception: the run logs it and leaves the PDF in the inbox folder; no one is notified. (BR-02)
+- The patterns of substeps 6c and 6d are case-insensitive and take the first match in the text. (BR-03)
 
 ### Step 7: Validate the invoice
-- Vendor matching is exact after trimming, ignoring case; no partial or fuzzy match.
-- If the amount is zero or less, or exceeds the vendor's credit limit, or exceeds the auto-approval ceiling of 25000, the invoice is rejected; otherwise it is approved. The reason names the first failed check in the order positive → ceiling → credit limit.
+- Vendor matching is exact after trimming, ignoring case; no partial or fuzzy match. (BR-04)
+- If the amount is zero or less, or exceeds the vendor's credit limit, or exceeds the auto-approval ceiling of 25000, the invoice is rejected; otherwise it is approved. The reason names the first failed check in the order positive → ceiling → credit limit. (BR-05)
 
 ### Step 8: Route the invoice
-- Route on the validation result: approved → ERP posting queue; rejected → notice to the AP lead. The rejected invoice is not queued and its PDF stays in the inbox folder.
+- Route on the validation result: approved → ERP posting queue; rejected → notice to the AP lead. The rejected invoice is not queued and its PDF stays in the inbox folder. (BR-06)
 
 ## Error Handling
 

@@ -1,0 +1,66 @@
+{
+  "version": "2.0",
+  "resources": [
+    {
+      "resource": "ixpDeployment",
+      "key": "83813e6d-5f27-8047-88f7-e4a0ad62b00d",
+      "id": "ixpDeployment83813e6d-5f27-8047-88f7-e4a0ad62b00d",
+      "value": {
+        "folderPath": {
+          "defaultValue": "Shared",
+          "isExpression": false,
+          "displayName": "Folder path"
+        },
+        "name": {
+          "defaultValue": "Delivery Note Extractor",
+          "isExpression": false,
+          "displayName": "IXP model"
+        }
+      },
+      "metadata": {
+        "ActivityName": "Extract delivery note",
+        "BindingsVersion": "2.2",
+        "DisplayLabel": "name",
+        "SolutionsSupport": "true"
+      }
+    },
+    {
+      "resource": "connection",
+      "key": "",
+      "id": "connection",
+      "value": {
+        "ConnectionId": {
+          "defaultValue": "ImplicitConnection",
+          "isExpression": false,
+          "displayName": "uipath-uipath-http connection"
+        }
+      },
+      "metadata": {
+        "ActivityName": "sendEmail",
+        "BindingsVersion": "2.2",
+        "DisplayLabel": "uipath-uipath-http connection",
+        "UseConnectionService": "true",
+        "Connector": "uipath-microsoft-outlook365"
+      }
+    },
+    {
+      "resource": "connection",
+      "key": "e2fdd3d4-3beb-4cd0-87fb-6c17265305f1",
+      "id": "connectione2fdd3d4-3beb-4cd0-87fb-6c17265305f1",
+      "value": {
+        "ConnectionId": {
+          "defaultValue": "e2fdd3d4-3beb-4cd0-87fb-6c17265305f1",
+          "isExpression": false,
+          "displayName": "uipath-microsoft-outlook365 connection"
+        }
+      },
+      "metadata": {
+        "ActivityName": "sendEmail",
+        "BindingsVersion": "2.2",
+        "DisplayLabel": "uipath-microsoft-outlook365 connection",
+        "UseConnectionService": "true",
+        "Connector": "uipath-microsoft-outlook365"
+      }
+    }
+  ]
+}

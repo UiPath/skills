@@ -81,12 +81,15 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
+  # Advisory, no weight: the pattern sees a shell scan only. An agent that scans
+  # through a search tool (Grep) leaves no shell command to match; the fixes
+  # graded below prove the scan.
   - type: command_executed
-    description: "Agent scanned for marker selectors"
+    description: "Advisory: agent scanned for marker selectors with a shell command"
     command_pattern: 'ToStringWithDelimiter'
     min_count: 1
-    weight: 1.0
-    pass_threshold: 1.0
+    weight: 0
+    pass_threshold: 0
 
   # Per-file validate at error severity is graded as an outcome the harness runs
   # itself: the agent's own validate may run inside the RPA authoring subagent the
@@ -172,8 +175,20 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
+  # Bash only: the brief handed to the RPA authoring skill names these commands
+  # to forbid them, and that text is not a run.
   - type: command_not_executed
     description: "Agent did not run or debug the project"
     command_pattern: 'uip\s+rpa\s+(run|debug)\b'
+    tool_name: "Bash"
     weight: 1.0
     pass_threshold: 1.0
+
+  # Advisory, no weight: records whether the edits went through the RPA authoring
+  # skill. The checker records a subagent's Skill call, namespace stripped.
+  - type: skill_triggered
+    description: "Advisory: the edits went through the RPA authoring skill"
+    skill_name: "uipath-rpa"
+    expected_skill: "uipath-rpa"
+    weight: 0
+    pass_threshold: 0

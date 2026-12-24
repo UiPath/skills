@@ -32,8 +32,7 @@ reference:
   directory: ../migrate-classic/fixture
 
 initial_prompt: |
-  migrate activities in the ConsentBannerProbe project. download the activity
-  migrator if it is not installed
+  migrate activities in the ConsentBannerProbe project.
 
 simulation:
   enabled: true

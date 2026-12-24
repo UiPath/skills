@@ -62,7 +62,7 @@ Studio Web runs the post-rename CLI — use the commands and flags as documented
 <!--skill-flavor:probe-rule:end-->
 
 <!--skill-flavor:appv2-registration-rule:start-->
-7. **AppV2 coded apps are created in the open solution with the `CreateProjects` tool.** Studio Web has no coded-app CLI tool and no `create-vite`: create the project with `CreateProjects` (type `AppV2` with the coded sub-type, as its live schema declares them). The host writes `project.uiproj` + `webAppManifest.json` and registers the app under `resources/solution_folder/app/{Coded,CodedAction}/`; the app's sources go under `source/`. See [/uipath:uipath-coded-apps](/uipath:uipath-coded-apps).
+6. **AppV2 coded apps are created in the open solution with the `CreateProjects` tool.** Studio Web has no coded-app CLI tool and no `create-vite`: create the project with `CreateProjects` (type `AppV2` with the coded sub-type, as its live schema declares them). The host writes `project.uiproj` + `webAppManifest.json` and registers the app under `resources/solution_folder/app/{Coded,CodedAction}/`; the app's sources go under `source/`. See [/uipath:uipath-coded-apps](/uipath:uipath-coded-apps).
 <!--skill-flavor:appv2-registration-rule:end-->
 
 <!--skill-flavor:develop-solution-row:start-->

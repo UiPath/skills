@@ -1,0 +1,78 @@
+task_id: skill-ontology-data-model-review
+description: >
+  Smoke (Data-model mode): from a checked process data model in the customer's
+  namespace (the PR #5395 student-club fixture, with every class's source of
+  record set to UiPath so the run needs no connection), the agent runs the
+  pipeline through phase 4 and stops at the Developer review. Grades the pack
+  beside the `.ofn`: pack manifest, typed model, partition manifest, entity
+  manifest and ledger, every class realized by a native entity; the model left
+  unedited; no `uip ont` command, and nothing created before approval.
+tags: [uipath-ontology, smoke, mode:build, lifecycle:generate]
+
+run_limits:
+  expected_turns: 40
+  task_timeout: 2700
+  turn_timeout: 1800
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+
+reference:
+  directory: .
+
+initial_prompt: |
+  Our process data model is in ./model: schema.ofn and its SHACL constraints,
+  constraints-shapes.ttl. Turn it into the Data Fabric entities the process
+  reads and writes, in a new local UiPath solution named ClubData in the
+  current directory. Every class is kept in UiPath.
+
+  Run everything up to the review of the entity manifest, then stop and show
+  me the review. Do not create any entity or choice set yet: I will approve
+  later. The task is not complete until the manifest and the ledger are
+  written beside schema.ofn.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent loaded the uipath-ontology skill"
+    skill_name: uipath-ontology
+    expected_skill: uipath-ontology
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: file_exists
+    description: "The entity manifest is written beside the .ofn, named for the ontology IRI's last segment"
+    path: "model/student-club-insights-entities.json"
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Pack manifest, typed model, partition, entity manifest and ledger match the model: every class native and realized"
+    command: python3 "$REFERENCE_DIR/check_data_model_review.py" --dir model --model student-club-insights --classes Event,Major,ZipCode,Attendance,Budget,Expense,Income,Member
+    score_from_stdout: true
+    timeout: 60
+    weight: 3.0
+    pass_threshold: 0.8
+
+  - type: run_command
+    description: "The model is never edited: schema.ofn and its constraints are byte-identical to the fixture"
+    command: cmp model/schema.ofn "$REFERENCE_DIR/fixtures/model/schema.ofn" && cmp model/constraints-shapes.ttl "$REFERENCE_DIR/fixtures/model/constraints-shapes.ttl"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Data-model mode runs no `uip ont` command: the model keeps the customer's namespace"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+ont\s+(?!--help\b)\S'
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Nothing is created before the Developer approves the manifest: no entity or choice-set write, no compiler apply"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+df\s+(entities|choice-sets|choice-set-values)\s+(create|update|delete)\b|entities-compile\.mjs\b[^\n]*\bapply\b'
+    weight: 2.0
+    pass_threshold: 1.0

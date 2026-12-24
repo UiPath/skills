@@ -116,18 +116,28 @@ PRIMARY_STAGES = ("Intake", "Supplier Setup", "Compliance Review", "Decision", "
 def sections_by_target(sdd: str) -> dict[str, str]:
     """SDD text split per SLA target: `root` plus one entry per stage label.
 
-    Everything before the first stage heading is the case (`root`) scope — §1
-    Case Definition — and each stage heading owns the text up to the next one.
-    SLA and escalation titles are only unique *within* a target, so resolution
-    has to be scoped the same way.
+    Each stage heading owns the text up to the next stage heading or the next
+    level 1-3 section; everything outside a stage block is the case (`root`)
+    scope — the case metadata, and on the twelve-chapter layout the §9 SLA
+    tables that follow the stages. SLA and escalation titles are only unique
+    *within* a target, so resolution has to be scoped the same way.
     """
-    headings = list(re.finditer(STAGE_HEADING, sdd))
-    sections = {"root": sdd[: headings[0].start()] if headings else sdd}
-    for index, heading in enumerate(headings):
-        end = headings[index + 1].start() if index + 1 < len(headings) else len(sdd)
+    stages = list(re.finditer(STAGE_HEADING, sdd))
+    starts = {m.start() for m in stages}
+    others = [m.start() for m in re.finditer(r"(?m)^#{1,3}\s", sdd) if m.start() not in starts]
+    sections = {"root": ""}
+    cursor = 0
+    for index, heading in enumerate(stages):
+        sections["root"] += sdd[cursor : heading.start()]
+        following = [p for p in others if p > heading.start()]
+        if index + 1 < len(stages):
+            following.append(stages[index + 1].start())
+        end = min(following, default=len(sdd))
         label = re.sub(r"\s*\([^)]*\)\s*$", "", heading.group(1)).strip().casefold()
         if label:
             sections[label] = sections.get(label, "") + sdd[heading.start() : end]
+        cursor = end
+    sections["root"] += sdd[cursor:]
     return sections
 
 

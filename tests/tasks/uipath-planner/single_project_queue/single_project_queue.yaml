@@ -4,7 +4,7 @@ description: >
   SINGLE RPA project that consumes an EXISTING Orchestrator queue owned by an
   upstream team. Tests that queue design is independent of decomposition: the
   SDD must stay single-project (no Master Project fan-out, no Solution
-  overview) yet still carry §12 Queue Architecture (configuration + item
+  overview) yet still carry §11 Queue Architecture (configuration + item
   schema) and the independent Attendance/Initiation project-mode dimensions.
 tags: [uipath-planner, integration, mode:build, lifecycle:generate]
 initial_prompt: |
@@ -70,7 +70,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: file_contains
-    description: "Single project still carries §12 queue design (queue architecture is independent of decomposition)"
+    description: "Single project still carries §11 queue design (queue architecture is independent of decomposition)"
     path: "payment-exception-rework-sdd.md"
     includes:
       - "Queue Configuration"

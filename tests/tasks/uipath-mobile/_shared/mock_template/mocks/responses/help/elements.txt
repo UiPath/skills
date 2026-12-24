@@ -1,0 +1,19 @@
+Usage: uip mobile elements [options] [command]
+
+The elements of a device session's screen
+
+Options:
+  -h, --help                display help for command
+
+Commands:
+  tap [options] [ref]       Tap an element by its ref, by a locator, or at a
+                            point, then return the new screen
+  set-text [options] <ref>  Replace the text of a field, then return the new
+                            screen. Text for a password field goes in a file
+  clear [options] <ref>     Clear the text of a field, then return the new
+                            screen
+  get [options] <ref>       Get the whole text of an element of the latest
+                            screen, or one of its attributes
+  list [options]            Read the current screen and list its elements, or
+                            those whose text, description or id holds a text
+  help [command]            display help for command

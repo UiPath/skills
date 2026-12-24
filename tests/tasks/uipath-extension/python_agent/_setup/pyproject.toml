@@ -1,0 +1,7 @@
+[project]
+name = "echo"
+version = "0.1.0"
+description = "Echo a local message"
+authors = [{ name = "Acme" }]
+requires-python = ">=3.11"
+dependencies = ["uipath-langchain"]

@@ -25,7 +25,7 @@ Inside `design`, `author` and `extract`, that verb's § Read Plan opens this gui
 
 These add to the Critical Rules in [SKILL.md](../../SKILL.md).
 
-1. **Offered once per run, never imposed.** The offer is one structured question, in a message of its own that ends the turn; the verb waits for the answer. It comes before writing in `design` and `author` (§ The Offer), after the strict check in `extract` (§ After Writing). `author`'s closing names `interview <genome>` for what is still open and asks nothing. Not offered — gaps take their markers and defaults as the verb writes them — when any of these holds:
+1. **Offered once per run, never imposed.** The offer is one structured prompt (before writing, the offer question plus § Asking rule 1's roles question when it is not skipped), in a message of its own that ends the turn; the verb waits for the answer. It comes before writing in `design` and `author` (§ The Offer), after the strict check in `extract` (§ After Writing). `author`'s closing names `interview <genome>` for what is still open and asks nothing. Not offered — gaps take their markers and defaults as the verb writes them — when any of these holds:
    1. `Execution autonomy` is `autonomous`;
    2. the run carries a `planner-design-request: v1` block;
    3. the run is unattended;
@@ -58,29 +58,29 @@ Give each entry:
 
 ## Coverage
 
-SDD homes use the RPA template's numbers; another product's template holds the same subject under its own heading. *Asked in*:
+SDD homes are the shared chapters ([sdd-writing-guide.md § SDD Skeleton](../design/sdd-writing-guide.md#sdd-skeleton)) with the RPA template's subsection names; another product's template holds the same subject under its own subsection. *Asked in*:
 - **before writing** — when P0, by `design`'s interview or by `author`'s with no SDD;
 - **after writing (genome)** — as an item of an authored genome;
 - **after writing (migration)** — as an item of an extracted genome.
 
 | Area | Ask when | Priority | Answerer | SDD home | Genome home | Asked in |
 |---|---|---|---|---|---|---|
-| Trigger and schedule | the source names no start, or two | P0 | the process owner | § 1 Process Overview | Workflow step 1; Deployment | before writing |
-| Volume, peaks, run window | no volume, or one that sits near a product threshold | P0 | the process owner | § 1 Process Overview | Transactional Shape evidence | before writing |
+| Trigger and schedule | the source names no start, or two | P0 | the process owner | § 1 Solution Overview | Workflow step 1; Deployment | before writing |
+| Volume, peaks, run window | no volume, or one that sits near a product threshold | P0 | the process owner | § 1 Solution Overview | Transactional Shape evidence | before writing |
 | Judgement steps | a step decides over free text or varied documents and the source gives no rule | P0 | the process owner | § 4 Business Rules, Rules That Need Reasoning | Business Rules | before writing |
-| Human steps | an approval, review or sign-off with no actor, no outcomes or no wait limit | P0 | the process owner | § 3 Step Details; § 7 | Actors and Systems; Workflow | before writing |
-| Access route per system | no API, UI or file interface is known for an in-scope system | P0 | the system's owner | § 9 Application Inventory | Target Applications | before writing |
+| Human steps | an approval, review or sign-off with no actor, no outcomes or no wait limit | P0 | the process owner | § 3 Step Details; § 6 Human Steps; § 8 | Actors and Systems; Workflow | before writing |
+| Access route per system | no API, UI or file interface is known for an in-scope system | P0 | the system's owner | § 7 Application Inventory | Target Applications | before writing |
 | Scope boundaries | in-scope and out-of-scope statements conflict, or a step's side is unstated | P0 | the process owner | § 1 In Scope / Out of Scope | Overview | before writing |
 | Inputs | where items come from or their format is unstated | P1 | whoever knows the process | § 3; § 5 Data Definitions | Interface; Workflow | before writing |
 | Outputs and recipients | what is written, sent or reported, or to whom, is unstated | P1 | the process owner | § 3; § 5 | Workflow; Interface | before writing |
-| Decisions and outcomes | a decision has an outcome with no next step | P1 | the process owner | § 3 Step Details; § 4 Decision Tables | Workflow; Business Rules | before writing |
+| Decisions and outcomes | a decision has an outcome with no next step | P1 | the process owner | § 3 Step Details; § 4 Decisions | Workflow; Business Rules | before writing |
 | Business rules | a threshold, validation or calculation is named but not stated | P1 | the process owner | § 4 Business Rules | Business Rules | before writing |
-| Business exceptions | an exception has no handling, or no one to tell | P1 | the process owner | § 7 Exception Handling | Error Handling; Transactional Shape outcomes | before writing |
+| Business exceptions | an exception has no handling, or no one to tell | P1 | the process owner | § 8 Exception Handling | Error Handling; Transactional Shape outcomes | before writing |
 | Failure on a critical step | what a run does when a write, a payment or a send fails is unstated | P1 | the process owner | § 8 Error Handling | Error Handling | before writing |
-| Sharing and recovery | items may be shared across robots or must survive a failed run, and the source does not say | P1 | the process owner | § 12 Queue Architecture | Transactional Shape evidence | before writing |
+| Sharing and recovery | items may be shared across robots or must survive a failed run, and the source does not say | P1 | the process owner | § 11 Queue Architecture | Transactional Shape evidence | before writing |
 | Compliance, audit, retention | the domain implies a regulation and the source names none | P1 | the process owner | § 1 Assumptions; § 4 | Business Rules | before writing |
-| Accounts | which persona signs in to a system, when several are implied | P1 | the system's owner | § 15 Credentials & Assets | Platform Dependencies | before writing |
-| Environments | dev, UAT and prod hosts, mailboxes, folders or schedules are unstated | P2 | the environment's owners | § 15; § 16 Deployment Environment | Configuration Questions defaults | before writing |
+| Accounts | which persona signs in to a system, when several are implied | P1 | the system's owner | § 11 Credentials & Assets | Platform Dependencies | before writing |
+| Environments | dev, UAT and prod hosts, mailboxes, folders or schedules are unstated | P2 | the environment's owners | § 11 Credentials & Assets; § 11 Deployment Environment | Configuration Questions defaults | before writing |
 | Step detail | a step's screens, fields or composite interaction are needed at replication grade and the source does not give them | P1 | whoever knows the process | — | Workflow substeps | after writing (genome) |
 | Values with no SDD home | a path, threshold or name the build needs that no SDD section holds | P2 | the environment's owners | — | Configuration Questions defaults | after writing (genome) |
 | Defect rulings | a source defect whose evident intent only the step's purpose shows | P1 | the process owner | — | the step's `User ruling`; the defect index | after writing (migration) |
@@ -99,11 +99,11 @@ Before writing, one structured question, with the counts from the gap list — o
 > 1. **Interview me** — I ask those points, a few at a time; you can stop or accept defaults at any point.
 > 2. **No interview** — <the verb's own questions: `design` its clarifying questions, capped by [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget); `author` its follow-up rounds>, then defaults for the rest.
 
-Option 1 is Recommended. Before writing, a request that asks to be interviewed has chosen it: the offer's text is stated without its question and options, so the user knows what waits until after writing, and § Asking follows. After writing, the offer is § After Writing's first question, which a request to be interviewed does not answer.
+Option 1 is Recommended. The offer's message also asks § Asking rule 1's roles question, when it is not skipped. Before writing, a request that asks to be interviewed has chosen it: the offer's text is stated without its question and options, so the user knows what waits until after writing, and § Asking follows. After writing, the offer is § After Writing's first question, which a request to be interviewed does not answer.
 
 ## Asking
 
-1. **Roles first.** One multi-select structured question: which of the gap list's answerer roles does the user answer for? Only those entries are asked: a process owner is asked which system the work runs in, never how a robot reaches it, which is the system's owner's. The question is skipped when the entries name one answerer between them, or the request names the user's roles.
+1. **Roles first.** One multi-select structured question: which of the gap list's answerer roles does the user answer for? Only those entries are asked, each role as its entries name it: a process owner is asked which system the work runs in, never how a robot reaches it, which is the system's owner's, nor how a step is done today, which is for whoever knows the process. The question is skipped when the entries name one answerer between them, or the request names the user's roles. Before writing it is never a turn of its own: it is asked in the offer's message.
 2. **Order.** Before writing: missing before needs confirmation, then process order. After writing: § After Writing.
 3. **Batches.** One prompt holds questions and options within [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget), one entry per question, the Recommended option first (with none recommended, the one built now first), the default named. While entries remain after a batch, its fourth question offers "use the defaults for the rest" (after writing, the rest of the group). A batch before writing is asked alone; its answers can change the verb's product selection.
 4. **New gaps.** An answer that opens a gap adds an entry:
@@ -136,6 +136,6 @@ The gap list is the document's open items:
 - **Conflicts.** An answer outranks the source documents and the defaults, never a platform or compliance constraint or tenant evidence ([design-guide.md](../design/design-guide.md) Verb Rule 11): an answer that breaks one is written as the constraint or the evidence allows and named in the closing summary. In an extracted genome the source is the ground truth: an answer that changes a source behaviour is a ruling, written as one.
 - **`design`.** Each answer is the fact the section in the Home column is written from in Phases 2–3, with no `[SME REVIEW]` for it. An answer that changes a product signal reruns Phase 1 Step 8 before scope confirmation. The SDD's Document History gets one row ([sdd-writing-guide.md](../design/sdd-writing-guide.md) Step 2): `Interview: <n> points answered by <roles>; <n> left open`.
 - **`author`.** Each answer is the fact Step 9 writes in its genome section. An answer that changes a product signal reruns Step 7 first.
-- **After writing** — `extract`, and `interview <SDD_OR_GENOME>`. Each answer is applied as its item's row of [edit-guide.md § Applying the Answers](../edit/edit-guide.md): a ruling, a step change, a partial re-extraction for a `Not covered` or `Unused` object, an answered reading. On a genome with a `Designed in:` line, an item taken from the SDD's own design is a `design` revise first. Its entry reads decided, and an SDD beside the genome is written again from it. An SDD answered this way gets the Document History row too.
+- **After writing** — `extract`, and `interview <SDD_OR_GENOME>`. Each answer is applied as its item's row of [edit-guide.md § Applying the Answers](../edit/edit-guide.md): a ruling, a step change, a partial re-extraction for a `Not covered` or `Unused` object, an answered reading. On a genome with a `Designed in:` line, an item taken from the SDD's own design is a `design` revise first. Its entry reads decided, and an SDD and a PDD beside the genome are written again from it. An SDD answered this way gets the Document History row too.
 - **An SDD with no genome yet** (its `Genome` handoff row names none on disk). Each answer is a `design` revise: the section that holds its subject states it, its marker goes, and its item leaves Action Required; an item answered `default` stays, default-carried ([sdd-writing-guide.md](../design/sdd-writing-guide.md) Step 3). The Document History row is added, Step 4 items 8–10 run again, and a `draft` whose blocking items are all answered flips to `ready`. When the request, or a later message, asks for the genome or a build, the genome follows on the next turn ([sdd-writing-guide.md](../design/sdd-writing-guide.md) Step 5 item 3); otherwise the SDD is the deliverable.
 - **Unanswered entries** stay items, with the marker and default the verb writes for any gap.

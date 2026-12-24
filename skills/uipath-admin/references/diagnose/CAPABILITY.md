@@ -52,7 +52,7 @@ Capability index for diagnosing identity/auth failures, permission denials, IP r
 ## Anti-patterns
 
 - **Never assign/revoke roles while diagnosing.** Present findings first; let the user authorize mutations.
-- **Never retry auth failures.** On 401, the token is missing required scopes — tell user to `uip logout && uip login`.
+- **Never retry auth failures.** On 401, the token is missing required scopes; ask the user to run `uip login` for a new token, and never run it yourself (Critical Rule 4).
 - **Never assume audit scope.** Login events are org-scoped; resource events are tenant-scoped. Ask if ambiguous (Rule 23).
 - **Never guess principal IDs.** Always resolve via `users list --search` or equivalent before high-risk operations.
 - **Never start with traces when check-access can answer the question.** The PDP is faster and more authoritative.

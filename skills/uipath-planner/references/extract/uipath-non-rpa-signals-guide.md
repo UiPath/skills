@@ -59,8 +59,8 @@ Skip `bpmndi:` diagram elements.
 | Signal | Path | Tells you |
 |---|---|---|
 | `"type": "lowCode"`, `metadata.isConversational`, `settings.engine` | `agent.json` | Autonomous vs conversational |
-| `messages[role=system].content` | `agent.json` | Agent instructions — primary source of business rules; paraphrase, never quote verbatim |
-| `messages[role=user].content` with `{{input.x}}`, `@{tools.X}`, `@{contexts.X}`, `@{escalations.X}` | `agent.json` | Inputs used and resources referenced |
+| `messages[role=system].content` | `agent.json` | Agent instructions — primary source of business rules; written as the source spells them ([genome-format-guide.md § Provenance](../shared/genome-format-guide.md)) |
+| `messages[role=user].content` with `{{input.x}}`, `@{tools.X}`, `@{contexts.X}`, `@{escalations.X}` | `agent.json` | Inputs used and resources referenced; the message written as the source spells it, as the instructions are |
 | `inputSchema`, `outputSchema` (`$ref: job-attachment` = file) | `agent.json`, mirrored in `entry-points.json` | Interface |
 | `settings.{model, maxIterations, temperature}` | `agent.json` | Model → Configuration Question, since the tenant decides which models are available; loop budget → Business Rules; temperature → a substep of the step that asks the model |
 | `resources/<Name>/resource.json` `$resourceType: "tool"`, `type`: `process`, `agent`, `api`, `processOrchestration`, `internal`; `location` (`solution` / `external`), `referenceKey`, `properties.{processName, folderPath}` | resources | Tools = handoff edges to other components; `external` = deployed dependency |
@@ -78,7 +78,7 @@ Skip `bpmndi:` diagram elements.
 | `Input` / `Output` / `State` Pydantic or TypedDict classes | graph module | Interface (also in `entry-points.json`) |
 | `sdk.processes.invoke`, `sdk.queues.*`, `sdk.assets.retrieve`, `sdk.buckets.*`, `sdk.tasks.create`, `sdk.context_grounding.*`, `sdk.connections.retrieve`, `sdk.mcp.*` | any `.py` | Tools and side effects → handoff edges, platform resources |
 | `interrupt(InvokeProcess / CreateTask / CreateEscalation(...))`, `EscalateAction(app_name=…)` | any `.py` | HITL checkpoints |
-| System prompt strings passed to the model | any `.py` | Business rules — paraphrase |
+| Prompt strings passed to the model | any `.py` | Business rules, each prompt as the source spells it ([genome-format-guide.md § Provenance](../shared/genome-format-guide.md)) |
 | `bindings.json` `resources[]` (`resource`: `asset`, `queue`, `process`, `bucket`, `app`, `index`, `connection`, `mcpServer`) | root | Platform resources |
 | `bindings.json` / `bindings_v2.json` `EventTrigger`, when one is present (`metadata.Connector`, `ObjectName`, `Operation`, `FilterExpression`) and the `Property` resources whose `ParentResourceKey` names it | root | Triggers row in words. The metadata and property values are quoted in the triggered step's Source Map row as spelled, since the build writes the binding from them |
 | `evaluations/eval-sets/*.json`, `evaluations/evaluators/*.json` | evaluations | Expected behaviour → acceptance criteria |

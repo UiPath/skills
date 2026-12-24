@@ -60,15 +60,20 @@ covered, the full list is used and the service decides.
 Names carry this run's uuid8, so a same-named leftover cannot exist and a peer
 run's in-flight rule is never touched.
 
-Always exits 0 — a seed failure surfaces as a failing criterion, not a harness
-error.
+Exits 1 (abort_setup) when the scenario cannot be built: the catalog or the rule
+list is unreadable, or no candidate event type was accepted. The agent would
+otherwise run against a seed with no selectors and the grader would record an
+infra fault as an agent FAILURE; coder-eval reports the aborted pre_run as an
+ERROR instead. The catalog read is retried once, because a single slow call
+(observed: a 60s timeout on a call that normally answers in ~1s) should not
+abort the run. Missing env configuration still only warns.
 """
 
 import logging
 import os
 import sys
 
-from admin_helpers import peer_test_object, run_cli, scoped, update_seed
+from admin_helpers import abort_setup, peer_test_object, poll, run_cli, scoped, update_seed
 
 logging.basicConfig(level=logging.INFO, format="setup_exclusion_rule: %(message)s")
 logger = logging.getLogger(__name__)
@@ -149,10 +154,13 @@ def looks_protected(*labels):
 
 def candidate_types():
     """Deterministically ordered (type_id, type_name) pairs from the live catalog."""
-    data = run_cli(["admin", "audit", "org", "sources"], timeout=60)
-    if not data or field(data, "Result") != "Success":
-        logger.warning("Could not read 'audit org sources' — no selector ids to seed with")
-        return []
+    def read_catalog():
+        data = run_cli(["admin", "audit", "org", "sources"], timeout=60)
+        return data if data and field(data, "Result") == "Success" else None
+
+    data = poll(read_catalog, max_attempts=2, delay=5)
+    if not data:
+        abort_setup("could not read 'audit org sources' — no selector ids to seed with")
 
     payload = field(data, "Data") or []
     out = []
@@ -192,8 +200,7 @@ def snapshot_existing():
     update_seed()  # mint the uuid8 first, so owned_by_this_run() can answer
     rules = list_rules()
     if rules is None:
-        logger.warning("Could not list exclusion rules — no snapshot recorded")
-        return
+        abort_setup("could not list exclusion rules — no snapshot to tell the agent's rules apart")
     ids, peers = [], 0
     for rule in rules:
         policy_id = field(rule, "PolicyId")
@@ -284,9 +291,7 @@ def main():
     if candidates:
         candidates = ordered_for_this_task(candidates)
     if not candidates:
-        logger.warning("No usable event type in the catalog — recording the name only")
-        update_seed(**{seed_key: entry})
-        return
+        abort_setup("the catalog holds no usable event type — nothing to plan or seed a rule on")
 
     if plan_only:
         type_id, type_name, source_name, target_name = candidates[0]
@@ -328,8 +333,7 @@ def main():
         logger.info("Event type '%s' rejected (%s) — trying the next candidate",
                     type_name, code or "no code")
 
-    logger.warning("No candidate event type was accepted — recording the name only")
-    update_seed(**{seed_key: entry})
+    abort_setup(f"no candidate event type was accepted for rule '{name}' — see the CLI errors above")
 
 
 main()

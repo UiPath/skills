@@ -29,8 +29,7 @@ ONE Terminate with several incoming edges, as the canvas draws it.
 Needs `@uipath/maestro-builder-sdk` 6.32.2 or later; an older SDK refuses the
 ref as `REF_INTO_PORT_LIST`,
 <!--skill-flavor:terminate-ref-sdk-upgrade:start-->
-so upgrade with
-`npm install -g @uipath/maestro-builder-sdk@latest`.
+so upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:terminate-ref-sdk-upgrade:end-->
 
 ```ts
@@ -39,9 +38,7 @@ so upgrade with
 ```
 
 - The Terminate may sit inside another path (an HTTP `branch-*`, a
-  human-task `outcome-*`, a `.stepSwitch` arm, an `.entryPoint` prefix). A ref
-  into a STEP inside a `branch-*` or `outcome-*` list is still
-  `REF_INTO_PORT_LIST`; a Terminate runs nothing after itself, so it is allowed.
+  human-task `outcome-*`, a `.stepSwitch` arm, an `.entryPoint` prefix).
 - Spell each Terminate ONCE. Two `.terminate`s asking for the same name are
   refused (`DUP_STEP`, by `check` and by `compile`). They are not renamed
   `stopFailed2`. Stop the other paths with `.stepToRef('<name>')`. A step and a

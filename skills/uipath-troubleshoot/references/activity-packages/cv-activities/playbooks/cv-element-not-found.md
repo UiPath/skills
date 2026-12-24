@@ -62,11 +62,13 @@ What to look for:
 
 Walk the decision tree. Choose the first branch whose evidence holds. Do not apply a branch whose ruling-out evidence is present.
 
+**No dump available.** For a faulting CV Click / Type Into / Get Text (not `CvElementExistsWithDescriptor`, see the Branch B anti-fabrication note): if the `*_ComputerVision` dump cannot be obtained (not fetchable, and the user cannot be asked or cannot supply it) and the trace has neither `Could not get screenshot` nor an OCR-engine error, quote "UI changed since design time." from What can cause it as the cause and the missing dump as the gap next to it. Make Branch A's **UI changed** re-indicate fix the Repair, and say that reading the dump, once available, confirms the cause before the re-indication is applied. List the Branch B/C causes as the alternatives the dump would rule out. This is the playbook default that the SKILL.md § 6 insufficient-evidence path and the `presenting.md` reduced-confidence terminal defer to: do not make obtaining the dump the Repair, and do not stop at an unranked list of causes.
+
 > **Not applicable — do NOT recommend:** the **Healing Agent** and selector-improvement remedies (`selector-failure-*` playbooks) are **UIA-selector** features. They do NOT apply to CV `Cv*WithDescriptor` activities, which match a visual **descriptor**, not a UIA selector. The fix for a CV find failure is descriptor **re-indication** (Branch A) / scope or OCR correction (Branches B/C) — never selector healing. Recommending Healing Agent here is a misattribution.
 
 ### Branch A — Genuine descriptor mismatch (UI changed, anchors moved, DPI scale mismatch)
 
-**Evidence (required to apply):** the dump screenshot shows the expected application screen rendered normally, AND the target is absent, visually changed, or relocated relative to its anchors. OCR/detected text in the dump is populated (rules out Branch C). No `Could not get screenshot` trace (rules out Branch B).
+**Evidence (required to apply):** the dump screenshot shows the expected application screen rendered normally, AND the target is absent, visually changed, or relocated relative to its anchors. OCR/detected text in the dump is populated (rules out Branch C). No `Could not get screenshot` trace (rules out Branch B). Exception: with no dump, see **No dump available** above.
 
 **Fixes:**
 - **UI changed.** Re-indicate the target against the current screen to regenerate the descriptor. If only a label/text drifted, loosen the descriptor's text/fuzzy matching for the volatile part.

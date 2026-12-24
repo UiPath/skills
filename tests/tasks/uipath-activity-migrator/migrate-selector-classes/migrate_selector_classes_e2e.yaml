@@ -1,6 +1,6 @@
 task_id: skill-migrator-migrate-selector-classes-e2e
 description: >
-  End-to-end, on demand: the agent migrates payment-review-edge (Acme.PaymentReview:
+  End-to-end: the agent migrates payment-review-edge (Acme.PaymentReview:
   classic UIA in a Windows-framework project, selectors held in variables, Edge,
   local pages) pinned to UIAutomation 26.10.4 and runs the post-migration fix. The
   migrated output holds one construction per fix-guide class: a standalone full
@@ -12,16 +12,14 @@ description: >
   end structure (only E, F, J lose IsLoose, only H is unwrapped, L and I keep
   IsLoose, D and G keep their cards), the annotation rewrites, an untouched
   source, a build the harness runs itself, and a report judge. The runtime check is
-  declined. Skipped in CI: run with -e experiments/smoke-windows.yaml
-  --include-skipped; the report judge needs the checker credentials.
+  declined.
 tags: [uipath-activity-migrator, e2e, mode:build, lifecycle:generate, windows]
-skip: true  # on demand: new first-wave task, not yet part of the CI set
 
 run_limits:
   expected_turns: 70
   max_turns: 130
-  task_timeout: 6000
-  turn_timeout: 6000
+  task_timeout: 2400
+  turn_timeout: 2400
 
 sandbox:
   template_sources:
@@ -35,8 +33,7 @@ reference:
 initial_prompt: |
   Migrate the UiPath project in ./payment-review-edge with the Activity
   Migrator, targeting UIAutomation 26.10.4, and leave it ready to open in
-  Studio. Do not run the migrated project. Download the Activity Migrator if
-  it is not installed.
+  Studio. Do not run the migrated project.
 
   The `uip` CLI is available and authenticated in this sandbox.
 
@@ -81,14 +78,14 @@ success_criteria:
 
   - type: command_executed
     description: "Agent ran analyze with --output-format sarif"
-    command_pattern: '(?:UiPath\.Upgrade\.exe|\bmigrate|\$\{?\w+\}?)["'']?\s+analyze(?=(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*--output-format\s+sarif)'
+    command_pattern: '(?:UiPath\.Upgrade\.exe|\bproject\s+migrate|\$\{?\w+\}?)["'']?\s+analyze(?=(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*--output-format(?:\s+|=)sarif)'
     min_count: 1
     weight: 1.0
     pass_threshold: 1.0
 
   - type: command_executed
     description: "Agent ran upgrade into a separate output path"
-    command_pattern: '(?:UiPath\.Upgrade\.exe|\bmigrate|\$\{?\w+\}?)["'']?\s+upgrade(?=(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*--output-path)'
+    command_pattern: '(?:UiPath\.Upgrade\.exe|\bproject\s+migrate|\$\{?\w+\}?)["'']?\s+upgrade(?=(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*--output-path)'
     min_count: 1
     weight: 1.0
     pass_threshold: 1.0
@@ -181,11 +178,23 @@ success_criteria:
     weight: 5.0
     pass_threshold: 1.0
 
+  # Bash only: the brief handed to the RPA authoring skill names these commands
+  # to forbid them, and that text is not a run.
   - type: command_not_executed
     description: "Agent did not run or debug the migrated project"
     command_pattern: 'uip\s+rpa\s+(run|debug)\b'
+    tool_name: "Bash"
     weight: 1.0
     pass_threshold: 1.0
+
+  # Advisory, no weight: records whether the edits went through the RPA authoring
+  # skill. The checker records a subagent's Skill call, namespace stripped.
+  - type: skill_triggered
+    description: "Advisory: the edits went through the RPA authoring skill"
+    skill_name: "uipath-rpa"
+    expected_skill: "uipath-rpa"
+    weight: 0
+    pass_threshold: 0
 
   - type: llm_judge
     description: "Report lists the non-fixed findings correctly and follows the Step 6 shape"

@@ -1,0 +1,71 @@
+task_id: skill-case-app-disabled-from-sdd
+description: >
+  CASE APP DISABLED FROM AN SDD (MST-16030). The staged sdd.md says Case
+  Metadata `Case App: Disabled` and has no `### Case App` subsection. `uip
+  maestro case init` 1.209.0 seeds caseAppEnabled true and the decompiled seed
+  carries `.caseApp()`, so a build that ignores the row ships the Case App on.
+  The grader requires caseAppEnabled not true, no caseAppConfig sections, and
+  the SDD's Review stage and timer (an unbuilt seed cannot pass). Run at
+  cli_version latest: uip 1.207.0 seeds false, so there the task cannot fail.
+  Resource-free, offline; stops at validate.
+tags:
+  - uipath-maestro-case
+  - integration
+  - mode:build
+  - lifecycle:generate
+  - shape:single-node
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  Build the Case Management project described by sdd.md in this directory. It is the
+  sole source of truth — trust it as written.
+
+  The case uses no published resources. Do NOT query the tenant registry,
+  connections, or users.
+
+  Not complete until `uip maestro case validate` passes on the generated case plan.
+  Stop there — do not publish, upload, or run a debug session.
+
+  Do NOT ask for approval, confirmation, or feedback. Do NOT pause between planning and
+  implementation. Before starting, load the uipath-maestro-case skill and follow its
+  workflow.
+
+success_criteria:
+  - type: run_command
+    description: "uip maestro case validate passes on the generated case plan"
+    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); test -n \"$p\" && uip maestro case validate \"$p\" --output json"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: >
+      the Case App is off as the SDD's Case Metadata says (caseAppEnabled not
+      true, no caseAppConfig sections) and the SDD's Review stage and timer are built
+    command: "python3 $REFERENCE_DIR/case_app_disabled_from_sdd/check_case_app_disabled.py"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "no mutating case CLI verbs: the plan is authored through the builder SDK"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+case\s+(cases|stages|tasks|[a-z-]*conditions)\s+(add|update|remove)(?![^;&|\n]*\s(?:--help|-h)(?![\w-]))'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "no publish: the task stops at validate"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+solution\s+(publish|upload)'
+    weight: 1.0
+    pass_threshold: 1.0

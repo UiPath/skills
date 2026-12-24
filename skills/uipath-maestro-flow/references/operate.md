@@ -31,7 +31,7 @@ writes every node 96 × 96 on one row at y = 144 (an agent node's `ui.size` is
 (never on a merged or `.layout()` file), and in a `.layout()` give each agent
 node `dim(288, 96)` and each container at least `dim(560, 320)`;
 <!--skill-flavor:compile-layout-sdk-upgrade:start-->
-or upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+or upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:compile-layout-sdk-upgrade:end-->
 
 Add nodes in the `.flow.ts` source and recompile; `compile` positions them. A node added to the `.flow` outside `compile` (a hand edit) lands at `layout.nodes[<id>].position` 0,0: on a file without an author-chosen layout, run `format` and confirm every `layout.nodes` entry has a distinct position. With an author-chosen layout, skip `format` and place the nodes in source with `.layout()` (below), then recompile.
@@ -73,22 +73,18 @@ Rules:
 3. **Name every node, or none.** A missing entry falls back to compile's one-row placeholder, which lands on top of your layout. A key that names no node is dropped with a `LAYOUT_UNKNOWN_KEY` warning (an SDK older than 6.115.0 fails `compile` on it); remove it.
 4. **Never `format` a file whose source sets `.layout()`.** `format` re-lays out every node and discards the source's positions, exactly as it does to a merged brownfield file.
 <!--skill-flavor:layout-sdk-version:start-->
-5. **`at` and `dim` need `@uipath/maestro-builder-sdk` 6.36.0 or later** — check that `dist/api-index.md` in the SDK copy in use lists them. If not, upgrade that copy: run `npm install @uipath/maestro-builder-sdk@latest` in a workspace with its own `node_modules` copy (used before the global one), else run `npm install -g @uipath/maestro-builder-sdk@latest`; or write `{ position: { x, y } }` with optional `size: { width, height }`.
+5. **`at` and `dim` need `@uipath/maestro-builder-sdk` 6.36.0 or later** — check that `dist/api-index.md` in the SDK copy in use lists them. If not, upgrade that copy: in a workspace with its own `node_modules` copy (used before the global one), else the global one; or write `{ position: { x, y } }` with optional `size: { width, height }`.
 <!--skill-flavor:layout-sdk-version:end-->
 
 ## Refresh solution resources first
 
 <!--skill-flavor:refresh-command:start-->
-```bash
-uip solution resources refresh --solution-folder <SolutionDir> --output json
-```
+Refresh them with the `uipath-solution` skill (its resource refresh for `<SolutionDir>`).
 <!--skill-flavor:refresh-command:end-->
 
 <!--skill-flavor:refresh-when:start-->
 Run this before `solution upload`, `solution pack` or `flow debug`, every time. It syncs connection and process declarations from `bindings_v2.json`; stale declarations cause runtime binding errors even when the `.flow` is correct.
 <!--skill-flavor:refresh-when:end-->
-
-There is no positional solution argument. Omit `--solution-folder` only from the solution root.
 
 ## Publish
 
@@ -118,7 +114,7 @@ Pass the solution root containing the `.uipx`, or `.` from inside it. From a nes
 UIP_LOG_LEVEL=info uip maestro flow debug <project-dir> --output json
 ```
 
-Pass the PROJECT directory containing `project.uiproj`. `flow debug` executes the flow for real; it is not validation (`validate` is). If the user can answer and did not request a run, ask once before the first run, even when the request is for a flow that works; that yes covers the fix-and-re-run loop on the flow the user asked to get working this turn. With nobody to ask, run it when the request is for a flow that works, unless a connection was guessed ([bindings.md](bindings.md#where-both-values-come-from)); otherwise report the flow as unverified rather than letting a passing `validate` stand as the result. Debug overwrites the Studio Web solution whose `SolutionId` matches local `.uipx`. A request to run or debug the flow covers that overwrite; when you ask before the first run on a solution not scaffolded this turn, the question names it. Headless, never debug a solution not scaffolded this turn. If the user says they edited it in Studio Web, or a debug refuses with `ErrorCode: confirmation_required`, run `uip solution download <SOLUTION_ID> -d <SCRATCH_DIR> --extract --output json` into a folder outside the solution, and bring the Studio Web changes into the `.flow.ts` source through [Editing an existing flow](../SKILL.md#editing-an-existing-flow), keeping both sides' edits. Only then debug; after that refusal, re-run with `uip maestro flow debug <project-dir> --force`.
+Pass the PROJECT directory containing `project.uiproj`. `flow debug` executes the flow for real; it is not validation (`validate` is). After *Build it*, never ask about a run: run it only when the request asked for one, otherwise the final report's `Unverified:` says the flow did not run. If the user can answer and did not request a run, ask once before the first run, even when the request is for a flow that works; that yes covers the fix-and-re-run loop on the flow the user asked to get working this turn. With nobody to ask, run it when the request is for a flow that works, unless a connection was guessed ([bindings.md](bindings.md#where-both-values-come-from)); otherwise report the flow as unverified rather than letting a passing `validate` stand as the result. Debug overwrites the Studio Web solution whose `SolutionId` matches local `.uipx`. A request to run or debug the flow covers that overwrite; when you ask before the first run on a solution not scaffolded this turn, the question names it. Headless, never debug a solution not scaffolded this turn. If the user says they edited it in Studio Web, or a debug refuses with `ErrorCode: confirmation_required`, run `uip solution download <SOLUTION_ID> -d <SCRATCH_DIR> --extract --output json` into a folder outside the solution, and bring the Studio Web changes into the `.flow.ts` source through [Editing an existing flow](../SKILL.md#editing-an-existing-flow), keeping both sides' edits. Only then debug; after that refusal, re-run with `uip maestro flow debug <project-dir> --force`.
 <!--skill-flavor:operate-debug:end-->
 
 Operational constraints:
@@ -132,6 +128,7 @@ Operational constraints:
 - **`Debug polling timed out after <N>s` is not a failure.** The run continues server-side. Take `instanceId` from stderr and poll `uip maestro flow debug-instance status <INSTANCE_ID> --output json`.
 <!--skill-flavor:operate-debug-wait:end-->
 - **An RPA step does not run under a headless debug** ([rpa-workflow.md](rpa-workflow.md#evidence-boundary)).
+- **A flow that starts on a connector event replays the newest matching event.** It does not wait, and inputs do not change the event. Cause the event first, then debug ([event-trigger.md](event-trigger.md#debugging-an-event-started-flow)).
 <!--skill-flavor:operate-debug-scratch-copy:start-->
 - **Every process and connection node must resolve.** Missing tenant resources (a placeholder process key, a stub connection) prevent provisioning and starting; `Data.missingResources` names them although `check` and `validate` pass. To debug the rest, debug a scratch copy without those nodes, delete it afterward, and report the run as the copy's.
 <!--skill-flavor:operate-debug-scratch-copy:end-->
@@ -207,6 +204,8 @@ uip maestro flow process run <process-key> <folder-key> --output json \
 ```
 
 `process list` also accepts `--folder-path <path>` instead of `--folder-key`. For `process list`, take `<folder-key>` from the user or `Key` in `uip or folders list --output json`; for `process run`, its list entry's `folderKey` also works.
+
+A flow with a form trigger starts when a person submits its form. The form's link, and who can submit it: [form-trigger.md § The form's link](form-trigger.md#the-forms-link).
 
 Only `process run` lets `--attachment` override `--inputs` on key collision. Its `--validate` accepts pre-uploaded attachment references for file slots and is not a dry run: after validation it starts a real job. Give `types.file` inputs with `flow process run --attachment`, never `uip or jobs start --attachment`.
 

@@ -1,0 +1,21 @@
+{
+  "Result": "Success",
+  "Code": "ContextsList",
+  "Data": [
+    {
+      "Name": "NATIVE_APP",
+      "Current": false
+    },
+    {
+      "Name": "CHROMIUM",
+      "Current": true
+    }
+  ],
+  "Pagination": {
+    "Returned": 2,
+    "Limit": 20,
+    "Offset": 0,
+    "Total": 2,
+    "HasMore": false
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "$id": "entry-points.json",
+  "entryPoints": [
+    {
+      "filePath": "content/new.bpmn#manualTrigger1",
+      "uniqueId": "c92df849-ffaa-449d-83a9-682e29fd2ccc",
+      "type": "flow",
+      "input": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "$ref": "#/definitions/job-attachment"
+          },
+          "customerEmail": {
+            "type": "string",
+            "title": "customerEmail"
+          }
+        },
+        "definitions": {
+          "job-attachment": {
+            "type": "object",
+            "properties": {
+              "ID": {
+                "type": "string",
+                "description": "Orchestrator attachment key"
+              },
+              "FullName": {
+                "type": "string",
+                "description": "File name"
+              },
+              "MimeType": {
+                "type": "string",
+                "description": "The MIME type of the content, such as \"application/json\" or \"image/png\""
+              },
+              "Metadata": {
+                "type": "object",
+                "description": "Dictionary<string, string> of metadata",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "ID"
+            ],
+            "x-uipath-resource-kind": "JobAttachment"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "trackingNumber": {
+            "type": "string",
+            "title": "trackingNumber"
+          },
+          "carrier": {
+            "type": "string",
+            "title": "carrier"
+          },
+          "shipDate": {
+            "type": "string",
+            "title": "shipDate"
+          },
+          "promisedDate": {
+            "type": "string",
+            "title": "promisedDate"
+          },
+          "destination": {
+            "type": "string",
+            "title": "destination"
+          },
+          "weatherSummary": {
+            "type": "string",
+            "title": "weatherSummary"
+          },
+          "riskLevel": {
+            "type": "string",
+            "title": "riskLevel"
+          },
+          "reason": {
+            "type": "string",
+            "title": "reason"
+          },
+          "customerMessage": {
+            "type": "string",
+            "title": "customerMessage"
+          },
+          "emailStatus": {
+            "type": "string",
+            "title": "emailStatus"
+          }
+        }
+      },
+      "displayName": "Manual trigger"
+    },
+    {
+      "filePath": "content/ba3f642a-5b09-48ea-8048-5ea220077a22/agent.json",
+      "uniqueId": "ba3f642a-5b09-48ea-8048-5ea220077a22",
+      "type": "agent",
+      "targetRuntime": "pythonAgent",
+      "input": {
+        "type": "object",
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "riskLevel": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "weatherSummary": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "customerMessage": {
+            "type": "string"
+          }
+        }
+      },
+      "displayName": "assess",
+      "hiddenAtDesignTime": true
+    }
+  ]
+}

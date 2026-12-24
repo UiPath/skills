@@ -315,6 +315,10 @@ jobs:
             fi
             sleep 5
           done
+          # Record the tokens this run hands out, for the publication scrub
+          # (.github/scripts/scrub-run-artifacts.py), which refuses to publish without it.
+          (umask 077; grep -E '^UIPATH_(ACCESS|REFRESH)_TOKEN=' "$HOME/.uipath/.auth" | cut -d= -f2- \
+            | awk 'length > 28' >> "$RUNNER_TEMP/issued-tokens") || true
           # Smoke check the auth context is recognized. Failure here fails
           # the job — we'd rather not run smoke tasks against a broken
           # login state and chase mysterious sign-in errors per task.
@@ -427,22 +431,34 @@ jobs:
       # Upload as early as possible so the report artifact is available
       # for post-mortem regardless of whether later gate/summary steps
       # crash.
-      - name: Upload HTML / JSON eval report
+      # The repo is public, so an artifact is readable by any signed-in GitHub user,
+      # and the agent ran with the secrets below in reach; these transcripts used to
+      # ship unredacted. Publish only what scrub-run-artifacts.py keeps, from a
+      # staged COPY: the threshold step below reads the originals. continue-on-error:
+      # this job is a required check, and a failed scrub must withhold the artifact,
+      # not block every PR.
+      - name: Scrub eval results for publication
+        id: scrub
         if: always()
+        continue-on-error: true
+        shell: bash
+        env:
+          AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
+          UIPATH_PASSWORD:          ${{ secrets.UIPATH_PASSWORD }}
+          PUBLISH_DIR:              ${{ runner.temp }}/publish
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/stage-run-dirs.py tests/runs "$PUBLISH_DIR" > "$RUNNER_TEMP/staged.txt"
+          while IFS= read -r run; do
+            python3 .github/scripts/scrub-run-artifacts.py "$run"
+          done < "$RUNNER_TEMP/staged.txt"
+
+      - name: Upload HTML / JSON eval report
+        if: always() && steps.scrub.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: eval-report-${{ github.run_id }}
-          path: |
-            tests/runs/*/experiment.html
-            tests/runs/*/experiment.md
-            tests/runs/*/experiment.json
-            tests/runs/*/experiment.log
-            tests/runs/*/*/variant.html
-            tests/runs/*/*/variant.md
-            tests/runs/*/*/variant.json
-            tests/runs/**/task.html
-            tests/runs/**/task.json
-            tests/runs/**/task.log
+          path: ${{ runner.temp }}/publish
           if-no-files-found: warn
           retention-days: 14
 

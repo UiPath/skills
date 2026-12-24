@@ -1,0 +1,484 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" exporter="UiPath Maestro (https://uipath.com)" exporterVersion="1.207.0">
+  <bpmn:process id="Process_1" name="InvoiceEscalation">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="invoiceId" name="Invoice ID" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="invoiceIdIn" name="invoiceIdIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="Process_1" default="Pending" />
+        <uipath:inputOutput id="outcome" name="outcome" type="string" elementId="Process_1" default="RUNNING" />
+        <uipath:inputOutput id="reminders" name="reminders" type="number" elementId="Process_1" default="0" />
+        <uipath:inputOutput id="approvalError" name="Error" type="jsonSchema" elementId="approve_onError">{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"detail":{"type":"string"},"category":{"type":"string"},"status":{"type":"number"},"element":{"type":"string"}}}</uipath:inputOutput>
+        <uipath:inputOutput id="vendorLookup_code" name="code" type="number" elementId="vendorLookup" />
+        <uipath:inputOutput id="vendorLookup_headers" name="headers" type="json" elementId="vendorLookup" />
+        <uipath:inputOutput id="vendorLookup_response" name="body" type="json" elementId="vendorLookup" />
+        <uipath:inputOutput id="vendorLookup_Error" name="Error" type="jsonSchema" elementId="vendorLookup" />
+        <uipath:inputOutput id="poLookup_code" name="code" type="number" elementId="poLookup" />
+        <uipath:inputOutput id="poLookup_headers" name="headers" type="json" elementId="poLookup" />
+        <uipath:inputOutput id="poLookup_response" name="body" type="json" elementId="poLookup" />
+        <uipath:inputOutput id="poLookup_Error" name="Error" type="jsonSchema" elementId="poLookup" />
+        <uipath:inputOutput id="post_response" name="post_response" type="json" elementId="post" />
+        <uipath:inputOutput id="post_Error" name="post_Error" type="json" elementId="post" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="bodyYna9C" name="uipath-uipath-http connection" type="string" default="ImplicitConnection" resource="Connection" resourceKey="ImplicitConnection" propertyAttribute="ConnectionId" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+      <uipath:intsvcActivityConfig version="v2" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Invoice received">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="7f87e6bc-eafa-430f-8eb1-1b474bfde3db" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="Invoice ID" type="string" source="=vars.invoiceId" var="invoiceIdIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_enrich</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:parallelGateway id="enrich">
+      <bpmn:incoming>Flow_Event_start_enrich</bpmn:incoming>
+      <bpmn:outgoing>Flow_enrich_vendorLookup</bpmn:outgoing>
+      <bpmn:outgoing>Flow_enrich_poLookup</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:sendTask id="vendorLookup" name="Vendor lookup">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="connectorKey" type="string" value="uipath-uipath-http" />
+            <uipath:input name="connection" type="string" value="=bindings.bodyYna9C" />
+            <uipath:input name="resourceKey" type="string" />
+            <uipath:input name="method" type="string" value="POST" />
+            <uipath:input name="path" type="string" value="/http-request" />
+            <uipath:input name="objectName" type="string" value="http-request" />
+            <uipath:input name="metadata" type="json"><![CDATA[{"activityPropertyConfiguration":{"configuration":"=jsonString:{\"essentialConfiguration\":{\"connectorVersion\":\"1.4.50\",\"executionType\":null,\"customFieldsRequestDetails\":null,\"instanceParameters\":{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\"},\"objectName\":\"http-request\",\"operation\":\"create\",\"packageVersion\":\"1.0.0\",\"httpMethod\":\"POST\",\"path\":\"/http-request\",\"unifiedTypesCompatible\":true,\"savedJitInputFieldId\":\"in_http-request\"}}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","errorState":{"issues":[]}},"activityMetadata":{"activity":{"displayName":"HTTP Request","description":"Use HTTP requests to interact with APIs via the selected connector and connection configuration.","category":"","configuration":"{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\",\"supportsStreaming\":false,\"subType\":\"method\"}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","isEnabled":true}},"inputMetadata":{},"telemetryData":{"connectorKey":"uipath-uipath-http","connectorName":"HTTP","operationType":"create","objectName":"http-request","objectDisplayName":"HTTP Request","primaryKeyName":""}}]]></uipath:input>
+            <uipath:input name="activityConfigurationVersion" type="string" value="v2" />
+          </uipath:context>
+          <uipath:input name="pathParameters" type="json" target="pathParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="queryParameters" type="json" target="queryParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="body" type="json" target="body"><![CDATA[{"authentication":"manual","method":"GET","url":"=js:\"https://erp.example.com/vendors/by-invoice/\" + vars.invoiceIdIn"}]]></uipath:input>
+          <uipath:output name="code" type="number" source="=response.code" var="vendorLookup_code" />
+          <uipath:output name="headers" type="object" source="=response.headers" var="vendorLookup_headers" />
+          <uipath:output name="body" type="object" source="=response.body" var="vendorLookup_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="vendorLookup_Error" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_enrich_vendorLookup</bpmn:incoming>
+      <bpmn:outgoing>Flow_vendorLookup_enrich_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="poLookup" name="Purchase order lookup">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="connectorKey" type="string" value="uipath-uipath-http" />
+            <uipath:input name="connection" type="string" value="=bindings.bodyYna9C" />
+            <uipath:input name="resourceKey" type="string" />
+            <uipath:input name="method" type="string" value="POST" />
+            <uipath:input name="path" type="string" value="/http-request" />
+            <uipath:input name="objectName" type="string" value="http-request" />
+            <uipath:input name="metadata" type="json"><![CDATA[{"activityPropertyConfiguration":{"configuration":"=jsonString:{\"essentialConfiguration\":{\"connectorVersion\":\"1.4.50\",\"executionType\":null,\"customFieldsRequestDetails\":null,\"instanceParameters\":{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\"},\"objectName\":\"http-request\",\"operation\":\"create\",\"packageVersion\":\"1.0.0\",\"httpMethod\":\"POST\",\"path\":\"/http-request\",\"unifiedTypesCompatible\":true,\"savedJitInputFieldId\":\"in_http-request\"}}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","errorState":{"issues":[]}},"activityMetadata":{"activity":{"displayName":"HTTP Request","description":"Use HTTP requests to interact with APIs via the selected connector and connection configuration.","category":"","configuration":"{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\",\"supportsStreaming\":false,\"subType\":\"method\"}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","isEnabled":true}},"inputMetadata":{},"telemetryData":{"connectorKey":"uipath-uipath-http","connectorName":"HTTP","operationType":"create","objectName":"http-request","objectDisplayName":"HTTP Request","primaryKeyName":""}}]]></uipath:input>
+            <uipath:input name="activityConfigurationVersion" type="string" value="v2" />
+          </uipath:context>
+          <uipath:input name="pathParameters" type="json" target="pathParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="queryParameters" type="json" target="queryParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="body" type="json" target="body"><![CDATA[{"authentication":"manual","method":"GET","url":"=js:\"https://erp.example.com/purchase-orders/by-invoice/\" + vars.invoiceIdIn"}]]></uipath:input>
+          <uipath:output name="code" type="number" source="=response.code" var="poLookup_code" />
+          <uipath:output name="headers" type="object" source="=response.headers" var="poLookup_headers" />
+          <uipath:output name="body" type="object" source="=response.body" var="poLookup_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="poLookup_Error" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_enrich_poLookup</bpmn:incoming>
+      <bpmn:outgoing>Flow_poLookup_enrich_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:parallelGateway id="enrich_join">
+      <bpmn:incoming>Flow_vendorLookup_enrich_join</bpmn:incoming>
+      <bpmn:incoming>Flow_poLookup_enrich_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_enrich_join_approve</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="approve" name="Approve invoice">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"3f668426-99a4-5dc4-ac8a-5c0eb4feaba6","fields":[{"id":"invoiceId","label":"Invoice ID","type":"string","direction":"input","binding":"vars.invoiceIdIn"},{"id":"vendor","label":"Vendor","type":"object","direction":"input","binding":"vars.vendorLookup_response"},{"id":"purchaseOrder","label":"Purchase order","type":"object","direction":"input","binding":"vars.poLookup_response"}],"outcomes":[{"id":"approve","name":"Approve","type":"string","isPrimary":true,"action":"Continue"},{"id":"reject","name":"Reject","type":"string","isPrimary":false,"action":"Continue"},{"id":"needs-info","name":"Needs info","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="3f668426-99a4-5dc4-ac8a-5c0eb4feaba6" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"invoiceId":"vars.invoiceIdIn","vendor":"vars.vendorLookup_response","purchaseOrder":"vars.poLookup_response"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="=js:&quot;Invoice &quot; + vars.invoiceIdIn" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"invoiceId":{"type":"string","title":"Invoice ID"},"vendor":{"type":"object","title":"Vendor"},"purchaseOrder":{"type":"object","title":"Purchase order"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"invoiceId":"=vars.invoiceIdIn","vendor":"=vars.vendorLookup_response","purchaseOrder":"=vars.poLookup_response"}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_enrich_join_approve</bpmn:incoming>
+      <bpmn:incoming>Flow_requestInfo_approve</bpmn:incoming>
+      <bpmn:outgoing>Flow_approve_route</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="approve_onTimer" name="Still waiting" cancelActivity="false" attachedToRef="approve">
+      <bpmn:outgoing>Flow_approve_onTimer_nudge</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P2D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:task id="nudge" name="Send reminder">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="reminders" type="number" source="=js:vars.reminders + 1" var="reminders" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_approve_onTimer_nudge</bpmn:incoming>
+      <bpmn:outgoing>Flow_nudge_reminded</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="reminded" name="Reminder sent">
+      <bpmn:incoming>Flow_nudge_reminded</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent cancelActivity="true" id="approve_onError" name="Approval failed" attachedToRef="approve">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="uipath:Activity" version="v1" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="approvalError" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_approve_onError_recordApprovalError</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:task id="recordApprovalError" name="Record approval error">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="outcome" type="string" source="=js:&quot;APPROVAL_FAILED: &quot; + vars.approvalError.message" var="outcome" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_approve_onError_recordApprovalError</bpmn:incoming>
+      <bpmn:outgoing>Flow_recordApprovalError_route</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="route" default="Flow_route_markRejected">
+      <bpmn:incoming>Flow_approve_route</bpmn:incoming>
+      <bpmn:incoming>Flow_recordApprovalError_route</bpmn:incoming>
+      <bpmn:outgoing>Flow_route_markApproved</bpmn:outgoing>
+      <bpmn:outgoing>Flow_route_requestInfo</bpmn:outgoing>
+      <bpmn:outgoing>Flow_route_markRejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="markApproved" name="Mark approved">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="outcome" type="string" source="=js:&quot;APPROVED&quot;" var="outcome" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_route_markApproved</bpmn:incoming>
+      <bpmn:outgoing>Flow_markApproved_post</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="requestInfo" name="Ask the vendor">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="outcome" type="string" source="=js:&quot;AWAITING_VENDOR&quot;" var="outcome" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_route_requestInfo</bpmn:incoming>
+      <bpmn:outgoing>Flow_requestInfo_approve</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="markRejected" name="Mark rejected">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="outcome" type="string" source="=js:vars.decision == &quot;Reject&quot; ? &quot;REJECTED&quot; : vars.outcome" var="outcome" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_route_markRejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_markRejected_rejected</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="rejected" name="Rejected">
+      <bpmn:incoming>Flow_markRejected_rejected</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:scriptTask id="post" name="Post to ledger" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="post_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="post_Error" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_markApproved_post</bpmn:incoming>
+      <bpmn:outgoing>Flow_post__Implicit_EndEvent</bpmn:outgoing>
+      <bpmn:script>return { posted: true, invoiceId: vars.invoiceIdIn };</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:endEvent id="_Implicit_EndEvent" name="Posted">
+      <bpmn:incoming>Flow_post__Implicit_EndEvent</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="failures" name="Failure net" triggeredByEvent="true">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="failures_Error" name="Error" type="jsonSchema" elementId="failures_start">{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"detail":{"type":"string"},"category":{"type":"string"},"status":{"type":"number"},"element":{"type":"string"}}}</uipath:inputOutput>
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:startEvent id="failures_start">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="Error" type="jsonSchema" source="=Error" var="failures_Error" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:outgoing>Flow_failures_start_failureKind</bpmn:outgoing>
+        <bpmn:errorEventDefinition />
+      </bpmn:startEvent>
+      <bpmn:exclusiveGateway id="failureKind" default="Flow_failureKind_flagUnknown">
+        <bpmn:incoming>Flow_failures_start_failureKind</bpmn:incoming>
+        <bpmn:outgoing>Flow_failureKind_flagOutage</bpmn:outgoing>
+        <bpmn:outgoing>Flow_failureKind_flagUnknown</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:task id="flagOutage" name="Flag ERP outage">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="outcome" type="string" source="=js:&quot;FAILED_ERP_OUTAGE&quot;" var="outcome" custom="true" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_failureKind_flagOutage</bpmn:incoming>
+        <bpmn:outgoing>Flow_flagOutage_outage</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:endEvent id="outage" name="Escalated to IT">
+        <bpmn:incoming>Flow_flagOutage_outage</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:task id="flagUnknown" name="Flag for finance">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="outcome" type="string" source="=js:&quot;FAILED: &quot; + JSON.parse(vars.failures_Error).message" var="outcome" custom="true" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_failureKind_flagUnknown</bpmn:incoming>
+        <bpmn:outgoing>Flow_flagUnknown_unhandled</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:endEvent id="unhandled" name="Escalated to finance">
+        <bpmn:incoming>Flow_flagUnknown_unhandled</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_failures_start_failureKind" sourceRef="failures_start" targetRef="failureKind" />
+      <bpmn:sequenceFlow id="Flow_failureKind_flagOutage" name="ERP outage" sourceRef="failureKind" targetRef="flagOutage">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:String(JSON.parse(vars.failures_Error).code || "").indexOf("ERP") &gt;= 0</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_flagOutage_outage" sourceRef="flagOutage" targetRef="outage" />
+      <bpmn:sequenceFlow id="Flow_failureKind_flagUnknown" name="Anything else" sourceRef="failureKind" targetRef="flagUnknown" />
+      <bpmn:sequenceFlow id="Flow_flagUnknown_unhandled" sourceRef="flagUnknown" targetRef="unhandled" />
+    </bpmn:subProcess>
+    <bpmn:sequenceFlow id="Flow_Event_start_enrich" sourceRef="Event_start" targetRef="enrich" />
+    <bpmn:sequenceFlow id="Flow_enrich_vendorLookup" sourceRef="enrich" targetRef="vendorLookup" />
+    <bpmn:sequenceFlow id="Flow_enrich_poLookup" sourceRef="enrich" targetRef="poLookup" />
+    <bpmn:sequenceFlow id="Flow_vendorLookup_enrich_join" sourceRef="vendorLookup" targetRef="enrich_join" />
+    <bpmn:sequenceFlow id="Flow_poLookup_enrich_join" sourceRef="poLookup" targetRef="enrich_join" />
+    <bpmn:sequenceFlow id="Flow_enrich_join_approve" sourceRef="enrich_join" targetRef="approve" />
+    <bpmn:sequenceFlow id="Flow_approve_onTimer_nudge" sourceRef="approve_onTimer" targetRef="nudge" />
+    <bpmn:sequenceFlow id="Flow_nudge_reminded" sourceRef="nudge" targetRef="reminded" />
+    <bpmn:sequenceFlow id="Flow_approve_onError_recordApprovalError" sourceRef="approve_onError" targetRef="recordApprovalError" />
+    <bpmn:sequenceFlow id="Flow_approve_route" sourceRef="approve" targetRef="route" />
+    <bpmn:sequenceFlow id="Flow_recordApprovalError_route" sourceRef="recordApprovalError" targetRef="route" />
+    <bpmn:sequenceFlow id="Flow_route_markApproved" name="Approved" sourceRef="route" targetRef="markApproved">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "Approve"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_route_requestInfo" name="Needs info" sourceRef="route" targetRef="requestInfo">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "Needs info"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_requestInfo_approve" sourceRef="requestInfo" targetRef="approve" />
+    <bpmn:sequenceFlow id="Flow_route_markRejected" name="Rejected or failed" sourceRef="route" targetRef="markRejected" />
+    <bpmn:sequenceFlow id="Flow_markRejected_rejected" sourceRef="markRejected" targetRef="rejected" />
+    <bpmn:sequenceFlow id="Flow_markApproved_post" sourceRef="markApproved" targetRef="post" />
+    <bpmn:sequenceFlow id="Flow_post__Implicit_EndEvent" sourceRef="post" targetRef="_Implicit_EndEvent" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start">
+        <dc:Bounds x="256" y="144" width="96" height="96" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="256" y="245" width="96" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S__Implicit_EndEvent" bpmnElement="_Implicit_EndEvent">
+        <dc:Bounds x="512" y="144" width="96" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_enrich" bpmnElement="enrich">
+        <dc:Bounds x="402" y="167" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_failures" bpmnElement="failures" isExpanded="true">
+        <dc:Bounds x="256" y="319" width="350" height="417" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_failures_start" bpmnElement="failures_start">
+        <dc:Bounds x="296" y="411" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_poLookup" bpmnElement="poLookup">
+        <dc:Bounds x="502" y="809" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_vendorLookup" bpmnElement="vendorLookup">
+        <dc:Bounds x="502" y="919" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_enrich_join" bpmnElement="enrich_join">
+        <dc:Bounds x="652" y="824" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_failureKind" bpmnElement="failureKind">
+        <dc:Bounds x="382" y="404" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_flagOutage" bpmnElement="flagOutage">
+        <dc:Bounds x="466" y="484" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_flagUnknown" bpmnElement="flagUnknown">
+        <dc:Bounds x="466" y="389" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_outage" bpmnElement="outage">
+        <dc:Bounds x="530" y="594" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_unhandled" bpmnElement="unhandled">
+        <dc:Bounds x="530" y="660" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_approve" bpmnElement="approve">
+        <dc:Bounds x="752" y="809" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_approve_onError" bpmnElement="approve_onError">
+        <dc:Bounds x="801" y="871" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_approve_onTimer" bpmnElement="approve_onTimer">
+        <dc:Bounds x="751" y="871" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_nudge" bpmnElement="nudge">
+        <dc:Bounds x="837" y="959" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_recordApprovalError" bpmnElement="recordApprovalError">
+        <dc:Bounds x="887" y="849" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_reminded" bpmnElement="reminded">
+        <dc:Bounds x="987" y="981" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_route" bpmnElement="route">
+        <dc:Bounds x="1037" y="864" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_markApproved" bpmnElement="markApproved">
+        <dc:Bounds x="1137" y="849" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_markRejected" bpmnElement="markRejected">
+        <dc:Bounds x="1137" y="959" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_requestInfo" bpmnElement="requestInfo">
+        <dc:Bounds x="1137" y="1069" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_post" bpmnElement="post">
+        <dc:Bounds x="1287" y="849" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_rejected" bpmnElement="rejected">
+        <dc:Bounds x="1287" y="981" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="S_Flow_failures_start_failureKind" bpmnElement="Flow_failures_start_failureKind">
+        <di:waypoint x="332" y="429" />
+        <di:waypoint x="382" y="429" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_failureKind_flagOutage" bpmnElement="Flow_failureKind_flagOutage">
+        <di:waypoint x="407" y="454" />
+        <di:waypoint x="407" y="524" />
+        <di:waypoint x="466" y="524" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_flagOutage_outage" bpmnElement="Flow_flagOutage_outage">
+        <di:waypoint x="548" y="564" />
+        <di:waypoint x="548" y="594" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_failureKind_flagUnknown" bpmnElement="Flow_failureKind_flagUnknown">
+        <di:waypoint x="432" y="429" />
+        <di:waypoint x="466" y="429" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_flagUnknown_unhandled" bpmnElement="Flow_flagUnknown_unhandled">
+        <di:waypoint x="548" y="469" />
+        <di:waypoint x="548" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_Event_start_enrich" bpmnElement="Flow_Event_start_enrich">
+        <di:waypoint x="352" y="192" />
+        <di:waypoint x="402" y="192" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_enrich_vendorLookup" bpmnElement="Flow_enrich_vendorLookup">
+        <di:waypoint x="427" y="217" />
+        <di:waypoint x="427" y="959" />
+        <di:waypoint x="502" y="959" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_enrich_poLookup" bpmnElement="Flow_enrich_poLookup">
+        <di:waypoint x="427" y="217" />
+        <di:waypoint x="427" y="849" />
+        <di:waypoint x="502" y="849" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_vendorLookup_enrich_join" bpmnElement="Flow_vendorLookup_enrich_join">
+        <di:waypoint x="602" y="959" />
+        <di:waypoint x="677" y="959" />
+        <di:waypoint x="677" y="874" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_poLookup_enrich_join" bpmnElement="Flow_poLookup_enrich_join">
+        <di:waypoint x="602" y="849" />
+        <di:waypoint x="652" y="849" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_enrich_join_approve" bpmnElement="Flow_enrich_join_approve">
+        <di:waypoint x="702" y="849" />
+        <di:waypoint x="752" y="849" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_approve_onTimer_nudge" bpmnElement="Flow_approve_onTimer_nudge">
+        <di:waypoint x="769" y="907" />
+        <di:waypoint x="769" y="999" />
+        <di:waypoint x="837" y="999" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_nudge_reminded" bpmnElement="Flow_nudge_reminded">
+        <di:waypoint x="937" y="999" />
+        <di:waypoint x="987" y="999" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_approve_onError_recordApprovalError" bpmnElement="Flow_approve_onError_recordApprovalError">
+        <di:waypoint x="837" y="889" />
+        <di:waypoint x="887" y="889" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_approve_route" bpmnElement="Flow_approve_route">
+        <di:waypoint x="852" y="849" />
+        <di:waypoint x="1062" y="849" />
+        <di:waypoint x="1062" y="864" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_recordApprovalError_route" bpmnElement="Flow_recordApprovalError_route">
+        <di:waypoint x="987" y="889" />
+        <di:waypoint x="1037" y="889" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_route_markApproved" bpmnElement="Flow_route_markApproved">
+        <di:waypoint x="1087" y="889" />
+        <di:waypoint x="1137" y="889" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_route_requestInfo" bpmnElement="Flow_route_requestInfo">
+        <di:waypoint x="1062" y="914" />
+        <di:waypoint x="1062" y="1109" />
+        <di:waypoint x="1137" y="1109" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_requestInfo_approve" bpmnElement="Flow_requestInfo_approve">
+        <di:waypoint x="1187" y="1149" />
+        <di:waypoint x="1187" y="1179" />
+        <di:waypoint x="802" y="1179" />
+        <di:waypoint x="802" y="889" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_route_markRejected" bpmnElement="Flow_route_markRejected">
+        <di:waypoint x="1062" y="914" />
+        <di:waypoint x="1062" y="999" />
+        <di:waypoint x="1137" y="999" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_markRejected_rejected" bpmnElement="Flow_markRejected_rejected">
+        <di:waypoint x="1237" y="999" />
+        <di:waypoint x="1287" y="999" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_markApproved_post" bpmnElement="Flow_markApproved_post">
+        <di:waypoint x="1237" y="889" />
+        <di:waypoint x="1287" y="889" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S_Flow_post__Implicit_EndEvent" bpmnElement="Flow_post__Implicit_EndEvent">
+        <di:waypoint x="1337" y="929" />
+        <di:waypoint x="1337" y="959" />
+        <di:waypoint x="560" y="959" />
+        <di:waypoint x="560" y="240" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

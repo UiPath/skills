@@ -87,7 +87,7 @@ CONNECTOR_KEY = "uipath-http-webhook"
 #   /<org>/<tenant>/elements_/v1/webhooks/events/<id>
 #   /elements_/scaleunit_/<unit>/v1/webhooks/connectors/<key>/events/<id>
 WEBHOOK_URL_PATH = re.compile(r"/elements_/(?:[^?#]*/)?v1/webhooks/(?:[^?#]*/)?events/[^/?#]+")
-# `uip is connections base-url` host, e.g. http://gallupx-webhook-server.cloudelements.svc.cluster.local
+# `uip is connections base-url` returns an in-cluster Kubernetes service host
 BASE_URL_HOST = ".svc.cluster.local"
 
 

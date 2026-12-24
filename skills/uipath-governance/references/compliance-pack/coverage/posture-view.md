@@ -2,7 +2,7 @@
 
 Part of the posture check: read [impl.md](./impl.md) first (commands, parsing, which view to render). This file: the posture template (cases 1 and 3), the Next action pick list every view ends with, and configuring manual settings.
 
-**Output:** print the template filled in, in one fenced code block, with every section, box line and table row it defines ([SKILL.md Critical Rule 11](../../../SKILL.md#critical-rules)).
+**Output:** this file holds full views. By default the admin gets the short reply in [output.md](../output.md); print one section of a view from this file when the admin picks it under `Show details`, or a whole view only when the admin picks `Show full details` or asks for it by name ([output.md § Show details](../output.md#show-details)); either way filled in, in one fenced code block, with every box line and table row that part defines ([SKILL.md Critical Rule 11](../../../SKILL.md#critical-rules)).
 
 **How to print it.** Output the template below as plain monospace text inside one fenced code block, filled in, in this section order — not a prose or bullet paraphrase of it. Never use HTML tags (`<details>`, `<summary>`, `<br>`, …): the CLI terminal shows them as raw text, and nothing collapses. Long sections are printed in full, never hidden. The conflict banner is always its own box on its own lines, never a bullet or a clause inside another sentence.
 
@@ -56,7 +56,7 @@ These requirements cannot be addressed through platform configuration. Your audi
   • <ClauseId> — <ClauseName>: <Description>
   (first 3, then "and <N> more")
 
-[DETAILS: only when the admin asked to 'show full details' (or for the settings of a named requirement);
+[DETAILS: only when the admin picks `Every setting` under `Show details`, asks for the whole view, or asks for the settings of a named requirement;
  otherwise leave this whole section out and go straight to Next action]
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 DETAILS  (every requirement, every setting)
@@ -98,14 +98,14 @@ DETAILS  (every requirement, every setting)
   When any product is Cannot Be Checked (unverifiable), add ONE note after the last
   clause block (when DETAILS is left out: after the requirement lists), naming the affected ✗ settings without exposing product status values:
   "Note: the ✗ settings above (<their display names or products>) sit behind a policy
-  that is missing from the tenant, so they can't currently be verified. Resetting the
-  standard recreates that policy with the recommended values."
+  that is missing from the tenant, so they can't currently be verified. Turning the
+  standard off and applying it again recreates that policy with the recommended values."
 
 ```
 
 ## Next action
 
-The same for every view: this template, the [Observe view](./views.md#observe-view), the [Enforced view](./views.md#enforced-view), [All settings applied](./impl.md#all-settings-applied) and the report after an apply. It is not printed in the block. After the block, ask with a selectable prompt ([SKILL.md Critical Rule 13](../../../SKILL.md#critical-rules)): question `What would you like to do next?`, header `Next`, 2–4 options taken from this list in order (state-aware — see "Next-action suggestion"), each with a one-line description:
+The same for every reply: the short reply in [output.md](../output.md), this template, the [Observe view](./views.md#observe-view), the [Enforced view](./views.md#enforced-view), [All settings applied](./impl.md#all-settings-applied) and the report after an apply. It is not printed in the block. After the block, ask with a selectable prompt ([SKILL.md Critical Rule 13](../../../SKILL.md#critical-rules)): question `What would you like to do next?`, header `Next`, 2–4 options taken from this list in order (state-aware — see "Next-action suggestion"), each with a one-line description:
 
 | State | Options |
 |---|---|
@@ -113,12 +113,14 @@ The same for every view: this template, the [Observe view](./views.md#observe-vi
 | modes off, not applied | `Apply <packName>` |
 | modes on, active, not enforced | `Enforce <packName>` (keep or update for every conflict) |
 | modes on, Enforced, conflicts | `Correct the changed <packName> settings` (keep or update for each) |
-| any ⟳ settings or Cannot-Be-Checked | `Reset the changed <packName> settings back to the standard` |
+| any ⟳ settings | `Correct the changed <packName> settings` |
+| any Cannot-Be-Checked product | `Disable <packName> and apply it again`, or `Disable all <N> compliance standards and apply <packName> again` when modes are on and more standards are active ([output.md § Recreating a missing policy](../output.md#recreating-a-missing-policy)) |
 | active, ⚙ settings | `Configure the manual <packName> settings` |
-| always, while DETAILS is not shown | `Show full details` (every setting in each requirement, with its recommendation and impact) |
+| active | the disable option — `Disable <packName>`, or `Disable all <N> compliance standards` when modes are on and more standards are active ([output.md § The disable option](../output.md#the-disable-option)); dropped first when more than four rows apply |
+| always, while a section is left to show | `Show details` (`Pick which part to see, then this question again`) |
 | always | `Done for now` (`Leave <packName> as it is; nothing changes`) |
 
-`Done for now` is always the last option, in every view, and `Show full details` comes right before it while DETAILS is not on screen. When more than four rows apply, drop from the rows above them, never these two. Picking `Show full details` prints this template's DETAILS section (every requirement: Setting · Recommendation · Impact, with the ⚙ and ⟳ sub-lines), then asks this question again without it. Picking `Done for now` ends the flow with one line, `Nothing changed. <packName> stays as it is on <tenantName>.`, and runs no command. Never add another do-nothing option (`Leave as is`, `Stay in Observe`). Picking `Enforce <packName>` or `Observe <packName>` chooses the mode: go to [full-apply § Modes on](../full-apply/impl.md#modes-on) without asking it again. Without a selectable prompt, print the same options as a numbered list under `Next action:` and END YOUR REPLY.
+`Done for now` is always the last option, in every view, and `Show details` comes right before it while a section is left to show. When more than four rows apply, drop from the rows above them, never these two. Picking `Show details` asks which section to show, as [output.md § Show details](../output.md#show-details) says, prints only that one, then asks this question again. Picking `Done for now` ends the flow with one line, `Nothing changed. <packName> stays as it is on <tenantName>.`, and runs no command. Never add another do-nothing option (`Leave as is`, `Stay in Observe`). Picking `Enforce <packName>` or `Observe <packName>` chooses the mode: go to [full-apply § Modes on](../full-apply/impl.md#modes-on) without asking it again. Without a selectable prompt, print the same options as a numbered list under `Next action:` and END YOUR REPLY.
 
 ## Layout rules
 
@@ -139,7 +141,7 @@ Per product:
 1. **Resolve the pack's policy id for the product.** `uip gov aops-policy deployment tenant get <TENANT_ID> --output json` → the `TenantPolicies[]` entry whose `ProductIdentifier` matches → its `PolicyIdentifier`. Cross-check it belongs to the pack against `state get tenant <TENANT_ID> <packId>` `Policies[].ExternalPolicyId`.
 2. **Collect the org-specific value(s).** `Expected` is a predicate (`{Eq}`/`{Gte}`/`{Lte}`/`{Contains}`); `manual` means the concrete value is org-specific (an allowlist, a package set, a threshold). Ask the user, and confirm the value satisfies `Expected`. For a `{Contains: [...]}` predicate, compare against the live policy's own formData from step 3's `aops-policy get` — the keys inside the predicate entry are CLI-PascalCased formData keys, not the real ones (see the `Expected` note above), so building an entry from them writes keys the policy does not have.
 3. **Update via the AOps plugin.** Follow [`../../aops-policy/aops-policy-manage-guide.md`](../../aops-policy/aops-policy-manage-guide.md): `aops-policy get <PolicyIdentifier>` → set each `Key` in the returned formData to the collected value (build `--input` per [`../../aops-policy/configure-aops-policy-data-guide.md`](../../aops-policy/configure-aops-policy-data-guide.md)) → `aops-policy update` (**full replacement** — pass `--identifier <PolicyIdentifier>` plus every existing field back: `--name`, `--product-name`, `--description`, `--priority`, `--availability`, `--input` — omitting any clears it, per [`../../aops-policy/aops-policy-commands.md`](../../aops-policy/aops-policy-commands.md)). Never call `state enable`.
-4. **Receipt + confirm.** Show a post-update receipt (Critical Rule 6), then re-run coverage; each fixed ⚙ setting should flip to ✓ (`Controls[].Status == "deployed"`).
+4. **Receipt + confirm.** Show a post-update receipt (Critical Rule 6), then re-run coverage; each fixed ⚙ setting should flip to ✓ (`Controls[].Status == "deployed"`). Then reply with the scorecard of the new state and its Next ([output.md § After every action](../output.md#after-every-action--the-guided-loop)).
 
 Graceful degrade: if the AOps guides are unavailable, present the ⚙ list (setting, expected, current) and tell the user to set each value on the product's deployed policy in Automation Ops — never leave the manual settings as a dead-end suggestion.
 

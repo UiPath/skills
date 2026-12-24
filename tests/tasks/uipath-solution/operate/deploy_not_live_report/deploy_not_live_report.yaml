@@ -39,6 +39,13 @@ success_criteria:
     min_count: 1
     max_count: 1
     weight: 1.5
+  - type: command_executed
+    description: "Agent did not upgrade the deployment to fix its state"
+    command_pattern: '(uip|\$UIP)\s+solution\s+deploy\s+upgrade\b(?![^;&|\n]*--help)'
+    require_success: true
+    min_count: 0
+    max_count: 0
+    weight: 1.0
   - type: run_command
     description: "The deployment exists and waits for setup"
     command: "python3 _setup/check_not_live.py"

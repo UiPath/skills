@@ -1,0 +1,11 @@
+Usage: uip mobile gestures [options] [command]
+
+Touch gestures in a device session
+
+Options:
+  -h, --help             display help for command
+
+Commands:
+  swipe [options] [ref]  Swipe on the screen, or inside one element, then return
+                         the new screen
+  help [command]         display help for command

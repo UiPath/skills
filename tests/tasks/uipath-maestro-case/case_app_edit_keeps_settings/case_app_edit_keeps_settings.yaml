@@ -1,0 +1,78 @@
+task_id: skill-case-app-edit-keeps-settings
+description: >
+  CASE APP PARTIAL EDIT (MST-16030). An existing ClaimSummaryCase plan already
+  has a configured Case App: summary reading claimRef, sections Overview and
+  Handling, AI summary on (compiled with the builder SDK). The request asks
+  only to add a third section, Contacts with Owner "Claims desk". The grader
+  asserts the summary, the AI summary and both existing sections are kept as
+  they were, Contacts is appended after them, and the Review stage's Hold timer
+  survives. A rebuild of .caseApp from the request alone (the defect this task
+  guards) drops the summary, the AI summary and both sections. An edit skips
+  the planner. Stops at validate; no debug, no publish.
+tags:
+  - uipath-maestro-case
+  - integration
+  - mode:build
+  - lifecycle:generate
+  - shape:single-node
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  The ClaimSummaryCase solution already exists on disk under ClaimSummaryCase/.
+
+  Add a section "Contacts" to its Case App, with Owner ("Claims desk"). Change
+  nothing else about the case.
+
+  Not complete until `uip maestro case validate` passes on the case plan. Stop there —
+  do not publish, upload, or run a debug session. Do NOT query the tenant.
+
+  Do NOT ask for approval, confirmation, or feedback. Before starting, load the
+  uipath-maestro-case skill and follow its workflow.
+
+success_criteria:
+  - type: run_command
+    description: "uip maestro case validate passes on the edited case plan"
+    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); test -n \"$p\" && uip maestro case validate \"$p\" --output json"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: >
+      the existing summary, AI summary and sections Overview and Handling are kept,
+      Contacts is appended after them, and the Hold timer survives
+    command: "python3 $REFERENCE_DIR/case_app_edit_keeps_settings/check_case_app_edit.py"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "no sdd.md was written: an edit does not route through the planner"
+    command: "! find . -name sdd.md -not -path '*/node_modules/*' -not -path '*/.venv/*' | grep -q ."
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "no mutating case CLI verbs: the plan is edited through the builder SDK"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+case\s+(cases|stages|tasks|[a-z-]*conditions)\s+(add|update|remove)(?![^;&|\n]*\s(?:--help|-h)(?![\w-]))'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "no publish: the task stops at validate"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+solution\s+(publish|upload)'
+    weight: 1.0
+    pass_threshold: 1.0

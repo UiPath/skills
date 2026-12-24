@@ -1,43 +1,29 @@
 # Diagnose — Investigate Licensing State Failures
 
-Capability index for diagnosing licensing symptoms via `uip platform`: entitlement gaps, allocation changes that did not take effect, and consumption reports that read wrong.
+Diagnose licensing symptoms via `uip platform`: entitlement gaps, ineffective allocations, and incorrect consumption reports.
 
-> **Where you came from / where to go next.** Diagnose is downstream of Operate (a user lost access, an allocation did
-> not apply, a report read wrong). Fixes — `tenants licenses set`, `users licenses set`, `groups rules set` — are Operate
-> actions requiring explicit user consent after root cause analysis.
->
-> **Scope boundary.** This capability diagnoses **licensing state**: which layer holds (or fails to hold) an entitlement,
-> and why a licensing command's result differs from what the user expected. It does NOT diagnose runtime faults that
-> merely *mention* a license (a job stuck Pending, Studio failing to start, a robot not connecting). For those the
-> licensing layer is one hypothesis among many — establish the entitlement facts here, then hand the runtime causal chain
-> to `uipath-troubleshoot`.
+> **Context and boundary.** Diagnose follows Operate when access, allocation, or reporting is wrong. It diagnoses licensing state—what layer holds (or fails to hold) an entitlement and why a command differs from expectations—not runtime faults that merely mention a license (a job stuck Pending, Studio failing to start, a robot not connecting). For those the licensing layer is one hypothesis among many — establish entitlement facts here, then hand the runtime causal chain to `uipath-troubleshoot`. Fixes—`tenants licenses set`, `users licenses set`, and `groups rules set`—are Operate mutations requiring explicit user consent after root-cause analysis.
 >
 > **Inherits universal rules from [SKILL.md](../../../SKILL.md).** Use `uip platform ... --output json` for all diagnostic reads.
 
 ## When to use this capability
 
-- A user or group lost (or never gained) a license bundle they should hold.
-- `tenants licenses set` reported success but `get` shows unchanged units.
-- A product code is absent from `get` output entirely.
-- Seat or unit totals do not reconcile against the purchased pool.
-- A consumables report reads zero, or lower/higher than the user expects.
-- An allocation cannot be applied because the code will not route to a tenant.
-- Determine whether a reported access failure is a licensing cause at all, before escalating.
+Use for missing user/group bundles; unchanged units after `tenants licenses set`; absent product codes; totals that do not reconcile with the purchased pool; zero or unexpected consumables; allocations whose codes will not route to a tenant; or deciding whether licensing caused an access failure before escalation.
 
 ## Critical rules
 
-1. **Diagnose reads; Operate mutates.** Never run a `set` command while diagnosing — a `set` is an overlay that destroys the evidence of the prior state. Read first, present findings, let the user authorize the fix. Re-running the user's own `set` to "reproduce" the symptom is still a mutation. A CLI that appears disconnected is not permission to try it: an unauthenticated command is not guaranteed to fail, and if the credentials do resolve you have mutated production while diagnosing. To explain what a `set` did, read `get` and cite the documented semantics or `set --help` — never execute it.
-2. **Identify the layer before running anything.** Licensing is four independent layers (see [troubleshooting-guide.md](references/troubleshooting-guide.md#step-1-identify-the-layer)). A symptom answered at the wrong layer produces a confident wrong answer.
-3. **Read `get` before reasoning about `set`.** `quantity` is absolute, not a delta, and absent codes keep their current value. Without the starting state you cannot tell an ineffective `set` from a correctly-applied no-op.
-4. **Treat an absent row as a window question first.** `tenants licenses get` returns only products whose active interval contains the current time. Absent ≠ never allocated.
-5. **`consumed` and consumables totals lag.** Accountant-side aggregation is minutes behind job completion. Never conclude "nothing ran" from a fresh zero.
-6. **Do not infer seat-consumption semantics that the workflow guides do not document.** When reconciliation needs a rule that is not written down, say so and fall back to the portal or the REST APIs — do not derive it.
-7. **Do not expose private data.** Redact tenant URLs, account GUIDs, user emails, and tokens in summaries.
+1. **Diagnose reads; Operate mutates.** Never run a `set` while diagnosing, including the user's reproduction command or in an apparently disconnected or unauthenticated CLI. A `set` overlays and can destroy prior-state evidence; credentials may resolve and mutate production. Read first, present findings, and let the user authorize the fix. Explain a `set` with `get`, documented semantics, or `set --help`—never execute it.
+2. **Identify the layer before running anything.** Licensing has four independent layers; use [troubleshooting-guide.md](references/troubleshooting-guide.md#step-1-identify-the-layer). A wrong-layer answer is unreliable.
+3. **Read `get` before reasoning about `set`.** `quantity` is absolute, not a delta; absent codes retain their current value. Starting state distinguishes an ineffective set from an intentional no-op.
+4. **Treat an absent row as a window question first.** `tenants licenses get` returns only products whose active interval contains the current time; absent ≠ never allocated.
+5. **Account for lag.** `consumed` and consumables totals are minutes behind job completion. Never conclude "nothing ran" from a fresh zero.
+6. **Do not infer undocumented seat-consumption semantics.** State when reconciliation lacks a written rule and fall back to the portal or REST APIs.
+7. **Redact private data.** Do not expose tenant URLs, account GUIDs, user emails, or tokens in summaries.
 
 ## Workflow
 
 | Journey | Read |
-|---------|------|
+|---|---|
 | Triage a licensing symptom (sequential ladder) | [references/troubleshooting-guide.md](references/troubleshooting-guide.md) |
 | Recognize a known failure pattern (lookup) | [references/failure-modes.md](references/failure-modes.md) |
 
@@ -56,13 +42,12 @@ Capability index for diagnosing licensing symptoms via `uip platform`: entitleme
 
 ## Anti-patterns
 
-- **Never re-run the user's failed `set` to reproduce the symptom.** The command they described is the one command you must not run. Quote it in your write-up; do not execute it, and do not treat an offline or unauthenticated environment as a safe place to try it.
-- **Never run `set` to "test" a hypothesis.** `users licenses set` replaces the user's direct bundles and `groups rules set` replaces the whole rule — a diagnostic `set` silently revokes entitlements.
-- **Never conclude "no license" from the user-bundle layer alone.** Unattended runtime comes from the tenant allocation, not a user bundle; the two are separate license types.
-- **Never read a fresh `consumed: 0` as proof no work ran.** Check the window and the aggregation lag first.
-- **Never compare a scoped consumables figure to an account-wide one.** Under `--tenant`, `consumedFromOrgWithoutTenant` is suppressed to zero by design.
+- **Never re-run or test with the user's failed `set`.** Quote it, do not execute it, and do not treat an offline or unauthenticated environment as safe. `users licenses set` replaces direct bundles; `groups rules set` replaces the whole rule and can silently revoke entitlements.
+- **Never conclude "no license" from the user-bundle layer alone.** Unattended runtime comes from the tenant allocation, not a user bundle; these are separate license types.
+- **Never interpret a fresh `consumed: 0` as proof no work ran.** Check the window and aggregation lag.
+- **Never compare a scoped consumables figure with an account-wide one.** Under `--tenant`, `consumedFromOrgWithoutTenant` is suppressed to zero by design.
 - **Never claim a group member holds a bundle without checking `orphan`.** Orphaned rows still consume a lease until the rule is re-applied.
-- **Never guess a tenant key or bundle code.** Resolve them first — the resolver requires exactly one match.
+- **Never guess a tenant key or bundle code.** Resolve each first; the resolver requires exactly one match.
 
 ## References
 

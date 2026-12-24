@@ -591,7 +591,7 @@
           "id": "vyi059rKo",
           "var": "vyi059rKo",
           "elementId": "Stage_146Uqi-tlSe9nBxR",
-          "value": "=vars.estimatedAge2"
+          "value": "=vars.estimatedAge"
          }
         ],
         "outputs": [
@@ -600,8 +600,8 @@
           "type": "number",
           "custom": true,
           "var": "collisionCopy",
-          "value": "=js:vars.estimatedAge2 + 0",
-          "source": "=js:vars.estimatedAge2 + 0",
+          "value": "=js:vars.estimatedAge + 0",
+          "source": "=js:vars.estimatedAge + 0",
           "target": "",
           "body": "",
           "elementId": "root"

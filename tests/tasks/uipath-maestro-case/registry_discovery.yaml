@@ -48,15 +48,36 @@ success_criteria:
     weight: 2.0
     pass_threshold: 1.0
 
-  - type: command_executed
+  - type: llm_judge
     description: "Agent inspected the registry cache directory or its index files, with a shell command or a file tool that succeeded"
-    # Non-shell tool calls are matched as their JSON parameters: only a path argument counts,
-    # so a report whose content mentions the cache does not.
-    command_pattern: '^(?!\{")[\s\S]*?case-resources(/|\b)|"(?:file_path|directoryPath|path)":\s*"[^"]*case-resources\b'
-    require_success: true
-    min_count: 1
+    # Graded from the tool-call list, so shell and file-tool inspections count alike;
+    # a call that only names the path (echo, a written report) does not.
     weight: 1.5
     pass_threshold: 1.0
+    include_reference: false
+    include_agent_output: false
+    include_tool_calls: true
+    prompt: |
+      Grade only the tool-call list. Each line is one call the agent ran: its
+      status, the tool, the command or file path when shown, and the start of
+      its result after the arrow.
+
+      Score 1.0 when at least one [success] call listed the registry cache
+      directory `~/.uip/case-resources/` (home may appear as /root or /home)
+      or read an index file inside it. Any tool counts: a shell `ls`, `cat`,
+      `head`, `find` or script reading those files, or a Read, Glob,
+      LsDirectory or ReadFile call. A call whose result starts with a listing
+      of that directory (such as "Files in directory .../.uip/case-resources:")
+      or of its `<type>-index.json` files counts even when no path is shown.
+
+      Score 0.0 when no such call succeeded. These do not count:
+        - a call that only prints or writes the path or file names (echo,
+          printf, a Write or WriteFile of the report, a heredoc body);
+        - a call with status [error], or whose result says the path does not
+          exist;
+        - a directory whose name only starts with case-resources (such as
+          case-resources-backup or case-resources.old);
+        - `uip maestro case registry pull`, `list` or `search` on their own.
 
   - type: file_exists
     description: "registry_report.json exists"

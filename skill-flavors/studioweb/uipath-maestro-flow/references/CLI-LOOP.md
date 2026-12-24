@@ -44,11 +44,12 @@ transient: retry once. These are the flags the host takes:
 
 | Need | Exact form |
 |---|---|
-| JSON inputs | Always: `-i '{"name":"value"}'`, or `-i '{}'` when the flow takes none; without it the run waits on the Debug configuration dialog. Inline only; the host does not read `@file` |
+| JSON inputs | Always, unless `--attachment` is given: `-i '{"name":"value"}'`, or `-i '{}'` when the flow takes none; without either, the run waits on the Debug configuration dialog. Inline only; the host does not read `@file` |
+| File input | `--attachment <inputName>=<absolute path>`; repeat per file. Under `/attachments` or `/tmp` only, at most 30 MiB each and 5 files ([operate.md](operate.md#debug--a-real-end-to-end-run)). With it, `-i` is optional |
 | Start trigger | `--entry-point <path>`, exactly as `entry-points.json` lists it; omit to start at the default root. It cannot start another flow |
-| Wait bound | `--timeout <seconds>`; the default is 120, the range is 10 to 150 |
+| Wait bound | `--timeout <seconds>`; the default is 120, the range is 10 to 130 |
 
-The host ignores `--attachment`, `--output` and `--output-filter`.
+The host ignores `--output` and `--output-filter`.
 <!--skill-flavor:debug-flags:end-->
 
 <!--skill-flavor:debug-readback:start-->
@@ -58,17 +59,29 @@ The reply is plain text, not a JSON envelope. It has no `Data` fields, so no
 projection applies to it:
 
 ```text
+Attachments: <input> = <id> (<file name>, <size> bytes)
+Attachment inputs: <json>
+Run timeout: <N> s, as the upload took <M> s. …
 <status>
 Trace ID: <id>
+Output arguments:
+<json>
 Run logs:
 <logs>
 Execution trace:
 <json>
 ```
 
-- **Line 1 is the status:** `Successful`, `Faulted`, or `TimedOut after <N>s`.
+- **The two `Attachment` lines** come only with `--attachment`, and stay when
+  the run fails. `Attachment inputs` is the JSON a rerun passes to `--inputs`.
+  A slow upload's time comes off the run's timeout, and a `Run timeout: <N> s`
+  line then follows them. A rerun with that JSON gets the whole timeout.
+- **The status line comes next:** `Successful` or `Succeeded` when the run
+  worked, `Faulted`, `Failed` or `Stopped` when it did not, or `TimedOut after <N>s`.
   The command exits 1 when the run failed.
 - **`Trace ID`** is there only when the run returned one.
+- **`Output arguments`** is the flow's outputs as JSON, or `(not reported)`
+  when the run reported none.
 - **`Execution trace`** is JSON. Find the faulted element and its message
   there.
 - **For more detail,** run `uip traces spans get <Trace ID>`.
@@ -82,6 +95,6 @@ For example, a direct-input claim:
 uip maestro flow debug "<Project>" --inputs '{"name":"value"}'
 ```
 
-`Successful` on line 1 is evidence for the product-runtime path; a bare exit
-code is not.
+`Successful` or `Succeeded` on the status line is evidence for the
+product-runtime path; a bare exit code is not.
 <!--skill-flavor:debug-readback:end-->

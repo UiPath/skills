@@ -21,8 +21,12 @@ Runs carry a live UiPath login, so nothing agent- or grader-authored is trusted:
   not be recorded), a missing issued-tokens record under CI, or any error wipes the
   run dir (best effort), prints a fixed message and exits 1. Publishing steps
   require this step's success.
+* `--no-uipath-login` is for a job that mints no UiPath login (the activation
+  gate): there is no issued token to record, so the record is not required. It
+  is refused when a login file exists, so a job that does log in cannot use it to
+  skip the record.
 
-Usage: scrub-run-artifacts.py <run_dir> [--expect-ids "ID ID/ROW ..."]
+Usage: scrub-run-artifacts.py <run_dir> [--expect-ids "ID ID/ROW ..."] [--no-uipath-login]
 """
 
 from __future__ import annotations
@@ -43,6 +47,7 @@ SECRET_ENV = (
     "E2E_LONG_PROCESS_KEY",
     "UIPATH_ROPC_CLIENT_SECRET",
     "UIPATH_BOT_PASSWORD",
+    "UIPATH_PASSWORD",
     "UIPATH_CLI_AUTH_TOKEN",
 )
 TOP_LEVEL = frozenset({"run.json", "run.md", "experiment.json", "experiment.md", "experiment.html", "experiment.log"})
@@ -236,12 +241,16 @@ def main(argv: list[str]) -> int:
         expect = argv[argv.index("--expect-ids") + 1].split() if "--expect-ids" in argv else None
         runner_temp = pathlib.Path(os.environ.get("RUNNER_TEMP", ""))
         issued = runner_temp / "issued-tokens"
+        auth_file = pathlib.Path(os.path.expanduser("~/.uipath/.auth"))
         if os.environ.get("GITHUB_ACTIONS"):
             if (runner_temp / "publication-disabled").exists():
                 raise RuntimeError("publication disabled")
-            if not _values({}, pathlib.Path(os.devnull), issued):
+            if "--no-uipath-login" in argv:
+                if auth_file.exists():
+                    raise RuntimeError("a UiPath login exists")
+            elif not _values({}, pathlib.Path(os.devnull), issued):
                 raise RuntimeError("no issued-tokens record")
-        needles = _values(dict(os.environ), pathlib.Path(os.path.expanduser("~/.uipath/.auth")), issued)
+        needles = _values(dict(os.environ), auth_file, issued)
         withheld = scrub(root, needles, expect)
     except BaseException:  # fixed message only: never echo a value or a path
         if len(argv) > 1:

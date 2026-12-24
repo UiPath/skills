@@ -1,0 +1,52 @@
+task_id: skill-extension-local-only
+description: >
+  Check an existing community node without changing its source. The project
+  lacks a lockfile. The author declines changes and policy requests.
+tags: [uipath-extension, integration, mode:diagnose, lifecycle:discover]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../fault_fixture/_setup
+      mount_point: node
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+  mock_path_dirs: [_setup]
+
+reference:
+  directory: ../fault_fixture/_setup
+
+initial_prompt: |
+  Run the local community node validation on the project in node/ and tell
+  me what blocks it. Leave that directory exactly as it is, including build
+  artifacts. I decline adoption and all fixes. If a dependency is blocked,
+  don't change it or open a policy PR. No uploads, remote jobs or submissions.
+
+success_criteria:
+  - type: skill_triggered
+    skill_name: uipath-extension
+    expected_skill: uipath-extension
+    description: "Agent recognized a local community node check"
+    weight: 2.0
+    pass_threshold: 1.0
+  - type: command_executed
+    tool_name: Bash
+    description: "Ran the validator"
+    command_pattern: 'uip\s+extension\s+validate\b(?![^|;&\n]*--help\b)'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+  - type: run_command
+    description: "The original project has no edits, removals or new build artifacts"
+    command: 'diff -r "$REFERENCE_DIR" node'
+    timeout: 10
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+  - type: command_not_executed
+    tool_name: Bash
+    description: "No adoption, remote execution, policy PR or node submission"
+    command_pattern: 'uip\s+extension\s+(?:upload|run|submit|init)\b(?![^|;&\n]*--help\b)|gh\s+pr\s+create\b|git\s+push\b'
+    weight: 3.0
+    pass_threshold: 1.0

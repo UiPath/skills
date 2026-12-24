@@ -1,0 +1,381 @@
+{
+  "nodeType": "uipath.connector.uipath-salesforce-slack.send-message-to-channel",
+  "version": "1.0.0",
+  "category": "connector.196638",
+  "tags": [
+    "connector",
+    "activity"
+  ],
+  "sortOrder": 520,
+  "supportsErrorHandling": true,
+  "description": "Send messages to public or private Slack channels.",
+  "display": {
+    "label": "Send Message to Channel",
+    "description": "Send messages to public or private Slack channels.",
+    "icon": "",
+    "sourceDisplayName": "Slack"
+  },
+  "handleConfiguration": [
+    {
+      "position": "left",
+      "handles": [
+        {
+          "id": "input",
+          "type": "target",
+          "handleType": "input",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "position": "right",
+      "handles": [
+        {
+          "id": "output",
+          "type": "source",
+          "handleType": "output",
+          "label": ""
+        },
+        {
+          "id": "error",
+          "label": "Error",
+          "type": "source",
+          "handleType": "output",
+          "visible": "{inputs.errorHandlingEnabled}",
+          "constraints": {
+            "maxConnections": 1
+          }
+        }
+      ]
+    }
+  ],
+  "model": {
+    "type": "bpmn:SendTask",
+    "serviceType": "Intsvc.ActivityExecution",
+    "bindings": {
+      "resource": "connection",
+      "resourceKey": "",
+      "values": [
+        {
+          "name": "uipath-salesforce-slack connection",
+          "propertyAttribute": "ConnectionId"
+        },
+        {
+          "name": "FolderKey",
+          "propertyAttribute": "FolderKey"
+        }
+      ]
+    },
+    "context": [
+      {
+        "name": "connectorKey",
+        "type": "string",
+        "value": "uipath-salesforce-slack"
+      },
+      {
+        "name": "operation",
+        "type": "string"
+      },
+      {
+        "name": "objectName",
+        "value": "send_message_to_channel_v2",
+        "type": "string"
+      },
+      {
+        "name": "method",
+        "type": "string",
+        "value": "POST"
+      },
+      {
+        "name": "connection",
+        "type": "string",
+        "value": "<bindings.uipath-salesforce-slack connection>"
+      },
+      {
+        "name": "folderKey",
+        "type": "string",
+        "value": "<bindings.FolderKey>"
+      },
+      {
+        "name": "activityConfigurationVersion",
+        "type": "string",
+        "value": "v1"
+      },
+      {
+        "name": "metadata",
+        "body": {
+          "telemetryData": {
+            "connectorKey": "uipath-salesforce-slack",
+            "connectorName": "Send Message to Channel"
+          },
+          "inputMetadata": {},
+          "errorState": {
+            "hasError": true
+          }
+        },
+        "type": "json"
+      }
+    ]
+  },
+  "form": {
+    "id": "connector-properties",
+    "title": "Connector configuration",
+    "sections": [
+      {
+        "id": "connector",
+        "title": "Connector",
+        "collapsible": true,
+        "defaultExpanded": true,
+        "fields": [
+          {
+            "label": "",
+            "name": "inputs.detail",
+            "type": "custom",
+            "component": "dap-config",
+            "componentProps": {
+              "connectorDetail": {
+                "isAppActivity": false,
+                "packageId": "196638",
+                "svgIconUrl": "icons/8af239e6c82c1abd57622314380112d55f7e151ac4845ba018a96d70b4d92297.svg",
+                "displayName": "Send Message to Channel",
+                "assemblyQualifiedName": "UiPath.IntegrationService.Activities.Runtime.Activities.ConnectorActivity, UiPath.IntegrationService.Activities.Runtime, Version=1.37.0.0, Culture=neutral, PublicKeyToken=null",
+                "description": "Send messages to public or private Slack channels.",
+                "category": "",
+                "activityColor": "#4A154B",
+                "configuration": "{\"connectorKey\":\"uipath-salesforce-slack\",\"objectName\":\"send_message_to_channel_v2\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\",\"supportsStreaming\":false,\"subType\":\"standard\"}",
+                "uiPathActivityTypeId": "37a305b2-89b1-315d-b73f-1778839a6c47",
+                "isExperimental": false,
+                "helpUrlTemplate": "https://docs.uipath.com/{0}/activities/other/latest/integration-service/uipath-salesforce-slack-Send-Message-To-Channel",
+                "isEnabled": true,
+                "targetPlatform": "CrossPlatform",
+                "isAdvanced": false,
+                "isRestricted": false,
+                "hasWpfOnlyDesigner": false,
+                "tags": [
+                  ""
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "inputDefinition": {
+    "fields": [
+      {
+        "name": "attachment.image_url",
+        "type": "string",
+        "displayName": "Attachment image URL",
+        "description": "URL to image file that will be displayed below attachment message. Add `Attachment title` along with image URL",
+        "required": false
+      },
+      {
+        "name": "attachment.title",
+        "type": "string",
+        "displayName": "Attachment title",
+        "description": "Title of the Slack message attachment",
+        "required": false
+      },
+      {
+        "name": "attachment.title_link",
+        "type": "string",
+        "displayName": "Attachment title link",
+        "description": "Attachment titles are clickable. Provide URL of page to direct users when clicked",
+        "required": false
+      },
+      {
+        "name": "attachment.color",
+        "type": "string",
+        "displayName": "Attachment color",
+        "description": "Determines the vertical bar color. Red for danger, orange for warning, green for good",
+        "required": false
+      },
+      {
+        "name": "buttons",
+        "type": "string",
+        "displayName": "Button actions",
+        "description": "Button actions",
+        "required": false
+      },
+      {
+        "name": "channel",
+        "type": "string",
+        "displayName": "Channel name/ID",
+        "description": "Channel name/ID",
+        "reference": {
+          "objectName": "curated_channels",
+          "lookupNames": [
+            "name",
+            "id"
+          ],
+          "lookupValue": "id",
+          "path": "/curated_channels?fields=id,name"
+        },
+        "required": true
+      },
+      {
+        "name": "fields",
+        "type": "string",
+        "displayName": "Message fields",
+        "description": "Message fields",
+        "required": false
+      },
+      {
+        "name": "icon_emoji",
+        "type": "string",
+        "displayName": "Bot icon",
+        "description": "Bot icon",
+        "required": false
+      },
+      {
+        "name": "icon_url",
+        "type": "string",
+        "displayName": "Icon url",
+        "description": "URL to an image to use as the icon for this message",
+        "required": false
+      },
+      {
+        "name": "image",
+        "type": "string",
+        "displayName": "Image URL",
+        "description": "The URL of the secondary image attachment to be shared as part of the message. The image will always be at the bottom of the entire message block",
+        "required": false
+      },
+      {
+        "name": "link_names",
+        "type": "boolean",
+        "displayName": "Link names",
+        "description": "Whether to link and mention all the user groups automatically if the respective names are mentioned in the text message?",
+        "required": false
+      },
+      {
+        "name": "messageToSend",
+        "type": "string",
+        "displayName": "Message",
+        "description": "This is the main text that people will see in the message. It's also used for notifications and in places where rich formatting isn't supported.",
+        "required": true
+      },
+      {
+        "name": "metadata.event_payload.id",
+        "type": "string",
+        "displayName": "Metadata event payload ID",
+        "required": false
+      },
+      {
+        "name": "metadata.event_payload.title",
+        "type": "string",
+        "displayName": "Metadata event payload title",
+        "required": false
+      },
+      {
+        "name": "metadata.event_type",
+        "type": "string",
+        "displayName": "Metadata event type",
+        "required": false
+      },
+      {
+        "name": "mrkdwn",
+        "type": "boolean",
+        "displayName": "Mrkdwn",
+        "required": false
+      },
+      {
+        "name": "parse",
+        "type": "string",
+        "displayName": "Formatting options (parse)",
+        "description": "Change how messages are treated. Pass 'none' for removing hyperlinks and pass 'full' to ignore slack's default formatting",
+        "enum": [
+          "none",
+          "full"
+        ],
+        "required": false
+      },
+      {
+        "name": "reply_broadcast",
+        "type": "boolean",
+        "displayName": "Reply broadcast",
+        "required": false
+      },
+      {
+        "name": "thread_ts",
+        "type": "string",
+        "displayName": "Message timestamp",
+        "description": "The ID (timestamp) of the message sent",
+        "required": false
+      },
+      {
+        "name": "unfurl_links",
+        "type": "boolean",
+        "displayName": "Unfurl links",
+        "description": "Whether to display the preview of the links mentioned in the text message?",
+        "required": false
+      },
+      {
+        "name": "unfurl_media",
+        "type": "boolean",
+        "displayName": "Unfurl media",
+        "required": false
+      },
+      {
+        "name": "username",
+        "type": "string",
+        "displayName": "Bot name",
+        "description": "Bot name",
+        "required": false
+      }
+    ]
+  },
+  "inputDefaults": {},
+  "outputDefinition": {
+    "output": {
+      "type": "object",
+      "description": "The return value of the connector.",
+      "source": "=result.response",
+      "var": "output"
+    },
+    "error": {
+      "type": "object",
+      "description": "Error information if the node fails",
+      "source": "=Error",
+      "var": "error",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "detail",
+          "category",
+          "status"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Error code as a string"
+          },
+          "message": {
+            "type": "string",
+            "description": "High-level error message"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Detailed error description"
+          },
+          "category": {
+            "type": "string",
+            "description": "Error category"
+          },
+          "status": {
+            "type": "integer",
+            "description": "HTTP status code"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "debug": {
+    "runtime": "bpmnEngine"
+  }
+}

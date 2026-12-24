@@ -1,6 +1,6 @@
 task_id: skill-ontology-artifacts-only
 description: >
-  Smoke (Artifacts-only mode): from a confirmed plain-language orders domain,
+  Smoke (Resource mode, `draft` verb): from a confirmed plain-language orders domain,
   the agent writes the ontology schema and YARRRML mapping (no SHACL
   constraints: they are optional and nobody asked for them) and checks each
   with `uip ont artifacts check`, without a solution or entities. Grades the
@@ -105,7 +105,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: command_not_executed
-    description: "Artifacts-only mode builds no solution and creates no entity or choice set"
+    description: "The draft verb builds no solution and creates no entity or choice set"
     tool_name: "Bash"
     command_pattern: '(uip|\$UIP)\s+(solution\s+(init|pack|publish|deploy)|df\s+(entities|choice-sets|choice-set-values)\s+create|ont\s+create)(?!(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*--help\b)'
     weight: 2.0

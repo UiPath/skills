@@ -1,0 +1,14 @@
+{
+  "Result": "Success",
+  "Code": "TracesFinish",
+  "Data": {
+    "Session": "parcel",
+    "TraceId": "__STATE:trace_id__",
+    "StepCount": 3,
+    "ActionCount": "=__STATE:trace_actions__",
+    "UnassignedActions": "=__STATE:step_actions__",
+    "Steps": [],
+    "Manifest": "__SANDBOX__/mobile-state/parcel/traces/mobile-__STATE:trace_id__-execution-traces.json",
+    "FinishedAt": "2026-12-07T12:04:32.546Z"
+  }
+}

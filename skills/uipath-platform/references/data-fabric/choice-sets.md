@@ -19,6 +19,36 @@ Every command below accepts `--folder-key <GUID>` for folder-scoped choice sets 
 | `uip df choice-set-values update <choice-set-id> <value-id> "<new display name>" [--folder-key <…>] --output json` | Display-name only — `Name` and `NumberId` are immutable |
 | `uip df choice-set-values delete <choice-set-id> --ids <value-id>[,<value-id>…] [--folder-key <…>] --yes --reason "<why>" --output json` | Irreversible — same gating as `choice-sets delete` |
 
+## Solution-local choice sets
+
+`--local` authors the set into the open solution on disk instead of the tenant — no login, no folder, no `Id`. Pass the set's **name** where the tenant form takes `<choice-set-id>`:
+
+```bash
+uip df choice-sets create OrderStatus --local --display-name "Order Status" --output json
+uip df choice-set-values create OrderStatus Open --local --display-name "Open" --output json
+uip df choice-sets list-values OrderStatus --local --output json
+uip df choice-sets list --local --output json
+```
+
+Deleting takes `--yes` and **no `--reason`** — the reason is a tenant audit field, refused here — and a local value is addressed by name, never by id:
+
+```bash
+uip df choice-sets delete OrderStatus --local --yes --output json
+uip df choice-set-values delete OrderStatus --local --names Open Closed --yes --output json
+```
+
+`--names` is variadic, so the set's name goes **before** it: a word after `--names` is read as a value name.
+
+`choice-sets update` has no `--local` form. `--folder-key` and the other tenant-only flags are refused with `--local`; the error names the offenders.
+
+**The solution is the one you are standing in.** Every `--local` form walks up from the working directory for a `.uipx` and refuses with *Not inside a solution* when there is none — `cd` into the solution first. There is no `--project-name` here: a choice set is solution-scoped, one file at `resources/solution_folder/choiceSet/<Name>.json`, unlike an entity, which lives in a project.
+
+A value authored locally has no `NumberId` until the solution deploys, which assigns the numbers in creation order — `0, 1, 2…` for a set that is new, the next free number for a set already on the tenant, so a number already handed out is never reused. Order still matters; do not read `NumberId` before deploy.
+
+**The field's entity decides the set's home.** A local entity's choice-set field names a set *in the same solution* — so when the entity is `--local`, create the set `--local` too. A tenant set has only an `Id`, which a local field cannot carry. Do not ask tenant-vs-folder here; neither applies (Rule 19 bypass clauses in [`data-fabric.md`](data-fabric.md)).
+
+Bind the set to a local entity field with `choiceSetName`, never `choiceSetId` — see [`solution-entities.md` → Authorable field types](solution-entities.md#authorable-field-types).
+
 ## Folder scope
 
 Choice sets live at the tenant level or inside a folder. The flag matrix mirrors entities:
@@ -41,12 +71,14 @@ Bind a folder-scoped choice set to an entity in a different folder by passing on
 
 ## Value `Name` validation
 
-A choice-set value's `Name` must start with a letter and then contain letters and digits only, up to 250 characters. Underscores are rejected. Its `DisplayName` is limited to 500 characters. The server rejects C# / VB reserved keywords with *"Choiceset member name must … not be C# keyword"* — but this is a **separate code path from the entity/field-name validator (data-fabric.md Rule 4)**, and the two behave differently:
+A choice-set value's `Name` starts with a letter, then letters and digits only, **3–64 characters** — the rule the Data Fabric UI enforces. Underscores are rejected. Its `DisplayName` is limited to 500 characters. The server's own column is `NVARCHAR(250)`, and the insert a solution install runs carries no length bound, so a value already stored above 64 characters reads back fine; creating one is held to 64. The server rejects C# / VB reserved keywords with *"Choiceset member name must … not be C# keyword"* — but this is a **separate code path from the entity/field-name validator (data-fabric.md Rule 4)**, and the two behave differently:
 
 | Aspect | Entity / field name (Rule 4) | Choice-set value `Name` (here) |
 |---|---|---|
 | Case match | **case-insensitive** (`Class`, `class`, `CLASS` all rejected) | **case-sensitive** (`class` rejected, `Class` may pass — empirically verified: `New` accepted while `new` would be rejected) |
 | Keyword list | full C#/VB reserved list — incl. `Select`, `Return`, `New`, `Internal`, … | partial list — some keywords missing (empirically `select` is NOT rejected as a choice-set value, but `Select` IS rejected as a field name) |
+
+> **Length differs by tenant.** Some tenants accept a `Name` of 1 to 250 characters; others reject one under 3 or over 64 with HTTP 400 *"Choiceset member name '<NAME>' should be between 3 and 64 characters"*, after the choice set itself is created. Keep every `Name` to 3–64 characters so it creates on any tenant, and put a shorter code (`F`, `br`) in `DisplayName`.
 
 Do not assume a name is legal in one place because it's legal in the other. Use a descriptive alphanumeric token that is not itself a language keyword, such as `internalAudit`, `newLead`, or `classOption`. Move the human label to `DisplayName`: `Name: "internalAudit"` with `DisplayName: "Internal"`. Lowercase tokens that the choice-value validator rejects include `internal`, `public`, `private`, `class`, `case`, `new`, `default`, `static`, `void`, `event`, `lock`, `object`, `string`, and `int`.
 

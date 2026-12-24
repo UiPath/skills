@@ -99,3 +99,63 @@ def test_file_binding_fails(tmp_path: Path, upload_inputs: str, message: str) ->
     rc, out = _run(tmp_path, upload_inputs)
     assert rc != 0
     assert message in out
+
+
+V1_FILE_INPUT = '<uipath:input name="file" type="file" target="file" value="=js:vars.Var_DownloadedFile" />'
+V2_DOWNLOAD_QUERY = f'<![CDATA[{{"recordId":"{RECORD_ID}"}}]]>'
+
+
+def _run_download(tmp_path: Path, query: str, extra: str = "") -> tuple[int, str]:
+    bpmn = _bpmn(V1_FILE_INPUT).replace(V2_DOWNLOAD_QUERY, query, 1).replace(
+        "</uipath:context>", f"</uipath:context>{extra}", 1
+    )
+    (tmp_path / "P.bpmn").write_text(bpmn, encoding="utf-8")
+    proc = subprocess.run([sys.executable, str(GRADER)], cwd=tmp_path, capture_output=True, text=True)
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+@pytest.mark.parametrize(
+    ("query", "extra"),
+    [
+        (V2_DOWNLOAD_QUERY, ""),
+        (
+            f'<![CDATA[{{"entityScope":"tenant","tenantEntityName":"FlowCodeEvalEntity","recordId":"{RECORD_ID}"}}]]>',
+            "",
+        ),
+        (
+            "<![CDATA[{}]]>",
+            f'<uipath:input name="recordId" type="string" target="path" value="{RECORD_ID}" />',
+        ),
+        (
+            "<![CDATA[{}]]>",
+            f'<uipath:input name="query" type="json" target="query"><![CDATA[{{"recordId":"{RECORD_ID}"}}]]></uipath:input>',
+        ),
+    ],
+    ids=["v2-query-row", "v3-query-row", "v1-path-input", "other-parameter-row"],
+)
+def test_download_record_id_literal_passes(tmp_path: Path, query: str, extra: str) -> None:
+    rc, out = _run_download(tmp_path, query, extra)
+    assert rc == 0, out
+
+
+@pytest.mark.parametrize(
+    ("query", "extra"),
+    [
+        ('<![CDATA[{"recordId":"=js:vars.Var_Lookup.Id"}]]>', ""),
+        ("<![CDATA[{}]]>", ""),
+        ("<![CDATA[{}]]>", '<uipath:input name="recordId" type="string" target="path" value="=js:vars.Var_Lookup.Id" />'),
+        (
+            "<![CDATA[{}]]>",
+            f'<uipath:input name="body" type="json" target="body"><![CDATA[{{"recordId":"{RECORD_ID}"}}]]></uipath:input>',
+        ),
+        (
+            V2_DOWNLOAD_QUERY,
+            '<uipath:input name="recordId" type="string" target="path" value="=js:vars.Var_Lookup.Id" />',
+        ),
+    ],
+    ids=["expression-in-query-row", "no-record-id", "expression-path-input", "record-id-in-body", "literal-and-expression"],
+)
+def test_download_record_id_not_literal_fails(tmp_path: Path, query: str, extra: str) -> None:
+    rc, out = _run_download(tmp_path, query, extra)
+    assert rc != 0
+    assert "recordId is not a literal" in out

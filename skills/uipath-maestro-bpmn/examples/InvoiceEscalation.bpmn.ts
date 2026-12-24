@@ -58,7 +58,7 @@ export default bpmn('invoice-escalation')
   .flowMode('sequence')
   .input('invoiceId', 'string', { name: 'Invoice ID' })
   .var('invoiceIdIn', 'string', { elementId: 'start' })
-  .var('decision', 'string', { default: 'Pending' })
+  .var('decision', 'string', { default: 'Pending', elementId: 'approve' })
   .var('outcome', 'string', { default: 'RUNNING' })
   .var('reminders', 'number', { default: 0 })
   // An input belongs to the start event: map it into a variable scoped there, and read that downstream.

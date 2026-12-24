@@ -130,6 +130,13 @@ features/
 resources/
 ```
 
+## Advanced Inline Agent
+
+An inline agent runs on the advanced harness when its `agent.json` has `settings.mode: "advanced"`. Rules: [../../agent-definition.md](../../agent-definition.md) § Advanced Agents. Keep the root `guardrails` array empty and attach no memory space.
+
+- **Builder-SDK flow (`.flow.ts`):** set `mode: 'advanced'` on `inlineAgent()`; `compile` writes the sidecar. See [inline-agent.md](../../../../../uipath-maestro-flow/references/inline-agent.md#advanced-harness).
+- **JSON `.flow`:** edit `settings` in `<FlowProjectDir>/<projectId>/agent.json` directly, then refresh and validate as below.
+
 ## Wiring Flow Inputs Into an Inline Agent (required)
 
 **The CLI does not derive the input wiring** — you author it; `refresh` only regenerates `contentTokens` from `content` (it does not fill `inputSchema` or `agentInputVariables`). `flow validate` *does* catch a prompt↔schema mismatch (a `{{input.K}}` that's malformed or names a key not in `inputSchema`), but **not** a missing/wrong node `agentInputVariables` binding — that delivery gap surfaces only at `flow debug`.
@@ -339,7 +346,9 @@ uip agent refresh "<FlowProjectDir>/<projectId>" --inline-in-flow \
 uip agent validate "<FlowProjectDir>/<projectId>" --inline-in-flow --output json
 
 # 8. Refresh solution resources and upload
-uip solution resources refresh --output json
+<!--skill-flavor:inline-refresh-command:start-->
+# refresh the solution's resources with the uipath-solution skill
+<!--skill-flavor:inline-refresh-command:end-->
 ```
 
 ## What Happens at Pack Time
@@ -395,7 +404,7 @@ See [../../critical-rules/autonomous-critical-rules.md](../../critical-rules/aut
 <!--skill-flavor:flow-sdk-inline-agent-bindings:start-->
 **Capability bindings must be propagated to the flow project's `bindings_v2.json`.** Only project-level bindings are scanned by `uip solution resources refresh`. Pass `--bindings-target <FlowProjectDir>/bindings_v2.json` to `uip agent refresh --inline-in-flow` — refresh is the command that writes the bindings. Without project-level propagation, Studio Web debug can fail because no solution-level resource file is created for the external capability.
 
-Run the final `uip agent refresh --inline-in-flow --bindings-target …` as the **last step** before `uip solution resources refresh`, after all flow graph edits are complete. See the [Walkthrough](#walkthrough--end-to-end) for the correct sequence.
+Run the final `uip agent refresh --inline-in-flow --bindings-target …` as the **last step** before the solution's resource refresh (the `uipath-solution` skill), after all flow graph edits are complete. See the [Walkthrough](#walkthrough--end-to-end) for the correct sequence.
 <!--skill-flavor:flow-sdk-inline-agent-bindings:end-->
 
 ## References

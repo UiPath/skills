@@ -68,6 +68,8 @@ A data point's input and output keys are validated against the entry point's dec
 
 ## Simulations — stop an eval from really sending
 
+Simulations apply only to `eval run`. Mock data for a debug run started in the designer is a different feature: see [Debug with mock data](operate.md#debug-with-mock-data).
+
 A simulation stands in for a component during a run, keyed by its `.bpmn` element id (the id passed to the builder, such as `sendEmail` for `.connector('sendEmail', …)`) or an agent tool name. It is scoped to one **data point inside one set**; all three commands require `--set` and `--data-point`. `add` also requires `--strategy` and exact, case-sensitive `--component-type`: `agent`, `connector`, `hitl`, `process`, or `Node` (the Studio Web value). A `uip` with cli#5928 rejects other values such as `subprocess`, with exit 3; older versions accepted any text.
 
 `--mock-value` is the element's raw `result`; top-level keys must match outputs reading `=result.<key>`. For example, `=result.response.ok` requires `{"response":{"ok":true}}`, and an `Actions.HITL` output reading `=result.Action` requires `{"Action":"<outcome name>", "<fieldId>": <value>}`.

@@ -90,7 +90,7 @@ success_criteria:
       - "Application Inventory"
     excludes:
       - "Agent Framework"
-      - "Agent Overview"
+      - "Agent Steps"
     weight: 3.0
     pass_threshold: 1.0
 
@@ -115,7 +115,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: file_contains
-    description: "Autonomous-mode SDD carries the ## Decisions Made block"
+    description: "Autonomous-mode SDD carries the §2 Decisions Made block"
     path: "smart-invoice-validation-sdd.md"
     includes:
       - "Decisions Made"

@@ -4,7 +4,7 @@ A UI activity waits for its target up to its timeout and fails with "element not
 
 ## Verification — a property of the activity, not another activity
 
-Every composite pattern ([composite-interactions-guide.md](composite-interactions-guide.md)) owes a verify sub-step. **A verify sub-step is normally not a separate activity.** UI Automation activities carry post-action verification natively (`VerifyOptions` on Click, Hover, Keyboard Shortcuts and Type Into), and that is where a migration's verification belongs. Reaching for a Check Element / Check App State activity instead is the single largest source of activity-count inflation in a migrated project, and each one drags in a target that must be guessed, reviewed and healed like any other. A migrated project whose Check-activity count approaches its Click count, or that has hundreds of Check activities and no `VerifyOptions`, has this defect everywhere, not once.
+Every composite pattern ([composite-interactions-guide.md](composite-interactions-guide.md)) owes a verify sub-step. **A verify sub-step is normally not a separate activity.** UI Automation activities carry post-action verification natively (`VerifyOptions` on Click, Hover, Keyboard Shortcuts and Type Into), and that is where a migration's verification belongs: a Check Element / Check App State activity in its place adds an activity and a target that must be guessed, reviewed and healed like any other. A migrated project whose Check-activity count approaches its Click count, or that has hundreds of Check activities and no `VerifyOptions`, has this defect everywhere, not once.
 
 Decide each check the genome states with one question: **does the outcome change what the automation does next?**
 
@@ -15,7 +15,7 @@ Decide each check the genome states with one question: **does the outcome change
 
 **A test project's checkpoints are the exception.** Test Manager records a testing verify activity as an assertion of the case's result, with its title, its message and its screenshots, and records nothing of a `VerifyOptions`. So in a test project each source checkpoint is a verify activity of the testing package ([test-execution-guide.md § Result parity](test-execution-guide.md) rule 2), and a post-condition that is no checkpoint stays `VerifyOptions`.
 
-Mapping a source's own verification steps (a source expresses "the value was accepted", "the page arrived", "the field now reads X" as its own check steps; the natural-looking one-Check-per-check translation is almost always wrong — those checks are post-conditions of the step before them):
+A source's own check steps ("the value was accepted", "the page arrived", "the field now reads X") are post-conditions of the step before them, never one Check each:
 
 | Source records | UiPath |
 |---|---|
@@ -42,16 +42,11 @@ Mapping a source's own verification steps (a source expresses "the value was acc
 
 Mechanics that decide whether it behaves: `Retry` defaults to **true** and re-runs the action itself, not only the check, until the activity's own `Timeout`. Set it to false: the check a genome or its source states waits for the outcome without repeating the action, and a second submit, save or type into a field that was not emptied changes data. Keep it true only where the source or the genome repeats the action until the check passes. The verify `Timeout` (default 10s) is how long each check waits — set it to the source's budget for that check: the check's own timeout, else the framework default the source guide names, never left at the activity's default when the two differ. A verify target is *observed, never acted on*, so configure it with a neutral activity type (`None`), **not** `CheckElement` — a `CheckElement` type applies the state-attribute rules meant for Check Element itself. Reuse an existing Object Repository element for the observed thing whenever one exists rather than minting a near-duplicate.
 
-Three consequences a migration gets wrong easily:
+Consequences:
 
 - **The verify observes the element that shows the outcome, scoped to where the outcome shows.** After a pick, that is the field's value display under the field's form item — not the option's text leaf, which also lives in the still-open list and makes the check pass before anything was accepted (the shared-text trap, [selector-translation-web-guide.md § Rule 16](selector-translation-web-guide.md)), and not a bare `tag='DIV'`. After a click that changes the page, it is the new page's header or the grid that renders. The verify target is one Object Repository element per widget type (parametrised by field label and value) or per field; it is never re-derived per step.
-- **A plain text box's acceptance check is target-less; a prompt's is not.** Type Into Auto/Expected-text verification confirms the value landed in a text box with no element at all. A prompt replaces the typed text, so its check is a targeted `Appears` on the value display (table above).
 - **The `IfNotExists`-branch idiom is control flow wearing a verification costume.** A Check whose "not found" branch clicks the suggestion is a legitimate retry path — but the *acceptance* check that follows the click is verification and belongs on the click. Do not let one genuine branch pull every check in the sequence into its own activity.
 
 ## Failure handling
 
 Error Handling entries are built where the behaviour differs — the step's workflow-level catch or the process catch, rethrowing with the entry's message and classification — never as a Check activity and a throw before each UI action. A failure is logged once, at Error, where it is handled (the test case's or the process's catch), naming the step: a workflow that catches only to log and rethrow logs it again at every level it passes. The UIA package guide's *Unnecessary Check App State* pitfall states the same rule from the package side.
-
-## Anti-patterns
-
-1. Spending a Check Element / Check App State activity — and a guessed target — on a check the acting activity's own `VerifyOptions` performs, or verifying a pick against the option's text leaf instead of the field's value display (§ Verification).

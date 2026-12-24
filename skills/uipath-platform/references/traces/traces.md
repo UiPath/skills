@@ -4,9 +4,7 @@
 
 ## When to use this
 
-- Debugging an Agent-type process that uses LLM calls
-- Inspecting tool calls, LLM interactions, and agent decisions during execution
-- Getting detailed observability data beyond what `uip or jobs logs` provides
+Use `uip traces` to debug Agent-type processes with LLM calls and inspect tool calls, LLM interactions, agent decisions, or observability data beyond `uip or jobs logs`.
 
 ## One command, keyed by job or by trace
 
@@ -14,29 +12,19 @@
 uip traces spans get --job-key <job-key> --output json
 ```
 
-There is no separate discovery step: `--job-key` resolves the trace itself, so start here when all you have is a job. Pass a trace id positionally when you already have one.
-
-> `uip or jobs traces <job-key>` used to list a job's trace ids. It is removed — the command still parses but only prints a pointer here and exits non-zero. Replace it in any script that still calls it.
-
 ## Command: `uip traces spans get`
 
-```bash
-# By trace ID (32-char hex or GUID)
-uip traces spans get <trace-id> --output json
-
-# By job key (alternative — no trace ID needed)
-uip traces spans get --job-key <job-key> --output json
-```
-
-**Options:**
+Run `uip traces spans get --job-key <job-key> --output json` with a job key, or run `uip traces spans get <trace-id> --output json` with a trace ID. `<trace-id>` is optional with `--job-key` and must be a 32-char hex or GUID.
 
 | Option | Description |
 |--------|-------------|
-| `[trace-id]` | Trace ID (32-char hex or GUID format) — optional if `--job-key` provided |
-| `--job-key <guid>` | Orchestrator job key — alternative to trace-id |
+| `[trace-id]` | Trace ID (32-char hex or GUID format) |
+| `--job-key <guid>` | Orchestrator job key; alternative to trace-id |
 | `--folder-path <path>` | Folder path for context |
 | `--folder-key <guid>` | Folder key for context |
-| `--profile <name>` | Named login profile. Other tenant: `uip login tenant set <tenant>` first (`--tenant` is deprecated) |
+| `--profile <name>` | Named login profile. For another tenant, run `uip login tenant set <tenant>` first (`--tenant` is deprecated) |
+
+`uip or jobs traces <job-key>` is removed. It still parses, prints a pointer here, and exits non-zero; replace it in scripts.
 
 ## Related
 

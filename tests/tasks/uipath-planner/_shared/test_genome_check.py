@@ -159,7 +159,7 @@ def test_bullet_criteria_count_but_fail_strict(tmp_path):
     assert run(tmp_path, text[:start] + bullets + text[end:], profile="strict") == 1
 
 
-def test_minimums_follow_the_genome_complexity(tmp_path):
+def test_minimums_follow_the_genome_complexity(tmp_path, capsys):
     text = COMPONENT_EXAMPLE.read_text(encoding="utf-8")
     workflow = text[text.index("## Workflow"):text.index("## Business Rules")]
     keep = []
@@ -171,10 +171,17 @@ def test_minimums_follow_the_genome_complexity(tmp_path):
     three_steps = text.replace(workflow, "\n".join(keep) + "\n\n")
     medium = re.sub(r"(## Complexity\s+)\S+", r"\1medium", three_steps)
     assert run(tmp_path, medium, profile="core") == 0     # core gates only on the floor of 3 steps
-    assert run(tmp_path, medium, profile="strict") == 1   # strict wants 5 steps for a medium genome
+    capsys.readouterr()
+    run(tmp_path, medium, profile="strict")
+    assert "numbered steps" not in capsys.readouterr().out  # an authored genome counts its steps in its rating: the floor only
     workflow3 = medium[medium.index("## Workflow"):medium.index("## Business Rules")]
     two_steps = medium.replace(workflow3, workflow3.split("\n3. ")[0] + "\n\n")
     assert run(tmp_path, two_steps, profile="core") == 1  # below the floor
+    extracted = EXAMPLES / "salesforce-accounts-and-contacts-genome.md"  # extracted, 7 steps, rated from source signals
+    complex_ = re.sub(r"(## Complexity\s+)\S+", r"\1complex", extracted.read_text(encoding="utf-8"))
+    capsys.readouterr()
+    run(tmp_path, complex_, profile="strict")
+    assert "numbered steps, expected >= 8" in capsys.readouterr().out  # an extracted genome keeps the per-level minimum
 
 
 def test_part_of_line_is_strict_only(tmp_path):
@@ -284,9 +291,9 @@ def test_split_option_cell_holds_its_letter_only(tmp_path):
 STEP_ROW = "| {n} | `Step_{n}` ({pid}, lines 1–9) | {data} | 0 | |"
 
 
-def extracted(steps: int, rows: list[str] | None = None, framework: str | None = "UiPath — Studio 26.0") -> str:
+def extracted(steps: int, rows: list[str] | None = None, framework: str | None = "UiPath — Studio 26.0", text: str | None = None) -> str:
     """The component example as an extracted genome: its Source Map with a step table of one row per step."""
-    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8")
+    text = text if text is not None else COMPONENT_EXAMPLE.read_text(encoding="utf-8")
     rows = rows if rows is not None else [STEP_ROW.format(n=n, pid=100 + n, data="none") for n in range(1, steps + 1)]
     table = "| Step | Source objects | Data sets | Captures | Notes |\n|---|---|---|---|---|\n" + "\n".join(rows)
     framework_row = f"| Source framework | {framework} | |\n" if framework else ""
@@ -317,6 +324,296 @@ def test_step_table_cells_hold_references_only(tmp_path):
     assert run(tmp_path, extracted(n, rows), profile="strict") == 1
     rows[0] = STEP_ROW.format(n=1, pid=101, data="")
     assert run(tmp_path, extracted(n, rows), profile="strict") == 1
+
+
+STEP_4 = "\n4. **Mark the row dispatched**"
+
+
+def table_rows(numbers) -> list[str]:
+    return [STEP_ROW.format(n=k, pid=100 + k, data="none") for k in numbers]
+
+
+def test_step_added_later_takes_the_next_number(tmp_path):
+    n = example_steps()
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8").replace(
+        STEP_4, f"\n{n + 1}. **Log the dispatch** (input: the row; output: a log line){STEP_4}", 1)
+    assert run(tmp_path, extracted(n + 1, table_rows(range(1, n + 2)), text=text), profile="strict") == 0
+
+
+def test_withdrawn_step_keeps_its_number_and_needs_no_row(tmp_path):
+    n = example_steps()
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8")
+    line = next(l for l in text.splitlines() if l.startswith("4. **Mark the row dispatched**"))
+    text = text.replace(line, "4. Withdrawn: step 3 now writes the dispatch timestamp.", 1)
+    assert run(tmp_path, extracted(n, table_rows(k for k in range(1, n + 1) if k != 4), text=text), profile="strict") == 0
+
+
+def test_duplicate_step_number_fails_core(tmp_path):
+    n = example_steps()
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8").replace(
+        STEP_4, f"\n4. **Log the dispatch** (input: the row; output: a log line){STEP_4}", 1)
+    assert run(tmp_path, extracted(n, table_rows(range(1, n + 1)), text=text), profile="core") == 1
+
+
+def test_rule_without_its_id_fails_strict_only(tmp_path):
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8").replace(" (BR-01)", "", 1)
+    assert run(tmp_path, text, profile="core") == 0
+    assert run(tmp_path, text, profile="strict") == 1
+
+
+def test_duplicate_rule_id_fails_strict_only(tmp_path):
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8").replace("(BR-02)", "(BR-01)", 1)
+    assert run(tmp_path, text, profile="core") == 0
+    assert run(tmp_path, text, profile="strict") == 1
+
+
+def test_withdrawn_rule_keeps_its_id(tmp_path):
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8")
+    line = next(l for l in text.splitlines() if l.endswith("(BR-02)"))
+    assert run(tmp_path, text.replace(line, "- Withdrawn: merged into BR-03. (BR-02)", 1), profile="strict") == 0
+
+
+def withdrawn_component(text: str, where: str) -> str:
+    """The component genome of a project that is gone: Build With one `Withdrawn:` line, every step and criterion withdrawn."""
+    def section(name):
+        start = text.index(f"\n## {name}\n") + 1
+        end = text.find("\n## ", start)
+        return start, end if end >= 0 else len(text)
+    s, e = section("Build With")
+    text = text[:s] + f"## Build With\n\nWithdrawn: {where}\n" + text[e:]
+    for name in ("Workflow", "Acceptance Criteria"):
+        s, e = section(name)
+        kept = []
+        for line in text[s:e].split("\n"):
+            number = re.match(r"(\d+)\. ", line)
+            if number:
+                kept.append(f"{number.group(1)}. Withdrawn: now component 2, step {number.group(1)}.")
+            elif not re.match(r"\s+\S|[-*] ", line):
+                kept.append(line)
+        text = text[:s] + "\n".join(kept) + text[e:]
+    s, e = section("Business Rules")
+    rules = []
+    for line in text[s:e].split("\n"):
+        if re.match(r"[-*] ", line):
+            rule_id = re.search(r"\(([A-Z][A-Z0-9]*-[A-Z0-9]+)\)\s*$", line)
+            rules.append("- Withdrawn: component 2 now decides it." + (f" ({rule_id.group(1)})" if rule_id else ""))
+        elif not re.match(r"\s+\S", line):
+            rules.append(line)
+    return text[:s] + "\n".join(rules) + text[e:]
+
+
+def test_withdrawn_component_keeps_its_numbers_and_passes_strict(tmp_path):
+    text = withdrawn_component(COMPONENT_EXAMPLE.read_text(encoding="utf-8"), "its project is gone; component 2 does its work.")
+    assert run(tmp_path, text, profile="strict") == 0
+
+
+def test_withdrawn_component_with_a_live_step_fails_core(tmp_path):
+    text = withdrawn_component(COMPONENT_EXAMPLE.read_text(encoding="utf-8"), "its project is gone; component 2 does its work.")
+    text = text.replace("## Workflow\n", "## Workflow\n\n99. **Keep one step** (input: the row; output: none)\n", 1)
+    assert run(tmp_path, text, profile="core") == 1
+
+
+def test_withdrawn_component_with_a_live_rule_fails_core(tmp_path):
+    text = withdrawn_component(COMPONENT_EXAMPLE.read_text(encoding="utf-8"), "its project is gone; component 2 does its work.")
+    text = text.replace("## Business Rules\n", "## Business Rules\n\n- A rule still decided here. (BR-99)\n", 1)
+    assert run(tmp_path, text, profile="core") == 1
+
+
+def test_withdrawn_components_row_and_genome_agree(tmp_path):
+    folder = PROCESS_EXAMPLE.with_suffix("")
+    copy = tmp_path / folder.name
+    copy.mkdir()
+    for f in folder.glob("*-genome.md"):
+        (copy / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+    triage = copy / "exception-triage-agent-genome.md"
+    triage.write_text(withdrawn_component(triage.read_text(encoding="utf-8"), "component 2 now classifies the match failures."), encoding="utf-8")
+    text = PROCESS_EXAMPLE.read_text(encoding="utf-8")
+    row = next(l for l in text.splitlines() if l.startswith("| 3 ") and "exception-triage-agent-genome.md)" in l)
+    cells = row.split(" | ")
+    withdrawn_row = " | ".join([*cells[:3], "—", cells[4], "Withdrawn: component 2 now classifies the match failures. |"])
+    process = tmp_path / PROCESS_EXAMPLE.name
+    process.write_text(text.replace(row, withdrawn_row, 1), encoding="utf-8")
+    assert genome_check.main(["process", str(process), "--profile", "strict"]) == 0
+    process.write_text(text, encoding="utf-8")
+    assert genome_check.main(["process", str(process), "--profile", "core"]) == 0
+    assert genome_check.main(["process", str(process), "--profile", "strict"]) == 1
+    # One live component and one whose project is gone still make a process genome.
+    second = next(l for l in text.splitlines() if l.startswith("| 2 ") and "-genome.md)" in l)
+    process.write_text(text.replace(row, withdrawn_row, 1).replace(second + "\n", "", 1), encoding="utf-8")
+    assert "fewer than 2 rows" not in subprocess.run(
+        ["node", str(CHECKER), "process", str(process), "--profile", "core"], capture_output=True, text=True, encoding="utf-8"
+    ).stdout
+    # Its one live component shares no edge with the withdrawn one, so its Handoffs may hold no row.
+    alone = process.read_text(encoding="utf-8")
+    handoffs = alone.index("## Handoffs")
+    rows_end = alone.index("\n## ", handoffs + 1)
+    header = [l for l in alone[handoffs:rows_end].splitlines() if l.startswith("|")][:2]
+    process.write_text(alone[:handoffs] + "## Handoffs\n\n" + "\n".join(header) + "\n" + alone[rows_end:], encoding="utf-8")
+    assert "Handoffs table" not in subprocess.run(
+        ["node", str(CHECKER), "process", str(process), "--profile", "core"], capture_output=True, text=True, encoding="utf-8"
+    ).stdout
+
+
+def test_change_genome_new_step_waits_for_its_row(tmp_path):
+    n = example_steps()
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8").replace(
+        STEP_4, f"\n{n + 1}. **Log the dispatch** (input: the row; output: a log line){STEP_4}", 1)
+    change = extracted(n + 1, table_rows(range(1, n + 1)), text=text)
+    assert run(tmp_path, change, profile="core") == 1
+    change = change.replace("| Dead code | none | |", f"| Approved change | CR-3 (dispatch-sdd.md): new {n + 1} | |\n| Dead code | none | |", 1)
+    assert run(tmp_path, change, profile="strict") == 0
+
+
+def test_change_genome_writes_every_rule_its_row_names(tmp_path):
+    n = example_steps()
+    change = extracted(n, table_rows(range(1, n + 1)))
+    row = "| Approved change | CR-3 (dispatch-sdd.md): changed 2; rules {rules} | |\n| Dead code | none | |"
+    assert run(tmp_path, change.replace("| Dead code | none | |", row.format(rules="BR-02"), 1), profile="core") == 0
+    assert run(tmp_path, change.replace("| Dead code | none | |", row.format(rules="BR-02, BR-90"), 1), profile="core") == 1
+    assert run(tmp_path, change.replace("| Dead code | none | |", row.format(rules="BR-02 and BR-90"), 1), profile="core") == 1
+
+
+def test_change_genome_row_names_its_design_then_what_it_changes(tmp_path):
+    n = example_steps()
+    change = extracted(n, table_rows(range(1, n + 1)))
+    draft = "| Approved change | CR-3 draft target, zero amounts skipped | |\n| Dead code | none | |"
+    assert run(tmp_path, change.replace("| Dead code | none | |", draft, 1), profile="core") == 0
+    assert run(tmp_path, change.replace("| Dead code | none | |", draft, 1), profile="strict") == 1
+
+
+def change_row(items: str) -> str:
+    """The component example as a change genome whose `Approved change` row names these items."""
+    n = example_steps()
+    row = f"| Approved change | CR-3 (dispatch-sdd.md): {items} | |\n| Dead code | none | |"
+    return extracted(n, table_rows(range(1, n + 1))).replace("| Dead code | none | |", row, 1)
+
+
+def test_change_genome_steps_are_in_its_workflow(tmp_path):
+    assert run(tmp_path, change_row("changed 2; new 3; criteria 1"), profile="strict") == 0
+    for items in ("changed 99", "new 98", "withdrawn 99", "withdrawn 3"):   # absent, or a withdrawn step still runs
+        assert run(tmp_path, change_row(items), profile="core") == 1, items
+    withdrawn = change_row("withdrawn 4; changed 4")
+    line = next(l for l in withdrawn.splitlines() if l.startswith(STEP_4.strip()))
+    withdrawn = withdrawn.replace(line, "4. Withdrawn: step 3 now writes the timestamp.", 1)
+    assert run(tmp_path, withdrawn, profile="core") == 1                    # a changed step that is withdrawn
+    withdrawn = withdrawn.replace("; changed 4", "", 1)
+    assert run(tmp_path, withdrawn, profile="strict") == 0                  # its row stays until the change is built
+    without_row = withdrawn.replace(STEP_ROW.format(n=4, pid=104, data="none") + "\n", "", 1)
+    assert run(tmp_path, without_row, profile="core") == 1                  # the build removes its workflow through it
+
+
+def test_change_genome_reads_every_rule_and_criterion_it_names(tmp_path):
+    assert run(tmp_path, change_row("rules BR-02 (changed), BR-90 (new)"), profile="core") == 1
+    annotated = change_row("rules BR-02 (changed), BR-03 (new)")
+    assert run(tmp_path, annotated, profile="core") == 0
+    assert run(tmp_path, annotated, profile="strict") == 1                  # 'rules BR-02, BR-03' is the form
+    assert run(tmp_path, change_row("criteria 1, 99"), profile="core") == 1
+
+
+def test_component_change_genome_row_names_no_component(tmp_path):
+    assert run(tmp_path, change_row("component 1: changed 2."), profile="strict") == 1
+
+
+EXTRACTION = "invoice-extraction-genome.md"  # component 2 of the process example
+
+
+def process_change(tmp_path, row: str) -> Path:
+    """The process example as a change genome: every component extracted with a step table, component 2 given a new
+    step 10 after its step 1 that has no row yet, and the process genome's Source Map holding the `Approved change` row."""
+    folder = PROCESS_EXAMPLE.with_suffix("")
+    copy = tmp_path / folder.name
+    copy.mkdir()
+    for f in folder.glob("*-genome.md"):
+        text = f.read_text(encoding="utf-8")
+        numbers = [int(k) for k in genome_check.workflow_steps(text)]
+        if f.name == EXTRACTION:
+            at = text.index("\n2. **", text.index("## Workflow"))
+            text = text[:at] + f"\n{max(numbers) + 1}. **Log the batch** (input: the batch; output: a log line)" + text[at:]
+        (copy / f.name).write_text(extracted(0, table_rows(numbers), text=text), encoding="utf-8")
+    process = tmp_path / PROCESS_EXAMPLE.name
+    source_map = ("\n\n## Source Map\n\n| Row | Source artifact | Notes |\n|---|---|---|\n"
+                  "| Source framework | UiPath — Studio 26.0 | |\n" f"| Approved change | {row} | |\n")
+    process.write_text(PROCESS_EXAMPLE.read_text(encoding="utf-8").rstrip() + source_map, encoding="utf-8")
+    return process
+
+
+def with_approved_change(process: Path, row: str) -> None:
+    text = process.read_text(encoding="utf-8")
+    process.write_text(re.sub(r"^\| Approved change \|.*$", lambda _: f"| Approved change | {row} | |", text, count=1, flags=re.M), encoding="utf-8")
+
+
+def test_process_change_genome_groups_its_items_by_component(tmp_path):
+    process = process_change(tmp_path, "CR-3 (change-sdd.md): rules BR-01; criteria 1. component 2: new 10; rules BR-02; criteria 3.")
+    assert genome_check.main(["process", str(process), "--profile", "strict"]) == 0
+    for row in ("CR-3 (change-sdd.md): new 10",                             # the process genome has no step 10
+                "CR-3 (change-sdd.md): component 3: new 10.",               # component 3 has none either
+                "CR-3 (change-sdd.md): component 9: changed 1.",            # no component 9
+                "CR-3 (change-sdd.md): component 2: new 10; rules BR-09."):  # component 2 has no BR-09
+        with_approved_change(process, row)
+        assert genome_check.main(["process", str(process), "--profile", "core"]) == 1, row
+
+
+def test_process_change_genome_row_form(tmp_path):
+    process = process_change(tmp_path, "CR-3 (change-sdd.md): component 2: new 10.")
+    for row in ("CR-3 (change-sdd.md): component 2: new 10",                  # a group ends with a period
+                "CR-3 (change-sdd.md): component 2: new 10. component 2: criteria 1."):  # one group per component
+        with_approved_change(process, row)
+        assert genome_check.main(["process", str(process), "--profile", "core"]) == 0, row
+        assert genome_check.main(["process", str(process), "--profile", "strict"]) == 1, row
+    with_approved_change(process, "CR-3 (change-sdd.md): component 2: new 10.")
+    component = process.with_suffix("") / EXTRACTION
+    component.write_text(component.read_text(encoding="utf-8").replace(
+        "| Dead code | none | |", "| Approved change | CR-3 (change-sdd.md): new 10 | |\n| Dead code | none | |", 1), encoding="utf-8")
+    assert genome_check.main(["process", str(process), "--profile", "strict"]) == 1  # the row sits on the process genome
+
+
+def test_rule_bullets_of_either_kind_end_with_a_rule_id(tmp_path):
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8")
+    line = next(l for l in text.splitlines() if l.endswith("(BR-01)"))
+    assert run(tmp_path, text.replace(line, "*" + line[1:], 1), profile="strict") == 0
+    assert run(tmp_path, text.replace(line, "*" + line[1:-len(" (BR-01)")], 1), profile="strict") == 1
+    assert run(tmp_path, text.replace(line, line.replace("(BR-01)", "(ISO-8601)"), 1), profile="strict") == 1
+
+
+DECISION_TABLE = ("\n#### DT1 — Supplier check\n**Hit policy:** UNIQUE\n"
+                  "**Inputs:** `supplierStatus` (string: \"active\", \"inactive\", \"blocked\")\n**Output:** `accepted` (boolean)\n\n"
+                  "| # | supplierStatus | → accepted | Rule |\n|---|---|---|---|\n"
+                  "| 1 | \"active\" | true | BR-20: an active supplier is accepted |\n"
+                  "| 2 | \"inactive\" | false | BR-21: an inactive or blocked supplier is rejected |\n"
+                  "| 3 | \"blocked\" | false | BR-21: an inactive or blocked supplier is rejected |\n")
+
+
+def test_decision_table_rule_cells_define_rules(tmp_path):
+    n = example_steps()
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8").replace("\n## Error Handling", DECISION_TABLE + "\n## Error Handling", 1)
+    assert run(tmp_path, text, profile="strict") == 0                       # a rule two rows share is defined once
+    change = extracted(n, table_rows(range(1, n + 1)), text=text).replace(
+        "| Dead code | none | |", "| Approved change | CR-3 (rules-sdd.md): changed 8; rules BR-21 | |\n| Dead code | none | |", 1)
+    assert run(tmp_path, change, profile="strict") == 0
+    assert run(tmp_path, text.replace("BR-20:", "BR-01:", 1), profile="strict") == 1  # BR-01 is a list rule's ID too
+
+
+FORMULA = ("\n#### F1 — Late fee\n**Formula:** `amount * 0.02`\n**Inputs:** `amount` (number)\n**Output:** `fee` (number)\n"
+           "**Rule:** BR-22: the late fee is 2% of the amount\n")
+
+
+def test_formula_rule_line_defines_its_rule(tmp_path):
+    n = example_steps()
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8").replace("\n## Error Handling", FORMULA + "\n## Error Handling", 1)
+    assert run(tmp_path, text, profile="strict") == 0
+    change = extracted(n, table_rows(range(1, n + 1)), text=text).replace(
+        "| Dead code | none | |", "| Approved change | CR-3 (rules-sdd.md): changed 8; rules BR-22 | |\n| Dead code | none | |", 1)
+    assert run(tmp_path, change, profile="strict") == 0
+    assert run(tmp_path, text.replace("BR-22:", "BR-01:", 1), profile="strict") == 1  # BR-01 is a list rule's ID too
+
+
+def test_duplicate_criterion_number_fails_strict_only(tmp_path):
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8")
+    body = text.split("## Acceptance Criteria", 1)[1]
+    second = next(l for l in body.splitlines() if l.startswith("2. "))
+    text = text.replace(second, "1. " + second[3:], 1)
+    assert run(tmp_path, text, profile="core") == 0
+    assert run(tmp_path, text, profile="strict") == 1
 
 
 def test_export_check_resolves_every_reference(tmp_path):

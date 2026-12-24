@@ -7,14 +7,17 @@ Each check gets a passing and a failing fixture.
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 
@@ -127,6 +130,41 @@ class KindTests(unittest.TestCase):
                 self.assertEqual(kinds.main(["P", "--registry-json", "reg.json"]), 0)
                 (Path(d) / "P" / "P.bpmn").write_text(bpmn.replace("[Action app]", "[Create action app task]"))
                 self.assertEqual(kinds.main(["P", "--registry-json", "reg.json"]), 1)
+
+    def _registry_after(self, seconds: float):
+        """Patch the `uip` call to answer after `seconds`; past the cap it times out as subprocess.run would."""
+        def run(cmd, timeout=None, **kwargs):
+            if seconds > timeout:
+                raise subprocess.TimeoutExpired(cmd, timeout)
+            return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(REGISTRY), stderr="")
+        return mock.patch.multiple(kinds, subprocess=mock.Mock(run=run, TimeoutExpired=subprocess.TimeoutExpired),
+                                   shutil=mock.Mock(which=lambda _: "/usr/bin/uip"))
+
+    def test_registry_answer_after_30s_is_accepted(self):
+        with self._registry_after(35):
+            self.assertEqual(len(kinds.load_registry(None)), len(REGISTRY["Data"]["ExtensionTypes"]))
+
+    def test_registry_past_the_cap_fails(self):
+        out = io.StringIO()
+        with self._registry_after(kinds.REGISTRY_TIMEOUT_SECONDS + 1), redirect_stdout(out), \
+                self.assertRaises(SystemExit) as exc:
+            kinds.load_registry(None)
+        self.assertEqual(exc.exception.code, 1)
+        self.assertIn("did not answer within", out.getvalue())
+
+    def test_cli_entry_point_reads_the_registry_from_uip(self):
+        bpmn = """<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL">
+  <bpmn:process id="Process_1">
+    <bpmn:task id="A" name="Record invoice [Execute script]" />
+  </bpmn:process>
+</bpmn:definitions>"""
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "P").mkdir()
+            (Path(d) / "P" / "P.bpmn").write_text(bpmn)
+            (Path(d) / "P" / "project.uiproj").write_text("{}")
+            with _cwd(d), self._registry_after(kinds.REGISTRY_TIMEOUT_SECONDS - 1):
+                self.assertEqual(kinds.main(["P"]), 0)
 
     def test_cli_entry_point_on_a_studio_web_project(self):
         # Studio Web names every BPMN project's main file Process.bpmn.

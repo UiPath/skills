@@ -22,13 +22,14 @@
 /skill-flavors/studioweb/uipath-maestro-bpmn/ @astridstaicu @UiPath/maestro-cli-team
 /skill-flavors/studioweb/uipath-maestro-case/ @astridstaicu @UiPath/maestro-cli-team
 /skill-flavors/studioweb/uipath-maestro-flow/ @astridstaicu @UiPath/maestro-cli-team
-/skill-flavors/studioweb/uipath-rules/ @astridstaicu @UiPath/maestro-cli-team
+/skill-flavors/studioweb/uipath-rules/ @astridstaicu @UiPath/maestro-cli-team @UiPath/business-rules
 /preview/skill-flavors/studioweb/ @astridstaicu
 
 # preview skills
 /preview/skills/uipath-maestro-case @dmetzgar @tmatup @UiPath/maestro-cli-team
 /preview/skills/uipath-maestro-bpmn @dmetzgar @tmatup @UiPath/maestro-cli-team
 /preview/skills/uipath-maestro-flow @chandusailella @mukundbayyaram @UiPath/maestro-cli-team
+/preview/skills/uipath-solution/ @tmatup @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
 
 # Activity references (bundled inside uipath-rpa skill)
 /skills/uipath-rpa/references/activity-docs/ @DragosUnguru
@@ -54,6 +55,8 @@
 
 # Bundles skill (preview — tracks `uip or kb` and `uip or skill-bundles`)
 /skills/uipath-bundles/ @alexenica @UiPath/team-merlot @UiPath/team-orange
+/tests/tasks/uipath-bundles/ @alexenica @UiPath/team-merlot @UiPath/team-orange
+/tests/tasks/activation/uipath-bundles.jsonl @alexenica @UiPath/team-merlot @UiPath/team-orange
 /tests/tasks/uipath-platform/ @gabrielavaduva @alexenica @andreiopr @vlad-voinea-uipath @emanueldejanu @gcoman @puscasu-ion-daniel @razvalex @aeremencu @alinahornet @DinuDanNicolae @florin-munteanu-uipath @StefanPopaUi @razvanpotcoveanu @vladbucur-8 @busesorin94 @dmorosanu @MarinRzv @vladimir-cozma @UiPath/team-merlot @UiPath/team-orange @UiPath/DatafabricCodingAgent @biftime @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
 /tests/tasks/uipath-platform/orchestrator/ @gabrielavaduva @alexenica @andreiopr @vlad-voinea-uipath @emanueldejanu @gcoman @puscasu-ion-daniel @razvalex @aeremencu @alinahornet @DinuDanNicolae @florin-munteanu-uipath @StefanPopaUi @razvanpotcoveanu @vladbucur-8 @busesorin94 @dmorosanu @MarinRzv @vladimir-cozma @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
 /tests/tasks/uipath-platform/resources/ @gabrielavaduva @alexenica @andreiopr @vlad-voinea-uipath @emanueldejanu @gcoman @puscasu-ion-daniel @razvalex @aeremencu @alinahornet @DinuDanNicolae @florin-munteanu-uipath @StefanPopaUi @razvanpotcoveanu @vladbucur-8 @busesorin94 @dmorosanu @MarinRzv @vladimir-cozma @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
@@ -71,6 +74,7 @@
 /tests/scripts/test_ontology_skill_contract.py @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
 /tests/scripts/test_ontology_solution_golden.py @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
 /tests/scripts/test_check_ontology_classes.py @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
+/tests/scripts/ontology-manifest-contract.test.mjs @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
 
 # Agents skill (coded + low-code)
 /skills/uipath-agents/ @UiPath/team-coded-agents @AlexandruCGhimisi @andreibalas-uipath @al3xanndru @andreitava-uip @UiPath/team-agents-cli
@@ -117,9 +121,9 @@
 /tests/tasks/activation/uipath-extension.jsonl @UiPath/maestro-cli-team
 
 # Planner skill (PDD → SDD design + multi-skill task planning)
-/skills/uipath-planner/ @RaduAna-Maria @roberts-cliff
+/skills/uipath-planner/ @RaduAna-Maria
 /skills/uipath-planner/scripts/check-genome.mjs @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
-/tests/tasks/uipath-planner/ @RaduAna-Maria @roberts-cliff
+/tests/tasks/uipath-planner/ @RaduAna-Maria
 /skills/uipath-planner/references/design/case-product-guide.md @RaduAna-Maria @abhiram-vad @charlesliu9 @song-zhao-25 @roberts-cliff
 /skills/uipath-planner/assets/templates/case-sdd-template.md @RaduAna-Maria @abhiram-vad @charlesliu9 @song-zhao-25 @roberts-cliff
 /tests/tasks/uipath-planner/case/ @abhiram-vad @charlesliu9 @song-zhao-25 @jundayin @roberts-cliff
@@ -133,6 +137,7 @@
 /skills/uipath-planner/references/extract/ @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/references/edit/ @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/references/shared/genome-format-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
+/skills/uipath-planner/references/shared/genome-interface-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/references/shared/genome-questions-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/references/shared/process-genome-sections-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/references/shared/skill-mapping-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
@@ -140,13 +145,14 @@
 /skills/uipath-planner/references/shared/defect-verification-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/references/shared/extracted-genome-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/references/shared/extraction-parts-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
+/skills/uipath-planner/references/shared/refactor-hotspots-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/assets/templates/component-genome-template.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/assets/templates/process-genome-template.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /tests/tasks/uipath-planner/_shared/genome-examples/ @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
-/tests/tasks/uipath-planner/_shared/test_genome_contract.py @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
-/tests/tasks/uipath-planner/_shared/test_sdd_fingerprint.py @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /tests/tasks/uipath-planner/_shared/test_genome_check.py @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /tests/tasks/uipath-planner/_shared/test_genome_check_findings.py @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
+/tests/tasks/uipath-planner/_shared/test_genome_contract.py @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
+/tests/tasks/uipath-planner/_shared/test_sdd_fingerprint.py @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /tests/tasks/uipath-planner/author_component/ @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /tests/tasks/uipath-planner/extract_component/ @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /tests/tasks/uipath-planner/extract_solution/ @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
@@ -158,6 +164,12 @@
 # Solution skill (uip solution lifecycle)
 /skills/uipath-solution/ @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
 /tests/tasks/uipath-solution/ @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
+/docs/guides/uipath-solution-rule-map.md @tmatup @UiPath/team-merlot @UiPath/team-orange
+/scripts/check-solution-rule-map.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
+/tests/scripts/check-solution-rule-map.test.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
+/preview/skills/uipath-solution.upstream.json @tmatup @UiPath/team-merlot @UiPath/team-orange
+/scripts/sync-preview-solution.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
+/tests/scripts/sync-preview-solution.test.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
 
 # Flow skill
 /skills/uipath-maestro-flow/ @chandusailella @mukundbayyaram @UiPath/maestro-cli-team
@@ -182,13 +194,13 @@
 /tests/tasks/activation/uipath-maestro-bpmn.jsonl @dmetzgar @tmatup @UiPath/maestro-cli-team
 
 # Rules skill
-/skills/uipath-rules/ @UiPath/maestro-cli-team
-/tests/tasks/uipath-rules/ @UiPath/maestro-cli-team
-/tests/tasks/activation/uipath-rules.jsonl @UiPath/maestro-cli-team
+/skills/uipath-rules/ @UiPath/maestro-cli-team @UiPath/business-rules
+/tests/tasks/uipath-rules/ @UiPath/maestro-cli-team @UiPath/business-rules
+/tests/tasks/activation/uipath-rules.jsonl @UiPath/maestro-cli-team @UiPath/business-rules
 
 # API Workflow skill
-/skills/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie
-/tests/tasks/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie
+/skills/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie @UiPath/sw-purple
+/tests/tasks/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie @UiPath/sw-purple
 
 # HITL skill
 /skills/uipath-human-in-the-loop/ @dushyant-uipath
@@ -212,9 +224,9 @@
 /tests/tasks/activation/uipath-coded-apps.jsonl @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 
 # Connector Builder skill
-/skills/uipath-connector-builder/ @mukeshkumar-uipath @chandusailella @apoosarla-uipath
-/tests/tasks/uipath-connector-builder/ @mukeshkumar-uipath @chandusailella @apoosarla-uipath
-/tests/tasks/activation/uipath-connector-builder.jsonl @mukeshkumar-uipath @chandusailella @apoosarla-uipath
+/skills/uipath-connector-builder/ @chandusailella @mrstark14 @baishalighosh
+/tests/tasks/uipath-connector-builder/ @chandusailella @mrstark14 @baishalighosh
+/tests/tasks/activation/uipath-connector-builder.jsonl @chandusailella @mrstark14 @baishalighosh
 
 # Flow skill — node guides (away team owned)
 # Add your team here when contributing a new plugin category
@@ -275,6 +287,11 @@
 # Test skill (reports, manual test automation, manual test execution)
 /skills/uipath-test/ @UiPath/test-manager-cli-owners
 /tests/tasks/uipath-test/ @UiPath/test-manager-cli-owners
+
+# Mobile skill (device sessions, screens and actions, test runs on a device)
+/skills/uipath-mobile/ @rshreyasp11 @ganeshborle @KunalC-2026
+/tests/tasks/uipath-mobile/ @rshreyasp11 @ganeshborle @KunalC-2026
+/tests/tasks/activation/uipath-mobile.jsonl @rshreyasp11 @ganeshborle @KunalC-2026
 
 
 # Tasks skill (Action Center Operate)

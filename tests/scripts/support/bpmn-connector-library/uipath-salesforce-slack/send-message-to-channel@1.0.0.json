@@ -1,0 +1,761 @@
+{
+  "schemaVersion": "1",
+  "nodeType": "uipath.connector.uipath-salesforce-slack.send-message-to-channel",
+  "version": "1.0.0",
+  "category": "connector.196638",
+  "tags": [
+    "connector",
+    "activity"
+  ],
+  "connector": {
+    "key": "uipath-salesforce-slack",
+    "name": "Slack",
+    "tier": "1",
+    "discovery": {
+      "type": "static",
+      "hasObjectDiscovery": false,
+      "hasFieldDiscovery": false,
+      "hasCustomObjectDiscovery": false,
+      "hasCustomFieldDiscovery": false
+    }
+  },
+  "operation": {
+    "name": "Create",
+    "objectName": "send_message_to_channel_v2",
+    "objectDisplayName": "Send Message to Channel",
+    "httpMethod": "POST",
+    "path": "/send_message_to_channel_v2",
+    "subType": "standard",
+    "supportsStreaming": false,
+    "activityType": "Curated",
+    "pathTemplate": "/send_message_to_channel_v2",
+    "parameters": [
+      {
+        "name": "send_as",
+        "type": "query",
+        "dataType": "string",
+        "required": true,
+        "displayName": "Send as",
+        "description": "Whether to send the message as the App bot i.e. using Bot token or yourself i.e. using User token?",
+        "defaultValue": "bot",
+        "reference": {
+          "objectName": "available_tokens",
+          "lookupNames": [
+            "name",
+            "value"
+          ],
+          "lookupValue": "value",
+          "path": "/available_tokens"
+        }
+      }
+    ]
+  },
+  "display": {
+    "label": "Send Message to Channel",
+    "description": "Send messages to public or private Slack channels.",
+    "icon": "",
+    "iconBackground": "",
+    "iconBackgroundDark": "",
+    "operationLabel": "Send Message to Channel"
+  },
+  "runtime": {
+    "bpmnType": "bpmn:SendTask",
+    "serviceType": "Intsvc.ActivityExecution",
+    "activityConfigurationVersion": "v1",
+    "requiresConnection": true,
+    "requiresFolderKey": true,
+    "requiresConnectionForSchema": false
+  },
+  "inputSchema": {
+    "fields": [
+      {
+        "name": "attachment.image_url",
+        "type": "string",
+        "displayName": "Attachment image URL",
+        "description": "URL to image file that will be displayed below attachment message. Add `Attachment title` along with image URL",
+        "required": false
+      },
+      {
+        "name": "attachment.title",
+        "type": "string",
+        "displayName": "Attachment title",
+        "description": "Title of the Slack message attachment",
+        "required": false
+      },
+      {
+        "name": "attachment.title_link",
+        "type": "string",
+        "displayName": "Attachment title link",
+        "description": "Attachment titles are clickable. Provide URL of page to direct users when clicked",
+        "required": false
+      },
+      {
+        "name": "attachment.color",
+        "type": "string",
+        "displayName": "Attachment color",
+        "description": "Determines the vertical bar color. Red for danger, orange for warning, green for good",
+        "required": false
+      },
+      {
+        "name": "buttons",
+        "type": "string",
+        "displayName": "Button actions",
+        "description": "Button actions",
+        "required": false
+      },
+      {
+        "name": "channel",
+        "type": "string",
+        "displayName": "Channel name/ID",
+        "description": "Channel name/ID",
+        "reference": {
+          "objectName": "curated_channels",
+          "lookupNames": [
+            "name",
+            "id"
+          ],
+          "lookupValue": "id",
+          "path": "/curated_channels?fields=id,name"
+        },
+        "required": true
+      },
+      {
+        "name": "fields",
+        "type": "string",
+        "displayName": "Message fields",
+        "description": "Message fields",
+        "required": false
+      },
+      {
+        "name": "icon_emoji",
+        "type": "string",
+        "displayName": "Bot icon",
+        "description": "Bot icon",
+        "required": false
+      },
+      {
+        "name": "icon_url",
+        "type": "string",
+        "displayName": "Icon url",
+        "description": "URL to an image to use as the icon for this message",
+        "required": false
+      },
+      {
+        "name": "image",
+        "type": "string",
+        "displayName": "Image URL",
+        "description": "The URL of the secondary image attachment to be shared as part of the message. The image will always be at the bottom of the entire message block",
+        "required": false
+      },
+      {
+        "name": "link_names",
+        "type": "boolean",
+        "displayName": "Link names",
+        "description": "Whether to link and mention all the user groups automatically if the respective names are mentioned in the text message?",
+        "required": false
+      },
+      {
+        "name": "messageToSend",
+        "type": "string",
+        "displayName": "Message",
+        "description": "This is the main text that people will see in the message. It's also used for notifications and in places where rich formatting isn't supported.",
+        "required": true
+      },
+      {
+        "name": "metadata.event_payload.id",
+        "type": "string",
+        "displayName": "Metadata event payload ID",
+        "required": false
+      },
+      {
+        "name": "metadata.event_payload.title",
+        "type": "string",
+        "displayName": "Metadata event payload title",
+        "required": false
+      },
+      {
+        "name": "metadata.event_type",
+        "type": "string",
+        "displayName": "Metadata event type",
+        "required": false
+      },
+      {
+        "name": "mrkdwn",
+        "type": "boolean",
+        "displayName": "Mrkdwn",
+        "required": false
+      },
+      {
+        "name": "parse",
+        "type": "string",
+        "displayName": "Formatting options (parse)",
+        "description": "Change how messages are treated. Pass 'none' for removing hyperlinks and pass 'full' to ignore slack's default formatting",
+        "enum": [
+          "none",
+          "full"
+        ],
+        "required": false
+      },
+      {
+        "name": "reply_broadcast",
+        "type": "boolean",
+        "displayName": "Reply broadcast",
+        "required": false
+      },
+      {
+        "name": "thread_ts",
+        "type": "string",
+        "displayName": "Message timestamp",
+        "description": "The ID (timestamp) of the message sent",
+        "required": false
+      },
+      {
+        "name": "unfurl_links",
+        "type": "boolean",
+        "displayName": "Unfurl links",
+        "description": "Whether to display the preview of the links mentioned in the text message?",
+        "required": false
+      },
+      {
+        "name": "unfurl_media",
+        "type": "boolean",
+        "displayName": "Unfurl media",
+        "required": false
+      },
+      {
+        "name": "username",
+        "type": "string",
+        "displayName": "Bot name",
+        "description": "Bot name",
+        "required": false
+      }
+    ]
+  },
+  "outputSchema": {
+    "fields": [
+      {
+        "name": "app_id",
+        "type": "string",
+        "displayName": "App ID"
+      },
+      {
+        "name": "blocks[*].block_id",
+        "type": "string",
+        "displayName": "Blocks block ID"
+      },
+      {
+        "name": "blocks[*].text.emoji",
+        "type": "boolean",
+        "displayName": "Blocks text emoji"
+      },
+      {
+        "name": "blocks[*].text.text",
+        "type": "string",
+        "displayName": "Blocks text text"
+      },
+      {
+        "name": "blocks[*].text.type",
+        "type": "string",
+        "displayName": "Type"
+      },
+      {
+        "name": "blocks[*].type",
+        "type": "string",
+        "displayName": "Blocks type"
+      },
+      {
+        "name": "channel",
+        "type": "string",
+        "displayName": "Channel name/ID",
+        "description": "Channel name/ID",
+        "reference": {
+          "objectName": "curated_channels",
+          "lookupNames": [
+            "name",
+            "id"
+          ],
+          "lookupValue": "id",
+          "path": "/curated_channels?fields=id,name"
+        }
+      },
+      {
+        "name": "icons.emoji",
+        "type": "string",
+        "displayName": "Icons emoji"
+      },
+      {
+        "name": "message.app_id",
+        "type": "string",
+        "displayName": "Message app ID"
+      },
+      {
+        "name": "message.attachments[*].actions[*].confirm.dismiss_text",
+        "type": "string",
+        "displayName": "Dismiss Text"
+      },
+      {
+        "name": "message.attachments[*].actions[*].confirm.ok_text",
+        "type": "string",
+        "displayName": "Ok Text"
+      },
+      {
+        "name": "message.attachments[*].actions[*].confirm.text",
+        "type": "string",
+        "displayName": "Message attachments actions confirm text"
+      },
+      {
+        "name": "message.attachments[*].actions[*].confirm.title",
+        "type": "string",
+        "displayName": "Title"
+      },
+      {
+        "name": "message.attachments[*].actions[*].id",
+        "type": "string",
+        "displayName": "Message attachments actions ID"
+      },
+      {
+        "name": "message.attachments[*].actions[*].name",
+        "type": "string",
+        "displayName": "Name"
+      },
+      {
+        "name": "message.attachments[*].actions[*].style",
+        "type": "string",
+        "displayName": "Style"
+      },
+      {
+        "name": "message.attachments[*].actions[*].text",
+        "type": "string",
+        "displayName": "Message attachments actions text"
+      },
+      {
+        "name": "message.attachments[*].actions[*].type",
+        "type": "string",
+        "displayName": "Message attachments actions type"
+      },
+      {
+        "name": "message.attachments[*].actions[*].value",
+        "type": "string",
+        "displayName": "Value"
+      },
+      {
+        "name": "message.attachments[*].callback_id",
+        "type": "string",
+        "displayName": "Call Back Id"
+      },
+      {
+        "name": "message.attachments[*].color",
+        "type": "string",
+        "displayName": "Color"
+      },
+      {
+        "name": "message.attachments[*].fallback",
+        "type": "string",
+        "displayName": "Fall Back"
+      },
+      {
+        "name": "message.attachments[*].id",
+        "type": "integer",
+        "displayName": "Id"
+      },
+      {
+        "name": "message.attachments[*].text",
+        "type": "string",
+        "displayName": "Message attachments text"
+      },
+      {
+        "name": "message.blocks[*].block_id",
+        "type": "string",
+        "displayName": "Message blocks block ID"
+      },
+      {
+        "name": "message.blocks[*].text.emoji",
+        "type": "boolean",
+        "displayName": "Message blocks text emoji"
+      },
+      {
+        "name": "message.blocks[*].text.text",
+        "type": "string",
+        "displayName": "Message blocks text"
+      },
+      {
+        "name": "message.blocks[*].text.type",
+        "type": "string",
+        "displayName": "Message blocks text type"
+      },
+      {
+        "name": "message.blocks[*].type",
+        "type": "string",
+        "displayName": "Message blocks type"
+      },
+      {
+        "name": "message.bot_id",
+        "type": "string",
+        "displayName": "Bot Id"
+      },
+      {
+        "name": "message.bot_profile.app_id",
+        "type": "string",
+        "displayName": "Application Id"
+      },
+      {
+        "name": "message.bot_profile.deleted",
+        "type": "boolean",
+        "displayName": "Deleted"
+      },
+      {
+        "name": "message.bot_profile.icons.image_36",
+        "type": "string",
+        "displayName": "Image 3 6"
+      },
+      {
+        "name": "message.bot_profile.icons.image_48",
+        "type": "string",
+        "displayName": "Image 4 8"
+      },
+      {
+        "name": "message.bot_profile.icons.image_72",
+        "type": "string",
+        "displayName": "Image 7 2"
+      },
+      {
+        "name": "message.bot_profile.id",
+        "type": "string",
+        "displayName": "Message bot profile ID"
+      },
+      {
+        "name": "message.bot_profile.name",
+        "type": "string",
+        "displayName": "Message bot profile name"
+      },
+      {
+        "name": "message.bot_profile.team_id",
+        "type": "string",
+        "displayName": "Team Id"
+      },
+      {
+        "name": "message.bot_profile.updated",
+        "type": "integer",
+        "displayName": "Updated"
+      },
+      {
+        "name": "message.icons.emoji",
+        "type": "string",
+        "displayName": "Message icons emoji"
+      },
+      {
+        "name": "message.metadata.event_payload.id",
+        "type": "string",
+        "displayName": "Message metadata event payload ID"
+      },
+      {
+        "name": "message.metadata.event_payload.title",
+        "type": "string",
+        "displayName": "Message metadata event payload title"
+      },
+      {
+        "name": "message.metadata.event_type",
+        "type": "string",
+        "displayName": "Message metadata event type"
+      },
+      {
+        "name": "message.root.app_id",
+        "type": "string",
+        "displayName": "Message root app ID"
+      },
+      {
+        "name": "message.root.blocks[*].block_id",
+        "type": "string",
+        "displayName": "Message root blocks block ID"
+      },
+      {
+        "name": "message.root.blocks[*].elements[*].elements[*].text",
+        "type": "string",
+        "displayName": "Message root blocks elements text"
+      },
+      {
+        "name": "message.root.blocks[*].elements[*].elements[*].type",
+        "type": "string",
+        "displayName": "Message root blocks elements elements type"
+      },
+      {
+        "name": "message.root.blocks[*].elements[*].type",
+        "type": "string",
+        "displayName": "Message root blocks elements type"
+      },
+      {
+        "name": "message.root.blocks[*].type",
+        "type": "string",
+        "displayName": "Message root blocks type"
+      },
+      {
+        "name": "message.root.bot_id",
+        "type": "string",
+        "displayName": "Message root bot ID"
+      },
+      {
+        "name": "message.root.icons.emoji",
+        "type": "string",
+        "displayName": "Message root icons emoji"
+      },
+      {
+        "name": "message.root.is_locked",
+        "type": "boolean",
+        "displayName": "Message root is locked"
+      },
+      {
+        "name": "message.root.latest_reply",
+        "type": "string",
+        "displayName": "Message root latest reply"
+      },
+      {
+        "name": "message.root.metadata.event_type",
+        "type": "string",
+        "displayName": "Message root metadata event type"
+      },
+      {
+        "name": "message.root.reply_count",
+        "type": "integer",
+        "displayName": "Message root reply count"
+      },
+      {
+        "name": "message.root.reply_users[*]",
+        "type": "string",
+        "displayName": "Message root reply users"
+      },
+      {
+        "name": "message.root.reply_users_count",
+        "type": "integer",
+        "displayName": "Message root reply users count"
+      },
+      {
+        "name": "message.root.subscribed",
+        "type": "boolean",
+        "displayName": "Message root subscribed"
+      },
+      {
+        "name": "message.root.subtype",
+        "type": "string",
+        "displayName": "Message root subtype"
+      },
+      {
+        "name": "message.root.text",
+        "type": "string",
+        "displayName": "Message root text"
+      },
+      {
+        "name": "message.root.thread_ts",
+        "type": "string",
+        "displayName": "Message root thread ts"
+      },
+      {
+        "name": "message.root.ts",
+        "type": "string",
+        "displayName": "Message root ts"
+      },
+      {
+        "name": "message.root.type",
+        "type": "string",
+        "displayName": "Message root type"
+      },
+      {
+        "name": "message.root.username",
+        "type": "string",
+        "displayName": "Message root username"
+      },
+      {
+        "name": "message.subtype",
+        "type": "string",
+        "displayName": "Message subtype"
+      },
+      {
+        "name": "message.team",
+        "type": "string",
+        "displayName": "Team"
+      },
+      {
+        "name": "message.text",
+        "type": "string",
+        "displayName": "Message text"
+      },
+      {
+        "name": "message.thread_ts",
+        "type": "string",
+        "displayName": "Message thread ts"
+      },
+      {
+        "name": "message.ts",
+        "type": "string",
+        "displayName": "Message ts"
+      },
+      {
+        "name": "message.type",
+        "type": "string",
+        "displayName": "Message type"
+      },
+      {
+        "name": "message.user",
+        "type": "string",
+        "displayName": "User"
+      },
+      {
+        "name": "message.username",
+        "type": "string",
+        "displayName": "Message username"
+      },
+      {
+        "name": "metadata.event_payload.id",
+        "type": "string",
+        "displayName": "Metadata event payload ID"
+      },
+      {
+        "name": "metadata.event_payload.title",
+        "type": "string",
+        "displayName": "Metadata event payload title"
+      },
+      {
+        "name": "metadata.event_type",
+        "type": "string",
+        "displayName": "Metadata event type"
+      },
+      {
+        "name": "ok",
+        "type": "boolean",
+        "displayName": "Ok"
+      },
+      {
+        "name": "response_metadata.warnings[*]",
+        "type": "string",
+        "displayName": "Response metadata warnings"
+      },
+      {
+        "name": "root.app_id",
+        "type": "string",
+        "displayName": "Root app ID"
+      },
+      {
+        "name": "root.blocks[*].block_id",
+        "type": "string",
+        "displayName": "Root blocks block ID"
+      },
+      {
+        "name": "root.blocks[*].elements[*].elements[*].text",
+        "type": "string",
+        "displayName": "Root blocks elements text"
+      },
+      {
+        "name": "root.blocks[*].elements[*].elements[*].type",
+        "type": "string",
+        "displayName": "Root blocks elements elements type"
+      },
+      {
+        "name": "root.blocks[*].elements[*].type",
+        "type": "string",
+        "displayName": "Root blocks elements type"
+      },
+      {
+        "name": "root.blocks[*].type",
+        "type": "string",
+        "displayName": "Root blocks type"
+      },
+      {
+        "name": "root.bot_id",
+        "type": "string",
+        "displayName": "Root bot ID"
+      },
+      {
+        "name": "root.icons.emoji",
+        "type": "string",
+        "displayName": "Root icons emoji"
+      },
+      {
+        "name": "root.is_locked",
+        "type": "boolean",
+        "displayName": "Root is locked"
+      },
+      {
+        "name": "root.latest_reply",
+        "type": "string",
+        "displayName": "Root latest reply"
+      },
+      {
+        "name": "root.metadata.event_type",
+        "type": "string",
+        "displayName": "Root metadata event type"
+      },
+      {
+        "name": "root.reply_count",
+        "type": "integer",
+        "displayName": "Root reply count"
+      },
+      {
+        "name": "root.reply_users[*]",
+        "type": "string",
+        "displayName": "Root reply users"
+      },
+      {
+        "name": "root.reply_users_count",
+        "type": "integer",
+        "displayName": "Root reply users count"
+      },
+      {
+        "name": "root.subscribed",
+        "type": "boolean",
+        "displayName": "Root subscribed"
+      },
+      {
+        "name": "root.subtype",
+        "type": "string",
+        "displayName": "Root subtype"
+      },
+      {
+        "name": "root.text",
+        "type": "string",
+        "displayName": "Root text"
+      },
+      {
+        "name": "root.thread_ts",
+        "type": "string",
+        "displayName": "Root thread ts"
+      },
+      {
+        "name": "root.ts",
+        "type": "string",
+        "displayName": "Root ts"
+      },
+      {
+        "name": "root.type",
+        "type": "string",
+        "displayName": "Root type"
+      },
+      {
+        "name": "root.username",
+        "type": "string",
+        "displayName": "Root username"
+      },
+      {
+        "name": "subtype",
+        "type": "string",
+        "displayName": "Subtype"
+      },
+      {
+        "name": "thread_ts",
+        "type": "string",
+        "displayName": "Message timestamp",
+        "description": "The ID (timestamp) of the message sent"
+      },
+      {
+        "name": "ts",
+        "type": "string",
+        "displayName": "Message timestamp",
+        "description": "The ID (timestamp) of the message sent"
+      },
+      {
+        "name": "username",
+        "type": "string",
+        "displayName": "Bot name",
+        "description": "Bot name"
+      }
+    ]
+  }
+}

@@ -6,7 +6,7 @@ runtime passes on as text). No io_binding
 debug run left instance evidence, so `_run()` builds it in the shape a real run
 returns (single_node/http_request/testdata and single_node/business_rule/testdata:
 PascalCased `Globals` / `GlobalDefinitions`, task inputs under `JobArguments`),
-resolving each plan input the way the runtime does: `=vars.<id>` reads the
+resolving each plan input the way the runtime does: `=vars.<var>` reads the
 variable, the one `=js:` concatenation here is evaluated, anything else is text.
 No tenant is touched.
 
@@ -119,7 +119,7 @@ def unbound_consumers_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_the_codex_plan_fails_on_the_literal_its_consumer_binds() -> None:
-    with pytest.raises(SystemExit, match="'Consume colliding output' must bind APIInput1 to '=vars.estimatedAge2'"):
+    with pytest.raises(SystemExit, match="'Consume colliding output' must bind APIInput1 to '=vars.estimatedAge'"):
         grader.check_plan(FAILING)
 
 
@@ -375,8 +375,6 @@ def test_another_collision_id_and_binding_layout_pass(monkeypatch: pytest.Monkey
     tasks = _tasks(plan)
     colliding = next(t for t in tasks if t["displayName"] == "Lookup colliding same name")
     colliding["data"]["outputs"][0]["id"] = "estimatedAge_2"
-    consumer = next(t for t in tasks if t["displayName"] == "Consume colliding output")
-    consumer["data"]["inputs"][0]["value"] = "=vars.estimatedAge_2"
     for index, task in enumerate(tasks):
         for prop in ("name", "folderPath"):
             old = task["data"][prop][len("=bindings."):]
@@ -419,7 +417,7 @@ def _with_lookup_output(evidence: object, age: object) -> object:
 def test_a_null_input_on_consume_colliding_output_fails_when_the_lookup_returned_an_age(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setitem(STATE, "estimatedAge2", None)
+    monkeypatch.setitem(STATE, "estimatedAge", None)
     values = {**GLOBALS, "estimatedAge": 31, "collisionCopy": 31, "customReferenceCopy": 31}
     monkeypatch.setitem(STATE, "collisionCopy", 31)
     payload, evidence = _run(PASSING, values)
@@ -438,7 +436,7 @@ def test_a_null_input_on_consume_custom_output_fails_when_collision_copy_has_a_v
 def test_both_copies_null_fail_when_the_lookup_returned_an_age(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setitem(STATE, "estimatedAge2", 31)
+    monkeypatch.setitem(STATE, "estimatedAge", 31)
     monkeypatch.setitem(STATE, "collisionCopy", 31)
     values = {**GLOBALS, "estimatedAge": 31, "collisionCopy": None, "customReferenceCopy": None}
     payload, evidence = _run(PASSING, values)
@@ -448,9 +446,9 @@ def test_both_copies_null_fail_when_the_lookup_returned_an_age(
 
 @pytest.mark.parametrize(
     ("consumer", "expected"),
-    [("Consume colliding output", "=vars.estimatedAge2"), ("Consume custom output", "=vars.collisionCopy")],
+    [("Consume colliding output", "=vars.estimatedAge"), ("Consume custom output", "=vars.collisionCopy")],
 )
-@pytest.mark.parametrize("bound", [None, "", "literal-seed", "=vars.estimatedAge", "vars.estimatedAge2"])
+@pytest.mark.parametrize("bound", [None, "", "literal-seed", "=vars.estimatedAge2", "vars.estimatedAge"])
 def test_an_agify_fed_input_not_bound_to_its_producer_fails(consumer: str, expected: str, bound: object) -> None:
     plan = copy.deepcopy(PASSING)
     task = next(t for t in _tasks(plan) if t["displayName"] == consumer)

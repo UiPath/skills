@@ -1,0 +1,82 @@
+{
+  "Result": "Success",
+  "Code": "ScreensGet",
+  "Data": {
+    "Session": "web",
+    "Platform": "Android",
+    "Context": "CHROMIUM",
+    "Url": "https://parcelpoint.example/checkout",
+    "Title": "Checkout",
+    "Width": 412,
+    "Height": 760,
+    "NodeCount": 5,
+    "WebViews": 0,
+    "ElementCount": 5,
+    "HiddenRows": 0,
+    "Elements": {
+      "Columns": [
+        "Ref",
+        "Class",
+        "Text",
+        "Id",
+        "Description",
+        "X",
+        "Y",
+        "Flags"
+      ],
+      "Rows": [
+        [
+          "e1",
+          "p",
+          "See the terms before you pay",
+          "",
+          "",
+          206,
+          126,
+          ""
+        ],
+        [
+          "e2",
+          "a",
+          "Terms",
+          "",
+          "/terms",
+          206,
+          206,
+          "clickable"
+        ],
+        [
+          "e3",
+          "button",
+          "Confirm order",
+          "#confirm-order",
+          "",
+          206,
+          350,
+          "clickable"
+        ],
+        [
+          "e4",
+          "p",
+          "Parcel Point, a sample shop",
+          "",
+          "",
+          206,
+          526,
+          ""
+        ],
+        [
+          "e5",
+          "a",
+          "Privacy",
+          "",
+          "/privacy",
+          206,
+          706,
+          "clickable"
+        ]
+      ]
+    },
+    "Screenshot": "__SANDBOX__/mobile-state/web/screens/0002.png"
+  }
+}

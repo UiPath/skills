@@ -19,6 +19,9 @@ at a valid artifact; publishing, running and debugging are
    re-emitted by decompile and merge ([`brownfield.md`](brownfield.md)).
 <!--skill-flavor:source-not-artifact:end-->
 
+<!--skill-flavor:draft-upload-consent:start-->
+<!--skill-flavor:draft-upload-consent:end-->
+
 <!--skill-flavor:solution-lookup:start-->
 10. **Work in the open solution and the open flow.** Studio Web has exactly
     one solution open at `/solution`; never create another. Edit the `.flow`
@@ -36,3 +39,7 @@ at a valid artifact; publishing, running and debugging are
    new `<Name>.flow` that is not the open file, tell the user to open it in
    the Explorer.
 <!--skill-flavor:completion-next:end-->
+
+<!--skill-flavor:skill-handoff-rule:start-->
+11. **Never invoke another skill on your own.** When the flow needs an RPA process, an agent, or an app that does not exist, name the gap and hand the user what they need to switch skills.
+<!--skill-flavor:skill-handoff-rule:end-->

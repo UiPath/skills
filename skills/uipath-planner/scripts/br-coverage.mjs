@@ -6,14 +6,54 @@
 // A solution passes its root SDD and every child SDD: a rule may live in any of them.
 // Exit 0 and "OK" when: some SDD has a Business Rules section; every rule ID the source defines (BR-001, BR-F01,
 // FBR-001, BR-12) is in an SDD line that carries the rule beside its ID, outside Action Required; and every rule ID
-// only the SDD has is marked [DEFAULT] or [SME REVIEW] on its line. A source with no rule IDs checks the section only.
-// Exit 1 with one FAIL line per defect.
+// only the SDD has is marked [DEFAULT] or [SME REVIEW] on its line; and every time limit a source rule's line states
+// ("72 hours", "7 calendar days", "three business days") is on some SDD line outside Action Required, by its number and
+// unit (sdd-writing-guide.md Writing Rules rule 12); and every interface standard the source names (X12 278, HL7 FHIR,
+// SFTP) is on some SDD line outside Action Required (rule 13). A source with no rule IDs checks the section and the
+// standards only. Exit 1 with one FAIL line per defect.
 import { existsSync, readFileSync } from "node:fs";
+import { RULE_ID_SHAPE } from "./rule-id.mjs";
 
-const RULE_ID = /\b[A-Z]{0,3}BR-[A-Z]?\d+[a-z]?\b/g;
+const RULE_ID = new RegExp(String.raw`\b${RULE_ID_SHAPE.source}\b`, "g");
 const RULES_HEADING = /^#{2,4}\s+(?:\d+\.\s+)?(?:[\w ,]+,\s*)?(?:Steps and )?Business Rules(?: and Decisions)?\s*$/m;
 // words beside the IDs: a rule written as its ID alone ("BR-04") or a bare list of IDs carries no rule
 const MIN_WORDS = 4;
+// a time limit: a number (or a number word) and a unit, "business"/"calendar" allowed between them
+const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fourteen: 14, fifteen: 15, twenty: 20, thirty: 30, sixty: 60, ninety: 90 };
+const NUMBER = String.raw`(\d+(?:\.\d+)?|${Object.keys(NUMBER_WORDS).join("|")})`;
+const QUALIFIER = String.raw`(?:(?:business|calendar|working)[\s-]+)?`;
+const STATED = new RegExp(String.raw`\b${NUMBER}[\s-]+${QUALIFIER}(minutes?|hours?|days?|weeks?|months?|years?)\b`, "gi");
+// the SDD may also write a limit as the templates do: "72 h", "72h", a "| 72 | h |" SLA row, or ISO 8601 "PT72H"
+const WRITTEN = new RegExp(String.raw`\b${NUMBER}(?:[\s-]+${QUALIFIER}|\s*\|\s*)(minutes?|mins?|min|hours?|hrs?|h|days?|d|weeks?|w|months?|years?)\b`, "gi");
+const ISO = /\bP(?:(\d+)([DWMY])|T(\d+)([HM]))\b/g;
+// one key per amount of time: minutes and hours are one scale, days and weeks another; hours never equal days (a
+// business day is no 24 hours)
+const UNIT_KEYS = { mi: ["min", 1], h: ["min", 60], d: ["d", 1], w: ["d", 7], mo: ["mo", 1], y: ["mo", 12] };
+function limitKey(number, unit) {
+  const value = NUMBER_WORDS[number.toLowerCase()] ?? Number(number);
+  const u = unit.toLowerCase();
+  const [scale, factor] = UNIT_KEYS[u.startsWith("mi") ? "mi" : u.startsWith("mo") ? "mo" : u === "m" ? "mi" : u[0]];
+  return `${value * factor}${scale}`;
+}
+// a rule ID's digits are no number: "BR-016 day" states no limit
+// interface standards a source names for how a system exchanges data; an X12 or EDI transaction is one by its number
+const STANDARDS = [
+  [/\b(?:ANSI[ -]?)?(?:X12|EDI)[ -]?(\d{3})\b/gi, (m) => `X12 ${m[1]}`],
+  ...["FHIR", "HL7", "NCPDP", "DICOM", "EDIFACT", "cXML", "IDoc", "UBL", "Peppol", "ISO 20022", "BAI2", "AS2", "SFTP", "OData", "GraphQL", "CDS Hooks"]
+    .map((name) => [new RegExp(`\\b${name.replace(" ", "[ -]?")}\\b`, "gi"), () => name]),
+  [/\bSOAP\b(?![ -]?notes?\b)/gi, () => "SOAP"],
+  [/\bSWIFT(?:[ -]?MT[ -]?(\d{3}))?\b/g, (m) => (m[1] ? `SWIFT MT${m[1]}` : "SWIFT")],
+  [/\bDa Vinci[ -](CRD|DTR|PAS)\b/gi, (m) => `Da Vinci ${m[1].toUpperCase()}`],
+];
+const standardsOf = (text) => new Set(STANDARDS.flatMap(([pattern, name]) => [...text.matchAll(pattern)].map(name)));
+
+const statedLimits = (line) => [...line.replace(RULE_ID, " ").matchAll(STATED)].map((m) => ({ key: limitKey(m[1], m[2]), text: m[0] }));
+function writtenLimits(text) {
+  const line = text.replace(RULE_ID, " ");
+  const keys = [...line.matchAll(WRITTEN)].map((m) => limitKey(m[1], m[2]));
+  for (const m of line.matchAll(ISO)) keys.push(m[1] ? limitKey(m[1], m[2] === "M" ? "mo" : m[2]) : limitKey(m[3], m[4] === "M" ? "min" : "h"));
+  return keys;
+}
 
 const sources = [];
 const sdds = [];
@@ -45,10 +85,15 @@ function ruleLines(text) {
 const wordsBesideIds = (line) =>
   line.replace(RULE_ID, " ").replace(/\[[^\]]*\]\([^)]*\)/g, (link) => link.replace(/\]\(.*$/, "")).match(/\p{L}{2,}/gu)?.length ?? 0;
 
+const sourceStandards = new Set();
 const sourceIds = new Map();
+const sourceLimits = new Map(); // "<id> <key>" -> { id, text }: a limit belongs to the rule its line defines, its first ID
 for (const path of sources) {
   for (const line of read(path).split("\n")) {
-    for (const [id] of line.matchAll(RULE_ID)) if (!sourceIds.has(id)) sourceIds.set(id, line.trim());
+    for (const standard of standardsOf(line)) sourceStandards.add(standard);
+    const ids = [...line.matchAll(RULE_ID)].map(([id]) => id);
+    for (const id of ids) if (!sourceIds.has(id)) sourceIds.set(id, line.trim());
+    if (ids.length) for (const { key, text } of statedLimits(line)) sourceLimits.set(`${ids[0]} ${key}`, { id: ids[0], key, text });
   }
 }
 
@@ -58,8 +103,11 @@ if (!sddTexts.some((text) => RULES_HEADING.test(text))) {
 }
 
 const cited = new Map(); // id -> { carried: boolean, marked: boolean }
+const sddLimits = new Set(), sddStandards = new Set();
 for (const text of sddTexts) {
   for (const line of ruleLines(text)) {
+    for (const key of writtenLimits(line)) sddLimits.add(key);
+    for (const standard of standardsOf(line)) sddStandards.add(standard);
     for (const [id] of line.matchAll(RULE_ID)) {
       const entry = cited.get(id) ?? { carried: false, marked: false };
       entry.carried ||= wordsBesideIds(line) >= MIN_WORDS;
@@ -75,6 +123,12 @@ for (const [id, line] of sourceIds) {
   if (!entry) fails.push(`${id} is in the source and in no SDD — give it a row in its home, '${id}: <the rule>' (source: ${shorten(line)})`);
   else if (!entry.carried) fails.push(`${id} is cited by its ID alone — the line that defines it carries the rule in the source's words`);
 }
+for (const { id, key, text } of sourceLimits.values()) {
+  if (!sddLimits.has(key)) fails.push(`${id} states '${text}' and no SDD line carries it — design the limit with its value, the event it counts from and what enforces it (sdd-writing-guide.md Writing Rules rule 12); never defer it to configuration`);
+}
+for (const standard of sourceStandards) {
+  if (!sddStandards.has(standard)) fails.push(`the source names the interface standard '${standard}' and no SDD line carries it — name it on the integration that carries it, with its direction, its messages and its error replies (sdd-writing-guide.md Writing Rules rule 13)`);
+}
 for (const [id, entry] of cited) {
   if (sourceIds.size && !sourceIds.has(id) && !entry.marked) {
     fails.push(`${id} is in the SDD and not in the source — keep the source's rule IDs; a rule the design adds is marked [DEFAULT] or [SME REVIEW]`);
@@ -86,5 +140,5 @@ if (fails.length) {
   process.exit(1);
 }
 console.log(sourceIds.size
-  ? `OK: ${sourceIds.size} of ${sourceIds.size} source rules carried, ${cited.size - sourceIds.size} added by the design`
-  : "OK: the source numbers no rules; the Business Rules section is present — walk business-rules-guide.md § 4 by hand");
+  ? `OK: ${sourceIds.size} of ${sourceIds.size} source rules carried, ${cited.size - sourceIds.size} added by the design, ${sourceLimits.size} stated time limits and ${sourceStandards.size} interface standards carried`
+  : `OK: the source numbers no rules; the Business Rules section is present, ${sourceStandards.size} interface standards carried — walk business-rules-guide.md § 4 by hand`);

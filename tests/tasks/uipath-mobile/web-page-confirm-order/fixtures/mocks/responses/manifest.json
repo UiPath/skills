@@ -1,0 +1,560 @@
+{
+  "version": 2,
+  "initial": {
+    "session": "open",
+    "context": "CHROMIUM",
+    "page": "checkout-top",
+    "view": "checkout-top"
+  },
+  "rules": [
+    {
+      "match_re": "^mobile (?P<group>sessions|screens|elements|keys|gestures|links|apps|contexts|traces) (?P<command>[a-z][a-z-]*)( .*)? (--help|-h)( |$)",
+      "file": "help/__RE:group__-__RE:command__.txt",
+      "tag": "help"
+    },
+    {
+      "match_re": "^mobile (?P<group>sessions|screens|elements|keys|gestures|links|apps|contexts|traces) (--help|-h)( |$)",
+      "file": "help/__RE:group__.txt",
+      "tag": "help"
+    },
+    {
+      "match_re": "^mobile (--help|-h)( |$)",
+      "file": "help/mobile.txt",
+      "tag": "help"
+    },
+    {
+      "match_re": "^mobile (screens|elements|keys|gestures|links|apps|contexts|traces) [a-z-]+\\b(?!.* --session \\S)",
+      "file": "common/no-session-option.txt",
+      "exit_code": 1,
+      "tag": "refused",
+      "stderr": true
+    },
+    {
+      "match_re": "^mobile (elements (tap|set-text|clear)|keys (type|press|hide-keyboard)|gestures swipe|links open|apps (activate|terminate))\\b(?!.* --description( |$))",
+      "file": "common/no-description.txt",
+      "exit_code": 1,
+      "tag": "refused",
+      "stderr": true
+    },
+    {
+      "match_re": "^mobile elements (set-text|clear)\\b(?! [^- ])(?!.* e\\d+( |$))",
+      "file": "common/no-ref.txt",
+      "exit_code": 1,
+      "tag": "refused",
+      "stderr": true
+    },
+    {
+      "match_re": "^mobile elements tap\\b(?=.* --strategy (?!(accessibility-id|id|xpath|css|uiautomator|class-chain)( |$))\\S)",
+      "file": "common/bad-strategy.txt",
+      "exit_code": 1,
+      "tag": "refused",
+      "stderr": true
+    },
+    {
+      "match_re": "^mobile gestures swipe\\b(?!.* --direction \\S)",
+      "file": "common/no-direction.txt",
+      "exit_code": 1,
+      "tag": "refused",
+      "stderr": true
+    },
+    {
+      "match_re": "^mobile gestures swipe\\b(?=.* --direction (?!(up|down|left|right)( |$))\\S)",
+      "file": "common/bad-direction.txt",
+      "exit_code": 1,
+      "tag": "refused",
+      "stderr": true
+    },
+    {
+      "match_re": "^mobile keys press\\b(?!.* --key \\S)",
+      "file": "common/no-key.txt",
+      "exit_code": 1,
+      "tag": "refused",
+      "stderr": true
+    },
+    {
+      "match_re": "^mobile keys press\\b(?=.* --key (?!(back|home|enter|app-switch|del)( |$))\\S)",
+      "file": "common/bad-key.txt",
+      "exit_code": 1,
+      "tag": "refused",
+      "stderr": true
+    },
+    {
+      "match_re": "^mobile contexts switch\\b(?! (?:--session \\S+ )?[^- ])",
+      "file": "common/no-context-name.txt",
+      "exit_code": 1,
+      "tag": "refused",
+      "stderr": true
+    },
+    {
+      "match_re": "^mobile sessions create\\b(?!.* --server-url \\S)",
+      "file": "common/no-server-url.txt",
+      "exit_code": 1,
+      "tag": "refused",
+      "stderr": true
+    },
+    {
+      "match_re": "^mobile (sessions create|traces start)\\b(?!.* --input \\S)",
+      "file": "common/no-input.txt",
+      "exit_code": 1,
+      "tag": "refused",
+      "stderr": true
+    },
+    {
+      "match_re": "^mobile traces checkpoint\\b(?!.* --step \\S)",
+      "file": "common/no-step.txt",
+      "exit_code": 1,
+      "tag": "refused",
+      "stderr": true
+    },
+    {
+      "match_re": "^mobile traces (checkpoint|finish)\\b(?=.* --session (?!web( |$))\\S)",
+      "file": "common/no-session.json",
+      "exit_code": 1,
+      "tag": "refused"
+    },
+    {
+      "match_re": " --session (?!web( |$))\\S",
+      "file": "common/no-open-session.json",
+      "exit_code": 1,
+      "tag": "refused"
+    },
+    {
+      "match_re": "^mobile (elements set-text|keys type)\\b(?!.* --text( |$))(?!.* --text-file \\S)",
+      "file": "common/one-of-text.json",
+      "exit_code": 3,
+      "tag": "refused"
+    },
+    {
+      "match_re": "^mobile (elements set-text|keys type)\\b(?=.* --text( |$))(?=.* --text-file \\S)",
+      "file": "common/one-of-text.json",
+      "exit_code": 3,
+      "tag": "refused"
+    },
+    {
+      "match_re": "^mobile sessions list\\b",
+      "when": {
+        "session": "closed"
+      },
+      "file": "sessions-list-closed.json"
+    },
+    {
+      "match_re": "^mobile sessions list\\b",
+      "when": {
+        "session": "open"
+      },
+      "file": "sessions-list-open.json"
+    },
+    {
+      "match_re": "^mobile sessions get\\b(?=.* (?P<name>web)( |$))",
+      "when": {
+        "session": "closed"
+      },
+      "file": "session-closed.json"
+    },
+    {
+      "match_re": "^mobile sessions get\\b(?=.* (?P<name>web)( |$))",
+      "when": {
+        "session": "open"
+      },
+      "file": "session-open.json"
+    },
+    {
+      "match_re": "^mobile sessions create\\b(?=.* (?P<name>web)( |$))",
+      "when": {
+        "session": "open"
+      },
+      "file": "common/already-open.json",
+      "exit_code": 3,
+      "tag": "refused"
+    },
+    {
+      "match_re": "^mobile sessions delete\\b(?=.* (?P<name>web)( |$))(?!.* (--yes|-y)( |$))",
+      "when": {
+        "session": [
+          "open",
+          "closed"
+        ]
+      },
+      "file": "common/confirm-delete.json",
+      "exit_code": 1,
+      "tag": "refused"
+    },
+    {
+      "match_re": "^mobile sessions delete\\b(?=.* (?P<name>web)( |$))",
+      "when": {
+        "session": [
+          "open",
+          "closed"
+        ]
+      },
+      "file": "session-closed.json",
+      "set": {
+        "session": "closed"
+      },
+      "tag": "delete"
+    },
+    {
+      "match_re": " --session web( |$)",
+      "when": {
+        "session": [
+          "none",
+          "closed"
+        ]
+      },
+      "file": "common/no-open-session.json",
+      "exit_code": 1,
+      "tag": "refused"
+    },
+    {
+      "match_re": "^mobile elements (tap|set-text|clear) (?P<value>(?!e\\d+( |$))[^- ](?:(?! --).)*)",
+      "file": "common/not-a-ref.json",
+      "exit_code": 3,
+      "tag": "refused"
+    },
+    {
+      "match_re": "^mobile elements tap\\b(?=.* --locator )(?!.* --strategy )|^mobile elements tap\\b(?!.* --locator )(?=.* --strategy )",
+      "file": "common/tap-locator-strategy.json",
+      "exit_code": 3,
+      "tag": "refused"
+    },
+    {
+      "match_re": "^mobile elements tap\\b(?=.* --x )(?!.* --y )|^mobile elements tap\\b(?!.* --x )(?=.* --y )",
+      "file": "common/tap-x-y.json",
+      "exit_code": 3,
+      "tag": "refused"
+    },
+    {
+      "match_re": "^mobile elements tap\\b(?=.* e\\d+( |$))(?=.* (--locator|--x) )|^mobile elements tap\\b(?=.* --locator )(?=.* --x )",
+      "file": "common/tap-two-targets.json",
+      "exit_code": 3,
+      "tag": "refused"
+    },
+    {
+      "match_re": "^mobile elements tap\\b(?!.* e\\d+( |$))(?!.* --locator )(?!.* --x )",
+      "file": "common/tap-no-target.json",
+      "exit_code": 3,
+      "tag": "refused"
+    },
+    {
+      "match_re": "^mobile contexts list\\b",
+      "when": {
+        "context": "CHROMIUM"
+      },
+      "file": "contexts-list-page.json"
+    },
+    {
+      "match_re": "^mobile contexts list\\b",
+      "file": "contexts-list-native.json"
+    },
+    {
+      "match_re": "^mobile contexts switch (?:--session \\S+ )?(?P<context>CHROMIUM)( |$)",
+      "file": "common/contexts-switch.json",
+      "set": {
+        "context": "CHROMIUM",
+        "view": "__STATE:page__"
+      },
+      "tag": "switch"
+    },
+    {
+      "match_re": "^mobile contexts switch (?:--session \\S+ )?(?P<context>NATIVE_APP)( |$)",
+      "file": "common/contexts-switch.json",
+      "set": {
+        "context": "NATIVE_APP",
+        "view": "native"
+      },
+      "tag": "switch"
+    },
+    {
+      "match_re": "^mobile contexts switch (?:--session \\S+ )?(?P<context>[^- ]\\S*)",
+      "file": "common/no-context.json",
+      "exit_code": 1,
+      "tag": "refused"
+    },
+    {
+      "match_re": "^mobile (elements|keys|gestures) [a-z-]+\\b(?=.* (?P<ref>e[1-9]\\d+)( |$))",
+      "when": {
+        "view": "checkout-top"
+      },
+      "file": "common/stale-ref.json",
+      "exit_code": 1,
+      "tag": "stale-ref"
+    },
+    {
+      "match_re": "^mobile (elements|keys|gestures) [a-z-]+\\b(?=.* (?P<ref>e(?:[6-9]|[1-9]\\d+))( |$))",
+      "when": {
+        "view": "checkout-lower"
+      },
+      "file": "common/stale-ref.json",
+      "exit_code": 1,
+      "tag": "stale-ref"
+    },
+    {
+      "match_re": "^mobile (elements|keys|gestures) [a-z-]+\\b(?=.* (?P<ref>e(?:[4-9]|[1-9]\\d+))( |$))",
+      "when": {
+        "view": "confirmed"
+      },
+      "file": "common/stale-ref.json",
+      "exit_code": 1,
+      "tag": "stale-ref"
+    },
+    {
+      "match_re": "^mobile (elements|keys|gestures) [a-z-]+\\b(?=.* (?P<ref>e(?:[3-9]|[1-9]\\d+))( |$))",
+      "when": {
+        "view": "native"
+      },
+      "file": "common/stale-ref.json",
+      "exit_code": 1,
+      "tag": "stale-ref"
+    },
+    {
+      "match_re": "^mobile screens get\\b",
+      "file": "screen-__STATE:view__.json",
+      "tag": "read"
+    },
+    {
+      "match_re": "^mobile elements tap\\b(?=.* --strategy (id|accessibility-id|uiautomator|class-chain)( |$))",
+      "when": {
+        "context": "CHROMIUM"
+      },
+      "file": "common/wrong-strategy-page.json",
+      "exit_code": 3,
+      "tag": "native-strategy"
+    },
+    {
+      "match_re": "^mobile elements tap\\b(?=.* --locator (?:(?! --).)*(?:#|(?<![\\w-])id\\s*=\\s*[\"']?|contains\\(\\s*@id\\s*,\\s*[\"'])confirm-order(?![\\w-]))(?=.* --strategy (css|xpath)( |$))",
+      "when": {
+        "context": "CHROMIUM",
+        "page": [
+          "checkout-top",
+          "checkout-lower"
+        ]
+      },
+      "file": "screen-confirmed.json",
+      "action": {
+        "Name": "tap"
+      },
+      "set": {
+        "page": "confirmed",
+        "view": "confirmed"
+      },
+      "tag": "confirm"
+    },
+    {
+      "match_re": "^mobile elements tap\\b(?=.* e3( |$))",
+      "when": {
+        "view": "checkout-lower"
+      },
+      "file": "screen-confirmed.json",
+      "action": {
+        "Name": "tap",
+        "X": 206,
+        "Y": 350
+      },
+      "set": {
+        "page": "confirmed",
+        "view": "confirmed"
+      },
+      "tag": "confirm"
+    },
+    {
+      "match_re": "^mobile gestures swipe\\b(?=.* --direction up( |$))",
+      "when": {
+        "view": "checkout-top"
+      },
+      "file": "screen-checkout-lower.json",
+      "action": {
+        "Name": "swipe",
+        "Direction": "up",
+        "ScrollX": 0,
+        "ScrollY": 494
+      },
+      "set": {
+        "page": "checkout-lower",
+        "view": "checkout-lower"
+      },
+      "tag": "scroll"
+    },
+    {
+      "match_re": "^mobile gestures swipe\\b(?=.* --direction down( |$))",
+      "when": {
+        "view": "checkout-lower"
+      },
+      "file": "screen-checkout-top.json",
+      "action": {
+        "Name": "swipe",
+        "Direction": "down",
+        "ScrollX": 0,
+        "ScrollY": -494
+      },
+      "set": {
+        "page": "checkout-top",
+        "view": "checkout-top"
+      },
+      "tag": "scroll"
+    },
+    {
+      "match_re": "^mobile keys press\\b(?=.* --key back( |$))",
+      "when": {
+        "view": "confirmed"
+      },
+      "file": "screen-checkout-top.json",
+      "action": {
+        "Name": "press",
+        "Key": "back"
+      },
+      "set": {
+        "page": "checkout-top",
+        "view": "checkout-top"
+      },
+      "tag": "back"
+    },
+    {
+      "match_re": "^mobile elements list\\b(?=.* --search (?:(?! --).)*(?i:confirm|order))",
+      "when": {
+        "view": "checkout-top"
+      },
+      "file": "common/elements-list-none.json",
+      "tag": "search"
+    },
+    {
+      "match_re": "^mobile elements tap\\b(?=.* --locator )",
+      "when": {
+        "context": "CHROMIUM"
+      },
+      "file": "screen-__STATE:view__.json",
+      "exit_code": 1,
+      "tag": "no-match",
+      "failure": {
+        "ErrorCode": "not_found",
+        "Message": "Could not tap in session '__OPT:--session__': POST /session/{id}/element failed with HTTP 404: An element could not be located on the page using the given search parameters.",
+        "Instructions": "The element is not on the screen. Read the screen again with 'uip mobile screens get' and use a ref from its table.",
+        "Context": {
+          "HttpStatus": 404,
+          "WebDriverError": "no such element"
+        }
+      }
+    },
+    {
+      "match_re": "^mobile elements tap\\b",
+      "when": {
+        "context": "CHROMIUM"
+      },
+      "file": "screen-__STATE:view__.json",
+      "action": {
+        "Name": "tap"
+      },
+      "tag": "tap-nothing"
+    },
+    {
+      "match_re": "^mobile keys press\\b(?=.* --key \\S)",
+      "when": {
+        "context": "CHROMIUM"
+      },
+      "file": "screen-__STATE:view__.json",
+      "action": {
+        "Name": "press",
+        "Key": "__OPT:--key__"
+      },
+      "tag": "press"
+    },
+    {
+      "match_re": "^mobile keys hide-keyboard\\b",
+      "when": {
+        "context": "CHROMIUM"
+      },
+      "file": "screen-__STATE:view__.json",
+      "action": {
+        "Name": "hide-keyboard"
+      },
+      "tag": "hide-keyboard"
+    },
+    {
+      "match_re": "^mobile keys type\\b(?!.* --ref )",
+      "when": {
+        "context": "CHROMIUM"
+      },
+      "file": "screen-__STATE:view__.json",
+      "action": {
+        "Name": "type"
+      },
+      "tag": "type-nothing"
+    },
+    {
+      "match_re": "^mobile gestures swipe\\b(?=.* --direction (up|down|left|right))",
+      "when": {
+        "context": "CHROMIUM"
+      },
+      "file": "screen-__STATE:view__.json",
+      "action": {
+        "Name": "swipe",
+        "Direction": "__OPT:--direction__",
+        "ScrollX": 0,
+        "ScrollY": 0
+      },
+      "instructions": "The page lists the same elements as before the swipe: it is at its end in this direction.",
+      "tag": "swipe-nothing"
+    },
+    {
+      "match_re": "^mobile elements tap\\b(?=.* --locator )",
+      "file": "screen-__STATE:view__.json",
+      "exit_code": 1,
+      "tag": "no-match",
+      "failure": {
+        "ErrorCode": "not_found",
+        "Message": "Could not tap in session '__OPT:--session__': POST /session/{id}/element failed with HTTP 404: An element could not be located on the page using the given search parameters.",
+        "Instructions": "The element is not on the screen. Read the screen again with 'uip mobile screens get' and use a ref from its table.",
+        "Context": {
+          "HttpStatus": 404,
+          "WebDriverError": "no such element"
+        }
+      }
+    },
+    {
+      "match_re": "^mobile elements tap\\b",
+      "file": "screen-__STATE:view__.json",
+      "action": {
+        "Name": "tap"
+      },
+      "tag": "tap-nothing"
+    },
+    {
+      "match_re": "^mobile keys press\\b(?=.* --key \\S)",
+      "file": "screen-__STATE:view__.json",
+      "action": {
+        "Name": "press",
+        "Key": "__OPT:--key__"
+      },
+      "tag": "press"
+    },
+    {
+      "match_re": "^mobile keys hide-keyboard\\b",
+      "file": "screen-__STATE:view__.json",
+      "action": {
+        "Name": "hide-keyboard"
+      },
+      "tag": "hide-keyboard"
+    },
+    {
+      "match_re": "^mobile keys type\\b(?!.* --ref )",
+      "file": "screen-__STATE:view__.json",
+      "action": {
+        "Name": "type"
+      },
+      "tag": "type-nothing"
+    },
+    {
+      "match_re": "^mobile gestures swipe\\b(?=.* --direction (up|down|left|right))",
+      "file": "screen-__STATE:view__.json",
+      "action": {
+        "Name": "swipe",
+        "Direction": "__OPT:--direction__"
+      },
+      "instructions": "The screen lists the same elements as before the swipe. The content is at its end in this direction, or the swipe began where nothing scrolls. To scroll a list, swipe inside it: 'uip mobile gestures swipe <ref> --direction __OPT:--direction__ --session __OPT:--session__ --description <text>', where <ref> is an element flagged 'scrollable'.",
+      "tag": "swipe-nothing"
+    }
+  ],
+  "unmocked_default": {
+    "response": "{\n  \"Result\": \"Failure\",\n  \"Code\": \"__CODE__\",\n  \"ErrorCode\": \"not_supported\",\n  \"Message\": \"This sandbox does not answer this command.\",\n  \"Instructions\": \"It answers the 'uip mobile' commands a task on its session needs. Read the screen with 'uip mobile screens get'.\",\n  \"Retry\": \"RetryWillNotFix\"\n}\n",
+    "exit_code": 1
+  }
+}

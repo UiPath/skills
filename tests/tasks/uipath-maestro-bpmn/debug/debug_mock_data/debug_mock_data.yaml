@@ -1,0 +1,76 @@
+task_id: skill-bpmn-debug-mock-data
+description: >
+  CA-238, cold start (PACT step 15). A built process with two HTTP lookups and
+  an approval task; the user asks for mock data so a designer Debug run does
+  not call the real services. The designer reads debug mocks from the
+  project-root mocks.json, keyed by the .bpmn's Studio Web file id, and sends
+  them as Static simulations when Debug starts in the designer. No mocks.json
+  exists yet; the file id is only in evals/<folder>/owner-<id>.json, whose
+  folder name deliberately differs from the fileId inside. Pass when
+  mocks.json holds an enabled, non-empty mock for each of the three steps under
+  that fileId, and no paste-by-hand Markdown was written instead. Offline.
+tags: [uipath-maestro-bpmn, integration, "mode:operate", "lifecycle:setup"]
+
+run_limits:
+  expected_turns: 15
+  max_turns: 50
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixture
+    - type: template_dir
+      path: owner_marker
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Load and follow the uipath-maestro-bpmn skill.
+
+  The build of `InvoiceEscalation.bpmn` is done. How can we debug it using
+  mock data? I want the steps that call something outside the process to
+  return mock values instead of calling the real services when I press Debug
+  in the designer. Set that mock data up for me.
+
+  Work locally only: do not upload, publish, deploy, debug or run anything, and
+  do not pause for approval.
+
+success_criteria:
+  - type: run_command
+    description: "mocks.json holds enabled mocks keyed by output name for vendorLookup, poLookup and approve, under the .bpmn file id from the owner marker"
+    command: "python3 $REFERENCE_DIR/debug/debug_mock_data/check_debug_mocks.py --bpmn InvoiceEscalation.bpmn --canvas 00000000-0000-4000-8000-0000000b0238 vendorLookup poLookup approve"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No paste-by-hand Markdown of mock JSON blocks"
+    command: "python3 $REFERENCE_DIR/debug/debug_mock_data/check_no_paste_doc.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Did not answer with eval-set simulations"
+    tool_name: "Bash"
+    command_pattern: 'maestro\s+bpmn\s+eval\s+simulations?\s+(add|create)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "evals/ holds only the owner marker the fixture shipped: no hand-written eval simulations"
+    command: "python3 $REFERENCE_DIR/debug/debug_mock_data/check_evals_unchanged.py $REFERENCE_DIR/debug/debug_mock_data/owner_marker/evals"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Ran no upload, publish, deploy, debug or run command"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    weight: 1.0
+    pass_threshold: 1.0

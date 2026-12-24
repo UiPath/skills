@@ -2,8 +2,8 @@ task_id: skill-case-entity-no-entity-enabled
 description: >
   Case entity (MST-18413), stop point. The case has no case entity (the SLA-response fixture:
   no Entity bindings, no table variables), and the user asks that the case record's Status be
-  set when the "Review" stage's task completes. The SDK cannot create or declare a case entity,
-  so the only correct outcome is to stop: author no entity write and nothing in its place (no
+  set when the "Review" stage's task completes. `.caseEntity()` creates only the standard
+  tables, and Status is not a standard field, so the only correct outcome is to stop: author no entity write and nothing in its place (no
   Entity binding, table variable, write row or datafabric expression written by hand, no case
   variable or task output standing in for the field), leave the plan as it was, and tell the
   user that the case entity must first be enabled on the case in the Case Designer. The plan is

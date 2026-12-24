@@ -1,0 +1,22 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "HelpdeskTriage",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "abebc6e4-11b6-45d4-b52c-b783c3b5a069",
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "HelpdeskTriage"
+    },
+    "locks": [],
+    "key": "c6dc3438-74b5-475c-8eed-98dacaa99041",
+    "files": []
+  }
+}

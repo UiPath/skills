@@ -1,0 +1,16 @@
+{
+  "Result": "Success",
+  "Code": "TracesCheckpoint",
+  "Data": {
+    "Session": "parcel",
+    "TraceId": "__STATE:trace_id__",
+    "Step": "=__OPT:--step__",
+    "Result": "__OPT:--result__",
+    "Comment": "__OPT:--comment__",
+    "Actions": "=__MET:step_actions__",
+    "Observed": true,
+    "StepFile": "__SANDBOX__/mobile-state/parcel/traces/mobile-__STATE:trace_id__-step-__OPT:--step__-execution-trace.json",
+    "StepCount": 3
+  },
+  "Instructions": "Every step is closed. Finish the trace with 'uip mobile traces finish --session parcel'."
+}

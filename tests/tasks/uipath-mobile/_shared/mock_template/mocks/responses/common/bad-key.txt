@@ -1,0 +1,1 @@
+error: option '--key <name>' argument '__OPT:--key__' is invalid. Allowed choices are back, home, enter, app-switch, del.

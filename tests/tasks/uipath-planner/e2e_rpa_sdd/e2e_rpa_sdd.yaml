@@ -9,7 +9,7 @@ tags: [uipath-planner, e2e, lifecycle:generate]
 run_limits:
   expected_turns: 16
   # This is the comprehensive Master-Project PDD (Dispatcher + Performer +
-  # Queue architecture). Authoring the full §1–§18 SDD is a single unbroken
+  # Queue architecture). Authoring the full §1–§12 SDD is a single unbroken
   # autonomous turn that drafts ~100k output tokens / ~730 lines before the
   # final Write. At turn_timeout: 1800 the turn was killed mid-wrap-up with a
   # COMPLETE SDD already on disk — but agent_timeout is a hard ERROR, so the

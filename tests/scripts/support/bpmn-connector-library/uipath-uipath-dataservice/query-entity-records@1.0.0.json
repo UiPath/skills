@@ -1,0 +1,137 @@
+{
+  "schemaVersion": "1",
+  "nodeType": "uipath.connector.uipath-uipath-dataservice.query-entity-records",
+  "version": "1.0.0",
+  "category": "connector.196550",
+  "tags": [
+    "connector",
+    "activity"
+  ],
+  "connector": {
+    "key": "uipath-uipath-dataservice",
+    "name": "UiPath Data Fabric",
+    "tier": "1",
+    "discovery": {
+      "type": "dynamic",
+      "hasObjectDiscovery": true,
+      "hasFieldDiscovery": true,
+      "hasCustomObjectDiscovery": true,
+      "hasCustomFieldDiscovery": true
+    }
+  },
+  "operation": {
+    "name": "List",
+    "objectName": "QueryEntityRecordsCurated",
+    "objectDisplayName": "Query Entity Records",
+    "httpMethod": "POST",
+    "path": "/v2/{entityName}/qer",
+    "subType": "standard",
+    "supportsStreaming": false,
+    "activityType": "Curated",
+    "schemaAction": {
+      "name": "GenerateSchema",
+      "parents": [
+        "entityName"
+      ],
+      "replaces": "both"
+    },
+    "dispatchStyle": "query-post",
+    "paramGrammars": {
+      "queryExpression": "sql-where"
+    },
+    "pathTemplate": "/v2/{entityName}/qer",
+    "parameters": [
+      {
+        "name": "entityName",
+        "type": "path",
+        "dataType": "string",
+        "required": true,
+        "displayName": "Entity",
+        "description": "Enter entity name",
+        "reference": {
+          "objectName": "system",
+          "lookupNames": [
+            "displayName"
+          ],
+          "lookupValue": "name",
+          "path": "/standard-objects"
+        }
+      },
+      {
+        "name": "queryExpression",
+        "type": "query",
+        "dataType": "string",
+        "required": false,
+        "displayName": "Query",
+        "description": "Enter CEQL query to filter entity records"
+      },
+      {
+        "name": "start",
+        "type": "query",
+        "dataType": "integer",
+        "required": false,
+        "displayName": "Skip",
+        "description": "Specify the number of records to skip from the start",
+        "defaultValue": 0
+      },
+      {
+        "name": "limit",
+        "type": "query",
+        "dataType": "integer",
+        "required": false,
+        "displayName": "Top",
+        "description": "Specify number of records to return at most. Range: 1-1000. Default: 100.",
+        "defaultValue": 100
+      },
+      {
+        "name": "expansionLevel",
+        "type": "query",
+        "dataType": "integer",
+        "required": false,
+        "displayName": "Related record depth",
+        "description": "Specify the depth of related records to be retrieved from the service. Range: 1-3. Default: 3.",
+        "defaultValue": 3
+      },
+      {
+        "name": "isAscending",
+        "type": "query",
+        "dataType": "boolean",
+        "required": false,
+        "displayName": "Sort ascending",
+        "description": "Specify whether to sort in ascending (true) or descending (false) order",
+        "defaultValue": false
+      }
+    ]
+  },
+  "display": {
+    "label": "Query Entity Records",
+    "description": "Retrieves a list of records for the selected Entity from Data Fabric, according to specified filters.",
+    "icon": "",
+    "iconBackground": "",
+    "iconBackgroundDark": "",
+    "operationLabel": "Query Entity Records"
+  },
+  "runtime": {
+    "bpmnType": "bpmn:SendTask",
+    "serviceType": "Intsvc.ActivityExecution",
+    "activityConfigurationVersion": "v1",
+    "requiresConnection": true,
+    "requiresFolderKey": true,
+    "requiresConnectionForSchema": true
+  },
+  "inputSchema": {
+    "fields": [
+      {
+        "name": "_sortFieldName",
+        "displayName": "Sort by field",
+        "type": "string",
+        "dataType": "string",
+        "required": false,
+        "description": "Specify the field to sort the results by"
+      }
+    ]
+  },
+  "outputSchema": {
+    "fields": []
+  }
+}

@@ -1,0 +1,40 @@
+{"id": "uipath-mobile-001", "prompt": "Open a device session on my local Appium server for our Android app and show me what is on the screen", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-002", "prompt": "uip mobile sessions create for an iOS simulator, here is my capabilities JSON", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-003", "prompt": "Tap the Sign in button in the app running on my Android emulator through Appium", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-004", "prompt": "Use uip mobile to read the current screen of session checkout-android and list its elements", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-005", "prompt": "Run this manual test case on a real Android phone step by step and tell me which step fails", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-006", "prompt": "Drive our iOS app on a Sauce Labs device with the UiPath CLI: log in and open the cart", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-007", "prompt": "Type the tracking code into the search field of the mobile app and press enter on the device keyboard", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-008", "prompt": "Swipe up in the app on the phone until the Terms link is visible, then tap it", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-009", "prompt": "Take a screenshot of what the Android app shows right now using the uip CLI", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-010", "prompt": "End the mobile device session called regression-ios and free the device", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-011", "prompt": "List my uip mobile sessions and tell me which ones are still open", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-012", "prompt": "Open this deep link in our Android app with uip mobile links open and check which screen appears", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-013", "prompt": "The app shows its checkout in a web view. Switch into it on the phone and fill in the postcode field", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-014", "prompt": "Test the login page in Chrome on an Android device through Appium using the UiPath CLI", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-015", "prompt": "Open Safari on the iPhone in our device farm, load our site and tap the menu button", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-016", "prompt": "Execute the steps of the test case Track a parcel on the mobile app and record a pass or fail for each step", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-017", "prompt": "Start a trace for this mobile test run and checkpoint each step with its result", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-018", "prompt": "uip mobile traces checkpoint says step 3 is not the open step. What do I do?", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-019", "prompt": "elements tap fails with not_found: No element 'e12' on the latest screen. How do I fix it?", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-020", "prompt": "Enter the password into the app's password field on the device without putting it on the command line", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-021", "prompt": "Restart the app on the phone: terminate it, activate it again, then read the first screen", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-022", "prompt": "Long-press the first item in the list of our Android app via Appium", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-023", "prompt": "Double tap the map in the mobile app at a point, there is no element for it", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-024", "prompt": "Press the Android back button on the device and tell me which screen the app shows", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-025", "prompt": "Hide the keyboard on the iPhone, it covers the Continue button in our app", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-026", "prompt": "Find the element whose text contains Out for delivery on the current screen of the mobile app", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-027", "prompt": "Create a BrowserStack Appium session for our iOS app from this capabilities file with the uip CLI", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-028", "prompt": "Which contexts does my mobile session have? I need to get from the native screen into the page", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-029", "prompt": "Tap the element with CSS selector #confirm-order on the mobile web page in my Appium session", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-030", "prompt": "Walk through our onboarding flow on an Android device and check each expected result on the screen", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-031", "prompt": "My device farm session ended in the middle of a mobile test. How do I clean up and start again with uip mobile?", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-032", "prompt": "Check on a real phone that the app shows Welcome back after signing in", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-033", "prompt": "Run a smoke test of our mobile app on an emulator from the terminal, without a Studio project", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-034", "prompt": "Set the text of the email field in the mobile app to the test address and clear the phone number field", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-035", "prompt": "Read the full text of element e7 on the phone screen, the table cut it short", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-036", "prompt": "Scroll the product list in the Android app to its end and count the rows", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-037", "prompt": "Run these five test steps against the iOS app on a device and give me the step trace files", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-038", "prompt": "Use the UiPath CLI to control my Android phone over Appium", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-039", "prompt": "Our QA team wants an agent to execute manual mobile tests on devices of a device farm. Set up the session and run the first case", "expected_skill": "uipath-mobile"}
+{"id": "uipath-mobile-040", "prompt": "Open the app on the device, go to Settings and verify that the version label is visible", "expected_skill": "uipath-mobile"}

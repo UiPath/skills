@@ -1,0 +1,18 @@
+{
+  "Result": "Success",
+  "Code": "__CODE__",
+  "Data": {
+    "Name": "parcel",
+    "Status": "Open",
+    "Platform": "Android",
+    "AppId": "com.example.parcelpoint",
+    "CreatedAt": "2026-12-07T12:04:26.273Z",
+    "Context": "NATIVE_APP",
+    "SessionId": "0a0a0a0a-0000-4000-8000-0000000000a1",
+    "ServerUrl": "http://127.0.0.1:4723",
+    "AgeSeconds": 0,
+    "ScreenshotCount": 0,
+    "AppiumCalls": 1,
+    "AllocationSeconds": 0
+  }
+}

@@ -50,7 +50,8 @@ see **fields** below.
 
 ### by-id methods (GETBYID / PATCH / PUT / DELETE)
 `activity create` auto-adds an `/{id}` path param for by-id methods, so a GETBYID method's
-path becomes `/<object>/{id}` without extra flags. The suffix is added ALWAYS for `GETBYID`,
+path becomes `/<object>/{id}` without extra flags. The token is the trailing `{placeholder}`
+of `--vendor-path`, else the primary key, so it is not always `id` ([scripts.md](scripts.md) rule 6). The suffix is added ALWAYS for `GETBYID`,
 and for `PATCH`/`PUT`/`DELETE` only when the activity is CRUD (it also defines
 `GET`/`GETBYID`); a write-only activity keeps its base path. A per-method
 `--method-vendor-path GETBYID=/foo` override that lacks `{id}` STILL works — the id param
@@ -224,6 +225,8 @@ activity field create --resource messages --name channel_id --depends-on team_id
 
 The parent (`team_id`) must exist as a sibling field/param on the same resource — `validate` warns
 if a dependent path's `{token}` or a rule's `refFieldName` names nothing on the resource.
+
+This is the V1 pattern. A V4 (script) lookup uses `reference.query`/`body` instead: [scripts.md §Dependent lookup](scripts.md#dependent-lookup).
 
 **Show/hide on a value** (conditional field, not a lookup): `--field-actions '<json>'` is the
 escape hatch — an array of `{ actionType: show|hide|required|optional, rules: [{ type:"field",

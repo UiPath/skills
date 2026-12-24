@@ -34,6 +34,7 @@ Use `uip codedagent <cmd>`, not `uv run uipath <cmd>`. The wrapper injects sessi
 ## Critical Rules
 
 - **NEVER add a `[build-system]` section to `pyproject.toml`**. No `hatchling`, no `setuptools`, no build backend. UiPath agents do not use a build system. Only include `[project]`, `[dependency-groups]`, and `[tool.*]` sections.
+- **Never remove `authors` from `[project]` in `pyproject.toml`.** When editing the scaffolded `pyproject.toml`, replace the placeholder author with a real value instead of deleting the line — packing rejects a project without `authors`.
 - **Install the framework package before `uip codedagent new`.** The package installed in the active venv selects the agent template; with none installed, `new` fails with an error naming what to install. With several installed, pass `--agent-framework <FRAMEWORK_PACKAGE>`. After `new`, confirm `<framework>.json` exists — do not hand-write it; recovery is in [lifecycle/setup.md](lifecycle/setup.md) § Verify the Scaffold.
 - **Always create a smoke evaluation set.** Every agent must include `evaluations/eval-sets/smoke-test.json` with 2-3 test cases covering the primary happy path (not exhaustive error-case coverage — the smoke set exists to catch regressions, not to fully validate behavior). Create it in the Evaluate step, not during Build.
 - **Select a framework before writing any code.** If the prompt clearly implies a framework (e.g., mentions tools, RAG, multi-step orchestration, or a specific SDK), pick the best match. If the prompt is ambiguous, ask the user to choose from: LangGraph, LlamaIndex, or OpenAI Agents.
@@ -73,7 +74,7 @@ Each stage has a reference file with detailed instructions. Read **only** the re
 Two top-level build paths. Pick one before starting — the lifecycle and publish mechanism differ.
 
 - **Scenario 1 — Standalone Coded Agent** — the agent is its own tenant resource, published via `uip codedagent deploy`. Use when the agent runs on its own, is called from multiple flows, or needs independent versioning.
-- **Scenario 2 — In-Solution Coded Agent in a Flow** — the agent lives as a **sibling folder** to a flow project, registered into the solution via `uip solution projects add`. The flow references it as an in-solution `uipath.core.agent.<resourceKey>` node, where `<resourceKey>` is the local UUID minted by `uip solution projects add` and discoverable via `uip maestro flow registry list --local`. Use when the agent is tightly coupled to one flow.
+- **Scenario 2 — In-Solution Coded Agent in a Flow** — the agent lives as a **sibling folder** to a flow project, registered into the solution (the `uipath-solution` skill). The flow references it as an in-solution `uipath.core.agent.<resourceKey>` node, where `<resourceKey>` is the local UUID minted when the agent is registered in the solution and discoverable via `uip maestro flow registry list --local`. Use when the agent is tightly coupled to one flow. Start with the solution and the flow, and scaffold the agent inside the solution — even when the request describes the agent first.
 
 ## Quick Start: Scenario 1 — Standalone Coded Agent
 
@@ -118,7 +119,7 @@ Then STOP and wait. On reply, hand the user the matching one-shot login from [..
    - The entry function's signature (parameters or return type annotation).
    - `<framework>.json` (`langgraph.json` / `llama_index.json` / `openai_agents.json` / `uipath.json` `functions`).
 
-   Skip init only when the edit is purely inside node bodies / helpers (logic, prompts, business rules) and leaves every schema and the entry signature byte-identical. Then test locally with `uip codedagent run <ENTRYPOINT> '<input>'` (use the entrypoint name from `entry-points.json`, e.g., `main`).
+   Skip init only when the edit is purely inside node bodies / helpers (logic, prompts, business rules) and leaves every schema and the entry signature byte-identical. After an `init`, re-run the bindings [entry-point step](lifecycle/bindings-reference.md#step-4-resolve-entrypoint-bindings) when `bindings.json` has entry-point fields. Then test locally with `uip codedagent run <ENTRYPOINT> '<input>'` (use the entrypoint name from `entry-points.json`, e.g., `main`).
 7. **Evaluate** — Run `uip codedagent eval <ENTRYPOINT> evaluations/eval-sets/smoke-test.json --no-report`. Idempotent by `has_evaluators` / `has_smoke_set`: create the missing one(s) only — **never overwrite an existing evaluator config or smoke set**, the user may have tuned them.
 
    **Default the smoke evaluator to an output-based type, never a trajectory or tool-call evaluator** (those score 0.0 on single-step agents — use them only for multi-step / tool-using agents). Pick:
@@ -193,7 +194,7 @@ Then STOP and wait. On reply, hand the user the matching one-shot login from [..
      |---|---|---|
      | A | Studio Web — you set it up | You open Studio Web, create a Coded Agent project inside a solution, paste the project ID. I'll write `UIPATH_PROJECT_ID` to `.env` and run `uip codedagent push`. |
 <!--skill-flavor:delivery-option-b-row:start-->
-     | B | Studio Web — I package & upload | I run `uip solution init`, import the agent, strip `.venv`, and run `uip solution upload`. No Studio Web setup needed from you. |
+     | B | Studio Web — I package & upload | I create a solution, import the agent, strip `.venv`, and run `uip solution upload`. No Studio Web setup needed from you. |
 <!--skill-flavor:delivery-option-b-row:end-->
      | C | Local dev web server | I start `uip codedagent dev` (default `http://localhost:8080`) so you can interact with the agent in the browser. Nothing is published. |
      | — | Skip — I'm done | Stop here. The agent is built and evaluated. |
@@ -201,12 +202,12 @@ Then STOP and wait. On reply, hand the user the matching one-shot login from [..
      On reply:
      - **A** → wait for the project ID, write `UIPATH_PROJECT_ID=<id>` to `.env`, then run `uip codedagent push`.
 <!--skill-flavor:delivery-option-b:start-->
-     - **B** → run the local-solution flow. `uip solution init "<SOLUTION_NAME>"` creates `<cwd>/<SOLUTION_NAME>/<SOLUTION_NAME>.uipx` (sibling, not ancestor). `uip solution upload` archives verbatim and does NOT honor `packOptions.directoriesExcluded` — strip `.venv` from the imported copy or upload fails with `code 20001: solution archive is corrupt`. From the parent directory of the agent:
+     - **B** → run the local-solution flow. Create the solution `"<SOLUTION_NAME>"` for an agent project with the `uipath-solution` skill from the parent directory of the agent: it lands at `<cwd>/<SOLUTION_NAME>/` (sibling, not ancestor). `uip solution upload` archives verbatim and does NOT honor `packOptions.directoriesExcluded` — strip `.venv` from the imported copy or upload fails with `code 20001: solution archive is corrupt`. From the parent directory of the agent:
 
        ```bash
-       uip solution init "<SOLUTION_NAME>"
+       # create the solution "<SOLUTION_NAME>" for an agent project with the uipath-solution skill, then:
        cd "<SOLUTION_NAME>"
-       uip solution projects import "../<AGENT_PROJECT_DIR>" --output json
+       # import the agent project "../<AGENT_PROJECT_DIR>" with the uipath-solution skill, then:
        rm -rf "<AGENT_PROJECT_DIR>/.venv" "<AGENT_PROJECT_DIR>/__pycache__" \
               "<AGENT_PROJECT_DIR>/__uipath" "<AGENT_PROJECT_DIR>/eval-results.json"
        uip solution upload . --output json
@@ -218,6 +219,8 @@ Then STOP and wait. On reply, hand the user the matching one-shot login from [..
 <!--skill-flavor:deploy-reachability:start-->
 9. **Deploy.** Reachable from any `project_state` after option **Skip** at step 8 (greenfield or local-workspace), after the auto-push in branch (2), or after options **A** / **B** in greenfield. After option **C** at step 8, the run ends — do not ask. Stop and ask the user (single choice, "Deploy target").
 <!--skill-flavor:deploy-reachability:end-->
+
+   If `bindings.json` has an `EventTrigger`, `uip codedagent deploy` creates no trigger: ask only whether to deploy, then deploy through a solution per [lifecycle/bindings-reference.md](lifecycle/bindings-reference.md#event-trigger-integration-service) § Event Trigger.
 
    **Question:** *Do you want to deploy the agent? If yes, which target?*
 
@@ -247,13 +250,13 @@ Use when the coded agent is tightly coupled to one flow and lives as a sibling f
 Execute the following in order, end-to-end, in one pass — do not pause for confirmation between steps.
 
 <!--skill-flavor:flow-project-creation:start-->
-1. **Scaffold the solution.** From the working directory:
+1. **Scaffold the solution first — before the agent, even when the request describes the agent first.** From the working directory:
 
-   ```bash
-   uip solution init "<SolutionName>" --output json
-   ```
+   Create the solution `"<SolutionName>"` for a Flow project with the `uipath-solution` skill.
 
-   Creates `<SolutionName>/<SolutionName>.uipx`. All subsequent project paths are relative to the solution root.
+   Do not build the agent in the working directory and bring it into the solution later: importing copies the folder and leaves the original outside the solution.
+
+   It creates `<SolutionName>/<SolutionName>.uipx`. All subsequent project paths are relative to the solution root.
 
 2. **Scaffold the flow project inside the solution** (the layout is always double-nested `<Solution>/<Flow>/<Flow>.flow`):
 
@@ -262,7 +265,7 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
    uip maestro flow init "<FlowName>" --output json
    ```
 
-   This auto-registers the flow as a project in the solution.
+   This already registers the flow as a project in the `.uipx`. Right after it, still register the Flow project `<FlowName>` with the `uipath-solution` skill, so the solution skill can record it (on the CLI route this changes nothing). Whether it is already registered is that skill's call; an "already registered" or "already exists" answer means carry on.
 <!--skill-flavor:flow-project-creation:end-->
 
 <!--skill-flavor:agent-scaffold-solution-root:start-->
@@ -285,6 +288,8 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
 
 <!--skill-flavor:agent-scaffold-result-paths:start-->
    Result: `<SolutionName>/<AgentName>/` sibling to `<SolutionName>/<FlowName>/`.
+
+   Agent already built outside the solution? Move its folder into the solution root (`mv "<AgentName>" "<SolutionName>/"`), then recreate its venv there: `rm -rf .venv && uv venv --python 3.13 && source .venv/bin/activate && uv sync && uip codedagent setup --force` (a moved `.venv` keeps its old absolute paths). Do not import it: that leaves a second copy outside the solution.
 <!--skill-flavor:agent-scaffold-result-paths:end-->
 
 4. **Implement the agent's `main.py`** with lazy LLM initialization (LLM clients inside graph nodes only — never at module top level), then regenerate entry-points / bindings (still inside `<AgentName>/`):
@@ -300,11 +305,11 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
    ```bash
 <!--skill-flavor:agent-solution-registration:start-->
    cd ..
-   uip solution projects add "<AgentName>" "<SolutionName>.uipx" --output json
+   # register the agent project <AgentName> with the uipath-solution skill
 <!--skill-flavor:agent-solution-registration:end-->
    ```
 
-   After this command, `resources/solution_folder/process/agent/<AgentName>.json` holds the `resource.key`. Read that file (or the `--output json` response) to capture the UUID — it is what the flow node's `type` (`uipath.core.agent.<resourceKey>`) and `model.bindings.resourceKey` will reference.
+   After registration, `resources/solution_folder/process/agent/<AgentName>.json` holds the `resource.key`. Read that file (or the `--output json` response) to capture the UUID — it is what the flow node's `type` (`uipath.core.agent.<resourceKey>`) and `model.bindings.resourceKey` will reference.
 
 6. **Discover the agent's flow-side definition** (no `uip login` required for `--local`):
 

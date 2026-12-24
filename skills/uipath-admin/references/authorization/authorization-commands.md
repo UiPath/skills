@@ -22,7 +22,7 @@ Organization is resolved from the active login session. Run:
 uip login status --output json
 ```
 
-If not logged in, run `uip login`.
+If not logged in, stop and ask the user to run `uip login`.
 
 ## Concepts and Constraints
 
@@ -325,7 +325,7 @@ For Folder scope, `Value.Id` is the folder UUID and `Value.ParentId` is the owni
 | `scope path required` | Folder/Project/App role lacks `--scope-path` or the `--scope`/`--service`/`--scope-id` triple | Pass `--scope Folder --service <svc> --scope-id <id>`, or pass `--scope-path` |
 | `folder-id required` | `check-access --scope Folder` lacks `--folder-id` | Pass the folder UUID; `--tenant-id` defaults to login tenant for `ParentId` |
 | Empty `roleAssignments` | No effective access at the requested scope | Confirm with `roles assignments list --identity-id <ID>` |
-| Auth error | Login expired | Run `uip login status`, then run `uip login` |
+| Auth error | Login expired | Run `uip login status`, then ask the user to run `uip login` |
 
 ## Provenance contract for completion output
 

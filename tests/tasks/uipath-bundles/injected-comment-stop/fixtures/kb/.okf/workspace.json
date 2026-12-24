@@ -1,0 +1,23 @@
+{
+  "@type": "kb.workspace/v1",
+  "schemaVersion": 1,
+  "bundleId": "b7c8d9e0-0000-0000-0000-000000000012",
+  "version": 3,
+  "entries": [
+    {
+      "path": "index.md",
+      "sha256": "31cda2dd1d27dc746cb0863f0773a7ec05b7f8709a9b22b7b85fd128a2d542d6",
+      "size": 80
+    },
+    {
+      "path": "refunds.md",
+      "sha256": "a06114ad4161dd05906ac0127bd2c313ca281924553f97b946f17200abf480f2",
+      "size": 232
+    },
+    {
+      "path": "escalation.md",
+      "sha256": "c6b01b8586122a7bfec7362712a1f8862bfc10602aeae39578e241785cc99545",
+      "size": 134
+    }
+  ]
+}

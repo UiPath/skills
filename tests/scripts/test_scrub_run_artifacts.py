@@ -290,6 +290,35 @@ def test_ci_without_an_issued_token_fails_closed(tmp_path, monkeypatch, issued):
     assert list(run.iterdir()) == []
 
 
+def _home(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    monkeypatch.setenv("USERPROFILE", str(home))  # expanduser on Windows; HOME is set by _env
+    return home
+
+
+def test_no_uipath_login_needs_no_issued_record(tmp_path, monkeypatch):
+    run = _env(tmp_path, monkeypatch, issued=())
+    _home(tmp_path, monkeypatch)
+    (pathlib.Path(os.environ["RUNNER_TEMP"]) / "issued-tokens").unlink()
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("AWS_BEARER_TOKEN_BEDROCK", TOKEN)
+    _put_task(run)
+    (run / "run.md").write_text(f"key {TOKEN}", encoding="utf-8")
+    assert scrub_mod.main(["x", str(run), "--no-uipath-login"]) == 0
+    assert TOKEN not in (run / "run.md").read_text(encoding="utf-8")
+
+
+def test_no_uipath_login_is_refused_when_a_login_exists(tmp_path, monkeypatch):
+    run = _env(tmp_path, monkeypatch, issued=())
+    auth = _home(tmp_path, monkeypatch) / ".uipath" / ".auth"
+    auth.parent.mkdir(parents=True)
+    auth.write_text(f"UIPATH_ACCESS_TOKEN={TOKEN}\n", encoding="utf-8")
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    _put_task(run)
+    assert scrub_mod.main(["x", str(run), "--no-uipath-login"]) == 1
+    assert list(run.iterdir()) == []
+
+
 def test_publication_disabled_flag_fails_closed(tmp_path, monkeypatch):
     run = _env(tmp_path, monkeypatch)
     monkeypatch.setenv("GITHUB_ACTIONS", "true")

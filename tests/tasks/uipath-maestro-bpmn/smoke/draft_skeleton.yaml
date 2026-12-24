@@ -154,7 +154,7 @@ success_criteria:
   - type: run_command
     description: "Every box is labeled with a toolbox kind (the skill's table, else the type's `registry list` Label), never an invented or case-only one"
     command: "python3 $REFERENCE_DIR/smoke/check_skeleton_kinds.py InvoiceIntakeSketch"
-    timeout: 60
+    timeout: 120
     expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0

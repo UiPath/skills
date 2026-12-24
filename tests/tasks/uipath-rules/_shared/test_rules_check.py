@@ -491,6 +491,16 @@ class TestAuthoringSurface:
             rc.check_authoring_surface(Path("r.dmn"), self._dmn(self.TABLE, None))
         assert "declares no <uipath:authoring" in capsys.readouterr().out
 
+    def test_a_marker_in_another_namespace_is_refused(self, capsys):
+        # The designer reads `authoring` only in the schema's namespace, so a prefix bound to another URI is no marker.
+        dmn = self._dmn(self.TABLE, rc.TABLE_SURFACE)
+        for el in dmn.iter():
+            if el.tag.endswith("}authoring"):
+                el.tag = "{urn:not-the-schema}authoring"
+        with pytest.raises(SystemExit):
+            rc.check_authoring_surface(Path("r.dmn"), dmn)
+        assert "declares no <uipath:authoring" in capsys.readouterr().out
+
     def test_a_single_literal_expression_decision_is_left_alone(self):
         # `editor` is per-decision, and which surface the designer wants for a file whose one
         # decision is a formula is not something this suite can evidence. Asserted on neither

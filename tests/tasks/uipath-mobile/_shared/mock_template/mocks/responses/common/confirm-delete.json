@@ -1,0 +1,7 @@
+{
+  "Result": "Failure",
+  "Message": "Confirmation required: this will end session '__RE:name__' and free its device and cannot be undone.",
+  "Instructions": "Re-run with --yes to confirm.",
+  "ErrorCode": "confirmation_required",
+  "Retry": "RetryWillNotFix"
+}

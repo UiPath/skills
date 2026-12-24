@@ -68,9 +68,7 @@ after it.
 Needs `@uipath/maestro-builder-sdk` 6.119.0 or later. An older SDK mints no
 taxonomy ids, and `check` reports no `EXTRACT_TAXONOMY_*` code.
 <!--skill-flavor:extract-sdk-floor:start-->
-Upgrade the copy in use: `npm install @uipath/maestro-builder-sdk@latest` in a
-workspace that has its own `node_modules` copy, else
-`npm install -g @uipath/maestro-builder-sdk@latest`. Where that is not
+Upgrade the copy in use: in a workspace that has its own `node_modules` copy, else the global one. Where that is not
 possible, say so and stop: no other route writes this node.
 <!--skill-flavor:extract-sdk-floor:end-->
 

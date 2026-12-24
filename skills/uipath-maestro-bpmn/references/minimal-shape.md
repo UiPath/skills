@@ -20,7 +20,7 @@ The explicit form — `.sequenceFlow('start', 'record')` after the elements, in 
 
 ```ts
 export default bpmn('approval')
-  .var('action', 'string')
+  .var('action', 'string', { elementId: 'approve' })
   .var('outcome', 'string', { default: 'RUNNING' })
   .startEvent('start')
   .humanTask('approve', { form: { fields: [], outcomes: ['Approved', 'Rejected'] }, outputs: { action: '=Action' } }, (t) => {

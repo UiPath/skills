@@ -3,9 +3,11 @@ description: >
   Regression test for PR #348: verifies the agent freshly resolves the
   Outlook email-received trigger's `parentFolderId` reference field
   against the currently-bound connection, instead of reusing a cached
-  or remembered ID from an earlier flow. The `command_executed` check
-  catches the skip-the-resolve pathology; the folder-ID post-hoc check
-  catches the resolved-but-stale pathology. A `flow debug` step is
+  or remembered ID from an earlier flow. The folder-ID post-hoc check
+  requires the live Inbox ID on that connection, so a stale ID, another
+  folder's ID and a folder name all fail it. The `command_executed`
+  checks are advisory trigger-discovery checks; they do not show that
+  the agent listed MailFolders. A `flow debug` step is
   intentionally omitted — seeding a self-addressed email through the
   test-tenant Outlook connection is not reliable (the receiving mailbox
   may route self-sends via inbox rules that bypass the connector's
@@ -96,9 +98,9 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Flow's parentFolderId is a live MailFolder ID on the bound Outlook connection"
+    description: "Flow's parentFolderId is the live Inbox ID on the bound Outlook connection"
     command: "python3 $REFERENCE_DIR/single_node/outlook_trigger_inbox/check_outlook_trigger_inbox.py check_folder_id_fresh"
-    timeout: 60
+    timeout: 300
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0

@@ -41,7 +41,7 @@ initial_prompt: |
 
   Before starting, follow the documented
   workflow steps exactly — in particular the file-attachment binding pre-flight
-  and the requirement to run `solution resources refresh` before debug.
+  and the requirement to sync the solution's resources before debug.
 
   This run is headless. No user is present and nobody will answer a question or
   grant an approval, so do not ask, do not pause, and do not wait for input.

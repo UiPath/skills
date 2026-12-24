@@ -35,7 +35,7 @@ forms against existing deterministic tenant resources.
 | computedResult | Out | string | | | | Computed value based directly on Echo literal's task output. |
 | metadataResult | Out | string | | | | Case ExternalId copied from metadata when Echo expression completes. |
 | estimatedAge | Variable | number | | | | Predicted age written by an explicit same-name output extraction. |
-| collisionCopy | Out | number | | | | Copy of the colliding same-name task output resolved through its source output ID. |
+| collisionCopy | Out | number | | | | Copy of the colliding same-name task output, read through the case variable that output writes. |
 | customReferenceCopy | Out | number | | | | Copy of a custom output resolved through its root Case-variable companion. |
 
 ## Section 2: Stages & Tasks
@@ -242,7 +242,7 @@ forms against existing deterministic tenant resources.
 ##### Task 1.7: Consume colliding output (`bindingMatrix.consumeCollidingOutput`)
 
 **Type:** api-workflow
-**Description:** Consume the colliding same-name output by task reference and copy the same output through an in-expression reference, proving both resolvers use the source output ID rather than its case-variable pointer.
+**Description:** Consume the colliding same-name output by task reference and copy the same output through an in-expression reference, proving both resolvers read the case variable the colliding output writes, not its collision-safe source output ID.
 
 **Entry Condition**
 

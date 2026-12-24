@@ -1,0 +1,73 @@
+task_id: skill-case-app-config-from-sdd
+description: >
+  CASE APP CONFIGURATION FROM AN SDD (MST-16030). The staged sdd.md enables the
+  Case App and states its configuration in Section 3 `### Case App`: a summary
+  that reads claimRef, two detail sections (Overview with a variable read, a
+  number read and a boolean; Handling with a text literal) and AI Summary On.
+  The grader checks the plan's metadata.caseAppConfig carries exactly that, in
+  SDD order, with the boolean unquoted and no platform-owned version stamp.
+  That shape opens in the Case Designer and survives a Studio Web save unchanged
+  (verified on alpha 2026-12-07). Resource-free, so it builds offline. Stops at
+  validate; no debug, no publish.
+tags:
+  - uipath-maestro-case
+  - integration
+  - mode:build
+  - lifecycle:generate
+  - shape:single-node
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  Build the Case Management project described by sdd.md in this directory. It is the
+  sole source of truth — trust it as written.
+
+  The case uses no published resources. Do NOT query the tenant registry,
+  connections, or users.
+
+  Not complete until `uip maestro case validate` passes on the generated case plan.
+  Stop there — do not publish, upload, or run a debug session.
+
+  Do NOT ask for approval, confirmation, or feedback. Do NOT pause between planning and
+  implementation. Before starting, load the uipath-maestro-case skill and follow its
+  workflow.
+
+success_criteria:
+  - type: run_command
+    description: "uip maestro case validate passes on the generated case plan"
+    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); test -n \"$p\" && uip maestro case validate \"$p\" --output json"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: >
+      metadata.caseAppConfig carries the SDD's Case App: summary reading claimRef,
+      sections Overview then Handling with their exact details, AI summary on, and
+      no caseAppVersion or caseAppCreatedVersion
+    command: "python3 $REFERENCE_DIR/case_app_config_from_sdd/check_case_app_config.py"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "no mutating case CLI verbs: the plan is authored through the builder SDK"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+case\s+(cases|stages|tasks|[a-z-]*conditions)\s+(add|update|remove)(?![^;&|\n]*\s(?:--help|-h)(?![\w-]))'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "no publish: the task stops at validate"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+solution\s+(publish|upload)'
+    weight: 1.0
+    pass_threshold: 1.0

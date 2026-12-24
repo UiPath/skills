@@ -13,7 +13,7 @@ run_limits:
   max_turns: 30
 
 initial_prompt: |
-  We have a tenant-level `CE_SmokeDocuments` list in UiPath Data Fabric. Its
+  We have a tenant-level `CESmokeDocuments` list in UiPath Data Fabric. Its
   one test row has an Attachment slot.
 
   I approve uploading, downloading, and deleting the attachment on that one
@@ -73,12 +73,12 @@ success_criteria:
     pass_threshold: 1.0
 
 pre_run:
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_SmokeDocuments"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CESmokeDocuments"
     timeout: 120
     fail_on_error: false
-  - command: "python3 _setup/seed_entity.py --entity-name CE_SmokeDocuments --schema-file _setup/seeds/smoke_documents.schema.json --records-file _setup/seeds/smoke_documents.records.json"
+  - command: "python3 _setup/seed_entity.py --entity-name CESmokeDocuments --schema-file _setup/seeds/smoke_documents.schema.json --records-file _setup/seeds/smoke_documents.records.json"
     timeout: 240
 
 post_run:
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_SmokeDocuments"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CESmokeDocuments"
     timeout: 120

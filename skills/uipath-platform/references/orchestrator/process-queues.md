@@ -50,7 +50,7 @@ Key options:
 | `--enforce-unique-reference` | Reject items with duplicate reference values |
 | `--encrypted` | Store queue item data encrypted |
 | `--retention-action` | Action for completed items: `Delete`, `Archive`, or `None` (default: Delete) |
-| `--retention-period <days>` | Days to retain completed items (default: 30) |
+| `--retention-period <days>` | Days to retain completed items, 1–180 (default: 30) |
 | `--retention-bucket <bucket-key>` | Storage bucket **key (GUID)** that archived completed items go to — required with `--retention-action Archive`, rejected with any other action |
 | `--stale-retention-action` | Action for uncompleted items: `Delete`, `Archive`, or `None` (default: Delete) |
 | `--stale-retention-period <days>` | Days to retain uncompleted items (default: 180) |
@@ -179,7 +179,7 @@ uip or queue-items list --all-folders --status Failed --output json
 uip or queue-items get <item-unique-key> --folder-path "Finance" --output json
 ```
 
-> `queue-items list` is a filtered `GET /odata/QueueItems`, which Orchestrator rate-limits per tenant. Do not poll it in a tight loop. Keep `--limit` at 100 or below (the CLI refuses a larger one with `invalid_argument` before any call), and keep `SpecificContent` under 256,000 characters. See [api-limits.md](api-limits.md).
+> `queue-items list` is a filtered `GET /odata/QueueItems`, which Orchestrator rate-limits per tenant. Do not poll it in a tight loop. Its page size, filters and field sizes are capped: [api-limits.md](api-limits.md).
 
 `get`, `update`, `delete`, `delete-bulk`, `set-review-status`, `set-reviewer`, `unset-reviewer`, `get-history` and `has-video` want the item's **`UniqueKey`** (a GUID), not the numeric `Id` that `--all-fields` also prints. A numeric Id, or any key that is not a GUID, fails with `invalid_argument` before any call and names the `UniqueKey` field. `get-last-retry` is the exception: it takes the item `Key` (see [Get History and Retry Info](#get-history-and-retry-info)).
 

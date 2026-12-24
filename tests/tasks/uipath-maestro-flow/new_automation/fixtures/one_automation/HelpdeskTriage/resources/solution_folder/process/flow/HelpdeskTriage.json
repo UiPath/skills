@@ -1,0 +1,38 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "HelpdeskTriage",
+    "kind": "process",
+    "type": "flow",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "abebc6e4-11b6-45d4-b52c-b783c3b5a069",
+    "dependencies": [
+      {
+        "kind": "package",
+        "name": "HelpdeskTriage"
+      }
+    ],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "runtimeProfile": "Standard",
+      "type": "Flow",
+      "name": "HelpdeskTriage",
+      "package": {
+        "key": "c6dc3438-74b5-475c-8eed-98dacaa99041"
+      },
+      "targetFrameworkValue": "Portable",
+      "retentionAction": "Delete",
+      "retentionPeriod": 30,
+      "staleRetentionAction": "Delete",
+      "staleRetentionPeriod": 180
+    },
+    "locks": [],
+    "key": "18d127b7-cf66-4357-ac69-dd76fcbc04ad",
+    "files": []
+  }
+}

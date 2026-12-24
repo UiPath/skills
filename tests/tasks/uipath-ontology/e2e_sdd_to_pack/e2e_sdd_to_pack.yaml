@@ -1,6 +1,6 @@
 task_id: skill-ontology-e2e-sdd-to-pack
 description: >
-  E2E (Document mode): from the equipment-maintenance SDD, a simulated domain
+  E2E (Resource mode, `derive` verb): from the equipment-maintenance SDD, a simulated domain
   owner confirms each table; the skill saves the confirmed model, builds the
   local solution, validates with the ontology service until clean and packs.
   Grades the outcome: the saved model is marked built, the SDD's entities and
@@ -24,6 +24,7 @@ run_limits:
   turn_timeout: 3000
 
 initial_prompt: |
+  Use the uipath-ontology skill.
   Create an ontology called "maintenance" from maintenance-sdd.md and build it
   as a new local UiPath solution named MaintenanceModel in the current
   directory. The task is not complete until the ontology validates cleanly and

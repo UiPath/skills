@@ -8,11 +8,11 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Declare the public contract with `.input()`/`.output()`, not `.var()`. Top-level input scopes to the manual start; top-level output scopes to the end event whose mapping writes it (`elementId`); `.var()` is internal state. Use `elementId` only for element scope.
 
 <!-- RULE:bpmn.variables.output-end-mapping -->
-- A process returns only what its end event maps. A task that writes an `.output()` variable directly (`outputs: { score: '…' }`) sets it in the run, but the caller and job receive `null`; validation/completion pass, Maestro debug reveals it, and local `flow-debug` does not ([offline checks](operate.md#debug--a-controlled-studio-web-run)). Compute in `.var()`, map it at each end event that finishes the process, and read that `.var()` before the event, never `.output()`:
+- A process returns only what its end event maps. A task that writes an `.output()` variable directly (`outputs: { score: '…' }`) sets it in the run, but the caller and job receive `null`; validation/completion pass, Maestro debug reveals it, and local `flow-debug` does not ([offline checks](operate.md#debug--a-controlled-studio-web-run)). Compute into a variable (owned as `bpmn.variables.process-var-updates` says), map it at each end event that finishes the process (a terminate or message end event with `updates: { score: '=js:vars.scoreValue' }`, because another end event may own the `.output()`), and read that variable before the event, never `.output()`:
   ```ts
   .output('score', 'number')
-  .var('scoreValue', 'number')
-  // … tasks write scoreValue …
+  .var('scoreValue', 'number', { elementId: 'calc' })
+  .scriptTask('calc', { script: '…', outputs: { scoreValue: '=result.response' } })
   .endEvent('done', { payload: { type: 'BPMN.Variables', outputRows: [
     { name: 'score', type: 'number', source: '=js:vars.scoreValue', var: 'score' },
   ] } })
@@ -44,10 +44,37 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Match inputs by display `name`; `.input('amount', 'number', { name: 'Amount' })` is supplied under `Amount`. Omit `name` unless the caller key differs from the id.
 
 <!-- RULE:bpmn.variables.node-output-declares-itself -->
-- Do not declare a node's own output with `.var()`; its output row's `name`/`type` declares it. The start still needs `.var()`. Put JSON Schema on the row as `varSchema`, e.g. `outputRows: [{ name: 'response', type: 'jsonSchema', var: 'act_response', source: '=result', varSchema: 'responseSchema' }]`.
+- A node's output row (`outputs`, `outputRows`, `outputVar`) declares its own variable when none is declared: an `outputs` row as `json`, a human task's `=Action` as `string`. Who may write and read that variable is `bpmn.variables.process-var-updates`. A start event's input mapping still targets a declared `.var()`. Put JSON Schema on the row as `varSchema`, e.g. `outputRows: [{ name: 'response', type: 'jsonSchema', var: 'act_response', source: '=result', varSchema: 'responseSchema' }]`.
+
+<!-- RULE:bpmn.variables.process-var-updates -->
+- Every variable has one owner: the element its `elementId` names, or the process for a `.var()` without `elementId`. The runtime ignores the owner; `validate` and Studio Web check every write and read against it. The owner's scope is the sub-process holding the owning node, or the whole process for a root node or the process itself, and includes every sub-process nested inside it. A plain row is `outputs`, `outputRows`, `outputVar`, or an event or sub-process `payload`; a custom row is `updates`, a `.task({ set })` step, or a decompiled `custom: true` row. A sub-process is a node at its own level, and its body is inside its scope. A message or timer start event and a message or terminate end event are nodes here; a start or end event with no event definition is the one exception the tables name. `UNMARKED_VARIABLE_UPDATE` also makes Studio Web's Update variables list the variable as one that no longer exists.
+
+  | A write into the variable | Plain row | Custom row |
+  | --- | --- | --- |
+  | The writing node owns it | clean | clean |
+  | The process or another node owns it, and the writer is inside the owner's scope | `UNMARKED_VARIABLE_UPDATE`; clean from a start or end event with no event definition | clean |
+  | A node inside a sub-process owns it, and the writer is outside that sub-process | `MISSING_ROOT_VARIABLE` | `MISSING_REFERENCED_VARIABLE` |
+
+  | A read of the variable | Result |
+  | --- | --- |
+  | The process owns it, read anywhere, before or after its writers | clean |
+  | A node owns and writes it, read after that node inside the owner's scope | clean |
+  | A node owns it, read before that node runs, or after a sub-process when only that sub-process's body writes it | `VARIABLE_NOT_SET` |
+  | A node owns it, read outside the owner's scope | `VARIABLE_NOT_SET` |
+  | A sub-process owns it and only its body writes it, read after the sub-process | `VARIABLE_NOT_SET`; clean when the sub-process's own `payload` writes it |
+
+  Choose each variable's owner from the tables:
+  - When one node writes it and every read comes after that node inside its scope, that node owns it: write `outputs` into an undeclared id, or declare `.var(id, type, { elementId: '<nodeId>' })` for a type or default.
+  - When several nodes write it, all inside one writer's scope, and every read comes after that writer, that writer owns it and writes with `outputs`; every other writer uses `updates`, as `manualTriage` does in [Smart triage](patterns/smart-triage-guide.md).
+  - Otherwise the process owns it: declare `.var(id, type)` without `elementId`, and every writer uses `updates` or `.task({ set })`.
+
+  An `updates` row reads the result through the node's own output variable, `outputs: { sumResult: '=result.response' }, updates: { total: '=js:vars.sumResult.total' }`, never `=result.<field>` (`check`: `CUSTOM_ROW_RESULT_UNRESOLVED`); a human task's `=Action` is read directly.
+<!--skill-flavor:sdk-process-var-updates:start-->
+  A start event, an end event and a sub-process take `updates` on any SDK that has it. On any other node `updates` needs `@uipath/maestro-builder-sdk` 6.129.2 or later; an older SDK writes a second `BPMN.Variables` mapping that `validate` refuses (`BPMN.Variables cannot be attached to bpmn:<type>`), so upgrade the SDK copy `uip` uses (workspace copy, else global).
+<!--skill-flavor:sdk-process-var-updates:end-->
 
 <!-- RULE:bpmn.variables.element-id-is-placement -->
-- `elementId` is runtime placement/canvas scope. Runtime declarations share one flat, document-wide-unique namespace; `elementId` identifies canvas ownership and is required by `uip maestro bpmn validate` 1.203. For inputs see `bpmn.variables.inputs-through-start`.
+- `elementId` names a variable's owner (`bpmn.variables.process-var-updates`). `uip maestro bpmn validate` 1.203 requires the attribute on every variable, and compile writes the process id when `.var()` omits it. The runtime ignores it: declarations share one flat, document-wide-unique namespace. For inputs see `bpmn.variables.inputs-through-start`.
 
 <!-- RULE:bpmn.variables.array-forms -->
 - `.vars([…])`, `.bindings([…])`, and `.schemas([…])` take complete blocks; non-internal entries use `direction: 'input' | 'output'`. Singular `.var()`/`.input()`/`.output()`/`.binding()`/`.schema()` mix freely. Prefer arrays for more than a handful, as `bpmn decompile` writes them.
@@ -64,7 +91,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 <!-- RULE:bpmn.script.result-response -->
 - A v3 script task (`scriptVersion` v3, written by `.scriptTask()`) returns `result.response`; read `=result.response` or `=result.response.<field>`, never `=result.<field>`. Use `return value;`, not `return { response: value };`, which double-wraps to `result.response.response`. `check` reports `=result.<field>` on a v2-or-later script as `SCRIPT_RESULT_NOT_RESPONSE` and names the corrected expression; `compile`/`validate` accept it, and the run completes with empty output.
 <!--skill-flavor:sdk-script-result:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.93.7 or later; an older `check` does not report it, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+  Needs `@uipath/maestro-builder-sdk` 6.93.7 or later; an older `check` does not report it, so upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:sdk-script-result:end-->
 
   ```ts
@@ -76,7 +103,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 <!-- RULE:bpmn.script.mapping-type -->
 - Do not pass `type` to `.scriptTask()`; mapping type is always `BPMN.Variables`. Any other value (including `BPMN.ScriptTask`, which `registry get` lists) replaces the extension type, so the task does not run and outputs are null; it fails `BPMN_SCRIPT_TASK_TYPE_INVALID`. `.activity(id, 'BPMN.ScriptTask', …)` fails `BPMN_ACTIVITY_SCRIPT_TASK_TYPE`; use `.scriptTask()`.
 <!--skill-flavor:sdk-script-type:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.93.8 or later; an older SDK writes whatever `type` says, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+  Needs `@uipath/maestro-builder-sdk` 6.93.8 or later; an older SDK writes whatever `type` says, so upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:sdk-script-type:end-->
 
 <!-- RULE:bpmn.script.ts-string-escapes -->
@@ -182,13 +209,13 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Job output arguments are `result` fields; map with node `outputs`, e.g. `.executeApiWorkflow('greet', { process, folder, input, outputs: { message: '=result.message' } })`. The same applies to `.startProcess()`, `.startAgent()`, and waited `.startAgenticProcess()`/`.startCaseProcess()` without `async`. These builders take no `outputRows`, and only `.startAgenticProcess()`/`.startCaseProcess()` take `async`: an older SDK drops either silently, a newer one refuses it (`BPMN_UNKNOWN_OPTION`). `outputVar` (default `<id>_processResponse`) holds the whole `result`, every output argument in one object: use it to pass them on together, and `outputs` for an argument a later node reads. Use the deployed workflow's own argument name; if no live run has shown it, say the mapping is unverified.
   The source is an expression, not a key: read a non-identifier name (`test-123`, a space, unicode) with brackets, `outputs: { test123: '=this["test-123"]' }`, written `source="=this[&quot;test-123&quot;]"`. Use the name exactly as declared, unescaped (a TypeScript string literal still needs its own escapes); an empty name or one containing `"` or `]` cannot be mapped: report it unsupported. Bare `=result.test-123` is subtraction: a wrong number (`27` when `result.test` is `150`) or an empty variable, with no error.
 <!--skill-flavor:sdk-job-outputs:start-->
-  Map a job result field with `outputs` (`outputs: { summary: '=result.summary' }`). A custom `updates` or `updateRows` row on `.startProcess()`, `.startAgent()`, and `.executeApiWorkflow()` needs `@uipath/maestro-builder-sdk` 6.129.2 or later; an older SDK writes a second `BPMN.Variables` mapping that `validate` refuses on a service task (`BPMN.Variables cannot be attached to bpmn:serviceTask`), so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`. Read that row as `=js:vars.<id>_processResponse.<field>`, not `=result.<id>_processResponse.<field>`: that id is the job's own output variable, not a field of `result`.
+  Map a job result field with `outputs` (`outputs: { summary: '=result.summary' }`). A custom `updates` or `updateRows` row on `.startProcess()`, `.startAgent()`, and `.executeApiWorkflow()` needs `@uipath/maestro-builder-sdk` 6.129.2 or later; an older SDK writes a second `BPMN.Variables` mapping that `validate` refuses on a service task (`BPMN.Variables cannot be attached to bpmn:serviceTask`), so upgrade the SDK copy `uip` uses (workspace copy, else global). Read that row as `=js:vars.<id>_processResponse.<field>`, not `=result.<id>_processResponse.<field>`: that id is the job's own output variable, not a field of `result`.
 <!--skill-flavor:sdk-job-outputs:end-->
 
 <!-- RULE:bpmn.http.manual -->
 - Manual no-connection HTTP is `.http(id, { url, method, parameters, headers, body })` with no `connection` (`ImplicitConnection`). `outputVar` defaults to `<id>_response`; `<id>_code`, `<id>_headers`, and `<id>_Error` hold the rest. Never put a credential (bearer token, API key, password) in `headers`/`url`: it is stored in plain text in `.bpmn` and Studio Web. Use a connection ([connectors](connectors.md)); ask the user when none exists; if they insist on a literal, say where it will be visible before upload. `check` warns `HTTP_MANUAL_V1` on the old manual form (`mode="manual"`, request as context rows), which faults 102018 `Body cannot be null`; rewrite it as `.http()` and compile.
 <!--skill-flavor:sdk-http-manual:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.93.9 or later; an older SDK still writes the old manual form, with `outputVar` holding the whole response and no `HTTP_MANUAL_V1` warning, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and compile again. Since 6.93.9 `outputVar` is the body: read `vars.<id>_response.x`, not `.body.x`.
+  Needs `@uipath/maestro-builder-sdk` 6.93.9 or later; an older SDK still writes the old manual form, with `outputVar` holding the whole response and no `HTTP_MANUAL_V1` warning, so upgrade the SDK copy `uip` uses (workspace copy, else global) and compile again. Since 6.93.9 `outputVar` is the body: read `vars.<id>_response.x`, not `.body.x`.
 <!--skill-flavor:sdk-http-manual:end-->
 
 <!-- RULE:bpmn.http.connector -->
@@ -204,10 +231,48 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Replace every `{name}` or `<NAME>` in an HTTP URL before compile with a discovered/given value or `=js:` expression; never invent one. `/repos/{owner}/{repo}` passes static checks but is sent literally.
 
 <!-- RULE:bpmn.orchestrator.business-rule -->
-- A deployed rule is `.businessRule(id, { process, folder, input, outputs })`, nothing else; the builder writes version, `BusinessRule` bindings, and `output`/`Error` rows. Results are decision-keyed: use `=result.<decisionKey>.<column>`, as in `outputs: { tier: '=result.eligibility.tier' }`, or `vars.<id>_businessRuleResponse.eligibility.tier`, never `=result.tier` or `=response.tier`. `releaseKey` is refused; rules are not addressed by process key.
+- A deployed rule is `.businessRule(id, { process, folder, input, outputs })`, nothing else (one exception follows); the builder writes version, `BusinessRule` bindings, and `output`/`Error` rows. Results are decision-keyed: use `=result.<decisionKey>.<column>`, as in `outputs: { decision: '=result.eligibility.tier' }`, or `vars.<id>_businessRuleResponse.eligibility.tier`, never `=result.tier` or `=response.tier`. `releaseKey` is refused; rules are not addressed by process key.
 <!--skill-flavor:business-rule-key:start-->
   `<decisionKey>` is the property name under `OutputArguments.properties` from `uip rules describe <RULE_NAME> --folder-path <FOLDER_PATH> --output json` (e.g. `decision1`), not the entry point's `DisplayName`: a display name reads null. Whole `=result` mapping also works. Only a decision-keyed rule with `x-uipath-decision-keyed` fits this row.
 <!--skill-flavor:business-rule-key:end-->
+  The exception is writing a rule result into a process `.var()`, such as `.var('<var>', '<var type>')`: an `outputs` row for it warns `UNMARKED_VARIABLE_UPDATE`. On the custom row, read `=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>`. `<id>` below is the business rule's id. Keep the decision key from above.
+<!--skill-flavor:business-rule-update-merge:start-->
+  `.businessRule()` has no `outputRows` option, and `.activity()` does not read `process` or `folder`. Write the scratch as `.businessRule(...)`. Keep existing `outputs` whose variable is not `<var>`. Do not leave `<var>` in `outputs` and also put it in `updates`. Put `<var>`, and any existing `updates` for a different variable, in `updates: { <var>: '=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>' }`. If `<var>` was an `outputs` entry, such as `outputs: { tier: '=result.eligibility.tier' }`, drop it from `outputs` and put the rewritten source in `updates` only. An `outputs` value that reads `=result.<path>` is the activity result. Rewrite a result expression that moves onto a custom row from `=result.<path>` to `=js:vars.<id>_businessRuleResponse.<path>`. Run `mkdir -p /tmp/bpmn-scratch/<Name>`, `compile` that source to `/tmp/bpmn-scratch/<Name>/<Name>.bpmn`, `uip maestro bpmn format` that file, and `validate` it. A scratch compile has no diagram until `format`; without it `validate` reports `BPMN_PARSE_ERROR` (`No diagrams found`). On the released SDK that `validate` reports `BPMN.Variables cannot be attached to bpmn:businessRuleTask`.
+  `decompile /tmp/bpmn-scratch/<Name>/<Name>.bpmn -o /tmp/bpmn-scratch/<Name>/<Name>.out.bpmn.ts --style nested` (always pass `-o`; without it `decompile` writes into `.flow-sdk/`). The scratch call comes back as `.activity(...)` with `typeVersion: 'v3'`, `context: { name: '=bindings.<id>_name', folderPath: '=bindings.<id>_folderPath', _label: '<process>' }`, and the `.bindings()` entries those references use (`resource: 'BusinessRule'`, `propertyAttribute` `name` and `folderPath`). Keep that context and those bindings. On that call, each `updateRows` row replaces the `outputRows` row with the same `var`, or is appended after `output` and `Error` when no row has that `var`. Each variable has exactly one row. The `<var>` row is `source` `=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>`, `type` `<var type>`, `custom: true`. Unrelated output rows stay, even one that warns `UNMARKED_VARIABLE_UPDATE`. The `output` and `Error` rows stay. Delete `updateRows`. Do not pass `outputRows` to `.businessRule()`. `outputRows` replaces the builder's rows, so keep the `output` row (`source: '=result'`, `var: '<id>_businessRuleResponse'`) and the `Error` row. Compiling `updateRows` writes the same mapping. A new process compiles that corrected source to `<Project>/<Name>.bpmn`. In the program below, the `tier` row replaced `outputs: { tier: '=result.eligibility.tier' }`. `auditId` is a different variable the user did not ask to change, so its `=result.eligibility.id` row stays, and `validate` still warns `UNMARKED_VARIABLE_UPDATE` for it:
+
+  ```ts
+  import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
+
+  export default bpmn('rule-rows')
+    .name('RuleRows')
+    .bindings([
+      { id: 'rule_name', name: 'Business rule', value: 'EligibilityRules', resource: 'BusinessRule', resourceKey: 'Shared.EligibilityRules', propertyAttribute: 'name' },
+      { id: 'rule_folderPath', name: 'folderPath', value: 'Shared', resource: 'BusinessRule', resourceKey: 'Shared.EligibilityRules', propertyAttribute: 'folderPath' },
+    ])
+    .vars([
+      { id: 'tier', type: 'string' },
+      { id: 'auditId', type: 'string' },
+      { id: 'rule_businessRuleResponse', type: 'object', elementId: 'rule' },
+      { id: 'rule_Error', type: 'object', elementId: 'rule' },
+    ])
+    .flowMode('sequence')
+    .startEvent('start')
+    .activity('rule', 'Orchestrator.BusinessRules', {
+      typeVersion: 'v3',
+      context: { name: '=bindings.rule_name', folderPath: '=bindings.rule_folderPath', _label: 'EligibilityRules' },
+      contextVerbatim: true,
+      outputRows: [
+        { name: 'output', type: 'jsonSchema', var: 'rule_businessRuleResponse', source: '=result' },
+        { name: 'Error', type: 'jsonSchema', var: 'rule_Error', source: '=Error' },
+        { name: 'auditId', type: 'string', var: 'auditId', source: '=result.eligibility.id' },
+        { name: 'tier', type: 'string', var: 'tier', source: '=js:vars.rule_businessRuleResponse.eligibility.tier', custom: true },
+      ],
+    })
+    .endEvent('done')
+    .build();
+  ```
+  An existing process is a brownfield edit (`bpmn.brownfield.merge`): its source is the stamped `<Name>.bpmn.ts` from `decompile <Project>/<Name>.bpmn -o <Name>.bpmn.ts --style nested`. Replace the node's `.businessRule(...)` call with that scratch `.activity(...)` call. If the node is already `.activity(...)`, copy the moved rows onto its `outputRows` and do not replace the call. Add the `.bindings()` and `.vars()` entries that call uses and this file does not declare (`EXPR_UNDECLARED_REF`). Do not `compile` into `<Project>/<Name>.bpmn`, and do not replace this file with the scratch decompile (`MERGE_ORIGINAL_CHANGED`).
+<!--skill-flavor:business-rule-update-merge:end-->
 
 <!-- RULE:bpmn.runtime.metadata -->
 - `metadata.*` is empty in local `flow-debug`; for offline checks use literals or `vars.*`.
@@ -216,7 +281,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 
 <!-- RULE:bpmn.hitl.inline-form-default -->
 - Always author inline forms: `.humanTask(id, { form: { fields, outcomes }, outputs: { decision: '=Action' } })`; the form travels in `.bpmn`. `.humanTask(id, { app })` writes v1 `Actions.HITL` with only `appId`: `validate` rejects it (`MISSING_BINDING`/`MISSING_RESOURCE`), the engine does not read it. For a deployed Action App, author the inline form, tell the user it is unbound and to switch it in Studio Web; never substitute `.task()`.
-- Field `direction`: `input` (shown, `value: '=vars.x'`), `output` (answer lands in `variable`, default id), `inOut` (shown, editable, written back); `type` is the data type: `{ id: 'amount', label: 'Amount', type: 'number', direction: 'input', value: '=vars.amount' }`; `type: 'input'` fails `check` (`TS2322`). Field ids are plain non-reserved identifiers (`reviewNote`, not `review-note` or `default`), never `Action`; outcome ids are unique, derived ids included (`Needs review` and `Needs-review` collide); one writer per variable; no answer variable equals an `outputs` key (field `decision` beside `outputs: { decision: '=Action' }` is refused); pickers (`singleSelect`, `multiSelect`, `enum`, dropdown `controlType`) require `options`, e.g. `[{ id: 'o1', value: 'high', label: 'High' }]`.
+- Field `direction`: `input` (shown, `value: '=vars.x'`), `output` (answer lands in `variable`, default id), `inOut` (shown, editable, written back); `type` is the data type: `{ id: 'amount', label: 'Amount', type: 'number', direction: 'input', value: '=vars.amount' }`; `type: 'input'` fails `check` (`TS2322`). Field ids are plain non-reserved identifiers (`reviewNote`, not `review-note` or `default`), never `Action`; outcome ids are unique, derived ids included (`Needs review` and `Needs-review` collide); one form field per answer variable; no answer variable equals an `outputs` key (field `decision` beside `outputs: { decision: '=Action' }` is refused); pickers (`singleSelect`, `multiSelect`, `enum`, dropdown `controlType`) require `options`, e.g. `[{ id: 'o1', value: 'high', label: 'High' }]`.
 - Inline forms need the tenant's quick-form flag; without it the human task fails `170004` `Invalid input for the HITL task` (pre-mid-September 2026 engines: `170015` `No app … found`). Tell the user to enable it on the tenant; never fall back to `.task()` or `app`. Studio Web Edit Schema does not open for inline forms.
 
 <!-- RULE:bpmn.hitl.no-completer-identity -->
@@ -226,7 +291,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - `.humanTask()` writes only Action Center settings `title`, `priority` (`Low`, `Medium`, `High`, `Critical`), and string `labels`. Task timer (task SLA: reminder, reassign, unassign or auto-complete after a time) and assignee are set in Studio Web; `Timer` fails `check --source` (`TS2353`), compile alone drops it. Tell the user to set SLA in the panel. If the panel shows no Task timer (feature-flagged), or the process must act on breach (notify a manager), draw a non-interrupting `onTimer` in the task body and call it a process timer, not task SLA.
 
 <!-- RULE:bpmn.hitl.output-map -->
-- Map decisions used by routing through `outputs`; typed platform output is not populated by local runtime. Exercise every important outcome.
+- Map decisions used by routing through `outputs`, or `updates` when the task does not own the variable (`bpmn.variables.process-var-updates`); typed platform output is not populated by local runtime. Exercise every important outcome.
 
 <!-- RULE:bpmn.hitl.default-path -->
 - Without injected outcome, local debug takes the gateway default. Choose it deliberately and use `--hitl-response` to test non-default outcomes.
@@ -245,7 +310,7 @@ Operation choice and the author → check → prepare → check → compile loop
 - `folderKey` is a connection companion, not a resource of its own: its `resourceKey` is the connection key; only `value` is the folder key. Declare the pair once, `.binding(c, { resource: 'Connection', propertyAttribute: 'ConnectionId', value })` and `.binding(f, { resource: 'Connection', propertyAttribute: 'folderKey', value })`, and read both from one node (`connection: '=bindings.c'`, `folderKey: '=bindings.f'`). A folder-keyed folder binding fails `validate` `MISSING_BINDING`; `check` warns `FOLDER_BINDING_KEYED_BY_FOLDER`/`FOLDER_BINDING_UNPAIRED` on bad pairing.
 
 <!-- RULE:bpmn.connector.data-service -->
-- Data Fabric records/files use `.dataService(id, { entity, connection, folder, op, … })`, with exactly `create`, `update`, `get`, `query`, `delete`, `downloadFile`, `uploadFile`, `deleteFile`. It writes `Intsvc.ActivityExecution`, needs no connector library or `prepare`, and declares `<id>_response`/`<id>_Error`; read record id as `=js:vars.<id>_response.Id`. Map results at the end event (`payload: { type: 'BPMN.Variables', outputRows: [{ name, type, var, source: '=js:vars.<id>_response' }] }`). Do not hand-fill `.activity('Intsvc.ActivityExecution', …)` for these operations; the library ships one Data Service operation (`query-entity-records`), so `.connector()` cannot author the rest; keep `.dataService()` as the default. `examples/ContractRegistry.bpmn.ts` is the full lifecycle.
+- Data Fabric records/files use `.dataService(id, { entity, connection, folder, op, … })`, with exactly `create`, `update`, `get`, `query`, `delete`, `downloadFile`, `uploadFile`, `deleteFile`. It writes `Intsvc.ActivityExecution`, needs no connector library or `prepare`, and declares `<id>_response`/`<id>_Error`; read record id as `=js:vars.<id>_response.Id`. A `downloadFile` response is a job attachment: pass `=js:vars.<id>_response` as an `uploadFile`'s `file`. Map results at the end event (`payload: { type: 'BPMN.Variables', outputRows: [{ name, type, var, source: '=js:vars.<id>_response' }] }`). Do not hand-fill `.activity('Intsvc.ActivityExecution', …)` for these operations; the library ships one Data Service operation (`query-entity-records`), so `.connector()` cannot author the rest; keep `.dataService()` as the default. `examples/ContractRegistry.bpmn.ts` is the full lifecycle.
 
 <!-- RULE:bpmn.connector.data-service-paging -->
 - A `query` returns at most `limit` records (`100` when omitted), and `limit` stops at `1000`: the connector returns the first 1,000 and nothing says the rest were dropped.
@@ -266,30 +331,33 @@ Operation choice and the author → check → prepare → check → compile loop
   Sort on a field that never changes, such as `Id`, or a page repeats or skips records. Keep the `where` the design gives on `page`. The gateway is the loop's join: without it `check` warns `FAKE_JOIN`.
   The loop is the design's one read; name it on the final report's `Assumed:` line (Critical Rule 8).
 <!--skill-flavor:sdk-df-query-paging:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.120.0 or later; an older `check` refuses `start: '=js:vars.pageStart'` with `TS2322`, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and check again.
+  Needs `@uipath/maestro-builder-sdk` 6.120.0 or later; an older `check` refuses `start: '=js:vars.pageStart'` with `TS2322`, so upgrade the SDK copy `uip` uses (workspace copy, else global) and check again.
 <!--skill-flavor:sdk-df-query-paging:end-->
 
 <!-- RULE:bpmn.connector.data-service-folder-entity -->
-- Folder entities (picker shows it under a folder; request says "folder entity" or "entity scope: folder") use `entity: { name, folder: '<folder path>' }`, not plain name/hand-found keys. On `bpmn check --source` `RESOURCE_UNRESOLVED`, run `uip maestro registry prepare --entity <name> --folder-path <path>` in the `bpmn check`/`compile` directory (records `./.flow-sdk/resources.json`), then `check` again. Without a folder, `prepare` searches all folders: it records one match and names the folder to pin, or lists several and records none. `entity.folder` holds the ENTITY; the `folder` option holds the CONNECTION: two options even when the same folder. Record operations use `_V3` (`CreateEntityRecord_V3`, …); `create`, `update`, `get`, `query` use V2 picker bindings; `delete` stays V1 with `entityScope=folder`, `folderEntityName`, `folderEntityName_folderKey`. Tenant entities use curated V2 operations (`CreateEntityRecordCurated`, `UpdateEntityRecordV2`, `GetEntityRecordByIdCurated`, `QueryEntityRecordsCurated`, `DeleteEntityRecordCurated`) with entity in `pathParameters`.
+- Folder entities (picker shows it under a folder; request says "folder entity" or "entity scope: folder") use `entity: { name, folder: '<folder path>' }`, not plain name/hand-found keys. On `bpmn check --source` `RESOURCE_UNRESOLVED`, run `uip maestro registry prepare --entity <name> --folder-path <path>` in the `bpmn check`/`compile` directory (records `./.flow-sdk/resources.json`), then `check` again. Without a folder, `prepare` searches all folders: it records one match and names the folder to pin, or lists several and records none. `entity.folder` holds the ENTITY; the `folder` option holds the CONNECTION: two options even when the same folder. Every operation, file operations included, writes `_V3` (`CreateEntityRecord_V3`, …, `UploadFileToRecordField_V3`) as a V2 task: a folder entity as a picker binding, a tenant entity as `entityScope: 'tenant'` and `tenantEntityName` in `queryParameters`, a file field as `{"_fieldName": …}` in `body`.
 <!--skill-flavor:sdk-upgrade:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.73.0 or later; an older SDK refuses `{ name, folder }` and has no key-less `prepare`, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`. If `uip maestro registry prepare --entity …` reports `missing required argument 'connector-key'`, run `npx flow-sdk registry prepare --entity …`.
+  Needs `@uipath/maestro-builder-sdk` 6.73.0 or later; an older SDK refuses `{ name, folder }` and has no key-less `prepare`, so upgrade the SDK copy `uip` uses (workspace copy, else global). If `uip maestro registry prepare --entity …` reports `missing required argument 'connector-key'`, run `npx flow-sdk registry prepare --entity …`.
 <!--skill-flavor:sdk-upgrade:end-->
 <!--skill-flavor:sdk-df-folder-v2:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.122.0 or later; an older SDK writes every record operation on a folder entity as a V1 task, which still validates and runs, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and compile again when a V2 task is asked for; do not hand-convert its rows.
+  Needs `@uipath/maestro-builder-sdk` 6.122.0 or later; an older SDK writes every record operation on a folder entity as a V1 task, which still validates and runs, so upgrade the SDK copy `uip` uses (workspace copy, else global) and compile again when a V2 task is asked for; do not hand-convert its rows.
 <!--skill-flavor:sdk-df-folder-v2:end-->
+<!--skill-flavor:sdk-df-v3:start-->
+  An older SDK writes a tenant entity's record operations on the curated operations (`CreateEntityRecordCurated`, …), every file operation as a V1 task, and refuses a folder entity's file operation with `BPMN_DATA_SERVICE_FOLDER_FILE_OP`: upgrade the SDK copy `uip` uses (workspace copy, else global) and compile again; do not hand-convert its rows.
+<!--skill-flavor:sdk-df-v3:end-->
 <!--skill-flavor:folder-entity-resources:start-->
-  Run `uip maestro bpmn refresh <project>` after `compile`, then, when the project has a solution, `uip solution resources refresh --solution-folder <SolutionDir>` (the folder holding the `.uipx`, `<Name>Solution/` in the default scaffold); the first writes the entity row to `bindings_v2.json`, the second declares it in the solution.
+  Run `uip maestro bpmn refresh <project>` after `compile`, then, when the project has a solution, refresh `<SolutionDir>`'s resources with the `uipath-solution` skill (the folder holding the `.uipx`, `<Name>Solution/` in the default scaffold); the first writes the entity row to `bindings_v2.json`, the second declares it in the solution.
 <!--skill-flavor:folder-entity-resources:end-->
-- Do not pass folder entity name as plain `entity`, hand-fill `.activity()`, or add entity bindings; compile writes the pair. A V2 task reads it, so its entity can be re-pointed per environment at deploy; a `delete` task's entity is fixed at compile time. `entity: { name, folderKey }` is allowed for a known key; run the `uip maestro registry prepare --entity <name> --folder-key <key>` that `check` prints, then check again.
+- Do not pass folder entity name as plain `entity`, hand-fill `.activity()`, or add entity bindings; compile writes the pair. A V2 task reads it, so its entity can be re-pointed per environment at deploy. `entity: { name, folderKey }` is allowed for a known key; run the `uip maestro registry prepare --entity <name> --folder-key <key>` that `check` prints, then check again.
 <!--skill-flavor:sdk-folder-key:start-->
   If `uip` answers `unknown option '--folder-key'`, run `npx flow-sdk registry prepare --entity <name> --folder-key <key>`. If `uip` says `--folder-key` needs a builder SDK release that supports it, or `npx flow-sdk` answers `unknown option '--folder-key'`, use `{ name, folder }` instead.
 <!--skill-flavor:sdk-folder-key:end-->
-- An `=` folder key cannot be recorded and produces V1 with no solution declaration; prefer `{ name, folder }`. Decompile keeps any connector task with a saved picker, folder entity included, as `.activity()` with its rows and bindings; it compiles back unchanged. File operations refuse folder-scoped entities; tell the user unsupported; do not fall back to tenant entity or hand-fill. `.eventTrigger()` takes the folder entity in its picker parameter, `parameters: { entityScope: 'folder', folderEntityName: { name, folder } }`, and shares the entity's pair with a `.dataService()` on it ([connector events](connectors.md#6-connector-events)).
+- An `=` folder key cannot be recorded and produces V1 with no solution declaration; prefer `{ name, folder }`. Decompile keeps any connector task with a saved picker, folder entity included, as `.activity()` with its rows and bindings; it compiles back unchanged. `.eventTrigger()` takes the folder entity in its picker parameter, `parameters: { entityScope: 'folder', folderEntityName: { name, folder } }`, and shares the entity's pair with a `.dataService()` on it ([connector events](connectors.md#6-connector-events)).
 
 <!-- RULE:bpmn.connector.parameter-rows -->
-- `.connector()`, `.dataService()`, `.eventTrigger()`, `.waitForEvent()` write V2 (`activityConfigurationVersion: v2`), as Studio Web's connector panel saves and `uip maestro bpmn registry get --input-details` builds: path parameters in one JSON `pathParameters` row (`target="pathParameters"`), query parameters in `queryParameters` (`target="queryParameters"`), body in one `target="body"` row, multipart parts in `target="file"`; use library names (`send_as`, not `sendAs`). `.dataService()` still writes V1 for file operations (`downloadFile`, `uploadFile`, `deleteFile`) and the folder-entity V1 cases above.
+- `.connector()`, `.dataService()`, `.eventTrigger()`, `.waitForEvent()` write V2 (`activityConfigurationVersion: v2`), as Studio Web's connector panel saves and `uip maestro bpmn registry get --input-details` builds: path parameters in one JSON `pathParameters` row (`target="pathParameters"`), query parameters in `queryParameters` (`target="queryParameters"`), body in one `target="body"` row, multipart parts in `target="file"`; use library names (`send_as`, not `sendAs`). `.dataService()` writes V1 only for an `=` folder key.
 <!--skill-flavor:sdk-v2-connector:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.84.0 or later; an older SDK writes a new `.connector()` task as V1 (rows below), so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and compile again; do not hand-convert old rows.
+  Needs `@uipath/maestro-builder-sdk` 6.84.0 or later; an older SDK writes a new `.connector()` task as V1 (rows below), so upgrade the SDK copy `uip` uses (workspace copy, else global) and compile again; do not hand-convert old rows.
 <!--skill-flavor:sdk-v2-connector:end-->
 - Imported V1 tasks keep one `target="path"`/`target="query"` row per parameter plus `operation`; leave them. New tasks beside them are V2; mixing is fine. Leave process-level `uipath:intsvcActivityConfig` marker as found; never add it to an existing workflow: Studio Web would read every unversioned V1 task as V2. Through `.activity()`, copy `registry get --input-details` `Data.V2.ElementXml` context rows, including `activityConfigurationVersion: 'v2'`; body fields go in `inputs` (JDBC `inputs: { script }` becomes body `{"script": …}`), path/query parameters in `inputs: { pathParameters: { … }, queryParameters: { … } }`. `inputRows` replaces `inputs`: spell every row, body row included (`{ name: 'body', type: 'json', target: 'body', body: { script } }`), or request fields are silently dropped. A row without `target` is not sent; `check` fails `CONNECTOR_INPUT_ROW_NO_TARGET`. See [connectors §4](connectors.md#4-when-the-connector-is-not-in-the-library).
 
@@ -345,7 +413,7 @@ Operation choice and the author → check → prepare → check → compile loop
 <!-- RULE:bpmn.brownfield.palette-elements -->
 - Decompile writes complex gateways as `.complexGateway(id, { name, default })` and bare call activities as `.plainTask(id, { element: 'bpmn:callActivity' })`; do not author bare calls (`validate` rejects, `check` reports `CALL_ACTIVITY_NO_PAYLOAD`). Use an `Orchestrator.Start*Process` type through `.activity()` with a process binding. Data objects/references/store references are omitted; preserve the `// DATA ELEMENTS LEFT TO THE ORIGINAL` header so merge retains them; bare compile drops them.
 <!--skill-flavor:sdk-palette-elements:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.88.1 or later; an older SDK refuses every element above with "has no builder equivalent", so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and decompile again.
+  Needs `@uipath/maestro-builder-sdk` 6.88.1 or later; an older SDK refuses every element above with "has no builder equivalent", so upgrade the SDK copy `uip` uses (workspace copy, else global) and decompile again.
 <!--skill-flavor:sdk-palette-elements:end-->
 - Decompile refuses a complex gateway with `activationCondition` or bare call with `calledElement`; removing either from the source `.bpmn` changes nothing at run time, so tell the user, remove it, and decompile again. The bare call still fails `validate` (`CALL_ACTIVITY_NO_PAYLOAD`) until given the type and binding above.
 
@@ -358,23 +426,45 @@ Operation choice and the author → check → prepare → check → compile loop
 
 <!--skill-flavor:sdk-typed-element:start-->
   Needs `@uipath/maestro-builder-sdk` 6.122.9 or later; an older `decompile` writes no
-  `element`, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and
+  `element`, so upgrade the SDK copy `uip` uses (workspace copy, else global) and
   decompile again.
 <!--skill-flavor:sdk-typed-element:end-->
 
 <!-- RULE:bpmn.brownfield.variable-updates -->
-- A node whose canvas "update variables" rows assign variables after it runs (a second
-  `uipath:mapping` after its payload) decompiles with `updateRows`, e.g.
-  `.scriptTask('sum', { script, updateRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.sum.output.total', custom: true }] })`.
-  Keep the rows when you edit the node; change a row only when the user asked to change that
-  assignment. A header comment that starts `// VARIABLE UPDATES LEFT TO THE ORIGINAL` names
+- A plain `bpmn:task` decompiles its primary `BPMN.Variables` rows as `.task(id, { set })`,
+  for example `.task('sum', { set: { total: '=js:1' } })`.
+  A script task keeps a `custom` row of that mapping in `outputRows`,
+  for example `.scriptTask('sum', { script: 'return { total: 1 };', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:1', custom: true }] })`.
+  A start event, an end event, and a subprocess keep that mapping in `payload`.
+  A subprocess row the edit writes to a process variable is `custom: true`; without it `validate` warns `UNMARKED_VARIABLE_UPDATE`. Whether a start or end event row needs `custom` follows `bpmn.variables.process-var-updates`.
+
+  ```ts
+  import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
+
+  export default bpmn('payloads')
+    .name('Payloads')
+    .flowMode('sequence')
+    .var('total', 'number')
+    .startEvent('start', { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:1' }] } })
+    .subProcess('box', (sp) => sp.startEvent('boxStart').endEvent('boxEnd'), { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.total', custom: true }] } })
+    .endEvent('done', { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.total' }] } })
+    .build();
+  ```
+
+  `decompile` writes `updateRows` only for a second `BPMN.Variables` mapping after the payload.
+  Any other activity, such as a business rule, keeps those rows as `custom` outputs of its
+  `uipath:activity`, which `decompile` writes in `outputRows`.
+  Keep the option `decompile` emitted. Do not move a payload row into `updateRows`.
+  Move a second-mapping row into the payload only when `validate` refused that mapping
+  (`bpmn.orchestrator.business-rule`). `validate` refuses a `BPMN.Variables` mapping on
+  any other activity and names the elements that can carry one.
+  Change a row only when the user asked to change that assignment. A header comment that starts `// VARIABLE UPDATES LEFT TO THE ORIGINAL` names
   a node whose extra mapping the source cannot state; keep it, and merge the edit
   (`bpmn.brownfield.merge`), which keeps that mapping from the original.
 
 <!--skill-flavor:sdk-variable-updates:start-->
   Needs `@uipath/maestro-builder-sdk` 6.122.9 or later; an older `decompile` writes no
-  `updateRows` and no header note, so upgrade with
-  `npm install -g @uipath/maestro-builder-sdk@latest` and decompile again.
+  `updateRows` and no header note, so upgrade the SDK copy `uip` uses (workspace copy, else global) and decompile again.
 <!--skill-flavor:sdk-variable-updates:end-->
 
 <!-- RULE:bpmn.brownfield.no-message -->
@@ -389,9 +479,8 @@ Operation choice and the author → check → prepare → check → compile loop
 <!--skill-flavor:sdk-no-message:start-->
   Needs `@uipath/maestro-builder-sdk` 6.122.5 or later; an older SDK decompiles the event
   as `message: ''` and compiles that to one nameless `Message_1` shared by every such
-  event, which `validate` rejects. Upgrade with
-  `npm install -g @uipath/maestro-builder-sdk@latest` and decompile again.
+  event, which `validate` rejects. Upgrade the SDK copy `uip` uses (workspace copy, else global) and decompile again.
 <!--skill-flavor:sdk-no-message:end-->
 
 <!-- RULE:bpmn.brownfield.format -->
-- Do not relayout a merged process. Merge keeps original shapes, edges, pools, lanes, colors, placement (growing a lane, pool or expanded sub-process that lacks room and shifting shapes below, rerouting edges the edit rewired) and draws only additions. `format --relayout` lays out the whole diagram, keeping pools, lanes, colors but moving every placed shape; plain `format` on a CLI whose help lacks `--relayout` also relayouts, dropping pools, lanes, colors, placement. Run plain `format` only when `refresh`/`validate` reports `BPMN_PARSE_ERROR` with `No diagrams found`, `MISSING_DI_SHAPE`, or `MISSING_DI_EDGE`; then `refresh` and `validate`; on a CLI without `--relayout`, when the original had a diagram (`MISSING_DI_SHAPE`/`MISSING_DI_EDGE`), tell the user the canvas layout was reset. For a one-start/at-most-one-end template or user-chosen replacement, run `format --relayout` (plain `format` without the flag), then `refresh` and `validate`.
+- Do not relayout a merged process unless the user asks for a tidy-up. Merge keeps original shapes, edges, pools, lanes, colors, placement (growing a lane, pool or expanded sub-process that lacks room and shifting shapes below, rerouting edges the edit rewired) and draws only additions. `format --relayout` lays out the whole diagram, keeping pools, lanes, colors but moving every placed shape; plain `format` on a CLI whose help lacks `--relayout` also relayouts, dropping pools, lanes, colors, placement. Run plain `format` only when `refresh`/`validate` reports `BPMN_PARSE_ERROR` with `No diagrams found`, `MISSING_DI_SHAPE`, or `MISSING_DI_EDGE`; then `refresh` and `validate`; on a CLI without `--relayout`, when the original had a diagram (`MISSING_DI_SHAPE`/`MISSING_DI_EDGE`), tell the user the canvas layout was reset. For a one-start/at-most-one-end template or user-chosen replacement, run `format --relayout` (a CLI without the flag: [Critical Rule 5](../SKILL.md#critical-rules)), then `refresh` and `validate`.

@@ -142,6 +142,7 @@ Pass `--target-framework` and `--expression-language` here too (Rule 2a). `--tem
 1. Run `uip rpa project open --project-dir "/path/to/MyAutomation"`.
 2. Read the scaffolded files before editing.
 3. Continue with the new project root.
+4. For a process that uses UI automation or leaves an application window open, set `runtimeOptions.requiresUserInteraction` to `true` in `project.json`: `uip rpa init` writes `false`.
 
 Batch reading scaffolded files, `packages install` for known-needed packages, and the first `activities find` as parallel tool calls in one message; they depend only on project existence and share the warmed host. See SKILL.md § Execution Maps and [execution-maps-guide.md](execution-maps-guide.md).
 
@@ -252,7 +253,7 @@ MyProject/
 }
 ```
 
-Important meanings: `name` is the package-output name; `main` is the relative default workflow; `dependencies` contains NuGet constraints; `expressionLanguage` is immutable `CSharp` or `VisualBasic` and defaults to `VisualBasic`; `designOptions.outputType` is `Process`, `Library`, or `Tests`; `targetFramework` is `Windows` (.NET 6 Windows-only), `Portable` (Cross-platform .NET 6+), or `Legacy` (Windows - Legacy, .NET Framework 4.6.1), selected explicitly at init; and `entryPoints` contains per-workflow metadata only for **Process** projects—Tests and Library projects use empty `[]`.
+Important meanings: `name` is the package-output name; `main` is the relative default workflow; `dependencies` contains NuGet constraints; `expressionLanguage` is immutable `CSharp` or `VisualBasic` and defaults to `VisualBasic`; `designOptions.outputType` is `Process`, `Library`, or `Tests`; `targetFramework` is `Windows` (.NET 6 Windows-only), `Portable` (Cross-platform .NET 6+), or `Legacy` (Windows - Legacy, .NET Framework 4.6.1), selected explicitly at init; and `entryPoints` contains per-workflow metadata only for **Process** projects—Tests and Library projects use empty `[]`; `runtimeOptions.requiresUserInteraction` `false` makes a Process a background process (Studio: *Starts in Background*; the Background Process template ships `false`, REFramework `true`).
 
 ### Rules
 
@@ -446,6 +447,8 @@ Before project work, check `.claude/rules/project-context.md`.
 If it exists, read its first-line metadata `<!-- discovery-metadata: cs=N xaml=N deps=N -->`; count `**/*.cs` excluding `.local/` and `.codedworkflows/`, `**/*.xaml`, and dependency keys in `project.json`; never count `~*` Studio backups ([§ Rules](#rules), Rule 5). For each count compute `abs(current - stored) / max(stored, 1) * 100`. If **any individual count differs by 60–70% or more**, run discovery; otherwise proceed.
 
 If absent, run the skip gate below; if it does not trip, run the discovery flow.
+
+Judge the project as you found it. Settle this check, and run the discovery flow when it calls for one, before this session's first `.xaml`/`.cs` `Write`/`Edit`, and wait for the discovery agent's result before that edit: the discovery agent runs the same gate on the files it reads, so an untouched `Main.xaml` you have already edited counts as authored content. If this session wrote or edited a `.xaml`/`.cs` file before the check ran, run it on the files as they were before that change: if the gate trips then (greenfield, empty, or untouched scaffold), dispatch nothing; otherwise run the discovery flow.
 
 ### Skip gate: nothing to discover yet
 

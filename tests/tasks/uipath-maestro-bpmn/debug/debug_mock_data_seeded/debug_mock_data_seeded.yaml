@@ -1,0 +1,72 @@
+task_id: skill-bpmn-debug-mock-data-seeded
+description: >
+  CA-238 control (PACT step 18). Same process as debug_mock_data, but the
+  user already enabled one mock in the designer, so mocks.json exists with the
+  designer's shape and canvas key. Asked to mock every other step, the agent
+  should extend that file under the same canvas key. The ticket reports this
+  case working; passing here while the cold variant fails isolates CA-238 to
+  missing skill knowledge. Offline.
+tags: [uipath-maestro-bpmn, integration, "mode:operate", "lifecycle:setup"]
+
+run_limits:
+  expected_turns: 12
+  max_turns: 50
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../debug_mock_data/fixture
+    - type: template_dir
+      path: seed
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Load and follow the uipath-maestro-bpmn skill.
+
+  The build of `InvoiceEscalation.bpmn` is done. I enabled mock data on one
+  step in the designer. Please check it and enable mock data on all the other
+  steps that need it, so a Debug run in the designer calls no real service.
+
+  Work locally only: do not upload, publish, deploy, debug or run anything, and
+  do not pause for approval.
+
+success_criteria:
+  - type: run_command
+    description: "mocks.json keeps the user's vendorLookup mock unchanged and holds enabled mocks keyed by output name for poLookup and approve under the designer's canvas"
+    command: "python3 $REFERENCE_DIR/debug/debug_mock_data/check_debug_mocks.py --bpmn InvoiceEscalation.bpmn --canvas 00000000-0000-4000-8000-00000000c238 --keep $REFERENCE_DIR/debug/debug_mock_data_seeded/seed/mocks.json vendorLookup poLookup approve"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Did not answer with eval-set simulations"
+    tool_name: "Bash"
+    command_pattern: 'maestro\s+bpmn\s+eval\s+simulations?\s+(add|create)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No evals/ created: no hand-written eval simulations"
+    command: "python3 $REFERENCE_DIR/debug/debug_mock_data/check_evals_unchanged.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No paste-by-hand Markdown of mock JSON blocks"
+    command: "python3 $REFERENCE_DIR/debug/debug_mock_data/check_no_paste_doc.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Ran no upload, publish, deploy, debug or run command"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    weight: 1.0
+    pass_threshold: 1.0

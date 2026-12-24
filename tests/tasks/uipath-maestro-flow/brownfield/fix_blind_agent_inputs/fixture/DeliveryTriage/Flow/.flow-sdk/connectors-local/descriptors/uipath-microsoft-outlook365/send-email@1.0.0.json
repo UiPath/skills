@@ -1,0 +1,176 @@
+{
+  "schemaVersion": "1",
+  "nodeType": "uipath.connector.uipath-microsoft-outlook365.send-email",
+  "version": "1.0.0",
+  "category": "connector.72473",
+  "tags": [
+    "connector",
+    "activity",
+    "API.File.Upload.Optional"
+  ],
+  "connector": {
+    "key": "uipath-microsoft-outlook365"
+  },
+  "operation": {
+    "name": "Create",
+    "objectName": "send-mail-v2",
+    "objectDisplayName": "Send Email",
+    "httpMethod": "POST",
+    "path": "/hubs/productivity/send-mail-v2",
+    "subType": "standard",
+    "supportsStreaming": false,
+    "activityType": "Curated",
+    "pathTemplate": "/hubs/productivity/send-mail-v2",
+    "parameters": [
+      {
+        "name": "saveAsDraft",
+        "type": "query",
+        "dataType": "boolean",
+        "required": false,
+        "displayName": "Save as draft",
+        "description": "Send an email message. By default, the email will be saved as draft.",
+        "defaultValue": true
+      },
+      {
+        "name": "includeMessageDetails",
+        "type": "query",
+        "dataType": "boolean",
+        "required": false,
+        "displayName": "Include message details",
+        "description": "Returns the sent message's identifiers (message ID, conversation ID, internet message ID, status) when set to true. If set to false, response only contains status.",
+        "defaultValue": false
+      },
+      {
+        "name": "file",
+        "type": "multipart",
+        "dataType": "file",
+        "required": false,
+        "displayName": "Attachment",
+        "description": "The file to attach to the email"
+      },
+      {
+        "name": "body",
+        "type": "multipart",
+        "dataType": "string",
+        "required": false,
+        "displayName": "Body",
+        "description": "The object body"
+      }
+    ]
+  },
+  "display": {
+    "label": "Send Email",
+    "description": "Send an email message based on the input parameters",
+    "icon": "https://cloud.uipath.com/studio_/typecache/icons/160499b52f7cea190b530fe6f40da7ee03455a8d3fb72dd7f4f68d61e7865a3a.svg",
+    "iconBackground": "",
+    "iconBackgroundDark": "",
+    "operationLabel": "Send Email"
+  },
+  "runtime": {
+    "bpmnType": "bpmn:SendTask",
+    "serviceType": "Intsvc.ActivityExecution",
+    "activityConfigurationVersion": "v1",
+    "requiresConnection": true,
+    "requiresFolderKey": true,
+    "requiresConnectionForSchema": false
+  },
+  "inputSchema": {
+    "fields": [
+      {
+        "name": "message.importance",
+        "type": "string",
+        "displayName": "Importance",
+        "description": "The importance of the email",
+        "enum": [
+          "high",
+          "normal",
+          "low"
+        ],
+        "required": false
+      },
+      {
+        "name": "message.ccRecipients",
+        "type": "string",
+        "displayName": "CC",
+        "description": "The secondary recipients of the email, separated by comma (,)",
+        "required": false
+      },
+      {
+        "name": "message.body.contentType",
+        "type": "string",
+        "displayName": "Message body content type",
+        "description": "Specifies the format of the email body, such as plain text or HTML.",
+        "required": false
+      },
+      {
+        "name": "message.bccRecipients",
+        "type": "string",
+        "displayName": "BCC",
+        "description": "The hidden recipients of the email, separated by comma (,)",
+        "required": false
+      },
+      {
+        "name": "message.body.content",
+        "type": "string",
+        "displayName": "Body",
+        "description": "The body of the email",
+        "required": false
+      },
+      {
+        "name": "saveToSentItems",
+        "type": "boolean",
+        "displayName": "Save to sent items",
+        "description": "Indicates if the email should be saved in the sent items folder.",
+        "required": false
+      },
+      {
+        "name": "message.toRecipients",
+        "type": "string",
+        "displayName": "To",
+        "description": "The main recipients of the email, separated by comma(,)",
+        "required": true
+      },
+      {
+        "name": "message.subject",
+        "type": "string",
+        "displayName": "Subject",
+        "description": "The subject of the email",
+        "required": false
+      },
+      {
+        "name": "message.replyTo",
+        "type": "string",
+        "displayName": "Reply to",
+        "description": "The email addresses to use when replying, separated by comma (,)",
+        "required": false
+      }
+    ]
+  },
+  "outputSchema": {
+    "fields": [
+      {
+        "name": "status",
+        "type": "string",
+        "displayName": "Status"
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "displayName": "Message ID",
+        "description": "A unique identifier for the sent email or saved draft."
+      },
+      {
+        "name": "conversationId",
+        "type": "string",
+        "displayName": "Conversation Id",
+        "description": "Unique identifier for the email conversation thread. Use this with the List Emails / Get Newest Email Conversation ID filter to track incoming replies."
+      },
+      {
+        "name": "internetMessageId",
+        "type": "string",
+        "displayName": "Internet message Id",
+        "description": "A unique identifier for the email message on the internet."
+      }
+    ]
+  }
+}

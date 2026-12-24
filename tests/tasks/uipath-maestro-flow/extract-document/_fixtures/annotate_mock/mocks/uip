@@ -75,7 +75,7 @@ PREDICTION = {
     "inv-1002": {"Invoice Number": "CP-2207", "Invoice Date": "20 Mar 2026",
                  "Vendor Name": "Contoso Printing Ltd", "Total": "$334.80"},
     "inv-1003": {"Invoice Number": "FCS-0419", "Invoice Date": "28 Feb 2026",
-                 "Vendor Name": "Fabrikam Cleaning Services", "Total": "$98.50"},
+                 "Vendor Name": "FABRIKAM CLEANING SERVICES", "Total": "$98.50"},
 }
 TEAMMATE = {"Invoice Number": "INV-1001", "Invoice Date": "04 Mar 2026",
             "Vendor Name": "Northwind Supply Co.", "Total": "$1,520.00"}

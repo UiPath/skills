@@ -7,6 +7,6 @@ Then do the Case SDD check of [SKILL.md](../../SKILL.md) § Check the same way: 
 <!--skill-flavor:case-sdd-check-after-parity:end-->
 
 <!--skill-flavor:mechanical-gates:start-->
- Mechanical gate — the template markers, the task types and the SLA Response Map rows PASS only after the Case SDD check of SKILL.md § Check, and § Business Rules only after its business rules coverage check against the source; write `checked by reading` for both
+ Mechanical gate — the template markers, the task types and the SLA Response Map rows PASS only after the Case SDD check of SKILL.md § Check, and §4 Business Rules only after its business rules coverage check against the source; write `checked by reading` for both
  Draft parity (finalizing a draft only) — items 16, 19 and 20 PASS only after the draft parity check of SKILL.md § Check; write `checked by reading`
 <!--skill-flavor:mechanical-gates:end-->

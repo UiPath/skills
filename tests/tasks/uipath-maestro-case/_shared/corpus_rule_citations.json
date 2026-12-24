@@ -53,9 +53,6 @@
   "pack/pack_only/pack_only.yaml": {
     "Never auto-debug or publish to Orchestrator": 2
   },
-  "publish/publish_upload/publish_upload.yaml": {
-    "Runnable resources and sidecars": 1
-  },
   "registry_handoff_action_case_sdd_only/check_registry_handoff.py": {
     "Unresolved resources": 1
   },

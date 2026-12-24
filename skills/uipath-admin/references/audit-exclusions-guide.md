@@ -97,7 +97,7 @@ uip admin audit org exclusions list --output json
 | `Result: Success` | Available. | Continue. |
 | `unknown command 'exclusions'` | The installed CLI predates the feature. | Report the CLI is too old and tell the user to upgrade `@uipath/cli`. Do **not** guess another verb, and do **not** fall back to `uip or audit-logs` — it has no exclusion surface. |
 | `HTTP 404` on `list` | The CLI has the command; the audit service in this organization does not yet expose `/api/EventConfig/rules`. | Report that exclusion rules are unavailable in this organization and stop. Retrying and re-wording the command will not change it. |
-| `HTTP 401` | Token lacks `Audit.Read`. | Tell the user to run `uip logout && uip login`. Never retry a 401 (Critical Rule 29). |
+| `HTTP 401` | Token lacks `Audit.Read`. | Ask the user to run `uip login` for a new token; never run it yourself (Critical Rule 4). Never retry a 401 (Critical Rule 29). |
 | `HTTP 403` on a **write** | The token lacks the `Audit` / `PM.Audit` scope, or the identity is not in Administrators, or it is a service-to-service token. | Report which of the three it is and **stop**. Do **not** add anyone to a group, grant a role, or change any permission to get past it — that is Critical Rule 34, and it has already caused one outage. Reading `uip login status --detailed` to name the missing scope is the whole of the diagnosis. |
 
 ## Step 2 — Discover the selector ids

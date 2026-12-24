@@ -5,17 +5,17 @@ description: >
   stage-entry condition on Intake, TWO parallel built-in wait-for-timer
   tasks in Review that share the SAME current-stage-entered task-entry
   condition (so both activate concurrently when Review is entered),
-  one of which carries skipCondition
-  + shouldRunOnlyOnce flags, and three root-level case variables
-  exercising all three categories: a Variable (skipReview) referenced
-  by skipCondition, an In argument (caseRef) bridged through the trigger
+  one of which runs only once and skips on skipReview (a negated gate on
+  its entry rule, never a skipCondition the runtime ignores), and three
+  root-level case variables exercising all three categories: a Variable
+  (skipReview) read by that gate, an In argument (caseRef) bridged through the trigger
   output mapping, and an Out argument (finalDecision) returned to the
   caller. Exercises: stage creation, condition-driven reachability
   (selected-stage-completed chaining, edges retired), case-entered rule
   type, wait-for-timer task type,
   task-entry conditions, parallel-task pattern (multiple tasks in one
   stage with the same entry condition, no runs-sequentially), BaseTask
-  flags (skipCondition + shouldRunOnlyOnce), and the full Variable /
+  flags (shouldRunOnlyOnce, skip as an entry gate), and the full Variable /
   In / Out argument trio. Validates and asserts on the structural shape
   of caseplan.json.
 tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:multi-node, feature:trigger]
@@ -42,7 +42,7 @@ initial_prompt: |
 
   **Case Definition Blueprint** · Generic — Three-Stage Linear Pipeline
 
-  Three regular stages chained linearly behind a manual trigger; exercises stage-entry conditions, two parallel wait-for-timer tasks on a shared task-entry condition, BaseTask flags (skipCondition, shouldRunOnlyOnce, isRequired), and the full Variable / In / Out argument trio at root scope.
+  Three regular stages chained linearly behind a manual trigger; exercises stage-entry conditions, two parallel wait-for-timer tasks on a shared task-entry condition, task flags (a Skip Condition, shouldRunOnlyOnce, isRequired), and the full Variable / In / Out argument trio at root scope.
 
   Prepared date: 2026-05-19
 
@@ -80,7 +80,7 @@ initial_prompt: |
   ### 1.5 Case Variables
   | Variable | Category | Type | Default | Description | Produced By | Consumed By |
   |---|---|---|---|---|---|---|
-  | skipReview | Variable | boolean | false | Internal case-level flag controlling whether the Review timer runs. | - | review.holdFor1Hour (skipCondition) |
+  | skipReview | Variable | boolean | false | Internal case-level flag controlling whether the Review timer runs. | - | review.holdFor1Hour (Skip Condition) |
   | caseRef | In | string | - | External reference passed into the case when the manual trigger fires. Listed in the trigger Initial Variable Mapping. | trigger:Manual | - |
   | finalDecision | Out | string | - | Final decision string returned to the caller when the case completes. | - | caller |
   | dueDate | Variable | date | - | Internal case-level deadline. | - | - |
@@ -250,7 +250,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "3 stages chained via condition-driven transitions (Review←Intake, Decision←Review via selected-stage-completed, edges retired) + case-entered on Intake; TWO wait-for-timer tasks on Review — Hold For 1 Hour (isRequired:true default + skipCondition + shouldRunOnlyOnce) and Notify Reviewer (isRequired:false) — both carrying current-stage-entered task-entry and no runs-sequentially rule (parallel; data.tasks set placement is not graded); root carries 7 variables exercising a spread of Variable types/shapes (boolean skipReview, string caseRef In + finalDecision Out, date dueDate, jsonSchema caseMetadata with body.type=object, jsonSchema attachments with body.type=array, jsonSchema caseSchema with body.type=object) including the trigger output mapping for caseRef In argument"
+    description: "3 stages chained via condition-driven transitions (Review←Intake, Decision←Review via selected-stage-completed, edges retired) + case-entered on Intake; TWO wait-for-timer tasks on Review — Hold For 1 Hour (isRequired:true default + entry gated on !skipReview + shouldRunOnlyOnce) and Notify Reviewer (isRequired:false) — both carrying current-stage-entered task-entry and no runs-sequentially rule (parallel; data.tasks set placement is not graded); root carries 7 variables exercising a spread of Variable types/shapes (boolean skipReview, string caseRef In + finalDecision Out, date dueDate, jsonSchema caseMetadata with body.type=object, jsonSchema attachments with body.type=array, jsonSchema caseSchema with body.type=object) including the trigger output mapping for caseRef In argument"
     command: "python3 $REFERENCE_DIR/_shared/check_linear_three_stages.py"
     timeout: 720
     expected_exit_code: 0

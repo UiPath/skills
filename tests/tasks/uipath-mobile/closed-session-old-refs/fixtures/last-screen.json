@@ -1,0 +1,65 @@
+{
+  "Session": "parcel",
+  "Platform": "Android",
+  "AppId": "com.example.parcelpoint",
+  "Width": 1080,
+  "Height": 2400,
+  "NodeCount": 5,
+  "WebViews": 0,
+  "ElementCount": 4,
+  "HiddenRows": 0,
+  "Elements": {
+    "Columns": [
+      "Ref",
+      "Class",
+      "Text",
+      "Id",
+      "Description",
+      "X",
+      "Y",
+      "Flags"
+    ],
+    "Rows": [
+      [
+        "e1",
+        "TextView",
+        "Parcel Point",
+        "screen_title",
+        "",
+        540,
+        230,
+        ""
+      ],
+      [
+        "e2",
+        "TextView",
+        "Track and collect your parcels",
+        "tagline",
+        "",
+        540,
+        360,
+        ""
+      ],
+      [
+        "e3",
+        "Button",
+        "Sign in",
+        "btn_sign_in",
+        "",
+        540,
+        970,
+        "clickable focusable"
+      ],
+      [
+        "e4",
+        "Button",
+        "Track a parcel",
+        "btn_track",
+        "",
+        540,
+        1170,
+        "clickable focusable"
+      ]
+    ]
+  }
+}

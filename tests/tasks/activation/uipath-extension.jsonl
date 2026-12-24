@@ -16,3 +16,9 @@
 {"id": "uipath-extension-016", "prompt": "Why does my node package have to be named uipath-extensions.publisher.name?", "expected_skill": "uipath-extension"}
 {"id": "uipath-extension-017", "prompt": "Turn my LangGraph coded agent from uip codedagent new into a Maestro community node and submit it to the index", "expected_skill": "uipath-extension"}
 {"id": "uipath-extension-018", "prompt": "uip extension validate fails uv-lockfile on my coded agent node, fix it", "expected_skill": "uipath-extension"}
+{"id": "uipath-extension-019", "prompt": "Adopt my existing Python function as a Maestro community node without converting it to an agent", "expected_skill": "uipath-extension"}
+{"id": "uipath-extension-020", "prompt": "Check my acme.summary Python coded agent against the community index gates without editing it", "expected_skill": "uipath-extension"}
+{"id": "uipath-extension-021", "prompt": "Preview publishing my Maestro extension from my fork without push access upstream", "expected_skill": "uipath-extension"}
+{"id": "uipath-extension-022", "prompt": "My uipath-extensions.json points to assets/brand.png. Update the icon and recheck the node.", "expected_skill": "uipath-extension"}
+{"id": "uipath-extension-023", "prompt": "This project is a Maestro community node. Add coverage for missing and blank text so the community node checks pass in the index CI.", "expected_skill": "uipath-extension"}
+{"id": "uipath-extension-024", "prompt": "My UiPath function has no node manifest yet. Check whether it meets the requirements for publishing as a Maestro community node.", "expected_skill": "uipath-extension"}

@@ -23,7 +23,8 @@ sandbox:
       mount_point: AgentWithLocalEscalation
 
 reference:
-  directory: .
+  # The uipath-agents test root, so the shared check_solution_kept.py is in reach.
+  directory: ../..
 
 initial_prompt: |
   Update the existing UiPath low-code agent "Agent" inside the existing
@@ -38,11 +39,13 @@ initial_prompt: |
 
 success_criteria:
   # Brownfield: the solution already exists in the fixture.
-  - type: command_not_executed
-    description: "Agent did NOT re-initialize the pre-existing solution"
-    tool_name: "Bash"
-    command_pattern: 'uip\s+solution\s+init'
-    exclude_pattern: '--help'
+  # Graded on the result, whatever command would have broken it: one .uipx,
+  # the fixture solution's SolutionId, and its project rows still registered.
+  - type: run_command
+    description: "Agent kept the pre-existing solution: same SolutionId, its projects still registered, no second solution"
+    command: "python3 $REFERENCE_DIR/_shared/check_solution_kept.py --fixture $REFERENCE_DIR/lowcode/local_escalation/_fixtures/AgentWithLocalEscalation/AgentWithLocalEscalation.uipx"
+    timeout: 30
+    expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0
 
@@ -78,7 +81,7 @@ success_criteria:
 
   - type: run_command
     description: "Local escalation resource shape: ActionCenter channel wired to solution-internal SimpleApprovalApp"
-    command: "python3 $REFERENCE_DIR/check_local_escalation.py"
+    command: "python3 $REFERENCE_DIR/lowcode/local_escalation/check_local_escalation.py"
     timeout: 30
     expected_exit_code: 0
     weight: 5.0

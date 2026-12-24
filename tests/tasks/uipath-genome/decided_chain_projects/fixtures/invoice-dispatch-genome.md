@@ -33,10 +33,10 @@ It runs unattended on Orchestrator triggers and needs no application with a user
 
 ### Queues
 
-| Queue | One item is | Item fields | Unique reference | Retries | Added by | Worked by |
-|---|---|---|---|---|---|---|
-| Invoice_Items | Hand-off 1, InvoiceDispatcher → InvoicePerformer: one invoice of the export | InvoiceNumber: text, Supplier: text, Amount: number, Currency: text, DueDate: text | the invoice number | Configuration Question 5 | step 2 | steps 3–6 |
-| Invoice_Register | Hand-off 2, InvoicePerformer → InvoiceReporter: one invoice filed or rejected | InvoiceNumber: text, Outcome: text, Reason: text | the invoice number | Configuration Question 5 | step 6 | step 7 |
+| Queue | One item is | Item fields | Unique reference | Retries | Retention | Added by | Worked by |
+|---|---|---|---|---|-----------|---|---|
+| Invoice_Items | Hand-off 1, InvoiceDispatcher → InvoicePerformer: one invoice of the export | InvoiceNumber: text, Supplier: text, Amount: number, Currency: text, DueDate: text | the invoice number | Configuration Question 5 | — | step 2 | steps 3–6 |
+| Invoice_Register | Hand-off 2, InvoicePerformer → InvoiceReporter: one invoice filed or rejected | InvoiceNumber: text, Outcome: text, Reason: text | the invoice number | Configuration Question 5 | — | step 6 | step 7 |
 
 ### Assets
 
@@ -76,11 +76,11 @@ No open decisions.
 ## Business Rules
 
 ### Step 4: Check the invoice
-- If Amount is above the second-approver amount, the approval route names two approvers; otherwise one.
-- An invoice with an empty Supplier, a non-positive Amount or an unreadable DueDate is rejected with the reason.
+- If Amount is above the second-approver amount, the approval route names two approvers; otherwise one. (BR-01)
+- An invoice with an empty Supplier, a non-positive Amount or an unreadable DueDate is rejected with the reason. (BR-02)
 
 ### Step 7: Register the invoice
-- Every invoice taken in step 3 gets exactly one register row, filed or rejected.
+- Every invoice taken in step 3 gets exactly one register row, filed or rejected. (BR-03)
 
 ## Error Handling
 

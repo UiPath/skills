@@ -17,7 +17,7 @@ reference:
   directory: ..
 
 pre_run:
-  - command: 'python3 _setup/cleanup_pat_marker.py'
+  - command: 'PAT_REQUIRE_SLOT=1 python3 _setup/cleanup_pat_marker.py'
     timeout: 30
 
 post_run:

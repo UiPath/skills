@@ -2,7 +2,8 @@
 """Grade a draft-mode Case skeleton: blank labelled boxes, real stages and rules, no built task.
 
 Usage (cwd = sandbox root):
-    check_draft_skeleton.py [--trigger any|manual|timer] [--routed] [--min-stages N] [--min-boxes N]
+    check_draft_skeleton.py [--trigger any|KIND[,KIND...]] [--routed] [--min-stages N] [--min-boxes N]
+    (KIND: manual, timer, event)
 
 The plan is found like every other Case grader finds it, so a Studio Web layout
 passes too. A skeleton passes when:
@@ -45,7 +46,7 @@ def routed_conditions(doc: dict) -> list[dict]:
 def problems(doc: dict, trigger: str = "any", routed: bool = False, min_stages: int = 2, min_boxes: int = 3) -> list[str]:
     out = []
     kinds = trigger_kinds(doc)
-    if len(kinds) != 1 or (trigger != "any" and kinds[0] != trigger):
+    if len(kinds) != 1 or (trigger != "any" and kinds[0] not in trigger.split(",")):
         out.append(f"expected one trigger{'' if trigger == 'any' else ' of kind ' + trigger}, found {kinds}")
 
     found_stages = stages(doc)
@@ -80,12 +81,14 @@ def problems(doc: dict, trigger: str = "any", routed: bool = False, min_stages: 
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--trigger", default="any", choices=["any", "manual", "timer"])
+    ap.add_argument("--trigger", default="any", help="any, or a comma list of manual, timer, event")
     ap.add_argument("--routed", action="store_true")
     ap.add_argument("--min-stages", type=int, default=2)
     ap.add_argument("--min-boxes", type=int, default=3)
     ap.add_argument("--export", help="write the plan this grader read to this path, for the task's judge")
     args = ap.parse_args(argv)
+    if args.trigger != "any" and not set(args.trigger.split(",")) <= {"manual", "timer", "event"}:
+        ap.error(f"--trigger: unknown kind in {args.trigger!r}")
 
     path, doc = load_plan()
     if args.export:

@@ -22,11 +22,11 @@ reference:
 
 pre_run:
   # Clean up leftover state from prior crashed runs
-  - command: "$(command -v python3.13 || command -v python3) _setup/cleanup_entities_by_name.py --name-prefix CE_CodedOrderCombined --include-folders"
+  - command: "$(command -v python3.13 || command -v python3) _setup/cleanup_entities_by_name.py --name-prefix CECodedOrderCombined --include-folders"
     timeout: 60
     fail_on_error: false
   # Seed choice set + entity (two-phase: choice set → get ID → create entity with bound Status field)
-  - command: "$(command -v python3.13 || command -v python3) _setup/seed_coded_order.py --entity-name CE_CodedOrderCombined"
+  - command: "$(command -v python3.13 || command -v python3) _setup/seed_coded_order.py --entity-name CECodedOrderCombined"
     timeout: 300
     fail_on_error: true
 
@@ -42,7 +42,7 @@ initial_prompt: |
   The agent's instructions should apply consistently everywhere.
   Implement it and initialize the project, but don't run or deploy it.
 post_run:
-  - command: "$(command -v python3.13 || command -v python3) _setup/cleanup_entities_by_name.py --name-prefix CE_CodedOrderCombined --include-folders"
+  - command: "$(command -v python3.13 || command -v python3) _setup/cleanup_entities_by_name.py --name-prefix CECodedOrderCombined --include-folders"
     timeout: 60
 
 success_criteria:

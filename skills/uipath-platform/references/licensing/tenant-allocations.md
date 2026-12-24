@@ -1,77 +1,55 @@
 # Tenant License Allocations
 
-Allocate license units (`UNATT`, `RU`, `PLTU`, `NONPR`, etc.) from the account pool to specific tenants, and inspect what each tenant currently has reserved and consumed.
-
-> For full option details, run `uip platform tenants licenses get --help` or `... set --help`.
-
----
+Allocate account-pool license units (`UNATT`, `RU`, `PLTU`, `NONPR`, etc.) to tenants and inspect reserved and consumed units. For options, run `uip platform tenants licenses get --help` or `... set --help`.
 
 ## When to Use
 
-- Provisioning a new tenant with a runtime allocation (e.g., 5 Unattended Robots)
-- Rebalancing licenses across tenants (move 10 RU from dev to prod)
-- Auditing per-tenant `allocated` vs `consumed` to find under- or over-provisioned tenants
-- Scripting CI/CD pipeline that bumps tenant capacity before a load test
+Use for new-tenant provisioning, cross-tenant rebalancing, auditing `allocated` versus `consumed`, or temporarily increasing CI/CD capacity.
 
 ## Prerequisites
 
-1. Authenticated — verify with `uip login status`; if not, ask the user to run `uip login` (interactive browser flow)
-2. Org admin permissions to allocate licenses
-3. Tenant key (GUID) of the target tenant — discover with `uip or settings list --tenant <name>` or the Automation Cloud portal
-
----
+1. Verify authentication with `uip login status`; if needed, ask the user to run `uip login` (interactive browser flow).
+2. Require org-admin permission to allocate licenses.
+3. Obtain the target tenant GUID with `uip or settings list --tenant <name>` or from the Automation Cloud portal.
 
 ## Commands
 
-| Command | What it does |
-|---------|--------------|
-| `uip platform tenants licenses get <tenant-key>` | Read current allocation, availability, and consumption per product code |
-| `uip platform tenants licenses set <tenant-key> --input <path>` | Overlay per-product quantities onto the tenant's existing service licenses |
-
----
+- `uip platform tenants licenses get <tenant-key>` — read allocation, availability, and consumption by product code.
+- `uip platform tenants licenses set <tenant-key> --input <path>` — overlay product quantities on existing service licenses.
 
 ## Step 1: Inspect Current Allocation
+
+Run:
 
 ```bash
 uip platform tenants licenses get <TENANT_KEY> --output json
 ```
 
-Returns one row per product currently in an active interval (current time falls between `startDate` and `endDate`):
+The result contains one row per product in an active interval (current time between `startDate` and `endDate`):
 
 ```json
 {
   "Result": "Success",
   "Code": "TenantLicenses",
-  "Data": [
-    {
-      "code": "PLTU",
-      "name": "Platform Units",
-      "allocated": 300,
-      "availableForAllocation": 4700,
-      "allocatedAcrossOtherTenants": 0,
-      "totalUnitsInAccount": 5000,
-      "consumed": 50,
-      "startDate": "2023-11-14T22:13:20.000Z",
-      "endDate": "2027-09-15T18:40:00.000Z"
-    }
-  ]
+  "Data": [{
+    "code": "PLTU",
+    "name": "Platform Units",
+    "allocated": 300,
+    "availableForAllocation": 4700,
+    "allocatedAcrossOtherTenants": 0,
+    "totalUnitsInAccount": 5000,
+    "consumed": 50,
+    "startDate": "2023-11-14T22:13:20.000Z",
+    "endDate": "2027-09-15T18:40:00.000Z"
+  }]
 }
 ```
 
-Field reference:
-
-| Field | Meaning |
-|-------|---------|
-| `allocated` | Units currently reserved for this tenant |
-| `availableForAllocation` | Units still free in the account pool (could be moved to this or any tenant) |
-| `allocatedAcrossOtherTenants` | Units reserved for other tenants |
-| `totalUnitsInAccount` | Account purchase total. Equals `allocated + availableForAllocation + allocatedAcrossOtherTenants` |
-| `consumed` | Units actually used by running jobs (subset of `allocated`) |
-| `startDate` / `endDate` | Bundle window in ISO 8601 |
+`allocated` is reserved for this tenant; `availableForAllocation` is free in the account pool; `allocatedAcrossOtherTenants` is reserved for other tenants; `totalUnitsInAccount` is the purchase total and equals `allocated + availableForAllocation + allocatedAcrossOtherTenants`; `consumed` is used by running jobs and is a subset of `allocated`; `startDate` and `endDate` are the bundle window in ISO 8601.
 
 ## Step 2: Prepare the Input File
 
-Create a JSON array of product entries with absolute target quantities:
+Create a JSON array of absolute target quantities:
 
 ```json
 [
@@ -80,22 +58,13 @@ Create a JSON array of product entries with absolute target quantities:
 ]
 ```
 
-Validation rules:
-- `code` must be a non-empty string
-- `quantity` must be a finite, non-negative number (zero is allowed — sets the allocation to zero)
-- Each `code` must already exist on the tenant's current service licenses (cannot introduce new product codes)
+Validate that `code` is a non-empty string, `quantity` is a finite non-negative number (zero is allowed), and every `code` already exists on the tenant's current service licenses.
 
 ## Step 3: Apply the Allocation
 
-> **Diagnosing, not fixing? Stop here.** If you are explaining why an allocation
-> behaved unexpectedly, do not run `set` at all — not even to reproduce the
-> command the user described. `set` is an overlay: running it destroys the
-> evidence of the prior state, and the semantics you need are documented in
-> [Gotchas](#gotchas) and in `set --help`. A CLI that looks disconnected is not
-> permission to try it — an unauthenticated command is not guaranteed to fail,
-> and if the credentials resolve you have mutated production while diagnosing.
-> Read `get`, cite the semantics, and let the user authorize any fix.
+**Diagnosing, not fixing? Stop here.** Do not run `set`, even to reproduce the user's command. It mutates state and destroys evidence; an apparently disconnected or unauthenticated CLI is not permission to try it. Read `get`, cite the semantics in [Gotchas](#gotchas) and `set --help`, and let the user authorize a fix.
 
+Run:
 
 ```bash
 uip platform tenants licenses set <TENANT_KEY> --input ./delta.json --output json
@@ -108,7 +77,7 @@ Overlay semantics (`mergeProducts`):
 4. The CLI auto-routes each code to the service license that owns it (orchestrator, dataservice, etc.)
 5. Re-running the same input is idempotent — safe to retry
 
-Returns one row per product per touched service license:
+The result contains one row per product per touched service license, including `serviceType`, `code`, `name`, and `quantity`:
 
 ```json
 {
@@ -123,7 +92,7 @@ Returns one row per product per touched service license:
 
 ## Step 4: Verify
 
-Re-run `get` and confirm the new `allocated` values match the input.
+Run `get` again and confirm `allocated` matches the input:
 
 ```bash
 uip platform tenants licenses get <TENANT_KEY> --output json
@@ -134,30 +103,30 @@ uip platform tenants licenses get <TENANT_KEY> --output json
 ## Error Conditions
 
 | Error | Cause | Resolution |
-|-------|-------|------------|
-| `No service licenses found for tenant '<key>'` | Wrong tenant GUID, or tenant has no provisioned services | Verify the tenant key against `uip or` or the portal |
-| `Cannot route product code(s) for tenant '<key>': <code>` | The product code is not already present on this tenant's service licenses | The CLI cannot introduce new codes. Use the UiPath portal to add the SKU first, then re-run `set` |
-| `Ambiguous routing for tenant '<key>': '<code>' (matches service types: ...)` | Same code exists on more than one of the tenant's service licenses | Resolve the duplicate allocation in the portal or via support, then retry |
-| `Invalid input JSON. "quantity" must be a finite, non-negative number.` | Bad input file | Fix the JSON; `quantity` must be ≥ 0 |
-| `Error connecting to the License Resource Manager.` | Auth expired or network issue | Re-run `uip login` |
+|---|---|---|
+| `No service licenses found for tenant '<key>'` | Wrong tenant GUID or no provisioned services | Verify the key with `uip or` or the portal. |
+| `Cannot route product code(s) for tenant '<key>': <code>` | Code is absent from the tenant's service licenses | Add the SKU in the UiPath portal, then re-run `set`; the CLI cannot introduce codes. |
+| `Ambiguous routing for tenant '<key>': '<code>' (matches service types: ...)` | Code exists on multiple service licenses | Resolve the duplicate in the portal or via support, then retry. |
+| `Invalid input JSON. "quantity" must be a finite, non-negative number.` | Invalid input file | Fix the JSON; `quantity` must be ≥ 0. |
+| `Error connecting to the License Resource Manager.` | Expired authentication or network issue | Re-run `uip login`. |
 
 ---
 
 ## Gotchas
 
-- **Never run `set` while diagnosing.** Reproducing the user's own `set` is still a mutation, and it overwrites the state you are trying to explain. See [Step 3](#step-3-apply-the-allocation).
-- **`quantity` is absolute, not delta.** `{"code":"UNATT","quantity":5}` sets the tenant to 5 — it does not add 5 to the current value. Read `get` first to know the starting point.
-- **Codes are overlay, not replace.** A product already on the tenant but missing from the input keeps its current quantity. To zero out a code, include it explicitly with `quantity: 0`.
-- **Cannot add new product codes.** If a tenant doesn't have `AIU` on its service licenses, you cannot introduce it via `set`. Provision the SKU through the portal first.
-- **`availableForAllocation: 0`** means the account pool is exhausted. To allocate more to this tenant, first reduce another tenant's allocation or purchase additional units.
-- **`consumed` lags real-time.** It reflects accountant-side aggregation; expect minutes of delay after a job completes.
-- **Bundle window matters.** `get` filters out products outside the currently active interval — an expired bundle won't appear even if `allocated > 0` historically.
+- **Never run `set` while diagnosing.** Reproducing the user's `set` still mutates and overwrites the state being explained. See [Step 3](#step-3-apply-the-allocation).
+- **`quantity` is absolute, not delta.** `{"code":"UNATT","quantity":5}` sets the tenant to 5; run `get` first to determine the starting value.
+- **Codes are overlay, not replace.** Omitted existing codes retain their quantities; include a code with `quantity: 0` to zero it.
+- **Cannot add new product codes.** Provision a missing SKU, such as `AIU`, through the portal before running `set`.
+- **`availableForAllocation: 0`** means the pool is exhausted; to allocate more to this tenant, first reduce another tenant's allocation or purchase additional units.
+- **`consumed` lags real-time.** It reflects accountant-side aggregation and may take minutes after a job completes.
+- **Bundle window matters.** `get` excludes products outside the active interval; an expired bundle does not appear even if historically `allocated > 0`.
 
 ---
 
 ## Related
 
 - [Licensing hub](licensing.md) — concepts, product code table, REST fallback
-- [User & Group Licenses](user-licenses-allocations.md) — per-user/group bundle assignment (separate from tenant allocation)
-- [Consumables Report](consumables-report.md) — track consumption drawn from tenant pools
+- [User & Group Licenses](user-licenses-allocations.md) — per-user/group bundle assignment, separate from tenant allocation
+- [Consumables Report](consumables-report.md) — consumption drawn from tenant pools
 - [Setup Environment](../orchestrator/setup-environment.md) — `uip or licenses toggle` for Orchestrator-scoped slot assignment

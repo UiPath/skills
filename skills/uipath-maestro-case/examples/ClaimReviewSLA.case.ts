@@ -58,6 +58,8 @@ export default casePlan('claim-review-sla')
   )
   .completeWhen(rule('required-stages-completed'))
   // Case-level conditional SLAs, in priority order — the default (no `when`) is LAST.
+  // Escalation targets are tenant ids. Every <UNRESOLVED: …> marker below blocks
+  // upload and publish until resolved (references/sla-recipients.md).
   .sla({
     when: '=js:vars.priority === "Urgent"',
     count: 30,
@@ -72,7 +74,7 @@ export default casePlan('claim-review-sla')
       escalation({
         trigger: 'at-risk',
         atRiskPercentage: 80,
-        notify: [toUser('manager@corp.com'), toGroup('<UNRESOLVED: Operations Leadership group id>', 'Operations Leadership')],
+        notify: [toUser('<UNRESOLVED: manager user id>', 'manager@corp.com'), toGroup('<UNRESOLVED: Operations Leadership group id>', 'Operations Leadership')],
         displayName: 'Notify Manager + Ops Leadership',
       }),
     ],

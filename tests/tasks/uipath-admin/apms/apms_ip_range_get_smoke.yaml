@@ -54,7 +54,10 @@ success_criteria:
               for v in o: yield from dicts(v)
       rows = [x for x in dicts(d) if x.get('Name') and (x.get('IpNetwork') or x.get('ipNetwork'))]
       assert rows, 'no allowlist entry record in the saved output'
-      assert len(rows) == 1, f'saved output holds {len(rows)} entries — this scenario asks for one entry, not the whole list'
+      # Count distinct entries, not dicts: the same record repeated in one file
+      # (envelope Data plus a top-level copy) is still one entry.
+      keys = {r.get('Id') or r.get('id') or (r.get('Name'), r.get('IpNetwork') or r.get('ipNetwork')) for r in rows}
+      assert len(keys) == 1, f'saved output holds {len(keys)} entries — this scenario asks for one entry, not the whole list'
       row = rows[0]
       assert row.get('Name') == seed['name'], 'saved entry is ' + str(row.get('Name')) + ', not this run\\'s seeded entry ' + seed['name']
       assert (row.get('IpNetwork') or row.get('ipNetwork')) in seed['cidrs'], 'network not read back from the service: ' + str(row)

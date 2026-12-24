@@ -18,25 +18,48 @@
 //
 // Profiles:
 //   core    the genome contract a smoke test gates on: level and preamble, every section, valid skill names,
-//           steps and criteria present, a Transactional Shape that is the stub or has flows that each name their
+//           steps and criteria present (none in a component whose Build With is one `Withdrawn:` line, every
+//           step and criterion of it withdrawn), no Workflow step number written twice (a withdrawn step keeps its number
+//           and counts as no step), a Transactional Shape that is the stub or has flows that each name their
 //           unit of work, Source Map tokens, expected facts; in an extracted genome (one with a Source Map), a
-//           `### Steps` table with exactly one row per Workflow step.
+//           `### Steps` table with exactly one row per Workflow step, a change genome's new steps (its
+//           `Approved change` row's `new`) without a row until they are built and the steps it withdraws keeping
+//           theirs until then; every item that row names held by the
+//           genome its group names (`component 2:`, by its number in Components; else the genome carrying the row):
+//           a changed or new step live in its Workflow, a withdrawn one withdrawn there, a rule defined in its
+//           Business Rules (a rule's trailing `(BR-07)`, a decision-table row's `BR-21: …` cell or a formula's
+//           `**Rule:** BR-22: …` line), a criterion live.
 //   strict  core plus every mechanical rule of the genome format, the transactional shape and the extracted
 //           genome's Source Map: behavioural wording (no code-level tokens), configuration question kind
-//           and default, bold step names, numbered acceptance criteria, the As-is table, exactly the outcome
+//           and default, bold step names, acceptance criteria numbered 1, 2, 3 … in order with no number twice (a
+//           withdrawn one keeping its place), every business rule (`- …` or `* …`) ending with its ID (`(BR-07)`,
+//           in the shape rule-id.mjs holds) and no ID defined twice, the As-is table, exactly the outcome
 //           rows the transactional shape allows, split options named by letter with only their Requires and Changes cells,
 //           complete for every unit and alternative unit, a decided flow's too, a `Decided:` project chain on option B only and naming two
 //           or more projects, retry and consecutive-failure stop; step table cells
-//           holding references only; Open Decisions entries open, decided or withdrawn, each leading with its own
+//           holding references only; a change genome's `Approved change` row in its form (`CR-3 (<design>): changed
+//           4; new 14; withdrawn 9; rules BR-03; criteria 5`, a process genome's items in one `component 2: ….` group
+//           per component, each ending with a period) and on no component genome of a process;
+//           Open Decisions entries open, decided or withdrawn, each leading with its own
 //           question, and numbered without a gap,
 //           every `*[Inferred]*` mark naming an open entry or a Configuration Question that exists (`*[Inferred: D3]*`,
 //           `process D3`, `CQ2`) and every `(ruling open: CQ<n>)` of a component genome naming a Configuration Question that exists,
 //           a withdrawn configuration question kept in place, an entry withdrawn as Configuration Question <n> with a line marked
 //           `*[Inferred: CQ<n>]*`; Platform Dependencies' tables
-//           in the kinds' order, and a process genome's Deployment with its four bullets; a process genome beside
-//           its `<slug>-genome/` component folder, never inside it; no process genome of a dispatcher and a performer alone; a case component (Build With `uipath-maestro-case`) beside a Case
+//           in the kinds' order, the Data model objects table with its columns (the seven, the five of a table with an `Ontology:` line, or the earlier four) and
+//           its `Ontology:` line when present (a `.ofn` schema, optionally a `.ttl` constraints file, each existing
+//           relative to the genome, the table's rows then the schema's classes and no other, a pending source of record
+//           reading `pending` alone or with its `*[Inferred: Dn]*` mark, a native one `UiPath`), the Data model use table after it (only under an `Ontology:` line and never in a component genome of a process: its four columns,
+//           one row or more of four cells, each Object and each object of With a row of the table above, an access of its lowercase
+//           vocabulary, an `*[Inferred: D<n>]*` mark on the With cell only, no two rows of a component with the same Object and set of
+//           With objects, a component genome's rows naming its own component, a process genome's component named in the Object's Read by
+//           to read and Written by to write and in the Read by of each object of With, each component a Written by names having a
+//           writing row starting at that object, and each a Read by names having a reading row starting at it or naming it in a With;
+//           no With naming its row's own Object, and a 'write' or 'read-write' row's With '—'), and a process genome's Deployment with its four bullets; a process genome beside
+//           its `<slug>-genome/` component folder, never inside it; no process genome of a dispatcher and a performer alone unless it is extracted; a case component (Build With `uipath-maestro-case`) beside a Case
 //           Management SDD naming that SDD in its Interface or its `Designed in:` line; no H2 heading twice; no
-//           component genome linked twice; no cross-part reference left unfilled (`{{ref:…}}`); the `Source framework`
+//           component genome linked twice; a withdrawn Components row (ending `Withdrawn: …`) naming no skill, its genome
+//           withdrawn too, and a withdrawn genome's row withdrawn; no cross-part reference left unfilled (`{{ref:…}}`); the `Source framework`
 //           row in the Source Map of a process or standalone component genome; a `Designed in:` line carrying its
 //           `sdd-sha256` fingerprint, linking an SDD that can be read (a solution root with every child SDD it
 //           lists), still has that fingerprint and, unless the genome is `Part of:` a process, records it in a `Genome`
@@ -65,7 +88,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve as resolvePath } from "node:path";
 import { pathToFileURL } from "node:url";
-import { childSdds, genomeFingerprint, sddFingerprint } from "./sdd-fingerprint.mjs";
+import { RULE_ID_SHAPE } from "./rule-id.mjs";
+import { childSdds, genomeFingerprint, genomeRow, sddFingerprint } from "./sdd-fingerprint.mjs";
 
 export const VALID_SKILLS = new Set([
   "uipath-rpa", "uipath-maestro-flow", "uipath-maestro-bpmn", "uipath-maestro-case",
@@ -77,7 +101,7 @@ export const VALID_SKILLS = new Set([
 export const OPERATE_SKILLS = new Set([ // allowed in Platform Dependencies / Deployment, never in Build With or Components
   "uipath-platform", "uipath-tasks", "uipath-test", "uipath-admin", "uipath-insights",
   "uipath-troubleshoot", "uipath-governance", "uipath-review", "uipath-planner", "uipath-aops",
-  "uipath-automationhub", "uipath-feedback", "uipath-documents",
+  "uipath-automationhub", "uipath-feedback", "uipath-documents", "uipath-mobile",
   "uipath-activity-migrator", "uipath-bundles", "uipath-extension", "uipath-vertical-solutions",
 ]);
 // build skills that never own a Build With or Components row (skill-mapping-guide.md § Build Skills)
@@ -102,7 +126,17 @@ export const PROCESS_SECTIONS = [
   "Complexity", "Tags",
 ];
 // Platform Dependencies: one `###` table per kind, in this order, then any other service's
-export const DEPENDENCY_KINDS = ["Queues", "Assets", "Credentials", "Storage buckets", "Connections", "Data Fabric entities", "Triggers"];
+export const DEPENDENCY_KINDS = ["Queues", "Assets", "Credentials", "Storage buckets", "Connections", "Data model objects", "Data model use", "Triggers"];
+// a kind's earlier heading, still accepted in its place
+const KIND_ALIASES = { "Data Fabric entities": "Data model objects" };
+// the Data model objects table: one row per object of the model, never per entity; the earlier columns stay valid
+export const DF_OBJECT_COLUMNS = [
+  ["object", "source of record", "fields", "links", "written by", "read by", "existing"],
+  ["object", "source of record", "written by", "read by", "existing"],
+  ["entity", "fields", "written by", "read by"],
+];
+// the Data model use table: each component's access patterns, written only under an `Ontology:` line
+export const DF_USE_COLUMNS = ["component", "object", "access", "with"];
 const NO_DEPENDENCIES = "No Orchestrator or Integration Service resources required";
 // a process genome's Deployment: what holds wherever it is deployed; the environments themselves are not the genome's
 export const DEPLOYMENT_LABELS = ["Packaging and route", "Entry points", "Runtime", "Kept out of the logs"];
@@ -128,6 +162,7 @@ const UNFILLED_REFERENCE = /\{\{ref:[^}\n]*\}\}/g;
 export const OUTCOME_ROWS = new Set(["Success", "Business exception", "System exception", "Postponed"]);
 // the genome format's minimum Workflow steps and Acceptance Criteria per complexity, a component genome's.
 // core gates only on the floor every genome meets (the simple minimum); the per-complexity minimum is strict.
+// The step minimum per complexity holds for an extracted genome only: an authored one counts its steps in its rating.
 const CORE_FLOOR = 3;
 const MIN_STEPS_BY_COMPLEXITY = { simple: 3, medium: 5, complex: 8 };
 const MIN_CRITERIA_BY_COMPLEXITY = { simple: 3, medium: 5, complex: 7 };
@@ -290,8 +325,53 @@ function flowBlocks(ts) {
   return out;
 }
 
-/** The numbers of the Workflow's top-level steps, in order. */
-export const workflowSteps = (text) => [...sectionBody(text, "Workflow").matchAll(/^(\d+)\.\s/gm)].map((m) => m[1]);
+/** The numbers of the Workflow's top-level steps, in order; a withdrawn step (`N. Withdrawn: …`) is none. */
+export const workflowSteps = (text) => [...sectionBody(text, "Workflow").matchAll(/^(\d+)\.\s(?!Withdrawn:)/gm)].map((m) => m[1]);
+/** A component whose project is gone: its Build With is one `Withdrawn:` line naming where its work went. */
+export const withdrawnComponent = (text) => /^Withdrawn: \S/.test(sectionBody(text, "Build With").trim());
+
+/** The numbers written more than once in a numbered list, withdrawn entries included: a number is one entry's identity. */
+const repeatedNumbers = (body) => repeated([...body.matchAll(/^(\d+)\.\s/gm)].map((m) => m[1]));
+
+/** The values that occur more than once, in first-seen order. */
+const repeated = (values) => [...new Set(values.filter((v, i) => values.indexOf(v) !== i))];
+
+// a rule ends with its ID, `(BR-07)`; a decision table's row carries it at the start of its Rule cell, `BR-21: …`,
+// and a formula decision at the start of its `**Rule:** BR-22: …` line
+const RULE_ID = new RegExp(String.raw`\((${RULE_ID_SHAPE.source})\)\s*$`);
+const RULE_CELL = new RegExp(String.raw`^(${RULE_ID_SHAPE.source}):\s`);
+const RULE_LINE = new RegExp(String.raw`^\*\*Rule:\*\*\s+(${RULE_ID_SHAPE.source}):\s`);
+
+/** [[line, its ID or null] per top-level rule (`- …` or `* …`), the IDs the decision tables' Rule cells and the
+ * formula decisions' Rule lines define] of a genome's Business Rules section. */
+function businessRules(text) {
+  const body = lines(sectionBody(text, "Business Rules"));
+  const rules = body.filter((l) => /^[-*] \S/.test(l)).map((l) => [l, l.match(RULE_ID)?.[1] ?? null]);
+  const tabled = new Set([
+    ...body.filter((l) => l.trim().startsWith("|")).flatMap((l) => cells(l).map((c) => c.match(RULE_CELL)?.[1]).filter(Boolean)),
+    ...body.map((l) => l.match(RULE_LINE)?.[1]).filter(Boolean),
+  ]);
+  return [rules, tabled];
+}
+
+/** [rules without their ID, IDs defined twice]; a table's rule several rows share is defined once. */
+function ruleIds(text) {
+  const [rules, tabled] = businessRules(text);
+  return [rules.filter(([, id]) => id === null).map(([l]) => l), repeated([...rules.map(([, id]) => id).filter(Boolean), ...tabled])];
+}
+
+/** The rule IDs a genome's Business Rules define, withdrawn ones included. */
+function definedRules(text) {
+  const [rules, tabled] = businessRules(text);
+  return new Set([...rules.map(([, id]) => id).filter(Boolean), ...tabled]);
+}
+
+/** [live, withdrawn]: the numbers of a numbered section's entries, a withdrawn one written `N. Withdrawn: …`. */
+function numberedEntries(body) {
+  const live = new Set(), withdrawn = new Set();
+  for (const [, n, rest] of body.matchAll(/^(\d+)\. (.*)$/gm)) (/^Withdrawn:/.test(rest) ? withdrawn : live).add(n);
+  return [live, withdrawn];
+}
 
 /** [header cells, rows] of the Source Map's `### Steps` table; null when the Source Map has none. */
 function stepsTable(text) {
@@ -330,7 +410,7 @@ const skillNames = (body) => [...new Set([...body.matchAll(/`(uipath-[a-z-]+)`/g
 
 // --- checks shared by both levels ---------------------------------------------------------------
 
-function checkCommon(path, text, level, sections, r, minCriteria) {
+function checkCommon(path, text, level, sections, r, minCriteria, floor = CORE_FLOOR) {
   if (!new RegExp(`UIPATH-AUTOMATION-GENOME:\\s*${level}`, "i").test(text)) r.core(`missing preamble comment 'UIPATH-AUTOMATION-GENOME: ${level}'`);
   else if (!text.includes(`UIPATH-AUTOMATION-GENOME: ${level}`)) r.strict(`preamble comment not written exactly 'UIPATH-AUTOMATION-GENOME: ${level}'`);
   if (!/UiPath automation blueprint/i.test(text)) r.core("missing blueprint blockquote");
@@ -375,11 +455,19 @@ function checkCommon(path, text, level, sections, r, minCriteria) {
     }
   }
   // a criterion is a list item in any form: '- ', '- [ ] ', '* ' or '1. '; the genome format numbers them
-  const criteria = lines(sectionBody(text, "Acceptance Criteria")).filter((l) => /^(?:[-*]|\d+\.) \S/.test(l));
-  if (criteria.length < CORE_FLOOR) r.core(`acceptance criteria: ${criteria.length} found, expected >= ${CORE_FLOOR}`);
+  const criteria = lines(sectionBody(text, "Acceptance Criteria")).filter((l) => /^(?:[-*]|\d+\.) (?!Withdrawn:)\S/.test(l));
+  if (criteria.length < floor) r.core(`acceptance criteria: ${criteria.length} found, expected >= ${CORE_FLOOR}`);
   else if (criteria.length < minCriteria) r.strict(`acceptance criteria: ${criteria.length} found, expected >= ${minCriteria} for the stated complexity`);
   if (criteria.some((l) => !/^\d+\. /.test(l))) r.strict("acceptance criteria are not numbered ('1. …'), so a report cannot cite them by number");
+  // the order check reads withdrawn criteria too, since each keeps its place; a number written twice is reported below
+  const numbered = [...sectionBody(text, "Acceptance Criteria").matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]));
+  const broken = numbered.findIndex((n, i) => n !== i + 1);
+  if (broken >= 0 && !numbered.slice(0, broken).includes(numbered[broken])) r.strict(`acceptance criteria are numbered ${numbered.slice(0, broken + 1).join(", ")}…; they run 1, 2, 3 … in order, a withdrawn criterion keeping its number, so a report cites a criterion by its number`);
   for (const line of criteria) if (/completes successfully|handles errors properly/i.test(line)) r.core(`generic acceptance criterion: ${line.trim()}`);
+  for (const n of repeatedNumbers(sectionBody(text, "Acceptance Criteria"))) r.strict(`acceptance criteria: number ${n} is written twice — a criterion keeps its own number`);
+  const [unnumbered, twice] = ruleIds(text);
+  for (const line of unnumbered) r.strict(`business rule without its ID — end it with its ID, as (BR-07): ${line.slice(0, 80)}`);
+  for (const id of twice) r.strict(`business rule ID ${id} is written twice — a rule keeps its own ID`);
 
   const body = bodyWithoutSourceMap(text);
   for (const tok of BANNED_BODY_TOKENS) {
@@ -547,6 +635,8 @@ function checkGenomeRow(path, text, sdd, sddName, r) {
   if (/^>\s*Part of:/m.test(text)) return;
   let body;
   try { body = readFileSync(sdd, "utf8"); } catch { return; }
+  // an SDD with no handoff table (a host's published copy that drops the Planner Handoff) has nowhere to hold the row
+  if (!/^\|\s*\*\*(?:Status|Genome)\*\*\s*\|/m.test(body)) return;
   const row = body.match(/^\|\s*\*\*Genome\*\*\s*\|([^\n]*)$/m);
   if (!row) { r.strict(`${sddName} has no '| **Genome** | ${baseName(path)} |' row: add it as the last row of its Planner Handoff table (the fingerprint leaves the row out, so the Designed in: line stays valid)`); return; }
   if (!row[1].includes(baseName(path))) r.strict(`${sddName}: its 'Genome' handoff row does not name ${baseName(path)}`);
@@ -589,8 +679,6 @@ function buildAssumptionIds(design) {
   return (end < 0 ? rest : rest.slice(0, end)).map((line) => line.match(/^\|\s*(A\d+)\s*\|/)?.[1]).filter(Boolean);
 }
 
-const GENOME_ROW = /^\|\s*\*\*Genome\*\*\s*\|[^\n]*?\bgenome-sha256\s+([0-9a-f]{64})\b/m;
-
 /** strict: the SDD written from this genome — `<slug>-sdd.md` beside it, a process genome's `<slug>-solution-sdd.md` —
  * still carries the genome's fingerprint. A genome with a `Designed in:` line has its SDD as the source instead. */
 function checkWrittenSdd(path, text, level, r) {
@@ -599,30 +687,179 @@ function checkWrittenSdd(path, text, level, r) {
   const sdd = join(dirname(path), `${slug}${level === "process" ? "-solution" : ""}-sdd.md`);
   if (!existsSync(sdd)) return;
   if (level === "component") checkActionRequiredIds(sdd, text, r);
-  const row = read(sdd).match(GENOME_ROW);
+  const row = genomeRow(read(sdd));
   if (!row) { r.strict(`${baseName(sdd)} beside the genome has no 'Genome' handoff row carrying its genome-sha256 fingerprint`); return; }
   let current;
   try { current = genomeFingerprint(path); } catch { r.strict(`${baseName(sdd)}: a component genome the genome links cannot be read for its genome-sha256`); return; }
-  if (current !== row[1]) r.strict(`${baseName(sdd)}: genome-sha256 does not match the genome; the genome changed since the SDD was written from it`);
+  if (current !== row.fingerprint) r.strict(`${baseName(sdd)}: genome-sha256 does not match the genome; the genome changed since the SDD was written from it`);
 }
 
 /** strict: Platform Dependencies holds the stub or a table per kind in the kinds' order, another service's after
  * them; a process genome's Deployment holds its bullets. */
-function checkPlatformDependencies(text, level, r) {
+function checkPlatformDependencies(path, text, level, r) {
   const body = sectionBody(text, "Platform Dependencies");
   const tables = [...body.matchAll(/^### (.+)$/gm)].map((m) => m[1].trim());
   if (!tables.length && !body.includes(NO_DEPENDENCIES)) r.strict(`Platform Dependencies: neither a table per kind nor the stub line '${NO_DEPENDENCIES}.'`);
   let last = -1, other = null;
   for (const h of tables) {
-    const kind = DEPENDENCY_KINDS.indexOf(h);
+    const kind = DEPENDENCY_KINDS.indexOf(KIND_ALIASES[h] ?? h);
     if (kind === -1) { other ??= h; continue; }
     if (other) r.strict(`Platform Dependencies: '### ${h}' after '### ${other}'; another service's table follows the kinds`);
     else if (kind < last) r.strict(`Platform Dependencies: '### ${h}' out of the kinds' order ${repr(DEPENDENCY_KINDS)}`);
     last = Math.max(last, kind);
   }
+  checkDataFabricEntities(path, body, r);
+  checkDataModelUse(text, body, level, r);
   if (level !== "process") return;
   const missing = DEPLOYMENT_LABELS.filter((l) => !new RegExp(`^- \\*\\*${esc(l)}:\\*\\*`, "m").test(sectionBody(text, "Deployment")));
   if (missing.length) r.strict(`Deployment: no bullet for ${repr(missing)}`);
+}
+
+/** strict: the Data model objects table has one of the format's column sets; its `Ontology:` line, when there is
+ * one, names a `.ofn` schema and optionally a `.ttl` constraints file, each present relative to the genome, and the
+ * table's rows are then the schema's classes, each once and no other; a pending source of record reads `pending`
+ * alone, and a native one `UiPath`; an Existing cell is `—` or one entity name. */
+function checkDataFabricEntities(path, dependencies, r) {
+  const m = dependencies.match(/^### (?:Data model objects|Data Fabric entities)\s*$([\s\S]*?)(?=^#{2,3} |(?![\s\S]))/m);
+  if (!m) return;
+  const header = lines(m[1]).find((l) => l.trim().startsWith("|"));
+  if (header) {
+    const got = cells(header).map((c) => c.toLowerCase()).join("|");
+    if (!DF_OBJECT_COLUMNS.some((c) => c.join("|") === got)) r.strict(`Data model objects: columns ${repr(cells(header))}, expected ${repr(DF_OBJECT_COLUMNS.map((c) => c.join(" · ")))}`);
+  }
+  const rows = lines(m[1]).filter((l) => l.trim().startsWith("|")).slice(2).map(cells).filter((c) => c.length > 1);
+  const sourceAt = header ? cells(header).map((c) => c.toLowerCase()).indexOf("source of record") : -1;
+  const existingAt = header ? cells(header).map((c) => c.toLowerCase()).indexOf("existing") : -1;
+  for (const row of rows) {
+    const source = sourceAt < 0 ? "" : row[sourceAt].trim();
+    if (/^pending\b/i.test(source) && !/^pending(\s+\*\[Inferred: [^\]]+\]\*)?$/i.test(source)) {
+      r.strict(`Data model objects: '${row[0]}' source of record '${source}': a pending source reads 'pending' alone, or with the *[Inferred: Dn]* mark of its open decision; a proposed system goes into that decision`);
+    }
+    if (/^UiPath Data Fabric$/i.test(source)) r.strict(`Data model objects: '${row[0]}' source of record 'UiPath Data Fabric': write 'UiPath'`);
+    const existing = existingAt < 0 ? "" : (row[existingAt] ?? "").replace(/`/g, "").trim();
+    if (existing && existing !== "—" && !/^[A-Za-z][A-Za-z0-9_]*$/.test(existing)) {
+      r.strict(`Data model objects: '${row[0]}' existing '${existing}': the cell is '—', or the one name of the tenant entity the build reuses`);
+    }
+  }
+  const line = lines(m[1]).find((l) => /^Ontology:/i.test(l.trim()));
+  if (!line) return;
+  const files = line.trim().replace(/^Ontology:\s*/i, "").split("·").map((f) => f.trim().replace(/^`|`$/g, ""));
+  const [schema, constraints] = files;
+  if (files.length > 2 || !schema || !/\.ofn$/i.test(schema) || (files.length === 2 && !/\.ttl$/i.test(constraints))) {
+    r.strict(`Data model objects: 'Ontology:' line '${line.trim()}' is not 'Ontology: <schema>.ofn' or 'Ontology: <schema>.ofn · <constraints>.ttl'`);
+    return;
+  }
+  for (const f of files) if (!existsSync(resolvePath(dirname(path), f))) r.strict(`Data model objects: 'Ontology:' names '${f}', which does not exist relative to the genome`);
+  const schemaPath = resolvePath(dirname(path), schema);
+  if (!existsSync(schemaPath)) return;
+  const classes = [...readFileSync(schemaPath, "utf8").matchAll(/Declaration\(\s*Class\(\s*:([A-Za-z_][\w.-]*)\s*\)\s*\)/g)].map((c) => c[1]);
+  const named = rows.map((c) => c[0].replace(/[`*]/g, "").trim());
+  const missing = classes.filter((c) => !named.includes(c));
+  const extra = named.filter((n) => !classes.includes(n));
+  if (missing.length) r.strict(`Data model objects: no row for the schema's ${repr(missing)}; with an 'Ontology:' line the rows are the schema's classes`);
+  if (extra.length) r.strict(`Data model objects: ${repr(extra)} not a class of '${schema}'; with an 'Ontology:' line the rows are the schema's classes only`);
+}
+
+/** strict: the Data model use table, the kind after Data model objects, is written only under an `Ontology:` line,
+ * never in a component genome of a process, and has its four columns and at least one row, each of four cells; each
+ * row names, as its Object, an object of the table above, an access of its lowercase vocabulary and, in With, objects
+ * of that table or `—`; an `*[Inferred]*` mark sits on the With cell only and names an Open Decisions entry; no two
+ * rows of a component share the Object and the set of With objects; a component genome's rows name its own component;
+ * in a process genome the component is one of the Components table, is named in the Object's Read by when the row
+ * reads and in its Written by when it writes, and in the Read by of each object of With; each component a Written by
+ * names has a `write` or `read-write` row starting at that object, and each a Read by names has a `read` or
+ * `read-write` row starting at that object or names it in a With; a With never names its row's own Object, and a
+ * `write` or `read-write` row's With is `—`, since a write reads no other object. */
+function checkDataModelUse(text, dependencies, level, r) {
+  const block = (heading) => dependencies.match(new RegExp(`^### (?:${heading})\\s*$([\\s\\S]*?)(?=^#{2,3} |(?![\\s\\S]))`, "m"));
+  const use = block("Data model use");
+  if (!use) return;
+  if (level === "component" && text.includes("Part of:")) {
+    r.strict("Data model use: a component genome of a process carries no Data model use table; the process genome's covers its components");
+    return;
+  }
+  const objects = block("Data model objects|Data Fabric entities");
+  if (!objects || !lines(objects[1]).some((l) => /^Ontology:/i.test(l.trim()))) {
+    r.strict("Data model use: written only under a Data model objects table with an 'Ontology:' line");
+    return;
+  }
+  const table = lines(use[1]).filter((l) => l.trim().startsWith("|"));
+  const header = table.length ? cells(table[0]).map((c) => c.toLowerCase()) : [];
+  if (header.join("|") !== DF_USE_COLUMNS.join("|")) {
+    r.strict(`Data model use: columns ${repr(header)}, expected ${repr([DF_USE_COLUMNS.join(" · ")])}`);
+    return;
+  }
+  const plain = (c) => (c ?? "").replace(/\*\[Inferred[^\]]*\]\*/g, "").replace(/[`*]/g, "").trim();
+  const names = (c) => plain(c).split(/\s*(?:,|;|·)\s*/).filter(Boolean); // the components a Written by or Read by cell names
+  const objectTable = lines(objects[1]).filter((l) => l.trim().startsWith("|"));
+  const objectHeader = objectTable.length ? cells(objectTable[0]).map((c) => c.toLowerCase()) : [];
+  const objectRows = new Map(objectTable.slice(2).map(cells).filter((c) => c.length > 1).map((c) => [plain(c[0]), c]));
+  const components = level === "process" ? tableRows(sectionBody(text, "Components"), "| #").map((c) => plain(c[1])) : [];
+  const own = level === "component" ? plain(text.match(/^# Genome:\s*(.+)$/m)?.[1]) : "";
+  const raw = table.slice(2).map(cells);
+  if (!raw.length) {
+    r.strict("Data model use: no rows; delete the heading, or write one row per component per distinct access pattern");
+    return;
+  }
+  const rows = [];
+  for (const c of raw) {
+    if (c.length !== 4) { r.strict(`Data model use: row ${repr([c.join(" | ")])} has ${c.length} cells, expected 4`); continue; }
+    const row = {
+      component: plain(c[0]), object: plain(c[1]), access: plain(c[2]),
+      reaches: ["", "—"].includes(plain(c[3])) ? [] : plain(c[3]).split(",").map((w) => w.trim()).filter(Boolean),
+    };
+    if ([0, 1, 2].some((i) => /\*\[Inferred/.test(c[i]))) {
+      r.strict(`Data model use: '${row.component}' on '${row.object}': an *[Inferred]* mark goes on the With cell only`);
+    }
+    if (/\*\[Inferred/.test(c[3]) && !/\*\[Inferred:\s*D\d+\]\*/.test(c[3])) {
+      r.strict(`Data model use: '${row.component}' on '${row.object}': the With cell's mark names an Open Decisions entry, *[Inferred: D<n>]*`);
+    }
+    rows.push(row);
+  }
+  const seen = new Set();
+  for (const row of rows) {
+    const at = `'${row.component}' on '${row.object}'`;
+    const fail = (message) => r.strict(`Data model use: ${at}${message}`);
+    const set = [...new Set(row.reaches)].sort();
+    const pattern = JSON.stringify([row.component, row.object, set]);
+    if (seen.has(pattern)) fail(` with With '${set.length ? set.join(", ") : "—"}' has more than one row; one row per distinct access pattern`);
+    seen.add(pattern);
+    if (!objectRows.has(row.object)) fail(`: '${row.object}' is no row of the Data model objects table`);
+    if (!["read", "write", "read-write"].includes(row.access)) fail(`: access '${row.access}' is not 'read', 'write' or 'read-write'`);
+    const unknown = row.reaches.filter((w) => !objectRows.has(w));
+    if (unknown.length) fail(`: With names ${repr(unknown)}, no row of the Data model objects table`);
+    if (row.reaches.includes(row.object)) fail(`: With names the Object '${row.object}'; an object of With is another object`);
+    if (["write", "read-write"].includes(row.access) && row.reaches.length) {
+      fail(`: access '${row.access}' with With '${row.reaches.join(", ")}'; a write reads no other object, so a 'write' or 'read-write' row's With is '—': write a 'read' row for the objects read with it`);
+    }
+    if (own && row.component !== own) fail(`: a component genome's rows name its own component, '${own}'`);
+    if (!components.length) continue;
+    if (!components.includes(row.component)) fail(`: '${row.component}' is no component of the Components table`);
+    const cell = (object, name) => names(objectRows.get(object)?.[objectHeader.indexOf(name)]);
+    const named = { read: ["read by"], write: ["written by"], "read-write": ["written by", "read by"] }[row.access] ?? [];
+    for (const name of named) {
+      if (objectRows.has(row.object) && !cell(row.object, name).includes(row.component)) {
+        fail(`: access '${row.access}', but the object's ${name === "read by" ? "Read by" : "Written by"} does not name the component; a cell names each component whole, separated by commas`);
+      }
+    }
+    for (const w of row.reaches.filter((x) => objectRows.has(x) && !cell(x, "read by").includes(row.component))) {
+      fail(`: With names '${w}', but its Read by does not name the component; an object of With is read`);
+    }
+  }
+  for (const [object, c] of components.length ? objectRows : []) {
+    const writers = new Set(names(c[objectHeader.indexOf("written by")]));
+    const readers = new Set(names(c[objectHeader.indexOf("read by")]));
+    for (const component of components.filter((x) => writers.has(x))) {
+      if (!rows.some((row) => row.component === component && row.object === object && ["write", "read-write"].includes(row.access))) {
+        r.strict(`Data model use: '${component}' is named in the Written by of '${object}' and has no 'write' or 'read-write' row starting at it; an object of With is read, never written`);
+      }
+    }
+    for (const component of components.filter((x) => readers.has(x))) {
+      if (!rows.some((row) => row.component === component && ((row.object === object && row.access !== "write") || row.reaches.includes(object)))) {
+        r.strict(`Data model use: '${component}' is named in the Read by of '${object}' and has no 'read' or 'read-write' row starting at it and does not name it in a With; a 'write' row does not read`);
+      }
+    }
+  }
 }
 
 /** [flows, headed]: the '### Flow N' blocks, or — when there is no such heading but the section names a
@@ -738,18 +975,117 @@ function checkShapeAssertion(text, shape, flows, units, r) {
   for (const tok of units) if (!new RegExp(`\\b${esc(tok)}s?\\b`, "i").test(unitLines)) r.core(`Transactional Shape: no 'Unit of work' line names '${tok}'`);
 }
 
-/** An extracted genome's step table: one row per Workflow step (core), reference-only cells (strict). */
-function checkStepsTable(text, r) {
+/** What a change genome's `Approved change` row names (approvedChangeItems); undefined for any other genome. */
+function approvedChange(text) {
+  const row = lines(sectionBody(text, "Source Map")).find((l) => /^\|\s*Approved change\s*\|/i.test(l));
+  return row === undefined ? undefined : approvedChangeItems(cells(row)[1] ?? "");
+}
+
+const CHANGE_KINDS = ["changed", "new", "withdrawn", "rules", "criteria"];
+const NUMBER_LIST = /^(?:changed|new|withdrawn|criteria) \d+(?:, \d+)*$/;
+const RULE_LIST = new RegExp(String.raw`^rules ${RULE_ID_SHAPE.source}(?:, ${RULE_ID_SHAPE.source})*$`);
+const RULE_IDS = new RegExp(RULE_ID_SHAPE.source, "g");
+
+/**
+ * What a change genome's `Approved change` cell names — `CR-3 (<design>): rules BR-02. component 2: changed 4, 7;
+ * new 14; rules BR-03; criteria 5. component 3: withdrawn 9.` — as { own, groups, problems }: the items of the genome
+ * carrying the row (every item of a component genome's), one group per component number, and what breaks the form.
+ * Each item list is { changed, new, withdrawn, rules, criteria }; every number and ID a clause holds is read, in
+ * form or not.
+ */
+export function approvedChangeItems(cell) {
+  const items = () => Object.fromEntries(CHANGE_KINDS.map((kind) => [kind, []]));
+  const out = { own: items(), groups: new Map(), problems: [] };
+  const head = cell.match(/^\S+ \([^)]+\): (.*)$/);
+  if (!head) {
+    out.problems.push("it does not open with the change request's ID as one word and, in brackets, the file that states the change (its SDD, the folder of pages, or the ticket), `CR-3 (<path>): `");
+    return out;
+  }
+  const parts = head[1].split(/\bcomponent (\d+):\s*/);
+  const segments = [[null, parts[0]]];
+  for (let i = 1; i < parts.length; i += 2) segments.push([parts[i], parts[i + 1]]);
+  for (const [n, raw] of segments) {
+    const segment = raw.trim();
+    if (n === null && !segment) continue;
+    const label = n === null ? "the items before the first group" : `the group of component ${n}`;
+    if ((n !== null || segments.length > 1) && !segment.endsWith(".")) out.problems.push(`${label} does not end with a period`);
+    if (n !== null && out.groups.has(n)) out.problems.push(`component ${n} has two groups`);
+    const target = n === null ? out.own : out.groups.get(n) ?? items();
+    if (n !== null) out.groups.set(n, target);
+    for (const clause of segment.replace(/\.$/, "").split(";").map((c) => c.trim()).filter(Boolean)) {
+      const kind = clause.split(" ")[0];
+      if (kind === "rules") target.rules.push(...[...clause.matchAll(RULE_IDS)].map((m) => m[0]));
+      else if (CHANGE_KINDS.includes(kind)) target[kind].push(...[...clause.matchAll(/\d+/g)].map((m) => m[0]));
+      if ((kind === "rules" ? RULE_LIST : NUMBER_LIST).test(clause)) continue;
+      out.problems.push(CHANGE_KINDS.includes(kind) ? `'${clause}' is not '${kind} ${kind === "rules" ? "BR-03, BR-11" : "4, 7"}'` : `'${clause}' is none of ${CHANGE_KINDS.join(", ")}`);
+    }
+  }
+  return out;
+}
+
+/** core: the items one group of an `Approved change` row names are in the genome they belong to, as the build reads them. */
+function checkChangeItems(items, text, where, r) {
+  const [live, gone] = numberedEntries(sectionBody(text, "Workflow"));
+  for (const n of [...items.changed, ...items.new]) {
+    if (!live.has(n)) r.core(`Approved change names step ${n} of ${where}, which its Workflow ${gone.has(n) ? "withdraws" : "does not hold"}`);
+  }
+  for (const n of items.withdrawn) {
+    if (!gone.has(n)) r.core(`Approved change withdraws step ${n} of ${where}, which its Workflow ${live.has(n) ? "still runs — write it 'N. Withdrawn: {why}.'" : "does not hold"}`);
+  }
+  const rules = definedRules(text);
+  for (const id of items.rules) {
+    if (!rules.has(id)) r.core(`Approved change names rule ${id} of ${where}, which its Business Rules do not define — write each rule the change adds or changes, with its ID`);
+  }
+  const [criteria, withdrawnCriteria] = numberedEntries(sectionBody(text, "Acceptance Criteria"));
+  for (const n of items.criteria) {
+    if (!criteria.has(n)) r.core(`Approved change names criterion ${n} of ${where}, which its Acceptance Criteria ${withdrawnCriteria.has(n) ? "withdraw" : "do not hold"} — name the live criteria the change adds or rewrites and those that check a changed step`);
+  }
+}
+
+/**
+ * A change genome's `Approved change` row is in its form (strict) and names only what its genomes hold (core): the build
+ * builds the items it names and verifies the criteria it names. A process genome's row groups its components' items by
+ * their numbers in the Components table (components: number → component genome path); a component genome's names its own.
+ */
+function checkApprovedChange(change, text, r, components = null) {
+  if (change === undefined) return;
+  for (const problem of change.problems) {
+    r.strict(`Approved change row: ${problem} — write it as \`<change request ID> (<SDD, pages folder or ticket path>): changed 4, 7; new 14; withdrawn 9; rules BR-03; criteria 5\`, a process genome's items in one \`component <n>: ….\` group per component`);
+  }
+  checkChangeItems(change.own, text, "this genome", r);
+  if (components === null) {
+    if (change.groups.size) r.strict("Approved change row: a component genome's row names its own items, in no 'component <n>:' group");
+    return;
+  }
+  for (const [n, items] of change.groups) {
+    const target = components.get(n);
+    if (target === undefined) { r.core(`Approved change names component ${n}, which the Components table does not number`); continue; }
+    if (!existsSync(target)) continue; // a linked genome missing on disk is a finding of its own
+    try { checkChangeItems(items, read(target), `component ${n} (${baseName(target)})`, r); } catch (e) { if (!(e instanceof InputError)) throw e; }
+  }
+}
+
+/** An extracted genome's step table: one row per Workflow step (core), reference-only cells (strict). In a change
+ * genome (items: what its `Approved change` row names for this genome), a new step gets its row once it is built, and
+ * a step the change withdraws keeps its row until then: the build removes its workflow through it. */
+function checkStepsTable(text, r, withdrawn = false, items = undefined) {
   if (!sectionBody(text, "Source Map").trim()) return;
   const table = stepsTable(text);
-  if (table === null) { r.core("Source Map has no '### Steps' table pairing each Workflow step with its source objects"); return; }
+  if (table === null) { if (!withdrawn) r.core("Source Map has no '### Steps' table pairing each Workflow step with its source objects"); return; }
   const [header, rows] = table;
   if (header.join("\u0000") !== STEPS_COLUMNS.join("\u0000")) r.strict(`step table columns are ${repr(header)}, expected Step, Source objects, Data sets, Captures, Notes`);
   const steps = workflowSteps(text);
+  const added = new Set(items?.new), removed = new Set(items?.withdrawn);
   const keys = rows.map((row) => row[0]);
   const count = (k) => keys.filter((x) => x === k).length;
-  for (const step of steps) if (count(step) !== 1) r.core(`step table: Workflow step ${step} has ${count(step)} rows, expected exactly one`);
-  const orphans = [...new Set(keys)].filter((k) => !steps.includes(k)).sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0));
+  for (const step of steps) {
+    if (count(step) === 0 && added.has(step)) continue;
+    if (count(step) !== 1) r.core(`step table: Workflow step ${step} has ${count(step)} rows, expected exactly one`);
+  }
+  for (const step of removed) {
+    if (count(step) !== 1) r.core(`step table: step ${step}, which the Approved change withdraws, has ${count(step)} rows — keep its one row until the change is built: the build removes its workflow through it`);
+  }
+  const orphans = [...new Set(keys)].filter((k) => !steps.includes(k) && !removed.has(k)).sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0));
   for (const key of orphans) r.core(`step table: row '${key}' names no Workflow step — key a row by the step's number only`);
   for (let row of rows) {
     row = [...row, ...Array(Math.max(0, STEPS_COLUMNS.length - row.length)).fill("")];
@@ -764,18 +1100,18 @@ function checkStepsTable(text, r) {
 
 // --- levels -------------------------------------------------------------------------------------
 
-/** [link, component genome path, is a library] per row of a process genome's Components table. */
+/** [link, component genome path, is a library, number] per row of a process genome's Components table. */
 export function componentLinks(path, text) {
   const out = [];
   for (const row of tableRows(sectionBody(text, "Components"), "| #")) {
     const m = row.join(" | ").match(/\]\(([^)]+-genome\.md)\)/);
-    if (m) out.push([m[1], resolvePath(dirname(path), m[1]), row.length > 2 && /\blibrary\b/i.test(row[2])]);
+    if (m) out.push([m[1], resolvePath(dirname(path), m[1]), row.length > 2 && /\blibrary\b/i.test(row[2]), row[0]]);
   }
   return out;
 }
 
 /** strict: a case component (Build With `uipath-maestro-case`) beside a Case Management SDD — in its folder or the
- * one above, the SDD whose first section is `## Section 1: Case Definition` — names that SDD as its build input, in
+ * one above, the SDD holding `### Case Metadata` (or the earlier `## Section 1: Case Definition`) — names that SDD as its build input, in
  * its Interface or its own `Designed in:` line. */
 function checkCaseBuildInput(path, text, r) {
   if (!/uipath-maestro-case/.test(sectionBody(text, "Build With"))) return;
@@ -783,31 +1119,42 @@ function checkCaseBuildInput(path, text, r) {
   const caseSdds = [here, dirname(here)].flatMap((dir) => {
     let names;
     try { names = readdirSync(dir); } catch { return []; }
-    return names.filter((n) => /-sdd\.md$/i.test(n) && /^## Section 1: Case Definition\b/m.test(read(join(dir, n))));
+    return names.filter((n) => /-sdd\.md$/i.test(n) && /^(?:## Section 1: Case Definition\b|### Case Metadata\s*$)/m.test(read(join(dir, n))));
   });
   if (!caseSdds.length) return;
   const named = sectionBody(text, "Interface") + (text.match(DESIGNED_IN)?.[0] ?? "");
   if (!caseSdds.some((n) => named.includes(n))) r.strict(`case component: Interface names no case SDD as its build input; name ${caseSdds[0]} (its path relative to the genome)`);
 }
 
-function checkComponent(path, a, partOf, shape = true, library = false, processEntries = null) {
+function checkComponent(path, a, partOf, shape = true, library = false, processEntries = null, changeItems = undefined) {
   const text = read(path);
   // a library is named so in its process genome's Components table, or in its own Transactional Shape stub
   library = library || /^Not transactional:[^\n]*\blibrar(y|ies)\b/i.test(sectionBody(text, "Transactional Shape").trim());
   const r = new Report(a.profile, a.shapeChecks === "gate");
   const level = complexityOf(text);
-  const minSteps = MIN_STEPS_BY_COMPLEXITY[level] ?? a.minSteps;
-  checkCommon(path, text, "component", COMPONENT_SECTIONS, r, MIN_CRITERIA_BY_COMPLEXITY[level] ?? a.minCriteria);
+  const extracted = Boolean(sectionBody(text, "Source Map").trim());
+  const minSteps = extracted ? MIN_STEPS_BY_COMPLEXITY[level] ?? a.minSteps : CORE_FLOOR;
+  const withdrawn = withdrawnComponent(text);
+  // a withdrawn component keeps every criterion withdrawn, so it has no floor
+  checkCommon(path, text, "component", COMPONENT_SECTIONS, r, withdrawn ? 0 : MIN_CRITERIA_BY_COMPLEXITY[level] ?? a.minCriteria, withdrawn ? 0 : CORE_FLOOR);
   const pos = h2Positions(text);
   const bw = sectionPos(pos, "Build With"), wf = sectionPos(pos, "Workflow");
   if (bw !== null && wf !== null && bw > wf) r.core("Build With must precede Workflow");
-  if (!/uipath-[a-z-]+/.test(sectionBody(text, "Build With"))) r.core("Build With names no skill");
+  if (!withdrawn && !/uipath-[a-z-]+/.test(sectionBody(text, "Build With"))) r.core("Build With names no skill");
   checkCaseBuildInput(path, text, r);
   const workflow = sectionBody(text, "Workflow");
-  const steps = (workflow.match(/^(?:\d+\.|[-*]) \S/gm) ?? []).length; // top-level numbered or bulleted steps
+  const steps = (workflow.match(/^(?:\d+\.|[-*]) (?!Withdrawn:)\S/gm) ?? []).length; // top-level numbered or bulleted steps, none withdrawn
+  for (const n of repeatedNumbers(workflow)) r.core(`workflow: step number ${n} is written twice — a number is one step's identity`);
   // a test component's steps are its cases and a library's its public workflows
   const exempt = library || /^\d+\. \*\*Test case:/m.test(workflow);
-  if (steps < CORE_FLOOR && !exempt) r.core(`workflow: ${steps} numbered steps, expected >= ${CORE_FLOOR}`);
+  const liveCriteria = lines(sectionBody(text, "Acceptance Criteria")).filter((l) => /^(?:[-*]|\d+\.) (?!Withdrawn:)\S/.test(l)).length;
+  if (withdrawn) {
+    if (steps) r.core(`Build With is withdrawn and the Workflow keeps ${steps} steps: withdraw each in place, naming the step that now does its work`);
+    if (liveCriteria) r.core(`Build With is withdrawn and ${liveCriteria} acceptance criteria are not: withdraw each in place`);
+    const [rules, tabled] = businessRules(text);
+    const liveRules = rules.filter(([l]) => !/^[-*] Withdrawn:/.test(l)).length + tabled.size;
+    if (liveRules) r.core(`Build With is withdrawn and ${liveRules} business rules are not: withdraw each in place`);
+  } else if (steps < CORE_FLOOR && !exempt) r.core(`workflow: ${steps} numbered steps, expected >= ${CORE_FLOOR}`);
   else if (steps < minSteps && !exempt) r.strict(`workflow: ${steps} numbered steps, expected >= ${minSteps} for complexity ${level || "not stated"}`);
   if ((workflow.match(/^\d+\. \*\*/gm) ?? []).length < Math.min(steps, minSteps)) r.strict("workflow: steps not all in the '1. **Step name**' form");
   const cq = sectionBody(text, "Configuration Questions");
@@ -815,14 +1162,18 @@ function checkComponent(path, a, partOf, shape = true, library = false, processE
   if (!cq.trim()) r.core("Configuration Questions section is empty");
   else if (!questions.length && !cq.includes("no configuration needed")) r.strict("Configuration Questions: neither a numbered list of questions nor the stub line");
   checkOpenDecisions(text, r, processEntries);
-  checkPlatformDependencies(text, "component", r);
+  checkPlatformDependencies(path, text, "component", r);
   if (a.sourceMap.length) {
     const sm = sectionBody(text, "Source Map");
     if (!sm.trim()) r.core("missing or empty '## Source Map' section");
     for (const tok of a.sourceMap) if (!sm.includes(tok)) r.core(`Source Map does not mention '${tok}'`);
   }
-  checkStepsTable(text, r);
-  if (!partOf && !text.includes("Part of:")) { checkSourceFramework(text, r); checkWrittenSdd(path, text, "component", r); }
+  // what a change genome adds and withdraws: a standalone component's own row lists it, a component of a process its process genome's
+  const standalone = !partOf && !text.includes("Part of:");
+  const change = approvedChange(text);
+  checkStepsTable(text, r, withdrawn, standalone ? change?.own : changeItems);
+  if (standalone) { checkSourceFramework(text, r); checkWrittenSdd(path, text, "component", r); checkApprovedChange(change, text, r); }
+  else if (change !== undefined) r.strict("Approved change row in a component of a process: its items are a 'component <n>:' group of the process genome's row");
   if (partOf && !text.includes("Part of:")) r.strict("component inside a process genome lacks the 'Part of:' line");
   checkTransactional(text, "component", r, partOf);
   if (a.shape && shape) checkShapeAssertion(text, a.shape, a.flows, a.unit, r);
@@ -839,16 +1190,31 @@ function checkProcess(path, a) {
   const cp = sectionPos(pos, "Components"), pm = sectionPos(pos, "Process Map");
   if (cp !== null && pm !== null && cp > pm) r.core("Components must precede Process Map");
   const comp = sectionBody(text, "Components");
-  if (lines(comp).filter((l) => l.startsWith("|") && l.includes("uipath-")).length < 2) r.core("Components table: fewer than 2 rows naming a skill");
+  // a component whose project is gone keeps its row, naming no skill
+  const liveRows = lines(comp).filter((l) => l.startsWith("|") && l.includes("uipath-")).length;
+  const withdrawnRows = tableRows(comp, "| #").filter((row) => /^Withdrawn: \S/.test((row[row.length - 1] ?? "").trim())).length;
+  if (liveRows < 1 || liveRows + withdrawnRows < 2) r.core("Components table: fewer than 2 rows naming a skill");
   for (const s of a.skills) if (!new RegExp(`\\b${esc(s)}\\b`).test(comp)) r.core(`Components table lacks skill '${s}'`);
   for (const row of tableRows(comp, "| #")) {
     if (row.length > 2 && /\b(dispatcher|performer)\b/i.test(row[2])) r.strict(`Components: role word in the Type cell of '${row[1]}' — it reads the component type only`);
   }
-  // a dispatcher and a performer over one queue are one `uipath-rpa` component, their split its Transactional Shape
+  // from an SDD, a dispatcher and a performer over one queue are one `uipath-rpa` component, their split its Transactional
+  // Shape; an extracted genome's components are the ones its source guide makes
   const rows = tableRows(comp, "| #").filter((row) => row.join("|").includes("uipath-"));
-  if (rows.length === 2 && rows.every((row) => row.join("|").includes("uipath-rpa"))
+  if (!sectionBody(text, "Source Map").trim() && rows.length === 2 && rows.every((row) => row.join("|").includes("uipath-rpa"))
     && rows.some((row) => /dispatch/i.test(row.join("|"))) && rows.some((row) => /perform/i.test(row.join("|")))) {
     r.strict("Components: a dispatcher and a performer alone are ONE uipath-rpa component, its split recorded in the Transactional Shape — write a component genome, not a process genome");
+  }
+  // a component whose project is gone: its row names no skill and ends `Withdrawn: …`, and its genome is withdrawn too
+  for (const row of tableRows(comp, "| #")) {
+    const rowWithdrawn = /^Withdrawn: \S/.test((row[row.length - 1] ?? "").trim());
+    if (rowWithdrawn && row.some((c) => /uipath-[a-z-]+/.test(c))) r.strict(`Components: '${row[1]}' is withdrawn and still names a skill — write Skill '—'`);
+    const link = row.join(" | ").match(/\]\(([^)]+-genome\.md)\)/)?.[1];
+    const target = link && resolvePath(dirname(path), link);
+    if (!target || !existsSync(target)) continue;
+    const genomeWithdrawn = withdrawnComponent(read(target));
+    if (rowWithdrawn && !genomeWithdrawn) r.strict(`Components: '${row[1]}' is withdrawn and its genome's Build With is not — write it as one 'Withdrawn:' line`);
+    if (!rowWithdrawn && genomeWithdrawn) r.strict(`Components: the genome of '${row[1]}' is withdrawn and its row is not — end the row with 'Withdrawn: {where its work went}'`);
   }
   const links = componentLinks(path, text);
   if (!links.length) r.core("Components table links no component genome");
@@ -871,19 +1237,22 @@ function checkProcess(path, a) {
     try { for (const n of namedEntries(read(target), true)) namedByComponents.add(n); } catch (e) { if (!(e instanceof InputError)) throw e; }
   }
   checkOpenDecisions(text, r, null, namedByComponents, false);
-  checkPlatformDependencies(text, "process", r);
+  checkPlatformDependencies(path, text, "process", r);
   const processEntries = openDecisions(text);
   const componentErrors = [];
-  for (const [link, target, isLibrary] of links.filter((_, i) => first(i))) {
+  const change = approvedChange(text);
+  for (const [link, target, isLibrary, n] of links.filter((_, i) => first(i))) {
     if (!existsSync(target)) r.core(`linked component genome missing on disk: ${link}`);
     else {
       // one unreadable component file is one finding; the process genome and its other components are still checked
-      try { componentErrors.push(...checkComponent(target, { ...a, expect: [], sourceMap: [] }, true, false, isLibrary, processEntries)); }
+      try { componentErrors.push(...checkComponent(target, { ...a, expect: [], sourceMap: [] }, true, false, isLibrary, processEntries, change?.groups.get(n))); }
       catch (e) { if (!(e instanceof InputError)) throw e; r.core(e.message); }
     }
   }
+  checkApprovedChange(change, text, r, new Map(links.map(([, target, , n]) => [n, target])));
   const handoffs = lines(sectionBody(text, "Handoffs")).filter((l) => l.startsWith("|"));
-  if (handoffs.length < 3) r.core(`Handoffs table: ${Math.max(0, handoffs.length - 2)} rows, expected >= 1`); // header + separator + >= 1 row: two components share at least one edge
+  // header + separator + >= 1 row: two live components share at least one edge; one left beside a withdrawn one shares none
+  if (handoffs.length < 3 && liveRows >= 2) r.core(`Handoffs table: ${Math.max(0, handoffs.length - 2)} rows, expected >= 1`);
   checkTransactional(text, "process", r);
   if (a.shape) checkShapeAssertion(text, a.shape, a.flows, a.unit, r);
   for (const tok of a.expect) if (!text.toLowerCase().includes(tok.toLowerCase())) r.core(`expected token '${tok}' not found`);

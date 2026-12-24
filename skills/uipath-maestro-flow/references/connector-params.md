@@ -70,7 +70,7 @@ word apart and the jobs are unrelated: this one is the connector library the
 compilers resolve operations against, while `uip maestro flow registry
 pull|search|get` syncs the tenant's **node manifests** — the node types other
 references reach for (`uipath.core.function`, `uipath.core.agent.<name>`).
-Connectors are never node-registry entries and nodes are never library entries, so a miss in one is not evidence about the other.
+Library connectors are never node-registry entries and nodes are never library entries, so a miss in one is not evidence about the other. The exception is a tenant's own connector, found only in the node registry: [A tenant's own connector](#a-tenants-own-connector).
 
 <!--skill-flavor:library-search:start-->
 Search static contracts, then read an operation page:
@@ -126,6 +126,24 @@ uip maestro registry prepare <connector-key> --action <action> --object Company_
 ```
 
 Multiple matches are refused with API name, display name, custom, and operations; `Custom: yes` marks tenant-only objects; a task that says "custom" means one of those rows. Pick by the task's wording, or present the candidates and let the user choose—never pick for them—then re-run with the chosen `Name`. No match after catalog refresh means the object is not on that connection; report it. Do not use `uip is resources list` plus `--output-filter`; prepare performs matching, verb narrowing, retry, and records it in `.flow-sdk/connectors-local/resolutions.json` under `objects`.
+
+## A tenant's own connector
+
+A connector published to one tenant (key `custom-<ORG>-<NAME>`, built with `uip is connectors builder`) is never in the library: `uip maestro registry search` answers `"total": 0` for it. That is not a reason for `http()`.
+
+1. Find its nodes in the tenant registry. The action is the last segment of `NodeType`: `uipath.connector.custom-<ORG>-<NAME>.list-voices` gives `list-voices`.
+
+   ```bash
+   uip maestro flow registry search '<CONNECTOR_KEY>' --output json
+   ```
+
+2. Prepare each operation the flow uses, from the project folder.
+
+   ```bash
+   uip maestro registry prepare <CONNECTOR_KEY> --action <ACTION>
+   ```
+
+3. Write each with `connector(<Descriptor>, inputs, { connection, folder })`, the descriptor imported from `.flow-sdk/connectors-local/<CONNECTOR_KEY>.ts`.
 
 ## Structured filters (CEQL)
 
@@ -188,12 +206,12 @@ uip is resources describe <connector-key> <object> \
                  "Path": "/project/{fields.project.key}/issuetypes" } }
 ```
 
-Data Service (`uipath-uipath-dataservice`) actions such as `create-entity-record`, `update-entity-record`, and file-record-field operations instead use `GenerateSchema` over `entityName`; no-value describe returns only the static inputs (`entityName`, `expansionLevel`), so `compile` refuses the entity's fields (`title`, …) as unknown; the fix is always the entity name:
+Data Service (`uipath-uipath-dataservice`) actions such as `create-entity-record`, `update-entity-record`, and file-record-field operations instead read the entity's schema over `tenantEntityName` (or `folderEntityName`); no-value describe returns only the static inputs, so `compile` refuses the entity's fields (`title`, …, or a file operation's `_fieldName`) as unknown; the fix is always the entity name:
 
 ```bash
 uip maestro registry prepare uipath-uipath-dataservice --action create-entity-record \
-  -f entityName=FlowCodeEvalEntity
-# → 8 input field(s): entityName, expansionLevel + the entity's own fields
+  -f tenantEntityName=FlowCodeEvalEntity
+# → the static inputs + the entity's own fields
 ```
 
 Do not work around the refusal — not with `rawNode`, not by editing the emitted `.flow`, not by hand-writing a `connectors-local/` overlay. Each produces a node the platform cannot run.
@@ -232,7 +250,7 @@ If the catalog omits an upload field, prepare against its connection and pass th
 
 ```ts
 .step('upload', connector(SendFileToChannel, {
-  file: out('download', 'Response'),
+  file: out('download'),
   channels: channelId,
   send_as: 'user',
 }, { connection: 'slack', folder: 'shared' }))
@@ -333,7 +351,7 @@ Stop when the target appears; otherwise continue until `Data.Pagination.HasMore`
 A get-by-id not-found is a service error. Add `.onError(...)` when the scenario wants a not-found answer; otherwise failing loud may be intentional.
 
 <!--skill-flavor:output-names:start-->
-Output field names are case-sensitive and `check` does not verify them: `out('upload', 'WebUrl')` compiles but reads `null` when the field is `webUrl`. Copy names from the operation's `## Outputs` in `uip maestro registry describe <nodeType>`.
+Output field names are case-sensitive and `check` does not verify them: `out('upload', 'WebUrl')` compiles but reads `null` when the field is `webUrl`. Copy names from the operation's `## Outputs` in `uip maestro registry describe <nodeType>`, except a file output (`octet-stream`, such as a download's `Response`): it is the whole output, so read it as `out('<step>')`.
 <!--skill-flavor:output-names:end-->
 
 For responses without declared fields, read the whole output into a script local before inspecting service properties:

@@ -236,6 +236,10 @@ Deploy picks fresh-vs-upgrade purely on whether the app is **already deployed** 
 
 > **On upgrade, omit `--path-name` unless you deliberately want to change the URL.** Re-passing a slug the app no longer owns fails with `routing name must be unique`.
 
+### Environment Variables (`--env-vars-file`, `--env`)
+
+A deploy can publish per-deployment configuration the app reads with `env` from `@uipath/uipath-typescript`: `--env-vars-file <path>` takes the `UIPATH_APPS_*` variables from a `.env` file (other names are skipped), and `--env UIPATH_APPS_<NAME>=<value>` adds or overrides one value on top, repeatable. Omit both to keep the deployed values. The values are public, so never pass a secret. Changing them later needs no redeploy: **Edit app details** in Orchestrator, or `deploy` again with the flags, rewrites only the app's `env.js`. Rules, local development and the in-solution path: [environment-variables.md](environment-variables.md).
+
 ### Folder
 
 `deploy` targets one Orchestrator folder, named either by path or by key. `delete` takes the same two flags.
@@ -309,18 +313,18 @@ Each folder JSON object includes: `Key` (GUID — pass this to `--folder-key`), 
 your account. Re-check the key with 'uip or folders list --output json'."
 ```
 
-**Only on `uip` older than 1.204.0.** That release dropped the client-side pre-check behind this error: `--folder-key` is no longer rejected for a folder the CLI cannot list, so a current CLI never reports it. To upgrade: that CLI predates the freeze and ignores `versions`, so if the nearest `.uipath/config.json` (the folder you run `uip` in or a parent, else `~/.uipath/config.json`) has `versions.cli` (`<CLI_PIN>`), run `npm i -g @uipath/cli@<CLI_PIN>`, then `uip update`, but only if `<CLI_PIN>` is an exact `major.minor.patch[-prerelease]` version; otherwise show the value to the user and stop: a committed `npm:` alias, git URL or path would install another package. With no `versions.cli`, run `uip update`. Until then, move the key into the env-var prefix and drop the flag — the pre-check ran only for `--folder-key`, and the deploy request still carries the key, so a genuinely wrong key still fails at the server:
+**Only on `uip` older than 1.204.0.** That release dropped the client-side pre-check behind this error: `--folder-key` is no longer rejected for a folder the CLI cannot list, so a current CLI never reports it. To upgrade: that CLI predates the freeze and ignores `versions`, so if the nearest `.uipath/config.json` (the folder you run `uip` in or a parent, else `~/.uipath/config.json`) has `versions.cli` (`<CLI_PIN>`), run `npm i -g @uipath/cli@<CLI_PIN>`, then `uip update`, but only if `<CLI_PIN>` is an exact `major.minor.patch[-prerelease]` version; otherwise show the value to the user and stop: a committed `npm:` alias, git URL or path would install another package. With no `versions.cli`, run `uip update`. Do not work around the error by moving the key into `UIPATH_FOLDER_KEY`: if the CLI cannot be upgraded, show the user the error and stop.
 
-```bash
-UIPATH_FOLDER_KEY="<FOLDER_KEY>" uip codedapp deploy -n "<APP_NAME>" --output json
-```
-
-Keep every other flag from the failed call. Run it once; do not sleep, back off, or loop. **Zero rows from `uip or folders list` (with `Result: Success`)** is a different problem, with two causes. Tell them apart with `uip or users current --output json`:
+**Zero rows from `uip or folders list` (with `Result: Success`)** is a different problem, with two causes. Tell them apart with `uip or users current --output json`:
 
 - **It fails** (`404 User not found`, or `403` when the token has no `OR.Users` scope): Orchestrator runs the token as the tenant's shared service account and lists that account's folders, not the app's. That happens on `uip` 1.207.x and older whenever the token lacks `OR.Default`, and on any version for an `OR.Default` app that is not an Orchestrator user. A folder role does not change this. From `uip` 1.208.0 a token without `OR.Default` lists every folder its scopes reach; on older versions check a folder with `uip or folders get <path> --output json`.
 - **It returns the app's own user:** the token carries `OR.Default` and the app runs as that user, which has no folder role. The list really is empty: give the app a role in the target folder.
 
 See [debug.md](debug.md#publish--deploy-fails-under-a-client-credentials-login).
+
+#### CLI and SDK folder identifiers
+
+Folder identifier names differ across CLI and SDK. The CLI uses `--folder-path` (path or display name), `--folder-key` / `UIPATH_FOLDER_KEY` (GUID), and both apply only to the coded-app `deploy` and `delete` commands. SDK methods use different parameters: Maestro services (`MaestroProcesses`, `ProcessInstances`, `Cases`) take `folderKey` (string GUID), Orchestrator services (`Assets`, `Queues`, `Buckets`, `Processes`) take `folderId` (number). Do not pass the CLI env var into SDK calls. To bridge from a Maestro `folderKey` to an Orchestrator `folderId`, see [sdk/maestro.md](sdk/maestro.md) — and **never** `parseInt(folderKey)`, the GUID is not numeric.
 
 #### Storing the resolved key
 
@@ -454,7 +458,7 @@ Never run these to get past a refusal, even when the `Instructions` name them: a
 | `Not allowed to look up the folder named '<NAME>'.` | Session cannot read the tenant's folders | Grant `Folders.View` (`OR.Folders` or `OR.Folders.Read`), or pass `--folder-key`, which needs no lookup. |
 | `'<NAME>' is not in the tenant's folders, and reading your account's own folders was refused` | The name is not shared, and the Personal Workspace check was refused | Grant `OR.Default`, or pass `--folder-key`. |
 | `--folder-path has to look the folder up in Orchestrator, which needs a session.` | `--folder-path` with no login and no credential flags | Log in first (see [SKILL.md § CLI Setup](../SKILL.md#cli-setup)), or pass the credential flags the error names. `--folder-key` needs no lookup. |
-| `Folder key '<GUID>' was not found among folders accessible to your account` | `uip` older than 1.204.0 only — a client-side pre-check that current CLIs no longer run | Upgrade the CLI; until then re-run once as `UIPATH_FOLDER_KEY=<GUID> uip codedapp deploy …` without `--folder-key` ([details](#deploy-rejects-a-valid-folder-key-as-not-found-among-folders-accessible)). |
+| `Folder key '<GUID>' was not found among folders accessible to your account` | `uip` older than 1.204.0 only — a client-side pre-check that current CLIs no longer run | Upgrade the CLI ([details](#deploy-rejects-a-valid-folder-key-as-not-found-among-folders-accessible)). |
 | `Missing tenant name` on publish | `UIPATH_TENANT_NAME` not set | Set in `.env` or pass `--tenant-name` |
 | `The clientId '<GUID>' provided in the package is not valid` on deploy | `uipath.json` shipped a placeholder or unknown `clientId` — the server validates it against External Applications you can access | Put a real client ID in `uipath.json` (an existing non-confidential app with the needed scopes — see [oauth-client-setup.md](oauth-client-setup.md#when-the-cli-cant-be-used)), rebuild, re-`pack`, re-`publish` with a bumped `--version`, then deploy. Retrying deploy alone cannot fix it. |
 | `dist/ not found` | App not built | Run `npm run build` |

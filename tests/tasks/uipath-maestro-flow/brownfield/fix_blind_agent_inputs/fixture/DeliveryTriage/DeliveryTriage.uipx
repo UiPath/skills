@@ -1,0 +1,13 @@
+{
+  "DocVersion": "1.0.0",
+  "StudioMinVersion": "2025.04.0",
+  "SolutionId": "6c606e89-01b5-487b-0313-08df46f95c25",
+  "Projects": [
+    {
+      "Type": "Flow",
+      "ProjectRelativePath": "Flow/project.uiproj",
+      "Id": "efb4ac9e-30a6-4639-8dc8-7fbfada4c07b"
+    }
+  ],
+  "AutomationHubIdeaUrl": null
+}

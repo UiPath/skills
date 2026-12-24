@@ -6,30 +6,30 @@ make from syntax alone. Exact signatures remain in the generated API.
 ## Triggers and live payloads
 
 <!-- RULE:case.trigger.event-resolution -->
-- A connector event without a subscription is a placeholder. A resolved event
-  needs a generated descriptor or connector key/event plus symbolic connection
-  and folder bindings. For an unresolved placeholder, put the watched object
-  in `object` (`@uipath/maestro-builder-sdk` 6.32.6 or later) and keep the
-  source system and event verbatim in the name or description. Do not fabricate a
-  connector descriptor or node type. This example keeps the source object
-  while remaining a valid placeholder:
-
-  ```ts
-  eventTrigger({ name: 'T02', object: 'aged_invoice_cases', description: 'record created' })
-  ```
-
-  `object` and `subscription` are mutually exclusive. Only a live
-  subscription proves the payload shape.
-  A placeholder trigger never starts the case. When you report the result
-  (the [final report](final-report-template.md)'s `Needs:`),
-  list each placeholder trigger and what the user must set in the designer:
-  connector, connection, object, event and filter. Say that the case cannot
-  start on its own until they do.
+- Resolve every connector event trigger and `wait-for-connector` rule: steps
+  and shape in [Connector events](connector-event-guide.md). Never delete one to
+  clear `CONNECTOR_ACTIVITY_MISSING`. A [draft skeleton](draft-skeleton.md)
+  makes no registry calls: it keeps a placeholder trigger and draws a connector
+  wait as the blank `wait-for-connector` box.
 
 <!-- RULE:case.connector.resource-picker -->
-- A Data Fabric entity on a trigger, a `waitForConnector` task or a `_V3`
-  connector task (`get-entity-record-by-id-preview-`, …); not the case's own
-  entity → [Case entity](case-entity.md):
+- A Data Fabric entity on a trigger (`record-created`, `record-updated`), a
+  `waitForConnector` task or a `_V3` connector task (`get-entity-record-by-id`,
+  …); not the case's own entity → [Case entity](case-entity.md):
+  - **Event names:** when `check` refuses one with `EVENT_UNKNOWN` listing
+    `record-created-preview-`, the SDK predates plain event names: write that
+    `-preview-` spelling.
+  - **Prepare first:** run `uip maestro registry prepare
+    uipath-uipath-dataservice --action <KEY>` for each Data Fabric task and
+    trigger before `compile`, even when `check` passes (the one `prepare` to
+    run unasked): it records the spelling the tenant serves (alpha:
+    `<KEY>-preview-`). Without it, a plain key on alpha gets a node type alpha
+    serves as v2 and `validate` passes.
+  - **File fields** (`upload-file-to-record-field`,
+    `download-file-from-record-field`, `delete-file-from-record-field`): the
+    scope fields, `recordId`, and `_fieldName`, the FILE field, which the
+    action's `prepare` adds (keep the leading underscore). Upload also takes
+    `file`.
   - **Scope fields** are plain values in the subscription `where` or the task
     inputs: `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }`, or
     `{ entityScope: 'folder', folderEntityName: { name: '<ENTITY_NAME>',
@@ -61,7 +61,7 @@ make from syntax alone. Exact signatures remain in the generated API.
     the only place the `_folderKey` is written. It takes the folder's key, not its path: `uip
     solution resources list --source remote --kind Entity --search
     <ENTITY_NAME>` prints each one's `FolderKey`.
-  - **Two-entity query** (`query-multiple-entity-records-preview-`): pickers
+  - **Two-entity query** (`query-multiple-entity-records`): pickers
     `primaryFolderEntityName` and `secondaryFolderEntityName` (tenant:
     `primaryTenantEntityName`, `secondaryTenantEntityName`). Its
     `queryExpression` names each field `<ENTITY>_<FIELD>`, with `=` or `!=`
@@ -78,10 +78,9 @@ make from syntax alone. Exact signatures remain in the generated API.
     `node -p "const p=require.resolve('@uipath/maestro-builder-sdk/package.json',{paths:[process.cwd()]}); p+' '+require(p).version"`.
     On error the copy is global (`npm ls -g @uipath/maestro-builder-sdk`).
     Below 6.127.0, upgrade that copy: when a `package.json` sits beside the
-    `node_modules` holding it (possibly in a parent directory), run
-    `npm install --save-dev @uipath/maestro-builder-sdk@latest` there;
+    `node_modules` holding it (possibly in a parent directory), upgrade it there;
     otherwise tell the user the path, and never create a `package.json`. A
-    global copy: `npm install -g @uipath/maestro-builder-sdk@latest`. Then
+    global copy: upgrade it. Then
     compile again. When you cannot upgrade, tell the user that this SDK cannot
     write a folder entity's picker. Tenant fields need no upgrade.
 <!--skill-flavor:df-entity-sdk:end-->
@@ -116,6 +115,9 @@ make from syntax alone. Exact signatures remain in the generated API.
   does not warn on it, but `case validate --strict` still reports
   `STRICT_BINDINGS_TASK_ABSENT` there (a CLI false positive): keep the quick
   form and do not add an app to silence it.
+
+- An app in the same solution takes `folder: 'solution_folder'`:
+  [Action App folder](action-app-binding.md).
 
 <!-- RULE:case.action.designer-outputs -->
 - The Case Designer gives an action task that opens an app three outputs
@@ -153,16 +155,22 @@ make from syntax alone. Exact signatures remain in the generated API.
 - A literal `recipient: '<email>'` compiles to `{ Type: 2, Value: <email> }`
   and bakes the address into the plan: going live means editing every action
   and publishing a new version. When the request names a test, placeholder or
-  not-yet-known assignee, wire it through a case input instead:
+  not-yet-known assignee, wire it through a case input with no `default`:
 
   ```ts
-  .input({ approver: { type: 'string', default: '<TEST_EMAIL>' } }, { from: manual })
+  .input({ approver: 'string' }, { from: manual })
   // ...
   .action({ ..., recipient: { type: 3, value: '=vars.approver' } })
   ```
 
-  Going live then means changing the input default, or passing the real
-  address when the case starts; the actions stay unchanged.
+  Never store a test value as the input's `default`: a default is the
+  production value, and a test address there ships. Pass the test address
+  when the case starts: `uip maestro case debug <PROJECT> --inputs
+  '{"approver":"<TEST_EMAIL>"}'` (Studio Web; locally, a `uip` whose
+  `case debug --help` lists `--inputs`), else `uip maestro case process run
+  <PROCESS_KEY> <FOLDER_KEY> --inputs '{"approver":"<TEST_EMAIL>"}'` on a
+  deployed case. Going live then means passing the real address, or setting
+  the `default` to it; the actions stay unchanged.
   Recipient types are `0` user id, `1` group name, `2` email, `3` expression.
   Type `3` evaluates `value` and assigns the result as a user when it is an
   email, and as a group name otherwise. An expression needs type `3`: a bare
@@ -177,11 +185,15 @@ make from syntax alone. Exact signatures remain in the generated API.
 - Before `uip solution upload` or `uip solution publish`, tell the user the
   list below, and repeat that list in the final summary of every build or
   edit (the [final report](final-report-template.md)'s `Assumed:`). List each assignee the user did not name as the production assignee: an input default, a literal
-  `recipient`, or an SLA escalation target (`toUser`, `toGroup`). These include
+  `recipient`, or an SLA escalation target (`toUser`, `toGroup`). An input
+  that feeds a recipient and has no `default` goes on the list too, as
+  unset. Nothing enforces it: a start without it creates the action
+  unassigned, and the case waits. These include
   a test mailbox, the user's own email, and `<UNRESOLVED: ...>`. For each one,
   give the address or group, the actions or escalations it routes, and what
   going live changes: the input default, or each literal in the source plus a
-  new published version.
+  new published version. Exception: an SLA escalation marker also blocks
+  `upload` and `publish` ([SLA recipients](sla-recipients.md)).
 
   `uip maestro case debug` and `uip maestro case process run` start a case
   instance and create real tasks for these assignees. `upload`, `publish`,
@@ -191,6 +203,8 @@ make from syntax alone. Exact signatures remain in the generated API.
   2. An address or group the user did not confirm: ask. A request or
      pre-approval that names that step is the user's answer. When no user can
      answer and nothing names that step, do not run it.
+
+- SLA escalation targets take a tenant id: [SLA recipients](sla-recipients.md).
 
 ## Script tasks
 
@@ -253,12 +267,14 @@ make from syntax alone. Exact signatures remain in the generated API.
   --output json` and take the row whose `Name` equals `DeploymentTitle` and
   whose `FolderKey` matches — its `Key` is `deploymentKey`, its `Folder` is
   `folder`. Ask the user if no match. `sdd resolve` does not resolve them.
-  After discovery, add the deployment to the solution:
-  `uip solution resources add --source remote --kind IxpDeployment
-  --name "<DeploymentTitle>" --folder-key "<FOLDER_KEY>" --output json`
+<!--skill-flavor:docextraction-declare:start-->
+  After discovery, declare the deployment in the solution with the
+  `uipath-solution` skill: a remote `IxpDeployment` named `<DeploymentTitle>`
+  in the discovered `Folder` path.
+<!--skill-flavor:docextraction-declare:end-->
 <!--skill-flavor:docextraction-refresh:start-->
-  Then refresh:
-  `uip solution resources refresh --solution-folder <SOLUTION_DIR> --output json`
+  Then refresh `<SOLUTION_DIR>`'s resources with the `uipath-solution`
+  skill.
 <!--skill-flavor:docextraction-refresh:end-->
 
 <!-- RULE:case.docextraction.check -->
@@ -282,8 +298,8 @@ make from syntax alone. Exact signatures remain in the generated API.
 - Source connection and folder ids from `bindings.json`; TypeScript uses symbolic
   names. Compiling into a scaffolded project regenerates its existing
 <!--skill-flavor:bindings-refresh:start-->
-  `bindings_v2.json`; then run `uip solution resources refresh --solution-folder
-  {solution} --output json`.
+  `bindings_v2.json`; then refresh `{solution}`'s resources with the
+  `uipath-solution` skill.
 <!--skill-flavor:bindings-refresh:end-->
   A live run is the evidence that those environment
   resources resolve. A `CONNECTION_STUB` warning from `case check` or `case
@@ -316,20 +332,22 @@ make from syntax alone. Exact signatures remain in the generated API.
   1. Recompile. `compile` (SDK 6.86.23+) emits `ORPHANED_SOLUTION_RESOURCE`
      for each process or app declaration no binding still references. An
      older SDK emits nothing, so step 2 removes nothing and the orphan ships.
-  2. For each reported orphan:
-     `uip solution resources remove {key} --solution-folder {solution} --output json`
+  2. For each reported orphan, remove the resource `{key}` from `{solution}`
+     with the `uipath-solution` skill.
   3. Connection declarations are not covered by the warning. Remove one
      only when no project in the solution still binds it. Search both
      binding files, because a coded agent binds a connection in
      `bindings.json`, not `bindings_v2.json`:
      `grep -rl --include=bindings_v2.json --include=bindings.json --exclude-dir=resources --exclude-dir=.venv '<connection-key>' {solution}`
-     No match means safe to remove with `resources remove`.
+     No match means safe to remove, as in step 2.
   4. Never remove the Case project's own process/package pair, and never
      target package entries directly.
-  5. `uip solution resources refresh --solution-folder {solution} --output json`
+  5. Refresh `{solution}`'s resources with the `uipath-solution` skill.
 <!--skill-flavor:orphan-cleanup:end-->
 
 ## SLA and runtime semantics
+
+Escalation recipients: [SLA recipients](sla-recipients.md).
 
 <!-- RULE:case.sla.calendar -->
 - SLA `d`, `w`, and `m` are calendar units. A business-day requirement needs an
@@ -394,8 +412,20 @@ make from syntax alone. Exact signatures remain in the generated API.
   value, and gate on that value. A variable only one task writes keeps its
   value when the stage runs again, so that task's destination opens again on
   a later pass. The SDK's `exitToStage` doc comments say the exit routes and
-  suggest a `selected-tasks-completed` stage entry; `validate` refuses that
-  rule in a stage entry (`CASE_MGMT_RULE_SLOT_MISMATCH`).
+  suggest a `selected-tasks-completed` stage entry. That entry's routing at
+  run time is unproven (when it opens relative to the origin stage's exit, and
+  whether an earlier pass still satisfies it), so do not choose one: gate on
+  the shared variable or the exits' expressions as above. Build and keep as
+  written any request, SDD row (stage entry, or case exit: not a stage exit)
+  or decompiled plan that has one; report its routing under `Unverified:` and
+  name the gate as the proven alternative. The rule on a stage exit or a task
+  entry is unaffected. When `validate` refuses such a row, leave it in the
+  source, fix every other finding, and never upload or run the plan. Report
+  it under `Unverified:` with its code:
+  - `CASE_MGMT_RULE_SLOT_MISMATCH` and every task the row names exists: most
+    likely an older `uip`. Give the `uip --version` output, when the command
+    runs, and the gate as the alternative.
+  - Any other code: the code, its message, and any named task the plan lacks.
 
   A `wait-for-user` exit's destination enters on `user-selected-stage`, since
   a person picks the onward stage; this rule does not gate it.
@@ -524,8 +554,7 @@ make from syntax alone. Exact signatures remain in the generated API.
   in `uip maestro case rule-types list --output json`; one that does not
   rejects the rule at `validate` as an invalid discriminator.
 <!--skill-flavor:task-exit-upgrade:start-->
-  Upgrade the one that is behind (the SDK with `npm install -g
-  @uipath/maestro-builder-sdk@latest`), then compile. If `uip` still does not
+  Upgrade the one that is behind (the SDK), then compile. If `uip` still does not
   list `task-exited` after the upgrade, no `uip` on this machine supports the
   rule yet: stop and tell the user. Do not author the rule, and never write a
   different rule in its place. Never remove a rule the plan already has to
@@ -590,102 +619,7 @@ make from syntax alone. Exact signatures remain in the generated API.
 
 ## Brownfield editing
 
-<!-- RULE:case.brownfield.pipeline -->
-- Start with `uip maestro case decompile <plan> -o <Name>.case.ts --no-pipeline`.
-  Edit the generated `.case.ts` and retain `preserveCaseJson(...)`: it keeps
-  the foreign metadata the typed surface does not own. Compile back into the
-  same plan: `uip maestro case compile <Name>.case.ts -o <plan>`.
-<!--skill-flavor:sdk-upgrade:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.50.1 or later, which resolves the decompiled
-  labels (for example `bOC1`) against that plan's own `bindings` array; an
-  older SDK writes the label in as the key, so upgrade first.
-<!--skill-flavor:sdk-upgrade:end-->
-  Do not pass
-  `--bindings <plan>`: it replaces `bindings.json`, so a connector the edit
-  adds loses its mapping. Do not run `<Name>.pipeline.mjs`: it writes a plan
-  pack and debug never read. Strict decompile fails closed on unresolved
-  references. For an explicitly broken input, rerun
-  with `--best-effort`, inspect every reported diagnostic, and replace every
-  `__UNRESOLVED_*` marker before checking or compiling the repair. Removing or
-  repointing a bound task also requires the orphan cleanup under
-  [Connections and external work](#connections-and-external-work); compilation
-  and resource refresh do not remove solution declarations.
-
-<!-- RULE:case.brownfield.recompile -->
-- Repair by recompiling from source, not by editing the emitted JSON. The
-  compiler owns everything synthetic in the plan — a formal argument's slot `id`
-  is minted from its name rather than copied from it, task and condition ids are
-  derived, and companions are wired to match. A hand-edit fixes the field you
-  looked at and leaves the derived ones carrying whatever the broken input had,
-  which plain `uip maestro case validate` does not report. `--strict` rejects a
-  slot id copied from its name (`STRICT_FORMAL_ARG_ID`), but neither profile
-  checks that task and condition ids match their derived form, so `Valid` from
-  either does not prove a hand-edit is complete. Round-tripping the whole plan
-  re-derives all of them at once.
-
-### Check only what you changed: `check --baseline`
-
-`check` judges the whole case. In an existing plan it also reports defects the
-plan already had on stages and tasks you never touched, for example
-`TASK_NO_ENTRY` on a task the Designer saved with no entry rule. Those would
-fail every edit. Pass the original plan as `--baseline` and each finding says
-whether your edit caused it.
-
-The baseline must be the plan as it was before your first compile: compile
-writes back into the same plan, so after it the file on disk is your edit.
-Never pass that plan itself as `--baseline`: the edit compared with itself
-reports every finding as pre-existing, so `check` passes with errors in it.
-<!--skill-flavor:check-baseline-original:start-->
-At the start of each editing session, before its first compile, copy it aside
-and check against the copy. Overwrite any copy an earlier session left: an old
-copy would count that session's changes as yours.
-
-```bash
-mkdir -p .flow-sdk/original && cp <project>/<plan> .flow-sdk/original/
-uip maestro case check <Name>.case.ts --source --baseline .flow-sdk/original/<plan>
-```
-<!--skill-flavor:check-baseline-original:end-->
-
-```text
-✗ [TASK_NO_ENTRY] Task "Escalate" in stage "Intake" has no entry rule — ... (edited)
-⚠ [TASK_NO_ENTRY] Task "Archive" in stage "Intake" has no entry rule — ... (pre-existing, not counted)
-check: 1 error(s) in edited parts of the case, 0 pre-existing SDK defect(s), 1 pre-existing warning(s).
-```
-
-- **`(edited)`** (JSON `origin: "edited"`): fix it. The finding is on a stage,
-  task or trigger you added or changed (a renamed task counts as changed), or
-  it is new on one you did not touch, so your edit caused it. The exit code is
-  1 only while one is left.
-- **`(pre-existing, not counted)`**: the original reports the same code on the
-  same unchanged stage, task or trigger. Leave it unless the user asked you to
-  fix it. A finding that names no stage or task (a case-level rule) is
-  pre-existing only when the original reports the same code and message.
-- **`(pre-existing)` worded as a probable SDK defect** (JSON
-  `class: "lowering"`): `compile` refuses that task even though you did not
-  change it, so the compile stops on it. Do not edit the task to get around
-  it. Stop, name the task and the code, and tell the user it is a probable SDK
-  defect to report at <https://github.com/UiPath/builder-sdk/issues>.
-- **`CHECK_INCOMPLETE`**: check stopped before it judged the whole case. Fix
-  the error it names, even if the original has it too, then check again.
-- **`--baseline ... is not the plan this source was decompiled from`** (exit
-  2): the file you passed is not the original, most often the plan after a
-  compile wrote your edit into it. Pass the copy you made before the first
-  compile. If you no longer have it, decompile the current plan again and use
-  that plan as the baseline from now on.
-
-<!--skill-flavor:check-baseline-sdk-upgrade:start-->
-Needs two releases: `@uipath/maestro-builder-sdk` 6.97.0 or later, and the
-`uip` release that carries UiPath/cli#6081 (`uip` 1.205.0 does not).
-- `unknown option '--baseline'` means `uip` is too old, whatever the SDK
-  version. Upgrade `uip`. Upgrading the SDK alone gives the same error again.
-- `--baseline on case check needs a @uipath/maestro-builder-sdk release that
-  supports it` means `uip` is new enough and the SDK is not. Upgrade with
-  `npm install -g @uipath/maestro-builder-sdk@latest`.
-
-Until both are upgraded, run `check --source` without `--baseline`. In this
-fallback only, fix only the errors on stages and tasks you changed, even
-though the exit code stays non-zero.
-<!--skill-flavor:check-baseline-sdk-upgrade:end-->
+Read [case-brownfield.md](case-brownfield.md) before editing an existing plan.
 
 ## Product boundary
 

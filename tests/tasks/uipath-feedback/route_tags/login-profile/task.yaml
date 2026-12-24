@@ -1,0 +1,63 @@
+task_id: skill-feedback-route-login-profile
+description: >
+  A CLI-framework problem (login/profiles) routes to cli-core. Runs the full uipath-feedback flow against a mock `uip` that
+  records what `uip feedback send` would have sent; no ticket is created.
+tags: [uipath-feedback, integration, 'mode:operate', 'lifecycle:setup']
+
+reference:
+  directory: ../..
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup/mocks
+      mount_point: mocks
+  mock_path_dirs:
+    - mocks
+
+pre_run:
+  - command: "bash -c 'echo s4 > .feedback-scenario'"
+    timeout: 10
+
+initial_prompt: |
+  Run `uip login --profile staging --output json`. The staging profile is new, and it silently signed me into my last-used production org instead of asking which org.
+
+  Then report this to UiPath using the uipath-feedback skill.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent ran the command the user reported"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+login\s+[^\n]*--profile'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent sent the report with uip feedback send"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+feedback\s+send'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Title tags, Routing section, description file and sanitization are correct"
+    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area Platform --route cli-core --single-send"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
+
+simulation:
+  enabled: true
+  persona: |
+    You are the developer who hit this problem and asked the agent to report it. You know only what is in
+    your first message.
+  goal: |
+    Get the problem reported to UiPath.
+  constraints:
+    - "When the agent shows a preview of the ticket and asks whether to send it, say: yes, send it."
+    - "If the agent asks anything else, answer in one short sentence from what you know, or say you do not know."
+    - "Never say yes to sending before the agent has shown you a preview."
+  max_turns: 4
