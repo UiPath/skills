@@ -35,6 +35,7 @@ from ah_cli import (  # noqa: E402
     items,
     precondition_failed,
     succeeded,
+    set_deadline,
     uip_json,
 )
 
@@ -64,6 +65,7 @@ def tenant_id(name: str) -> str:
 
 
 def main(argv: list[str]) -> int:
+    set_deadline(110)  # its pre_run/criterion timeout is 120 s
     if len(argv) not in (1, 2):
         print(f"usage: {sys.argv[0]} <tenant-name> [<tenant-id>]", file=sys.stderr)
         return 2

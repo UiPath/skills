@@ -20,7 +20,7 @@ import os
 import time
 from collections.abc import Callable, Mapping
 
-_FILE_CANDIDATES = (os.environ.get("UIPATH_AUTH_FILE", ""), "/.uipath/.auth")
+_FILE_CANDIDATES = (os.environ.get("UIPATH_AUTH_FILE", ""), "/.uipath-host/.auth", "/.uipath/.auth")
 _MAP = {
     "UIPATH_CLI_AUTH_TOKEN": "UIPATH_ACCESS_TOKEN",
     "UIPATH_CLI_ORGANIZATION_NAME": "UIPATH_ORGANIZATION_NAME",

@@ -72,6 +72,7 @@ Every Orchestrator, Integration Service and other UiPath service resource the au
 | Storage buckets | Bucket · Holds · Written by · Read by |
 | Connections | Connection · Connector · Signs in as · Used by |
 | Data model objects | in [its guide](genome-data-model-objects-guide.md) |
+| Data model use | in [the same guide](genome-data-model-objects-guide.md#data-model-use); only under an `Ontology:` line |
 | Triggers | Trigger · Starts · Kind (time, queue, event, API) · When (schedule and time zone, the queue, the event, or the API endpoint) · Runners |
 | each other service (Action Center, Document Understanding, Test Manager, Context Grounding) | Resource · Used by · Purpose |
 
@@ -184,7 +185,19 @@ Banned: "completes successfully", "handles errors properly", and anything code-l
 | "SendMail sends to admin@company.com" | "When processing fails after retries, sends a notification to the configured administrator with invoice_number and failure reason" |
 
 ### Complexity
-`simple | medium | complex`. Never ask the user to declare it. Component genomes: inferred from the description, PDD or SDD ([author-guide.md](../author/author-guide.md) § Step 5 — Infer complexity) or from source signals ([extract-guide.md](../extract/extract-guide.md) § Step 7 — Infer complexity (component)); both default to the lower level when ambiguous and escalate when later evidence demands it. Process genomes are `medium` with at most three **buildable projects**, no human lanes and no `complex` component, otherwise `complex`; the test-case groups of the single test project count as that one project, not one component each. A human lane is a human actor whose action the process **waits on** (an approval, a task, a mailed decision); recipients of notifications are not lanes.
+`simple | medium | complex`. Never ask the user to declare it. A component genome written from a description, PDD or SDD is rated by what it lists, once its sections are drafted; [author-guide.md](../author/author-guide.md) § Step 5's signals give the first rating before then:
+
+| What the component genome lists | Simple | Medium | Complex |
+|---|---|---|---|
+| Workflow steps | 3-4 | 5-7 | 8+ |
+| Target applications and connectors | 1-2 | 3-4 | 5+ |
+| Entry points or triggers | 1 | 2 | 3+ |
+| Platform resources (queues, assets, buckets, connections) | 0 | 1-2 | 3+ |
+| Human-in-the-loop waits | 0 | — | 1+ |
+
+Take the middle level of the five rows, ordered simple to complex. Its Workflow steps are counted in the rating, so the Population Matrix's per-level step minimum does not apply to it: it takes the simple minimum, and the source or description decides how many steps it has (§ Population Matrix, minimums). A component extracted from a source is rated from source signals ([extract-guide.md](../extract/extract-guide.md) § Step 7 — Infer complexity (component)). Both default to the lower level when ambiguous and escalate when later evidence demands it.
+
+A process genome is `medium` with at most three **buildable projects**, no `complex` component, and no human lane unless it has one buildable project; otherwise `complex`. The test-case groups of the single test project count as that one project, not one component each. A human lane is a human actor whose action the process **waits on** (an approval, a task, a mailed decision); recipients of notifications are not lanes.
 
 ### Tags
 Comma-separated: business domain, target applications, platform features (document-understanding, queues, human-in-the-loop, …).
@@ -198,7 +211,7 @@ Where every part of an extracted genome came from — its contract rows, the ste
 |---|---|---|---|
 | Overview | 1 paragraph | 2-3 paragraphs | 2-3 paragraphs |
 | Target Applications, Build With, Platform Dependencies, Interface, Configuration Questions, Open Decisions, Complexity, Tags | Full | Full | Full |
-| Workflow | 3-5 steps minimum | 5+ steps, substeps where detailed | 8+ steps, substeps where detailed |
+| Workflow (minimum per level for an extracted genome; an authored one takes the simple minimum, § Complexity) | 3-5 steps minimum | 5+ steps, substeps where detailed | 8+ steps, substeps where detailed |
 | Business Rules | Stub allowed | Step-associated | Step-associated |
 | Error Handling | Stub allowed | Per step where applicable | Per step where applicable |
 | Transactional Shape | Full when a unit of work exists ([transactional-shape-guide.md](transactional-shape-guide.md) rule 1), else stub | Full when a unit of work exists, else stub | Full when a unit of work exists, else stub |

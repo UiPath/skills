@@ -37,6 +37,7 @@ from ah_cli import (  # noqa: E402
     describe_failure,
     items,
     succeeded,
+    set_deadline,
     uip_json,
 )
 
@@ -90,6 +91,7 @@ def archive_created() -> int:
 
 
 def main(argv: list[str]) -> int:
+    set_deadline(285)  # its pre_run/criterion timeout is 300 s
     try:
         return clean(argv)
     except Exception as exc:  # noqa: BLE001 — post_run is best-effort and must exit 0

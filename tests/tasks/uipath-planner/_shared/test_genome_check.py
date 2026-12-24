@@ -159,7 +159,7 @@ def test_bullet_criteria_count_but_fail_strict(tmp_path):
     assert run(tmp_path, text[:start] + bullets + text[end:], profile="strict") == 1
 
 
-def test_minimums_follow_the_genome_complexity(tmp_path):
+def test_minimums_follow_the_genome_complexity(tmp_path, capsys):
     text = COMPONENT_EXAMPLE.read_text(encoding="utf-8")
     workflow = text[text.index("## Workflow"):text.index("## Business Rules")]
     keep = []
@@ -171,10 +171,17 @@ def test_minimums_follow_the_genome_complexity(tmp_path):
     three_steps = text.replace(workflow, "\n".join(keep) + "\n\n")
     medium = re.sub(r"(## Complexity\s+)\S+", r"\1medium", three_steps)
     assert run(tmp_path, medium, profile="core") == 0     # core gates only on the floor of 3 steps
-    assert run(tmp_path, medium, profile="strict") == 1   # strict wants 5 steps for a medium genome
+    capsys.readouterr()
+    run(tmp_path, medium, profile="strict")
+    assert "numbered steps" not in capsys.readouterr().out  # an authored genome counts its steps in its rating: the floor only
     workflow3 = medium[medium.index("## Workflow"):medium.index("## Business Rules")]
     two_steps = medium.replace(workflow3, workflow3.split("\n3. ")[0] + "\n\n")
     assert run(tmp_path, two_steps, profile="core") == 1  # below the floor
+    extracted = EXAMPLES / "salesforce-accounts-and-contacts-genome.md"  # extracted, 7 steps, rated from source signals
+    complex_ = re.sub(r"(## Complexity\s+)\S+", r"\1complex", extracted.read_text(encoding="utf-8"))
+    capsys.readouterr()
+    run(tmp_path, complex_, profile="strict")
+    assert "numbered steps, expected >= 8" in capsys.readouterr().out  # an extracted genome keeps the per-level minimum
 
 
 def test_part_of_line_is_strict_only(tmp_path):

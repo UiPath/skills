@@ -70,7 +70,7 @@ Two answers decide what the build creates or deploys in your tenant:
 
 ## What it does
 
-A simple or medium genome is built in one session; a complex one in parts, by default at most two at once on a smaller model, unless you answered otherwise. The main session checks each part's result against the files; a part it builds itself is also reviewed in the background by a smaller model.
+The build runs in one session unless the work is too large for one context. Before it plans, it estimates what it will read and write; only a build past that size is split into parts, by default at most two at once on a smaller model, unless you answered otherwise. A build in one session checks its own work. A build in parts checks each part's result against the files, and a part the main session builds itself is also reviewed in the background by a smaller model.
 
 It turns to you only when it needs you: a connection to sign in, a credential to create, or a design the UiPath skill cannot build as the genome describes, which it puts to you with its options while it goes on with the rest. A setting left empty that would silently change what the run does, or fail only after items were worked, is checked where the settings load, so the run stops there, before any item, and names the setting.
 
@@ -86,10 +86,11 @@ It turns to you only when it needs you: a connection to sign in, a credential to
 | `open-items.md`, `open-items/` | The setup steps for the target environment ([After the build](after-the-build.md#open-items)) |
 | `live-checks/` | For targets carried over from a source: what only the real application can settle, screen by screen |
 | `applications/` | When the build could explore an application: how each one is driven, with its windows, input methods and selector verdicts |
-| `correspondence/` | For a rebuild or a refactor, unless the build took its own names and grouping: where it departs from the source's names and shape, and why |
+| `correspondence/` | When you ask for it in the request or your preferences file: where a rebuild or a refactor departs from the source's names and shape, and why. Either way, each workflow the build renamed, moved, merged or split names its source step in a `Built from` annotation |
 | `parity/`, `checkpoints/` | For a test suite: which assertion stands for each checkpoint of the source |
 | `refactor-plan.md` | For a refactor: the decisions, the differences from the source and what is not proven until it runs |
-| `reports/`, `integration-check.md` | What each project's build did, and the review of the projects against each other |
+| `reports/` | For a rebuild: what became of each step's source defects, and what the cleanup removed |
+| `integration-check.md` | When the review of the projects against each other has more than five findings; otherwise its findings are in the README |
 
 Every acceptance criterion gets one of five verdicts:
 
