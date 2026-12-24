@@ -110,7 +110,7 @@ That activity also needs the message's schema, in `context`, as JSON text. A sch
     name: 'VendorDocumentReply',
     inputSchema: JSON.stringify({ type: 'object', properties: { Reference: { type: 'string' } }, required: ['Reference'] }),
   },
-  inputs: { Reference: '=vars.correlationKey' },
+  inputs: { Reference: '=js:vars.correlationKey' },
 })
 ```
 
