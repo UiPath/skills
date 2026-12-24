@@ -94,7 +94,7 @@ uip api-workflow registry stub <activity-type-id> \
 | `--object-name <object>` | required for Generic unless pinned | Target object used with the activity's `Operation`. |
 | `--resource-key '<field>=<key>'` | optional | Saves Solution-resource picker selection metadata. |
 
-`Data.Activity` is the one-key object to insert into the root sequence. `Data.ExportBucketKey`, not `Data.SlotKey`, is the downstream `$context.outputs.<X>` key. `Data.ResponseFields` describes output fields under `.content` for IntSvc. Warnings may indicate unavailable IS metadata (fallback `/<objectName>`, no request fields).
+`Data.Activity` is the one-key object to insert into the root sequence. `Data.ExportBucketKey`, not `Data.SlotKey`, is the downstream `$context.outputs.<X>` key. `Data.ResponseFields` describes output fields under `.content` for IntSvc; for a list, the fields are those of one element. Warnings may indicate unavailable IS metadata (fallback `/<objectName>`, no request fields).
 
 #### Required-field cross-check
 
@@ -212,7 +212,7 @@ Read the name and key from the corresponding Solution resource file. `Data.Solut
 
 ## Response shape and field rules
 
-Both Http and IntSvc outputs are envelopes: `{ statusCode, statusText, headers, ok, request, content, vendorProcessingTimeMs }`, plus `page` on a paged IntSvc list ([paging](#paging-list-and-search-results)). Read payloads under `.content`; IntSvc list payloads may be arrays directly, not `.content.value[]`. Inspect `optionalConfiguration.fieldsContainer.outputJsonSchema`: `type: "object"` means a single item; `type: "array"` means a list. Local CLI may return `content` as a JSON string while cloud returns a parsed value; normalize defensively in scripts. Use optional chaining and log the full output once if the expected shape is absent.
+Both Http and IntSvc outputs are envelopes: `{ statusCode, statusText, headers, ok, request, content, vendorProcessingTimeMs }`, plus `page` on a paged IntSvc list ([paging](#paging-list-and-search-results)). Read payloads under `.content`; IntSvc list, search, and query payloads are usually the array itself, not `.content.value[]` or `.content.records[]`. In a workflow saved by Studio Web, `optionalConfiguration.fieldsContainer.outputJsonSchema` tells them apart: `type: "object"` means a single item; `type: "array"` means a list. `registry stub` does not emit it, so for a stubbed activity check `Array.isArray` on the first run's `.content`. Vendor fields around the array can be missing: Salesforce's "Search using SOQL" returns no `totalSize` or `done`, so `SELECT COUNT() FROM <Object>` yields an empty array; use `SELECT COUNT(Id) total FROM <Object>` and read `.content[0].total`. Local CLI may return `content` as a JSON string while cloud returns a parsed value; normalize defensively in scripts. Use optional chaining and log the full output once if the expected shape is absent.
 
 ### Rule (a) — flat dotted keys
 
