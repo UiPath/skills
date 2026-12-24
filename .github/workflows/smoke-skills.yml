@@ -93,8 +93,12 @@ jobs:
           apply_cap() {
             shopt -s globstar nullglob
             local tokens="$1" t f
-            local files=()
-            for t in $tokens; do
+            local files=() token_list=()
+            # Split without pathname expansion. Tokens are relative to tests/, so
+            # an unquoted $tokens is globbed from the repo root, where nullglob
+            # drops every whole-skill glob and the cap never applies.
+            read -ra token_list <<< "$tokens"
+            for t in "${token_list[@]}"; do
               for f in tests/$t; do
                 [ -f "$f" ] || continue
                 grep -qE '^tags:.*\bsmoke\b' "$f" || continue
@@ -548,12 +552,14 @@ jobs:
           # is the evaluation-side model (llm_judge + the simulated user), which stays
           # on Claude on purpose — the grader must not move with the agent.
           AGENT_MODEL: ${{ vars.CODEX_MODEL }}
+          # Paths from the PR: expand them as data, never paste them into the script.
+          TASK_GLOBS: ${{ needs.detect.outputs.task_globs }}
         working-directory: tests
         id: smoke
         run: |
           shopt -s globstar nullglob
-          echo "Running: coder-eval run ${{ needs.detect.outputs.task_globs }} --type codex --model $AGENT_MODEL --tags smoke -j $TASK_PARALLELISM"
-          coder-eval run ${{ needs.detect.outputs.task_globs }} \
+          echo "Running: coder-eval run $TASK_GLOBS --type codex --model $AGENT_MODEL --tags smoke -j $TASK_PARALLELISM"
+          coder-eval run $TASK_GLOBS \
             -e experiments/smoke.yaml \
             --type codex \
             --model "$AGENT_MODEL" \
