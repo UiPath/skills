@@ -124,7 +124,9 @@ A failing data point means a table or the expected output is wrong. Check the ro
 | `runs start`: `Could not find your personal workspace` | Pass `--folder-path` or `--folder-key` for a folder the user can run in |
 | `runs start --wait`: `Result: TimeoutError`, exit 4 | The run is still going; check it with the `runs status` command in `Instructions`, or wait longer with `--timeout` |
 | `runs start --wait`: `Evaluation run finished with status "<STATUS>"` (`failed`, `workloadFailed`), `Result: Failure` | The rule did not run. Read each data point's error in `Data.Results`; run `uip rules refresh` so decision names match the `.dmn` |
-| `No local record of eval run` / `No local run records for evaluation set` (`not_found`) | Pass `--project-id <PROJECT_ID>` |
+<!--skill-flavor:no-run-record-row:start-->
+| `No local record of eval run` / `No local run records for evaluation set` (`not_found`) | Pass `--project-id <PROJECT_ID>`, or `--draft-id <DRAFT_ID>` for a run of a draft |
+<!--skill-flavor:no-run-record-row:end-->
 | `Business Rules is not available on tenant` / `is a preview feature and is not enabled` | Stop and relay the CLI's instruction ([SKILL.md](../SKILL.md) Critical Rule 8) |
 <!--skill-flavor:unknown-eval-command:start-->
 | `error: unknown command 'eval'` | The installed CLI predates `uip rules eval`. Update it as the `unknown command 'rules'` row of the [Failure Modes Guide](failure-modes-guide.md) says, then retry |
