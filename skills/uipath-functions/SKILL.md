@@ -18,7 +18,7 @@ Atomic, deterministic units of business logic — no LLM reasoning, no agent loo
 - Error handling: returned error fields (Python), `FunctionError`/status codes and job fault semantics (JS/TS)
 - Call UiPath platform APIs from inside a function (Python SDK; `@uipath/uipath-typescript` with `ctx` tokens)
 - Wire a Coded App frontend to a JS/TS function backend (tokens, CORS, timeout budget, local dev loop)
-- Pack, publish, invoke in production; register in a solution; derive `bindings.json` resource bindings from SDK calls
+- Pack, publish, invoke in production; register in a solution (offer it when the function is built beside another UiPath project, such as a coded app or a flow); derive `bindings.json` resource bindings from SDK calls
 - Debug deployed failures: cold-start hangs, errorCode 4801/4804/1623, missing tokens, entrypoint errors
 
 Do NOT use this skill for:
