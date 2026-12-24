@@ -48,7 +48,7 @@ Paths are relative to the skill folder.
 |---|---|
 | Verb choice | `SKILL.md` |
 | `build` start, verb rules, read plan | `references/build-guide.md` (§ Start, § Verb Rules, § Read Plan) |
-| `build` of a light genome: its start, its check in three directions, the genome completed as the record, the offer of the full genome | `references/light-build-guide.md`; what a source step becomes and how a target is registered from the export: `references/light-translation-guide.md` |
+| `build` of a light genome: its start, its check in three directions, the genome completed as the record, the offer of the full genome | `references/light-build-guide.md`, which names the sections of the migration guides its builder reads |
 | `prepare`: the build's questions, asked as far as the user answers them, and the readiness file with the answers, the rest, the build's tasks and the decisions still open | `references/prepare-guide.md` |
 | What each genome section means at build | `references/genome-reading-guide.md` |
 | Execution: phases, target project resolution, skill groups, owning-skill contract, self-check and integration review, acceptance verdicts | `references/execution-guide.md` |

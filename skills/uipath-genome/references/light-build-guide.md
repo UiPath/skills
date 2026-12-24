@@ -40,15 +40,26 @@ The approved genome answers the configuration questions; none is asked again. No
 ```text
 You build <ALL | PART> of a migration in <ROOT>. Work with absolute paths and write nothing outside <ROOT>.
 
-Read in one message: <GENOME_MD>, <OBJECT_RENDERINGS, one per object you take over>, <TARGET_CATALOG>,
-<SKILL_DIR>/references/light-build-guide.md, <SKILL_DIR>/references/light-translation-guide.md, and
-<PACK_DIR>/<FRAMEWORK>/selectors-guide.md (its rules and the sections of <TECHNOLOGIES>), and of
-<PACK_DIR>/<FRAMEWORK>/source-guide.md § Expression Translation and § Framework Pitfalls: a function, a loop or an empty
-value there is not always what the same word is in .NET. Then invoke <OWNING_SKILLS> and build as each says: what to
-read of a skill and of the package docs, and when, is the skill's to say. With each package doc you read and each tool
+Read in one message:
+- <GENOME_MD>, <OBJECT_RENDERINGS, one per object you take over>, <TARGET_CATALOG>
+- in <SKILL_DIR>/references/, whole: light-build-guide.md, composite-interactions-guide.md, ui-verification-guide.md,
+  selector-translation-guide.md, <selector-translation-web-guide.md, -sap-guide.md, -desktop-guide.md: those of the
+  applications>, offline-definition-workarounds-guide.md
+- there, by section: execution-guide.md § 2.2; source-migration-guide.md § Credentials and § Source steps that are not UI
+  actions; ui-target-migration-guide.md § Rules, § Object Repository identity and § Element Scope
+- <PACK_DIR>/<FRAMEWORK>/selectors-guide.md (its rules and the sections of <TECHNOLOGIES>), and of
+  <PACK_DIR>/<FRAMEWORK>/source-guide.md § Expression Translation and § Framework Pitfalls: a function, a loop or an
+  empty value there is not always what the same word is in .NET
+The guides also serve a build from a full genome. Here an object's rendering stands for the step table and the table of
+source facts, <TARGET_CATALOG> for the target catalog, the light genome for every component genome, its Decided for the
+configuration answers, its To Prove on the Real Applications for the live checks and TODO rows, its From Old to New for the
+correspondence table, and what you return for every report. The Source fidelity answer is the one that keeps the source's
+names and shape where UiPath's way does not differ, unless the genome says otherwise. Keep a target spec, a link table or a
+registry only where it helps you. Follow no link from them to a guide that is not listed here.
+Then invoke <OWNING_SKILLS> and build as each says: what to read of a skill and of the package docs, and when, is the
+skill's to say. With each package doc you read and each tool
 you use, read its row of <SKILL_DIR>/references/package-doc-errata-guide.md: some docs are wrong where nothing reports it.
-Open no other guide of uipath-genome and no other file of the pack, except the one section of that source guide for a
-line of a rendering that stays unclear.
+Open no other file of the pack, except the one section of that source guide for a line of a rendering that stays unclear.
 
 Then write, every workflow with its own Write call. The first few go one at a time, each validated before the next, and
 the analyzer runs on them: what it says of names and nesting holds for every file still to write. After that, write the
@@ -67,12 +78,11 @@ A question it returns goes to the user, unless the export or the genome answers 
 What the builder keeps to, libraries first, each packed for the projects that use it, then the processes in the order work passes through them:
 
 - **The steps come from the export; what a person decided comes from the genome.** Anything else on which the two differ is a mistake in one of them: look at the object itself, and correct the genome in Step 4 when it is wrong.
-- **Every file is first written by the agent,** through the owning skill's journey, from the default XAML and the activity docs, never by a script that puts it together, nor by one that puts new content into the header of a finished file: what such a script writes was never read as a file. A file that does the same in another project is copied. Once it stands, a script may make a mechanical change across files, such as a rename, and every file it touched validates again.
+- **Work that two workflows or two projects do is built once:** one workflow, or one library activity, that every caller uses. Only a file each project must hold itself, such as its framework and its settings reader, is copied from the project that has it.
 - **Configuration answers come from the genome** (For the build, On UiPath, Decided). An account's name goes into a credential asset, its secret nowhere.
-- **Names stay those of the source's author** for projects, workflows and steps, unless the genome says otherwise, and texts are spelled as the genome gives them.
 - **Progress is kept in From Old to New:** write a part's line when its workflow validates. A builder that stopped or was compacted goes on with the first part that has none.
 - **A question that decides what is written, sent, paid or skipped is never settled by the build.** Everything that does not depend on it is built meanwhile.
-- **The tenant is not touched** beyond what the genome says the user allowed. An activity's Orchestrator folder comes from a setting, filled for a local run and empty in the package, where empty means the folder the job runs in.
+- **The tenant is not touched** beyond what the genome says the user allowed.
 
 ### 3. Check in three directions
 
@@ -89,7 +99,7 @@ You check half of a finished migration in <ROOT> against its export, then correc
 and write nothing outside <ROOT>.
 
 Read in one message: <GENOME_MD>, <OBJECT_RENDERINGS of your half>, the workflows and settings built from them in
-<PROJECTS_DIR>, <SKILL_DIR>/references/light-translation-guide.md § 1, <PACK_DIR>/<FRAMEWORK>/source-guide.md
+<PROJECTS_DIR>, <SKILL_DIR>/references/source-migration-guide.md § Source steps that are not UI actions, <PACK_DIR>/<FRAMEWORK>/source-guide.md
 § Expression Translation and § Framework Pitfalls, and in <SKILL_DIR>/references/light-build-guide.md the list under
 "What the builder keeps to".
 
