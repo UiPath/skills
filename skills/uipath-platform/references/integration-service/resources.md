@@ -52,7 +52,7 @@ Returns the full field breakdown for the specified operation:
 | Field | Description |
 |---|---|
 | **`operation`** | Operation info — `method`, `name`, `description`, `path`, `curated` display name |
-| **`parameters`** | Path and query parameters (NOT body fields) — each with `name`, `type` (path/query), `dataType`, `required`, `defaultValue`, `reference` |
+| **`parameters`** | Path, query and header parameters (NOT body fields) — each with `name`, `type` (path/query/header), `dataType`, `required`, `defaultValue`, `reference` |
 | **`requestFields`** | Fields to send in `--body` — each with `name`, `type`, `displayName`, `required`, `description`, `reference`, `enum` |
 | **`responseFields`** | Fields returned in the response — each with `name`, `type`, `displayName` |
 
@@ -160,12 +160,17 @@ Do not drop the picker field and retry when the lookup fails: a design action wi
 
 | Verb | Description | `--body` | `--query` |
 |---|---|---|---|
-| `create` | Create a new record | Yes | No |
+| `create` | Create a new record | Yes | Only for listed `parameters` |
 | `list` | Retrieve multiple records | No | Optional (`limit=10&offset=0`) |
 | `get` | Get a single record by ID | No | Yes (`id=<RECORD_ID>`) |
 | `update` | Partial update (PATCH) | Yes | Yes (`id=<RECORD_ID>`) |
 | `delete` | Delete a record | No | Yes (`id=<RECORD_ID>`) |
 | `replace` | Full replacement (PUT) | Yes | Yes (`id=<RECORD_ID>`) |
+
+`--query` takes the path, query and header entries of the describe `parameters`, each by its `name`:
+
+- **path** — `--query "projectIdOrKey=<KEY>"` for `/project/{projectIdOrKey}/components`. Keep the resource's own name as the argument; never write the value into it (`project/<KEY>/components`).
+- **header** — for example `folderpath=<Folder>` for Orchestrator's `jobs` Create, which fails with "A folder is required" without a folder. If describe lists no `header` entry for an operation that asks for one, the CLI is too old to send it.
 
 > **Update** (PATCH) = change specific fields. **Replace** (PUT) = overwrite entire record. Default to **Update** unless the user says "replace" or "overwrite".
 
