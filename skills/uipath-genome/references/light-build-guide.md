@@ -11,6 +11,7 @@ A light genome says what the automation does and how it is set up on UiPath, wit
 | this session, start | `State` is `before the build`, the automation acts on screens, and no complete target catalog is on disk | the pack's source guide § UI Target Locators, whose command writes the catalog. A locator it leaves open, because the source reads it from a settings table, a constant or an argument, is looked up there and written into the catalog |
 | builder | — | what its brief names (§ 2) |
 | builder | an application is in reach (For the build) | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md), before the first target |
+| an agent of its own, beside the two that check (§ 3) | For the build says stand-in pages | [stand-in-pages-guide.md](stand-in-pages-guide.md) |
 | builder | `State` is `as built` | the projects and workflows the change touches, in place of the renderings; [existing-project-guide.md](existing-project-guide.md) § Building into an existing project |
 | this session, end | — | [ui-target-migration-guide.md § Verifying targets](ui-target-migration-guide.md), for the live checks' rows and columns; [open-items-guide.md](open-items-guide.md) by sections: each headed "every file", those of the UiPath services the automation uses, and § Cutover where the old automation is still in use |
 | this session, end | the user wants it deployed | [deploy-guide.md](deploy-guide.md) |
@@ -124,7 +125,9 @@ each thing only a run or the real application can show, as a row for the live ch
 Check | Why | Needs (read-only, or run) | State (open).
 ```
 
-**This session makes the changes that are left itself,** with the owning skills: what touches both halves, what the export, the genome or an earlier answer settles, and what the user's answers change, those given after the final message included. It then packs each changed library under a new version, installs it in the projects that use it, analyzes, builds and packs every project, and runs what can be run where it is: on an application only as For the build allows.
+**Where For the build says stand-in pages,** a third agent starts in the same message, on the builder's model. Its brief: "Follow <SKILL_DIR>/references/stand-in-pages-guide.md. Locators: <TARGET_CATALOG>, and where the source keeps and joins them: <PLACES>. Projects, read-only: <PROJECTS_DIR>. Your folder: <WORK_DIR>/stand-in. Work with absolute paths and write nothing outside it. Ask nobody." It alone uses the screen.
+
+**This session makes the changes that are left itself,** with the owning skills: what touches both halves, the selectors the stand-in pages proved wrong, what the export, the genome or an earlier answer settles, and what the user's answers change, those given after the final message included. It then packs each changed library under a new version, installs it in the projects that use it, analyzes, builds and packs every project, and runs what can be run where it is: on an application only as For the build allows.
 
 Without subagents, this session does all three directions and the corrections.
 

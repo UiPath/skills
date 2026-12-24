@@ -91,7 +91,7 @@ A migration's targets are generated from rules, so a wrong rule is wrong hundred
 |---|---|---|
 | The target application itself is reachable | everything: shape, the instance's captions, uniqueness on the real screens | `verified` |
 | A **comparable instance** is reachable — another tenant, environment or version of the same product | the *shape* only: which node the driver acts on, which attribute carries the label and which the value, the role identifiers a component framework emits, whether a grid is real table markup, whether a control exposes `items`. These are properties of the product, so they transfer; the target instance's own captions, data, page layout and version drift do not | `shape-verified`, and the report says which instance settled it |
-| Nothing is reachable | shape only as far as a definition can be read back on its own (§ below) | `offline-unverified` |
+| Nothing is reachable | shape only as far as a definition can be read back on its own (§ below); on stand-in pages, that the selector finds what the source's locator describes ([stand-in-pages-guide.md](stand-in-pages-guide.md)) | `offline-unverified` |
 
 A reachable application — the target or a comparable instance — is a **windfall, not a step**: the build works with it when the Live application answer names one ([configuration-questions-guide.md](configuration-questions-guide.md)), and never makes the run depend on it. A shape confirmed on a comparable instance is still owed the healing pass on the real application; what it buys is that the *translation* is no longer the suspect when a target fails there. A UI migration is not reported done before every element carries its label — `offline-unverified` is a verdict, an unstated one is not.
 

@@ -109,7 +109,7 @@ A build in parts reads [execution-parts-guide.md](execution-parts-guide.md) whol
 
 ### 2.2b Migrate UI targets and test data (extracted genomes)
 
-Before the first UI group, [source-migration-guide.md § Migration preflight](source-migration-guide.md) with the export resolved in 1.3; the UI targets then follow [ui-target-migration-guide.md](ui-target-migration-guide.md) rule 4, each UI group classifying its steps first ([composite-interactions-guide.md](composite-interactions-guide.md)) and listing steps, patterns and helpers in its plan. Report screens, elements, confidence counts, labels, fragile targets (positional indexes, tag-only), live checks left open and placeholder stubs. Test data: once the test project exists, as [test-execution-guide.md § Test data](test-execution-guide.md) states.
+Before the first UI group, [source-migration-guide.md § Migration preflight](source-migration-guide.md) with the export resolved in 1.3; the UI targets then follow [ui-target-migration-guide.md](ui-target-migration-guide.md) rule 4, each UI group classifying its steps first ([composite-interactions-guide.md](composite-interactions-guide.md)) and listing steps, patterns and helpers in its plan. Where the Live application answer is stand-in pages, the selectors are tried on them once every UI group is linked, before the live checks are closed off ([stand-in-pages-guide.md](stand-in-pages-guide.md)). Report screens, elements, confidence counts, labels, fragile targets (positional indexes, tag-only), live checks left open and placeholder stubs. Test data: once the test project exists, as [test-execution-guide.md § Test data](test-execution-guide.md) states.
 
 ### 2.3 Wire handoffs
 
