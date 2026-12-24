@@ -46,7 +46,7 @@ There is **no `executions create`** — open a manual run with
 
 ## Export
 
-Waiting, `--output-file` and `--async`: SKILL.md Executions export.
+Waiting, `--output-file` and `--no-wait`: SKILL.md Executions export.
 
 - **Row cap.** One export holds at most 10,000 rows by default. `TotalCount` higher
   than `Rows` means executions were left out: tell the user, narrow the filter, export
