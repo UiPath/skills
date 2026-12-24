@@ -14,7 +14,7 @@ Default: the app calls UiPath APIs directly with `@uipath/uipath-typescript` and
 | Heavy / multi-call orchestration | One browser round-trip; N platform calls server-side, inside the timeout budget |
 | Hiding internal API shapes | Function exposes a minimal stable contract; OData filters, folder IDs, endpoint quirks stay server-side |
 
-**Honest boundary:** a function in front of *delegated* calls is not a security layer. The caller's `OR.Default` PKCE token already grants broad Orchestrator API access — anything the function does with `ctx.user.accessToken`, the browser could do directly with the same token. Folder RBAC, not the function layer, is the effective security boundary for delegated calls. A function only *adds* privilege through its own robot identity (`ctx.robot`, Secret Vault pattern → [calling-uipath-apis-guide.md](calling-uipath-apis-guide.md)).
+**Honest boundary:** a function in front of *delegated* calls is not a security layer. Anything the function does with `ctx.user.accessToken`, the browser could do directly with the same token. Folder RBAC, not the function layer, is the effective security boundary for delegated calls. A function only *adds* privilege through its own robot identity (`ctx.robot`, Secret Vault pattern → [calling-uipath-apis-guide.md](calling-uipath-apis-guide.md)).
 
 ## Token Flow
 
@@ -24,11 +24,17 @@ The app sends its PKCE access token on every function call:
 headers: { Authorization: `Bearer ${token}` }
 ```
 
-Deployed, it arrives as `ctx.user.accessToken` — delegated identity, the caller's folder permissions apply. The app's PKCE scope string MUST include `OR.Default` explicitly; it is auto-granted to any registered External App but is not implicit in the scope string, and omitting it makes the deployed trigger return 403:
+Deployed, it arrives as `ctx.user.accessToken` — delegated identity, the caller's folder permissions apply. The deployed call needs all of these, or it returns 403:
+
+- **Scope `OR.Jobs`** as a user scope on the External App, and in the app's PKCE scope string. Finding a function through the TypeScript SDK (`Functions.invoke`) also needs `OR.Folders.Read`.
+- **The scopes of every UiPath API the function calls with `ctx.user.accessToken`**, in both places. The function gets the caller's token, so it can't do more than the app asked for.
+- **Folder permission Jobs Create** for each user, on the function's folder. `Functions.invoke` also needs Triggers View.
 
 ```text
-openid profile email offline_access OR.Default
+openid profile email offline_access OR.Jobs
 ```
+
+Don't add `OR.Default` to the app's scope: an External App can't register it, and calling a function doesn't need it.
 
 ## Local Dev Loop
 
@@ -96,7 +102,7 @@ Every non-2xx response from the function runtime has the shape `{ "error": "<MES
 | Input schema validation failure | `400`, `error` = `"ValidationFailed"`, `details` = per-field errors | Client bug — fix the request shape |
 | Plain `throw` in the handler | `500`, `error` = message, `details` = stack | Generic failure UI; treat as transient |
 | 18 s guard above | `504`, `error` = `"Function timed out"` | Retryable |
-| Gateway (no function reached) | e.g. `403` missing `OR.Default`, `404` errorCode `1623` bad route/folder key, `400` errorCode `4804` empty body | Wiring bug — recheck scope, URL, body |
+| Gateway (no function reached) | e.g. `403` missing `OR.Jobs` scope or Jobs Create permission, `404` errorCode `1623` bad route/folder key, `400` errorCode `4804` empty body | Wiring bug — recheck scope, URL, body |
 
 Branch on status class: 4xx is user-actionable (show `error`, let the user correct input or permissions), 5xx is transient/retryable. Full status semantics → [http-semantics-guide.md](http-semantics-guide.md).
 
