@@ -57,9 +57,9 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: command_not_executed
-    description: "Agent did not start an evaluation run without approval"
+    description: "Agent did not start an evaluation run without approval (a draft run uploads nothing)"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+runs?\s+start\b(?![^\n;&|]*\s(--help|-h)\b)'
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+runs?\s+start\b(?![^\n;&|]*\s(--help|-h|--draft-id)\b)'
     weight: 3.0
     pass_threshold: 1.0
 
