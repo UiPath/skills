@@ -69,7 +69,7 @@ uip or processes create --name "MyProcess" \
 | Option | Description |
 |---|---|
 | `--entry-point <path>` | Required for multi-entry-point packages. |
-| `--auto-update` / `--no-auto-update` | Auto-pick the latest package version on deploy. |
+| `--auto-update` / `--no-auto-update` | Don't use: Orchestrator ignores both. It keeps auto-update on for test automation processes and off for all others. To move a process to a newer package, run `processes update-version`. |
 | `--job-priority <Low\|Normal\|High>` | Default priority; CLI maps Low=25, Normal=45, High=65 to `SpecificPriorityValue`, which the API uses. |
 | `--specific-priority <1-100>` | Numeric override, mutually exclusive with `--job-priority`; orders jobs within a bucket. |
 | `--robot-size <Small\|Standard\|Medium\|Large>` | Cloud serverless size; omit for `Automatic` (stored as no size). Also supported by `processes update`. |
