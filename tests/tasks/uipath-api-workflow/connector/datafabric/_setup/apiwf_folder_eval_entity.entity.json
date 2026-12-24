@@ -1,0 +1,9 @@
+{
+  "displayName": "ApiwfFolderEvalEntity",
+  "description": "Folder entity the API Workflow Data Fabric evals use for folder-scoped records and file fields.",
+  "fields": [
+    { "name": "title", "type": "STRING" },
+    { "name": "score", "type": "DECIMAL" },
+    { "name": "file1", "type": "FILE" }
+  ]
+}

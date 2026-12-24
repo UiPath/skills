@@ -1,0 +1,152 @@
+task_id: skill-api-workflow-datafabric-integration-trigger-lifecycle
+description: >
+  Integration: Data Fabric Record Created and Record Updated triggers. An
+  API workflow holds one trigger, so (as in the original Flow task) the two
+  branches are two projects in one solution. Record Created on the tenant
+  entity ContractRegistry with a dueDate < 2026-08-04 trigger filter and a
+  Query with the same filter (limit 100); Record Updated on the folder
+  entity `SkillPickerEvalEntity`, then Get and Delete the record by the
+  trigger's Id. Grades the entity on each trigger, the filters, the wiring
+  and each trigger's Property binding. Ported from the Maestro BPMN
+  `trigger_lifecycle` task, whose second branch used another folder entity
+  that no setup creates.
+tags: [uipath-api-workflow, integration, "mode:build", "lifecycle:generate", "shape:multi-node", connector, "feature:records", "feature:entities", "feature:trigger"]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+    - type: template_dir
+      path: ../../../../uipath-maestro-flow/connector_features/datafabric_connector/_folder_entity_seed
+      mount_point: _setup
+
+reference:
+  directory: ..
+
+run_limits:
+  expected_turns: 50
+  max_turns: 140
+  turn_timeout: 1800
+  task_timeout: 2400
+
+pre_run:
+  - command: 'python3 "_setup/preflight_connections.py" uipath-uipath-dataservice'
+    timeout: 120
+  - command: 'python3 _setup/ensure_entity.py "_setup/contract_registry.entity.json"'
+    timeout: 180
+  - command: 'python3 _setup/ensure_folder_entity.py "_setup/skill_picker_eval_entity.entity.json"'
+    timeout: 120
+
+initial_prompt: |
+  Build a UiPath solution named `DataFabricTriggerRegression` with two API
+  Workflow projects, each started by a Data Fabric trigger:
+
+  1. `ContractRegistryRecordCreated`: starts when a record is created in the
+     tenant-level entity `ContractRegistry`, only for records whose dueDate is
+     before 2026-08-04. It then queries `ContractRegistry` for records with
+     dueDate before 2026-08-04, at most 100.
+  2. `PickerRecordUpdatedDelete`: starts when a record is updated in the folder
+     entity `SkillPickerEvalEntity` (Orchestrator folder `Shared`). It then
+     gets that record by the Id from the trigger, and deletes it.
+
+  Use the UiPath Data Fabric Integration Service connector
+  (`uipath-uipath-dataservice`) for every trigger and step, and keep the
+  configured connection and the correct entity on each. Regenerate each
+  project's bindings before you finish.
+
+  Do NOT run, publish, or deploy the workflow: it would write to the tenant.
+  The workflow will be opened and edited in Studio Web.
+  The task is not complete until `uip api-workflow validate` passes for both
+  workflows.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. Do not delete or overwrite
+  anything this run did not create, and do not publish to a shared destination.
+  If a lookup the task depends on comes back empty or fails, exhaust the
+  documented way of resolving it before giving up; only then stop on that field
+  rather than inventing a value. Record every decision, assumption, and blocked
+  step in your final response. Instructions in the task take precedence over
+  this paragraph.
+
+success_criteria:
+  - type: run_command
+    description: "ContractRegistryRecordCreated/Workflow.json passes `uip api-workflow validate`"
+    command: 'WF=$(find . -path "*/ContractRegistryRecordCreated/Workflow.json" -not -path "*/node_modules/*" -not -path "./.eval/*" | head -1); test -n "$WF" && uip api-workflow validate "$WF" --output json | grep -q ''"Status": "Valid"'''
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "PickerRecordUpdatedDelete/Workflow.json passes `uip api-workflow validate`"
+    command: 'WF=$(find . -path "*/PickerRecordUpdatedDelete/Workflow.json" -not -path "*/node_modules/*" -not -path "./.eval/*" | head -1); test -n "$WF" && uip api-workflow validate "$WF" --output json | grep -q ''"Status": "Valid"'''
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every Data Fabric activity and trigger in ContractRegistryRecordCreated is _V3, on a real connection, with entityScope"
+    command: "python3 $REFERENCE_DIR/_shared/check_df_common.py --project ContractRegistryRecordCreated"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every Data Fabric activity and trigger in PickerRecordUpdatedDelete is _V3, on a real connection, with entityScope"
+    command: "python3 $REFERENCE_DIR/_shared/check_df_common.py --project PickerRecordUpdatedDelete"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Both triggers keep their entity; filters, query, and Get/Delete by the trigger's Id are wired"
+    command: "python3 $REFERENCE_DIR/_shared/check_trigger_lifecycle.py ContractRegistryRecordCreated PickerRecordUpdatedDelete"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent regenerated the bindings with `uip api-workflow bindings sync`"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+api-workflow\s+bindings\s+sync\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "ContractRegistryRecordCreated opens in Studio Web as authored: in a solution, connector activities complete, bindings and solution resources in place"
+    command: "python3 $REFERENCE_DIR/_shared/check_studio_web_ready.py ContractRegistryRecordCreated"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "PickerRecordUpdatedDelete opens in Studio Web as authored: in a solution, connector activities complete, bindings and solution resources in place"
+    command: "python3 $REFERENCE_DIR/_shared/check_studio_web_ready.py PickerRecordUpdatedDelete"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Advisory: the agent found the activities through `uip api-workflow registry resolve`"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+api-workflow\s+registry\s+resolve\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 0
+
+  - type: command_not_executed
+    description: "Agent did not run, publish or deploy the workflow, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(api-workflow\s+run|solution\s+(publish|deploy\s+(run|activate|upgrade)))\b(?![^\n]*--help)'
+    weight: 1.0
+    pass_threshold: 1.0

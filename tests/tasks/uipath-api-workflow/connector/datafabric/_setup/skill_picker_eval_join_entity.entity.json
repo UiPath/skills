@@ -1,0 +1,7 @@
+{
+  "displayName": "SkillPickerEvalJoinEntity",
+  "description": "Second folder entity for the two-entity join picker evals.",
+  "fields": [
+    { "name": "title", "type": "STRING" }
+  ]
+}
