@@ -31,3 +31,11 @@ Add two projects to the open solution, sync resources, and verify:
 
 <!--skill-flavor:cheat-create-row:start-->
 <!--skill-flavor:cheat-create-row:end-->
+
+<!--skill-flavor:bundle-version-discovery:start-->
+2. Use a selector supplied by the user. Bundle version history is unavailable in the browser CLI; ask the user for a selector if an explicit version is needed and unknown.
+<!--skill-flavor:bundle-version-discovery:end-->
+
+<!--skill-flavor:bundle-local-content:start-->
+Studio Web receives a snapshot. To author a new knowledge bundle from files, use the full CLI with the local solution, keep the editable directory there and deploy the package with the bundle unlinked. The browser has no copy of that directory.
+<!--skill-flavor:bundle-local-content:end-->
