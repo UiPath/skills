@@ -60,7 +60,7 @@ Ask nobody. Return: what is built and validates; where you had to differ from th
 each question that decides what is written, sent, paid or skipped, with what each answer does to one real case.
 ```
 
-A question it returns goes to the user, and the answer back to the same builder, which still holds the work. So does each difference the check finds.
+A question it returns goes to the user, and the answer back to the same builder, which still holds the work.
 
 What the builder keeps to, libraries first, each packed for the projects that use it, then the processes in the order work passes through them:
 
@@ -78,11 +78,35 @@ What the builder keeps to, libraries first, each packed for the projects that us
 2. **Genome to projects:** every rule, message, file, setting and decision is built as written.
 3. **Projects to both:** every condition, message, file and default in the projects stands in the export or in the genome. One that stands in neither goes out, or to the user as a question.
 
-Where the host has subagents, two fresh readers on the builder's model do the first direction, started in one message, with the objects shared out between them so that each has about half of the text and every object is read whole by one. A reader gets the renderings, the projects and the genome, changes nothing, and returns each difference with both places and what it does to one real case. The builder does the other two directions for its own part.
+The builder does the other two directions for its own part before it returns.
 
-Send the builder both answers as soon as they are there, unedited, with your answer to each question the genome settles. It confirms each difference in the files before it corrects it, since it still holds them; a builder kept waiting past its prompt cache's lifetime loads all of them again. A difference only the user can settle goes to the user.
+**Two fresh agents do the first direction and correct what they find.** Where the host has subagents, start both in one message, on the builder's model. Share the objects out so that each has about half of the text, every object is read whole by one, and a project is corrected by one of them where the objects allow it. Each holds its half of the export beside what was built from it, a fraction of what the builder carries, so the builder is not called back. The brief is this text, filled in; add no list of your own of what to look at.
 
-The builder corrects what differs, then validates, builds and packs every project, and runs what can be run where it is: on an application only as For the build allows.
+```text
+You check half of a finished migration in <ROOT> against its export, then correct what differs. Work with absolute paths
+and write nothing outside <ROOT>.
+
+Read in one message: <GENOME_MD>, <OBJECT_RENDERINGS of your half>, the workflows and settings built from them in
+<PROJECTS_DIR>, <SKILL_DIR>/references/light-translation-guide.md § 1, and in
+<SKILL_DIR>/references/light-build-guide.md the list under "What the builder keeps to".
+
+Compare before you change anything; what the genome decided is no difference:
+1. Object by object: every rule and condition, the order of the steps, every default, wait, count and failure path, and
+   whether each value really travels from one workflow to the next.
+2. Text by text: list every text your objects write or compare with, log lines included, and search the projects for all
+   of them with one command. One that is missing, or stands at another point or level, is a difference.
+Write every difference to <WORK_DIR>/check-<HALF>.md, with both places and what it does to one real case.
+
+Then invoke <OWNING_SKILLS> and correct each one as they say, in <YOUR FILES> alone, and validate every file you changed.
+Another agent corrects <OTHER FILES> at the same time: a command refused because another project is loaded is repeated.
+Ask nobody. Return: each difference with what you changed; each one in files that are not yours; each question that
+decides what is written, sent, paid or skipped, with what each answer does to one real case; and what only a run or the
+real application can show.
+```
+
+**This session does what is left,** with the owning skills: what touches both halves, what the genome or an earlier answer settles, and what the user's answers to the questions change. It then packs each changed library under a new version, installs it in the projects that use it, analyzes, builds and packs every project, and runs what can be run where it is: on an application only as For the build allows.
+
+Without subagents, this session does all three directions and the corrections.
 
 ### 4. Make the genome the record
 
