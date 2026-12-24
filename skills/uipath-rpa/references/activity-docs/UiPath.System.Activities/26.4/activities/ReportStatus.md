@@ -13,7 +13,7 @@ Displays a custom status in the UiPath Assistant for the process that is running
 
 | Name | Display Name | Kind | Type | Required | Default | Description |
 |------|-------------|------|------|----------|---------|-------------|
-| StatusMessage | Status Message | InArgument | `string` | Yes | — | The message to display as the current job status in UiPath Assistant. |
+| StatusText | Status Text | InArgument | `object` | Yes | — | The message to display as the current job status in UiPath Assistant. |
 
 ### Configuration
 
@@ -26,7 +26,7 @@ _No output properties._
 ## XAML Example
 
 ```xml
-<ui:ReportStatus StatusMessage="Extracting invoice data..." />
+<ui:ReportStatus StatusText="Extracting invoice data..." />
 ```
 
 ## Notes

@@ -24,7 +24,7 @@ Initiates any type of job (Agent, Agentic process, RPA workflows, API workflow, 
 | Name | Display Name | Type | Default | Description |
 |------|-------------|------|---------|-------------|
 | `ExecutionMode` | Execution mode | `JobExecutionMode` | `JobExecutionMode.Busy` | Determines how the initiated job is processed. See Valid Configurations below. |
-| `ContinueWhenFaulted` | Continue when job fails | `bool` | `false` (i.e., fail when faulted) | When `True`, a faulted job is ignored and execution continues. When `False`, a faulted job causes this activity to throw an error. Read-only when `ExecutionMode` is `None`. |
+| `FailWhenFaulted` | Continue when job fails (inverted) | `bool` | `true` | When `True`, a faulted job causes this activity to throw an error. When `False`, a faulted job is ignored and execution continues. Read-only when `ExecutionMode` is `None`. |
 | `FolderPath` | Folder Path | `string` | — | The Orchestrator folder containing the process. Leave empty to use the folder of the current process. |
 
 ### Output
@@ -37,7 +37,7 @@ Initiates any type of job (Agent, Agentic process, RPA workflows, API workflow, 
 
 The behavior and available properties depend on the `ExecutionMode` value:
 
-| `ExecutionMode` | Behavior | `TimeoutMS` | `ContinueOnError` | `ContinueWhenFaulted` | Output |
+| `ExecutionMode` | Behavior | `TimeoutMS` | `ContinueOnError` | `FailWhenFaulted` | Output |
 |---|---|---|---|---|---|
 | `None` (Do not wait) | Starts the job and returns immediately without waiting. | Read-only | Read-only | Read-only | `Job` is populated with basic job info; no output arguments. |
 | `Busy` (Wait for job completion) | Starts the job and blocks the current robot until the job completes or times out. | Editable | Editable | Editable | `Job` is fully populated including output arguments. |
@@ -63,7 +63,7 @@ The behavior and available properties depend on the `ExecutionMode` value:
     ProcessName="[&quot;InvoiceProcessor&quot;]"
     ExecutionMode="Busy"
     TimeoutMS="[600000]"
-    ContinueWhenFaulted="False"
+    FailWhenFaulted="True"
     Job="{x:Reference jobData}" />
 ```
 
@@ -82,6 +82,6 @@ The behavior and available properties depend on the `ExecutionMode` value:
 - **Suspend mode** requires a persistence-enabled environment. The calling workflow is suspended and resumed by the Orchestrator persistence infrastructure once the triggered job finishes. This allows the calling robot to be freed while waiting.
 - Input and output arguments for the triggered process are configured via the dynamic **Arguments** / **Input** / **Output** properties in the designer. The designer auto-imports the argument schema from the selected process when `ProcessName` is set to a literal string.
 - The input can be provided in three modes selectable via the designer menu: **Data Mapper** (structured schema), **Object** (single typed variable), or **Dictionary** (key-value pairs of arguments).
-- `ContinueWhenFaulted` is the inverse of the underlying `FailWhenFaulted` property: setting `ContinueWhenFaulted = True` sets `FailWhenFaulted = False`.
+- The designer shows `FailWhenFaulted` inverted, as **Continue when job fails**. `ContinueWhenFaulted` exists only in the designer; do not write it in XAML.
 - `Machine` and `Account` support auto-complete from Orchestrator-connected data sources. Leave empty to allow Orchestrator to assign automatically.
 - `FolderPath` supports Orchestrator modern folder paths (e.g., `Finance/Invoices`).
