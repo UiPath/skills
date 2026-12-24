@@ -300,7 +300,7 @@ grep -ri "apikey\|api_key\|secret\|token" --include="*.xaml" --include="*.cs" --
 
 **Detection:** Inspect Catch types; generic-only handling is a code smell.
 
-**Fix:** Catch specific types first, such as `TimeoutException`, `SelectorNotFoundException`, and `BusinessRuleException`. Add a final `System.Exception` safety catch that logs full details and rethrows.
+**Fix:** Add a Catch for each type that needs its own handling, such as `TimeoutException`, `SelectorNotFoundException`, and `BusinessRuleException`, and a `System.Exception` safety catch that logs full details and rethrows. Do not report the order of Catches in XAML: the closest type runs, whatever the order.
 
 ### Missing Retry Logic for External Calls
 
