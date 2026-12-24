@@ -32,7 +32,7 @@ A SAP session window is identified by `app`, `cls` and its title, which is the c
 
 ## Acting on SAP GUI controls
 
-**Sign-in and the status bar** have activities too: SAP Logon opens the connection, SAP Login enters the credentials, Read Status Bar returns the message with its type.
+**Sign-in and the status bar** have activities too: SAP Logon opens the connection (SAP GUI for Windows only), SAP Login enters the credentials, Read Status Bar returns the message with its type.
 
 **Toolbars and menus.** Application-toolbar buttons and menu positions shift between screens (the SAP GUI attribute reference): drive them with the SAP activities (Click Toolbar Button, Select Menu Item, Call Transaction), not with selectors, when the tooltip or menu text is known, and otherwise target the id on the screen the source pressed it on, flagged `positional`. How each activity matches and waits, how a transaction is left, and how a tab, a combo box entry or a table row is selected: the activity docs and the UI Automation package's SAP Automation Guide.
 
