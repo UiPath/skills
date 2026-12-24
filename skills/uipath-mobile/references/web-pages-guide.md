@@ -72,7 +72,7 @@ uip mobile screens get --session '<SESSION_NAME>' --output json
 | Command | On a page |
 | --- | --- |
 | `elements tap <REF>` | A click on the element |
-| `elements tap --locator "<LOCATOR>" --strategy <STRATEGY>` | `css` or `xpath` only. `id`, `accessibility-id`, `uiautomator` and `class-chain` are refused (exit 3) |
+| `elements tap --locator '<LOCATOR>' --strategy <STRATEGY>` | `css` or `xpath` only. `id`, `accessibility-id`, `uiautomator` and `class-chain` are refused (exit 3) |
 | `elements tap --x <X> --y <Y>` | Clicks the element at that point, in CSS pixels |
 | `elements tap --count 2` | Two clicks |
 | `elements tap --duration <MS>` | Refused: a page takes no long press |
@@ -81,13 +81,13 @@ uip mobile screens get --session '<SESSION_NAME>' --output json
 | `keys press --key back` | A step back in the page's history, on iOS too |
 | `keys press --key enter` | Enter in the field that has the focus |
 | `gestures swipe --direction <DIRECTION>` | Scrolls 65% of the part in view; `Action` has `ScrollX` and `ScrollY` |
-| `links open "<URL>"` | Loads the link in the page (browser session, page context) |
+| `links open '<URL>'` | Loads the link in the page (browser session, page context) |
 | `apps activate`, `apps terminate`, `keys hide-keyboard`, device keys | Act on the device in any context; the page is read after them |
 
 An id the task gives for a page element is a `css` locator:
 
 ```bash
-uip mobile elements tap --locator "#<ELEMENT_ID>" --strategy css --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
+uip mobile elements tap --locator '#<ELEMENT_ID>' --strategy css --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
 ```
 
 ## Covered Elements

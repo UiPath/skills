@@ -138,7 +138,7 @@ One kind of target per command:
 | Target | Form |
 | --- | --- |
 | Ref | `<REF>` before the options |
-| Locator | `--locator "<LOCATOR>" --strategy <STRATEGY>` |
+| Locator | `--locator '<LOCATOR>' --strategy <STRATEGY>` |
 | Point | `--x <X> --y <Y>`, in the units of the `X` and `Y` columns, inside the latest screen |
 
 | Option | Meaning |

@@ -131,7 +131,7 @@ Every command takes `--output json`. All but the `sessions` commands take `--ses
 | `uip mobile sessions list` | | Lists the sessions of the state folder, newest first, open and closed. |
 | `uip mobile sessions delete <SESSION_NAME> --yes` | | Ends the session, which frees the device, and marks it closed. |
 | `uip mobile screens get` | | Reads the screen: up to 80 elements as a table with refs, and `Screenshot`. `--detail full`: up to 1,000. |
-| `uip mobile elements tap <REF>` | A | Taps an element. Other targets: `--locator "<LOCATOR>" --strategy <STRATEGY>`, or `--x <X> --y <Y>`. `--count 2`: double tap. `--duration 2000`: long press. |
+| `uip mobile elements tap <REF>` | A | Taps an element. Other targets: `--locator '<LOCATOR>' --strategy <STRATEGY>`, or `--x <X> --y <Y>`. `--count 2`: double tap. `--duration 2000`: long press. |
 | `uip mobile elements set-text <REF> --text '<TEXT>'` | A | Replaces the text of a field. A secret: `--text-file <SECRET_FILE>` (Rule 6). |
 | `uip mobile elements clear <REF>` | A | Clears the text of a field. |
 | `uip mobile elements get <REF>` | | Reads the whole text of an element; `--attribute <ATTRIBUTE_NAME>` reads one attribute. |
@@ -156,7 +156,7 @@ Try these in order, and stop at the first that gives a target:
 1. A row of the latest screen: match the `Text`, `Description` and `Id` columns, then `Class` and `Flags` (`clickable`, `focusable`, `scrollable`, `checked`, `unchecked`, `password`, `focused`, `selected`, `covered`, `disabled`).
 2. `Instructions` says more elements are not listed (the table holds 80): `uip mobile elements list --search '<TEXT>' --session <SESSION_NAME> --output json`. Its rows carry refs.
 3. The element is further down or to the side: swipe (`--direction up` moves the finger up and shows what is further down), then use the screen the swipe returned. When a swipe returns the same rows, the screen is at its end that way, or the swipe began on a part that does not scroll: swipe inside the `scrollable` element by its ref.
-4. A locator the task or the app's developers give: `uip mobile elements tap --locator "<LOCATOR>" --strategy <STRATEGY> --session <SESSION_NAME> --description '<DESCRIPTION>' --output json`. Native screen: `accessibility-id`, `id`, `xpath`, `uiautomator` (Android) or `class-chain` (iOS). Page: `css` or `xpath` only.
+4. A locator the task or the app's developers give: `uip mobile elements tap --locator '<LOCATOR>' --strategy <STRATEGY> --session <SESSION_NAME> --description '<DESCRIPTION>' --output json`. Native screen: `accessibility-id`, `id`, `xpath`, `uiautomator` (Android) or `class-chain` (iOS). Page: `css` or `xpath` only.
 5. A point, `--x <X> --y <Y>`, in the units of the `X` and `Y` columns, only for something no row and no locator reaches (a drawing, a map, a game view). Never tap a point when a row exists.
 
 A field holds text: read it from the `Text` column; `uip mobile elements get <REF>` gives the whole text when the table cut it short (`…`).
