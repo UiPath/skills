@@ -1,8 +1,9 @@
 # Insights — Investigation Playbooks
 
 Each playbook below is one `uip insights jobs investigate` subcommand, which runs the whole
-sequence in a single call and returns the arithmetic already done. Use the subcommand. The chains
-here are the fallback for a CLI that predates it, and the reference for what each playbook reads.
+sequence in a single call and returns the arithmetic already done. CLI 1.209 and older don't have
+it: use the chains here. On a newer CLI use the subcommand, and read the chains as the reference for
+what each playbook reads.
 
 | Playbook | Subcommand | Reads |
 |---|---|---|
@@ -30,6 +31,9 @@ shape:
 Each command's `Instructions` names the caveats on the numbers it just returned. Quote those.
 
 ## The chains, for a CLI without the verb
+
+A CLI without the verb also prints the raw response, not the column names used below. Translate them
+with Raw Output in [`jobs-commands-guide.md`](jobs-commands-guide.md#raw-output-cli-1209-and-older).
 
 Step-by-step playbooks for common job monitoring scenarios. Each playbook shows the exact commands to run and how to interpret the results.
 
