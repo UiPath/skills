@@ -171,14 +171,14 @@ after the build.
   every value it can take, including `other` where the list is open, in its description. An extraction step reading
   the `.dmn` returns only values it is given; without them it writes free text that no cell matches. With a catalog,
   the values are the catalog's allowed values, exactly.
-- **Mark where each input's value comes from.** Give each `<inputData>` one `uipath:inputHints`; read how with
-  `uip rules extensions get --output json` (`Data.Schema`). `fromDocument` only for a value the file a request arrives
-  with holds, its `source` naming that file, the same on every input read from it: never a section inside it, nor the
-  policy the rules were read from. A part of a printed value (one code inside a modifier) is still `fromDocument`,
-  its `instructions` saying which part and what it looks like (the first letter of the two-letter modifier), so
-  extraction returns that part alone, never the whole value. Everything else is `fromSystem`, including another
-  decision's result. A `fromDocument` input's cells test only what its `instructions` ask extraction to return. Check
-  them with `validate` and `uip rules inputs list --dmn <DMN_FILE> --from document`, and change each hint in
+- **Mark where each input's value comes from.** Give each `<inputData>` one `uipath:inputHints`; read how with `uip
+  rules extensions get --output json` (`Data.Schema`). `fromDocument` for every value the file a request arrives with
+  holds, and only those, its `source` naming that file, the same on every input read from it: never a section inside it,
+  nor the policy the rules were read from. A part of a printed value (one code inside a modifier) is still
+  `fromDocument`, its `instructions` saying which part and what it looks like (the first letter of the two-letter
+  modifier), so extraction returns that part alone, never the whole value. Everything else is `fromSystem`, including
+  another decision's result. A `fromDocument` input's cells test only what its `instructions` ask extraction to return.
+  Check them with `validate` and `uip rules inputs list --dmn <DMN_FILE> --from document`, and change each hint in
   `Data.Refused`.
 - **Describe every input.** Give each `<inputData>` a `<description>`: what the caller supplies, in the policy's words,
   with its unit, the page it comes from, the document or system its value comes from, and what a blank means for it:
