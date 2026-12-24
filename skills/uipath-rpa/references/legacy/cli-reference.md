@@ -242,7 +242,7 @@ uip docsai ask "REFramework MaxRetryNumber and retry logic" --output json
 | `"file not found"` | Wrong XAML path | Verify `<xaml-path>` is a full path to an existing `.xaml` |
 | `"package not found"`, `"version not available"` | Missing NuGet dependency | Ask the user to install it in Studio or check NuGet feeds |
 | `"not authenticated"`, 401 | Cloud authentication | Run `uip login` and retry |
-| 403 | Missing permission or token scope | Run `uip login status`. If logged in to the right tenant, do not log in again; tell the user what was refused and to ask their administrator |
+| 403 | Missing permission or token scope | If already logged in to the right tenant, do not log in again; tell the user what was refused and to ask their administrator |
 | `"UiRobot not found"` | UiRobot.exe absent/not in PATH | Pass `--robot-path` or ask the user to install UiPath Robot |
 | `"timeout"`, `"ETIMEDOUT"` | Command too slow | Increase `--timeout` |
 | `"compilation error"` in validate | XAML errors | Parse details, fix XAML, re-validate |
