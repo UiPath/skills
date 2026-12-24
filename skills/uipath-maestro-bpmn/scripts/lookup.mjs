@@ -15,7 +15,7 @@ export function kindOf(type) {
   if (/^DataFabric\./.test(type)) return { kind: 'Entity', noun: 'a Data Fabric entity and connection' };
   if (/^Orchestrator\.BusinessRules/.test(type)) return { kind: 'Rule', noun: 'a business rule' };
   if (/^Intsvc\./.test(type)) return { kind: 'Connection', noun: 'a connection' };
-  return { kind: null, noun: 'its resource' };
+  return { kind: null, noun: /^IXP\./.test(type) ? 'a document extraction model' : 'its resource' };
 }
 const SKIP = new Set('a an and any are as at be by can do each for from get has have if in into is it its make new of on or out run send set start step that the their them then this to up use wait when with event task process'.split(' '));
 // The words of a name that can tell one resource from another, without their endings: "Classifying invoices" -> classify, invoic
@@ -73,7 +73,7 @@ export function lookup(run, needs, solution) {
   const rowsOf = (key) => { const r = got.get(key); return !r ? { bad: 'the lookup took too long' } : !r.ok || !Array.isArray(r.data) ? { bad: r.message ?? 'the lookup failed' } : { rows: r.data }; };
   const read = (p) => {
     const me = got.get('User')?.ok ? got.get('User').data : null;
-    if (!p.kind) return { rows: [], why: 'not looked up' };
+    if (!p.kind) return { rows: [], why: 'not checked: this script has no lookup for it' };
     if (p.kind === 'Process' || p.kind === 'Queue') {
       const tried = p.stems.filter((w) => searched.has(`${p.kind} ${w}`)), keys = tried.map((w) => `${p.kind} ${w}`), all = keys.map(rowsOf), bad = all.find((a) => a.bad);
       if (bad || !keys.length) return { rows: [], why: `not checked: ${bad?.bad ?? 'its name gives no word to search for'}` };

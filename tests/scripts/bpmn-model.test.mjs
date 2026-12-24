@@ -444,4 +444,6 @@ test("an empty lookup says what was searched, and a shortened one says so", asyn
   assert.match(some.why, /^not connected; 3 of 4 shown, such as Invoice 1/);
   const entity = await lookedUp([{ step: "Create a record", id: "y", type: "DataFabric.CreateRecord" }], () => ({ ok: true, data: [] }));
   assert.match(entity[0].why, /^not checked: its name gives no word/);
+  const [ixp] = await lookedUp([{ step: "Read the invoice", id: "z", type: "IXP.Extraction" }], () => ({ ok: true, data: [] }));
+  assert.deepEqual([ixp.missing, ixp.why], ["a document extraction model", "not checked: this script has no lookup for it"]);
 });
