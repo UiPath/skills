@@ -78,7 +78,7 @@ Copy card containers from [common-activity-card.md](../common-activity-card.md);
 
 ## XAML File Anatomy
 
-`x:Class` is the file's project-relative path without `.xaml`, separators as underscores: `Workflows/SendEmail.xaml` → `Workflows_SendEmail`; dots fail with *"Invalid ActivityBuilder name … Suggested name …"*. In a C# project the root also carries `sap2010:ExpressionActivityEditor.ExpressionActivityEditor="C#"`, as `init` writes it in `Main.xaml`: without it Studio opens the file as VisualBasic and refuses it, while `validate` and `build` pass.
+`x:Class` is the file's project-relative path without `.xaml`, separators, spaces and hyphens as underscores: `Workflows/Send - Email.xaml` → `Workflows_Send___Email`. Dots fail with *"Invalid ActivityBuilder name … Suggested name …"*, and a hyphen fails once an argument has a default (*"is not a valid XAML member name"*). `<x:Members>` is the root's first child: placed after the `TextExpression` blocks, it makes `pack` write an entry point without arguments, which neither `validate` nor `pack` reports. In a C# project the root also carries `sap2010:ExpressionActivityEditor.ExpressionActivityEditor="C#"`, as `init` writes it in `Main.xaml`: without it Studio opens the file as VisualBasic and refuses it, while `validate` and `build` pass.
 
 ```xml
 <Activity mc:Ignorable="sap sap2010 sads" x:Class="FolderName_FileName"
@@ -91,6 +91,10 @@ Copy card containers from [common-activity-card.md](../common-activity-card.md);
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   <!-- package xmlns -->
   >
+  <x:Members>
+    <x:Property Name="in_Name" Type="InArgument(x:String)" />
+    <x:Property Name="out_Result" Type="OutArgument(x:Int32)" />
+  </x:Members>
   <TextExpression.NamespacesForImplementation>
     <sco:Collection x:TypeArguments="x:String" xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib">
       <x:String>System</x:String><x:String>System.Collections.Generic</x:String><x:String>System.Linq</x:String>
@@ -101,10 +105,6 @@ Copy card containers from [common-activity-card.md](../common-activity-card.md);
       <AssemblyReference>System</AssemblyReference>
     </sco:Collection>
   </TextExpression.ReferencesForImplementation>
-  <x:Members>
-    <x:Property Name="in_Name" Type="InArgument(x:String)" />
-    <x:Property Name="out_Result" Type="OutArgument(x:Int32)" />
-  </x:Members>
   <Sequence DisplayName="Main Sequence" sap2010:WorkflowViewState.IdRef="Sequence_1">
     <Sequence.Variables><Variable x:TypeArguments="x:String" Name="tempVar" Default="hello" /></Sequence.Variables>
   </Sequence>

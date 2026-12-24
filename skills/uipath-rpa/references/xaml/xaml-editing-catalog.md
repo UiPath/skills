@@ -92,14 +92,24 @@ Project-wide variables and constants live in `.project/globalVariables.json`, on
     "UnresolvedTypeFullyQualifiedName": null,
     "Expression": null,
     "IsLiteral": false
+  },
+  {
+    "Constant": true,
+    "Name": "StatusFailed",
+    "TypeFullyQualifiedName": "System.String, System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e",
+    "UnresolvedTypeFullyQualifiedName": null,
+    "Expression": "\"FAILED\"",
+    "IsLiteral": false
   }
 ]
 ```
 
-`TypeFullyQualifiedName` is the assembly-qualified type name, as Studio writes it for a variable of that type. A constant has `"Constant": true` and its value as an expression in `Expression` (`"\"00:20:00\""` for a text constant).
+`TypeFullyQualifiedName` is the assembly-qualified type name, as Studio writes it for a variable of that type. A constant holds its value as an expression: a text keeps its quotes, a number stands bare (`"3"`).
+
+Each workflow that reads one imports its namespace ([§ Adding Namespace Imports](#adding-namespace-imports)): `GlobalConstantsNamespace` for a constant, `GlobalVariablesNamespace` for a variable. Without the import `build` fails with `BC30451: '<NAME>' is not declared`.
 
 - **VB expressions** read both by name: `<NAME>("Key")`, `TimeSpan.Parse(<CONSTANT>)`.
-- **C# expressions** qualify them: `GlobalVariables.<NAME>["Key"]` with `GlobalVariablesNamespace` among the namespace imports, `GlobalConstants.<CONSTANT>` with `GlobalConstantsNamespace` ([§ Adding Namespace Imports](#adding-namespace-imports)).
+- **C# expressions** qualify them: `GlobalVariables.<NAME>["Key"]`, `GlobalConstants.<CONSTANT>`.
 
 ### Expressions
 
