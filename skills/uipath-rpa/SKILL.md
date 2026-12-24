@@ -171,6 +171,7 @@ Follow [execution-maps-guide.md](references/execution-maps-guide.md) and the tas
 | UI automation | Both | UIA package guide `{PROJECT_DIR}/.local/docs/packages/UiPath.UIAutomation.Activities/ui-automation-guide.md` |
 | Share OR selectors/UI Library | Both | [uia-policies-catalog.md § Object Repository as a Published UI Library](references/uia-policies-catalog.md) |
 | Run/debug UIA | Both | [uia-policies-catalog.md § Running UI Automation Workflows](references/uia-policies-catalog.md) |
+| Headless browser, compact or incomplete page | Both | [uia-policies-catalog.md § Headless Browser Window Size](references/uia-policies-catalog.md#headless-browser-window-size) |
 | Drive captured controls | Both | UIA package guide § Control-Specific Interaction Patterns |
 | Excel/Word/Mail/etc. | Both | `.local/docs/packages/{PackageId}/`, fallback `references/activity-docs/{PackageId}/{closest}/` |
 | Manipulate data (DataTable/LINQ, strings, RegEx, DateTime, collections, JSON) | Both | [data-manipulation-guide.md](references/data-manipulation-guide.md) |

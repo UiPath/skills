@@ -62,9 +62,9 @@ Repeat until the workflow completes successfully. Each failure advances the app 
 
 ## Headless Browser Window Size
 
-A headless Chrome or Edge starts with an 800x600 screen and a page area of about 764x485. Responsive sites then render their compact layout: tiles, table rows or columns are missing, with no error from the browser. Size the browser before changing selectors or adding workarounds.
+A headless Chrome or Edge starts with an 800x600 screen. Responsive sites then render their compact layout: tiles, table rows or columns are missing, with no error from the browser. Size the browser before changing selectors or adding workarounds.
 
-**Fix:** give the browser both launch arguments, in the `Arguments` of the screen's `TargetApp`:
+**Fix:** set both of these as the launch arguments of the screen's target app:
 
 ```text
 --window-size=1920,1080 --screen-info={1920x1080}
@@ -75,9 +75,9 @@ A headless Chrome or Edge starts with an 800x600 screen and a page area of about
 - Leave `WindowResize` at `None`. In headless mode `Maximize` fails the card with "does not support this kind of operation".
 - The arguments apply only when the card opens a new browser. With `OpenMode` `IfNotOpen`, a browser left open by an earlier run keeps its old size.
 
-Set them on the Object Repository screen: follow the package's `references/object-repository-guide.md` § Update an existing screen, and change the definition with `target-app update-definition --arguments`. Activities linked to the screen need no relink. `--arguments` needs `UiPath.UIAutomation.Activities` `26.10.11` or newer.
+Store them on the Object Repository screen with the OR CLI, by updating the screen's target app; activities linked to the screen need no relink. Steps and syntax: the package's Object Repository guide and CLI reference, routed from `ui-automation-guide.md` § Documentation. When the installed package's CLI has no option for the launch arguments, upgrade the package. An update replaces the stored value, so include any argument the screen already has.
 
-`--arguments` replaces the stored value, so include any argument the screen already has. Capture and verify targets at the size the workflow runs with: a responsive page can have different elements at another size.
+Capture and verify targets at the size the workflow runs with: a responsive page can have different elements at another size.
 
 ## Placeholder-Selector Stub Pattern
 
