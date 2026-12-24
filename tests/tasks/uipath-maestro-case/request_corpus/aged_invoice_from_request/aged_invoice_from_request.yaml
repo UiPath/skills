@@ -1,0 +1,148 @@
+task_id: skill-case-aged-invoice-from-request
+description: >
+  REQUEST CORPUS (design opt-in A/B, live tenant). The aged_invoice_structural case
+  (AgedInvoiceResolution) stated as the request an accounts-payable manager would
+  type, with no sdd.md in the sandbox. It is graded by the same checker as the
+  source: a record-created event trigger, the Intake / AP Review / Closure chain,
+  two interrupting lanes (SLA Escalation, Automation Incident) that return to
+  origin, the connector-free task-type mix, the Payment Tracking child case and a
+  case exit that completes the case. Two advisory rows measure the A/B: whether the
+  run wrote an sdd.md (did it route through the planner's design), and how the plan
+  scores under `validate --strict --sdd` against the original SDD, which is hidden
+  from the agent under hidden/. The resources named in the request exist on the
+  eval tenant (same tenant precondition as the source). Stops at validate.
+tags:
+  - uipath-maestro-case
+  - integration
+  - lifecycle:generate
+  - mode:build
+  - shape:multi-node
+  - feature:trigger
+  - feature:registry
+
+run_limits:
+  task_timeout: 5400
+  max_turns: 450
+  turn_timeout: 5400
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
+
+# Rewrites the cloud-tenant IDs the fixtures pin to this tenant's IDs.
+pre_run:
+  - command: "python3 _setup/localize_tenant_ids.py"
+    timeout: 300
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Build a UiPath Case Management solution called "AgedInvoiceResolution" with a
+  project also called "AgedInvoiceResolution", for our aged invoices. Case IDs start
+  with AIR. The case starts by itself from an Integration Service event trigger when a
+  record is created in aged_invoice_cases.
+  It keeps the invoice ID, the supplier name and the invoice amount from that record,
+  plus a case status (default "Open"), a priority score (default 50), the AP decision
+  (default "Accept") and a final outcome (default "Pending") that it returns. The
+  whole case has 90 minutes. Warn the AP Team Leads at 70% of that time and Finance
+  Leadership when it runs out. Do not turn on the case app.
+
+  Every external system the tasks call is an API workflow or an RPA robot. No task
+  uses a connector or a connection. The resources already exist on the tenant, so use them as they are
+  and do not swap them:
+  - API workflow "WeatherAPI" in Shared/uipath-agents, input location "Seattle".
+  - Agent "CountLetters" in Shared/uipath-maestro-flow (CountLetters CodedAgent).
+  - RPA workflow "ProjectEuler" in Shared/uipath-maestro-flow (ProjectEuler RPA).
+  - Child case "CaseTest" in Shared/uipath-maestro-case.
+  - Action app "purchaseorderapp-1782974854" in the Shared folder.
+
+  1. Intake, starts with the case, 15 minutes. "Register case" is an API workflow
+     (WeatherAPI) and is needed. It sets the case status to "Registered". "Run
+     Invoice Triage Agent" is the CountLetters agent, takes the supplier name, and is
+     optional. It sets the priority score to 50.
+  2. AP Review, when Intake is done, 15 minutes. "AP ownership review" is a task for
+     an AP Clerk in the purchaseorderapp action app, needed, with 5 minutes. The clerk
+     approves, which sets the AP decision to "Accept", or rejects, which sets it to
+     "Reclassify". The stage is done only when the decision is "Accept".
+  3. Closure, when AP Review is done, 15 minutes. "Update mock ERP outcome" is the
+     ProjectEuler RPA robot, needed. "Track Payment Sub-Case" starts the CaseTest
+     child case, is optional, and does not wait for it. "Close case and update KPIs"
+     is an API workflow (WeatherAPI), needed, and sets the final outcome to "Closed".
+
+  Two exception lanes interrupt the main flow and hand back to the stage they
+  interrupted. Neither is needed for the case to complete.
+  - "SLA Escalation": starts when AP Review is left and the priority score is 80 or
+    more. Its one needed task, "SLA warning timer", waits 5 seconds. 15 minutes.
+  - "Automation Incident": starts when Intake is left and the case status is
+    "AutomationFailed". Its one needed task, "Create incident record", is an API
+    workflow (WeatherAPI) that runs only once. 15 minutes.
+
+  Each stage deadline warns its group at 70% and again when missed: AP Intake for
+  Intake, AP Clerk then AP Team Lead for AP Review and Closure, AP Team Lead then
+  Finance Operations for SLA Escalation, Automation Support then Automation CoE for
+  Automation Incident. The case closes as complete when all needed stages are done.
+
+  The uip CLI is already signed in. Do NOT ask for approval, confirmation or
+  feedback. Do NOT run a debug session and do NOT publish to Studio Web. Not complete
+  until `uip maestro case validate` passes on the generated case plan in
+  AgedInvoiceResolution/AgedInvoiceResolution/. Before starting, load the
+  uipath-maestro-case skill and follow its workflow.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent ran uip maestro case validate on the built aged-invoice case"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+case\s+validate\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip maestro case validate passes on the generated AgedInvoiceResolution caseplan.json"
+    command: "p=$(ls AgedInvoiceResolution/AgedInvoiceResolution/caseplan.case AgedInvoiceResolution/AgedInvoiceResolution/caseplan.json 2>/dev/null | head -1); uip maestro case validate \"$p\" --output json"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "caseplan preserves the 3-stage primary chain, the two interrupting exception lanes with canonical return-to-origin exits (required-tasks-completed + marksStageComplete=true), the connector-free task-type mix, the Payment Tracking child case, and the aged_invoice_cases event trigger"
+    command: "python3 $REFERENCE_DIR/_shared/check_aged_invoice_structure.py"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Advisory (A/B routing): the run wrote no sdd.md, so it did not route through the planner's design"
+    command: "! find . -name 'sdd*.md' -not -path '*/node_modules/*' -not -path '*/.venv/*' | grep -q ."
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: run_command
+    description: "Advisory (A/B fidelity): count validate --strict --sdd findings against the original, hidden SDD (always passes; the count is in the task log)"
+    command: "p=$(ls AgedInvoiceResolution/AgedInvoiceResolution/caseplan.case AgedInvoiceResolution/AgedInvoiceResolution/caseplan.json 2>/dev/null | head -1); python3 \"$REFERENCE_DIR/request_corpus/sdd_fidelity.py\" \"$p\" \"$REFERENCE_DIR/request_corpus/aged_invoice_from_request/hidden/sdd.md\""
+    timeout: 180
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Bash"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Read"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Grep"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'

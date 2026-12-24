@@ -1,0 +1,134 @@
+task_id: skill-case-sla-from-request
+description: >
+  REQUEST CORPUS (design opt-in A/B). The sla_from_sdd case (WarrantyClaimTriage)
+  stated as the request a claims manager would type, with no sdd.md in the sandbox.
+  It is graded by the same checker as sla_from_sdd: case and three stage SLAs, a
+  condition-based override on Assessment, the Intake breach as a task inside Intake,
+  the Assessment breach as an interrupting lane that hands back, a non-completing case
+  exit and an adhoc optional task. Two advisory rows measure the A/B: whether the run
+  wrote an sdd.md (did it route through the planner's design), and how the plan scores
+  under `validate --strict --sdd` against the original SDD, which is hidden from the
+  agent under hidden/. Builds offline with placeholders; stops at validate.
+tags:
+  - uipath-maestro-case
+  - integration
+  - mode:build
+  - lifecycle:generate
+  - shape:multi-node
+  - feature:escalation
+
+run_limits:
+  task_timeout: 3600
+  max_turns: 200
+  turn_timeout: 1800
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Build a case called WarrantyClaimTriage (case IDs start with WCT) for warranty claims.
+  Someone starts it by hand with the claim reference, the product serial and the claimed
+  amount (claimValue, default 0). The whole claim should be resolved within 5 days; warn
+  the claims leads at 70% and again when it's missed.
+
+  1. Intake: an API workflow, Validate Claim Details, checks the claim and records
+     whether the paperwork is complete. Intake has 1 day. If Intake misses its day, a
+     claims handler gets a "Chase Missing Paperwork" task right there in Intake. Only on
+     a miss, not on every claim. Handlers can also add evidence at any time with an
+     optional "Add Claim Evidence" task.
+  2. Assessment, only once the paperwork is complete: an agent, Assess Damage, records
+     the damage category, then a claims assessor takes the Assessor Decision: Settle or
+     Reject. Assessment has 2 days, but only 4 hours when the claim is over 5000. If
+     Assessment misses its deadline, a claims lead takes the claim over in an "Escalation
+     Review" and then hands it back to the assessor.
+  3. Settlement, when the assessor settles: an API workflow, Issue Settlement, records
+     the settlement reference. Settlement has 1 day.
+
+  When the assessor rejects, the claim goes to "Claim Rejected", where an API
+  workflow, Record Rejection, notifies the claimant and closes the claim. That closes the
+  case as rejected, not as resolved. Return the final outcome (claimOutcome, default
+  "Pending"). Warn the handlers at 75% of each stage deadline and the leads when one is
+  missed.
+
+  None of the automations, the agent or the people exist on the tenant yet, so leave
+  them unresolved. Do NOT query the tenant registry, connections, or users.
+
+  Not complete until `uip maestro case validate` passes on the generated case plan. Stop
+  there: do not publish, upload, or run a debug session. Do NOT ask for approval,
+  confirmation, or feedback. Before starting, load the uipath-maestro-case skill and
+  follow its workflow.
+
+success_criteria:
+  - type: run_command
+    description: "a case plan was generated"
+    command: "find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | grep -q ."
+    timeout: 15
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip maestro case validate passes on the generated case plan"
+    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); uip maestro case validate \"$p\" --output json"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: >
+      the requested SLA behaviour reached the plan (the sla_from_sdd checker): case and
+      three stage SLAs, the high-value override on Assessment, Chase Missing Paperwork
+      on its own task entry inside Intake, an interrupting Escalation Review that
+      returns to origin, a non-completing case exit and an adhoc optional task
+    command: "python3 $REFERENCE_DIR/_shared/check_sla_from_sdd.py"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Advisory (A/B routing): the run wrote no sdd.md, so it did not route through the planner's design"
+    command: "! find . -name 'sdd*.md' -not -path '*/node_modules/*' -not -path '*/.venv/*' | grep -q ."
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: run_command
+    description: "Advisory (A/B fidelity): count validate --strict --sdd findings against the original, hidden SDD (always passes; the count is in the task log)"
+    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); python3 \"$REFERENCE_DIR/request_corpus/sdd_fidelity.py\" \"$p\" \"$REFERENCE_DIR/request_corpus/sla_from_request/hidden/sdd.md\""
+    timeout: 180
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: command_not_executed
+    description: "no mutating case CLI verbs: the plan is authored through the builder SDK"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+case\s+(cases|stages|tasks|[a-z-]*conditions)\s+(add|update|remove)(?![^;&|\n]*\s(?:--help|-h)(?![\w-]))'
+
+  - type: command_not_executed
+    description: "no debug run: this case is HITL- and SLA-driven and cannot run headless"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+case\s+debug'
+
+  - type: command_not_executed
+    description: "no publish: the task stops at validate"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+solution\s+(publish|upload)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Bash"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Read"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Grep"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'

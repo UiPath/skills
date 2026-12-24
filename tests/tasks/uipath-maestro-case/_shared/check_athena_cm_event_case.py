@@ -125,7 +125,11 @@ def assert_task_flags(task: dict, task_name: str) -> None:
     required, run_once = TASK_FLAGS[task_name]
     if task.get("type") != "process":
         fail(f"{task_name} must be a process task; got {task.get('type')!r}")
-    actual = (task.get("isRequired"), task.get("shouldRunOnlyOnce"))
+    # An absent shouldRunOnlyOnce runs as false: the case converter reads it as
+    # `task.shouldRunOnlyOnce ?? false` (PO.Frontend CaseManagementTaskUtils.tsx
+    # taskRunOnlyOnceSetting), and PIMS maps it the same way (CaseRulesMapper.cs).
+    # A task that must run once still has to set true.
+    actual = (task.get("isRequired"), task.get("shouldRunOnlyOnce", False))
     if actual != (required, run_once):
         fail(
             f"{task_name} must have isRequired={required} and "
