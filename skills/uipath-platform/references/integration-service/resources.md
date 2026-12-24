@@ -169,6 +169,20 @@ Do not drop the picker field and retry when the lookup fails: a design action wi
 
 > **Update** (PATCH) = change specific fields. **Replace** (PUT) = overwrite entire record. Default to **Update** unless the user says "replace" or "overwrite".
 
+### Download a file
+
+Save a file that an operation returns with `--destination`. `describe` shows whether the operation is `get` (Retrieve) or `list` (List).
+
+```bash
+uip is resources run list "uipath-microsoft-onedrive" "DownloadFile" \
+  --connection-id "<CONNECTION_ID>" --query "referenceID=<REFERENCE_ID>" \
+  --destination ./report.xlsx --output json
+```
+
+`Data` then has `SavedTo`, `ContentType` and `Size` in bytes. Without `--destination`, a file that is not UTF-8 text is in `Data.Base64`, which for a large file fills your context, so always pass `--destination`.
+
+`--destination` needs uip 1.210.0 or newer. On `unknown option '--destination'`, update uip. Do not read the file from `Data` with an older version: binary content is damaged there.
+
 ### `run script` — run an action script
 
 A v4 activity is an action script, not a CRUD object, so `run <verb>` cannot
