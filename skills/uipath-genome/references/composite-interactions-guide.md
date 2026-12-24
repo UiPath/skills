@@ -111,7 +111,7 @@ Source switched to key-event input for the fields that follow.
 The source either set a field's value (its previous content replaced, no key events) or typed key by key after the current content (optionally with a delay between keys).
 
 - **Naive mapping that fails:** one Type Into default for both
-- **Build:** Setting → the field is emptied first (`EmptyFieldMode` `SingleLine`, the default; `MultiLine` for a text area, which the default empties only in part) and the value entered; key events only where the page reacts to keys (a type-ahead, an input mask). Typing → key events, the field **not** emptied (`EmptyFieldMode` `None`), the source's delay between keys kept, and an Expected text that allows for what was there, since the default check expects the typed text alone. The source guide's step vocabulary says which source call is which
+- **Build:** Setting → the field is emptied first (`EmptyFieldMode` `SingleLine`, the default; `MultiLine` for a text area, which the default empties only in part) and the value entered; key events only where the page reacts to keys (a type-ahead, an input mask). Typing → key events, the field **not** emptied (`EmptyFieldMode` `None`), the source's delay between keys kept, and, where the field is checked, an Expected text that allows for what was there, since the default check expects the typed text alone. The source guide's step vocabulary says which source call is which
 - **Derived elements:** none
 
 ## Derived elements — every part that derives one
@@ -130,7 +130,7 @@ Actions without a control map to target-less activities, not to invented element
 - **Force-close a process:** Kill Process.
 - **Bring a window to the front:** `ActivateBefore` on the Click, Type Into or Keyboard Shortcuts that next acts in it; before any other activity, Window Operations (next row).
 - **Maximise the window the card opens:** the card's `WindowResize` `Maximize`.
-- **Maximise a window later, give it the size the source starts it with, bring one to the front, or close one before its card's work ends:** Window Operations inside a card attached to a window-level screen (a screen with no elements).
+- **Maximise a window later, give it the size the source starts it with, bring one to the front, or close one before its card's work ends:** Window Operation inside a card attached to a window-level screen (a screen with no elements); a size is its `Move` with `Width` and `Height`.
 - **Desktop screenshot on error:** Take Screenshot with no target.
 - **"The dialog appears within N seconds":** the first activity that targets the dialog, with N as its timeout. The click that opens it is verified on an element only the dialog has: a title only ranks an application's windows, so the next activity can otherwise act on a like-named control in the window behind it. Add a Check App State on the dialog's captured button or on the window-level screen only where the source branched on the dialog or no later step acts on it ([ui-verification-guide.md](ui-verification-guide.md)).
 

@@ -26,7 +26,7 @@ Two verbs: `build`, and `prepare`, which asks the build's questions on the machi
 
 | Verb | Input | Output | Guide |
 |---|---|---|---|
-| `build` | A `*-genome.md` | The projects, built through their owning skills, and the hand-off folder; from a light genome, the projects and the genome completed as their record | [build-guide.md](references/build-guide.md); light: [light-build-guide.md](references/light-build-guide.md) |
+| `build` | A `*-genome.md` | The projects, built through their owning skills, and the hand-off folder; from a light genome, the projects, the genome completed as their record, and a hand-off folder with the setup list and the live checks | [build-guide.md](references/build-guide.md); light: [light-build-guide.md](references/light-build-guide.md) |
 | `prepare` | A `*-genome.md`, on the machine that will build it | The build's questions, asked as far as the user wants, then `<slug>-readiness.md` beside the genome with the answers, the questions still open, the genome edits discovery found, the build's tasks and the decisions still open; nothing built | [prepare-guide.md](references/prepare-guide.md) |
 
 ## Choosing the Verb

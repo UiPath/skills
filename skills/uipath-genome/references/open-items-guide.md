@@ -9,13 +9,14 @@ In the hand-off folder ([completion-report-guide.md](completion-report-guide.md)
 | Executed genome | Files |
 |---|---|
 | Component genome (one project) | `open-items.md` |
+| Light genome | `open-items.md` alone, whatever the number of projects: every project's steps in the same sections, each step naming its project where only one needs it |
 | Process genome (one solution or several) | `open-items.md`, plus `open-items/<project-slug>.md` for every project built — per project, not per component: a split that materialises one component as several projects gives each project its own file |
 
 Slugs follow [genome-reading-guide.md § File Naming and Location](genome-reading-guide.md).
 
 ## Content — every file
 
-Every step the target environment needs, whether or not this run did it in its own tenant, where a resource it created does not exist. The steps come from Platform Dependencies (each resource a project reads under the configuration answers, with its row's settings), the Deployment's packaging and route, Target Applications, the configuration answers and the projects built; each environment's folders, robot accounts and machines are the engineer's to complete, since the genome names none. One section per kind of setup, in the order below, so nothing a trigger starts runs before its setup: **Access, Package and deployment, Assets, Others and Triggers always**, "None." when empty; **each other UiPath service the automation uses its own section, named after it** (Queues, Storage Buckets, Integration Service, Data Fabric, Action Center, Document Understanding, Test Manager, Context Grounding, …), after Package and deployment and before Others. A refactor's solution file ends with a Cutover section ([refactor-guide.md § Cutover](refactor-guide.md)).
+Every step the target environment needs, whether or not this run did it in its own tenant, where a resource it created does not exist. The steps come from Platform Dependencies (each resource a project reads under the configuration answers, with its row's settings), the Deployment's packaging and route, Target Applications, the configuration answers and the projects built; each environment's folders, robot accounts and machines are the engineer's to complete, since the genome names none. One section per kind of setup, in the order below, so nothing a trigger starts runs before its setup: **Access, Package and deployment, Assets, Others and Triggers always**, "None." when empty; **each other UiPath service the automation uses its own section, named after it** (Queues, Storage Buckets, Integration Service, Data Fabric, Action Center, Document Understanding, Test Manager, Context Grounding, …), after Package and deployment and before Others. A build that replaces an automation still in use ends its file, or its solution file, with a Cutover section: a refactor's as [refactor-guide.md § Cutover](refactor-guide.md) states, a migration's as § Cutover below.
 
 Rules:
 
@@ -78,7 +79,7 @@ Rules:
     - [ ] Install the UiPath extension in `<browser>` on the robot machines and allow it to run in incognito mode. <Only when the automation opens the browser in incognito.>
 
     ## Triggers
-    Create the triggers last, switched off, and switch each on once every step above is done: once a trigger is on, the automation starts running. <A change build: only the triggers the change names, as rule 11 states.>
+    Create the triggers last, switched off. <Switch each on once every step above is done | The Cutover section <below | of `open-items.md`> says when each is switched on>: once a trigger is on, the automation starts running. <A change build: only the triggers the change names, as rule 11 states.>
 
     - [ ] Create **`<TriggerName>`**, switched off.
       - Process: `<process>`
@@ -88,7 +89,7 @@ Rules:
       - Start arguments: <each argument and the value it is given | none>
       - Runtime: <the runtime type its robots use>; at most <n> at a time
     - [ ] Check that **`<TriggerName>`** exists after the deploy and is switched off. <Instead of Create, for an event trigger the deploy creates with its flow or process; where it is listed: the owning skill's trigger lifecycle.>
-    - [ ] Switch **`<TriggerName>`** on. <Not in a refactor: its Cutover section switches the triggers on.>
+    - [ ] Switch **`<TriggerName>`** on. <Not where the build's open items have a Cutover section, in this file or the solution's: it switches the triggers on.>
 
 ## Queues — the automation uses an Orchestrator queue
 
@@ -151,6 +152,19 @@ Rules:
     - [ ] Create the test set **`<test set>`** in the folder `<folder>` with its test cases, in this order: `<names>`, with `<the values the source's suite passes them>` (source: `<the suite and its name>`). The source ran them `<one at a time | N at once>`.
 
 9. **Test Manager organises the test project as the source organised its suite.** One Test Manager test case per test case built, linked to its automation one by one ([package-doc-errata-guide.md](package-doc-errata-guide.md), Tools): its description from the source object's, its manual steps from the source's steps, its labels from the data set and the folder it ran with, the source object's id as a custom field, a requirement per source folder or business area, and one test set per test component (genome Deployment). A test set the build does not create is an open item that carries what the source's suite states about it, the suite's name, its members' order and the values it passes them, so whoever creates it rebuilds the source's suite; how many the source ran at once is stated as the source's fact, since a test set has no setting for it. Take each command from the CLIs (`uip tm --help`, the project-link commands of `uipath-rpa`), never from memory; the build writes to Test Manager only when the deploy answer works through these steps ([deploy-guide.md](deploy-guide.md)).
+
+## Cutover — a migration of an automation that is still in use
+
+    ## Cutover
+    <The old automation stops first:>
+    - [ ] Stop the old automation: switch its schedules off and let its running jobs finish.
+    - [ ] Switch the triggers above on.
+    <Both run side by side for a while:>
+    - [ ] Keep the two apart: set `<setting>` to `<value>`. <One line per input, mailbox, queue, account or recipient the new one has of its own in this time.>
+    - [ ] Switch the triggers above on, and compare both after each run for `<how long>`: <the outputs to hold side by side, and the differences that are meant>.
+    - [ ] Stop the old automation: switch its schedules off and let its running jobs finish. Then set `<setting>` back to `<value>`.
+    <In both cases:>
+    - [ ] If a run fails, go back: switch the new triggers off, let the running jobs finish, and switch the old schedules on again.
 
 ## Any other service
 

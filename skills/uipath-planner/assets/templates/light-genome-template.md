@@ -8,9 +8,10 @@ Build it with `uipath-genome`. Change it with `uipath-planner`. -->
 |---|---|
 | Source | {framework}, {release or export name, version, date}: `{path}` |
 | Other documents | {each with what it settled, or "none"} |
-| For the build | {the migration pack read; where the robot runs; the project folder; the applications in reach, and whether and with which data it may run on them; what it may create in the tenant} |
+| For the build | {the migration pack read; where the robot runs; the project folder; the applications in reach, and whether and with which data it may run on them; what it may create in the tenant; when the old automation stops, and what keeps the two apart while both run; the robot accounts, machines and rights the answers name} |
 | Approved | {"not yet", or YYYY-MM-DD by role} |
 | State | {"before the build", or "as built YYYY-MM-DD": `path to the projects`} |
+| Hand-off | {"written by the build" until then; after it, the paths of `open-items.md`, what has to exist before the first run, and `live-checks.md`, what only the real applications can show} |
 
 ## What It Does
 
@@ -86,14 +87,6 @@ Build it with `uipath-genome`. Change it with `uipath-planner`. -->
 
 {What the new automation does otherwise than the old one, and what is not rebuilt, each with its reason.}
 
-### Before the First Run
-
-{What has to exist: queues, assets, credentials, folders, accounts, schedules, rights, machines.}
-
-### To Prove on the Real Applications
-
-{What nobody could check from where it was built, what to look at first.}
-
 ## Record of the Build
 
 {"Written by the build." until then.}
@@ -105,8 +98,4 @@ Build it with `uipath-genome`. Change it with `uipath-planner`. -->
 
 ### Checked
 
-{What was validated, built and run, with the result.}
-
-### Not Tested
-
-{Each open check: what to do on the real applications, and what to see.}
+{What was validated, built and run, with the result. What was not run: `live-checks.md`.}
