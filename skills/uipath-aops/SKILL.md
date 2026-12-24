@@ -1,6 +1,6 @@
 ---
 name: uipath-aops
-description: "UiPath StudioAdmin AOps (`uip aops`) — SourceControl discovery plus CICD pipelines. Drives `aops connection` / `repo` / `project` / `solution` to resolve a GitHub or Azure source binding, `aops pipeline processes` to pick an already-published Orchestrator process, then composes a PipelineDto for `pipeline create` / `save-and-run` and follows runs via `aops execution logs --follow`. Replaces the retired `uip sc` and `uip cicd` tools. For AOps governance policies (`uip gov aops-policy`)→uipath-governance. For `uip solution pack/publish/deploy`→uipath-platform. For workflow authoring (.xaml/.cs)→uipath-rpa."  # <!-- uip-check-skip -->
+description: "UiPath StudioAdmin AOps (`uip aops`) — SourceControl discovery plus CICD pipelines. Drives `aops connection` / `repo` / `project` / `solution` to resolve a GitHub or Azure source binding, `aops pipeline processes` to pick an already-published Orchestrator process, then composes a PipelineDto for `pipeline create` / `save-and-run` and follows runs via `aops execution logs --follow`. Replaces the retired `uip sc` and `uip cicd` tools. For AOps governance policies (`uip gov aops-policy`)→uipath-governance. For `uip solution pack/publish/deploy`→uipath-solution. For workflow authoring (.xaml/.cs)→uipath-rpa."  # <!-- uip-check-skip -->
 when_to_use: "User wants to discover StudioAdmin SourceControl state or create, run, or edit a UiPath CICD pipeline that builds source from an SC-synced Studio Solution or standalone project and binds it to an already-published Orchestrator process. Triggers: 'create a pipeline for X process', 'set up CI/CD for this solution', 'build + run my pipeline', 'list my source control connections', `uip aops`, `uip sc`, `uip cicd`, StudioAdmin SourceControl, PipelineDto."  # <!-- uip-check-skip -->
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep
 ---
@@ -30,7 +30,7 @@ Build a StudioAdmin CICD pipeline that binds two independent things:
 Do NOT use this skill for:
 
 - AOps **governance** policies (`uip gov aops-policy` — Studio / Robot feature restrictions) → `uipath-governance`. Same "AOps" word, different product surface.
-- Packing or publishing a `.nupkg` (`uip solution pack/publish/deploy`) → `uipath-platform`
+- Packing, publishing or deploying a Solution (`uip solution pack/publish/deploy`) → `uipath-solution`
 - Authoring or editing workflow code (`.xaml`, `.cs`) → `uipath-rpa`
 - Creating the SourceControl connection itself — connections are UI-only via the StudioAdmin web app
 - Publishing a new process — processes are published separately (Studio publish / `uip solution publish`)
