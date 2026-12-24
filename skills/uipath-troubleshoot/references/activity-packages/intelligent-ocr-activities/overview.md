@@ -25,6 +25,7 @@ The pipeline combines local config (taxonomy, classifier/extractor configuration
 - **DU not enabled / tenant key** — `Failed to fetch Document Understanding projects list. Please connect to a tenant that has Document Understanding enabled.`, `Couldn't retrieve a tenant key.`, `Information about tenant <id> couldn't be retrieved.`. See [du-not-enabled-or-tenant-key.md](./playbooks/du-not-enabled-or-tenant-key.md).
 - **Storage bucket / taxonomy / folder missing** — `No such bucket named '<name>'`, `Couldn't find path <p> in bucket <b> associated with '<x>'`, `The local directory path '<path>' could not be found.`, `Could not load the <x> from storage bucket <b> and path <p>`, `Could not find Orchestrator Folder '<name>'`. See [du-storage-or-taxonomy-missing.md](./playbooks/du-storage-or-taxonomy-missing.md).
 - **Document rejected at Validation Station** — `DocumentRejectedByUserException` (a human rejected the document). See [du-document-rejected.md](./playbooks/du-document-rejected.md).
+- **IXP model not resolved (modern Extract Document Data)** — `The IXP Model could not be resolved. Verify the IXP Model selection and folder path. (Parameter 'ExtractionModel')`. See [ixp-model-not-resolved.md](./playbooks/ixp-model-not-resolved.md).
 
 > The **invalid-API-key** failure occurs on the OCR call itself; **tenant-not-enabled**, **storage/taxonomy**, and **document-rejected** failures depend on the DU project / endpoint / storage / HITL setup. Diagnosis is evidence-based from the faulted job's exception text + configuration.
 
