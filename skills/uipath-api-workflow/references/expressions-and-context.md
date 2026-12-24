@@ -14,6 +14,7 @@ API workflows use **JavaScript** for all expressions (`evaluate.language: "javas
 | `$context` | Mutable shared state: `$context.variables.<name>`, `$context.outputs.<Activity>` | Workflow run |
 | `$output` | The current task's raw output. | This task only |
 | `$helpers` | Engine host functions, available in `run.script` code: `$helpers.file.fileToBase64(ref)` and `$helpers.file.base64ToFile({ base64, fileName?, mimeType? })` — both `async`, so `await` them. See [File references](#file-references-jobattachment-and-helpersfile). | Inside scripts |
+| `$assets` | Solution asset values, read-only: `$assets.<alias>` for each asset in `document.metadata.assets`. See [Solution Assets](#solution-assets-assets). | Workflow run |
 | Loop bindings | Whatever name you set in `for.each` / `for.at`, prefixed with `$`. Examples: `for.each: "currentItem"` → `${$currentItem}`, `for.each: "customer"` → `${$customer}`, `for.at: "idx"` → `${$idx}`. The `$` is a literal character in the identifier — the unprefixed name is NOT bound. | Inside the loop body |
 | Catch binding | `${$error}` — `catch.as: "error"` binds the global as `$error` (note the `$` prefix, same convention as loop iterators). Reference fields like `${$error.title}` / `${$error.detail}` / `${$error.originatingTaskName}`. | Inside `catch.do` |
 
@@ -266,6 +267,26 @@ For_Each_1          → adds $context.outputs.For_Each_1.results (per-iteration 
 Javascript_1        → adds $context.outputs.Javascript_1 (final summary computation)
 Response_1          → reads any $context data, ends workflow
 ```
+
+## Solution Assets (`$assets`)
+
+`$assets.<alias>` reads a Text, Integer, Bool or JSON asset declared in `document.metadata.assets`. Declaration and its `asset` binding: [workflow-file-format.md § Solution Assets](workflow-file-format.md#solution-assets).
+
+| Asset type | `$assets.<alias>` value |
+|---|---|
+| Text | string |
+| Integer | number |
+| Bool | boolean |
+| JSON | parsed object or array (`null` when the asset is empty) |
+
+```json
+"url":      "${$assets.baseUrl + \"/users\"}"
+"response": "${{ retries: $assets.config?.retries }}"
+```
+
+- Works in expressions, If conditions and `run.script` code, where `$assets` is a global like `$context`: `return { url: $assets.baseUrl };`.
+- Treat `$assets` as read-only; a change made in a script is seen by later tasks of this workflow.
+- `$assets` is not defined when the workflow declares no assets: reading it throws `ReferenceError`. Guard with `typeof $assets !== 'undefined'`. Secret and Credential assets are never exposed.
 
 ## File References (`JobAttachment`) and `$helpers.file`
 

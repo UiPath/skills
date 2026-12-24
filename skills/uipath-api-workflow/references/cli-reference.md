@@ -111,8 +111,8 @@ uip api-workflow run <file> \
 | `-i, --input-arguments <json>` | no | Input arguments as a JSON string (e.g., `'{"name":"World"}'`). Invalid JSON exits 1. |
 | `--input-file <name>=<path>` | no (repeatable) | Upload a local file to Orchestrator blob storage and pass the resulting `JobAttachment` reference as input `<name>` — the same object Studio Web's run panel produces, read as `$workflow.input.<name>`. MIME type from the extension. Needs a signed-in session; refused with `--no-auth`. |
 | `--output-dir <dir>` | no | After a successful run, download every `JobAttachment` reference found in the output into `<dir>`; each downloaded reference in the printed `Data` gains a `LocalPath`. Same-named blobs get an `-<Id>` suffix. Needs a signed-in session. |
-| `--folder-key <guid>` | no | Orchestrator folder key for the attachments the run creates (uploaded inputs and the files written by File to Base64 / Base64 to File). Pass it when the tenant's Attachments API rejects folder-less requests. |
-| `--no-auth` | no | Skip credential loading. Use for workflows that don't need Orchestrator/IS auth — control-flow-only workflows, or Http kind activities using `connectionId: "ImplicitConnection"`. IntSvc kind (vendor connector) activities always need auth at run time, and so do file features: a workflow calling `$helpers.file.*` (File to Base64 / Base64 to File) is refused up front under `--no-auth`, as are `--input-file` / `--output-dir`. |
+| `--folder-key <guid>` | no | Orchestrator folder key for the attachments the run creates (uploaded inputs and the files written by File to Base64 / Base64 to File). Pass it when the tenant's Attachments API rejects folder-less requests. Also the folder `$assets` values are read from: required when the workflow declares `document.metadata.assets` (no default folder). |
+| `--no-auth` | no | Skip credential loading. Use for workflows that don't need Orchestrator/IS auth — control-flow-only workflows, or Http kind activities using `connectionId: "ImplicitConnection"`. IntSvc kind (vendor connector) activities always need auth at run time, and so do file features: a workflow calling `$helpers.file.*` (File to Base64 / Base64 to File) is refused up front under `--no-auth`, as are `--input-file` / `--output-dir` and a workflow that declares `document.metadata.assets`. |
 | `--output json` | no | Emit machine-readable JSON. Strongly recommended when output is parsed. |
 
 ### Success output
@@ -147,6 +147,8 @@ Exit code: `1`. Common `Message` values:
 - `"Invalid --input-file value '<value>'. Expected <name>=<path> …"`
 - `"--input-file needs a signed-in session …"` / `"--output-dir needs a signed-in session …"` (used with `--no-auth`)
 - `"This workflow uses the file helpers ($helpers.file.fileToBase64 / $helpers.file.base64ToFile …) … cannot run with --no-auth"`
+- `"This workflow declares assets (document.metadata.assets, read as $assets.<alias>). … cannot run with --no-auth …"`
+- `"Asset '<NAME>' could not be read from Orchestrator: Orchestrator answered 400: A folder is required for this action. (error code 1101)"` (declared assets, no `--folder-key`)
 - `"Input file for '<name>' not found: <path>"` / `"Failed to upload input file '<name>' (<file>): …"`
 - `"The workflow completed, but downloading its output files to <dir> failed: …"` (the run succeeded; its output — with the attachment IDs — is still printed under `Data`)
 
@@ -340,12 +342,12 @@ See [connector-activity-discovery.md](connector-activity-discovery.md) for the f
 
 Walk a `Workflow.json`, extract IntSvc-kind connector activities **and the `UiPath.IntSvcEvent` trigger**, and emit the canonical `bindings_v2.json` file next to it. Connection bindings are derived locally; **Solution-resource bindings** (process/queue/asset fields like Run Job's `ReleaseName`) are derived by querying IS metadata for each activity's object — when IS is unreachable, generation is skipped and any pre-existing entries of those kinds are preserved rather than dropped. This mirrors what StudioWeb computes in-memory via `computeBindings$` when a workflow is opened in the designer, and what `solution pack` writes at pack time. The output is the **required input** to `uip solution resources refresh`, which is what actually writes the Solution catalogue file AND per-user debug overwrites (the two artefacts StudioWeb's properties panel reads to resolve `connectionId` on activity click).
 
-**When to run.** After every `registry stub --connection-id <uuid>` that adds an IntSvc activity to a workflow inside a `Solution/` tree. Always paired with `uip solution resources refresh` (the next step in the typical sequence).
+**When to run.** After every `registry stub --connection-id <uuid>` that adds an IntSvc activity to a workflow inside a `Solution/` tree, and after every hand edit of `document.metadata.assets` (`assets create` and `assets delete` write the binding themselves; see [solution-assets.md](solution-assets.md)). Always paired with `uip solution resources refresh` (the next step in the typical sequence).
 
 **A `UiPath.IntSvcEvent` trigger makes this mandatory in every mode** — the `EventTrigger` entry (plus a `Property` companion for path/query event parameters) is what registers the subscription; omitting it fails silently (rule 16a). Both are regenerated on every sync, so re-run after changing the trigger's object, event, filter or connection.
 
 **When to skip:**
-- **Http-kind-only workflows** — no IntSvc activities to bind. The command will still succeed with `ResourceCount: 0`, but the empty `bindings_v2.json` it writes serves no purpose.
+- **Http-kind-only workflows** without declared assets — no IntSvc activities to bind. The command will still succeed with `ResourceCount: 0`, but the empty `bindings_v2.json` it writes serves no purpose.
 - **Standalone projects** (no `Solution/` wrapper) **that have no trigger**. StudioWeb doesn't consult a Solution resource tree in this mode; the downstream `solution resources refresh` has no solution to operate on.
 
 ```bash
@@ -371,18 +373,19 @@ Success output:
     "DuplicatesCollapsed": 0,
     "EventTriggers": 0,
     "ResourceBindings": 1,
+    "AssetBindings": 0,
     "PreservedResources": 0
   }
 }
 ```
 
-`ResourceCount` is the total entries written (connections + trigger entries + resource bindings + preserved). `EventTriggers` is `1` for a trigger workflow, `0` otherwise; a trigger is not counted under `IntSvcActivities`. `DuplicatesCollapsed` reports activities that shared a connection — two Outlook activities reading the same mailbox count as 1 binding, with `DuplicatesCollapsed: 1`. `ResourceBindings` counts Solution-resource entries generated from IS metadata (e.g. `process | RPA Workflow` for a Run Job activity); `PreservedResources` counts pre-existing non-connection entries carried over because this run did not regenerate them.
+`ResourceCount` is the total entries written (connections + trigger entries + resource bindings + asset bindings + preserved). `EventTriggers` is `1` for a trigger workflow, `0` otherwise; a trigger is not counted under `IntSvcActivities`. `DuplicatesCollapsed` reports activities that shared a connection — two Outlook activities reading the same mailbox count as 1 binding, with `DuplicatesCollapsed: 1`. `ResourceBindings` counts Solution-resource entries generated from IS metadata (e.g. `process | RPA Workflow` for a Run Job activity); `AssetBindings` counts the `asset` entries written for names declared in `document.metadata.assets`, each with its `valueType` as `metadata.SubType` ([workflow-file-format.md § Solution Assets](workflow-file-format.md#solution-assets)). `PreservedResources` counts pre-existing non-connection entries carried over because this run did not regenerate them.
 
 Failure modes:
 - `"Workflow file not found: <path>"` — `--workflow` does not exist. Pass an existing path.
 - `"Workflow file is not valid JSON: <error>"` — the file exists but won't parse. Fix the JSON syntax.
 
-**Idempotency.** Always overwrites the existing `bindings_v2.json`. The output is a pure function of the workflow's IntSvc activities and trigger — re-running with the same workflow produces the same file byte-for-byte (modulo trailing newline).
+**Idempotency.** Always overwrites the existing `bindings_v2.json`. The output is a function of the workflow (IntSvc activities, trigger, asset declarations) and of the existing `bindings_v2.json` (preserved entries, stored `SubType`s); re-running without changes leaves the file unchanged (modulo trailing newline). Do not delete `bindings_v2.json` to regenerate it: preserved entries would be lost.
 
 ## `uip solution resources refresh`
 
@@ -406,6 +409,10 @@ Requires `uip login`. The SDK resolves folder keys via Resource Catalog Service;
 
 Lives in `solution-tool`, not `api-workflow-tool`. Full details in the uipath-solution skill.
 <!--skill-flavor:local-solution-metadata:end-->
+
+## Solution assets
+
+Setting up an asset the workflow reads as `$assets.<alias>`: [solution-assets.md](solution-assets.md).
 
 ## `uip is resources describe`
 
