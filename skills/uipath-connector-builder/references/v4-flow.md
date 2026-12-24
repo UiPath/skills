@@ -83,7 +83,7 @@ When the connector is built for use in a flow, list the first option first and a
 `--wait` is required on this route. With it, publishing a version the tenant already has fails with `versionNotNewer`. Without it, that publish ends as `SUCCESS` and publishes nothing.
 
 `--version` goes into the uploaded zip. Once `--wait` sees the job succeed, the CLI also saves it as the folder's `element-metadata.json:latestVersion` and returns `Data.LatestVersionUpdated: true`, so do not bump the folder by hand. When it could not save it, `Data.LatestVersionHint` says what to do: check `uip is connectors publish-status <id>` for SUCCESS with no `VERSION_NOT_NEWER`, then set `latestVersion` by hand. Never re-publish the same version to save it; the tenant already has it and refuses it as not newer. `publish` zips the folder and publishes it as `custom-{org}-{slug}`. `--connector-id` does nothing here.
-After `publish --wait` succeeds (and after the test, when the user picked the **Publish and Test** option), follow [Connection after publish](#connection-after-publish) when the connector is built for use in a flow. Then ask the user: **Do you want to share the extension to Community?** — **Yes** or **No** (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md).
+After `publish --wait` succeeds (and after the test, when the user picked the **Publish and Test** option), ask the user: **Do you want to share the extension to Community?** — **Yes** or **No** (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md). Last, when the connector is built for use in a flow, follow [Connection after publish](#connection-after-publish). It comes last because it ends the turn with a link for the user.
 
 ## Publish and test
 
@@ -104,7 +104,7 @@ uip is resources run script --connection-id <CONNECTION_ID> \
   --query '<KEY>=<VALUE>' --body '<JSON>' --output json
 ```
 
-1. **Create the connection.** Run from your shell, `create` returns `AuthorizationPending` with `Data.AuthUrl`. Give the user that link at once (it expires within minutes) and wait until they say the connection is created. Never ask for a credential in the chat.
+1. **Create the connection.** Run from your shell, `create` returns `AuthorizationPending` with `Data.AuthUrl`. Give the user that link in the final message of your turn, as its last line, with the expiry above it (it expires within minutes). Run no other command in the foreground after `create` in that turn, also when its output names one: the user sees in full only the final message of a turn, and a running command hides the link. Go on when the user says the connection is created. Never ask for a credential in the chat.
 2. **Find it.** Take the newest connection of the connector from `list`, and go on only when `ping` succeeds.
 3. **Ask what to test** (`AskUserQuestion`), with these three options as written:
 
@@ -134,7 +134,7 @@ uip is connections list <CONNECTOR_KEY> --all-folders --output json
 ```
 
 - **A row has `State: Enabled`** (the **Publish and Test** option leaves one): nothing to do.
-- **No row has `State: Enabled`**: set the connection up with the user now, before going back to the flow. Follow the numbered steps of "No connection yet" in [/uipath:uipath-maestro-flow](/uipath:uipath-maestro-flow), `references/bindings.md`. They create the connection, give the user the link, confirm it is `Enabled`, and bind it into the flow.
+- **No row has `State: Enabled`**: set the connection up with the user now, before going back to the flow. Follow the numbered steps of "No connection yet" in [/uipath:uipath-maestro-flow](/uipath:uipath-maestro-flow), `references/bindings.md`. They create the connection, end the turn with the link, confirm it is `Enabled`, and bind it into the flow.
 
 When the user does not finish the setup, or nobody can answer (headless), say in your report that `<CONNECTOR_KEY>` is published and has no connection yet. The flow keeps its connector node and lists the connection under `Needs:`. A missing connection is never a reason to call the API with `http()` instead, or to report that the flow does.
 
