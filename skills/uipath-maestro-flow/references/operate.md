@@ -205,6 +205,8 @@ uip maestro flow process run <process-key> <folder-key> --output json \
 
 `process list` also accepts `--folder-path <path>` instead of `--folder-key`. For `process list`, take `<folder-key>` from the user or `Key` in `uip or folders list --output json`; for `process run`, its list entry's `folderKey` also works.
 
+A flow with a form trigger starts when a person submits its form. The form's link, and who can submit it: [form-trigger.md § The form's link](form-trigger.md#the-forms-link).
+
 Only `process run` lets `--attachment` override `--inputs` on key collision. Its `--validate` accepts pre-uploaded attachment references for file slots and is not a dry run: after validation it starts a real job. Give `types.file` inputs with `flow process run --attachment`, never `uip or jobs start --attachment`.
 
 `--entry-point <triggerNodeId>` starts that root and makes `--validate` check its schema. A wrong id exits 3 and lists process trigger ids. Without it, the job starts at the release's default entry point. `flow pack` or `solution pack` sets that to the first trigger (the SDK-built default root); other packaging may differ. Pass `--entry-point` whenever the root matters. You do not need `--feed-id`; the CLI reads the release feed.
