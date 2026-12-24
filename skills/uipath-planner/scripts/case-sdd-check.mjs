@@ -53,12 +53,12 @@ const DETAIL = {
 };
 // legal rules per gate (the case schema's rule types)
 const GATE = {
-  "stage-entry": ["case-entered", "selected-stage-completed", "selected-stage-exited", "wait-for-connector", "user-selected-stage", "sla-status-change", "api-event"],
+  "stage-entry": ["case-entered", "selected-stage-completed", "selected-stage-exited", "selected-tasks-completed", "wait-for-connector", "user-selected-stage", "sla-status-change", "api-event"],
   "task-entry": ["current-stage-entered", "selected-tasks-completed", "wait-for-connector", "adhoc", "runs-sequentially", "sla-status-change", "api-event"],
   "stage-complete": ["required-tasks-completed", "wait-for-connector", "api-event"],
   "stage-exit": ["selected-tasks-completed", "wait-for-connector", "api-event"],
   "case-complete": ["required-stages-completed", "wait-for-connector", "api-event"],
-  "case-exit": ["selected-stage-completed", "selected-stage-exited", "wait-for-connector", "api-event"],
+  "case-exit": ["selected-stage-completed", "selected-stage-exited", "selected-tasks-completed", "wait-for-connector", "api-event"],
 };
 const RESPONSES = new Set(["notify-only", "start-task", "enter-stage", "exit-stage", "exit-case"]);
 const STAGE = /^###\s+(Stage\s+\d+|Secondary Stage|Exception Stage):\s*(.*?)\s*$/gm;

@@ -132,7 +132,8 @@ CONFORMANCE CHECKLIST — 21 items.
      names unique across every stage.
  References
   7. Every `selected-stage-*("X")` names a declared stage other than its own; every `selected-tasks-completed("T")`
-     a declared, non-`adhoc` task in the SAME stage.
+     a declared, non-`adhoc` task: in the SAME stage on a task entry or stage exit, in any stage on a stage
+     entry or case exit, and there only for a task the request names (case-product-guide.md § Lifecycle gates, rule 7).
   8. Every `sla-status-change(...)` has 2 or 3 quoted args: arg 1 `root` or a declared stage display name, arg 2
      an SLA Title that target declares. Every SLA Response Map row not `notify-only` has its `sla-status-change`
      row, and every `sla-status-change` row its Map row. A breach entry is the 2-arg form; arg 3, when present, is a

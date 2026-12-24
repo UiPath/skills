@@ -63,7 +63,7 @@ NOT_TASK_TYPES = {
 
 # Legal rule types per gate (mirrors case-tool schema-helpers VALID_*_RULE_TYPES).
 STAGE_ENTRY = {"case-entered", "selected-stage-completed", "selected-stage-exited",
-               "wait-for-connector", "user-selected-stage", "sla-status-change"}
+               "selected-tasks-completed", "wait-for-connector", "user-selected-stage", "sla-status-change"}
 STAGE_COMPLETION = {"required-tasks-completed", "wait-for-connector"}   # Marks: Yes
 STAGE_EXIT = {"selected-tasks-completed", "wait-for-connector"}          # Marks: No
 TASK_ENTRY = {"current-stage-entered", "selected-tasks-completed",
@@ -73,8 +73,8 @@ TASK_ENTRY = {"current-stage-entered", "selected-tasks-completed",
               # classic/skills/uipath-maestro-case/references/sla-response-shapes.md section 3.
               "sla-status-change"}
 CASE_COMPLETION = {"required-stages-completed", "wait-for-connector"}    # Marks: Yes
-CASE_EXIT = {"selected-stage-completed", "selected-stage-exited",
-             "wait-for-connector"}                                       # Marks: No
+CASE_EXIT = {"selected-stage-completed", "selected-stage-exited",       # Marks: No
+             "selected-tasks-completed", "wait-for-connector"}
 EXIT_TYPES = {"exit-only", "wait-for-user", "return-to-origin"}
 RETURN_TO_ORIGIN_COMPLETION = {"required-tasks-completed", "wait-for-connector"}
 for _gate in (STAGE_ENTRY, STAGE_COMPLETION, STAGE_EXIT, TASK_ENTRY, CASE_COMPLETION, CASE_EXIT):
