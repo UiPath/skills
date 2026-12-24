@@ -844,12 +844,13 @@ for (const [flavor, build] of [["default", buildDefault], ["studioweb", buildStu
     assert.match(builderSkill, /Ask it before the connection steps for a connector built for a flow/);
     // Publish and Test hands its link over the same way, with no command named after `create`.
     const publishAndTest = publish.split("## Publish and test")[1].split("## Connection after publish")[0];
+    assert.match(publishAndTest, /uip is connections list <CONNECTOR_KEY> --refresh --output json/);
     assert.match(publishAndTest, /in the final message of your turn, as its last line/);
     assert.match(publishAndTest, /Run no other command in the foreground after `create` in that turn/);
     assert.doesNotMatch(publish, /connections wait/);
     const afterPublish = publish.split("## Connection after publish")[1].split("## Rules")[0];
     assert.match(afterPublish, /A standalone build skips this section/);
-    assert.match(afterPublish, /uip is connections list <CONNECTOR_KEY> --all-folders --output json/);
+    assert.match(afterPublish, /uip is connections list <CONNECTOR_KEY> --all-folders --refresh --output json/);
     assert.match(afterPublish, /No row has `State: Enabled`/);
     assert.match(afterPublish, /"No connection yet" in \[\/uipath:uipath-maestro-flow\]/);
     assert.match(afterPublish, /never a reason to call the API with `http\(\)`/);
@@ -860,8 +861,10 @@ for (const [flavor, build] of [["default", buildDefault], ["studioweb", buildStu
     const ownConnector = params.split("## A tenant's own connector")[1].split("## Structured filters")[0];
     assert.match(ownConnector, /`no enabled <CONNECTOR_KEY> connection found`/);
     assert.match(ownConnector, /\[No connection yet\]\(bindings\.md#no-connection-yet\), then re-run `prepare`/);
-    assert.match(ownConnector, /up to about an hour to list a new connector/);
-    assert.match(ownConnector, /try `uip maestro registry describe uipath\.connector\.<CONNECTOR_KEY>\.<ACTION>`/);
+    assert.match(ownConnector, /the tenant catalog may not list the new connector yet/);
+    assert.match(ownConnector, /run `uip maestro flow registry pull --force` once and search again/);
+    // `registry describe` reads the same tenant catalog as the search, so it is no way around an empty search.
+    assert.doesNotMatch(ownConnector, /registry describe/);
     assert.doesNotMatch(ownConnector, /uip is connections create/);
 
     const bindings = readFileSync(join(root, "uipath-maestro-flow", "references", "bindings.md"), "utf8");
