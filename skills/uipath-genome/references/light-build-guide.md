@@ -68,7 +68,7 @@ one command that prints only the errors: every message carries all that was read
 
 Yours: <PROJECTS, each with the objects it takes over>, in <PROJECTS_DIR>. Working folder: <WORK_DIR>.
 Keep to § 2 Build of the build guide, from "What the builder keeps to" on. Once a project's workflows validate, analyze,
-build and pack it. Then check your part as § 3 directions 2 and 3 say.
+build and pack it. Then check your part as § 3 says for the builder.
 Ask nobody. Return: what is built and validates; where you had to differ from the export or the genome, and why;
 each question that decides what is written, sent, paid or skipped, with what each answer does to one real case.
 ```
@@ -78,7 +78,7 @@ A question it returns goes to the user, unless the export or the genome answers 
 What the builder keeps to, libraries first, each packed for the projects that use it, then the processes in the order work passes through them:
 
 - **The steps come from the export; what a person decided comes from the genome.** Anything else on which the two differ is a mistake in one of them: look at the object itself, and correct the genome in Step 4 when it is wrong.
-- **Work that two workflows or two projects do is built once:** one workflow, or one library activity, that every caller uses. Only a file each project must hold itself, such as its framework and its settings reader, is copied from the project that has it.
+- **What is shared is listed first and built first.** Before the first workflow, write `<WORK_DIR>/shared.md` from the genome and the renderings: every value that more than one workflow will use (a status, a limit, a wait, a field, sheet or column name, a format, a text that is written and compared), and every piece of work that more than one will do (reading the settings, signing in, restarting, saving a picture, the mail about a failure, the retry around a call). Each gets one home: a value a setting or a global constant, a piece of work a workflow, or a library activity where two projects do it. The homes are written before the workflows that use them, and what turns out to be shared later is added the same way. Only what each project must hold itself, such as a template's framework, is copied.
 - **Configuration answers come from the genome** (For the build, On UiPath, Decided). An account's name goes into a credential asset, its secret nowhere.
 - **Progress is kept in From Old to New:** write a part's line when its workflow validates. A builder that stopped or was compacted goes on with the first part that has none.
 - **A question that decides what is written, sent, paid or skipped is never settled by the build.** Everything that does not depend on it is built meanwhile.
@@ -90,7 +90,7 @@ What the builder keeps to, libraries first, each packed for the projects that us
 2. **Genome to projects:** every rule, message, file, setting and decision is built as written.
 3. **Projects to both:** every condition, message, file and default in the projects stands in the export or in the genome. One that stands in neither goes out, or to the user as a question.
 
-The builder does the other two directions for its own part before it returns.
+The builder does the other two directions for its own part before it returns, and goes through `shared.md` once more: one search over the projects shows which value is still typed, and which piece of work still stands, in more than one workflow. Each goes to its home.
 
 **Two fresh agents do the first direction and correct what they find.** Where the host has subagents, start both in one message, on the builder's model. Share the objects out so that each has about half of the text, every object is read whole by one, and a project is corrected by one of them where the objects allow it. Each holds its half of the export beside what was built from it, a fraction of what the builder carries, so the builder is not called back. The brief is this text, filled in; add no list of your own of what to look at.
 
