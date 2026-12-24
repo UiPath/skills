@@ -1,6 +1,6 @@
 # Light Build Guide — `build` on a light genome
 
-A light genome says what the automation does and how it is set up on UiPath, with the user's approval; the export it names holds the steps. The build reads both, and leaves the genome as the record of what was built. A rendering is the text the pack's script writes of one object's steps, or the object's own source files where the export is program code. This guide takes the place of [build-guide.md](build-guide.md) and its read plan; the Critical Rules of [SKILL.md](../SKILL.md) hold.
+A light genome says what the automation does and how it is set up on UiPath, with the user's approval; the export it names holds the steps. The build reads both, and leaves the genome as the record of what was built. A rendering is the text the pack's script writes of one object's steps. This guide takes the place of [build-guide.md](build-guide.md) and its read plan; the Critical Rules of [SKILL.md](../SKILL.md) hold.
 
 ## Read Plan
 

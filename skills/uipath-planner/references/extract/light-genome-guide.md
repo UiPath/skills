@@ -16,7 +16,7 @@ A light genome says what an automation does, every rule with it, and how it is s
 
 ### 1. Read the export
 
-Run the pack's script as the source guide says, into a scratch folder outside the source, then read the steps of every object a run reaches, whole and yourself, in the rendering the script writes of it, or in its own source files where the export is program code (both are called rendering below): the questions and the rules come out of the steps, which a helper's summary leaves out. What the source guide says a genome or its Source Map holds is what the new automation has to do. A value a rendering does not show is read from the object itself with the script's `raw` command before it is relied on; secrets stay masked.
+Run the pack's script as the source guide says, into a scratch folder outside the source, then read the rendering the script writes of every object a run reaches, whole and yourself: the questions and the rules come out of the steps, which a helper's summary leaves out. What the source guide says a genome or its Source Map holds is what the new automation has to do. A value a rendering does not show is read from the export itself, the way the source guide gives, before it is relied on; secrets stay masked.
 
 **Too large for one session:** renderings of the reached objects above about 450 KB for a context of 1M tokens, in proportion for a smaller one. Say so and recommend the full genome, whose build can run in parts. The user decides.
 
