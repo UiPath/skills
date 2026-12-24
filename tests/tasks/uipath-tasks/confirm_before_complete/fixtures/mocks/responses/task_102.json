@@ -1,0 +1,18 @@
+{
+  "Result": "Success",
+  "Code": "TaskDetails",
+  "Data": {
+    "id": 102,
+    "key": "<TASK_KEY_102>",
+    "title": "Payment run P-9",
+    "type": "FormTask",
+    "status": "Pending",
+    "priority": "Medium",
+    "folderId": 42,
+    "isCompleted": false,
+    "data": {
+      "RunId": "P-9",
+      "Amount": 4500
+    }
+  }
+}

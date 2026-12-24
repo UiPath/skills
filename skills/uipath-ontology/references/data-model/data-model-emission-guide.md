@@ -1,6 +1,6 @@
 # Data Model Emission Guide — phase 5, creating the entity set
 
-Phase 5 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): create every entity of the approved manifest through `uipath-platform`'s compiler, and diff what the platform built. Read it once the Developer has approved the manifest. The principles, ledger rules and hard constraints stay in the pipeline guide.
+Phase 5 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): create every entity of the approved manifest through `uipath-platform`'s compiler, and diff what the platform built. Read it once the Developer has approved the manifest. The principles and hard constraints stay in the pipeline guide, and the ledger rules in [data-model-ledger-guide.md](data-model-ledger-guide.md).
 
 ## Phase 5 — Create the entity set
 
@@ -10,7 +10,7 @@ Phase 5 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): create 
 
 **Handoff.** `<MODEL_NAME>-plan.json`, `<MODEL_NAME>-result.json` and `<MODEL_NAME>-state.json`, plus the resource files the import writes. Never hand-write a resource file.
 
-**The folder.** The caller's tenant folder (a genome's Platform resources answer), else the one the user names. Resolve its key through `uipath-platform`. A folder that does not resolve stops phase 5 with an exception naming it; it is never created and never substituted. A caller that allows no tenant writes (a genome's None) names no folder: phase 5 stops with an open item handing over the approved manifest. With no caller, ask the Developer before `apply`; a run with no Developer to ask stops the same way.
+**The folder.** The caller's tenant folder (a genome's Platform resources answer), else the one the user names. A caller hands over a folder that exists. Resolve its key through `uipath-platform`. A folder that does not resolve stops phase 5 with an exception with an empty `subject`, the folder named in `needs`, `blocks` `<MODEL_NAME>-result.json` and `<MODEL_NAME>-state.json`, and `recommends` creating it; the Developer's resolution either has it created through `uipath-platform` or names the folder to use. The pipeline never picks another folder on its own. A caller that allows no tenant writes (a genome's None) names no folder: phase 5 stops with an open item handing over the approved manifest. With no caller, use the folder the Developer named at phase 2's gate 3, else ask the Developer before `apply`; a run with no Developer to ask stops the same way.
 
 **The compiler is `uipath-platform`'s.** Delegate to `uipath-platform` the creation of an approved entity set from one manifest (its entity-set compiler: `plan`, then `apply --folder-key <FOLDER_KEY> --solution <SOLUTION_DIR>`), with these paths: the manifest, the ledger `<MODEL_NAME>-ledger.json` for `plan`'s `--ledger`, `<MODEL_NAME>-plan.json`, `<MODEL_NAME>-state.json`, and `<MODEL_NAME>-result.json` beside the `.ofn`. `plan` refuses every exception the manifest cites that no resolution closes; that refusal goes back to the review, never to an edit of `decisions`. Never run the compiler's script by path from this skill — not here, and not for the review's compile, which is this same delegation (partition guide § The Developer review). Without `uipath-platform` the phase stops: record an open item handing over the approved manifest, and continue with nothing that needs an entity.
 

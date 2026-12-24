@@ -1,6 +1,6 @@
 ---
 name: uipath-rules
-description: "UiPath Business Rules — a `.dmn` rule (DMN 1.5, FEEL) in a BusinessRules project (`project.uiproj`), built with `uip rules` (`init`, `refresh`, `format`, `validate`, `debug`, `eval`). Author, edit, review, validate, and debug a rule from a policy, spreadsheet, or description — one decision table, or a decision graph of several decisions linked by requirements, with literal expressions, business knowledge models and text annotations; write and run its evaluation sets (exact-match data points, `evals/rule/`); list and describe deployed rules. For .bpmn business rule tasks→uipath-maestro-bpmn. For EvaluateBusinessRule in .xaml→uipath-rpa. For caseplan.case/caseplan.json business rule tasks→uipath-maestro-case. For solution pack/publish/deploy→uipath-solution."
+description: "UiPath Business Rules — a `.dmn` rule (DMN 1.5, FEEL) in a BusinessRules project (`project.uiproj`), built with `uip rules` (`init`, `refresh`, `format`, `validate`, `debug`, `eval`). Author, edit, review, validate, and debug a rule from a policy, spreadsheet, or description (a PDF or image policy is digitized first, never opened with the file reader) — one decision table, or a decision graph of several decisions linked by requirements, with literal expressions, business knowledge models and text annotations; write and run its evaluation sets (exact-match data points, `evals/rule/`); list and describe deployed rules. For .bpmn business rule tasks→uipath-maestro-bpmn. For EvaluateBusinessRule in .xaml→uipath-rpa. For caseplan.case/caseplan.json business rule tasks→uipath-maestro-case. For solution pack/publish/deploy→uipath-solution."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
@@ -23,7 +23,7 @@ A Business Rules project holds one `.dmn` rule of one or more decisions. DMN and
 4. **No DOCTYPE, XML comments, or processing instructions.** Put notes in the annotation column, a `<description>` element, or a `<textAnnotation>` tied to the element it is about.
 5. **Use the designer's types.** `string`, `number`, `boolean`, `Any`, `date`, `time`, `date and time`, `days and time duration`, `years and months duration`, for both columns and input arguments.
 6. **Scaffold a new project with `init`; after every edit, `format`, `refresh` then `validate`.** An existing project needs no `init`: edit its `.dmn` and run `refresh`. Fix what `validate` reports, then recreate, never hand-edit, each `evals/rule/` data point the edit changes (Evaluate Guide step 3). Never hand-write or delete `project.uiproj`, `entry-points.json`, or `bindings_v2.json`; keep the scaffolded `.dmn` file and its root element.
-7. **A rule is done when `validate` passes and `debug` returns the reviewed design's outputs for every decision.** One run covers every decision; each case the request names gets at most one run. Never write a cases file, loop or script `debug`, or run it per row or decision; tests the user asks for are an evaluation set (Evaluate Guide), and a create or edit request asks for none. Never re-run `debug` to inspect a wrong or failed run: read the trace (`uip traces spans get <TRACE_ID>`), fix, run once more. Error retries follow Critical Rule 12. After 3 fix rounds, stop and show the user the tables and the failing inputs. When the request says there is no tenant or to stay local, skip `debug` and list the cases as not run.
+7. **A rule is done when `validate` passes and `debug` returns the reviewed design's outputs for every decision.** One run covers every decision; each case the request names gets at most one run. Never write a cases file. Never loop or script `debug`, or run it per row or decision (except the [Extraction Guide](references/extraction-guide.md)'s own cases, including the fuller tests it offers once the user accepts them, not other tests the user asked for); tests the user asks for are an evaluation set (Evaluate Guide), and a create or edit request asks for none. Never re-run `debug` to inspect a wrong or failed run: read the trace (`uip traces spans get <TRACE_ID>`), fix, run once more. Error retries follow Critical Rule 12. After 3 fix rounds, stop and show the user the tables and the failing inputs. When the request says there is no tenant or to stay local, skip `debug` and list the cases as not run.
 8. **Stop on a tenant without Business Rules; publish through `uip solution`.** When a `uip rules` command says Business Rules is not available on the tenant, or not enabled for the organization, stop and relay the CLI's instruction (its [Failure Modes Guide](references/failure-modes-guide.md) row). Pack, publish, and deploy belong to the uipath-solution skill.
 9. **Name every rule.** After each table's last `<output>`, declare one `<annotation name="Annotation" />`, and give each `<rule>` one `<annotationEntry>` naming its case: the review table's Annotation column. A literal-expression decision has neither.
 10. **Never place diagram shapes by hand; `format` draws them.** Leave DMNDI out of a new `.dmn`, and run `uip rules format <PROJECT_DIR>` after adding or removing an input, a decision, a knowledge model or a text annotation: it adds and drops shapes and keeps the user's layout. `validate` never checks the diagram. When editing a `.dmn` that has one, **keep its `dmndi:DMNDI` element as it is**; dropping it discards the layout the user arranged.
@@ -60,7 +60,7 @@ Choose the shape first, from what the caller reads:
 | One calculation run on *different* arguments — the same city tax on the room charge and on the spa charge | A [knowledge model](references/drd-guide.md#knowledge-models) each answer calls |
 | A column the caller never reads, carried only to reach the next row | Still one decision; a column is not a decision |
 
-Never split one answer across tables to make each table smaller: each decision is an entry point a consumer can bind to. More than one decision, or a knowledge model, needs the [Decision Graphs Guide](references/drd-guide.md); read it before authoring.
+Never split one answer across tables to make each table smaller: each decision is an entry point a consumer can bind to. Exception: a document with more than about 40 criteria, see the [Extraction Guide](references/extraction-guide.md). More than one decision, or a knowledge model, needs the [Decision Graphs Guide](references/drd-guide.md); read it before authoring.
 
 Then choose each table's hit policy from how its rows relate:
 
@@ -97,6 +97,8 @@ uip rules validate <PROJECT_DIR> --output json
 ```
 
 Run `format` whenever the edit added or removed a drawn element; it writes only the files whose diagram changed. Fix every error in `Data.Diagnostics`, then run all three again.
+
+A table built from a digitized document is not done at `validate`: run `uip rules cite` first. The PDF goes into the project before authoring, with the store command in the [Extraction Guide](references/extraction-guide.md#cite-each-row).
 
 ### 5. Verify
 
@@ -144,7 +146,7 @@ Binding a rule into a process, workflow, or case belongs to that artifact's skil
 | Reference | When to read |
 |---|---|
 | [Decision Graphs Guide](references/drd-guide.md) | The shape table in step 2 picks more than one decision or a knowledge model, or the rule already holds one |
-| [Extraction Guide](references/extraction-guide.md) | The rule comes from a policy, guideline or checklist document: before designing the table |
+| [Extraction Guide](references/extraction-guide.md) | The rule comes from a policy, guideline or checklist document: read it in full before you digitize, store or design anything; a PDF or image is digitized with its commands, never with the file reader, and not by loading `uipath-documents` first |
 | [Failure Modes Guide](references/failure-modes-guide.md) | A `uip rules` command reports an error — after Critical Rule 12. `uip rules eval` adds its own errors in the Evaluate Guide's Failures table |
 | [Evaluate Guide](references/evaluate-guide.md) | Writing, running, or reading a rule's evaluation sets (`uip rules eval`) |
 

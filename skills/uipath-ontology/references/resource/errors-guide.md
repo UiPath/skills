@@ -21,10 +21,11 @@ Act on each violation's `rule`, `file` and `suggestion` (`Rule`, `File`, `Sugges
 | `XF-007` | local | Add `rdfs:label` and `rdfs:comment` to every class and property |
 | `XF-009` | local | Give the class a property and a mapping block over a local entity, or fold it into a comment |
 | `XF-010` | local | Map every property; give every class a `sh:targetClass` shape |
-| `XF-012`, `XF-013` | local | The entity is missing from the solution or the column isn't a field. Add the local entity (`cd "<SOLUTION_DIR>" && uip df entities create <E> --local --body '<BODY>' --output json`) and link it (`uip ont update <Name> --local --add-entity <E> --solution-folder "<SOLUTION_DIR>" --output json`), or fix the name; when the field is genuinely missing, after confirmation `cd "<SOLUTION_DIR>" && uip df entities update <E> --local --body '<CHANGE>' --output json` adding it, then validate |
+| `XF-012`, `XF-013` | local | The entity is missing from the solution or the column isn't a field. Add the local entity (`cd "<SOLUTION_DIR>" && uip df entities create <E> --local --body "$(cat "<BODY_FILE>")" --output json`) and link it (`uip ont update <Name> --local --add-entity <E> --solution-folder "<SOLUTION_DIR>" --output json`), or fix the name; when the field is genuinely missing, after confirmation `cd "<SOLUTION_DIR>" && uip df entities update <E> --local --body "$(cat "<CHANGE_FILE>")" --output json` adding it, then validate |
 | `XF-014`, `XF-015` | local | Declare the object property or add the join per [mapping-yarrrml-guide.md](mapping-yarrrml-guide.md#joins) |
-| `XF-017` | local | A relationship cycle among the ontology's entities. After confirmation, remove one RELATIONSHIP field of the loop locally (`cd "<SOLUTION_DIR>" && uip df entities update <E> --local --body '<CHANGE>' --output json` with `removeFields`), keep the inverse in the schema ([owl-patterns-guide.md](owl-patterns-guide.md#inverse-properties)), then validate |
+| `XF-017` | local | A relationship cycle among the ontology's entities. After confirmation, remove one RELATIONSHIP field of the loop locally (`cd "<SOLUTION_DIR>" && uip df entities update <E> --local --body "$(cat "<CHANGE_FILE>")" --output json` with `removeFields`), keep the inverse in the schema ([owl-patterns-guide.md](owl-patterns-guide.md#inverse-properties)), then validate |
 | `XF-019` | local | Copy the choice-set value names exactly into `sh:in`; add a missing value with `cd "<SOLUTION_DIR>" && uip df choice-set-values create <C> <VALUE> --local --output json`, or author a missing choice set with `cd "<SOLUTION_DIR>" && uip df choice-sets create <C> --local --output json` and its values, then validate |
+| `XF-022` | local | Change the property's `DataPropertyRange` to `xsd:string` in `{name}.ofn`: that range is what fails at deploy. Then drop `xsd:anyURI` from its mapping entry and its `sh:datatype`, so the three files agree; `artifacts check`, `files add`, validate |
 | `ZIP-001` | local | The zip exceeds the service limits. Split large constraint files or trim summary and context, then `uip ont files add` again |
 | `SVC-001` | service | Every service finding is `SVC-001` on the named file. Fix the syntax it names; same loop |
 | `ENTITY_ID_IGNORED` | service | An `SVC-001` WARNING naming it; same fix as `MAP-012` |
@@ -40,7 +41,7 @@ Act on each violation's `rule`, `file` and `suggestion` (`Rule`, `File`, `Sugges
 | `OntologyNotFound` | CLI | Create the resource (Stage 6), or fix the name from `uip ont list --local` |
 | `OntologyNameTaken` | CLI | The name is used in the solution: ask for another, or update the existing resource |
 | `InvalidOntologyName` | CLI | Use a name matching the `ONTOLOGY_NAME` pattern |
-| `EntityNotFound` | CLI | Author it locally with `uip df entities create <E> --local --body '<BODY>'` (Stage 4), or fix the name |
+| `EntityNotFound` | CLI | Author it locally with `uip df entities create <E> --local --body "$(cat "<BODY_FILE>")"` (Stage 4), or fix the name |
 | `LocalFlagRequired` | CLI | Add `--local` |
 | `LocalAndFolderConflict`, `FolderKeyAndPathConflict`, `InvalidArguments` | CLI | Drop the flag that doesn't belong to the local flow (`files list` takes `--local` or `--package`, never both) |
 | `InvalidFolderKey`, `InvalidFolderPath` | CLI | The local flow passes no folder key or path; drop it |
@@ -49,7 +50,7 @@ Act on each violation's `rule`, `file` and `suggestion` (`Rule`, `File`, `Sugges
 | `InvalidAttachedFile`, `FileAttachNotSupported`, `ResourceNotFound` | CLI | The attach was refused; read `Instructions`, fix the solution state, then `files add` again |
 | `PackageNotFound`, `OntologyNotInPackage` | CLI | Pass the `PACKAGE_PATH` pack reported; if the ontology is missing, validate and pack again |
 | `OntologyManifestNotWritten` | CLI | Re-run `uip ont files add`; if it repeats, stop and report the CLI version |
-| `Ambiguous match`, `No remote resource found with key` | connection import | Pass `--folder-path "<CONNECTION_FOLDER>"` to the `--kind Connection` import, or `--cloud-key` from the listed candidates |
+| `Ambiguous match`, `No remote resource found with key` | connection import | Pass `--folder-path '<CONNECTION_FOLDER>'` to the `--kind Connection` import, or, after the user picks one of the listed candidates, `--cloud-key '<CLOUD_KEY>'` |
 | `CONNECTION_NOT_FOUND`, or a federated connection missing from the solution | `uip df` | Import the connection (Stage 3), then create the federated entity again |
 | `Not logged in` on a federated `uip df entities create … --local` | `uip df` | A connector source makes that create read the connection and the source object's fields from the tenant; ask for `uip login`, then retry. A federated entity over local native sources only never needs it |
 | `unknown command 'ont'` | `uip` | The installed `uip` predates the ontology tool. Stop and ask the user to update `uip`, then re-run from the saved model. Never pack, refresh or import resources instead: a package without the ontology is not the result |

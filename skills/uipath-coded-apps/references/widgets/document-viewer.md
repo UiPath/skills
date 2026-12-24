@@ -30,6 +30,8 @@ From inside the scaffolded app directory:
 npm install @uipath/ui-widgets-document-viewer@1.0.1 --save-exact --@uipath:registry=https://registry.npmjs.org
 ```
 
+If the install fails with `EALLOWREMOTE` (npm 12 behind a company npm mirror), follow [debug.md](../debug.md#npm-install-fails-with-eallowremote-for-an-uipath-package).
+
 Pinned exactly (`1.0.1` is the `latest` dist-tag). The widget pins its web component (`@uipath/du-document-viewer-wc` `1.0.0`), so it installs with the widget; don't add it to `package.json`.
 
 ## Static Assets

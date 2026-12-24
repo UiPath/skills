@@ -25,5 +25,8 @@
   ],
   "ServiceNow": []
  },
+ "out_of_scope": [
+  "UiPath"
+ ],
  "allow_other_category": true
 }

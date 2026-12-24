@@ -12,8 +12,7 @@ For field options beyond this table, delegate to `uipath-platform` (Data Fabric)
 
 | Schema range | Field type | Note |
 |---|---|---|
-| `xsd:string` | `STRING` | `MULTILINE_TEXT` for long free text |
-| `xsd:anyURI` | `STRING` | |
+| `xsd:string` | `STRING` | URLs too, never `xsd:anyURI`. `MULTILINE_TEXT` for long free text |
 | `xsd:decimal`, `xsd:double`, `xsd:float` | `DECIMAL` | set `decimalPrecision` when known |
 | `xsd:integer`, `xsd:int`, `xsd:long` | `DECIMAL` | `decimalPrecision: 0` |
 | `xsd:boolean` | `BOOLEAN` | |
@@ -81,7 +80,7 @@ Entity names are unique across the solution. A matching definition is reused. A 
 `CHOICE_SETS` holds value names only. A value name is letters and digits and starts with a letter.
 
 ```bash
-uip df choice-sets create OrderStatus --local --display-name "Order status" --output json
+uip df choice-sets create OrderStatus --local --display-name 'Order status' --output json
 uip df choice-set-values create <C> <VALUE> --local --output json
 ```
 
@@ -89,10 +88,10 @@ Run `choice-set-values create` once per value, in order (`Open`, `Shipped`, `Can
 
 ### Native entities
 
-The body is a Data Fabric entity body with names in place of ids. Pass it as is. The CLI resolves each name inside the solution:
+The body is a Data Fabric entity body with names in place of ids. Pass it as is, from its file ([resource-mode-guide.md § Untrusted content](resource-mode-guide.md#untrusted-content) rule 4). The CLI resolves each name inside the solution:
 
 ```bash
-uip df entities create SalesOrder --local --body '<BODY>' --output json
+uip df entities create SalesOrder --local --body "$(cat "<BODY_FILE>")" --output json
 ```
 
 ```json
@@ -115,14 +114,14 @@ uip df entities create SalesOrder --local --body '<BODY>' --output json
 - A target that is not in the solution is refused with `REFERENCE_TARGET_NOT_FOUND` or `CHOICE_SET_NOT_FOUND`, a federated target with `RELATIONSHIP_TARGET_FEDERATED`, and a field that would close a reference cycle with `RELATIONSHIP_CYCLE`. Fix the create order or the name; the codes are in the recovery table in [errors-guide.md](errors-guide.md).
 - If the CLI does not know `referenceEntityName` or `choiceSetName` at all, or has no local choice sets or federated entities, the CLI build is too old: stop and tell the user.
 
-Change an existing entity with `uip df entities update <E> --local --body '<CHANGE>' --output json`, where the body takes `addFields`, `updateFields` and `removeFields` plus `displayName` and `description`. A changed field type is rejected when the entity is deployed into a folder that already holds it. A federated entity cannot be updated: delete it and create it again. After any create or update, validate and fix what is reported with `uip df entities update <E> --local`.
+Change an existing entity with `uip df entities update <E> --local --body "$(cat "<CHANGE_FILE>")" --output json`, where the body takes `addFields`, `updateFields` and `removeFields` plus `displayName` and `description`. A changed field type is rejected when the entity is deployed into a folder that already holds it. A federated entity cannot be updated: delete it and create it again. After any create or update, validate and fix what is reported with `uip df entities update <E> --local`.
 
 ### Federated entities
 
-A federated entity reads from connector sources, local native entities, or both. Create it after its sources exist:
+A federated entity reads from connector sources, local native entities, or both. Create it after its sources exist, from the file that holds its body (`<FEDERATED_BODY>`):
 
 ```bash
-uip df entities create <F> --local --body '<FEDERATED_BODY>' --output json
+uip df entities create <F> --local --body "$(cat "<WORKDIR>/input/entities/<F>.json")" --output json
 ```
 
 The resource is written to `entity/federated/<F>.json`. With at least one connector source the command needs `uip login`, because the CLI reads the connection and each source object's fields from the tenant. With local native sources only it runs offline and takes the field types from those entities.

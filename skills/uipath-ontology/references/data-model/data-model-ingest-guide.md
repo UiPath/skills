@@ -1,6 +1,6 @@
 # Data Model Ingest Guide — phases 1 and 2, the typed model and the physical layer
 
-Phases 1 and 2 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): parse the model into the typed model, then establish each lane's physical layer — derived for native classes, discovered for federated ones, with the connector gates that drop a class. Read it at phase 1. The principles, artifacts, ids, ledger rules, hard constraints and anti-patterns stay in the pipeline guide; artifact shapes are [data-model-artifact-shapes-guide.md](data-model-artifact-shapes-guide.md).
+Phases 1 and 2 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): parse the model into the typed model, then establish each lane's physical layer — derived for native classes, discovered for federated ones, with the connector gates that drop a class. Read it at phase 1. The principles, artifacts, ids, hard constraints and anti-patterns stay in the pipeline guide, and the ledger rules in [data-model-ledger-guide.md](data-model-ledger-guide.md); artifact shapes are [data-model-artifact-shapes-guide.md](data-model-artifact-shapes-guide.md).
 
 ## Phase 1 — Ingest
 
@@ -26,6 +26,8 @@ SHACL binds to classes through `sh:targetClass`.
 | `ObjectPropertyDomain` / `ObjectPropertyRange` | the edge graph: every reference and every junction |
 | `DataPropertyDomain` | which class each field belongs to |
 | `AnnotationAssertion` | labels, comments, `:sourceOfRecord` |
+
+`InverseObjectProperties(P Q)` is read when the model carries it: each of the two properties takes the other as `inverseOf` in the typed model. Phase 4 realizes the pair as one link (partition guide § How a link is realized), phase 6 writes one join for it (mapping guide § Object-property joins rule 4), and phase 7 reads it as one link (access-contract guide § The access contract). A model without it is still a sufficient input.
 
 **`:sourceOfRecord` is the lane gate, per class.** The annotation is read in the model's own namespace. `UiPath` or `UiPath Data Fabric`, in any letter case, sends the class to the native lane (a Business Analysis capture names Data Fabric's own records either way; the second is also a connector's catalog name, and never that connector); any other system name sends it to the federated lane. A model whose classes name a mix of systems is **split by that annotation at phase 4, never forced into one lane**. **No annotation means the source is pending**: the Business Analysis phase closes with a class whose source nobody has named yet, and its check counts it as `sources-pending`. Never a default lane: ask (§ A pending source of record). **An annotation naming a connection, an external object or a field is an input defect** — reported to the model's owner and not worked around, because the model may name a system and nothing narrower.
 
@@ -135,7 +137,7 @@ Gates 1–3 settle here, so a dead class costs no `describe` call.
 
 | Found | Ask the person to run | Then |
 |---|---|---|
-| no connection on the connector key | `uip is connections create <CONNECTOR_KEY> --folder-path "<FOLDER>"`, `<FOLDER>` the tenant folder the entities are created in | re-run `uip is connections list <CONNECTOR_KEY> --all-folders --refresh` and re-check gate 3 |
+| no connection on the connector key | `uip is connections create <CONNECTOR_KEY> --folder-path "<FOLDER>"`, `<FOLDER>` the tenant folder the entities are created in: the caller's, or with no caller the one the Developer names at this question, which phase 5 then uses without asking again. When that folder does not exist yet, the person is asked to create it first | re-run `uip is connections list <CONNECTOR_KEY> --all-folders --refresh` and re-check gate 3 |
 | a connection that is not `Enabled` | `uip is connections edit <CONNECTION_ID>` (re-authenticate) | `uip is connections ping <CONNECTION_ID>`, then re-check gate 3 |
 
 Run from an agent with nobody at the terminal, `create` returns `AuthorizationPending` with an `AuthUrl` instead of opening a browser: that is a write to the tenant, so the agent never runs it, and a person runs the command themselves. On a pass, the class continues; phase 5's import adds the connection resource. With no answer, the class is dropped with the gate's reason, as an exception whose `recommends` is the command above.
@@ -163,4 +165,4 @@ A database connector (Snowflake, JDBC) declares no primary key on any object, so
 2. **Ask the Developer for the object's primary key, before phase 3**, because the subject and the joins need it. One exception per object, or one listing them all, each naming the object and recommending the candidate when there is one. Never read the table to prove a key: a source table can hold millions of rows, and paging it through the connection takes longer than the run.
 3. **The answer is the key.** A resolution names the column; it is not checked against the data. The resolution's `why` says the uniqueness rests on the Developer's answer.
 4. **Carry it** as the connector source's `primaryKey` in the manifest (§ Shape — the manifest of [data-model-output-shapes-guide.md](data-model-output-shapes-guide.md)), and as the subject key of the class's blocks. From here on it is the object's key, as a declared one would be.
-5. **A CLI that refuses `primaryKey`** holds the nomination back as a deferral on the CLI issue that refusal names (pipeline guide § The ledger rule 7), and a rerun on a fixed CLI picks it up.
+5. **A CLI that refuses `primaryKey`** holds the nomination back as a deferral on the CLI issue that refusal names (ledger guide § The ledger rule 7), and a rerun on a fixed CLI picks it up.

@@ -25,8 +25,10 @@ def _host(tmp_path):
     return src
 
 
-def _run(*args, sync_seconds="0"):
+def _run(*args, sync_seconds="0", home=None):
     env = {**os.environ, "SEED_UIPATH_AUTH_SYNC_SECONDS": sync_seconds}
+    if home is not None:
+        env["HOME"] = str(home)
     return subprocess.run(["sh", str(SCRIPT), *map(str, args)], capture_output=True, text=True, timeout=30, env=env)
 
 
@@ -40,6 +42,14 @@ def test_copies_the_login_owner_only(tmp_path):
     assert (dst / ".auth").read_text(encoding="utf-8") == LOGIN
     assert (dst / "config.json").exists()
     assert _mode(dst) == 0o700 and _mode(dst / ".auth") & 0o077 == 0
+
+
+def test_default_destination_is_the_home_login(tmp_path):
+    """uip refuses a walked-up .uipath/.auth it did not save (CA-296), so the copy must be the home login."""
+    src, home = _host(tmp_path), tmp_path / "home"
+    home.mkdir()
+    assert _run(src, home=home).returncode == 0
+    assert (home / ".uipath" / ".auth").read_text(encoding="utf-8") == LOGIN
 
 
 def test_changing_the_copy_leaves_the_host_login_alone(tmp_path):
@@ -178,3 +188,74 @@ def test_grader_token_rotation(tmp_path):
         for child in dst.iterdir():
             child.unlink()
         dst.rmdir()
+
+
+WRAPPER = REPO / "tests/scripts/with-uipath-seed.py"
+
+
+def test_host_seed_is_private_filtered_and_tracks_rotation(tmp_path):
+    src = _host(tmp_path)
+    src.chmod(0o700)
+    auth = src / ".auth"
+    auth.chmod(0o600)
+    (src / ".auth.bak").write_text(_login("backup"), encoding="utf-8")
+
+    def rotate(token):
+        auth.write_text(_login(token) + "UIPATH_UNRELATED=private\n", encoding="utf-8")
+
+    def filtered(token):
+        return _login(token).replace(f"UIPATH_REFRESH_TOKEN=refresh-{token}\n", "")
+
+    rotate("first")
+    # Stand in for coder-eval. Report only the mount path and wait for EOF.
+    child = "import os, sys; print(os.environ['UIPATH_AUTH_SEED'], flush=True); sys.stdin.read(); sys.exit(7)"
+    with subprocess.Popen(
+        [sys.executable, str(WRAPPER), sys.executable, "-c", child],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        env={**os.environ, "HOME": str(src.parent)}, umask=0o077,
+    ) as process:
+        try:
+            line = process.stdout.readline().strip()
+            assert line
+            seed = pathlib.Path(line)
+            assert _mode(seed.parent) == 0o700
+            assert _mode(seed) == 0o755
+            assert list(seed.iterdir()) == [seed / ".auth"]
+            assert _mode(seed / ".auth") == 0o644
+            assert (seed / ".auth").read_text(encoding="utf-8") == filtered("first")
+            dst = tmp_path / "container" / ".uipath"
+            assert _run(seed, dst).returncode == 0
+            assert (dst / ".auth").read_text(encoding="utf-8") == filtered("first")
+
+            rotate("second==")
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline:
+                assert list(seed.iterdir()) == [seed / ".auth"]
+                content = (seed / ".auth").read_text(encoding="utf-8")
+                if content == filtered("second=="):
+                    break
+                assert content == filtered("first")
+                time.sleep(0.1)
+            assert content == filtered("second==")
+            assert _mode(seed / ".auth") == 0o644
+            assert _run("--sync-once", seed, dst).returncode == 0
+            assert (dst / ".auth").read_text(encoding="utf-8") == filtered("second==")
+            assert _mode(src) == 0o700 and _mode(auth) == 0o600
+            assert auth.read_text(encoding="utf-8") == _login("second==") + "UIPATH_UNRELATED=private\n"
+        finally:
+            stdout, stderr = process.communicate(timeout=10)
+        assert stdout == stderr == ""
+        assert process.returncode == 7
+        assert not seed.parent.exists()
+
+
+def test_host_seed_rejects_incomplete_login_without_running_or_logging(tmp_path):
+    src = _host(tmp_path)
+    result = subprocess.run(
+        [sys.executable, str(WRAPPER), sys.executable, "-c", "print('unexpected launch')"],
+        env={**os.environ, "HOME": str(src.parent)}, capture_output=True, text=True, timeout=10,
+    )
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert "No complete tenant login" in result.stderr
+    assert "not-a-real-token" not in result.stderr
