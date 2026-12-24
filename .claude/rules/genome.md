@@ -66,7 +66,7 @@ Paths are relative to the skill folder.
 | Selector translation: rules 1–17, checking a definition | `references/selector-translation-guide.md`; per technology: `selector-translation-web-guide.md`, `selector-translation-sap-guide.md`, `selector-translation-desktop-guide.md`. What a selector matches on (tags, matching semantics, what an attribute holds, reliability) is the UI Automation package's Selector Reference, named there and never restated |
 | Live application: driving it, runs on it, an authored genome's live capture | `references/live-application-guide.md` |
 | A migration's live phases: exploration, contract probe, live healing pass | `references/live-migration-guide.md` |
-| Trying a migration on stand-ins written from the source, when a website or a web service cannot be reached: its selectors on pages, its workflows in a copy that reaches nothing real | `references/stand-ins-guide.md` |
+| Trying a migration on stand-ins written from the source, when a website, a web service or a desktop application cannot be reached: its selectors, and its workflows in a copy that reaches nothing real | `references/stand-ins-guide.md` |
 | Where a UI check goes, in every build | `references/ui-verification-guide.md` |
 | Test components at build | `references/test-execution-guide.md` |
 | Refactor of a UiPath source: contract, build questions, plan, run modes, cutover | `references/refactor-guide.md` |

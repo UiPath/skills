@@ -1,18 +1,20 @@
 # Stand-ins Guide — trying a migration when a system it works with cannot be reached
 
-Read when the Stand-ins answer names a system ([configuration-questions-guide.md § Stand-ins](configuration-questions-guide.md)). A stand-in is a small program on this machine that takes the place of a website or a web service. It is made from the source: what the old automation sends, what it waits for, and what it does with each answer. Two things are tried on it: that every selector finds the control the old locator describes, and that the finished automation takes its steps in order and handles every answer the old one handled.
+Read when the Stand-ins answer names a system ([configuration-questions-guide.md § Stand-ins](configuration-questions-guide.md)). A stand-in is a small program on this machine that takes the place of a website, a web service or a desktop application. It is made from the source: what the old automation sends, what it waits for, and what it does with each answer. Two things are tried on it: that every selector finds the control the old locator describes, and that the finished automation takes its steps in order and handles every answer the old one handled.
 
 It says nothing about the system as it is today: how it looks, what it accepts, how fast it is. Every target stays `offline-unverified` and keeps its live checks ([ui-target-migration-guide.md § Verifying targets](ui-target-migration-guide.md)), and a result is written down as "ran on stand-ins", never as tested on the application.
 
+**What can stand in for a desktop application.** The controls the source recognises by what a program can give its own: a window's class, title and control ids; an accessible name and role; a UI Automation id, class, name and control type; a Java component's name and role. Not SAP GUI, whose ids come from SAP's own scripting, nor a terminal, a remote desktop, or a control known by a picture or a position alone.
+
 **Who does it.** An agent that built none of the automation, once every workflow validates: whoever misread the source would make the same mistake in the stand-in. It changes nothing in the projects. Without subagents, the session writes the pages and the cases from the source before it looks at a workflow again.
 
-It works in a folder outside every project, and opens and closes only its own browser windows.
+It works in a folder outside every project, and opens and closes only its own windows and programs.
 
 ## Pages of a website
 
 1. **List the locators:** every web locator of the target catalog, put together as the source's code puts it together (a base, a section, a field), with a sample value for each part that changes, real where the export holds one and otherwise in the form its patterns ask for. Beside it, the control it stands for.
-2. **Write the pages:** plain HTML, as small as it can be, on which every locator has its control at the same time, with an `id` of its own where the locator fixes none. What repeats (a section, a row, an error, the fields of one kind in a block) stands there twice, and the sample values pick the second, since a selector that always takes the first passes otherwise. One page per combination of the readings the locators leave open, and no other:
-   - a numbered block after a section stands inside the section's element, or beside it;
+2. **Write the pages:** plain HTML, as small as it can be, on which every locator has its control at the same time, with an `id` of its own where the locator fixes none. Locators the source uses on another screen get a page of their own. What repeats (a section, a row, an error, the fields of one kind in a block) stands there twice, and the sample values pick the second unless the source takes the first, since a selector that always takes the first passes otherwise. The first page reads the locators in the nearest way; each reading they leave open gets one page that differs from the first in it alone, and a last page takes all of them together:
+   - the blocks that follow a section's heading stand inside the section's element, or beside it;
    - a caption and its field are tied by `<label for>`, or not;
    - the fields of a block stand each in an element of its own, or all in one;
    - a text tested anywhere inside an element stands in it, or in a nested node;
@@ -20,9 +22,19 @@ It works in a folder outside every project, and opens and closes only its own br
    A reading another locator of the export rules out gets no page. One nothing in the export suggests (a stray element, another wrapper) gets none either: it makes every selector look unsure.
 3. **Prove the pages:** evaluate each of the source's locators on each page, with an HTML library or in the browser, and take the match the source takes. Each finds its control on every page; where one does not, the page is wrong.
 
+## The windows of a desktop application
+
+1. **List the controls** the source recognises in it: the executable, the window, and every attribute recorded on each control, the matched ones apart from the rest.
+2. **Write the program,** as small as it can be, under the recorded executable's name, in the technology the attributes come from:
+   - Win32: windows and controls created through the Windows API. A recorded class of another toolkit (`TEdit`, `ThunderRT6CommandButton`) is registered under that name with the behaviour of the standard control it stands for (`GetClassInfoEx` on `Edit`, `Button` or `ComboBox`, then `RegisterClassEx`), and each control gets its recorded id. The accessible names and roles follow from the captions and the standard control.
+   - UI Automation: a WPF window whose controls carry the recorded id and name, with an automation peer that reports the recorded class and control type.
+   - Java: a Swing window whose components carry the recorded names and accessible names.
+   What repeats stands there twice, as on a page. A refusal or a question comes up as the window the source waits for.
+3. **Prove the program:** read each control's attributes with the UI Automation package's attribute listing. Every attribute the source matches holds, and only on the controls the source tells apart by a position.
+
 ## Every selector on every page
 
-1. **Try the selectors:** all that the projects hold, those an expression builds with the same sample values. Of a family that differs by a label alone, the second per block and kind of control. Serve the pages from this machine; a coded workflow in a scratch project opens each one under a window selector of its own and reads the `id` of what each element selector finds (`GetAttributeAsync`, several at once, a timeout of 1 second). It clicks and types nothing.
+1. **Try the selectors:** all that the projects hold, those an expression builds with the same sample values. Of a family that differs by a label alone, the second per block and kind of control. Serve the pages from this machine; a coded workflow in a scratch project opens each one under a window selector of its own and reads the `id` of what each element selector finds (`GetAttributeAsync`, several at once, a timeout of 1 second). It clicks and types nothing. For a desktop application, the same on each window of the program, reading an attribute that tells its controls apart.
 2. **Judge each control** over all pages:
    - It finds nothing on any page: the selector is wrong.
    - It finds another control on some page: look for a form that does not. One that finds nothing there is better, since the robot then stops instead of working on the wrong control.
@@ -32,15 +44,15 @@ It works in a folder outside every project, and opens and closes only its own br
 ## The automation on the stand-in
 
 1. **Write the cases before anything runs,** from the source alone, up to about ten: the plain good one, then one per outcome the source tells apart (a refused sign-in, nothing found, a refused value, no answer). Each has its input, how the stand-in answers, and what must happen, with its place in the source: what the stand-in receives, the outputs and messages, whether another try follows. Where the source does something odd, the case expects just that, and the oddity is returned.
-2. **Build the stand-in:** a server on this machine that answers as the case says and keeps everything it receives. A website serves the proven pages, in one layout, and changes them as the source expects after each click. A web service answers the calls the source makes, in the form the source reads.
+2. **Build the stand-in:** a server on this machine that answers as the case says and keeps everything it receives. A website serves the proven pages, in one layout, and changes them as the source expects after each click. A web service answers the calls the source makes, in the form the source reads. A desktop program opens the windows the source expects after each step and writes down what was typed, chosen and clicked.
 3. **Make the copy that runs,** in your folder. Nothing it does may reach a real system:
    - Every address in its settings is the stand-in's, every recipient `nobody@example.invalid`.
-   - A step on anything else (a mail, an upload, a database, a queue, an asset, a credential) becomes a log line with what it would have sent and an assignment of what it would have returned. Workflows no case reaches are taken out.
-   - Waits may be shortened, the number of tries not. A private browser window becomes a normal one where the extension is not allowed in it.
+   - A step on anything else (a mail, an upload, a database, a queue, an asset, a credential) becomes a log line with what it would have sent and an assignment of what it would have returned. Workflows no case reaches are taken out. A library with such steps is packed from its own copy under a version of its own, into a feed in your folder that the copy installs it from.
+   - Waits may be shortened, the number of tries not. A private browser window becomes a normal one.
    - Before the first run, search the copy for every address, recipient, account and shared path of the export and of the projects' settings. While one is left, nothing runs.
    A build error the replacements brought in is corrected in the copy and is no finding.
 4. **Run each case** from a clean stand-in, through a small workflow of your own that hands the automation its inputs and keeps its outputs.
-5. **Compare** what the stand-in received, the outputs and the log with the case. For a difference, go back to the source and decide: the automation is wrong, the stand-in is wrong (correct it and run again), or the source leaves it open.
+5. **Compare** what the stand-in received, the outputs and the log with the case. For a difference, go back to the source and decide: the automation is wrong, the stand-in is wrong (correct it and run again), or the source leaves it open. An input method the program refuses is no fault of the automation, since the real application may take it: it becomes a live check.
 
 ## Return
 

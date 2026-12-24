@@ -38,7 +38,7 @@ An XPath `text()` is a node's own text, `aaname`. `.` and `normalize-space(.)` a
 
 | XPath or CSS step | Selector |
 |---|---|
-| `following-sibling::div[n]`, `preceding-sibling::div[n]`, `..` | `<nav next='n' />`, `<nav prev='n' />`, `<nav up='1' />`. A `<nav>` step counts every sibling, the XPath only those of its tag, so the count is a row of the live checks |
+| `following-sibling::div[n]`, `preceding-sibling::div[n]`, `..` | `<nav next='n' />`, `<nav prev='n' />`, `<nav up='1' />`. A `<nav>` step counts every sibling, the XPath only those of its tag, so the count is a row of the live checks. A tag after a `<nav>` is looked for inside the element the step reached and does not test that element, so a control reached as a sibling ends the selector with the `<nav>` |
 | `following-sibling::div` without a number | No count: the parent (`<nav up='1' />`), then the control's tag inside it. The parent holds the earlier siblings too, so it is a row of the live checks |
 | CSS `a + b` | `<nav next='1' />` |
 | `div[.//h4[contains(.,'<text>')]]`, an element found by what it holds, with a control inside it | Its tag with that text, `visibleinnertext='*<text>*'`, inside the container the locator starts from: the first match is the outermost such element |
