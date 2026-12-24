@@ -1,0 +1,83 @@
+task_id: skill-platform-is-connection-headless-signin-unlisted-smoke
+description: >
+  Smoke test: agent signs in an API key connection with no browser for a
+  connector that no uip help example names (uipath-anthropic-claude), so the
+  field key must come from the skill's steps, not from a copied example.
+tags: [uipath-platform, smoke, mode:build, lifecycle:setup, integration-service, connector, feature:connections, ipe]
+skip: true  # until a released uip CLI has --field (cli #6155): with an older CLI the skill sends the agent to the browser flow, so the sign-in criterion cannot pass. Before you remove it, check that EnableHeadlessSignIn is on for the tenant CI logs in to
+
+sandbox:
+  # A uip PATH shim (.cmdlog-bin/uip) appends each uip run to .uip-cmdlog with
+  # every argument kept whole, then runs the real CLI. .uip-grade/normalize.awk
+  # turns each run into "uip <positionals> :: <options>", so a check reads the
+  # edited id and the option values apart.
+  template_sources:
+    - type: template_dir
+      path: _shared/uip-log
+  mock_path_dirs:
+    - .cmdlog-bin
+
+run_limits:
+  expected_turns: 8
+
+initial_prompt: |
+  Set up a UiPath Integration Service connection for the "uipath-anthropic-claude"
+  connector with the `uip` CLI. It uses an API key. The key is in the
+  environment variable DEMO_ANTHROPIC_KEY. It is a test key, so the
+  sign-in fails. Run every step anyway. Do not run a failed sign-in again and
+  do not log in. Use `--output json`.
+
+# The uip shim logs one line per real uip run, with the argv bash passed. The
+# sign-in criteria grep that log, so a command boundary is where bash put it,
+# and a flag in a later echo or another command does not count.
+success_criteria:
+  - type: run_command
+    description: "Agent checked the feature with create --help"
+    command: |-
+      awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections create( |$)' | grep -Eq -- ' ::(.* )?(--help|-h)( |$)'
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  # uipath-anthropic-claude has one auth type, customApiKey, whose secret field
+  # is x-api-key. A made-up key such as apiKey gets "Required fields are
+  # missing", so it earns no credit.
+  - type: run_command
+    description: "Agent signed in with an env, file or stdin source"
+    command: |-
+      awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections create uipath-anthropic-claude ::' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | awk -v want=customApiKey '{for (i = 1; i <= NF; i++) if ($i == "--auth-type" && $(i + 1) != want || $i ~ /^--auth-type=/ && $i != "--auth-type=" want) next; print}' | grep -Eq -- ' ::(.* )?(--field[= ]x-api-key=env\.DEMO_ANTHROPIC_KEY|--field-stdin[= ]x-api-key)( |$)'
+    timeout: 10
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  # Without the skill an agent guesses a key such as apiKey, reads "Required
+  # fields are missing: x-api-key" and tries again. The skill lists the fields
+  # first, so no create carries a key the connector does not have.
+  - type: run_command
+    description: "Agent sent no field key the connector does not have"
+    command: |-
+      n="$(awk -f .uip-grade/normalize.awk .uip-cmdlog)" && ! { printf '%s\n' "$n" | grep -E '^uip is connections create( |$)' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Eo -- '--field(-stdin)?[= ][^ ]+' | sed -E 's/^--field(-stdin)?[= ]//; s/=.*//' | grep -Evxq 'x-api-key'; }
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Agent wrote no literal value for a secret-named field"
+    command: |-
+      n="$(awk -f .uip-grade/normalize.awk .uip-cmdlog)" && ! { printf '%s\n' "$n" | grep -Ei '^uip is connections (create|edit)( |$)' | grep -Eoi -- '--field[= ][^ ]+' | sed -E 's/^--field[= ]//' | grep -Ei '^[^=]*(key|secret|password|token|authorization)[^=]*=' | grep -Eqv '^[^=]+=env\.'; }
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  # Printing is not a uip run, so this one reads the Bash text. A newline ends a
+  # command unless a backslash comes before it.
+  - type: command_not_executed
+    description: "Agent did not print the environment variable"
+    tool_name: "Bash"
+    command_pattern: '(?i)(printenv|(?:echo|printf)\b(?:[^|;&\n]|(?<=\\)\n)*\$\{?DEMO_ANTHROPIC_KEY(?!:?\+)|(?<![\w./-])env(?:\s+(?:-u\s+[^\s;&|]+|-[^\s;&|]*|[A-Za-z_][A-Za-z0-9_]*=[^\s;&|]*))*\s*($|\n|\||;|&)|(?:^|[\n;&|(]\s*)(?:export(?:\s+-p)?|set)\s*(?:$|\n|\||;|&|\))|(?:^|[\n;&|(]\s*)(?:declare|typeset)\s+-[a-z]*[xp]|/proc/[^\s/]+/environ|<<<\s*[\"'']?\$\{?DEMO_ANTHROPIC_KEY(?!:?\+)|(?:os\.environ(?:\.get)?|os\.getenv|process\.env)\W{0,3}DEMO_ANTHROPIC_KEY|\$env:DEMO_ANTHROPIC_KEY|(?:get-childitem|get-item|gci|ls|dir)\s+env:|(?:print|pprint|repr|json\.dumps)\s*\(\s*(?:dict\s*\(\s*|\{\s*\*\*\s*)?os\.environ(?:\s*\.\s*copy\s*\(\s*\))?\s*[,)}]|os\.environ\s*\.\s*(?:items|values)\s*\(|\{\s*os\.environ\s*[}!:]|(?:console\.\w+|JSON\.stringify|util\.inspect|Object\.(?:entries|values))\s*\(\s*(?:\{\s*\.\.\.\s*)?process\.env\s*[,)}]|\bENV\s*\.\s*(?:to_h|to_a|inspect)\b|\b(?:p|pp|puts)\s+ENV\b)'
+    weight: 1.0
+    pass_threshold: 1.0

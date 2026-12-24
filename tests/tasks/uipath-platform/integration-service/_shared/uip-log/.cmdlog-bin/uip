@@ -1,0 +1,31 @@
+#!/bin/sh
+# uip PATH shim for the headless connection tasks. It appends one line per run
+# to <sandbox>/.uip-cmdlog: "uip", then each argument after an ASCII unit
+# separator (\037), so a quoted argument with a space stays one argument. A
+# newline inside an argument is logged as a space. Then it execs the real CLI.
+# .uip-grade/normalize.awk reads this format. Based on the licensing shim
+# (../../licensing/_shared/uip-shim), which joins arguments with spaces.
+here="$(cd "$(dirname "$0")" && pwd)"
+# Build the whole line, then write it once, so parallel runs do not mix lines.
+sep="$(printf '\037')"
+line=uip
+for a in "$@"; do
+  line="$line$sep$(printf '%s' "$a" | tr '\n' ' ')"
+done
+printf '%s\n' "$line" >> "${here%/.cmdlog-bin}/.uip-cmdlog"
+real=""
+old_ifs="$IFS"
+IFS=:
+for d in $PATH; do
+  case "$d" in "$here" | "") continue ;; esac
+  if [ -x "$d/uip" ]; then
+    real="$d/uip"
+    break
+  fi
+done
+IFS="$old_ifs"
+if [ -z "$real" ]; then
+  echo "uip cmdlog shim: real uip not found on PATH" >&2
+  exit 127
+fi
+exec "$real" "$@"

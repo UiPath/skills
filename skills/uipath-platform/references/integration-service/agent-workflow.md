@@ -50,6 +50,9 @@ uip is connections list "<connector-key>" --output json
 ```
 
 Present options by name, never UUID: show `Name`, `Owner`, `Folder`, `State`, and `IsDefault`; never show `Id` or `FolderKey`. Recommend the default enabled connection (`IsDefault: Yes`, `State: Enabled`), but let the user confirm or choose another. For HTTP fallback, match connections by vendor **Name** using a case-insensitive substring and present matches. If the connector has no connections, ask the user to create one via `is connections create "<connector-key>"`.
+<!--skill-flavor:headless-sign-in-1:start-->
+For basic, API key, personal access token or custom auth, add the `--auth-type` and `--field` options as in [connections.md — Create or re-authenticate with no browser](connections.md#create-or-re-authenticate-with-no-browser).
+<!--skill-flavor:headless-sign-in-1:end-->
 
 **Do NOT auto-select a connection silently.** Even with exactly one default enabled connection, present: "I found connection **<Name>** by <Owner> in **<Folder>** folder (default, enabled). Should I use this one?"
 
@@ -64,6 +67,9 @@ uip is connections ping "<connection-id>" --output json
 ```
 
 If the result is `Enabled`, proceed to Step 4. If it fails, run `is connections edit <id>` to re-authenticate, ping again, and if it still fails ask the user to choose another or create one.
+<!--skill-flavor:headless-sign-in-2:start-->
+To re-authenticate basic, API key, personal access token or custom auth with no browser, add `--field` options as in [connections.md — Create or re-authenticate with no browser](connections.md#create-or-re-authenticate-with-no-browser).
+<!--skill-flavor:headless-sign-in-2:end-->
 
 ## Step 4: Discover Capabilities
 
@@ -178,7 +184,9 @@ Step 6b: Diagnose using discovery
   - Field not found → run `is resources describe --operation <op>` to get valid field names
   - Invalid value → run `is resources run list` on the referenced object to get valid values
   - Vendor 400 "X is required" but `describe` marked X `required=False` → IS schema and vendor validators disagree; treat vendor as authoritative, list the parent resource and add the missing field (e.g., Jira project-level required `components_arrayRemap_name` is `required=False` in `describe`)
-  - Auth error → run `is connections edit <id>` to re-authenticate, then ping again
+<!--skill-flavor:headless-sign-in-3:start-->
+  - Auth error → run `is connections edit <id>` to re-authenticate, then ping again. For basic, API key, personal access token or custom auth, add `--field` options as in 'Create or re-authenticate with no browser' (connections.md)
+<!--skill-flavor:headless-sign-in-3:end-->
   - Scope error → inform user, connection needs broader permissions
   - Read-only field → remove the field from --body and retry
   ↓
