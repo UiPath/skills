@@ -101,7 +101,7 @@ Get full asset metadata by key. Cross-folder -- no `--folder-path` needed.
 uip or assets get <asset-key> --output json
 ```
 
-**Note:** Credential and secret values are NOT returned by `get`. To read a value, use `get-asset-value` (Step 4); a credential read with your own login is masked unless the asset allows direct API access.
+**Note:** Credential and secret values are NOT returned by `get`. To read a value, use `get-asset-value` (Step 4); a credential read with your own login comes back masked.
 
 ## Step 4: Get Asset Value
 
@@ -116,9 +116,9 @@ The response includes the resolved value based on the current user's context (re
 
 **Credential and WindowsCredential assets are masked on this read.** With your own login, Orchestrator answers with the username and password blanked. The CLI returns them as `null`, sets `Data.Masked: true`, and adds `Instructions` saying what to do next. Do not report a masked read as the credential's value, and do not conclude the credential is empty.
 
-The exception is an asset whose `AllowDirectApiAccess` is `true`: Orchestrator then gives the real value to any signed-in caller, so the read comes back unmasked, with no `Masked` field. Orchestrators without this setting send no `AllowDirectApiAccess` field; treat that as `false`.
+`AllowDirectApiAccess: true` on the asset does not reliably change this: on staging the read still comes back blank, so the CLI masks it. The CLI returns a credential unmasked only when Orchestrator actually sends its username or password. Orchestrators without this setting send no `AllowDirectApiAccess` field; treat that as `false`.
 
-On a masked read the `Instructions` say to pass an executor key, or to ask an Orchestrator admin whether the asset should allow direct API access. The CLI cannot change that setting, and turning it on lets every signed-in caller read the credential, so tell the user and let them or their admin decide; never turn it on yourself. With an executor key, the read returns the real value:
+On a masked read the `Instructions` say to pass an executor key, or to ask an Orchestrator admin whether the asset should allow direct API access. When the setting is already on, they name only the executor key. Turning the setting on lets every signed-in caller read the credential and may still not unmask this read, so never turn it on yourself (newer CLI builds have `--allow-direct-api-access` on `assets create` and `assets update`); leave it to the user or their admin. With an executor key, the read returns the real value:
 
 ```bash
 uip or assets get-asset-value <asset-key> \
@@ -257,7 +257,7 @@ uip or assets create "WinCred" "DOMAIN\\user:p@ssw0rd" \
 
 ### `get` does NOT return credential/secret values
 
-`assets get` returns metadata only -- credential and secret values are redacted for security. `assets get-asset-value` returns a value, but a credential read with your own login is masked too unless the asset allows direct API access (Step 4).
+`assets get` returns metadata only -- credential and secret values are redacted for security. `assets get-asset-value` returns a value, but a credential read with your own login comes back masked too (Step 4).
 
 ### Cross-folder vs folder-scoped commands
 
