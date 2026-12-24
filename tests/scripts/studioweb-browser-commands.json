@@ -1082,6 +1082,11 @@
   "uipath-platform": {
     "allow": [
       {
+        "file": "references/context-grounding/index-management.md",
+        "command": "api",
+        "reason": "Lists indexes across folders on a page about the `uip context-grounding` bridge, which does not run in Studio Web either (no Python environment)."
+      },
+      {
         "file": "references/integration-service/activity-generation/runtime.md",
         "command": "is resources",
         "reason": "Prose in a diagram (`uip is resources reads the file …`), not a command."
