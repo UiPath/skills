@@ -399,3 +399,49 @@ def test_helper_guard_allows_shipped_skill_scripts(command: str) -> None:
 @pytest.mark.parametrize("command", HELPER_SCRIPTS_AND_REDIRECTS)
 def test_helper_guard_catches_helper_scripts(command: str) -> None:
     assert _hits(HELPER_SCRIPT, command)
+
+
+DRAFT_LOOKUP = _pattern(
+    "draft/draft_build_after_gate/draft_build_after_gate.yaml",
+    "command_not_executed",
+    "Every resource lookup is filtered",
+)
+
+
+# A `--source local` list reads only the solution's own resources, so it is not a tenant lookup.
+@pytest.mark.parametrize(
+    "command",
+    [
+        "/bin/bash -lc 'uip solution resources refresh --output json && uip solution resources list --source local --output json'",
+        "uip solution resources list --source=local --output json",
+        "uip solution resources list --output json --source LOCAL | jq .",
+        "uip solution resources list \\\n  --source local --output json",
+        "timeout 60 uip solution resources list --source local --output json",
+        "env X=1 uip solution resources list --source local --output json",
+        "exec uip solution resources list --source local --output json",
+    ],
+)
+def test_draft_local_list_free(command: str) -> None:
+    assert not _hits(DRAFT_LOOKUP, command)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uip solution resources list --output json",
+        "uip solution resources list --source remote --output json",
+        "uip solution resources list --source local --source remote --output json",
+        "uip solution resources list --source local && uip solution resources list --output json",
+        "uip solution resources list --source localx --output json",
+        "uip solution resources list --solution-folder ./local --output json",
+        "uip solution resources list --output json; echo --source local",
+        "uip is connections list --source local --output json",
+        "uip solution resources list --source local-copy --output json",
+        'uip solution resources list "${ARGS[@]}"',
+        "uip solution resources list --output json $(uip x --source local)",
+        "uip solution resources list --output json `uip x --source local`",
+        "cat > run.sh <<'EOF'\nuip solution resources list --output json\nEOF",
+    ],
+)
+def test_draft_lookup_counted(command: str) -> None:
+    assert _hits(DRAFT_LOOKUP, command)
