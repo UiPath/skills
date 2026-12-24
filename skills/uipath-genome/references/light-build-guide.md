@@ -1,6 +1,6 @@
 # Light Build Guide — `build` on a light genome
 
-A light genome says what the automation does and how it is set up on UiPath, with the user's approval; the export it names holds the steps. The build reads both, and leaves the genome as the record of what was built. This guide takes the place of [build-guide.md](build-guide.md) and its read plan; the Critical Rules of [SKILL.md](../SKILL.md) hold.
+A light genome says what the automation does and how it is set up on UiPath, with the user's approval; the export it names holds the steps. The build reads both, and leaves the genome as the record of what was built. A rendering is the text the pack's script writes of one object's steps, or the object's own source files where the export is program code. This guide takes the place of [build-guide.md](build-guide.md) and its read plan; the Critical Rules of [SKILL.md](../SKILL.md) hold.
 
 ## Read Plan
 
@@ -33,7 +33,7 @@ The approved genome answers the configuration questions; none is asked again. No
 
 **A fresh agent builds, not this session.** What was read to plan the migration would be carried through every step of the build. Where the host has subagents, start one builder, on a smaller model of your family but never its smallest; with none between, on your own. Without subagents, build here, with the reads of the brief below.
 
-**One builder writes the libraries and the processes,** for up to about 2,000 lines of reached steps in the renderings. Above that, one for each 2,000 or so, at most two at once, each with whole objects that call each other. Never one for the libraries and one for the processes of a smaller export, nor one per workflow or screen: every builder makes the same reads before its first file.
+**One builder writes the libraries and the processes,** for renderings of the reached objects up to about 300 KB, for a context of 1M tokens and in proportion for a smaller one. Above that, one for each 300 KB or so, at most two at once, each with whole objects that call each other. Never one for the libraries and one for the processes of a smaller export, nor one per workflow or screen: every builder makes the same reads before its first file.
 
 **The brief is this text, filled in.** Its reads are complete: add none, and name no file of an owning skill. An overview of the export (its profile, its cards, its list of settings) is no rendering of an object: what the build needs of one goes under Yours, with what only you know (a limit of the machine, what the user said about the build).
 
@@ -78,7 +78,7 @@ What the builder keeps to, libraries first, each packed for the projects that us
 2. **Genome to projects:** every rule, message, file, setting and decision is built as written.
 3. **Projects to both:** every condition, message, file and default in the projects stands in the export or in the genome. One that stands in neither goes out, or to the user as a question.
 
-Where the host has subagents, two fresh readers on the builder's model do the first direction, started in one message, with the objects shared out between them so that each has about half of the lines and every object is read whole by one. A reader gets the renderings, the projects and the genome, changes nothing, and returns each difference with both places and what it does to one real case. The builder does the other two directions for its own part.
+Where the host has subagents, two fresh readers on the builder's model do the first direction, started in one message, with the objects shared out between them so that each has about half of the text and every object is read whole by one. A reader gets the renderings, the projects and the genome, changes nothing, and returns each difference with both places and what it does to one real case. The builder does the other two directions for its own part.
 
 Send the builder both answers as soon as they are there, unedited, with your answer to each question the genome settles. It confirms each difference in the files before it corrects it, since it still holds them; a builder kept waiting past its prompt cache's lifetime loads all of them again. A difference only the user can settle goes to the user.
 
