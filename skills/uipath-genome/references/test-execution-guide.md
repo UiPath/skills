@@ -77,14 +77,5 @@ Each data-driven test case gets one variation file in the owning skill's format,
 
 1. Drop columns the case never reads — a variation column with no `row:` reference is dead weight, and trimming them is free.
 2. Move values that are **environment**, not scenario, into the project's configuration (asset names, tenant URLs) — rule 2's normal route.
-3. Still over: accept the finding. Record it as an accepted analyzer error with the reason, pack that project with the rule ignored (the analyze and pack commands' ignored-rules option, which a tenant governance policy overrides), and list the findings verbatim in the report ([execution-guide.md § 1.5](execution-guide.md) item 1 — decide with the user and record the decision). The analyzer runs first without the option so the findings are captured. Every later pack needs the same option, or a policy that disables the rule: an open item.
+3. Still over: accept the finding. Record it as an accepted analyzer error with the reason, pack that project with the rule ignored (the analyze and pack commands' ignored-rules option, which a tenant governance policy overrides), and list the findings verbatim in the report ([library-build-guide.md § Building and consuming](library-build-guide.md) item 1 — decide with the user and record the decision). The analyzer runs first without the option so the findings are captured. Every later pack needs the same option, or a policy that disables the rule: an open item.
 4. **Not** by dropping source data to fit, and **not** by moving per-scenario values into configuration — either one makes the case stop testing what the source tested, which is the whole point of the migration.
-
-## Anti-patterns
-
-1. Authoring test rows from genome defaults when the Source Map names a reachable export (rule 1).
-2. Widening a test case's argument set to fit the source layout instead of mapping onto the existing arguments and configuration defaults (rule 2).
-3. Reporting a test migration done without the result parity table, or with a hand-typed table; evidence the checkpoint map does not tie to its source checkpoint is not comparable evidence; a source id or checkpoint prefix in a verify's title or message reads as noise to everyone without the export (§ Result parity rules 3 and 6).
-4. Dropping source data, or moving per-scenario values into configuration, to get a data-driven test case under the argument cap (§ Test data).
-5. Copying a data set the source kept in a store into variation files or argument defaults, typing its columns, or reporting a filter that matches no row today as a source defect (§ Test data, Data kept in a store).
-6. Asserting a test project's checkpoint with `VerifyOptions`, or with a Check activity and a log line, or attaching its evidence through a screenshot workflow of the build's own ([ui-verification-guide.md](ui-verification-guide.md), § Result parity rule 3).

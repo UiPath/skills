@@ -1,6 +1,6 @@
 # Federated Source Mapping Guide — the source YARRRML over external objects
 
-Phase 3 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): write the correspondence down. This guide is the syntax of that file and nothing else — the phase contracts, stop conditions and the ledger stay in the pipeline guide, and the target YARRRML written against created entities is [data-model-mapping-guide.md](data-model-mapping-guide.md).
+Phase 3 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): write the correspondence down. This guide is the syntax of that file and nothing else — the phase contracts and stop conditions stay in the pipeline guide, the ledger in [data-model-ledger-guide.md](data-model-ledger-guide.md), and the target YARRRML written against created entities is [data-model-mapping-guide.md](data-model-mapping-guide.md).
 
 **YARRRML** is what is authored here; **R2RML** names what it compiles to. Never "YAML", never bare "RML".
 
@@ -8,7 +8,7 @@ Phase 3 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): write t
 
 Nothing in the platform reads it. Its shape is therefore a design choice, settled here, and its only hard requirements are that it parse as YARRRML and that it carry every binding fact exactly once.
 
-**It stays YARRRML** ([data-model-pipeline-guide.md § Why the two YARRRML files stay YARRRML](data-model-pipeline-guide.md)).
+**It stays YARRRML** ([data-model-mapping-guide.md § Why the two YARRRML files stay YARRRML](data-model-mapping-guide.md#why-the-two-yarrrml-files-stay-yarrrml)).
 
 **What it is authoritative for.** The bindings, the subject keys, the field names and the discovered types — everything it carries. It carries no declared constraint and never restates one: `sh:minCount`, `sh:maxLength` and `sh:in` stay in SHACL and are read from the typed model, which phases 6 and 7 read rather than re-parsing the `.ttl`. A hand edit to this file therefore changes a binding, never a declaration, the two files cannot drift, and a declaration changes only in the model, upstream.
 
@@ -74,9 +74,9 @@ po:
 ```
 
 1. **`mapping:` names a block key**, so it carries the target's object as well as its class. A property pointing at a class with several blocks names the one block whose object actually holds the matching column.
-2. **`str1` and `str2` are the join key: the two columns that hold the same values.** `str1` is the referencing column on this block's object; `str2` is the column on the target's object whose values `str1` holds. Phase 3 picks `str2` by containment over the source data, never by what the column is called or what kind of key it is. R2RML compares any column to any column.
+2. **`str1` and `str2` are the join key: the two columns that hold the same values.** `str1` is the column on this block's object and `str2` the column on the target's object: one is the referencing column, the other the column whose values it holds, on whichever side rule 4 puts each. Phase 3 picks the pair by containment over the source data, never by what a column is called or what kind of key it is. R2RML compares any column to any column.
 3. **No connector declares a foreign key.** Every join column here was chosen at phase 3, and a choice between two plausible columns is a ledger exception, not a guess. Record the resolution's `R<n>` id in a comment on the block.
-4. The join sits in the block of the class whose object holds the referencing column. The inverse property gets no join.
+4. The join sits in the block of the property's domain class, because that block's subject is the subject of every triple its `po:` entries write. Where the referencing column is on the target, as for the to-many `hasPartReservation` below, `str1` reads this object's key and `str2` the target's referencing column. Of a property and its declared inverse, only the one whose domain's object holds the referencing column gets a join; the inverse gets none.
 5. **A to-many link through a junction object gets no join here.** A join is one hop, and the link needs two: junction to each side, to reach both sides' subject keys. Each leg is checked at phase 3 like any join and recorded in the ledger. The link is written once, in the target mapping over the junction entity ([data-model-partition-guide.md § The federated junction](data-model-partition-guide.md#the-federated-junction)). A block over the junction object minting its subject from the junction row's key is wrong: it says the attendance row attends the event, not the member.
 
 ## Worked example
@@ -205,6 +205,6 @@ What the example carries. For `servicedAccount` and `installedAtAccount`, `str2`
 2. **Writing internal column names.** They are derived at create and do not exist yet; a source block that carries them was written backwards from the target (§ Block shape rule 4).
 3. **A subject template on anything but the object's key**, declared or nominated. Uniqueness is invisible to the metadata, and the query engine trusts the subject column as the table's primary key (§ Subject identity rule 1).
 4. **Two blocks of one class minting different subjects.** They then describe different objects, and the star they imply cannot join (§ Subject identity rule 2).
-5. **`str2` chosen by its name or its key role rather than by the values it holds.** A reference can hold a system id or a business id; only containment over the data says which column matches (§ Object properties rule 2).
+5. **A join column chosen by its name or its key role rather than by the values it holds.** A reference can hold a system id or a business id; only containment over the data says which column matches (§ Object properties rule 2).
 6. **Guessing a join column because only one candidate looks right.** No connector declares a foreign key, so every such choice is phase 3's and belongs in the ledger with what it was chosen over (§ Object properties rule 3).
 7. **`access: datafabric` or a `table:` key anywhere in this file.** Those belong to the target mapping, over entities that exist.

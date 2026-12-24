@@ -97,6 +97,15 @@ def mapping_skills(heading: str, column: int) -> set[str]:
     return {s for row in cells for s in re.findall(r"`(uipath-[a-z-]+)`", row[column])}
 
 
+@pytest.mark.parametrize("level", LEVELS)
+def test_template_data_model_use_table_is_the_checkers(level):
+    text = section(template(level), "Platform Dependencies")
+    kinds = [h.strip() for h in re.findall(r"^### (.+)$", text, re.M) if h.strip() in C["DEPENDENCY_KINDS"]]
+    assert kinds == [k for k in C["DEPENDENCY_KINDS"] if k in kinds], "the template's kinds are not in the checker's order"
+    assert "Data model use" in kinds
+    assert [c.lower() for c in table_after(text, "Component")[0]] == C["DF_USE_COLUMNS"]
+
+
 def test_mapping_guide_build_skills_are_checker_build_skills():
     listed = mapping_skills("Build Skills", 1)
     assert listed and listed - set(C["VALID_SKILLS"]) == set()

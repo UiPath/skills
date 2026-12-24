@@ -1336,7 +1336,13 @@
     }
   },
   "uipath-rules": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "references/extraction-guide.md",
+        "command": "login",
+        "reason": "Prose in the digitize fallback: a missing `uip login` is named as a reason to build without citations, not an instruction to run it."
+      }
+    ],
     "ceiling": {
       "login tenant set": 1
     }

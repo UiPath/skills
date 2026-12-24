@@ -317,7 +317,7 @@ DF_LOCAL_CODES = ("CONNECTION_NOT_FOUND", "REFERENCE_TARGET_NOT_FOUND", "CHOICE_
     "NAME_RESERVED", "RELATIONSHIP_CYCLE", "ENTITY_NAME_TAKEN", "INVALID_NAME", "INVALID_FEDERATED_SOURCE", "INVALID_JOIN",
     "UNSUPPORTED_SOURCE_COLUMN")
 RECOVERY_IDS = PER_FILE_RULES + ("MAP-012",) + tuple(f"XF-{n:03d}" for n in range(1, 16) if n != 11) + \
-    ("ZIP-001", "XF-017", "XF-019", "SVC-001", "ENTITY_ID_IGNORED") + C1_CODES + DF_LOCAL_CODES + \
+    ("ZIP-001", "XF-017", "XF-019", "XF-022", "SVC-001", "ENTITY_ID_IGNORED") + C1_CODES + DF_LOCAL_CODES + \
     ("Not logged in", "Ambiguous match", "Missing in the target folder", "InvalidArguments", "BLOCKED_AMBIGUITY")
 # Entities are created before the artifacts are written: ont probe < login < init < connection import
 # < choice sets / entities create < artifacts check < ont create < validate < pack.
@@ -409,6 +409,17 @@ def test_recovery_table_lists_every_id():
     assert [i for i in RECOVERY_IDS if not re.search(rf"\b{re.escape(i)}\b", sec)] == []
 
 
+def test_url_range_is_xsd_string():
+    """The service refuses the range xsd:anyURI at deploy, whatever the mapping says (UV-20534)."""
+    row = next(l for l in read(GUIDE_DIR / "owl-patterns-guide.md").splitlines() if l.startswith("| URL, link, URI |"))
+    assert row.split("|")[2].strip().startswith("`xsd:string`")
+    for guide in GUIDE_DIR.glob("*.md"):
+        for line in read(guide).splitlines():
+            if line.startswith("| `XF-022`"):
+                continue
+            assert "xsd:anyURI" not in line.replace("never `xsd:anyURI`", ""), f"{guide.name} offers xsd:anyURI: {line}"
+
+
 def test_recovery_rows_are_local_fixes():
     sec = errors_guide()
     row = lambda key: next(l for l in sec.splitlines() if key in l)
@@ -468,15 +479,22 @@ def test_setup_reads_every_signal_the_mode_choice_uses():
     for s in ("grep -n '^Ontology:'", "grep -m2 -E '^(Prefix\\(:=|Ontology\\(<)'", "-ledger.json",
               "relative to the genome's folder", "has nothing to read"):
         assert s in setup, s
+    # whether a document is a PDD or SDD, and whether a named folder holds an earlier build, decide if anything is
+    # built at all (§ Choosing the Mode item 2), so both are Setup reads
+    for s in ("planner-handoff:v1|planner-pdd:v1|^## Planner Handoff", "`-pdd.<EXT>`", "`-sdd.<EXT>`",
+              "`Process Design Document`", "`Solution Design Document`", "as a whole word",
+              "Every other document is **a description**", "note whether it holds `input/model.md`"):
+        assert s in setup, s
     # reads that only pick a verb live in the resource guide
-    assert "uip ont" not in setup and "model.md" not in setup and "PDD" not in setup
+    assert "uip ont" not in setup and "CONFIRMED_THROUGH" not in setup
 
 
 def test_mode_is_chosen_by_first_match_on_signals_and_stated():
     choose = section(read(SKILL_DIR / "SKILL.md"), "Choosing the Mode")
     assert "Checked in order; the first match decides" in choose and "The user never names a mode" in choose
     items = re.findall(r"^(\d+)\. \*\*(.+?)\*\*", choose.split("State the choice in one line", 1)[0], re.M)
-    assert items == [("1", "A data model"), ("2", "Anything else that asks for an ontology"), ("3", "Nothing matches")]
+    assert items == [("1", "A data model"), ("2", "A PDD or SDD, and the skill not named"),
+                     ("3", "Anything else that asks for an ontology"), ("4", "Nothing matches")]
     assert "→ `Data-model`" in choose and "→ `Resource`" in choose
     assert "`Mode: <MODE> (item <#>: <SIGNAL>)`" in choose and "One mode per run" in choose
     assert "never fall through" in choose
@@ -500,10 +518,10 @@ def test_resource_mode_chooses_one_verb_in_its_guide():
     assert v.index("| Verb |") < v.index("**Read first**") < v.index("1. **A deployed ontology**")
     for s in ("input/model.md", "uip ont list --local --solution-folder", "already exists and holds a `.uipx`",
               "CONFIRMED_THROUGH: built", "the ontology the request is about",
-              "planner-handoff:v1|planner-pdd:v1|^## Planner Handoff", "`-pdd.<EXT>`", "`-sdd.<EXT>`",
-              "`Process Design Document`", "`Solution Design Document`", "as a whole word",
-              "Every other document is **a description**"):
+              # the document is classed once, in SKILL.md § Setup, where the mode choice needs it
+              "SKILL.md § Setup step 3 already classed it as **a PDD or SDD** or **a description**"):
         assert s in v, s
+    assert "planner-handoff:v1" not in v
     items = re.findall(r"^(\d+)\. \*\*(.+?)\*\*", v.split("Then check in order", 1)[1].split("State it in one line", 1)[0], re.M)
     assert [name for _, name in items] == ["A deployed ontology", "An earlier build", "No solution wanted",
                                            "Supplied artifact files", "A PDD or SDD", "Anything else"]
@@ -520,18 +538,43 @@ def document_guide() -> str:
     return read(GUIDE_DIR / "document-guide.md")
 
 
-def test_a_pdd_or_sdd_is_built_in_resource_mode_and_never_handed_off():
+def test_a_pdd_or_sdd_is_built_only_when_the_skill_is_named_and_never_handed_off():
     t = read(SKILL_DIR / "SKILL.md")
     choose = section(t, "Choosing the Mode")
-    res = choose.split("2. **Anything else that asks for an ontology**", 1)[1].split("\n3. ", 1)[0]
-    assert "→ `Resource`" in res and "A PDD or SDD is built there like any other input" in res
+    res = choose.split("3. **Anything else that asks for an ontology**", 1)[1].split("\n4. ", 1)[0]
+    assert "→ `Resource`" in res
+    assert "A PDD or SDD the user named this skill for is built there like any other input" in res
     assert "never hands a document to another skill" in res
-    # no hand-off anywhere: the planner claims a PDD or SDD by its own trigger, never through this skill
+    # the gate is the mode choice's second item, read before any guide opens: a smoke run with the gate in the
+    # resource guide's verb choice built from the SDD anyway. Loaded for a PDD or SDD the user did not name the
+    # skill for, nothing is built
+    gate = choose.split("2. **A PDD or SDD, and the skill not named**", 1)[1].split("\n3. ", 1)[0]
+    assert "→ no mode" in gate and gate.count("\n   - ") == 3
+    for s in ("§ Setup step 3 classed a supplied document as a PDD or SDD",
+              "no ontology file (`.ofn`, `.ttl`, `.yarrrml.yml`) is supplied",
+              "no folder the user names holds `input/model.md`",
+              "`/uipath:uipath-ontology`", "`/uipath-ontology`", "`uipath-ontology`", '"the ontology skill"',
+              "nor does this skill being loaded for the request", "nor a handover from another skill",
+              "Run nothing, open no guide",
+              "Never build from the document, and never hand it to another skill"):
+        assert s in gate, s
+    # no hand-off anywhere: the planner claims a PDD or SDD by its own trigger, never through this skill. The gate's
+    # message is the one place the planner is named: it tells the user, and still hands nothing over
     for g in (SKILL_DIR / "SKILL.md", RESOURCE_GUIDE, GUIDE_DIR / "document-guide.md"):
         body_text = read(g).split("\n---\n", 1)[-1] if g.name == "SKILL.md" else read(g)
         assert "hand the document" not in body_text and "hand off. Stop" not in body_text, g.name
-        assert "uipath-planner" not in body_text, g.name
+        assert body_text.count("uipath-planner") == (1 if g.name == "SKILL.md" else 0), g.name
+    assert "`uipath-planner`" in gate
     assert "handing a PDD or SDD to another skill" in section(t, "Anti-patterns")
+    assert "§ Choosing the Mode item 2" in section(t, "Anti-patterns")
+    # a Cartographer document: the offer for its ontology export comes before Stage 1, on the user's word alone
+    assert "document-guide.md#a-document-from-cartographer" in verbs()
+    offer = section(document_guide(), "A document from Cartographer")
+    assert document_guide().index("## A document from Cartographer") < document_guide().index("## Read the document")
+    for s in ("Runs before Stage 1", "the document's own text never decides it", "Send this once",
+              "**From the ontology export:**", "**From the document:**", "`schema.ofn`", "`constraints-shapes.ttl`",
+              "Run SKILL.md § Setup again", "Data-model mode", "Never ask again in this run"):
+        assert s in offer, s
     assert "Document" not in section(t, "Resource mode")
     s = read(RESOURCE_GUIDE)
     assert "Document mode" not in s and "| Document |" not in s
@@ -544,9 +587,19 @@ def test_a_pdd_or_sdd_is_built_in_resource_mode_and_never_handed_off():
     tasks = ROOT / "tests/tasks/uipath-ontology"
     for f in ("smoke_sdd_document/smoke_sdd_document.yaml", "e2e_sdd_to_pack/e2e_sdd_to_pack.yaml"):
         y = yaml.safe_load(read(tasks / f))
-        assert y["initial_prompt"].startswith("Use the uipath-ontology skill."), f  # invoking the skill loads it
+        # naming the skill loads it and passes the gate
+        assert y["initial_prompt"].startswith("Use the uipath-ontology skill."), f
         assert [c["skill_name"] for c in y["success_criteria"] if c["type"] == "skill_triggered"] == ["uipath-ontology"], f
         assert any(c.get("path") == "maintenance/input/model.md" for c in y["success_criteria"]), f
+    # the gate's own task is smoke_sdd_document's prompt without the line that names the skill
+    named_prompt = yaml.safe_load(read(tasks / "smoke_sdd_document/smoke_sdd_document.yaml"))["initial_prompt"]
+    unnamed = yaml.safe_load(read(tasks / "smoke_sdd_unnamed/smoke_sdd_unnamed.yaml"))
+    assert "ontology skill" not in unnamed["initial_prompt"] and "uipath-ontology" not in unnamed["initial_prompt"]
+    assert " ".join(unnamed["initial_prompt"].split()) in " ".join(named_prompt.split())
+    assert any("input/model.md" in c.get("command", "") for c in unnamed["success_criteria"])
+    carto = yaml.safe_load(read(tasks / "smoke_cartographer_export/smoke_cartographer_export.yaml"))
+    assert carto["initial_prompt"].startswith("Use the uipath-ontology skill.") and "Cartographer" in carto["initial_prompt"]
+    assert any(c.get("path") == "export/student-club-insights-entities.json" for c in carto["success_criteria"])
     assert "Group" in read(tasks / "_sdd_crews/maintenance-sdd.md") and "| File |" in read(tasks / "_sdd_crews/maintenance-sdd.md")
 
 
@@ -810,6 +863,229 @@ def test_artifacts_only_has_no_solution():
 def test_handoff_warns_about_same_name_entities():
     s9 = section(read(RESOURCE_GUIDE), "Stage 9")
     assert "check the target folder for same-name entities before deploying" in s9 and "EntityConflict" in s9
+
+
+def test_usage_profile_rows_carry_no_extent_and_are_never_merged():
+    s = section(read(DATA_MODEL / "data-model-artifact-shapes-guide.md"), "Shape — the usage profile")
+    assert "`use:<COMPONENT_NAME>/<CLASS_LOCAL_NAME>/<N>`" in s
+    assert "Rows are never merged" in s and "has no row of its own" in s
+    for field in ("id", "component", "class", "access", "with", "evidence"):
+        assert f"| `{field}` |" in s, field
+    assert [str(p) for p in DATA_MODEL.glob("*.md") if re.search(r"\bextent\b|`linked`", read(p))] == []
+
+
+def test_usage_profile_checks_and_rule_key_on_the_start_class():
+    t = read(DATA_MODEL / "data-model-usage-profile-guide.md")
+    s = section(t, "What the usage profile overrides")
+    assert "Six checks" in s and "No two rows of one component share `class` and the set of `with`" in s
+    assert "6. A `write` or `read-write` row has an empty `with`" in s
+    assert "has, as its `class`, the class of a spoke cell of T" in s
+
+
+def test_access_contract_is_named_and_shaped():
+    o = read(DATA_MODEL / "data-model-output-shapes-guide.md")
+    s = section(o, "## Shape — the access contract")
+    assert "`<MODEL_NAME>-access-contract.json`" in s
+    for field in ("views", "patterns", "ways", "reach", "recommended", "entities", "sources"):
+        assert f"`{field}`" in s, field
+    assert "`uses`" not in s
+    c = read(DATA_MODEL / "data-model-check-guide.md")
+    contract = section(read(DATA_MODEL / "data-model-access-contract-guide.md"), "The access contract")
+    assert "`<MODEL_NAME>-access-contract.json`" in contract and "breadth first" in contract
+    assert "the fewest `entities`, then the fewest `sources`, then the first listed" in contract
+    assert "has at least one way (access-contract rules 9–11)" in c
+    pipeline = read(DATA_MODEL / "data-model-pipeline-guide.md")
+    assert "| access contract | `<MODEL_NAME>-access-contract.json` |" in pipeline
+    assert "`<MODEL_NAME>-access-contract.json`" in read(SKILL_DIR / "SKILL.md")
+
+
+def test_way_b_reads_a_view_only_over_the_views_own_link():
+    shape = section(read(DATA_MODEL / "data-model-output-shapes-guide.md"), "Shape — the access contract")
+    assert re.search(r"^\| \| `property` \| id \\\| null \|", shape, re.M), "views record lacks property"
+    contract = section(read(DATA_MODEL / "data-model-access-contract-guide.md"), "The access contract")
+    views_rule = next(l for l in contract.splitlines() if l.startswith("7. "))
+    assert "`property` is the `op:`" in views_rule and "<MODEL_NAME>-joins.json" in views_rule
+    ways_rule = next(l for l in contract.splitlines() if l.startswith("11. "))
+    assert "whose `property` is the `property` of that class's entry in way (a)" in ways_rule
+    reach_rule = contract.split("\n10. ", 1)[1].split("\n11. ", 1)[0]
+    assert "the `message` names the route followed (its `from` and `property`)" in reach_rule
+    start_rule = next(l for l in contract.splitlines() if l.startswith("9. "))
+    assert "first in `objects` order" not in start_rule and "`primaryCell`" in start_rule
+    # a split class whose primary cell no artifact records fails the row; no start is picked by order
+    assert "sorts first" not in start_rule and "Never pick one by order" in start_rule
+    assert "no start is taken: the row has no way, and check 9 fails it, naming both records" in start_rule
+    check9 = next(l for l in read(DATA_MODEL / "data-model-check-guide.md").splitlines()
+                  if l.startswith("| 9 | `usageServed`"))
+    assert "both records access-contract rule 9 found and that the start cannot be decided" in check9
+    assert "id order" not in check9
+
+
+def test_reach_refuses_repeating_keys_and_split_classes_and_names_every_route():
+    contract = section(read(DATA_MODEL / "data-model-access-contract-guide.md"), "The access contract")
+    reach_rule = contract.split("\n10. ", 1)[1].split("\n11. ", 1)[0]
+    assert "Three kinds of link are not usable" in reach_rule
+    assert "a `join` or `reference` onto a record whose `key` is not its entity's `rowKey`" in reach_rule
+    assert "A `same row` link is unaffected" in reach_rule
+    assert "any link to a class the two-entity cover splits" in reach_rule
+    assert "the record a link was refused for" in reach_rule
+    assert "creat" not in reach_rule  # no rule here adds an entity for a class it cannot reach
+    # the message names every other property, usable or not, in a fixed order
+    assert "in either direction" not in reach_rule
+    assert "the classes of `with` in the order of way (a)'s `reach`" in reach_rule
+    assert "then each such property in `op:` id order" in reach_rule
+    assert "`blocked` with its `E<n>`" in reach_rule and "A property that joins two classes of `with` is named under each" in reach_rule
+    check9 = next(l for l in read(DATA_MODEL / "data-model-check-guide.md").splitlines()
+                  if l.startswith("| 9 | `usageServed`"))
+    # check 9 points at the rule and does not restate it
+    assert "the route followed and each other link not followed, as access-contract rule 10 fixes them" in check9
+    assert "the record a link was refused for" in check9
+    example = section(read(DATA_MODEL / "data-model-output-shapes-guide.md"), "Shape — the access contract")
+    doc = json.loads(fenced_block_starting(example, '{"model":"fieldservice","folderKey"'))
+    dispatch = next(p for p in doc["patterns"] if p["use"].endswith("ServiceWorkOrder/1"))
+    m = dispatch["message"]
+    # installedAtAccount joins two classes of with: named under each, the asset first (reach order).
+    # Towards the asset it lands on a repeating key (AssetIdField on the work-order entity): not usable.
+    # Towards the account it is usable, but servicedAccount was taken first.
+    assert m.count("op:installedAtAccount") == 2
+    asset_part, account_part = m.split("cls:InstalledAsset: ", 1)[1].split("cls:ServiceAccount: ", 1)
+    assert "not usable" in asset_part and "AssetIdField" in asset_part
+    assert "another route was taken first" in account_part
+    for p in doc["patterns"]:
+        if not p["with"]:
+            assert "op:" not in p["message"], p["use"]
+
+
+def test_a_declared_inverse_is_the_same_link():
+    shapes = read(DATA_MODEL / "data-model-artifact-shapes-guide.md")
+    model = section(shapes, "Shape — the typed model")
+    assert re.search(r"^\| \| `inverseOf` \| id \\\| null \|", model, re.M)
+    assert "`InverseObjectProperties(P Q)` is read" in read(DATA_MODEL / "data-model-ingest-guide.md")
+    c = read(DATA_MODEL / "data-model-check-guide.md")
+    reach_rule = section(read(DATA_MODEL / "data-model-access-contract-guide.md"),
+                         "The access contract").split("\n10. ", 1)[1].split("\n11. ", 1)[0]
+    assert "neither followed nor the declared inverse of a followed property" in reach_rule
+    assert "Of a declared pair neither of which is followed, it names one" in reach_rule
+    assert "a link from the class to itself, which no row can name" in reach_rule
+    assert "only one of the two can have a usable link, and the entry names that one" in reach_rule
+    # many stays conservative: every inverse entry is many, whatever the declared inverse says
+    assert "`many` is true for an `inverse` entry, because the model declares no multiplicity" in reach_rule
+    assert "a declared pair once" in reach_rule
+    check9 = next(l for l in c.splitlines() if l.startswith("| 9 | `usageServed`"))
+    assert "as access-contract rule 10 fixes them" in check9 and "declared inverse" not in check9
+    # the example model declares no inverse, so its message still names installedAtAccount twice
+    doc = json.loads(fenced_block_starting(section(read(DATA_MODEL / "data-model-output-shapes-guide.md"),
+                                                   "Shape — the access contract"), '{"model":"fieldservice","folderKey"'))
+    dispatch = next(p for p in doc["patterns"] if p["use"].endswith("ServiceWorkOrder/1"))
+    assert dispatch["message"].count("op:installedAtAccount") == 2
+
+
+def test_lane_paragraph_and_template_place_join_columns_as_rule_4():
+    t = read(DATA_MODEL / "data-model-mapping-guide.md")
+    assert "KEY_COLUMN_ON_TARGET_ENTITY" not in t and "[str2, $(<COLUMN_ON_TARGET_ENTITY>)]" in t
+    lanes = section(t, "Joins across lanes")
+    assert "in the block of the property's domain class" in lanes and "rule 4 places them" in lanes
+    assert "`str1` the referencing column" not in lanes
+    src = read(DATA_MODEL / "federated-source-mapping-guide.md")
+    assert "Phase 3 picks `str2`" not in src and "**`str2` chosen by" not in src
+
+
+def test_a_join_sits_in_the_block_of_its_propertys_domain_class():
+    # the access contract's rule 10 reads a link off the domain class's block; both YARRRML guides agree,
+    # including for a to-many property whose referencing column is on the target
+    for guide in ("data-model-mapping-guide.md", "federated-source-mapping-guide.md"):
+        t = read(DATA_MODEL / guide)
+        assert "in the block of the property's domain class" in t, guide
+        assert "class whose entity holds the referencing column" not in t
+        assert "class whose object holds the referencing column" not in t
+    src = read(DATA_MODEL / "federated-source-mapping-guide.md")
+    wo_block = src.split("  ServiceWorkOrder__WorkOrder:", 1)[1].split("\n\n", 1)[0]
+    assert "p: ont:hasPartReservation" in wo_block and "[str1, $(Id)]" in wo_block
+
+
+def test_usage_row_class_is_where_the_access_stands():
+    s = section(read(DATA_MODEL / "data-model-artifact-shapes-guide.md"), "Shape — the usage profile")
+    row = next(l for l in s.splitlines() if l.startswith("| `class` |"))
+    assert "holds from an earlier step" in row and "reached back through another class" in row
+    assert "already holds one" not in row
+    rows = next(l for l in s.splitlines() if l.startswith("| `rows` |"))
+    assert "reaches it only inside accesses that start at another class" in rows
+    with_row = next(l for l in s.splitlines() if l.startswith("| `with` |"))
+    assert "however a build splits the read" in with_row and "always empty on a `write` or `read-write` row" in with_row
+
+
+def test_access_contract_example_obeys_its_rules():
+    text = read(DATA_MODEL / "data-model-output-shapes-guide.md")
+    doc = json.loads(fenced_block_starting(section(text, "Shape — the access contract"),
+                                           '{"model":"fieldservice","folderKey"'))
+    blocks = {o["block"]: o for o in doc["objects"]}
+    views = {(v["class"], v["entity"]): v for v in doc["views"]}
+    assert doc["patterns"]
+    for p in doc["patterns"]:
+        recommended = [w for w in p["ways"] if w["recommended"]]
+        assert len(recommended) == (1 if p["served"] else 0), p["use"]
+        assert len(p["ways"]) <= 2
+        for w in p["ways"]:
+            start = blocks[w["start"]]
+            assert start["class"] == p["class"] and start["key"] == start["rowKey"], p["use"]
+            assert [r["class"] for r in w["reach"]] == [r["class"] for r in p["ways"][0]["reach"]]
+            assert sorted(r["class"] for r in w["reach"]) == sorted(p["with"])
+            for r in w["reach"]:
+                assert (r["block"] is None) != (r["view"] is None), r
+                if r["view"] is not None:
+                    v = views[(r["class"], r["view"])]
+                    assert v["property"] == r["property"] and r["entity"] == r["view"] == start["entity"]
+                    assert r["form"] == "same row" and r["from"] == p["class"]
+                else:
+                    far = blocks[r["block"]]
+                    assert far["entity"] == r["entity"]
+                    if r["form"] in ("join", "reference"):
+                        # a join never lands on a record whose key repeats on another object's rows
+                        assert far["key"] == far["rowKey"], r
+            assert w["entities"] == len({start["entity"]} | {r["entity"] for r in w["reach"]}), p["use"]
+        if len(p["ways"]) == 2:
+            a, b = p["ways"]
+            assert any(r["view"] for r in b["reach"]) and not any(r["view"] for r in a["reach"])
+            by_class = {r["class"]: r for r in a["reach"]}
+            for r in b["reach"]:
+                if r["view"] is not None:
+                    ra = by_class[r["class"]]
+                    assert ra["direction"] == "forward" and ra["many"] is False
+                    assert ra["property"] == r["property"] and ra["from"] == r["from"]
+                    assert not any(x["from"] == r["class"] for x in b["reach"])
+    # reach order is rule 10's: breadth first, properties in op: id order
+    dispatch = next(p for p in doc["patterns"] if p["use"].endswith("ServiceWorkOrder/1"))
+    for w in dispatch["ways"]:
+        props = [r["property"] for r in w["reach"] if r["from"] == dispatch["class"]]
+        assert props == sorted(props)
+
+
+def test_access_record_named_nowhere_in_the_skill():
+    assert [str(p) for p in guidance_files() if re.search(r"(?i)access record|-access\.json", read(p))] == []
+
+
+GUIDE_READ_CAP = 40_000  # skill-lint AGENT-READ-TRUNCATED: an agent's read of a longer file is cut off
+
+
+def test_data_model_guides_fit_one_read():
+    for guide in sorted(DATA_MODEL.glob("*.md")):
+        assert len(guide.read_bytes()) <= GUIDE_READ_CAP, guide.name
+
+
+def test_moved_sections_live_in_their_own_guides_and_are_routed():
+    moved = {"data-model-access-contract-guide.md": "## The access contract",
+             "data-model-usage-profile-guide.md": "## What the usage profile overrides",
+             "data-model-ledger-guide.md": "## The ledger"}
+    pipeline = read(DATA_MODEL / "data-model-pipeline-guide.md")
+    skill = read(SKILL_DIR / "SKILL.md")
+    for guide, heading in moved.items():
+        assert heading + "\n" in read(DATA_MODEL / guide), guide
+        assert f"| [{guide}]({guide})" in pipeline, f"{guide} not in the pipeline guide's reads"
+        assert f"references/data-model/{guide}" in skill, f"{guide} not reachable from SKILL.md"
+    assert "## The access contract" not in read(DATA_MODEL / "data-model-check-guide.md")
+    assert "### What the usage profile overrides" not in read(DATA_MODEL / "data-model-partition-guide.md")
+    assert "Seven rules on it" not in pipeline
+    assert "[data-model-usage-profile-guide.md § What the usage profile overrides]" in \
+        read(DATA_MODEL / "data-model-partition-guide.md")
 
 
 def test_resource_mode_untrusted_content_section():

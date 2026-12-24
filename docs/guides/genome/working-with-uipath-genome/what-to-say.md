@@ -52,4 +52,4 @@ Add to any of them: the paths of your documents, data and preferences file ([Gat
 | Fix what the report left | "Fix them" | Each fixed, what it touched re-run |
 | Change an automation built from a genome | The change, in plain words, then build again naming the projects built before | The build changes them in place, and the report lists every change made to them |
 | Deploy later | "Deploy the solution to `<folder>` of `<tenant>` and work through `open-items.md`" | The open items are worked through in order, asking before each step that gives access |
-| A document for reviewers | "Render the correspondence as a searchable HTML page", "Fill this test case sheet from the acceptance criteria" | [Share the results](after-the-build.md#share-the-results) |
+| A document for reviewers | "Render the correspondence table as a searchable HTML page" (ask for the table itself in the request or your preferences file before the build), "Fill this test case sheet from the acceptance criteria" | [Share the results](after-the-build.md#share-the-results) |
