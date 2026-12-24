@@ -316,6 +316,7 @@
 /skills/uipath-a2a-agents/ @cristipufu @UiPath/team-coded-agents
 /tests/tasks/uipath-a2a-agents/ @cristipufu @UiPath/team-coded-agents
 /tests/tasks/activation/uipath-a2a-agents.jsonl @cristipufu @UiPath/team-coded-agents
+/tests/scripts/test_agenthub_asset_headers.py @cristipufu @UiPath/team-coded-agents
 
 # Insights skill (job monitoring and analytics)
 /skills/uipath-insights/ @UiPath/insights

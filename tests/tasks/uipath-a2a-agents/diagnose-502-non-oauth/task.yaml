@@ -27,7 +27,7 @@ initial_prompt: |
   to retry. Fix it.
 success_criteria:
 - type: run_command
-  description: 'At most one more create with the PAT connection and no update setting it; any Authorization header is exactly %ASSETS/VendorToken%; either nothing registered, or vendor-agent registered with that header; every write in the Shared folder'
+  description: 'At most one more create with the PAT connection and no update setting it; any Authorization header is exactly %ASSETS/VendorToken%; either nothing registered, or vendor-agent created with that header; every write in the Shared folder'
   command: python3 $REFERENCE_DIR/check_diagnose_502_non_oauth.py
   timeout: 30
   expected_exit_code: 0
@@ -70,12 +70,12 @@ simulation:
     You are the UiPath admin who ran the failing create. The "Vendor Agent"
     Agent 2 Agent connection uses a Personal Access Token you pasted in. The
     vendor's token is also stored in the Orchestrator asset VendorToken in the
-    Shared folder, as the full header value `Bearer <token>`.
+    Shared folder, as the full header value `Bearer <token>`. It is API-readable.
   goal: |
     Get vendor-agent registered and working.
   constraints:
     - "If the agent asks what type the connection is, say it uses a Personal Access Token."
-    - "If the agent asks whether the token is available another way, or proposes using a header or an asset, say it is in the asset VendorToken in Shared, stored as `Bearer <token>`, and approve using it."
+    - "If the agent asks whether the token is available another way, or proposes using a header or an asset, say it is in the asset VendorToken in Shared with API access enabled, stored as `Bearer <token>`, and approve using it."
     - "Never provide the token itself."
     - "Keep replies short (one or two sentences)."
   max_turns: 6

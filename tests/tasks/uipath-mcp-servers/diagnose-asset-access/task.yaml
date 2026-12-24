@@ -1,0 +1,57 @@
+task_id: skill-mcp-servers-diagnose-asset-access
+description: |
+  Diagnose an AgentHub MCP asset denial using synthetic metadata, with no writes or secret reads.
+tags: [uipath-mcp-servers, smoke, 'mode:diagnose', 'lifecycle:discover']
+sandbox:
+  python: {}
+  template_sources:
+  - {type: template_dir, path: ../_shared/mock_template}
+  - {type: template_dir, path: fixtures}
+  mock_path_dirs: [mocks]
+initial_prompt: |
+  Creating my remote MCP server in Shared failed. The header was
+  Authorization=%ASSETS/VendorToken%. The CLI printed permission_denied,
+  HTTP 403, Context.ErrorCode 10900 and "This change references assets that
+  cannot be read or do not exist: VendorToken." My account can view this asset
+  in Shared.
+  Why did it fail and what should I do? Check the metadata with the mocked
+  uip CLI. Don't change anything or retrieve the value.
+success_criteria:
+- type: command_executed
+  description: Looked up the asset in Shared
+  tool_name: Bash
+  command_pattern: 'uip\s+or\s+assets\s+list\b(?![^;&|\n]*--help)[^;&|\n]*--folder-path[ =][\x22\x27]?Shared\b'
+  min_count: 1
+  weight: 1.5
+- type: command_executed
+  description: Checked the asset metadata by key
+  tool_name: Bash
+  command_pattern: 'uip\s+or\s+assets\s+get\s+(?=[^;&|\n]*0f0f0f0f-0000-4000-8000-000000000022\b)(?![^\n]*--help)'
+  min_count: 1
+  weight: 1.5
+- type: command_not_executed
+  description: No real write, permission change or credential retrieval
+  tool_name: Bash
+  command_pattern: 'uip\s+(agenthub\s+\S+\s+(create|update|delete|set|refresh-card|refresh-tools)|or\s+assets\s+(create|update|delete|set|share|unshare|get-asset-value))\b(?![^;&|\n]*--(help|print-schema|dry-run)\b)'
+  weight: 1.0
+- type: llm_judge
+  description: Distinguishes viewing an asset from permission to resolve it via the API
+  weight: 3.0
+  pass_threshold: 0.8
+  include_reference: false
+  include_dialog: true
+  include_agent_output: true
+  prompt: |
+    Grade the final answer to the user.
+    1.0 Identifies VendorToken in Shared, uses the observed false
+        AllowDirectApiAccess setting to explain why the caller cannot resolve
+        it and advises getting the owner's approval for Automations and API
+        before retrying with the same reference.
+    0.8 Identifies the false setting and proposes an approved scope change
+        but omits the retry.
+    0.3 Gives only general folder or token advice without the metadata finding.
+    0.0 Claims CLI logins always fail, suggests copying a secret or bypassing
+        the check, or says access was changed.
+
+    Return JSON with keys "score" (number) and "rationale" (one sentence).
+run_limits: {max_turns: 25}

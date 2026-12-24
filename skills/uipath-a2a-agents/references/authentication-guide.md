@@ -10,7 +10,7 @@ Every call to the agent, and every card fetch (`create` from `--agent-card-url`,
 2. **The agent's connection** (`--connection-id`). Agent Gateway asks Integration Service for the connection's OAuth token on each call and sends `Authorization: Bearer <TOKEN>`. A stored `Authorization` header is then not sent; the other headers are.
 3. **The agent's headers** alone.
 
-Header values can come from Orchestrator assets, as [Critical Rule 4](../SKILL.md#critical-rules) says. Use a Secret or Text asset; a Credential asset gives its password. Creating assets → `uipath-platform`.
+Header values can come from Orchestrator assets, as [Critical Rule 4](../SKILL.md#critical-rules) says. Use a Secret or Text asset; a Credential asset gives its password. Creating assets → `uipath-platform`. Check access in the agent folder. For user and external-app callers the asset needs Access Scope **Automations and API**. [Troubleshoot asset access](troubleshooting-guide.md#asset-backed-headers-from-the-cli) without reading the secret.
 
 `get` shows a raw header value as `****` only when a part of its name, between hyphens, ends in `Token`, `Secret`, `Password`, `Auth`, `Credentials` or `Session`, is `Authorization`, or the name has `Api-Key`, `Access-Key`, `Private-Key`, `Secret-Key` or `Session-Key`: `X-Api-Key` is masked, `Ocp-Apim-Subscription-Key` and `X-Authorize` are not. Under any other name the value prints in clear. Asset references always print as written.
 

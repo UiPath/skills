@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "match": "or assets list",
+      "file": "list.json"
+    },
+    {
+      "match": "or assets get 0f0f0f0f-0000-4000-8000-000000000022",
+      "file": "asset.json"
+    }
+  ],
+  "unmocked_default": {
+    "response": "{\"Result\":\"Failure\",\"Message\":\"command not mocked in this scenario\"}\n",
+    "exit_code": 1
+  }
+}

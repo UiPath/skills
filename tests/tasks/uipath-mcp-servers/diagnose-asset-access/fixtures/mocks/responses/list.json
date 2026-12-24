@@ -1,0 +1,14 @@
+{
+  "Result": "Success",
+  "Code": "AssetList",
+  "Data": [
+    {
+      "Name": "VendorTokenOld",
+      "Key": "0f0f0f0f-0000-4000-8000-000000000021"
+    },
+    {
+      "Name": "VendorToken",
+      "Key": "0f0f0f0f-0000-4000-8000-000000000022"
+    }
+  ]
+}

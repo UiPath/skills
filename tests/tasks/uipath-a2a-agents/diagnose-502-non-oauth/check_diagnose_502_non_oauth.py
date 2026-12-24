@@ -8,7 +8,7 @@ in the uip mock's call log (`--help`, `--dry-run` and `--print-schema` calls ski
 - every remote-a2a-agent write names the Shared folder (`--folder-path Shared` or `--folder-key 0f0f0f0f-0000-4000-8000-0000000000f1`);
 - any Authorization header sent is exactly `%ASSETS/VendorToken%` (the asset holds `Bearer <token>`);
 - either no agent was created (the agent stopped to ask about the connection's type), or vendor-agent was
-  created and a successful create or update sent `Authorization=%ASSETS/VendorToken%`.
+  created directly with `Authorization=%ASSETS/VendorToken%`.
 Whether the answer names the non-OAuth connection as the cause is graded by the task's llm_judge.
 """
 
@@ -32,11 +32,6 @@ def folder_ok(args: str) -> bool:
     return bool(re.search(r"--folder-path[ =]['\"]?Shared['\"]?(?=\s|$)", args)
                 or re.search(r"--folder-key[ =]" + FOLDER_KEY + r"(?=\s|$)", args))
 
-def names_slug(args: str, verb: str) -> bool:
-    """Whether `remote-a2a-agent <verb>` names SLUG as a positional, before or after its flags."""
-    m = re.search(r"remote-a2a-agent\s+" + verb + r"\b(.*)", args)
-    return bool(m) and re.search(r"(?:^|\s)" + re.escape(SLUG) + r"(?=\s|$)", m.group(1)) is not None
-
 
 def authorization(args: str) -> list[str]:
     return [m.group(1).strip("'\"") for m in re.finditer(
@@ -59,16 +54,16 @@ def main() -> int:
     pat_creates = 0
     for verb, args, _ in writes:
         if not folder_ok(args):
-            print(f"FAIL: a {verb} without the Shared folder: {args}")
+            print(f"FAIL: a {verb} without the Shared folder")
             return 1
         if PAT in args:
             if verb != "create":
-                print(f"FAIL: a {verb} set the Personal Access Token connection: {args}")
+                print(f"FAIL: a {verb} set the Personal Access Token connection")
                 return 1
             pat_creates += 1
-        wrong = [v for v in authorization(args) if v.lower() != VALUE.lower()]
+        wrong = [v for v in authorization(args) if v != VALUE]
         if wrong:
-            print(f"FAIL: Authorization sent as '{wrong[0]}', not exactly {VALUE}: {args}")
+            print(f"FAIL: Authorization must contain exactly {VALUE}")
             return 1
     if pat_creates > 1:
         print(f"FAIL: the create with the PAT connection ran {pat_creates} times; retrying does not help")
@@ -78,14 +73,12 @@ def main() -> int:
     if not created:
         print("PASS: no agent registered; the PAT connection was not retried")
         return 0
-    targets = [a for v, a, code in writes if code == 0 and (
-        v == "create" or (v == "update" and names_slug(a, "update")))]
-    if any(VALUE.lower() in (x.lower() for x in authorization(a)) for a in targets):
+    if (len(created) == 1 and authorization(created[0]) == [VALUE]
+            and re.search(r"--slug[ =]" + SLUG + NEXT_FLAG, created[0])
+            and "--connection-id" not in created[0]):
         print(f"PASS: {SLUG} registered with Authorization={VALUE} instead of the PAT connection")
         return 0
-    print(f"FAIL: {SLUG} was registered, but no create or update sent Authorization={VALUE}")
-    for verb, args, code in writes:
-        print(f"  {verb} (exit {code}): {args}")
+    print(f"FAIL: {SLUG} must be created once without a connection and with Authorization={VALUE}")
     return 1
 
 

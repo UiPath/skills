@@ -8,8 +8,9 @@ Text `uip agenthub remote-a2a-agent` and `remote-a2a-agent-user-connections` pri
 |---|---|
 | `HTTP 502: Received HTML instead of the expected JSON response.` (`server_error`) on `create` or `refresh-card` | Agent Gateway could not fetch the card. It reports every cause the same way, so a retry fails again. Check, in this order: **1.** With a connection: it must use an OAuth grant. A Personal Access Token, API Key or Basic connection always fails ([why](#connections-that-are-not-oauth)); ask the user its type. An OAuth one may need its owner to sign in again: `uip is connections ping <CONNECTION_ID> --force-refresh --output json`. **2.** The card URL must answer with the card, with the agent's auth: check the path with the user (Foundry's ends `…/a2a/agentCard/v1.0`). **3.** A host only reachable from a private network needs `--use-relay`. When Agent Gateway cannot fetch the card at all, create with `--agent-card-json`. `create` stores nothing on failure. |
 | `URL blocked for security reasons: DNS resolution failed for host: <HOST>` (in `Errors.AgentCardUrl`) | The host does not resolve from the cloud. Check its spelling; for a host inside a private network, pass `--use-relay`. |
-| `URL blocked for security reasons: Private network address detected: <IP>` (in `Errors.AgentCardUrl`) | A private host without Relay: pass `--use-relay`. A Relay client must reach the host. |
-| `Forbidden (403). …` with `Context.ErrorCode: "10400"`, on `create` from a card URL or `refresh-card` of an agent with a `%ASSETS/<ASSET_NAME>%` header | Orchestrator refused to give the asset's value to a CLI login: [asset-backed headers from the CLI](#asset-backed-headers-from-the-cli). Token scopes are not the cause. |
+| `URL blocked for security reasons: Private network address detected: <IP>` (in `Errors.AgentCardUrl`) | Verify the host and port. Use `--use-relay` only for an approved internal endpoint reachable by the Relay client. |
+| `This change references assets that cannot be read or do not exist` (403, `10900`) or an asset read failure during `refresh-card` | [Check asset access](#asset-backed-headers-from-the-cli). |
+| `This change requires supplying the secret values again` (400), `remove its user connections first` or `pick its connection again` (409) | Review the [target and credentials](updating-agents-guide.md#moving-an-agent-to-another-host). Never retry by silently dropping a header or connection. |
 | `HTTP 409: Business Conflict: Remote A2A agent with slug '<SLUG>' already exists in this folder` | Pick another `--slug`, or update the existing agent. |
 | `HTTP 409: Business Conflict: Remote A2A agent with name '<NAME>' already exists in this folder` | Pick another `--name`. |
 | `HTTP 500: Server error: Cannot refresh agent card: no AgentCardUrl configured. …` | The agent was created from `--agent-card-json`, so `refresh-card` has nothing to fetch. Do not retry. Pass a new card with `update --agent-card-json`, or set `--agent-card-url` and then refresh. |
@@ -22,11 +23,12 @@ Fix: put the same credential in `--header`, with an asset ([Choosing from the ca
 
 ## Asset-backed headers from the CLI
 
-From a CLI login, `create` from `--agent-card-url` and `refresh-card` on an agent with a `%ASSETS/<ASSET_NAME>%` header fail with `ErrorCode: permission_denied`, `Forbidden (403). …`, and `Context.ErrorCode: "10400"`. Orchestrator refuses to give the asset's value to a CLI login. Token scopes are not the cause, and `create` stores nothing. As with MCP servers, Agent Gateway in the portal can read the asset.
+AgentHub checks all referenced assets on create (URL or JSON) and target changes. For an unchanged target it checks newly introduced references. Creating without the header and adding it later still requires access. `refresh-card` reads the referenced values as the caller and can fail independently.
 
-- **The card needs no auth:** create the agent without the asset header, then add it with `update --header "<NAME>=%ASSETS/<ASSET_NAME>%"`. `update` does not fetch the card.
-- **The card needs the header:** create with `--agent-card-json '<CARD_JSON>'` and the header. `--agent-card-json` stores the card without fetching it. The user can get the card from the provider.
-- **To refresh the card later,** ask the user to refresh it in Agent Gateway.
+1. Check the names in the error, the agent folder, the caller's access and the exact `%ASSETS/<ASSET_NAME>%` syntax. Older CLI builds may hide the asset name. For a generic 403, also check folder permissions and whether the remote service refused the request.
+2. Find the key with `uip or assets list --folder-path <FOLDER_PATH> --name "<ASSET_NAME>" --limit 100 --output-filter "[].{Name: Name, Key: Key}" --output json`. Match the exact name because `--name` also returns partial matches.
+3. Inspect metadata with `uip or assets get <ASSET_KEY> --output-filter "{Name: Name, AllowDirectApiAccess: AllowDirectApiAccess}" --output json`. For user or external-app access the owner must authorize **Automations and API**. If the installed CLI supports it (`uip or assets update --help`), an approved change uses `uip or assets update <ASSET_KEY> --folder-path <FOLDER_PATH> --allow-direct-api-access --output json`. The same flag on `uip or assets create` enables API access on a new asset with approval. If unavailable, ask the owner to set Access Scope in Orchestrator.
+4. Retry the original operation with the reference once access is confirmed. Never fetch, print or paste the secret to diagnose this.
 
 ## Calls to the agent
 
@@ -48,7 +50,7 @@ A UiPath agent, flow or process that calls the remote agent gets these statuses 
 | `HTTP 404: Not Found` on `get`, `update`, `delete` or `refresh-card` | Wrong folder, or not the slug: `uip agenthub remote-a2a-agent list --folder-path <FOLDER_PATH> --output json` shows the slugs. |
 | `Confirmation required: this will delete remote A2A agent '<SLUG>' and cannot be undone.` | Show the user the slug and `Name`, confirm, then add `--yes`. On a `--dry-run`, add `--yes` to see the plan: a dry-run deletes nothing. |
 | `Remote A2A agent management isn't supported on the connected environment.` (`not_supported`) | Agent Gateway there has no remote A2A agents (Automation Suite 26.10). Final: tell the user. |
-| `Forbidden (403). …` without `Context.ErrorCode: "10400"` | A missing folder permission: `get` needs McpServers.View, `create` McpServers.Create, `update` and `refresh-card` McpServers.Edit, `delete` McpServers.Delete. |
+| Other AgentHub 403 after checking [asset access](#asset-backed-headers-from-the-cli) and upstream errors | Check folder permissions. `get` needs McpServers.View, `create` McpServers.Create, `update` and `refresh-card` McpServers.Edit, `delete` McpServers.Delete. |
 
 ## Updates
 

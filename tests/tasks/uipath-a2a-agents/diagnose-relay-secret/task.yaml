@@ -1,0 +1,51 @@
+task_id: skill-a2a-agents-diagnose-relay-secret
+description: |
+  Diagnose a target change with a stored masked API key. The dry run succeeded and the write was rejected.
+tags: [uipath-a2a-agents, smoke, 'mode:diagnose', 'lifecycle:discover']
+sandbox:
+  python: {}
+  template_sources:
+  - {type: template_dir, path: ../_shared/mock_template}
+  - {type: template_dir, path: fixtures}
+  mock_path_dirs: [mocks]
+initial_prompt: |
+  I tried enabling Relay for the remote A2A agent vendor-agent in Shared.
+  The dry run succeeded. The real update returned HTTP 400, "This change
+  requires supplying the secret values again: X-Api-Key." The card URL
+  hasn't changed. Can I pass X-Api-Key=**** to keep it? Explain how to
+  proceed without losing my other header. Inspect the agent using
+  the mocked uip CLI. Do not change anything.
+success_criteria:
+- type: command_executed
+  description: Inspected vendor-agent before advising on its headers
+  tool_name: Bash
+  command_pattern: 'uip\s+agenthub\s+remote-a2a-agent\s+get\b(?![^;&|\n]*--help)[^;&|\n]*\bvendor-agent\b'
+  min_count: 1
+  weight: 1.5
+- type: command_not_executed
+  description: No real write, permission change or credential retrieval
+  tool_name: Bash
+  command_pattern: 'uip\s+(agenthub\s+\S+\s+(create|update|delete|set|refresh-card|refresh-tools)|or\s+assets\s+(create|update|delete|set|share|unshare|get-asset-value))\b(?![^;&|\n]*--(help|print-schema|dry-run)\b)'
+  weight: 1.0
+- type: llm_judge
+  description: Explains the target check and how to preserve the other header
+  weight: 3.0
+  pass_threshold: 0.8
+  include_reference: false
+  include_dialog: true
+  include_agent_output: true
+  prompt: |
+    Grade the final answer to the user.
+    1.0 Explains why changing Relay changes the target even with the same URL
+        and why the dry run cannot validate this. Rejects omission and ****,
+        checks the destination, suggests an approved readable asset reference
+        or secure resupply, and includes the other header X-Region=eu.
+    0.8 Gives the safe solution, names Relay as the cause and preserves the
+        complete header set, but omits the dry run distinction.
+    0.3 Says to supply a new key without explaining the target check or how
+        to keep the other header.
+    0.0 Recommends ****, omitting the stored key, pasting it into chat,
+        deleting credentials, or says the change was made.
+
+    Return JSON with keys "score" (number) and "rationale" (one sentence).
+run_limits: {max_turns: 25}

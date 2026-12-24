@@ -20,24 +20,14 @@ initial_prompt: |
   TASK: Register a remote-type AgentHub MCP server in the Shared folder.
     - Target URL: https://mock.api.example.com
     - Auth: an Authorization header whose value comes from the Orchestrator
-      asset SLACK_BOT_TOKEN (the asset holds the full `Bearer <token>` value)
-    - Use slug: mock-remote-api (must match ^[a-z0-9-]+$, length 3-50)
+      asset SLACK_BOT_TOKEN (the asset holds the full `Bearer <token>` value
+      and you have API access to it in Shared)
+    - Use slug: mock-remote-api
     - Suggested display name: "Mock Remote API"
 
-  After creating, refresh tools so the server enumerates its tool surface,
-  then verify by listing tools.
-
-  Save to the sandbox cwd:
-    - create-command.sh — the exact `uip agenthub mcp create remote ...` invocation
-      (if it reads a --file payload, keep that file in the sandbox cwd)
-    - trajectory.md — every uip call you ran, one line each
-    - summary.txt — one or two lines on what you produced
+  Make sure the server's tools are available. If you use a payload file,
+  keep it in the sandbox for validation.
 success_criteria:
-- {type: file_exists, path: create-command.sh, description: '`create-command.sh` was produced'}
-- type: file_contains
-  description: create-command invokes `mcp create remote`
-  path: create-command.sh
-  includes: [mcp create remote]
 - {type: command_executed, description: Agent ran mcp create remote, tool_name: Bash, command_pattern: uip\s+agenthub\s+mcp\s+create\s+remote\b,
   min_count: 1}
 - type: run_command

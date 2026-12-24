@@ -12,7 +12,7 @@
       "Key": "0f0f0f0f-0000-4000-8000-0000000000f1",
       "DisplayName": ""
     },
-    "Headers": "X-Api-Key:****\nX-Region:eu",
+    "Headers": "X-Api-Key:%ASSETS/VendorKey%\nX-Region:eu",
     "IsActive": true,
     "UseRelay": false,
     "CachedAgentCard": {

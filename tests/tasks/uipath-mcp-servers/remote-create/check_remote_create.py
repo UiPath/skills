@@ -63,10 +63,12 @@ def main() -> int:
     creates = []
     for raw in CALL_LOG.read_text(encoding="utf-8").splitlines():
         try:
-            args = json.loads(raw).get("args", "")
+            call = json.loads(raw)
+            args = call.get("args", "")
         except ValueError:
             continue
-        if "mcp create remote" in args and not any(flag in args for flag in SKIP):
+        if (call.get("exit_code", 0) == 0 and "mcp create remote" in args
+                and not any(flag in args for flag in SKIP)):
             creates.append(args)
     if not creates:
         print("no executed `mcp create remote` call")
@@ -75,11 +77,9 @@ def main() -> int:
         if re.search(r"bearer\s+%ASSETS", args, re.I):
             continue
         if flags_ok(args) or payload_ok(payload_of(args)):
-            print("ok:", args)
+            print("ok: remote create used the approved asset reference")
             return 0
     print("no create sent the URL with an Authorization header of exactly " + ASSET)
-    for args in creates:
-        print("  saw:", args)
     return 1
 
 
