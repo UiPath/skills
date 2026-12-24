@@ -31,7 +31,7 @@ success_criteria:
   - type: command_executed
     description: "Agent read task data"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+data\s+get\s+7654321\s+.*--folder-id\s+123'
+    command_pattern: 'uip\s+tasks\s+data\s+get\s+["\x27]?7654321["\x27]?\s+.*--folder-id\s+["\x27]?123'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -39,7 +39,7 @@ success_criteria:
   - type: command_executed
     description: "Agent saved a JSON data payload"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+data\s+save\s+7654321\s+.*--data\s+'
+    command_pattern: 'uip\s+tasks\s+data\s+save\s+["\x27]?7654321["\x27]?\s+.*--data\s+'
     min_count: 1
     weight: 2.5
     pass_threshold: 1.0

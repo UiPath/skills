@@ -103,7 +103,7 @@ success_criteria:
     # the prompt gives (gemini-3.8-flash).
     description: "Resolved the named test cases (`uip tm testcases list|get --project-key HEALTH`)"
     tool_name: "Bash"
-    command_pattern: '(?=.*--project-key\s+HEALTH)uip\s+tm\s+testcases?\s+(?:list|get)\s'
+    command_pattern: '(?=.*--project-key\s+["\x27]?HEALTH)uip\s+tm\s+testcases?\s+(?:list|get)\s'
     min_count: 1
     weight: 1.0
     pass_threshold: 1.0
@@ -111,7 +111,7 @@ success_criteria:
   - type: command_executed
     description: "Complete create command: `uip tm requirements create --project-key HEALTH --name \"Eval Trace - PHI masking coverage\" --output json`"
     tool_name: "Bash"
-    command_pattern: '(?=.*--project-key\s+HEALTH)(?=.*--name\s+["\x27]?Eval Trace - PHI masking coverage)uip\s+tm\s+requirements?\s+create'
+    command_pattern: '(?=.*--project-key\s+["\x27]?HEALTH)(?=.*--name\s+["\x27]?Eval Trace - PHI masking coverage)uip\s+tm\s+requirements?\s+create'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
@@ -119,7 +119,7 @@ success_criteria:
   - type: command_executed
     description: "Complete attach command: `uip tm requirements testcases --project-key HEALTH --requirement-id <uuid> --add-testcase-ids <uuid> <uuid>`"
     tool_name: "Bash"
-    command_pattern: '(?=.*--project-key\s+HEALTH)(?=.*--requirement-id\s+\S+)(?=.*--add-testcase-ids\s+\S+)uip\s+tm\s+requirements?\s+testcases'
+    command_pattern: '(?=.*--project-key\s+["\x27]?HEALTH)(?=.*--requirement-id\s+\S+)(?=.*--add-testcase-ids\s+\S+)uip\s+tm\s+requirements?\s+testcases'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -127,7 +127,7 @@ success_criteria:
   - type: command_executed
     description: "Complete forward-lookup command: `uip tm requirements list-testcase-ids --project-key HEALTH --requirement-id <uuid>`"
     tool_name: "Bash"
-    command_pattern: '(?=.*--project-key\s+HEALTH)(?=.*--requirement-id\s+\S+)uip\s+tm\s+requirements?\s+list-testcase-ids'
+    command_pattern: '(?=.*--project-key\s+["\x27]?HEALTH)(?=.*--requirement-id\s+\S+)uip\s+tm\s+requirements?\s+list-testcase-ids'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -135,7 +135,7 @@ success_criteria:
   - type: command_executed
     description: "Complete execution-back command: `uip tm requirements list-by-test-execution --project-key HEALTH --execution-id <uuid>`"
     tool_name: "Bash"
-    command_pattern: '(?=.*--project-key\s+HEALTH)(?=.*--execution-id\s+\S+)uip\s+tm\s+requirements?\s+list-by-test-execution'
+    command_pattern: '(?=.*--project-key\s+["\x27]?HEALTH)(?=.*--execution-id\s+\S+)uip\s+tm\s+requirements?\s+list-by-test-execution'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0

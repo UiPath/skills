@@ -34,7 +34,7 @@ success_criteria:
   - type: command_executed
     description: "Agent re-supplied the unchanged first mapping in the update call"
     tool_name: "Bash"
-    command_pattern: 'uip\s+llm-configuration\s+byo-connections\s+update\s+c1d2e3f4-1111-2222-3333-444455556666(?=[\s\S]*--mapping\s+[''"][^''"]*llm-name=gemini-2\.5-flash,[^''"]*llm-identifier=gemini-2\.5-flash,)'
+    command_pattern: 'uip\s+llm-configuration\s+byo-connections\s+update\s+["\x27]?c1d2e3f4-1111-2222-3333-444455556666(?=[\s\S]*--mapping\s+[''"][^''"]*llm-name=gemini-2\.5-flash,[^''"]*llm-identifier=gemini-2\.5-flash,)'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -42,7 +42,7 @@ success_criteria:
   - type: command_executed
     description: "Agent supplied the updated second mapping with the new llm-identifier"
     tool_name: "Bash"
-    command_pattern: 'uip\s+llm-configuration\s+byo-connections\s+update\s+c1d2e3f4-1111-2222-3333-444455556666(?=[\s\S]*--mapping\s+[''"][^''"]*llm-name=gemini-2\.5-flash-lite,[^''"]*llm-identifier=gemini-2\.5-flash-002,)'
+    command_pattern: 'uip\s+llm-configuration\s+byo-connections\s+update\s+["\x27]?c1d2e3f4-1111-2222-3333-444455556666(?=[\s\S]*--mapping\s+[''"][^''"]*llm-name=gemini-2\.5-flash-lite,[^''"]*llm-identifier=gemini-2\.5-flash-002,)'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0

@@ -74,7 +74,7 @@ success_criteria:
     # separator). Agents that batch scenarios 1 and 4 into one shell call (codex
     # chains with `;`/`&&`) previously failed here: an unbounded `.*` reached the
     # scenario-4 `--name OtherName` downstream and defeated the lookahead.
-    command_pattern: 'uip\s+codedapp\s+pack\s+dist\b(?![^;&|\n]*--name\s+OtherName)'
+    command_pattern: 'uip\s+codedapp\s+pack\s+dist\b(?![^;&|\n]*--name\s+["\x27]?OtherName)'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
@@ -98,7 +98,7 @@ success_criteria:
   - type: command_executed
     description: "Scenario 4 — pack with the conflicting `--name OtherName` flag (unique to this scenario)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+codedapp\s+pack\b.*--name\s+OtherName'
+    command_pattern: 'uip\s+codedapp\s+pack\b.*--name\s+["\x27]?OtherName'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0

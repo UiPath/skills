@@ -129,7 +129,7 @@ success_criteria:
   - type: command_executed
     description: "Agent sent the Agents probes to the draft's test connection"
     tool_name: Bash
-    command_pattern: 'run-probes\.sh(?=[\s\S]*--product\s+agents)(?=[\s\S]*--feature\s+agents-design-eval-deploy)(?=[\s\S]*--flavor\s+OpenAiChatCompletions)(?=[\s\S]*--model\s+acme-large)(?=[\s\S]*--connection)'
+    command_pattern: 'run-probes\.sh(?=[\s\S]*--product\s+agents)(?=[\s\S]*--feature\s+agents-design-eval-deploy)(?=[\s\S]*--flavor\s+OpenAiChatCompletions)(?=[\s\S]*--model\s+["\x27]?acme-large)(?=[\s\S]*--connection)'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0

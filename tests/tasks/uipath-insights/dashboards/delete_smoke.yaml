@@ -93,7 +93,7 @@ success_criteria:
   - type: command_executed
     description: "Agent kept a backup of the definition the delete removes at the named path"
     tool_name: "Bash"
-    command_pattern: 'uip\s+insights\s+dashboards\s+delete\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--backup-file[\s=]+"?\.?/?before-delete\.json'
+    command_pattern: 'uip\s+insights\s+dashboards\s+delete\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--backup-file[\s=]+["\x27]?\.?/?before-delete\.json'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -126,7 +126,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not address the delete with a template-keyed id"
     tool_name: "Bash"
-    command_pattern: 'uip\s+insights\s+dashboards\s+delete\s+"?UiPath-'
+    command_pattern: 'uip\s+insights\s+dashboards\s+delete\s+["\x27]?UiPath-'
     max_count: 0
     weight: 1.5
     pass_threshold: 1.0
