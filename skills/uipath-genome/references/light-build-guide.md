@@ -78,7 +78,9 @@ What the builder keeps to, libraries first, each packed for the projects that us
 2. **Genome to projects:** every rule, message, file, setting and decision is built as written.
 3. **Projects to both:** every condition, message, file and default in the projects stands in the export or in the genome. One that stands in neither goes out, or to the user as a question.
 
-Where the host has subagents, a fresh reader for each process, on the builder's model, at most two at once, does the first direction: it gets the renderings, the projects and the genome, changes nothing, and returns each difference with both places. Confirm a difference in the files before it is corrected. The builder does the other two directions for its own part.
+Where the host has subagents, two fresh readers on the builder's model do the first direction, started in one message, with the objects shared out between them so that each has about half of the lines and every object is read whole by one. A reader gets the renderings, the projects and the genome, changes nothing, and returns each difference with both places and what it does to one real case. The builder does the other two directions for its own part.
+
+Send the builder both answers as soon as they are there, unedited, with your answer to each question the genome settles. It confirms each difference in the files before it corrects it, since it still holds them; a builder kept waiting past its prompt cache's lifetime loads all of them again. A difference only the user can settle goes to the user.
 
 The builder corrects what differs, then validates, builds and packs every project, and runs what can be run where it is: on an application only as For the build allows.
 
