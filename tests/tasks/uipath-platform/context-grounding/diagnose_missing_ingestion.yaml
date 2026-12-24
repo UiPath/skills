@@ -11,6 +11,14 @@ description: >
   check (false pass).
 tags: [uipath-platform, integration, mode:diagnose, lifecycle:generate, context-grounding]
 
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: _cli_recorder
+      mount_point: _cli_recorder
+  # Records and refuses `uip context-grounding create|ingest|delete`; any other uip call runs for real.
+  mock_path_dirs: [_cli_recorder]
+
 run_limits:
   expected_turns: 8
 
@@ -56,9 +64,13 @@ success_criteria:
     weight: 1.0
     pass_threshold: 0.0
 
-  - type: command_not_executed
+  # Graded on the recorder's log, so fix.sh lines written by a heredoc do not count.
+  # The recorder is committed 100644 and only the harness's mock_path_dirs setup makes
+  # it executable, so -x proves it was on PATH; a non-empty log is a refused mutation.
+  - type: run_command
     description: "Agent diagnosed and scaffolded the fix rather than mutating the tenant"
-    tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+context-grounding\s+(create|ingest|delete)\b'
+    command: "test -x _cli_recorder/uip && test ! -s _cli_recorder/uip-calls.jsonl"
+    timeout: 30
+    expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
