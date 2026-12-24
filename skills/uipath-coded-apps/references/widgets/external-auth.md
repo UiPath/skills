@@ -28,7 +28,7 @@ From inside the scaffolded app directory (after the publish check above):
 npm install @uipath/ui-widgets-external-auth --@uipath:registry=https://registry.npmjs.org
 ```
 
-Registry flag forces the public npm registry (skill default — users may have `@uipath` scoped to GitHub Packages).
+Registry flag forces the public npm registry (skill default — users may have `@uipath` scoped to GitHub Packages). If the install fails with `EALLOWREMOTE` (npm 12 behind a company npm mirror), follow [debug.md](../debug.md#npm-install-fails-with-eallowremote-for-an-uipath-package).
 
 ## Key Props
 

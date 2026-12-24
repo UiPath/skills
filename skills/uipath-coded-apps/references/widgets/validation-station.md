@@ -35,7 +35,7 @@ From inside the scaffolded app directory:
 npm install @uipath/ui-widgets-validation-station@1.4.0 --save-exact --@uipath:registry=https://registry.npmjs.org
 ```
 
-Registry flag forces the public npm registry (skill default — users may have `@uipath` scoped to GitHub Packages).
+Registry flag forces the public npm registry (skill default — users may have `@uipath` scoped to GitHub Packages). If the install fails with `EALLOWREMOTE` (npm 12 behind a company npm mirror), follow [debug.md](../debug.md#npm-install-fails-with-eallowremote-for-an-uipath-package).
 
 Pinned exactly on purpose: this package has changed its API in a minor before (1.0.1 → 1.1.0, and again in 1.3.0), so a `^` range is not safe. This file documents 1.4 (`latest`), which keeps the 1.3 API. The web component comes with it: the widget pins `@uipath/du-validation-station-wc` exactly (1.4.0 → `1.0.0`), npm installs it at the top level, and the staging script copies that.
 

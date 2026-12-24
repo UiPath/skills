@@ -13,6 +13,8 @@ Applies to every coded app inside a solution: `project.uiproj` beside the app wi
    npm install @uipath/uipath-typescript@^1.8.5 --@uipath:registry=https://registry.npmjs.org
    ```
 
+   If the install fails with `EALLOWREMOTE` (npm 12 behind a company npm mirror), follow [debug.md](debug.md#npm-install-fails-with-eallowremote-for-an-uipath-package).
+
 2. **`uip` `1.207.0` or newer** (`uip --version`) has `uip codedapp resources`, and its `uip solution pack` / `upload` add declared resources to the solution and derive `bindings_v2.json`. On an older CLI, tell the user to update it; never write `bindings_v2.json` to compensate.
 <!--skill-flavor:sdk-install:end-->
 

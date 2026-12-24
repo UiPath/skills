@@ -34,6 +34,8 @@ From inside the scaffolded app directory:
 npm install @uipath/ui-widgets-classification-station@1.0.2 --save-exact --@uipath:registry=https://registry.npmjs.org
 ```
 
+If the install fails with `EALLOWREMOTE` (npm 12 behind a company npm mirror), follow [debug.md](../debug.md#npm-install-fails-with-eallowremote-for-an-uipath-package).
+
 Pinned exactly, as the Validation Station widget is (`1.0.2` is the `latest` dist-tag). The widget pins its web component (`@uipath/du-classification-station-wc` `1.0.0`), so it installs with the widget; don't add it to `package.json`.
 
 ## Static Assets

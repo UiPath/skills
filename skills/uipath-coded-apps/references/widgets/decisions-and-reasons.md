@@ -17,6 +17,8 @@ Install both from the public registry:
 npm install @uipath/ui-widgets-decisions-and-reasons@^1.0.1-beta.0 @uipath/uipath-typescript@^1.8.4 --@uipath:registry=https://registry.npmjs.org
 ```
 
+If the install fails with `EALLOWREMOTE` (npm 12 behind a company npm mirror), follow [debug.md](../debug.md#npm-install-fails-with-eallowremote-for-an-uipath-package).
+
 Import the stylesheet once in the app entry: `import '@uipath/ui-widgets-decisions-and-reasons/DecisionsAndReasons.css';`. Before using any export name below, confirm it in `node_modules/@uipath/ui-widgets-decisions-and-reasons/dist/preview.d.ts`.
 
 ## Steps
