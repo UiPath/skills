@@ -123,6 +123,10 @@ Use the plain method, not an `admin.*` variant, unless asked:
 
 `targetConnector` requires both bindings.
 
+## A failure inside a 200
+
+Slack answers a failed call with HTTP 200 and `{ "ok": false, "error": "<code>" }` in the body. The step succeeds, `.onError()` does not fire, and the run ends `Completed` although nothing happened. After such a call, declare `returns: { ok: 'boolean', error: 'string' }`, branch on ``js`${out('post', 'body.ok')} === true` ``, and return `out('post', 'body.error')` on the other path. Other APIs do the same with their own field.
+
 ## Dotted keys in the body
 
 A response body key containing `.` is not readable ([script.md](script.md#dotted-keys-in-values)): `body.time['5.3.0']` is `undefined`, the run `Completed`. Do not read such keys from the body (an npm registry record's `time` map has them); pick a field without dots, or a source that has none.
