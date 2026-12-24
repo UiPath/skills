@@ -128,7 +128,7 @@ uip login --profile dev --output json
 ```
 Custom authority (Automation Suite, dedicated, or other non-default host):
 ```bash
-uip login --authority "<AUTHORITY_URL>" --it --output json
+uip login --authority "<AUTHORITY_URL>" --output json
 ```
 Noninteractive CI/CD uses secrets from environment variables, never chat or command line:
 ```bash
