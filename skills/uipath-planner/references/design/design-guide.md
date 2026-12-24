@@ -148,7 +148,7 @@ Before product selection, create a need profile — not a keyword match. No sing
 
 - **Core need & target outcome:** outcome and KPI (cycle time, manual effort, quality/accuracy, cost, throughput, compliance); design TO-BE against it, not AS-IS.
 - **Decision nature:** deterministic rule-expressible (same input → same output) vs non-deterministic judgment/reasoning; assess per process and step. Deterministic → RPA/API/rules; genuine judgment → Agents; not the sole gate.
-- **Input structure:** structured/predictable vs messy/unstructured; email, free text, varied documents → Agent or IXP.
+- **Input structure:** structured/predictable vs messy/unstructured; email, free text, varied documents → Agent or IXP. A decision the PDD links to a `.dmn` is the exception: run `uip rules inputs list --dmn <DMN_FILE> --from document`; a Flow's Extract document nodes read each input it lists, never IXP or an Agent ([business-rules-guide.md § 1](business-rules-guide.md#1-classify-every-rule)).
 - **Integration surface:** per external system:
   - Assess its stable API or **Integration Service connector**, and whether the executor's runtime reaches it under the delivery model (on-prem HTTP(S) → Automation Relay, placement rule 5). Reuse connectors first.
   - Verify with `uip is connectors list`; never assume a connector exists.
