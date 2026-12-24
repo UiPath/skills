@@ -15,11 +15,17 @@ tags: [uipath-api-workflow, e2e, "mode:build", "lifecycle:generate", "shape:mult
 sandbox:
   template_sources:
     - type: template_dir
+      path: ../../../../uipath-maestro-bpmn/_setup
+      mount_point: _setup
+    - type: template_dir
+      path: ../../../../uipath-maestro-bpmn/connector_features/datafabric_connector/_setup
+      mount_point: _setup
+    - type: template_dir
       path: ../_setup
       mount_point: _setup
 
 reference:
-  directory: ..
+  directory: ../../../..
 
 run_limits:
   expected_turns: 40
@@ -74,7 +80,7 @@ success_criteria:
 
   - type: run_command
     description: "Every Data Fabric activity in BillingInvoiceLookup is _V3, on a real connection, with entityScope"
-    command: "python3 $REFERENCE_DIR/_shared/check_df_common.py --project BillingInvoiceLookup"
+    command: "python3 $REFERENCE_DIR/uipath-api-workflow/connector/datafabric/_shared/check_df_common.py --project BillingInvoiceLookup"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
@@ -82,7 +88,7 @@ success_criteria:
 
   - type: run_command
     description: "Effects: three runs (2026-04872, mcs-2026-05128, '  MCS-2026-04872 ') each return the cleaned invoice number and its live row count (8 / 5 / 8)"
-    command: "python3 $REFERENCE_DIR/_shared/check_invoice_lookup_run.py BillingInvoiceLookup run"
+    command: "python3 $REFERENCE_DIR/uipath-api-workflow/connector/datafabric/_shared/check_invoice_lookup_run.py BillingInvoiceLookup run"
     timeout: 900
     expected_exit_code: 0
     weight: 6.0
@@ -90,7 +96,7 @@ success_criteria:
 
   - type: run_command
     description: "Advisory: the query filters invoiceNumber on the server from the input (a whole-entity fetch filtered in the workflow breaks past one page)"
-    command: "python3 $REFERENCE_DIR/_shared/check_invoice_lookup_run.py BillingInvoiceLookup server-filter"
+    command: "python3 $REFERENCE_DIR/uipath-api-workflow/connector/datafabric/_shared/check_invoice_lookup_run.py BillingInvoiceLookup server-filter"
     timeout: 30
     expected_exit_code: 0
     weight: 1.0
@@ -98,7 +104,7 @@ success_criteria:
 
   - type: run_command
     description: "BillingInvoiceLookup opens in Studio Web as authored: in a solution, connector activities complete, bindings and solution resources in place"
-    command: "python3 $REFERENCE_DIR/_shared/check_studio_web_ready.py BillingInvoiceLookup"
+    command: "python3 $REFERENCE_DIR/uipath-api-workflow/connector/datafabric/_shared/check_studio_web_ready.py BillingInvoiceLookup"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0

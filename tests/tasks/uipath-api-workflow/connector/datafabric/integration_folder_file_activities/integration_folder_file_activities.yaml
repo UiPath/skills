@@ -3,14 +3,20 @@ description: >
   Integration: Data Fabric file activities on a folder entity
   (`ApiwfFolderEvalEntity` in Shared, field `file1`): Download from a fixed
   source record, Create a record, Upload the downloaded file to it, Delete
-  the file from it. Same wiring as `smoke_file_activities`, plus every
+  the file from it. Same wiring as `integration_file_activities`, plus every
   activity's folder scope and picker. Covers the folder scope of the three
-  file activities; the tenant/folder pair with `smoke_file_activities` is
+  file activities; the tenant/folder pair with `integration_file_activities` is
   deliberate, since the folder picker and solution context are a separate path.
 tags: [uipath-api-workflow, integration, "mode:build", "lifecycle:generate", "shape:multi-node", connector, "feature:records", "feature:entities"]
 
 sandbox:
   template_sources:
+    - type: template_dir
+      path: ../../../../uipath-maestro-bpmn/_setup
+      mount_point: _setup
+    - type: template_dir
+      path: ../../../../uipath-maestro-bpmn/connector_features/datafabric_connector/_setup
+      mount_point: _setup
     - type: template_dir
       path: ../_setup
       mount_point: _setup

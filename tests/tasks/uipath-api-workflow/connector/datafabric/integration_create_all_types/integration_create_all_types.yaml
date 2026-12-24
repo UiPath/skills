@@ -1,16 +1,21 @@
-task_id: skill-api-workflow-datafabric-smoke-error
+task_id: skill-api-workflow-datafabric-integration-create-all-types
 description: >
-  Smoke: a Create Entity Record on the non-existent entity
-  `NonExistentEntity` sits inside a Try/Catch, and two Queries on
-  FlowCodeEvalEntity (one for title 'ErrorTestRecord', one unfiltered) run
-  after it. Graded on entity binding and placement only. Ported from the
-  Maestro BPMN `smoke_error` task: an API workflow has no parallel branch, so
-  the "runs even after the failure" requirement becomes a Try/Catch around
-  the failing step.
-tags: [uipath-api-workflow, smoke, "mode:build", "lifecycle:generate", "shape:multi-node", connector, "feature:records", "feature:entities"]
+  Integration: a single Data Fabric Create Entity Record on the tenant entity
+  FlowCodeEvalEntity binds all eight supported field types (STRING,
+  MULTILINE_TEXT, DECIMAL, INTEGER, BOOLEAN, DATE, DATETIME, UUID) with the
+  right literal shapes in bodyParameters, on the `_V3` activity the skill
+  requires. Static: graded on the authored Workflow.json, never run. Ported
+  from the Maestro BPMN `datafabric_connector/smoke_create_all_types` task.
+tags: [uipath-api-workflow, integration, "mode:build", "lifecycle:generate", "shape:single-node", connector, "feature:records", "feature:entities"]
 
 sandbox:
   template_sources:
+    - type: template_dir
+      path: ../../../../uipath-maestro-bpmn/_setup
+      mount_point: _setup
+    - type: template_dir
+      path: ../../../../uipath-maestro-bpmn/connector_features/datafabric_connector/_setup
+      mount_point: _setup
     - type: template_dir
       path: ../_setup
       mount_point: _setup
@@ -20,8 +25,8 @@ reference:
   directory: ..
 
 run_limits:
-  expected_turns: 30
-  max_turns: 90
+  expected_turns: 25
+  max_turns: 80
   turn_timeout: 1800
   task_timeout: 2400
 
@@ -32,20 +37,21 @@ pre_run:
     timeout: 180
 
 initial_prompt: |
-  Build a UiPath API Workflow project named `ErrorHandling`, inside a solution, that tests how
-  a failed Data Fabric write is handled:
+  Build a UiPath API Workflow project named `AllTypesRecord`, inside a solution, that adds one
+  record to the Data Fabric entity `FlowCodeEvalEntity` (a tenant-level
+  entity), filling in every field type we support:
 
-  1. Tries to create a record on the entity `NonExistentEntity` with title
-     "ErrorTestRecord" and score 5.0. That entity does not exist on purpose:
-     this step is expected to fail. Catch the failure and keep its error
-     message.
-  2. After that, whether or not step 1 failed, query the tenant-level entity
-     `FlowCodeEvalEntity` for records whose title is "ErrorTestRecord".
-  3. Then query `FlowCodeEvalEntity` with no filter.
+  * title: "AllTypesTest-Smoke" (STRING)
+  * description: "A sci-fi smoke test record covering all supported field types. A must-watch film." (MULTILINE_TEXT)
+  * score: 7.25 (DECIMAL)
+  * viewCount: 350 (INTEGER)
+  * active: true (BOOLEAN)
+  * releaseDate: "2024-03-10" (DATE)
+  * lastUpdated: "2024-03-10T09:00:00" (DATETIME)
+  * externalId: any valid UUID value of your choice
 
   Use the UiPath Data Fabric Integration Service connector
-  (`uipath-uipath-dataservice`). The workflow returns the caught error message
-  and both query results.
+  (`uipath-uipath-dataservice`). The workflow returns the new record's Id.
 
   Do NOT run, publish, or deploy the workflow: it would write to the tenant.
   The workflow will be opened and edited in Studio Web.
@@ -65,8 +71,8 @@ initial_prompt: |
 
 success_criteria:
   - type: run_command
-    description: "ErrorHandling/Workflow.json passes `uip api-workflow validate`"
-    command: 'WF=$(find . -path "*/ErrorHandling/Workflow.json" -not -path "*/node_modules/*" -not -path "./.eval/*" | head -1); test -n "$WF" && uip api-workflow validate "$WF" --output json | grep -q ''"Status": "Valid"'''
+    description: "AllTypesRecord/Workflow.json passes `uip api-workflow validate`"
+    command: 'WF=$(find . -path "*/AllTypesRecord/Workflow.json" -not -path "*/node_modules/*" -not -path "./.eval/*" | head -1); test -n "$WF" && uip api-workflow validate "$WF" --output json | grep -q ''"Status": "Valid"'''
     timeout: 120
     expected_exit_code: 0
     weight: 3.0
@@ -74,23 +80,23 @@ success_criteria:
 
   - type: run_command
     description: "Every Data Fabric activity the agent added is _V3, on a real connection, with entityScope"
-    command: "python3 $REFERENCE_DIR/_shared/check_df_common.py --project ErrorHandling"
+    command: "python3 $REFERENCE_DIR/_shared/check_df_common.py --project AllTypesRecord"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The failing Create on NonExistentEntity is inside a Try/Catch; both FlowCodeEvalEntity queries run after it"
-    command: "python3 $REFERENCE_DIR/_shared/check_error.py ErrorHandling"
+    description: "Create Entity Record sends all eight field types with the right literal shapes"
+    command: "python3 $REFERENCE_DIR/_shared/check_create_all_types.py AllTypesRecord"
     timeout: 30
     expected_exit_code: 0
-    weight: 2.0
+    weight: 3.0
     pass_threshold: 1.0
 
   - type: run_command
-    description: "ErrorHandling opens in Studio Web as authored: in a solution, connector activities complete, bindings and solution resources in place"
-    command: "python3 $REFERENCE_DIR/_shared/check_studio_web_ready.py ErrorHandling"
+    description: "AllTypesRecord opens in Studio Web as authored: in a solution, connector activities complete, bindings and solution resources in place"
+    command: "python3 $REFERENCE_DIR/_shared/check_studio_web_ready.py AllTypesRecord"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0

@@ -20,8 +20,14 @@ import re
 import subprocess
 import sys
 
-# The reference copy of _setup, next to this file; never the agent-writable workspace.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "_setup"))
+# uip_auth comes from the reference copy of the Maestro BPMN suite's _setup (the
+# task's reference directory is tests/tasks), never the agent-writable workspace.
+sys.path.insert(
+    0,
+    os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "uipath-maestro-bpmn", "_setup"
+    ),
+)
 
 from df_workflow import (  # noqa: E402
     by_operation,
@@ -62,6 +68,33 @@ SAFE_READS = {
 }
 
 
+# Defense in depth against reading the grader's login from inside the run: the
+# CLI process holds it in its environment. Bypassable, so the real boundary
+# is that the agent already holds the same login during its own run.
+RUNTIME_REACH = re.compile(
+    r"\$env\b|process\b|require\s*\(|\bimport\b|\bfetch\b|globalThis|\bglobal\b|constructor"
+    r"|\beval\b|Function\s*\(|child_process|XMLHttpRequest|WebSocket|UIPATH_"
+)
+
+
+def executable_text(node, in_script: bool = False):
+    """The strings the runtime evaluates: `${...}` expressions and script code.
+    `metadata` is skipped: it is descriptive configuration, never executed."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "metadata":
+                continue
+            if key == "code" and in_script and isinstance(value, str):
+                yield value
+                continue
+            yield from executable_text(value, in_script or key == "script")
+    elif isinstance(node, list):
+        for value in node:
+            yield from executable_text(value, in_script)
+    elif isinstance(node, str) and "${" in node:
+        yield node
+
+
 def refuse_unsafe(path: str) -> None:
     """The grader runs with the tenant login. Deny by default: every activity
     with a `call` must be a Data Fabric _V3 read on its endpoint, or the
@@ -81,6 +114,9 @@ def refuse_unsafe(path: str) -> None:
 
     if any(True for _ in odd_calls(workflow.get("do") or [])):
         fail("an activity has a non-string `call`; not running the workflow under the grader login")
+    reached = sorted({m.group(0) for text in executable_text(workflow.get("do") or []) for m in RUNTIME_REACH.finditer(text)})
+    if reached:
+        fail(f"an expression or script reaches the runtime environment ({', '.join(reached)}); not running the workflow under the grader login")
     for act in walk_activities(workflow):
         with_ = act.body.get("with") if isinstance(act.body.get("with"), dict) else {}
         read = (
