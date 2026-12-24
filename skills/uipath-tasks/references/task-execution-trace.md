@@ -63,18 +63,3 @@ flag. Use `--agent-id`/`--agent-version` when the task's `TaskSource.SourceId`
 and version are known. Check `uip traces feedback list --trace-id <trace-id>`
 for existing feedback before creating a duplicate, and `uip traces feedback
 update` to revise it instead of creating a new entry.
-
-## OKF evidence synthesis
-
-The legacy `GetOkfEvidence` tool had two halves. Neither is a skill capability
-here:
-
-1. It searched Observability Knowledge Fabric notes for the current task
-   (`POST {baseUrl}/{account}/{tenant}/llmopstenant_/api/Okf/search`). The
-   `uip` CLI has no command against this endpoint today; this half needs new
-   CLI work before it can become a skill capability.
-2. It published the synthesized decision and reasons into the Action Center
-   decision-capture widget rendered in the user's open browser tab
-   (`publishDecisionAnalysis`). That writes directly into live, open-tab UI
-   state with no corresponding API, so it stays a registered Action Center
-   tool.
