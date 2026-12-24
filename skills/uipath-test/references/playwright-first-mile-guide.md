@@ -137,7 +137,7 @@ Loop it, or run `uip tm executions get-stats` every 30–60 s, for at most 20 mi
 
 Playwright tests get neither `testsets run --input-path` parameters nor bindings from the package. Pass values and secrets as environment variables through a test environment; never put a secret in the package or the config. On `unknown command`, the CLI is too old, or it is the one inside Studio Web: tell the user to run these steps in a terminal with a current `uip`.
 
-1. Store each secret as a `Secret` asset in the execution folder ([/uipath:uipath-platform](../../uipath-platform/SKILL.md)). `Text`, `Integer` and `Bool` assets work too. A `Credential` asset, or an asset that is not in that folder, leaves the variable unset without an error.
+1. Store each secret as a `Secret` asset in the execution folder (asset commands: `/uipath:uipath-platform`). `Text`, `Integer` and `Bool` assets work too. A `Credential` asset, or an asset that is not in that folder, leaves the variable unset without an error.
 2. Create the environment. Each field name becomes the variable name; an `OrchestratorAsset` field takes the asset's **name**, never the secret:
 ```bash
 uip tm test-environments create --project-key <PROJECT_KEY> --name <ENV_NAME> \
