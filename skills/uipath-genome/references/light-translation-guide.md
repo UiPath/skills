@@ -30,7 +30,7 @@ Only the steps that act on a control or read one become UI activities. Waiting, 
 | Runs code for what an activity or one expression does | That activity or expression, when it gives the same result for every value the step can meet. Code stays for the part neither does. |
 | Saves a picture of the screen | Take Screenshot at the same point, every one, under a name that says what it shows. |
 | Writes a log line | A Log Message at the same point, with the source's wording and level. Levels below information become `Trace`, which reaches the job log only when the robot logs at that level: say so in the genome's Before the First Run. The engine's own record of every step it ran is not a log line. A log file the source writes becomes these messages; the file itself stays only when a step reads it or the person asks for it. Any other file a step writes is data, whatever the command is called. |
-| Takes inputs when somebody or a schedule starts it | Arguments of `Main`, each also listed in the project's `project.json`, `entryPoints[].input`, with its name, type and whether it has a default. The package offers the inputs listed there, and neither `validate` nor `build` reports a missing one. |
+| Takes inputs when somebody or a schedule starts it | Arguments of `Main`. |
 | Holds a comment or a label nothing jumps to | An annotation, or nothing. |
 
 A source action that contains only one or two of these is those activities at each call, not a workflow.
