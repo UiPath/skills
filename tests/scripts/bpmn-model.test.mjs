@@ -447,3 +447,15 @@ test("an empty lookup says what was searched, and a shortened one says so", asyn
   const [ixp] = await lookedUp([{ step: "Read the invoice", id: "z", type: "IXP.Extraction" }], () => ({ ok: true, data: [] }));
   assert.deepEqual([ixp.missing, ixp.why], ["a document extraction model", "not checked: this script has no lookup for it"]);
 });
+
+test("an arm of \"wait for first of\" may hold nothing, and any other block may not", () => {
+  const wait = el("bpmn:IntermediateCatchEvent|bpmn:MessageEventDefinition", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:MessageEventDefinition")]);
+  const list = { Entries: [...LIST.Entries, wait] }, start = "when a claim arrives [bpmn:StartEvent]:\n";
+  const { errors, ir, source } = build(`${start}  wait for first of:\n    on email reply:\n    on portal reply:\n      check it [bpmn:Task]\n    on webhook reply:\n  pay it [bpmn:Task]`, list);
+  assert.equal(errors, undefined);
+  assert.deepEqual(ir.steps[0].arms.map((a) => [a.event, a.steps.length]), [["email reply", 0], ["portal reply", 1], ["webhook reply", 0]]);
+  assert.equal(ir.steps[1].label, "Pay it");
+  assert.equal(source.match(/\(b\) => b$/gm).length, 3);
+  for (const body of ["  pay it [bpmn:Task]\n    on error:", "  wait for first of:", "  wait for first of:\n    on email reply:\n      group Checks:"])
+    assert.match(build(start + body, list).errors[0], /nothing is indented under it/, body);
+});

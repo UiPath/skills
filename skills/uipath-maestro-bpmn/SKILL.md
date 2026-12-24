@@ -86,7 +86,7 @@ Every line is a keyword below or a step that ends with its element id in square 
 | `repeat:` … `until <cond>` | Go back and retry; `until` at the same indent as `repeat:` |
 | `group <Name>:` | A stage of several steps; handlers under it cover the whole stage |
 | `wait 3 days` / `wait until <date>` / `wait for <message>` | Pause |
-| `wait for first of:` + `on <event>:` blocks | First to happen wins; `on 2 days:` is a timeout; `on <event> [<event id>]:` names what sends it |
+| `wait for first of:` + `on <event>:` blocks | First to happen wins; `on 2 days:` is a timeout; `on <event> [<event id>]:` names what sends it. An arm with nothing under it just goes on |
 | `end: <outcome>` | End this path. Inside a `group` or `for each` it ends that stage or that item, and the process goes on after it. `end: <outcome> [<end id>]` when the end does something |
 | `fail: <error>` / `stop everything` | End as a failure / end the whole process |
 

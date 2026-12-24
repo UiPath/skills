@@ -73,7 +73,7 @@ export function parse(text) {
   const lines = text.replace(/\t/g, '  ').split('\n').map((raw, k) => ({ n: k + 1, ind: raw.search(/\S/), s: raw.trim() })).filter((l) => l.s);
   const bad = (l, why) => errors.push(`line ${l.n} "${l.s ?? l.src}": ${why}`); // a raw line, or a node
   let i = 0;
-  const block = (ind) => { const out = []; while (i < lines.length && lines[i].ind > ind) { const k = node(); if (k) out.push(k); } return out; };
+  const block = (ind, inRace) => { const out = []; while (i < lines.length && lines[i].ind > ind) { const k = node(inRace); if (k) out.push(k); } return out; };
   const isHandler = (k) => k.t === 'handler';
 
   // "on error", "on timeout 3 days", "after 2 days, meanwhile", "on message X[, meanwhile]", or "on <event>" with a tag;
@@ -95,10 +95,11 @@ export function parse(text) {
     return null;
   }
 
-  function node() {
+  // an arm of "wait for first of" (`inRace`) may hold nothing: its event just lets the process go on
+  function node(inRace = false) {
     const l = lines[i++], opens = l.s.endsWith(':');
     const body = opens ? l.s.slice(0, -1).trim() : l.s, tagged = TAG.exec(body), pin = tagged?.[2].trim(), head = tagged ? tagged[1] : body;
-    const kids = () => { const k = block(l.ind); if (opens && !k.length && !errors.some((x) => x.startsWith(`line ${l.n} `))) bad(l, 'nothing is indented under it; a line ending in ":" holds the lines under it'); return k; };
+    const race = /^wait for first of$/i.test(head), kids = () => { const k = block(l.ind, race); if (opens && !k.length && !(inRace && /^on\b/i.test(head)) && !errors.some((x) => x.startsWith(`line ${l.n} `))) bad(l, 'nothing is indented under it; a line ending in ":" holds the lines under it'); return k; };
     let m;
     if (opens) {
       if ((m = /^when\s+(.+)$/i.exec(head))) {
@@ -118,7 +119,7 @@ export function parse(text) {
       if (/^any of$/i.test(head)) return { t: 'choose', n: l.n, src: l.s, inclusive: true, arms: only(l, kids(), (k) => k.t === 'arm', '"any of" holds only "if" and "else" blocks') };
       if (/^in parallel$/i.test(head)) return { t: 'fork', n: l.n, src: l.s, branches: only(l, kids(), (k) => k.t === 'branch', '"in parallel" holds only "branch:" blocks').map((k) => k.steps) };
       if (/^branch\b/i.test(head)) return { t: 'branch', n: l.n, src: l.s, steps: plain(kids()) };
-      if (/^wait for first of$/i.test(head)) {
+      if (race) {
         const arms = only(l, kids(), (k) => k.t === 'handler' && !k.anywhere && !k.meanwhile && k.kind !== 'error', '"wait for first of" holds only "on <event>:" blocks');
         // an arm is the event it waits for: its tag, else a timer when it names a duration, else a message
         return { t: 'race', n: l.n, src: l.s, arms: arms.map((k) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+/i, ''), timer: k.timer, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', steps: k.steps })) };
