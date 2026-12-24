@@ -34,6 +34,19 @@ uip context-grounding create \
 
 Optional: `--description "<TEXT>"`, `--file-type pdf` (filter ingested files), `--extraction-strategy LLMV4|NativeV1` (default `LLMV4`).
 
+**Only one folder of the bucket.** `create` has no option for this, but `--source-file` also accepts a bucket, which `source-schema` does not list. Write this to a file and pass it with `--source-file` instead of `--bucket-source`:
+
+```json
+{
+  "type": "bucket",
+  "bucket_name": "<BUCKET_NAME>",
+  "folder_path": "<FOLDER_PATH>",
+  "directory_path": "/<FOLDER_IN_BUCKET>"
+}
+```
+
+`folder_path` is the Orchestrator folder of the bucket. Subfolders of `directory_path` are included. To also filter by type, add `"file_type": "pdf"` here: `--file-type` is ignored with `--source-file`.
+
 ### Connection-backed (Google Drive / OneDrive / Dropbox / Confluence)
 
 1. Inspect the required JSON shape:
