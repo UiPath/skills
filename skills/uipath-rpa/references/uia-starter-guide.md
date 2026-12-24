@@ -36,4 +36,6 @@ Install or upgrade the package through the version question in SKILL.md § Resol
 
 Below the minimum, or with the core guide absent, `uip rpa uia` is unavailable, and capture and indication depend on it. Ask for the installation or upgrade; if the user declines or it is impossible, write real placeholder activities with `TODO Indicate` ([uia-policies-catalog.md § Placeholder-Selector Stub Pattern](uia-policies-catalog.md#placeholder-selector-stub-pattern)), not another path.
 
+**A process with UI activities, its own or a library's, needs `runtimeOptions.requiresUserInteraction: true` in its `project.json`.** `init` writes `false`, which makes it a background process, and neither `validate` nor `build` reports it.
+
 Indication-only is allowed only when a compatible package exists but capture cannot see the element; record `UI capture: indication-only` in the plan header. On persistent scan failures, rule out a locked or non-interactive Windows session first (`LogonUI` means unlock first); use placeholders only after failure on an unlocked interactive session.

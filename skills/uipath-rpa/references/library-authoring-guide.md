@@ -38,7 +38,7 @@ uip rpa init \
   --output json
 ```
 
-- `<LIBRARY_NAME>`: descriptive and scoped, dotted segments accepted — `Company.Email.Utilities`, not `Helpers`. The name becomes the package ID.
+- `<LIBRARY_NAME>`: descriptive and scoped, dotted segments accepted — `Company.Email.Utilities`, not `Helpers`. The name becomes the package ID, which NuGet compares ignoring case across every source the consumer restores from, nuget.org included. An unscoped name is often taken there: `Common` and `Helpers` both exist as `1.0.0`, the version `init` gives a new library, and the consumer can then restore the public one. `packages install` still reports success; after it the consumer project fails to load or to compile. For a name that has to stay, look it up on nuget.org before the first pack and give the library a `projectVersion` the public package does not have.
 - **Default `--target-framework Portable` (Cross-platform) for libraries.** Cross-platform libraries (packed to `lib/net8.0`) install into both Cross-platform and Windows consumer projects; Windows libraries (`lib/net8.0-windows7.0`) install only into Windows projects. Choose Windows only when the library needs Windows-only activities or dependencies — every Windows-only pick shrinks the consumer base.
 - `<DESCRIPTION>` (`project.json` → `description`) becomes the package description shown in the feed — write it for consumers.
 - The template scaffolds `NewActivity.xaml`; replace it — delete the file and point `project.json` → `main` at a real workflow, then add one workflow file per activity.
