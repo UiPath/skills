@@ -189,7 +189,7 @@ MyProject/
 │   │   └── packages/     # Per-package doc folders
 │   ├── .codedworkflows/  # Auto-generated (ObjectRepository.cs, CodedWorkflow.cs, WorkflowRunnerService.cs)
 │   └── .entities/        # Compiled Data Fabric entity assemblies (DataService.<Namespace>.dll) per install signature. Regenerated on demand — do not edit.
-├── .objects/             # Object Repository metadata (UI element selectors)
+├── .objects/             # Object Repository (applications, screens, UI element descriptors). Committed; nothing regenerates it.
 ├── .project/             # Project metadata
 │   ├── JitCustomTypesSchema.json  # JIT-compiled custom type definitions
 │   └── PackageBindingsMetadata.json
@@ -258,7 +258,7 @@ Important meanings: `name` is the package-output name; `main` is the relative de
 ### Rules
 
 1. **Use CLI for dependencies:** Always use `uip rpa packages install` to add/update dependencies; never manually edit `dependencies` in `project.json`.
-2. **Do not edit `.local/` or `.objects/`:** They are build-managed.
+2. **Do not hand-edit `.local/` or `.objects/`:** `.local/` is a build-managed cache. `.objects/` is the Object Repository, written by Studio and the CLI: commit it, and never delete or gitignore it.
 3. **`main` entry point:** It runs by default when unspecified; `entryPoints` is populated only for **Process** projects, while Tests and Library use `[]`.
 4. **`--project-dir` awareness and project creation:** See [§ Step 0.1](#step-01-establish-project-root) and [§ Step 0.3](#step-03-creating-a-new-project).
 5. **`~<name>` files are Studio Desktop backups, not workflows.** While a file is open in Studio Desktop with unsaved changes, Studio writes the designer's in-memory copy beside it as `~<name>` (`~Main.xaml`, `~Process.cs`) every few seconds and marks it hidden; `find` and `ls` still list it. Studio deletes it when the file is saved or Studio closes cleanly, and after a crash offers to recover it on the next project open. `build` and `pack` exclude every `~*` file, and Studio's Git integration and project tree skip them.

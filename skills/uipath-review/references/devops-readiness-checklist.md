@@ -8,7 +8,8 @@ Source control, CI/CD, and deployment governance checks. Applies to ALL project 
 |---|---|---|
 | Repository under version control (Git, Azure Repos, etc.) | Warning | `git rev-parse --is-inside-work-tree` should succeed |
 | `.gitignore` present at project / solution root | Warning | `ls .gitignore` |
-| `.gitignore` excludes Studio runtime artifacts: `.local/`, `.codedworkflows/`, `.objects/` (Object Repository binary cache), `.tmh/`, `.entities/` runtime dirs | Warning | Read `.gitignore` and verify these patterns are present |
+| `.gitignore` excludes Studio-generated folders: `.local/`, `.codedworkflows/` | Warning | Read `.gitignore` and verify these patterns are present |
+| `.gitignore` keeps RPA project source folders: `.objects/` (the Object Repository itself; nothing regenerates it), `.entities/` (Data Fabric entity manifest), `.tmh/` (Test Manager configuration) | Critical | `git check-ignore -v --no-index .objects/.metadata .entities/EntitiesStore.json .tmh/config.json` should print nothing. Ignoring only `.objects/**/.attributes/` and `.objects/**/.hash` is fine |
 | `.gitignore` excludes `.nupkg` package artifacts and `bin/` / `obj/` build outputs | Warning | Verify exclusions |
 | `.gitignore` excludes `.env` files, credential files (`*.pfx`, `*.key`, `credentials.json`) | Critical | Verify exclusions; cross-check no such files in `git ls-files` |
 | `.gitignore` excludes IDE/OS noise (`.DS_Store`, `Thumbs.db`, `*.user`, `.vs/`) | Info | Verify exclusions |
