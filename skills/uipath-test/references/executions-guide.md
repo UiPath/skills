@@ -13,7 +13,7 @@ finished-interval / labels / `--search` / updated-by / test-execution-ids) ·
 `testcaselogs list` (per-case logs, `--only-failed`/`--filter`/`--limit`/`--offset`;
 nested, not a top-level verb) · `finish` (force-close a manual run) · `delete`
 (soft-delete + logs/snapshots, `--yes`) · `cancel` (stop a running automated run) ·
-`export` (filtered → `.xlsx`, `--output-file` required) · `set-reporting-date`
+`export` (filtered → `.xlsx`, see Export) · `set-reporting-date`
 (book a closed run against a day).
 
 There is **no `executions create`** — open a manual run with
@@ -43,6 +43,19 @@ There is **no `executions create`** — open a manual run with
    on a run with no started log**.
 5. Report the run's totals with `get-stats --execution-id <ID>` (its own
    `Passed`/`Failed`/`None` aggregate), never by hand-counting the results you recorded.
+
+## Export
+
+Waiting, `--output-file` and `--no-wait`: SKILL.md Executions export.
+
+- **Row cap.** One export holds at most 10,000 rows by default. `TotalCount` higher
+  than `Rows` means executions were left out: tell the user, narrow the filter, export
+  again.
+- **Read columns by header, never by position.** Older servers write an older layout.
+- **Download needs `TM.Attachments` or `TM.Attachments.Read` scope.** 403 saying the
+  export finished means scope or `Project.Read` is missing: report it, don't export again.
+- **`--time-zone` takes an IANA name** (`Europe/Bucharest`, default `UTC`), not an offset;
+  an offset is refused before the export starts.
 
 ## Traps
 
