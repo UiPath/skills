@@ -119,8 +119,8 @@ A tool is invoked by the model, not by a control-flow edge. Local execution skip
 
 The model passes `analyzefiles` the attachment's `ID`, and the runtime accepts only attachments it finds in agent inputs typed as files. Both must hold:
 
-1. **The prompt names the file input** as `{{input.<name>}}`. Otherwise the model has no `ID`: the run faults (`TERMINATION_LLM_RAISED_ERROR`, or `INVALID_ATTACHMENT_ID` when it invents one).
-2. **The input is typed as a file.** Compile does that only for a `types.file` flow input or var. A file read from a step output, or any array of files, compiles untyped, and the tool answers `Could not find JobAttachment with ID='…'` for a correct `ID`. The agent can still complete, without the file's contents.
+1. **The prompt names the file input** as `{{input.<name>}}`. Otherwise the model has no `ID`: the run faults with `TERMINATION_LLM_RAISED_ERROR`, or the model invents one and the tool answers `Could not find JobAttachment with ID='…'` (some versions: `INVALID_ATTACHMENT_ID`).
+2. **The input is typed as a file.** Compile does that only for a `types.file` flow input or var. A file read from a step output, or any array of files, compiles untyped, and the tool gives that same answer for a correct `ID`. So check rule 1 first. The agent can still complete, without the file's contents.
 
 One file from a step: copy it to a `types.file` var and bind the var.
 
@@ -133,7 +133,7 @@ One file from a step: copy it to a `types.file` var and bind the var.
   returns: { total: 'string' }, tools: [{ kind: 'builtin', tool: 'analyzefiles' }] }))
 ```
 
-A list of files: the source cannot type it. After the last `compile`, edit `<source>/agent.json`: set the list's `inputSchema` property to `{ "type": "array", "items": { "$ref": "#/definitions/job-attachment" } }`, and copy `definitions` from `inputSchema` in the tool's `<source>/resources/<id>/resource.json` into the agent's `inputSchema`. `compile` rewrites the file, so repeat the edit after each one.
+A list of files: the source cannot type it. After the last `compile`, edit `<source>/agent.json`: set the list's existing `inputSchema` property to `{ "type": "array", "items": { "$ref": "#/definitions/job-attachment" } }`, and copy `definitions` from `inputSchema` in the tool's `<source>/resources/<id>/resource.json` into the agent's `inputSchema`. The property has the compiled name, not the `inputs` key: `inputs: { docs: input('docs') }` is `start__output__docs`. Adding a `docs` property changes nothing. `compile` rewrites the file, so repeat the edit after each one.
 
 ## Human escalation
 
