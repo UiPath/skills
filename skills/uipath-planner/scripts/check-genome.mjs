@@ -177,11 +177,9 @@ const TEXT_TOKENS = new Set([".xaml"]);
 // a number another agent of an extraction in parts fixes later, which reconciliation fills in
 const UNFILLED_REFERENCE = /\{\{ref:[^}\n]*\}\}/g;
 export const OUTCOME_ROWS = new Set(["Success", "Business exception", "System exception", "Postponed"]);
-// the genome format's minimum Workflow steps and Acceptance Criteria per complexity, a component genome's.
-// core gates only on the floor every genome meets (the simple minimum); the per-complexity minimum is strict.
-// The step minimum per complexity holds for an extracted genome only: an authored one counts its steps in its rating.
+// the floor of Workflow steps and Acceptance Criteria every component genome meets; core gates on it, and strict on the
+// genome format's minimum of criteria per complexity. How many steps a genome has beyond the floor its source decides.
 const CORE_FLOOR = 3;
-const MIN_STEPS_BY_COMPLEXITY = { simple: 3, medium: 5, complex: 8 };
 const MIN_CRITERIA_BY_COMPLEXITY = { simple: 3, medium: 5, complex: 7 };
 const SPLIT_OPTIONS = ["A", "B", "C"];
 export const SPLIT_COLUMNS = ["unit of work", "option", "requires", "changes against as-is"];
@@ -252,7 +250,7 @@ export const TEMPLATE_PLACEHOLDERS = [
 
 const DEFAULTS = {
   profile: "core", expect: [], sourceMap: [], skills: [], shape: null, shapeChecks: "gate", flows: null,
-  unit: [], minSteps: 5, minCriteria: 5, min: 1.0, files: null, processes: null, recordsets: null,
+  unit: [], minCriteria: 5, min: 1.0, files: null, processes: null, recordsets: null,
 };
 
 /** Collects findings; a strict finding is dropped under the core profile. */
@@ -1193,8 +1191,6 @@ function checkComponent(path, a, partOf, shape = true, library = false, processE
   library = library || /^Not transactional:[^\n]*\blibrar(y|ies)\b/i.test(sectionBody(text, "Transactional Shape").trim());
   const r = new Report(a.profile, a.shapeChecks === "gate", a.partNotes);
   const level = complexityOf(text);
-  const extracted = Boolean(sectionBody(text, "Source Map").trim());
-  const minSteps = extracted ? MIN_STEPS_BY_COMPLEXITY[level] ?? a.minSteps : CORE_FLOOR;
   const withdrawn = withdrawnComponent(text);
   // a withdrawn component keeps every criterion withdrawn, so it has no floor
   checkCommon(path, text, "component", COMPONENT_SECTIONS, r, withdrawn ? 0 : MIN_CRITERIA_BY_COMPLEXITY[level] ?? a.minCriteria, withdrawn ? 0 : CORE_FLOOR);
@@ -1216,8 +1212,7 @@ function checkComponent(path, a, partOf, shape = true, library = false, processE
     const liveRules = rules.filter(([l]) => !/^[-*] Withdrawn:/.test(l)).length + tabled.size;
     if (liveRules) r.core(`Build With is withdrawn and ${liveRules} business rules are not: withdraw each in place`);
   } else if (steps < CORE_FLOOR && !exempt) r.core(`workflow: ${steps} numbered steps, expected >= ${CORE_FLOOR}`);
-  else if (steps < minSteps && !exempt) r.strict(`workflow: ${steps} numbered steps, expected >= ${minSteps} for complexity ${level || "not stated"}`);
-  if ((workflow.match(/^\d+\. \*\*/gm) ?? []).length < Math.min(steps, minSteps)) r.strict("workflow: steps not all in the '1. **Step name**' form");
+  if ((workflow.match(/^\d+\. \*\*/gm) ?? []).length < steps) r.strict("workflow: steps not all in the '1. **Step name**' form");
   const cq = sectionBody(text, "Configuration Questions");
   const questions = cq.match(/^\d+\. /gm) ?? [];
   if (!cq.trim()) r.core("Configuration Questions section is empty");
@@ -1440,7 +1435,7 @@ const HELP = `${USAGE}
 
   component|process <genome>  check a genome: [--profile core|strict] [--expect TOKEN ...] [--source-map TOKEN ...]
                               [--skills SKILL ...] [--shape transactional|stub] [--flows N] [--unit TOKEN ...]
-                              [--shape-checks gate|advisory] [--min-steps N] [--min-criteria N]
+                              [--shape-checks gate|advisory] [--min-criteria N]
                               [--processes <inventory.json> --recordsets <recordsets.json>] [--source-references] [--part]
   tokens <pattern>            --expect TOKEN ... [--min FRACTION] [--files N]
   skills                      JSON of the skill names a genome may cite
@@ -1449,7 +1444,7 @@ Options take '--flag value' or '--flag=value'. Exit 0 pass, 1 failures, 2 usage 
 const LIST = { "--expect": "expect", "--source-map": "sourceMap", "--skills": "skills", "--unit": "unit" };
 const VALUE = {
   "--profile": ["profile", ["core", "strict"]], "--shape": ["shape", ["transactional", "stub"]],
-  "--shape-checks": ["shapeChecks", ["gate", "advisory"]], "--flows": ["flows", "int"], "--min-steps": ["minSteps", "int"],
+  "--shape-checks": ["shapeChecks", ["gate", "advisory"]], "--flows": ["flows", "int"],
   "--min-criteria": ["minCriteria", "int"], "--min": ["min", "float"], "--files": ["files", "int"],
   "--processes": ["processes", "str"], "--recordsets": ["recordsets", "str"],
 };

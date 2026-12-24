@@ -189,7 +189,7 @@ def test_minimums_follow_the_genome_complexity(tmp_path, capsys):
     complex_ = re.sub(r"(## Complexity\s+)\S+", r"\1complex", extracted.read_text(encoding="utf-8"))
     capsys.readouterr()
     run(tmp_path, complex_, profile="strict")
-    assert "numbered steps, expected >= 8" in capsys.readouterr().out  # an extracted genome keeps the per-level minimum
+    assert "numbered steps" not in capsys.readouterr().out  # the source decides how many steps an extracted genome has
 
 
 def test_part_of_line_is_strict_only(tmp_path):
@@ -691,7 +691,7 @@ def test_help_prints_usage_and_exits_zero():
         assert r.returncode == 0 and "usage:" in r.stdout
 
 
-@pytest.mark.parametrize("bad", [["--flows", "1.5"], ["--flows=x"], ["--min-steps", "3x"], ["--min", "abc"], ["--files", ""]])
+@pytest.mark.parametrize("bad", [["--flows", "1.5"], ["--flows=x"], ["--min-criteria", "3x"], ["--min", "abc"], ["--files", ""]])
 def test_numbers_are_validated_strictly(bad):
     assert node("component", str(COMPONENT_EXAMPLE), *bad).returncode == 2
 
