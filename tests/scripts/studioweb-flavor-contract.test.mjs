@@ -95,6 +95,9 @@ test("the studioweb solution skill creates or opens a solution when none is open
   assert.doesNotMatch(section, /uses the Local workspace/);
   assert.match(section, /if you passed no location, ask the user once, Cloud recommended, whether to create it in the cloud instead, and rerun with `--location cloud` only if they agree/);
   assert.match(section, /if the user named Local, tell them why and stop/);
+  assert.match(section, /`init` answers `read-only`, `declined`, `local-unavailable` or `failed`\./);
+  assert.match(section, /After `declined` \(the user closed the folder picker\), tell the user nothing was created and stop; do not suggest the cloud/);
+  assert.match(section, /After `no-folder`, add that they must select the solution's folder again in the Local workspace/);
   assert.match(section, /End your turn once `init` or `open` succeeds; do not carry on with the user's request/);
   assert.match(section, /Autopilot's instructions then say so: "No solution is open: you are on the Studio Web homepage"\. That is the only signal/);
   assert.match(section, /Never decide it from `\/solution` yourself/);
