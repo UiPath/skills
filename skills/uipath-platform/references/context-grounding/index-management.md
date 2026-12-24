@@ -24,7 +24,7 @@ Returns an array of index objects (`id`, `name`, `last_ingestion_status`, `data_
 uip api "ecs_/v2/indexes/AllAcrossFolders?\$select=name,folderFullyQualifiedName,folderKey&\$count=true" --output json
 ```
 
-Each entry in `Data.Body.value` names its folder. Pass its `folderKey` to the other commands. If `@odata.count` is lower than the number of indexes in use, the rest are in folders you cannot access.
+Each entry in `Data.Body.value` names its folder. Pass its `folderKey` to the other commands. If `@odata.count` is lower than the number of indexes in use, the rest are probably in folders you cannot access.
 
 ## Create an Index
 
