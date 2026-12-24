@@ -4,7 +4,7 @@ Execution of an extracted genome whose build has UI activities gives every UI ac
 
 ## Rules
 
-1. **Migrate targets from the catalog before anything else.** In a migration, every UI activity of the built project receives an Object Repository (OR) target derived from the catalog. The placeholder-selector stub pattern is the fallback only when no export was resolved AND no live application is reachable; a live application is captured with the owning skill's target-capture procedure instead.
+1. **Migrate targets from the catalog before anything else.** In a migration, every UI activity of the built project receives an Object Repository (OR) target derived from the catalog, wherever the source keeps the locator: in its code, in an object map or in a settings file. A locator in a settings file is a target, never a setting of the rebuild, unless the user asks for the locators themselves to stay editable there; a script that evaluates it in the page is no substitute. The placeholder-selector stub pattern is the fallback only when no export was resolved AND no live application is reachable; a live application is captured with the owning skill's target-capture procedure instead.
 2. **Every migrated target is inferred and says so.** Its OR element description is written for the developer who heals it:
    - It starts with `INFERRED (<confidence>)` and the element's flags (fragile, parametrised, derived, `offline-unverified`), then gives its semantic description ([selector-translation-guide.md](selector-translation-guide.md) rule 11): what the element is and where it sits.
    - It names the source control with its object's name, id and line, and quotes the locator the source recorded; only enabled source steps count.

@@ -50,6 +50,8 @@ Keep the names the source's author gave to steps as display names. The second pa
 
 ## 2. UI targets without the application
 
+Every control the source acts on becomes a UiPath selector, registered in the Object Repository and linked to its activity, wherever the source keeps the locator: in its code, in an object map or in a settings file. A locator in a settings file is a target like any other. Its row is left out of the configuration, and a request to keep the settings does not mean it; only a user who asks for the locators themselves to stay editable there does. A page script that evaluates the source's locator is no substitute for the selector.
+
 The selectors you register are the source's locators, translated. The pack's selectors guide says which attribute each recorded field becomes, and the package's Selector Reference says how it matches. Add nothing the export does not hold: an invented attribute makes a target look finished and hides that it needs work.
 
 ### List the windows and controls first
@@ -76,6 +78,8 @@ Write one list from the output of the pack script's `targets` command before you
 | ignores case | `casesensitive:<attr>='false'` beside it |
 | equals after trimming and collapsing spaces | a regex with `\s*` at both ends and `\s+` for each space, unless the attribute holds the text without padding |
 | not equal, does not contain, not empty | nothing: drop it and say so in the element's description |
+| XPath `following-sibling::div[n]`, `preceding-sibling::div[n]`, `..` | `<nav next='n' />`, `<nav prev='n' />`, `<nav up='1' />`. A step counts every sibling, the XPath only those of its tag |
+| XPath `following::select[1]`, the next one in the page | `<nav up='1' /><webctrl tag='SELECT' />` from the node before it. The export does not say how many levels up the two meet: the element goes on the list of what to check first |
 
 **How many matches the source accepts.** A strict selector that matches two elements fails as ambiguous after its whole timeout. Where the export shows that the source meets several and takes the first, add `idx='1'`; where it takes the n-th, its number, counted from 1. An `idx` above 2 fails `build` (`UI-REL-001`), so look for another identity first.
 
@@ -97,13 +101,6 @@ The address in the export is the environment somebody recorded on. Written into 
 - Declare a variable of exactly the selector variable's name in every workflow that has a card or an element of that screen, and set it from the workflow's argument. Without it, linking the screen fails with `Failed to save the workflow after updating the activity.`
 - The pages of one host share one window selector, with the part of the title that every page shows, or without a title. A page the source looks up by its title is the exception: its screen keeps that title, with the source's wildcards. Pages that share a selector are still separate screens in the Object Repository, although its guide reuses a screen whose selector matches.
 - A sign-in page on another host is a screen with a selector of its own.
-
-### Keep a locator that is a setting
-
-When the source reads its locators from settings and the genome keeps them there, read each one from its setting at run time. Whoever edits the setting after a release of the application expects the robot to follow, and a selector fixed in the project does not. Settle this before the first workflow with a card: every step on those screens depends on it.
-
-- A locator a selector can express is an element with a selector variable, set from the setting.
-- An XPath has no selector. One workflow evaluates it in the page: Inject Js Script on the page's `BODY` takes the locator as input, removes the mark of the call before, finds the node by the source's own rules (which match it takes, whether it must be visible or enabled), gives it an attribute of your own as the mark and returns what it found. The source's wait is a loop around that call. The UI activity then acts on the mark, one element for every such step: `<webctrl data-robot-mark='target' />`.
 
 ### Commands in order
 

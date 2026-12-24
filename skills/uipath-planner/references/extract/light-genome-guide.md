@@ -38,7 +38,7 @@ What the export, the request or a document the user gave settles is no question.
 `<slug>-genome.md` from the template, named by the source's solution or process, in the folder the user named or else the working directory. Write for somebody who has never seen the old automation:
 
 - **Every rule once,** with its condition, its boundary, what follows, and the text it gives, in the order the run applies them. Texts that people read or search for (subjects, messages, failure texts, file names, column headings) are spelled as in the source.
-- **The normal course is a few lines a process.** How a step is carried out, and how a control is recognised, stay in the export.
+- **The normal course is a few lines a process.** How a step is carried out, and how a control is recognised, stay in the export. A locator the source keeps in a settings file is no setting: the build makes it a target in the Object Repository, unless the user asks for it to stay editable.
 - **Each decision has a row in Decided:** its date, who took it (the user by role, you as `migration`), and why.
 - **A line that rests on neither the export nor an answer ends with `*[Inferred]*`,** and Still Open holds its question.
 
