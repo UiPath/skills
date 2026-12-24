@@ -246,8 +246,8 @@ uip admin audit tenant events --from-date <FROM_DATE> --to-date <TO_DATE> --limi
 Run:
 
 ```bash
-jq -r '.Data.auditEvents | group_by(.eventType) | map({eventType: .[0].eventType, count: length}) | sort_by(-.count)' /tmp/org-events.json
-jq -r '.Data.auditEvents | group_by(.eventType) | map({eventType: .[0].eventType, count: length}) | sort_by(-.count)' /tmp/tenant-events.json
+jq -r '.Data.AuditEvents | group_by(.EventType) | map({eventType: .[0].EventType, count: length}) | sort_by(-.count)' /tmp/org-events.json
+jq -r '.Data.AuditEvents | group_by(.EventType) | map({eventType: .[0].EventType, count: length}) | sort_by(-.count)' /tmp/tenant-events.json
 ```
 
 ### Step 3 — Present
