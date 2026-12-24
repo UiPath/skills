@@ -75,13 +75,7 @@ A headless Chrome or Edge starts with an 800x600 screen and a page area of about
 - Leave `WindowResize` at `None`. In headless mode `Maximize` fails the card with "does not support this kind of operation".
 - The arguments apply only when the card opens a new browser. With `OpenMode` `IfNotOpen`, a browser left open by an earlier run keeps its old size.
 
-Set them on the Object Repository screen; activities linked to it need no relink. `--arguments` needs `UiPath.UIAutomation.Activities` `26.10.11` or newer:
-
-```bash
-uip rpa uia object-repository get-screen-definition --reference-id "<SCREEN_REFERENCE_ID>" --definition-file-path "<DEFINITION_FILE>" --project-dir "<PROJECT_DIR>" --output json
-uip rpa uia target-app update-definition --definition-file-path "<DEFINITION_FILE>" --arguments "--window-size=1920,1080 --screen-info={1920x1080}" --project-dir "<PROJECT_DIR>" --output json
-uip rpa uia object-repository replace-screens --screens "[{'referenceId':'<SCREEN_REFERENCE_ID>','definitionFilePath':'<DEFINITION_FILE>'}]" --project-dir "<PROJECT_DIR>" --output json
-```
+Set them on the Object Repository screen: follow the package's `references/object-repository-guide.md` § Update an existing screen, and change the definition with `target-app update-definition --arguments`. Activities linked to the screen need no relink. `--arguments` needs `UiPath.UIAutomation.Activities` `26.10.11` or newer.
 
 `--arguments` replaces the stored value, so include any argument the screen already has. Capture and verify targets at the size the workflow runs with: a responsive page can have different elements at another size.
 
