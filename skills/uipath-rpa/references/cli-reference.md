@@ -324,7 +324,7 @@ Clean `validate` and `build` are not runtime proof: attribute literals, activity
 ```bash
 uip rpa run --file-path "<FILE>" --skip-build --output json
 uip rpa run --file-path "<FILE>" --skip-build --input-arguments key=value --output json
-uip rpa run --file-path "<FILE>" --skip-build --log-level Verbose --output json
+uip rpa run --file-path "<FILE>" --skip-build --execution-log-level Verbose --output json
 ```
 
 Use bare `run` after edits. For coded workflows, do not pair `build` with a default `run`/`debug start`: `build` deletes `.local/.codedworkflows/WorkflowRunnerService.cs`, causing default execution to fail `CS0246 'WorkflowRunnerService' does not exist in the namespace`. Use `build` → `run`/`debug start --skip-build`, or a bare `run`/`debug start`.
