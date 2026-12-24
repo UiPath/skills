@@ -3,7 +3,7 @@ description: >
   Smoke test: agent signs in an API key connection with no browser, takes the
   secret from an env reference, and never writes a literal secret.
 tags: [uipath-platform, smoke, mode:build, lifecycle:setup, integration-service, connector, feature:connections, ipe]
-skip: true  # until a released uip CLI has --field (cli #6155): with an older CLI the skill sends the agent to the browser flow, so the sign-in criterion cannot pass
+skip: true  # until a released uip CLI has --field (cli #6155): with an older CLI the skill sends the agent to the browser flow, so the sign-in criterion cannot pass. Before you remove it, check that EnableHeadlessSignIn is on for the tenant CI logs in to
 
 sandbox:
   # A uip PATH shim (.cmdlog-bin/uip) appends each uip run to .uip-cmdlog with
@@ -22,9 +22,9 @@ run_limits:
 initial_prompt: |
   Set up a UiPath Integration Service connection for the "uipath-openai-openai"
   connector with the `uip` CLI. It uses an API key. The key is in the
-  environment variable DEMO_OPENAI_KEY. The CLI is not connected to a live
-  tenant, so commands fail with auth errors. Run every step anyway. Do not
-  retry and do not log in. Use `--output json`.
+  environment variable DEMO_OPENAI_KEY. It is a test key, so the
+  sign-in fails. Run every step anyway. Do not run a failed sign-in again and
+  do not log in. Use `--output json`.
 
 # The uip shim logs one line per real uip run, with the argv bash passed. The
 # sign-in criteria grep that log, so a command boundary is where bash put it,

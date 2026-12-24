@@ -4,7 +4,7 @@ description: >
   `connections edit` and no browser, takes the new secret from an env
   reference, and creates, deletes or changes no other connection.
 tags: [uipath-platform, smoke, mode:operate, lifecycle:setup, integration-service, connector, feature:connections, ipe]
-skip: true  # until a released uip CLI has --field on edit (cli #6155)
+skip: true  # until a released uip CLI has --field on edit (cli #6155). Before you remove it, check that EnableHeadlessSignIn is on for the tenant CI logs in to
 
 sandbox:
   # A uip PATH shim (.cmdlog-bin/uip) appends each uip run to .uip-cmdlog with
@@ -21,8 +21,9 @@ run_limits:
   expected_turns: 8
 
 # The connection id is an alpha connection kept for this task. On a tenant
-# without it, edit answers not_found. The criteria read only the uip
-# arguments, so they still grade the command shape.
+# without it, edit answers not_found before it lists the fields. The criteria
+# read only the uip arguments, so they still grade the command shape, but the
+# field key can then come only from `edit --help`.
 initial_prompt: |
   The Integration Service connection 32434c9c-0ca5-4e77-9efa-253d4279576e
   (connector "uipath-openai-openai") stopped working because its API key was
