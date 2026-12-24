@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Pass-through recorder for `uip`, PATH-prepended via `mock_path_dirs`.
+
+Runs the real `uip` unchanged and, for `uip tm testsets clone ...` calls only
+(so `login` and other argv are never written), appends one JSON line to
+`uip-calls.jsonl` beside this file: argv and exit code. A criterion can then
+check the --new-name the CLI actually received, after the shell expanded any
+variable or `$(...)` in it.
+
+Recording is best-effort: a logging failure never changes the command's
+result.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+LOG_PATH = os.path.join(HERE, "uip-calls.jsonl")
+
+
+def find_real_uip():
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        if not entry or os.path.realpath(entry) == HERE:
+            continue
+        candidate = os.path.join(entry, "uip")
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    return None
+
+
+def is_recorded_call(args):
+    return any(args[i:i + 3] == ["tm", "testsets", "clone"]
+               for i in range(len(args) - 2))
+
+
+def record(entry):
+    try:
+        with open(LOG_PATH, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry, ensure_ascii=True) + "\n")
+    except OSError as exc:
+        sys.stderr.write(f"uip recorder: log write failed: {exc!r}\n")
+
+
+def main():
+    args = sys.argv[1:]
+    real = find_real_uip()
+    if not is_recorded_call(args):
+        if real is None:
+            sys.stderr.write("uip: command not found\n")
+            return 127
+        return subprocess.run([real, *args]).returncode
+    entry = {"ts": round(time.time(), 3), "argv": args}
+    if real is None:
+        entry["exit"] = 127
+        record(entry)
+        sys.stderr.write("uip: command not found\n")
+        return 127
+    exit_code = subprocess.run([real, *args]).returncode
+    entry["exit"] = exit_code
+    record(entry)
+    return exit_code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
