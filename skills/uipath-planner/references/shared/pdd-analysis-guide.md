@@ -172,28 +172,25 @@ Watch for:
 
 ### HITL Decision Capture
 
-A human step whose PDD has a **How the decision is captured** part with Level Reasoning capture or Light capture is a human decision step. That part is its Decision Capture block. Extract every field the part gives, word for word, per step. This table is the one definition of the block: the Flow and BPMN SDD subsections, the Case `Decision Capture` line, the genome step and the build carry exactly these fields.
+A human step whose PDD has a part marked `<!-- decision-capture:v1 -->`, or a **How the decision is captured** part with Level Reasoning capture or Light capture, is a human decision step. That part is its Decision Capture block. The marker decides, whatever the part's heading or its Level line says. Paste the part as is, per step. The part ends before the next heading; leave out the PDD tool's own lines, such as `[Refine section](delegate:…)` and `<!-- pdd:section … -->`. The Flow and BPMN SDD subsections, the Case `Decision Capture` line, the genome step and the build carry this same copy.
 
-| Field | What it holds |
+The tables are the reasoning model the build makes the task from (`uipath-human-in-the-loop` holds it), written in the PDD's language:
+
+| Table or line | Model |
 |---|---|
-| Level | Reasoning capture or Light capture |
-| Surface | Coded Action App, QuickForm or Document Validation Station |
-| Reviewer · Proposed by | Who decides; the agent, rule or score that pre-fills each part and the outcome, or none |
-| Context | What the reviewer sees first |
-| Parts | Table: Part, Proposal, Evidence shown beside it, Source |
-| Outcomes | Table: Outcome, Recommended when, Reason required (always, on departure from the recommendation, or never) |
-| Reasons | Starting list per outcome, each ending in Other |
-| What would change it | Two or three counterfactual questions |
-| Add a factor | Allowed or not |
-| Controls | Which of additional reason, why a reason is not relevant, reason weights and rule for next time apply |
-| Stakes triggers · Second review | Conditions that ask for more, and who reviews again and when, or none |
-| Signals | The derived interaction signals recorded |
-| Stored · Never stored · Usage statement | What the record keeps, what it never keeps, and what it feeds |
+| **Decision**, then the table Outcome, Recommended when, Reason needed | The `outcome` choice. Its rows are the outcomes a reason may argue for |
+| The table Reason, Argues for, Weight, Backed by under it | `outcome.reasons`: Reason → `text` and `id`, Argues for → `supports`, Weight → `weight`, Backed by → `evidence` |
+| A bold field name with its own four-column table | That field's choice, keyed by the name's slug. Argues for names a value of the field |
+| `If they change it, ask why: a · b · Other` | That choice's `whys` |
+| `Proposed by:` | `proposedBy` |
 
 Watch for:
 - Names, values and outcomes stay in the PDD's words. Never rename an outcome or a reason, or merge two.
-- Never summarise the part, fill a field the PDD leaves out from another section, or invent a field. A field the PDD marks proposed stays in, marked proposed.
-- Level Task only, or no such part → the step stays a plain HITL touchpoint.
+- Never summarise the part, turn a table into a list or JSON, fill a field the PDD leaves out from another section, or invent a field. An item the PDD marks proposed stays in, marked proposed.
+- An outcome carries no list of reasons of its own. Each reason is one row of a four-column table and names the one outcome or value it argues for.
+- Weight values (High, Medium, Low, Not relevant) and the two labelled lines are in the PDD's language. Keep them as written; never translate them to English.
+- A part without the marker predates v1. Copy it whole as it is; never rewrite it into the tables.
+- No marker and Level Task only, or no such part → the step stays a plain HITL touchpoint.
 - The block says how the decision is captured. It never names, lists or deploys a task app: the build makes the app, and the run creates the task. A Case SDD's `**HITL Implementation:**` title is the name the build gives that app.
 
 ### System Errors

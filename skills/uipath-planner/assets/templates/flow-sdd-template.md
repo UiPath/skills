@@ -250,28 +250,11 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 |---|---|---|---|---|---|
 | `<NODE_KEY>` | <ROLE> | <DECISION_1> → `<NODE_KEY>`; <DECISION_2> → `<NODE_KEY>` | <DATA_SHOWN> / <DATA_ENTERED> | <`APP_NAME` \| none> | <[Decision Capture: NODE_KEY](#decision-capture-node_key) or —> |
 
-<!-- One subsection per step with a Decision Capture block (pdd-analysis-guide.md § HITL Decision Capture); delete when none. Every field word for word from the PDD's How the decision is captured part. It says how the decision is captured, never which app captures it. -->
+<!-- One subsection per step with a Decision Capture block (pdd-analysis-guide.md § HITL Decision Capture); delete when none. -->
 
 #### Decision Capture: `<NODE_KEY>`
 
-- **Level:** <Reasoning capture / Light capture> · **Surface:** <SURFACE>
-- **Reviewer:** <ROLE> · **Proposed by:** <AGENT_RULE_OR_SCORE or none>
-- **Context:** <WHAT_THE_REVIEWER_SEES_FIRST>
-
-| Part | Proposal | Evidence shown beside it | Source |
-|---|---|---|---|
-| <PART> | <PROPOSAL> | <EVIDENCE> | <DOCUMENT_OR_SYSTEM> |
-
-| Outcome | Recommended when | Reason required |
-|---|---|---|
-| <OUTCOME> | <CONDITION> | <always / on departure from the recommendation / never> |
-
-- **Reasons:** <OUTCOME>: <LIST ending in Other>
-- **What would change it:** <TWO_OR_THREE_QUESTIONS>
-- **Add a factor:** <allowed / not allowed> · **Controls:** <CONTROLS_THAT_APPLY>
-- **Stakes triggers:** <CONDITIONS or none> · **Second review:** <WHO_AND_WHEN or none>
-- **Signals:** <SIGNALS>
-- **Stored:** <FIELDS> · **Never stored:** <FIELDS> · **Usage statement:** <TEXT>
+<THE PDD'S DECISION CAPTURE PART, PASTED AS IS>
 
 ### Coded Apps Referenced
 
