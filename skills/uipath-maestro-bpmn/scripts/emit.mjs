@@ -171,7 +171,7 @@ if (!named.has(name) && plain) {
       if (l.whole) opts.push(`outputVar: ${q(y)}`); else out[y] = source(l.base, l.from);
       up[x] = `=js:vars.${y}`;
     }
-    const rows = (o) => `{ ${Object.entries(o).map(([k, e]) => `${k}: ${q(e)}`).join(', ')} }`;
+    const rows = (o) => `{ ${Object.entries(o).map(([k, e]) => `${q(k)}: ${q(e)}`).join(', ')} }`;
     return [...(Object.keys(out).length ? [`outputs: ${rows(out)}`] : []), ...(Object.keys(up).length ? [`updates: ${rows(up)}`] : []), ...opts];
   };
   const field = (f) => f.split('.').map((k) => (/^[A-Za-z_$][\w$]*$/.test(k) ? `.${k}` : `[${JSON.stringify(k)}]`)).join('');
@@ -211,7 +211,7 @@ if (!named.has(name) && plain) {
   function chain(steps, ind, items = []) {
     return steps.map((s) => {
     const pad = '  '.repeat(ind);
-    if (s.t === 'set') { const sid = (s._id = id(s.label, 'set')), to = give(s.values[0].value, items); declare(s.out); return `${pad}.task(${q(sid)}, { name: ${q(s.label)}, set: { ${v(s.out)}: ${q(typeof to === 'string' ? to : `=js:${JSON.stringify(to)}`)} } })`; }
+    if (s.t === 'set') { const sid = (s._id = id(s.label, 'set')), to = give(s.values[0].value, items); declare(s.out); return `${pad}.task(${q(sid)}, { name: ${q(s.label)}, set: { ${q(v(s.out))}: ${q(typeof to === 'string' ? to : `=js:${JSON.stringify(to)}`)} } })`; }
     if (s.t === 'task') {
       const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message };
       if (s.out) {

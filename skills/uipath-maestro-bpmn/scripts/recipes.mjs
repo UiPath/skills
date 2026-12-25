@@ -36,8 +36,8 @@ export function stepLine(e, t, o) {
       case 'Orchestrator.StartJob': return `${pad}.startProcess(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared' })`;
       // the quick form is complete as written; the action-app variant keeps its type for wiring, which binds an app
       case 'Actions.HITL': {
-        const up = { ...(o.outcomeVar && o.shared ? { [o.outcomeVar]: '=Action' } : {}), ...o.form?.updates }, rows = (m) => Object.entries(m).map(([k, x]) => `${k}: '${x}'`).join(', ');
-        return `${pad}.humanTask(${i}, { ${n}, form: { fields: ${q(o.form?.fields ?? [])}, outcomes: ${q(o.outcomes ?? ['Done'])} }${o.outcomeVar && !o.shared ? `, outputs: { ${o.outcomeVar}: '=Action' }` : ''}${Object.keys(up).length ? `, updates: { ${rows(up)} }` : ''}${e.variantOf ? '' : `, tags: { unboundType: ${q(e.id)} }`} })`;
+        const up = { ...(o.outcomeVar && o.shared ? { [o.outcomeVar]: '=Action' } : {}), ...o.form?.updates }, rows = (m) => Object.entries(m).map(([k, x]) => `${q(k)}: ${q(x)}`).join(', ');
+        return `${pad}.humanTask(${i}, { ${n}, form: { fields: ${q(o.form?.fields ?? [])}, outcomes: ${q(o.outcomes ?? ['Done'])} }${o.outcomeVar && !o.shared ? `, outputs: { ${q(o.outcomeVar)}: "=Action" }` : ''}${Object.keys(up).length ? `, updates: { ${rows(up)} }` : ''}${e.variantOf ? '' : `, tags: { unboundType: ${q(e.id)} }`} })`;
       }
       case 'BPMN.ScriptTask': return `${pad}.scriptTask(${i}, { ${n}, script: '' })`;
       case 'Maestro.ReceiveMessageEvent': return `${pad}.receiveMessage(${i}, { ${n}, message: ${q(o.message ?? name)}, reference: '' })`;

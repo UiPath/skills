@@ -12,7 +12,8 @@ import { all, checkOutline, ended } from './elements.mjs';
 import { emit } from './emit.mjs';
 import { elementList } from './list.mjs';
 import { parse } from './outline.mjs';
-import { misread, plan } from './plan.mjs';
+import { done, misread, plan } from './plan.mjs';
+import { blank } from './recipes.mjs';
 import { insert, scan } from './splice.mjs';
 import { fail, options, runner } from './uip.mjs';
 
@@ -58,9 +59,9 @@ if (spliced.error) fail('place', spliced.error);
 writeFileSync(edited, spliced.source);
 const recorded = join('.flow-sdk', 'bindings.json');
 const checked = await run(['maestro', 'bpmn', 'check', edited, '--source', '--baseline', bpmn, ...(existsSync(join(cwd, recorded)) ? ['--bindings', recorded] : []), '--output', 'json'], cwd);
-const blank = new Set(ir.unbound.map((n) => n.id));
+const open = [...ir.unbound.map((n) => n.id), ...all(ir).filter((s) => s.el && blank(s.el, s.target) && !done(s)).map((s) => s._id)], left = (d) => open.some((x) => d.NodeId === x || (!d.NodeId && d.Message?.includes(`"${x}"`)));
 // the flow the new steps are put on counts as edited, but only its end moved: no condition now was no condition then
-const bad = (checked.data?.Diagnostics ?? []).filter((d) => d.Level === 'error' && d.Origin !== 'pre-existing' && !(d.Code === 'MISSING_CONDITION_EXPRESSION' && d.NodeId === at.id) && !(blank.has(d.NodeId) || /no (script|URL|correlation)/.test(ir.unwired.find((u) => u.startsWith(all(ir).find((s) => s._id === d.NodeId)?.label)) ?? '')));
+const bad = (checked.data?.Diagnostics ?? []).filter((d) => d.Level === 'error' && d.Origin !== 'pre-existing' && !(d.Code === 'MISSING_CONDITION_EXPRESSION' && d.NodeId === at.id) && !left(d));
 if (!checked.ok && (bad.length || !checked.data?.Diagnostics)) fail('Check', 'Check failed. Nothing was changed.', { detail: bad.length ? bad : checked.detail });
 
 const last = join(temp, 'last.bpmn'), next = join(temp, 'next.bpmn'); copyFileSync(bpmn, last);
@@ -93,4 +94,4 @@ if (state.errors.length) {
   copyFileSync(next, bpmn); await act(['refresh', dirname(bpmn)]);
 }
 const added = all(ir).filter((s) => s._id).map((s) => s._id), mine = state.warnings.filter((l) => /^\s*- /.test(l) && added.some((x) => l.includes(`#${x} `) || l.includes(`[${x}]`))).map((l) => l.trim().slice(2));
-console.log(JSON.stringify({ ok: true, bpmn, added, between: [at.from, at.to], ...(ir.unbound.length ? { needs: ir.unbound.map((n) => `${n.step} (${n.id})`) } : {}), ...(ir.unwired.length ? { notWired: [...new Set(ir.unwired)] } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(mine.length ? { warnings: mine } : {}), ...(before.length ? { wrongBefore: before } : {}) }, null, 1));
+console.log(JSON.stringify({ ok: true, bpmn, added, between: [at.from, at.to], ...(ir.unbound.length ? { needs: ir.unbound.map((n) => `${n.step} (${n.id})`) } : {}), ...(ir.unwired.length ? { notWired: [...new Set(ir.unwired)] } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(mine.length ? { warnings: mine } : {}), ...(before.length ? { wrongBefore: before } : {}), next: 'Nothing was uploaded. Finish as references/final-report-template.md says.' }, null, 1));

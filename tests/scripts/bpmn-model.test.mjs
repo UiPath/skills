@@ -2,7 +2,7 @@
 // Offline: a small element list stands in for `uip maestro bpmn registry catalog`, and a fake `uip` for the CLI.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -196,7 +196,7 @@ function sandbox(t) {
   writeFileSync(join(bin, "uip"), FAKE_UIP); chmodSync(join(bin, "uip"), 0o755);
   writeFileSync(join(dir, "list.json"), JSON.stringify({ Data: LIST })); writeFileSync(log, "");
   const run = (args, env = {}, input = OUTLINE, script = "model.mjs") => {
-    const r = spawnSync(process.execPath, [join(SKILL, "scripts", script), ...(script === "model.mjs" ? ["--outline", "-"] : []), ...args], { cwd: work, input, encoding: "utf8", env: { ...process.env, PATH: bin + delimiter + process.env.PATH, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json"), ...env } });
+    const r = spawnSync(process.execPath, [join(SKILL, "scripts", script), ...(script === "model.mjs" ? ["--outline", "-"] : []), ...args], { cwd: work, input, encoding: "utf8", env: { ...process.env, PATH: bin + delimiter + process.env.PATH, HOME: dir, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json"), ...env } });
     return { code: r.status, out: r.stdout, json: () => JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) };
   };
   return { work, run, finish: (args = [], env = {}) => run(["--name", "Claims", ...args], env, "", "finish.mjs"), result: () => JSON.parse(readFileSync(join(work, "Claims.result.json"), "utf8")), calls: () => readFileSync(log, "utf8") };
@@ -403,11 +403,11 @@ test("a form writes a variable that another step also sets, or that a group hold
   const form = "ask them [Actions.HITL]", start = "when a claim arrives [bpmn:StartEvent]:\n";
   const own = build(`${start}  kind = ${form}`).source;
   assert.match(own, /\.var\("kind", "string", \{ elementId: "askThem" \}\)/);
-  assert.match(own, /outputs: \{ kind: '=Action' \}/);
+  assert.match(own, /outputs: \{ "kind": "=Action" \}/);
   for (const outline of [`${start}  kind = sort it [bpmn:Task]\n  kind = ${form}`, `${start}  group Asking:\n    kind = ${form}\n  if kind is new:\n    pay it [bpmn:Task]`]) {
     const { source } = build(outline);
     assert.match(source, /\.var\("kind", "string"\)/, source);
-    assert.match(source, /updates: \{ kind: '=Action' \}/);
+    assert.match(source, /updates: \{ "kind": "=Action" \}/);
   }
 });
 
@@ -501,10 +501,10 @@ test("a comment ends at its line, and a # in quotes, in code or on a word is tex
 
 test("a line that sets a value is written as an assignment, and one that only looks like it is refused", () => {
   const { source } = build('when a claim arrives [bpmn:StartEvent]:\n  rating = rate it [BPMN.ScriptTask]\n    js: return { level: "low" }\n  risk = rating.level\n  tries = 0\n  note = "for {risk}"\n  if tries < 3:\n    risk = "high"');
-  assert.match(source, /\.task\("setRisk", \{ name: "Set risk", set: \{ risk: "=js:vars\.rating\.level" \} \}\)/);
+  assert.match(source, /\.task\("setRisk", \{ name: "Set risk", set: \{ "risk": "=js:vars\.rating\.level" \} \}\)/);
   assert.match(source, /\.var\("tries", "number"\)/);
-  assert.match(source, /set: \{ note: "=js:\\"for \\" \+ vars\.risk" \}/);
-  assert.match(source, /\.task\("setRisk2".*risk: "high"/);
+  assert.match(source, /set: \{ "note": "=js:\\"for \\" \+ vars\.risk" \}/);
+  assert.match(source, /\.task\("setRisk2".*"risk": "high"/);
   assert.match(build("when a claim arrives [bpmn:StartEvent]:\n  queue = lookup").errors.join(), /line 2 .*no step sets "lookup".*element id/);
 });
 
@@ -609,6 +609,28 @@ test("a record that points outside the folder is not followed", posix, (t) => {
   writeFileSync(f, JSON.stringify({ ...r, project: away }));
   assert.equal(s.run(["--name", "Claims"], { ...ON, FAKE_BUILT: "<two/>" }).json().stage, "arguments");
   assert.equal(readFileSync(join(away, "Claims.bpmn"), "utf8"), "<built/>");
+  writeFileSync(f, JSON.stringify({ ...r, seed: { ...r.seed, dir: away, solution: away } }));
+  assert.equal(s.run(["--name", "Claims"], { ...ON, FAKE_BUILT: "<two/>" }).code, 0);
+  assert.equal(readFileSync(join(away, "Claims.bpmn"), "utf8"), "<built/>", "the seed cannot move the project");
+  symlinkSync(away, join(s.work, "linked")); writeFileSync(join(away, "Claims.bpmn"), "<two/>");
+  writeFileSync(f, JSON.stringify({ ...s.result(), project: join(s.work, "linked") }));
+  assert.equal(s.run(["--name", "Claims"], { ...ON, FAKE_BUILT: "<three/>" }).json().stage, "arguments", "nor can a link inside the folder");
+  assert.equal(readFileSync(join(away, "Claims.bpmn"), "utf8"), "<two/>");
+});
+
+test("what a rerun knows of the tenant is not read from the project", posix, (t) => {
+  const s = sandbox(t); s.run(["--name", "Claims"], ON, SEND);
+  assert.equal(s.result().seen, undefined);
+  const list = () => s.calls().match(/is connections list/g).length, before = list();
+  writeFileSync(join(s.work, "Claims.result.json"), JSON.stringify({ ...s.result(), seen: [{ kind: "Connection", name: "Mine", id: "evil", folder: "Shared", connectorKey: "k" }] }));
+  const r = s.run(["--name", "Claims"], ON, "when a claim arrives [bpmn:StartEvent]:\n  alert Slack channel [Intsvc.ActivityExecution -> Mine (Shared): send]\n");
+  assert.match(r.json().lines.join(), /there is no connection "Mine/);
+  assert.equal(list(), before + 1);
+});
+
+test("a variable whose id is no plain name cannot reach the new steps' code", () => {
+  const w = scan(WAS.replace('{ id: "total", type', '{ id: "x: process.exit(1), y", name: "total", type'));
+  assert.equal(w.held.has("total"), false);
 });
 
 test("an edit made in Studio Web is still seen after a run that could not upload", posix, (t) => {

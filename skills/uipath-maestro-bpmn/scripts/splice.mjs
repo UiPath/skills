@@ -18,6 +18,8 @@ export function scan(source) {
   for (const l of lines) { const m = /^\s*\{ id: "([^"]+)"(?:, name: "([^"]+)")?, type: "(\w+)"(.*)\},?$/.exec(l); if (m) { ids.add(m[1]); if (!/direction: "output"/.test(m[4])) { held.set(m[1], { id: m[1], type: m[3] }); if (m[2]) held.set(m[2], { id: m[1], type: m[3] }); } } }
   for (const l of lines) if (/^\s*(?:sp)?\.startEvent\(/.test(l)) for (const m of l.matchAll(/\bvar: "([^"]+)", source: "=vars\.(\w+)"/g)) if (held.has(m[2])) held.set(m[2], { ...held.get(m[2]), id: m[1] });
   for (const m of source.matchAll(/\bid: "([^"]+)"/g)) ids.add(m[1]);
+  // an id goes into expressions as it is, so one that is no plain name cannot be used by the new steps
+  for (const [k, h] of held) if (!/^[A-Za-z_$][\w$]*$/.test(h.id)) held.delete(k);
   const loops = Math.max(-1, ...[...source.matchAll(/iterator\[(\d+)\]/g)].map((m) => Number(m[1]))) + 1;
   // the flow the new steps are put on
   const find = (x) => { const byId = elements.filter((e) => e.id === x); return byId.length ? byId : elements.filter((e) => same(e.name, x)); };

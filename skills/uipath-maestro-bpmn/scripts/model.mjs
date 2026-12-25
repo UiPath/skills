@@ -8,8 +8,8 @@
 // the source. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
 // and after that the project and the source stay, for the caller to carry on from.
 import { createHash, randomUUID } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { all, checkOutline } from './elements.mjs';
 import { binder } from './bind.mjs';
@@ -33,15 +33,19 @@ if (opt.solution && opt.noSolution) fail('arguments', 'Pass --solution or --no-s
 const out = resolve(opt.out), source = join(out, `${opt.name}.bpmn.ts`), resultFile = join(out, `${opt.name}.result.json`);
 // A run after the first rebuilds what the first one made, so it needs that run's own record of it.
 let was = null;
-try { was = JSON.parse(readFileSync(resultFile, 'utf8')); } catch {}
-if (!was?.seed || !existsSync(source) || !existsSync(join(was.project, `${opt.name}.bpmn`))) was = null;
+try {
+  const r = JSON.parse(readFileSync(resultFile, 'utf8')), text = (x) => (typeof x === 'string' ? x : undefined), { processId, migrationVersion, entryPointId } = r.seed;
+  if (text(r.project) && [processId, entryPointId].every(text)) was = { project: resolve(out, r.project), solution: text(r.solution) && resolve(out, r.solution), profile: text(r.profile), uploads: r.uploads === true, uploaded: text(r.uploaded), url: text(r.url), written: r.written ?? {}, seed: { processId, migrationVersion: text(migrationVersion) ?? null, entryPointId } };
+} catch {}
+if (!was || !existsSync(source) || !existsSync(join(was.project, `${opt.name}.bpmn`))) was = null;
 else if (fingerprint(source) !== was.written.source || fingerprint(join(was.project, `${opt.name}.bpmn`)) !== was.written.bpmn) fail('edited', 'The process was changed by hand since this script wrote it, and a rebuild would lose that. Nothing was changed.', { source, next: 'Carry on in the source, then run finish.mjs --name <Name>.' });
 // The record sits in a folder others may write to, so it only leads to where this run would work anyway: inside --out, or a
 // folder the command names. What the command says has to agree with it.
 if (was) {
-  const named = { project: opt.project && resolve(out, opt.project), solution: opt.solution && resolve(out, opt.solution) }, under = (d, root) => { const r = relative(root, d); return r === '' || !(r.startsWith('..') || isAbsolute(r)); };
-  const here = (d, own) => !d || under(resolve(d), out) || (own && resolve(d) === own) || (named.solution && under(resolve(d), named.solution));
-  if (!here(was.project, named.project) || !here(was.solution, named.solution) || (named.project && resolve(was.project) !== named.project) || (named.solution && resolve(was.solution ?? '') !== named.solution) || (opt.noSolution && was.solution))
+  const named = { project: opt.project && resolve(out, opt.project), solution: opt.solution && resolve(out, opt.solution) }, real = (d) => { try { return realpathSync(d); } catch { return resolve(d); } }, under = (d, root) => { const r = relative(real(root), real(d)); return r === '' || !(r.startsWith('..') || isAbsolute(r)); };
+  const here = (d, own) => !d || under(d, out) || (own && d === own) || (named.solution && under(d, named.solution));
+  if ([source, join(was.project, `${opt.name}.bpmn`)].some((f) => lstatSync(f).isSymbolicLink())) fail('arguments', 'The process is a link to another file. Nothing was changed.');
+  if (!here(was.project, named.project) || !here(was.solution, named.solution) || (named.project && was.project !== named.project) || (named.solution && was.solution !== named.solution) || (opt.noSolution && was.solution))
     fail('arguments', `${opt.name} was built with another --project, --solution or --no-solution. Nothing was changed.`, { project: was.project, solution: was.solution, next: 'Pass the options of the first run again, or another --name.' });
 }
 const run = runner(opt.profile ?? was?.profile);
@@ -62,6 +66,11 @@ async function signIn() {
   step('Sign in', t);
   return r.ok ? null : r.message ?? 'the sign-in did not finish';
 }
+// What the tenant answered is kept for the next run in the user's own folder, not beside the source: it decides which
+// connection a step uses, and others may write to a project.
+const cache = join(homedir(), '.cache', 'uipath-maestro-bpmn', `${createHash('sha256').update(resultFile).digest('hex').slice(0, 32)}.json`);
+const kept = () => { try { const k = JSON.parse(readFileSync(cache, 'utf8')); return Array.isArray(k.seen) ? k : null; } catch { return null; } };
+const keep = async () => { if (binds.seen().length) try { mkdirSync(dirname(cache), { recursive: true, mode: 0o700 }); writeFileSync(cache, JSON.stringify({ account: await account(), seen: binds.seen() }), { mode: 0o600 }); } catch {} };
 // Who the tenant's answers were read as, so a later run under another account or tenant asks again.
 let who;
 const account = () => (who ??= run(['login', 'status', '--output', 'json']).then(({ data: d }) => (d.Status === 'Logged in' ? createHash('sha256').update(JSON.stringify([opt.profile ?? was?.profile, d.BaseUrl, d.Organization, d.OrganizationName, d.Tenant, d.TenantName, d.UserId, d.UserEmail])).digest('hex').slice(0, 16) : null)));
@@ -102,7 +111,7 @@ const binds = binder(run, out);
 const unbindable = [];
 if (all(ir).some((s) => s.bind)) {
   const t = now(), why = uploads ? await signedIn : null;
-  if (!why && was?.seen) binds.trust(was.seen, await account(), was.account);
+  if (!why && was) { const k = kept(); if (k) binds.trust(k.seen, await account(), k.account); }
   const wrong = why ? [] : await binds.bind(ir);
   step('Find the named resources', t);
   if (was && wrong.length) fail('outline', 'Fix each line below, then run the same command once more. Nothing was changed.', { lines: wrong });
@@ -146,7 +155,7 @@ const reserved = new Set();
 
 // The source is built while `init` runs, on the ids its template is known to carry; they are checked when it lands.
 const tInit = now();
-const scaffold = was ? Promise.resolve({ dir: was.project, solution: was.solution, ...was.seed }) : run(['maestro', 'bpmn', 'init', ir.name, ...(project ? ['--path', project] : []), ...(opt.noSolution ? ['--skip-solution-registration'] : []), '--output', 'json'], project ? out : solution ?? out)
+const scaffold = was ? Promise.resolve({ ...was.seed, dir: was.project, solution: was.solution }) : run(['maestro', 'bpmn', 'init', ir.name, ...(project ? ['--path', project] : []), ...(opt.noSolution ? ['--skip-solution-registration'] : []), '--output', 'json'], project ? out : solution ?? out)
   .then((r) => {
     if (!r.ok || !r.data.Path) return { failed: r.detail };
     const dir = resolve(out, r.data.Path), stub = readFileSync(join(dir, `${ir.name}.bpmn`), 'utf8');
@@ -161,8 +170,8 @@ async function stop(stage, detail) {
   const p = await scaffold;
   if (p.failed) fail('scaffold', 'Creating the project failed.', { detail: p.failed });
   if (was) { writeFileSync(source, last.source); writeFileSync(join(p.dir, `${ir.name}.bpmn`), last.bpmn); await run(['maestro', 'bpmn', 'refresh', p.dir, '--output', 'json']); fail(stage, `${stage} failed. The project is as it was.`, { detail, next: 'Fix the outline, then run the same command once more.' }); }
-  const made = { project: p.dir, source, solution: p.solution, profile: opt.profile, uploads, seed, needs: [], account: binds.seen().length ? await account() : undefined, seen: binds.seen(), written: { source: fingerprint(source), bpmn: fingerprint(join(p.dir, `${ir.name}.bpmn`)) } };
-  writeFileSync(resultFile, JSON.stringify(made, null, 1) + '\n');
+  const made = { project: p.dir, source, solution: p.solution, profile: opt.profile, uploads, seed, needs: [], written: { source: fingerprint(source), bpmn: fingerprint(join(p.dir, `${ir.name}.bpmn`)) } };
+  writeFileSync(resultFile, JSON.stringify(made, null, 1) + '\n'); await keep();
   fail(stage, `${stage} failed.`, { detail, project: p.dir, source, next: 'When the detail is about something the outline says, fix the outline and run the same command once more. Else fix the source, then references/workflow-guide.md, from step 5.' });
 }
 async function build() {
@@ -185,7 +194,7 @@ async function check() {
   const wrong = (r.data.Diagnostics ?? []).filter((d) => d.Level === 'error' && !open(d));
   if (!r.ok && (wrong.length || !r.data.Diagnostics)) await stop('Check', wrong.length ? wrong : r.detail);
 }
-const open = (d) => [...ir.unbound.map((n) => n.id), ...all(ir).filter((s) => s.el && blank(s.el, s.target) && !done(s)).map((s) => s._id)].includes(d.NodeId);
+const open = (d) => [...ir.unbound.map((n) => n.id), ...all(ir).filter((s) => s.el && blank(s.el, s.target) && !done(s)).map((s) => s._id)].some((x) => d.NodeId === x || (!d.NodeId && d.Message?.includes(`"${x}"`)));
 // true when validate found a reserved name that was not known, so the source has to be written again
 async function validate() {
   const t = now(), r = await run(['maestro', 'bpmn', 'validate', built, '--output', 'json']);
@@ -235,16 +244,17 @@ const described = looked?.done ? await Promise.race([looked.done, new Promise((r
 const needs = described ?? looked?.rows?.() ?? needed().map((n) => need(n, { rows: [], why: `not checked: ${looked?.off}` }));
 for (const n of notOffered) if (!needs.some((k) => k.step === n.step)) needs.push({ step: n.step, type: n.asked, missing: 'its action', why: `this version of uip does not offer ${n.asked}` });
 const notWired = [...new Set(ir.unwired)];
-Object.assign(record, { needs, notWired, checkTimes: ir.times, notOffered, account: binds.seen().length ? await account() : undefined, seen: binds.seen(), written: { source: fingerprint(source), bpmn: fingerprint(bpmn) } });
+Object.assign(record, { needs, notWired, checkTimes: ir.times, notOffered, written: { source: fingerprint(source), bpmn: fingerprint(bpmn) } });
 // ---------- what the agent does with it ----------
 const link = answer.url;
 const say = answer.signInError ? `Sign-in failed: ${answer.signInError.replace(/\.$/, '')}.` : answer.uploadError ? `Upload failed: ${answer.uploadError.replace(/\.$/, '')}. Files are in ${p.dir}.` : link ? `Model uploaded: ${link}` : `Model saved: ${bpmn}`;
 const rows = needs.map((n) => ({ step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(n.found ? { found: binds.offer(n) } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
-const more = !answer.signInError && !answer.uploadError && (rows.some((n) => n.found) || unbindable.length || notWired.length || ir.times.length);
+const more = !answer.signInError && !answer.uploadError && (rows.some((n) => n.found) || unbindable.length || notWired.length);
 const next = more
-  ? 'Send `say`. Then complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `notWired` and `checkTimes` list, from the request and from what earlier steps give. Leave the rest. When there is nothing to complete, end here.'
+  ? 'Send `say`. Then complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `notWired` lists, from the request and from what earlier steps give. Leave the rest. When there is nothing to complete, end here.'
   : 'Send `say` and end the turn.';
 const told = { ...answer, say, next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
 writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');
+await keep();
 console.log(JSON.stringify(told, null, 1));
 process.exit(0);
