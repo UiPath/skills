@@ -2,7 +2,8 @@
 
 nightly.yaml mounts the runner's ~/.uipath read-write into every container. The
 copy mounts it read-only at /.uipath-host instead, and its first pre_run runs
-seed-uipath-auth (tests/docker/seed-uipath-auth.sh) to make a private /.uipath.
+seed-uipath-auth (tests/docker/seed-uipath-auth.sh) to make a private
+$HOME/.uipath.
 Nothing else changes.
 
 nightly.yaml itself stays as it is: the Azure DevOps nightly (coder_eval_uipath
