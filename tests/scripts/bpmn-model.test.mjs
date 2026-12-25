@@ -232,10 +232,43 @@ test("an existing solution stops the run before anything is created; one passed 
   assert.equal(stopped.code, 1);
   assert.equal(stopped.json().stage, "solution");
   assert.deepEqual(stopped.json().solutions.map((f) => f.endsWith("Theirs.uipx")), [true]);
+  assert.match(stopped.json().say, /^Which solution .*: Theirs, or a new one\?/);
   assert.doesNotMatch(s.calls(), / init /);
   assert.equal(s.run(["--name", "Claims", "--solution", "Theirs"], { FAKE_LOGIN: "Logged in", FAKE_IN_SOLUTION: "1" }).code, 0);
   assert.ok(existsSync(join(theirs, "Claims", "Claims.bpmn")));
   assert.doesNotMatch(s.calls(), /solution upload/);
+});
+
+test("a new solution is made beside another when asked for, but not inside one", posix, (t) => {
+  const s = sandbox(t), theirs = join(s.work, "Theirs"), own = ["--name", "Claims", "--new-solution"];
+  mkdirSync(theirs); writeFileSync(join(theirs, "Theirs.uipx"), "{}");
+  assert.equal(s.run([...own, "--solution", "Theirs"]).json().stage, "arguments");
+  const made = s.run(own, ON);
+  assert.equal(made.json().url, "https://example.test/designer", made.out);
+  assert.ok(existsSync(join(s.work, "ClaimsSolution", "Claims", "Claims.bpmn")));
+  assert.equal(readFileSync(join(theirs, "Theirs.uipx"), "utf8"), "{}");
+  const inside = sandbox(t); writeFileSync(join(inside.work, "Up.uipx"), "{}");
+  const stopped = inside.run(own, ON).json();
+  assert.deepEqual([stopped.stage, stopped.say], ["solution", undefined]);
+  assert.doesNotMatch(inside.calls(), / init /);
+});
+
+test("a draft looks nothing up and answers with its one message, and is built on by the same command", posix, (t) => {
+  const s = sandbox(t), r = s.run(["--name", "Claims", "--draft", "--no-upload"], ON, SEND);
+  assert.deepEqual(Object.keys(r.json()), ["ok", "say", "next", "result"], r.out);
+  assert.match(r.json().say, /^Model saved: \S+$/);
+  assert.doesNotMatch(s.calls(), /^is |resources list/m);
+  assert.match(s.result().needs[0].why, /a draft/);
+  const full = s.run(["--name", "Claims", "--no-upload"], ON, SEND).json();
+  assert.equal(full.needs[0].found[0].write, "-> Team Slack (Shared): <operation>");
+});
+
+test("a condition's name may be in words where a number follows it", () => {
+  const on = (body) => build("when order placed [bpmn:StartEvent]:\n" + body);
+  const { source, ir } = on("  if years with us >= 3 and order total > 200:\n    discount = 10");
+  assert.match(source, /when: "=js:vars\.yearsWithUsIn >= 3 && vars\.orderTotalIn > 200", label: "Years with us >= 3/);
+  assert.deepEqual(ir.conditions, []);
+  assert.equal(on("  invoice = read it [bpmn:ServiceTask]\n  if invoice total > 5:\n    end: big").ir.conditions.length, 1, "it may mean invoice.total, so it is asked");
 });
 
 test("without the element list nothing is created, and a failed compile keeps the project and the source", posix, (t) => {
@@ -595,6 +628,47 @@ test("work written as a value is refused when its text answers nothing, and told
   assert.match(build(start + "  receipt = archive").ir.justText.join(), /"receipt = archive" only keeps the text "archive"/);
 });
 
+test("several words without quotes are text where the name or a condition says so, and never a step that lost its element", () => {
+  const start = "when order placed [bpmn:StartEvent]:\n", on = (body) => build(start + body);
+  const state = on("  processingStatus = in progress\n  check order [bpmn:Task]\n    on error:\n      processingStatus = SAP down");
+  assert.equal(state.errors, undefined);
+  assert.match(state.source, /"processingStatus": "in progress"[^]*"processingStatus": "SAP down"/);
+  assert.equal(state.ir.justText.length, 2, "it is told, since it could still be work");
+  const compared = on("  priority = low\n  if amount > 5:\n    priority = very high\n  if priority is very high:\n    call them [bpmn:Task]");
+  assert.deepEqual([compared.errors, compared.ir.justText], [undefined, undefined]);
+  assert.match(compared.source, /"priority": "very high"/);
+  for (const lost of ["  queue = look up the queue", "  result = validate the order\n  if result is ok:\n    end: fine", "  decision = manager approves order\n  if decision is approved:\n    end: fine", "  status = check the order\n    on error:\n      end: failed"])
+    assert.match(on(lost).errors.join(), /line 2 .*element/, lost);
+});
+
+test("what a person picks from is the step's buttons, and a second list a field", () => {
+  const start = "when order fails [bpmn:StartEvent]:\n", on = (body) => build(start + body), buttons = (r) => r.source.match(/outcomes: (\[[^\]]*\])/)?.[1];
+  const own = on("  look into it [Actions.HITL]\n    ask choice: retry, reclassify or stop\n  if choice is retry:\n    try again [bpmn:Task]\n  else if choice is stop:\n    end: stopped");
+  assert.equal(own.errors, undefined);
+  assert.deepEqual(JSON.parse(buttons(own)).sort(), ["reclassify", "retry", "stop"]);
+  assert.match(own.source, /outputs: \{ "choice": "=Action" \}/);
+  const kept = on("  decision = look into it [Actions.HITL]\n    ask choice: retry, reclassify, or stop\n    ask comment\n  if decision is retry:\n    try again [bpmn:Task]");
+  assert.equal(kept.errors, undefined);
+  assert.deepEqual(JSON.parse(buttons(kept)).sort(), ["reclassify", "retry", "stop"]);
+  assert.doesNotMatch(kept.source, /"choice"/);
+  const other = on("  decision = look into it [Actions.HITL]\n    ask choice: retry or stop\n  if choice is retry:\n    try again [bpmn:Task]");
+  assert.match(other.source, /outputs: \{ "choice": "=Action" \}/, "the name that is read is the one kept");
+  const both = on("  decision = look into it [Actions.HITL]\n    ask priority: low or high\n  if decision is ok and priority is high:\n    try again [bpmn:Task]");
+  assert.equal(both.errors, undefined);
+  assert.match(both.source, /"label":"Priority \(low \/ high\)"[^}]*"variable":"priority"/);
+  assert.match(plan(on("  check it [bpmn:ServiceTask]\n    ask choice: retry or stop").ir).join(), /only a step a person does asks/);
+  assert.match(on('  check it [bpmn:Task]\n    on error:\n      failure = review step failed').source, /"failure": "review step failed"/);
+});
+
+test("a loop's item may have a name in words", () => {
+  const { errors, source } = build("when invoice arrives [bpmn:StartEvent]:\n  for each purchase order in invoice.purchaseOrders, one at a time:\n    if purchase order.amount > 5:\n      last = purchase order.number\n    ask buyer [Actions.HITL]\n      show purchase order.number");
+  assert.equal(errors, undefined);
+  assert.match(source, /name: "For each purchase order", loop: \{ collection: "=js:vars\.invoiceIn\.purchaseOrders", itemVar: "iterator\[0\]", sequential: true/);
+  assert.match(source, /when: "=js:iterator\[0\]\.item\.amount > 5"/);
+  assert.match(source, /"last": "=js:iterator\[0\]\.item\.number"/);
+  assert.match(source, /"value":"=js:iterator\[0\]\.item\.number"/);
+});
+
 test("a field that says who approved is not held against who asked, however either is named", () => {
   const ask = (show, until) => build(`when payment asked [bpmn:StartEvent]:\n  repeat:\n    decision = manager approves payment [Actions.HITL]\n      show ${show}\n      ask approver, comment\n  until ${until}`).errors;
   assert.match(ask("amount", "approver is not submitter").join(), /does not know who did/);
@@ -745,6 +819,71 @@ test("a connector step keeps its connection when an input is still open, which i
 test("a connector's page is read for its inputs, required ones and fixed choices apart", () => {
   const { takes } = operationPage("## Required inputs\n\n- `channel` (string, lookup: channels) — Channel\n\n## Optional inputs\n\n- `parse` (string, enum: none | full) — How\n\n## Resolving lookups\n\n| `channel` | `.byName(v)` | `name` `id` | `channels.id` |\n");
   assert.deepEqual(takes, { channel: { type: "string", required: true, lookup: "channels", help: "Channel", by: "name" }, parse: { type: "string", choices: ["none", "full"] } });
+});
+
+// ---------- the process's own solution, and a connector's other connections ----------
+const CHILD = { Entries: [...JOBS.Entries, el("Orchestrator.StartAgenticProcess", [at("step", "bpmn:CallActivity")])] };
+const bindWith = async (outline, run, own) => {
+  const o = parse(outline), ir = { name: "P", start: "S", when: { n: 1, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: [], end: "Done", startTimes: [] };
+  const errors = [...o.errors, ...checkOutline(ir, normalize(CHILD))], b = binder(run, ".", own);
+  ir.startEl = ir.when.el; ir.startTarget = ir.when.target;
+  if (!errors.length) errors.push(...await b.bind(ir));
+  if (!errors.length) errors.push(...plan(ir));
+  return { errors, ir, b, source: errors.length ? null : emit(ir) };
+};
+const solutionWith = (t, projects) => {
+  const dir = mkdtempSync(join(tmpdir(), "bpmn-solution-")); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, "S.uipx"), JSON.stringify({ Projects: projects.map(([name, Type]) => ({ Type, ProjectRelativePath: `${name}/project.uiproj` })) }));
+  for (const [name, , input, output] of projects) { mkdirSync(join(dir, name)); writeFileSync(join(dir, name, "project.uiproj"), JSON.stringify({ Name: name })); writeFileSync(join(dir, name, "entry-points.json"), JSON.stringify({ entryPoints: [{ input: { properties: input ?? {} }, output: { properties: output ?? {} } }] })); }
+  return dir;
+};
+const LOAN = (tag, more = "") => `when a loan is asked for [bpmn:StartEvent]:\n  score = assess credit [${tag}]\n    income = loan.income\n${more}`;
+const ASSESS = "Orchestrator.StartAgenticProcess -> CreditAssessment";
+
+test("a Maestro process in the same solution is bound by its project's name, with no folder and nothing looked up", async (t) => {
+  const solution = solutionWith(t, [["P", "processOrchestration"], ["CreditAssessment", "processOrchestration", { income: { type: "number" } }, { score: { type: "number" }, grade: { type: "string" } }]]), calls = [];
+  const run = async (a) => { calls.push(a.join(" ")); return { ok: true, data: [] }; };
+  const { source, errors, b } = await bindWith(LOAN(ASSESS), run, { solution, self: "P" });
+  assert.deepEqual([errors, calls], [[], []]);
+  assert.ok(source.includes('.binding("process1", {"name":"name","value":"CreditAssessment","resource":"process","propertyAttribute":"name","resourceKey":"CreditAssessment","resourceSubType":"ProcessOrchestration"})'), source);
+  assert.ok(source.includes('.binding("process1Folder", {"name":"folderPath","resource":"process","propertyAttribute":"folderPath","resourceKey":"CreditAssessment","resourceSubType":"ProcessOrchestration"})'), source);
+  assert.match(source, /outputs: \{ "score": "=result\.score" \}/);
+  assert.deepEqual(b.seen(), [], "it is read again next time, since it may change");
+  assert.match((await bindWith(LOAN(ASSESS).replace("income =", "colour ="), run, { solution, self: "P" })).errors.join(), /takes no "colour"; it takes income/);
+  assert.match((await bindWith(LOAN("Orchestrator.StartAgenticProcess -> P"), run, { solution, self: "P" })).errors.join(), /there is no Maestro process "P"/, "a process is not offered itself");
+});
+
+test("a row the solution alone holds is used for a Maestro process, and said to need deploying for anything else", async () => {
+  const run = (Type, more = []) => async (a) => { assert.ok(a.includes("--solution-folder"), a.join(" ")); return { ok: true, data: [{ Name: "CreditAssessment", Folder: "solution_folder", Source: "Local", Key: "l1", Type }, ...more] }; }, own = { solution: "/none", self: "P" };
+  const child = await bindWith(LOAN(ASSESS), run("processOrchestration"), own);
+  assert.deepEqual(child.errors, []);
+  assert.doesNotMatch(child.source, /solution_folder|"folderPath","value"/);
+  assert.match((await bindWith(LOAN("Orchestrator.StartAgentJob -> CreditAssessment"), run("agent"), own)).errors.join(), /is in this solution, but it can be used only once it is deployed/);
+  const needs = [{ step: "Assess credit", type: "Orchestrator.StartAgenticProcess" }, { step: "Assess credit", type: "Orchestrator.StartAgentJob" }];
+  const found = async (Type, i) => { const l = lookup(run(Type), needs.slice(i, i + 1), "/none", "P"); await l.done; return l.read()[0].rows; };
+  assert.deepEqual([await found("processOrchestration", 0), await found("agent", 1)], [[{ name: "CreditAssessment", local: true }], []]);
+});
+
+test("a value one connection does not have is looked for on the connector's others, and what was found is told", async () => {
+  const row = (Id, Name, more = {}) => ({ Id, Name, ConnectorKey: "chat", ConnectorName: "Chat", State: "Enabled", Folder: "Shared", Owner: "x", ...more });
+  const rows = [row("c1", "Main"), row("c2", "Finance"), row("c3", "Old", { State: "Failed" }), row("c4", "Theirs", { Folder: "bo's workspace" }), row("c5", "Mail", { ConnectorKey: "mail" })];
+  const lines = async (has, list = rows, value = { lit: "invoices" }) => {
+    const tried = [], run = async (a, cwd) => {
+      if (a[0] === "user") return { ok: true, data: { UserId: "me" } };
+      if (a[0] === "is") return { ok: true, data: list };
+      const id = a[a.indexOf("--connection-id") + 1]; tried.push([id, cwd === "/work"]);
+      return has.includes(id) ? { ok: true, data: {} } : { ok: false, data: {}, detail: "", message: "uip maestro registry prepare: no record matches 'invoices'.", instructions: "Try another connection with --connection-id." };
+    };
+    const ir = { steps: [{ t: "task", n: 2, src: "tell them", values: [{ name: "channel", value }], wire: { kind: "connector", connectorKey: "chat", operation: "send", connectionId: "c1", binding: "connection1", takes: { channel: { lookup: value.lit ? "channels" : undefined, by: "name" } } } }], anywhere: [] };
+    return { errors: await binder(run, "/work").prepare(ir), tried };
+  };
+  const one = await lines(["c2"]);
+  assert.match(one.errors.join(), /^line 2 "tell them": no record matches 'invoices'\. Finance \(Shared\) has it: name that connection/);
+  assert.deepEqual(one.tried, [["c1", true], ["c2", false]], "only a working one of the same connector, and not where the process's records are kept");
+  assert.match((await lines([])).errors.join(), /Not found on Finance \(Shared\) either\. Try another connection with --connection-id\.$/);
+  assert.match((await lines([], rows.slice(0, 1))).errors.join(), /'invoices'\. Try another connection/);
+  assert.deepEqual((await lines(["c1"])).tried, [["c1", true]]);
+  assert.deepEqual((await lines([], rows, { name: "x" })).tried, [["c1", true]], "with no value to look for, no other connection is tried");
 });
 
 // ---------- running it again ----------

@@ -364,7 +364,7 @@ Operation choice and the author → check → prepare → check → compile loop
 ## Brownfield editing
 
 <!-- RULE:bpmn.brownfield.merge -->
-- For targeted edits, decompile the original, edit source, then `merge` it back. Bare recompile rewrites untouched elements and loses layout; merge keeps them byte for byte. Renaming a process or start id: [`bpmn.package.derived`](bpmn-packaging.md#packaging-and-layout).
+- For targeted edits, decompile the original, edit source, then `merge` it back. Bare recompile rewrites untouched elements and loses layout; merge keeps them byte for byte. Never change the process id in the source: merge then answers `0 preserved` and removes the whole diagram. Replace the id everywhere in `<Project>/<Name>.bpmn` first, `refresh`, then decompile. Renaming a process or start id: [`bpmn.package.derived`](bpmn-packaging.md#packaging-and-layout).
 
 <!--skill-flavor:brownfield-merge-form:start-->
   ```bash

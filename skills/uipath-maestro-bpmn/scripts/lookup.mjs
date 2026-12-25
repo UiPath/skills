@@ -53,16 +53,18 @@ function connections(rows, text, fabric, me) {
   return { rows: [...first, ...own, ...rest].slice(0, 10).map(row), why: [n > 1 ? `${n} ${kinds} connections to choose from` : '', left].filter(Boolean).join('; ') || undefined };
 }
 
+// Where a search looks: the tenant, and the process's own solution when it has one.
+export const inSolution = (solution) => (solution ? ['--solution-folder', solution] : ['--source', 'remote']);
 const LIMIT = 8; // searches a run makes at most
 // Starts every lookup the needs ask for, at once. `read()` gives each need its rows and why, from what has answered by
 // then; `done` settles when all have.
-export function lookup(run, needs, solution) {
+export function lookup(run, needs, solution, self) {
   const got = new Map(), waiting = [];
   const ask = (key, args) => { if (!got.has(key)) { got.set(key, null); waiting.push(run([...args, '--output', 'json']).then((r) => got.set(key, r))); } };
   const text = (n) => `${n.step} ${n.asked ?? ''}`;
   const parts = needs.map((n) => { const k = kindOf(n.asked ?? n.type), all = words(n.step), stems = k.kind === 'Entity' ? all.filter((w) => !ACTION.has(w)) : all; return { n, ...k, stems }; });
   const SEARCHED = new Set(['Process', 'Queue', 'Entity']);
-  const search = (p, w) => [`${p.kind} ${w}`, ['solution', 'resources', 'list', '--kind', p.kind, '--search', w, '--limit', '100', ...(solution ? ['--solution-folder', solution] : ['--source', 'remote'])]];
+  const search = (p, w) => [`${p.kind} ${w}`, ['solution', 'resources', 'list', '--kind', p.kind, '--search', w, '--limit', '100', ...inSolution(solution)]];
   // each step's first word before any step's second, so no step goes without
   const searched = new Set();
   for (let i = 0; i < 3; i++) for (const p of parts) if (SEARCHED.has(p.kind) && p.stems[i] && (searched.size < LIMIT || searched.has(`${p.kind} ${p.stems[i]}`))) { const [key, args] = search(p, p.stems[i]); searched.add(key); ask(key, args); }
@@ -77,7 +79,10 @@ export function lookup(run, needs, solution) {
     if (p.kind === 'Process' || p.kind === 'Queue') {
       const tried = p.stems.filter((w) => searched.has(`${p.kind} ${w}`)), keys = tried.map((w) => `${p.kind} ${w}`), all = keys.map(rowsOf), bad = all.find((a) => a.bad);
       if (bad || !keys.length) return { rows: [], why: `not checked: ${bad?.bad ?? 'its name gives no word to search for'}` };
-      const seen = new Map(all.flatMap((a) => a.rows).filter((r) => p.kind === 'Queue' || String(r.Type).toLowerCase() === p.type).map((r) => [r.Key || `${r.Folder}/${r.Name}`, { name: r.Name, folder: r.Folder, key: r.Key }]));
+      // what is only in the solution cannot be used before it is deployed, but for another Maestro process
+      const local = (r) => String(r.Source).toLowerCase() === 'local';
+      const usable = all.flatMap((a) => a.rows).filter((r) => (p.kind === 'Queue' || String(r.Type).toLowerCase() === p.type) && (!local(r) || (p.type === 'processorchestration' && r.Name !== self)));
+      const seen = new Map(usable.map((r) => [r.Key || `${r.Folder}/${r.Name}`, local(r) ? { name: r.Name, local: true } : { name: r.Name, folder: r.Folder, key: r.Key }]));
       return best([...seen.values()], p.stems, tried);
     }
     if (p.kind === 'Entity') {

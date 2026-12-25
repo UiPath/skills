@@ -7,7 +7,7 @@
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { binder } from './bind.mjs';
+import { binder, solutionOf } from './bind.mjs';
 import { all, checkOutline, ended } from './elements.mjs';
 import { emit } from './emit.mjs';
 import { elementList } from './list.mjs';
@@ -44,7 +44,7 @@ if (at.error) fail('place', at.error, at.choices ? { choices: at.choices } : {})
 const misreads = misread(ir, was.held);
 if (misreads.length) fail('outline', FIX, { lines: misreads.map(shift) });
 Object.assign(ir, { held: was.held, ids: was.ids, loops: was.loops, inner: at.inner });
-const binds = binder(run, cwd), wrong = all(ir).some((s) => s.bind) ? await binds.bind(ir) : [];
+const binds = binder(run, cwd, { solution: solutionOf(dirname(bpmn)), self: name }), wrong = all(ir).some((s) => s.bind) ? await binds.bind(ir) : [];
 wrong.push(...(wrong.length ? [] : plan(ir)));
 if (!wrong.length) wrong.push(...await binds.prepare(ir));
 if (wrong.length) fail('outline', FIX, { lines: wrong.map(shift) });
@@ -75,6 +75,9 @@ const settle = async () => {
 const back = async (label, detail) => { copyFileSync(last, bpmn); await act(['refresh', dirname(bpmn)]); fail(label, `${label} failed. The process is as it was.`, { detail }); };
 const merged = await act(['merge', edited, '--original', bpmn, ...(existsSync(join(cwd, recorded)) ? ['--bindings', recorded] : [])]);
 if (!merged.ok) await back('Merge', merged.detail);
+// adding steps takes no shape away; a merge that did has lost the user's layout, which a new one would only cover up
+const shapes = (f) => (readFileSync(f, 'utf8').match(/<bpmndi:BPMNShape\b/g) ?? []).length;
+if (shapes(bpmn) < shapes(last)) await back('Merge', 'The merge removed shapes from the diagram.');
 // merge draws what was added and keeps the rest; only a file that had no diagram, or a gap in it, needs a layout. Without a
 // diagram nothing else is checked, so the process as it was is laid out too before the two are compared.
 const drawn = async (stop) => {

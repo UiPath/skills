@@ -223,7 +223,7 @@ if (!named.has(name) && plain) {
     if (s.t === 'task') {
       const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message };
       if (s.out) {
-        if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Set(compared[s.out] ?? [])]; o.outcomes = vals.length > 1 ? vals : [...vals, vals.length ? 'Other' : 'Done']; o.outcomeVar = v(s.out); o.shared = shares(s); declare(s.out, o.shared ? '' : `, { elementId: ${q(sid)} }`); }
+        if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Map([...(compared[s.out] ?? []), ...(s.buttons ?? [])].map((x) => [x.toLowerCase(), x]).reverse()).values()].reverse(); o.outcomes = vals.length > 1 ? vals : [...vals, vals.length ? 'Other' : 'Done']; o.outcomeVar = v(s.out); o.shared = shares(s); declare(s.out, o.shared ? '' : `, { elementId: ${q(sid)} }`); }
         else if (!s.wire && !done(s)) { declare(s.out); if (!needsResource(s.el)) ir.unwired.push(`${s.out} (set by "${s.label}")`); }
       }
       if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL' && (s.shows || s.asks)) o.form = form(s, sid, items);

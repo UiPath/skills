@@ -32,6 +32,7 @@ const WHO = { test: (n) => /(^|[._])((approver|reviewer|assignee|user)(name|id|e
 const IDENTITY = { test: (n) => WHO.test(n) || partsOf(n).some((w) => /^(email|mail|name|id|manager|owner|role|login)$/.test(w)) };
 export function misread(ir, held = new Map()) {
   const errors = [], every = all(ir);
+  buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
   errors.push(...asText(ir, every, held));
   if (errors.length) return errors;
   const set = new Set([...held.keys(), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
@@ -86,6 +87,20 @@ export function misread(ir, held = new Map()) {
   }
   return [...new Set(errors)];
 }
+const STATE = /^(status|state|stage|phase|decision|outcome|reason|failure|error|problem|cause)$/;
+// What a person picks from is the step's buttons, kept under the name the process reads; a second list is a field.
+function buttons(every, read) {
+  for (const s of every) {
+    if (!s.picks) continue;
+    const free = !s.out || !read.has(s.out), main = s.picks.find((p) => p.name === s.out) ?? (free ? s.picks.find((p) => read.has(p.name)) ?? s.picks[0] : s.picks.find((p) => !read.has(p.name)));
+    if (main) { if (free && read.has(main.name)) s.out = main.name; else s.out ??= main.name; s.buttons = main.of; }
+    for (const p of s.picks) if (p !== main) { (s.asks ??= []).push(p.name); (s.askedAs ??= {})[p.name] = `${p.name} (${p.of.join(' / ')})`; }
+    if (!isForm(s)) s.asks ??= [];
+    delete s.picks;
+  }
+}
+// The texts conditions compare a name with, in small letters.
+const compared = (every, name) => every.flatMap((k) => [...(k.arms ?? []).map((a) => a.text), k.until]).flatMap((t) => (t && condition(t)?.values?.[name]) || []).map((x) => x.toLowerCase());
 // A plain word that nothing sets or reads is text: "outcome = settled". One in the form of a name is left as one.
 function asText(ir, every, held) {
   const words = every.filter((s) => s.t === 'set' && /^[A-Za-z]+$/.test(s.values[0].value.name ?? '') && !/[a-z][A-Z]/.test(s.values[0].value.name));
@@ -95,11 +110,15 @@ function asText(ir, every, held) {
   for (const s of words) if (!known.has(s.values[0].value.name) && !measured.has(s.out)) s.values[0].value = { lit: s.values[0].value.name };
   // "result = validate", then "if result is ok": no text the name ever gets is one it is compared with, so work was lost
   const errors = [], read = new Set(reads(ir).map((x) => x.split('.')[0]));
-  for (const s of words.filter((w) => w.values[0].value.lit && !held.has(w.out))) {
+  // Several words with no quotes are text when a condition asks for them, or when the name is one that holds a state.
+  // Anything else may be a step that lost its element, and is not guessed at.
+  const phrases = every.filter((s) => s.phrase), asked = (s) => compared(every, s.out).includes(s.values[0].value.lit.toLowerCase());
+  for (const s of phrases) if (!asked(s) && !STATE.test(partsOf(s.out).at(-1))) errors.push(`line ${s.n} "${s.src}": for work, end the line with the element id that does it, in square brackets; a fixed text of several words goes in double quotes`);
+  for (const s of [...words, ...phrases].filter((w) => w.values[0].value.lit && !held.has(w.out))) {
     const setters = every.filter((k) => setsOf(k).includes(s.out)), texts = setters.map((k) => (k.t === 'set' ? k.values[0].value.lit : undefined));
-    const against = every.flatMap((k) => [...(k.arms ?? []).map((a) => a.text), k.until]).flatMap((t) => (t && condition(t)?.values?.[s.out]) || []).map((x) => x.toLowerCase());
+    const against = compared(every, s.out);
     if (against.length && texts.every((t) => typeof t === 'string' && !against.includes(t.toLowerCase()))) errors.push(`line ${s.n} "${s.src}": "${s.out}" would only ever hold the text "${s.values[0].value.lit}", which nothing asks for. For work that gives ${s.out}, end the line with the element that does it; for a text, put it in quotes`);
-    else if (!read.has(s.out)) (ir.justText ??= []).push(`"${s.src}" only keeps the text "${s.values[0].value.lit}". When it is work to do, end the line with the element that does it`);
+    else if (!read.has(s.out) || (s.phrase && !asked(s))) (ir.justText ??= []).push(`"${s.src}" only keeps the text "${s.values[0].value.lit}". When it is work to do, end the line with the element that does it`);
   }
   return errors;
 }

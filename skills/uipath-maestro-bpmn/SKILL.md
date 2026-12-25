@@ -53,6 +53,9 @@ END
 **Message:** the one that fits. Fill in `cannot be built` yourself. For a draft or a sketch, stop here.
 
 ```message
+which solution:
+  Which solution should this go in: {solutions}, or a new one? Uploading an existing one replaces its copy in Studio Web.
+
 uploaded:
   Model uploaded: {link}
 
