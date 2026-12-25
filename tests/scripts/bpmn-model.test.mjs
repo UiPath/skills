@@ -17,7 +17,7 @@ const { emit } = await load("emit.mjs");
 const { misread, plan } = await load("plan.mjs");
 const { binder, operationPage } = await load("bind.mjs");
 const { insert, scan } = await load("splice.mjs");
-const { lookup, need, words } = await load("lookup.mjs");
+const { question, lookup, need, words } = await load("lookup.mjs");
 const { jobOutputs, stillUnbound } = await load("unbound.mjs");
 
 const el = (Id, Placements, extra = {}) => ({ Id, Kind: Id.startsWith("bpmn:") ? "element" : "action", Label: Id, Executes: true, Placements, ...extra });
@@ -725,6 +725,19 @@ test("no file the script writes may be a link, even one that leads nowhere yet",
     assert.equal(s.run(["--name", "Claims"], ON).json().stage, "arguments", name);
     assert.equal(existsSync(away), false, name);
   }
+});
+
+test("what is still open after connecting is asked, and nothing is when all is connected or nobody signed in", posix, (t) => {
+  const s = sandbox(t), first = s.run(["--name", "Claims"], ON, SEND).json();
+  assert.match(first.say, /^Model uploaded: \S+$/, "the message after modelling stays one line");
+  assert.match(first.ask, /^One step still needs connecting:\n- Alert Slack channel: a connection.*\n\nWhich should I use/s);
+  assert.equal(first.needs[0].newOneFrom, "uipath-platform");
+  assert.match(first.next, /^Send `say`\..*send `ask`\.$/s);
+  assert.match(s.run(["--name", "Claims"], ON, SEND).json().next, /Otherwise send `say` and `ask` in one message/);
+  assert.equal(sandbox(t).run(["--name", "Claims"], ON).json().ask, undefined);
+  assert.equal(sandbox(t).run(["--name", "Claims", "--no-upload"], {}, SEND).json().ask, undefined);
+  const many = question(Array.from({ length: 7 }, (_, i) => ({ step: `S${i}`, lacks: ["channel", "text"] })));
+  assert.match(many, /^7 steps still need connecting:\n- S0: channel and text\n.*- and 2 more\n\nWhat should I use\?$/s);
 });
 
 test("a variable whose id is no plain name cannot reach the new steps' code", () => {

@@ -12,12 +12,12 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSyn
 import { homedir, tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { all, checkOutline } from './elements.mjs';
-import { binder } from './bind.mjs';
+import { binder, place as placed } from './bind.mjs';
 import { cloud, editedStop } from './cloud.mjs';
 import { cycle, emit } from './emit.mjs';
 import { blank } from './recipes.mjs';
 import { elementList } from './list.mjs';
-import { lookup, need } from './lookup.mjs';
+import { kindOf, lookup, need, question } from './lookup.mjs';
 import { parse, schedule, short } from './outline.mjs';
 import { done, misread, plan } from './plan.mjs';
 import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
@@ -253,12 +253,16 @@ Object.assign(record, { needs, notWired, checkTimes: ir.times, notOffered, writt
 // ---------- what the agent does with it ----------
 
 const say = answer.signInError ? `Sign-in failed: ${answer.signInError.replace(/\.$/, '')}.` : answer.uploadError ? `Upload failed: ${answer.uploadError.replace(/\.$/, '')}. Files are in ${p.dir}.` : answer.url ? `Model uploaded: ${answer.url}` : `Model saved: ${bpmn}`;
-const rows = needs.map((n) => ({ step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(n.found ? { found: binds.offer(n) } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
-const more = !answer.signInError && !answer.uploadError && (rows.some((n) => n.found) || unbindable.length || notWired.length);
-const next = more
-  ? 'Send `say`. Then complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `notWired` lists, from the request and from what earlier steps give. Any other plain name stands for what the start brings. Leave the rest. When there is nothing to complete, end here.'
-  : 'Send `say` and end the turn.';
-const told = { ...answer, say, next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
+const good = !answer.signInError && !answer.uploadError, lacking = all(ir).filter((s) => s.missing);
+// Connecting ends with the user: what is open is asked, unless nothing was looked up, as for a signed-out run.
+const ask = good && !looked?.off ? question([...needs.map((n) => ({ step: n.step, lacks: [n.missing], found: (n.found ?? []).map(placed), resource: true })), ...lacking.map((s) => ({ step: s.label, lacks: s.missing.map((x) => x.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()) }))]) : null;
+const rows = needs.map((n) => ({ step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(ask && kindOf(n.type).maker ? { newOneFrom: kindOf(n.type).maker } : {}), ...(n.found ? { found: binds.offer(n) } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
+const more = good && (rows.some((n) => n.found) || unbindable.length || notWired.length), close = ask ? 'send `say` and `ask` in one message and end the turn' : 'send `say` and end the turn';
+const fill = 'complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `notWired` lists, from the request and from what earlier steps give. Any other plain name stands for what the start brings. Leave the rest';
+const next = !more ? `${close[0].toUpperCase()}${close.slice(1)}.`
+  : was ? `When the request settles something still open, ${fill}. Otherwise ${close}.`
+  : `Send \`say\`. Then ${fill}. When there is nothing to complete, ${ask ? 'send `ask`' : 'end here'}.`;
+const told = { ...answer, say, ...(ask ? { ask } : {}), next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
 writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');
 await keep({ ...record, ...answer });
 console.log(JSON.stringify(told, null, 1));

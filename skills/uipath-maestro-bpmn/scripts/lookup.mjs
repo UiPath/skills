@@ -1,21 +1,21 @@
 // Which of the tenant's resources could do each unbound step. Read-only. The words searched for come from the step's own
 // name; whether a row really does the step is the caller's judgement, so rows are only narrowed here, never picked.
 const JOBS = [
-  [/^Orchestrator\.StartJob/, 'process', 'an RPA workflow'], [/^Orchestrator\.StartAgentJob/, 'agent', 'an agent'],
-  [/^Orchestrator\.ExecuteApiWorkflow/, 'api', 'an API workflow'], [/^Orchestrator\.StartAgenticProcess/, 'processorchestration', 'a Maestro process'],
-  [/^Orchestrator\.StartCaseMgmtProcess/, 'casemanagement', 'a case'], [/^Orchestrator\.StartFlowProcess/, 'flow', 'a flow'],
-  [/^Orchestrator\.ExecuteFunction/, 'function', 'a function'],
+  [/^Orchestrator\.StartJob/, 'process', 'an RPA workflow', 'uipath-rpa'], [/^Orchestrator\.StartAgentJob/, 'agent', 'an agent', 'uipath-agents'],
+  [/^Orchestrator\.ExecuteApiWorkflow/, 'api', 'an API workflow', 'uipath-api-workflow'], [/^Orchestrator\.StartAgenticProcess/, 'processorchestration', 'a Maestro process', 'uipath-maestro-bpmn'],
+  [/^Orchestrator\.StartCaseMgmtProcess/, 'casemanagement', 'a case', 'uipath-maestro-case'], [/^Orchestrator\.StartFlowProcess/, 'flow', 'a flow', 'uipath-maestro-flow'],
+  [/^Orchestrator\.ExecuteFunction/, 'function', 'a function', 'uipath-functions'],
 ];
 const QUEUE = /^(Orchestrator\..*(Queue|Transaction)|Queue\.)/;
-// what a step needs: the kind of lookup that finds it, and its name in plain words
+// what a step needs: the kind of lookup that finds it, its name in plain words, and the skill that makes a new one
 export function kindOf(type) {
   const job = JOBS.find(([re]) => re.test(type));
-  if (job) return { kind: 'Process', type: job[1], noun: job[2] };
-  if (QUEUE.test(type)) return { kind: 'Queue', noun: 'a queue' };
-  if (/^DataFabric\./.test(type)) return { kind: 'Entity', noun: 'a Data Fabric entity and connection' };
-  if (/^Orchestrator\.BusinessRules/.test(type)) return { kind: 'Rule', noun: 'a business rule' };
-  if (/^Intsvc\./.test(type)) return { kind: 'Connection', noun: 'a connection' };
-  return { kind: null, noun: /^IXP\./.test(type) ? 'a document extraction model' : 'its resource' };
+  if (job) return { kind: 'Process', type: job[1], noun: job[2], maker: job[3] };
+  if (QUEUE.test(type)) return { kind: 'Queue', noun: 'a queue', maker: 'uipath-platform' };
+  if (/^DataFabric\./.test(type)) return { kind: 'Entity', noun: 'a Data Fabric entity and connection', maker: 'uipath-platform' };
+  if (/^Orchestrator\.BusinessRules/.test(type)) return { kind: 'Rule', noun: 'a business rule', maker: 'uipath-rules' };
+  if (/^Intsvc\./.test(type)) return { kind: 'Connection', noun: 'a connection', maker: 'uipath-platform' };
+  return /^IXP\./.test(type) ? { kind: null, noun: 'a document extraction model', maker: 'uipath-ixp' } : { kind: null, noun: 'its resource' };
 }
 const SKIP = new Set('a an and any are as at be by can do each for from get has have if in into is it its make new of on or out run send set start step that the their them then this to up use wait when with event task process'.split(' '));
 // The words of a name that can tell one resource from another, without their endings: "Classifying invoices" -> classify, invoic
@@ -103,3 +103,13 @@ export const need = (n, r) => ({
   why: r.rows.length ? `not connected; ${r.why ? r.why + ', such as' : 'possible:'} ${r.rows.map(place).join(', ')}` : r.why ?? 'none found',
   ...(n.sets ? { sets: n.sets } : {}), ...(r.rows.length ? { found: r.rows } : {}),
 });
+
+// What a person is asked once nothing more can be connected without them: each step still open, what it lacks, and what was
+// found that could be it. `open` is [{ step, lacks: [text], found: [name] }]. Null when nothing is open.
+export function question(open, most = 5) {
+  if (!open.length) return null;
+  const list = (x, word) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} ${word} ${x.at(-1)}` : x[0]);
+  const lines = open.slice(0, most).map((o) => `- ${o.step}: ${list(o.lacks, 'and')}${o.found?.length ? `. I found ${list(o.found.slice(0, 3), 'and')}` : ''}`);
+  const resource = open.some((o) => o.resource);
+  return `${open.length === 1 ? 'One step still needs' : `${open.length} steps still need`} connecting:\n${lines.join('\n')}${open.length > most ? `\n- and ${open.length - most} more` : ''}\n\n${resource ? 'Which should I use, and which should I make new?' : 'What should I use?'}`;
+}

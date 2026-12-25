@@ -110,7 +110,7 @@ export function binder(run, cwd) {
     const bound = async (s) => {
       const type = s.asked ?? s.el.variantOf ?? s.el.id, at = `line ${s.n} "${s.src}"`, kind = kindFor(type), b = s.bind;
       const can = JOB[type] || ['Orchestrator.CreateQueueItem', 'Orchestrator.CreateAndWaitForQueueItem', 'Orchestrator.BusinessRules', 'Intsvc.ActivityExecution'].includes(type);
-      if (s.asked || !can) return errors.push(`${at}: a ${s.asked ?? type} step cannot be connected here yet; leave out "-> …"`);
+      if (s.asked || !can) return errors.push(`${at}: a ${s.asked ?? type} step is connected by hand. Leave out "-> …" here and connect everything else first; then edit the source as references/${/^Intsvc\./.test(type) ? 'connectors.md' : 'bpmn-runtime.md'} says and run finish.mjs --name <Name>`);
       const { row, why } = await named(kind, kind.split(':')[1], b, kindOf(type).noun);
       if (!row) return errors.push(`${at}: ${why}`);
       if (kind === 'Connection') {
