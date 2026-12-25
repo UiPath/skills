@@ -9,7 +9,7 @@ This is your main decision point. The build follows the genome, the agent never 
 ## Read it in this order
 
 1. **Acceptance criteria:** the definition of done, in the genome's Acceptance Criteria and in chapter 10, Testing and Acceptance, of an SDD. Check that each one is testable on your data.
-2. **Business decisions:** the open entries of Open Decisions, which an SDD lists at its end. These are the choices the source or the description leaves open, each with what the genome builds until someone decides. Read business outcomes first, then how a run behaves, then the agent's readings, each marked *[Inferred]* in the genome. [Answer the open questions](answer-the-open-questions.md) explains the tiers.
+2. **Business decisions:** the open entries of Open Decisions, which an SDD lists at its end. These are the choices the source or the description leaves open, each with what the genome describes until someone decides. The build waits for all of them. Read business outcomes first, then how a run behaves, then the agent's readings, each marked *[Inferred]* in the genome. [Answer the open questions](answer-the-open-questions.md) explains the tiers.
 3. **Configuration values:** the values the build needs, such as URLs, accounts and settings, each with its default.
 4. **The steps:** that each one does what your process does, including on a bad day: read the Error Handling under each step, not only the Workflow.
 5. **For an extracted genome, what is left out:** the Source Map's `Not covered` and `Unused` rows, and under Out of Scope in an SDD. They are the parts of the source the rebuild leaves out; ask now if you want them. The source defects the agent found are in the same review ([Existing automations](existing-automations.md#source-defects)).

@@ -19,7 +19,7 @@ Do not build anything in this run.
 **2. Answer what changes the design.** Before it writes, the agent asks only the points that would change the product, the scope or the architecture. Everything else it writes into the genome as a question with a default. In this run it found one such point and offered to ask it:
 
 ```text
-The request leaves 1 point open that changes the design: which rates count as "today's" when the ECB only publishes around 16:00 CET (this decides whether the 30-minute retry until 10:00 is needed at all). Should I ask it before I write? Everything else I write as questions in the genome, each with who answers it and what is built until then.
+The request leaves 1 point open that changes the design: which rates count as "today's" when the ECB only publishes around 16:00 CET (this decides whether the 30-minute retry until 10:00 is needed at all). Should I ask it before I write? […]
 
 - Interview me (Recommended)
 - No interview
@@ -32,8 +32,7 @@ The agent checks the facts it can check, and asks you when your request and a fa
 **3. Read what it wrote.** One file, `ecb-fx-reference-rates-genome.md`, and a closing message that tells you what is open:
 
 ```text
-**Open decisions:** four, all for the process owner. Each has a fallback the build uses until it's answered, so none blocks the build.
-[…]
+**Open decisions:** four, all for the process owner. […]
 
 **Configuration questions:** seven. Only question 3, which mailbox sends the e-mails, has no default, so it must be answered before the build. […]
 
@@ -44,7 +43,7 @@ Want to adjust anything?
 
 Read the genome as [What a genome holds](what-a-genome-holds.md#read-one-top-to-bottom) shows. If a step is wrong, say so in plain words ("step 6 should also name the last check's time") and the agent edits the file.
 
-**4. Settle the open decisions.** Say "Interview me on the open questions". The agent first asks how you want to answer (every item, only what needs a decision, or the defaults), then asks each decision with its options. When you finish, it writes your answers into the genome: each entry then reads `decided`, with the date and the answer, and the steps change where your answer differs from what was built.
+**4. Settle the open decisions.** The build waits for all four. Say "Interview me on the open questions". The agent first asks how you want to answer (every item, only what needs a decision, or the defaults), then asks each decision with its options. When you finish, it writes your answers into the genome: each entry then reads `decided`, with the date and the answer, and the steps change where your answer differs from what was built.
 
 **5. Build.** Say "Build `ecb-fx-reference-rates-genome.md`". The build asks the configuration values, each with the genome's default as its recommended answer (the sending mailbox has none), then its own questions, such as where the project goes, which mail activities to use, and whether to create the mail connection in your tenant now. It then builds. If you let it create the connection, it waits until you sign in to the connection in the browser. It ends with a hand-off folder. Open its `README.md` and read the Status section first: it says how many acceptance criteria are met and what is left to do before the first run.
 

@@ -22,7 +22,7 @@ A genome is a PDD (process definition document) and an SDD (solution design docu
 | --- | --- | --- |
 | What it is | Overview, Target Applications | Machine setup and network access go to the open items |
 | How it is built | Build With, Platform Dependencies, Interface, Configuration Questions | Each part goes to its UiPath skill; the resources it declares and hands over (queues, assets, credentials, triggers, connections) are one table per kind, with how and where it runs; the open values are asked before anything is written |
-| What is still to decide | Open Decisions | Asks the business outcomes and the missing material nobody has answered, and reports the other open entries as not confirmed |
+| What is still to decide | Open Decisions | Asks every one that is still open before anything else, and builds nothing until they are answered |
 | What it does | Workflow, Business Rules, Error Handling, Transactional Shape | Builds each step, rule and failure handler; asks how to split work done item by item |
 | When it is done | Acceptance Criteria | Gives each numbered criterion a verdict in the completion report |
 | Where it came from (extracted genomes only) | Source Map | Carries the UI targets and test data over from the source. In a genome of several projects whose rebuild changes the source's shape, its as-is process map draws the source as it runs and marks what each part becomes: a project, part of another, or not rebuilt |
@@ -98,7 +98,7 @@ Read an entry in four pieces:
 
 1. **The question**, which nobody stated and the agent would otherwise have to guess.
 2. **Its tier and its owner** (`business outcome; answered by: the process owner`): how much a wrong guess costs, and who decides.
-3. **What is built until someone answers** (`builds now:`), then each alternative (`instead:`). The build never has to guess: until someone answers, it builds what the entry says. For missing material, that can be a placeholder or a stop.
+3. **What the genome describes until someone answers** (`builds now:`), then each alternative (`instead:`). The build waits for the answer, so nothing is built on a guess.
 4. **Where it acts** (`step 4`), so you can read the step it changes.
 
 [Answer the open questions](answer-the-open-questions.md) explains the tiers and how to answer.
@@ -169,7 +169,7 @@ Criterion 8 tests what Open Decisions entry 1 builds now. If you decide entry 1 
 | *[Inferred]* | The mark on a line the agent had to infer. It names the decision that asks about it: `*[Inferred: D3]*` |
 | Interview | The agent asking you the open questions in the chat, a few at a time |
 | Live healing pass | The check of a finished build against the real application, and the runs that fix what fails there |
-| Open Decision (`D3`) | A choice left to a person, with who answers it and what is built until then |
+| Open Decision (`D3`) | A choice left to a person, with who answers it and what the genome describes until then. The build waits for it |
 | Owning skill | The UiPath skill that builds one kind of project: `uipath-rpa`, `uipath-maestro-flow` and the others. Build With names it per step |
 | PDD | Process definition document: the process as people do it. It is input; the agent never writes one |
 | Preferences file | Your team's standing answers and development standards, given once |

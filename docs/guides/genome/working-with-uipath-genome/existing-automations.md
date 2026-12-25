@@ -46,8 +46,8 @@ Source defects are bugs in the source. Each is written at the step where it acts
 
 | The intent is | The rebuild | Your part |
 | --- | --- | --- |
-| Stated by the source: a comment, a log text or another copy of the step says what was meant | Does what was meant | When the fix changes no business outcome, an SDD lists it under "Defects the rebuild fixes": name any you want kept as the source has it. When it changes one, it is an open decision, built as meant until you rule |
-| Shown only by what the step is for | Keeps the source's behaviour, bug included, until you rule | It is an open decision. Rule on it |
+| Stated by the source: a comment, a log text or another copy of the step says what was meant | Does what was meant | When the fix changes no business outcome, an SDD lists it under "Defects the rebuild fixes": name any you want kept as the source has it. When it changes one, it is an open decision, and the build waits for your ruling |
+| Shown only by what the step is for | Is described with the source's behaviour, bug included, until you rule | It is an open decision, and the build waits for your ruling |
 
 A request that says the rebuild keeps today's behaviour ("rebuild it as it behaves today, defects included") changes the first row: every defect outside the changes the request names then keeps the source's behaviour, and what was meant is offered as a ruling.
 
