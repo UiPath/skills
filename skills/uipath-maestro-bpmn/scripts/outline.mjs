@@ -16,16 +16,19 @@ export function duration(text) {
 // "every day at 08:00", "every Monday at 9am", "every 2 weeks", "monthly on the 15th" -> { period, time, weekday, monthDay,
 // utc, ok } or null when the trigger is not a schedule. ok is false when it says what one repeating interval cannot
 // (several weekdays, working days, "the first Monday"); the period is then a guess the caller reports.
+const COUNT = { ...WORDNUM, other: 2, second: 2, third: 3, fourth: 4 };
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 export function schedule(text) {
   const t = text.toLowerCase();
-  if (!/\bevery\b|\bdaily\b|\bweekly\b|\bhourly\b|\bmonthly\b|\bnightly\b|\beach (day|week|month|hour|minute|morning|night)\b/.test(t)) return null;
-  const iso = (n, u) => (['second', 'minute', 'hour'].includes(u) ? `PT${n}${u[0].toUpperCase()}` : u === 'month' ? `P${n}M` : `P${n}${u[0].toUpperCase()}`);
-  const every = /\b(?:every|each)\s+(\d+|other)?\s*(second|minute|hour|day|week|month)s?\b/.exec(t);
-  const days = DAYS.filter((d) => new RegExp(`\\b${d}s?\\b`).test(t)), md = /\b(\d{1,2})(?:st|nd|rd|th)\b/.exec(t);
-  const period = every ? iso(every[1] === 'other' ? 2 : Number(every[1] ?? 1), every[2])
-    : /\bhourly\b/.test(t) ? 'PT1H' : /\bweekly\b/.test(t) || days.length ? 'P1W' : /\bmonthly\b/.test(t) ? 'P1M' : 'P1D';
-  const ok = days.length <= 1 && !/\b(weekdays?|business days?|working days?|weekends?|first|last)\b/.test(t) && (!md || period.endsWith('M') && !period.startsWith('PT'));
+  if (!/\bevery\b|\bdaily\b|\bweekly\b|\bhourly\b|\bmonthly\b|\bnightly\b|\bquarterly\b|\byearly\b|\bannually\b|\b(bi-?weekly|fortnightly)\b|\beach (day|week|month|quarter|year|hour|minute|morning|night)\b/.test(t)) return null;
+  const iso = (n, u) => (['second', 'minute', 'hour'].includes(u) ? `PT${n}${u[0].toUpperCase()}` : u === 'month' ? `P${n}M` : u === 'quarter' ? `P${3 * n}M` : u === 'fortnight' ? `P${2 * n}W` : `P${n}${u[0].toUpperCase()}`);
+  // "every two weeks", "every 2nd week", "every second week"; a count before a weekday counts weeks: "every other Friday"
+  const every = new RegExp(`\\b(?:every|each)\\s+(?:(\\d+)(?:st|nd|rd|th)?\\s+|(${Object.keys(COUNT).join('|')})\\s+)?(second|minute|hour|day|week|month|fortnight|quarter|year|${DAYS.join('|')})s?\\b`).exec(t);
+  const days = DAYS.filter((d) => new RegExp(`\\b${d}s?\\b`).test(t)), md = /\b(\d{1,2})(?:st|nd|rd|th)\b/.exec(every ? t.replace(every[0], ' ') : t);
+  const ofMonth = /\bof (the|each|every) month\b/.test(t);
+  const period = every && !(md && ofMonth && !days.length) ? iso(Number(every[1] ?? COUNT[every[2]] ?? 1), DAYS.includes(every[3]) ? 'week' : every[3])
+    : /\b(bi-?weekly|fortnightly)\b/.test(t) ? 'P2W' : /\bquarterly\b/.test(t) ? 'P3M' : /\b(yearly|annually)\b/.test(t) ? 'P1Y' : /\bhourly\b/.test(t) ? 'PT1H' : /\bweekly\b/.test(t) || days.length ? 'P1W' : /\bmonthly\b/.test(t) || md && ofMonth ? 'P1M' : 'P1D';
+  const ok = days.length <= 1 && !(days.length && ofMonth) && !/\b(weekdays?|business days?|working days?|weekends?|first|last|bi-?weekly|twice|times an?|times per)\b/.test(t) && (!md || period.endsWith('M') && !period.startsWith('PT'));
   const c = /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/.exec(t) ?? /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/.exec(t);
   let time = /\bnoon\b/.test(t) ? '12:00' : /\bmidnight\b/.test(t) ? '00:00' : null;
   if (c) { let h = Number(c[1]); if (c[3] === 'pm' && h < 12) h += 12; if (c[3] === 'am' && h === 12) h = 0; if (h < 24 && Number(c[2] ?? 0) < 60) time = `${String(h).padStart(2, '0')}:${c[2] ?? '00'}`; }
@@ -197,7 +200,10 @@ export function parse(text) {
         if (!m[1] && !d) bad(l, 'no duration, such as "wait 3 days"');
         return { t: 'task', n: l.n, src: l.s, label: short(head), timer: d, pin: KEYWORD_ELEMENT.waitTimer, at: 'step', handlers: handlersOnly(l, kids()) };
       }
-      if (/^until\b/i.test(head)) bad(l, '"until" goes right after its "repeat:" block, at the same indent as "repeat:"');
+      // "<name> = <value>": the process sets a variable, with no step's work in it
+      if ((m = /^([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$/.exec(head)) && valueOf(m[2])) return { t: 'set', n: l.n, src: l.s, label: short(`Set ${m[1]}`), out: m[1], values: [{ name: m[1], value: valueOf(m[2]), n: l.n, src: l.s }], ...noKids(l, 'a value') };
+      if (/^retry\b/i.test(head)) bad(l, '"retry" goes under the step to try again, as "retry 3 times, 1 minute apart"');
+      else if (/^until\b/i.test(head)) bad(l, '"until" goes right after its "repeat:" block, at the same indent as "repeat:"');
       else if (/^(else|if|when|for each|in parallel|any of|repeat|group|branch|on|after)\b/i.test(head)) bad(l, 'a block line ends with ":"');
       else bad(l, 'end each step with its element id in square brackets, or use a keyword');
       kids(); return null;
@@ -219,7 +225,7 @@ export function parse(text) {
   // What is indented under a step: the values it takes, the results it keeps, its code, its form's fields, then handlers.
   function stepBody(l) {
     const values = [], sets = [], shows = [], asks = [], handlers = [];
-    let script;
+    let script, retry;
     while (i < lines.length && lines[i].ind > l.ind) {
       const k = lines[i]; let m;
       if ((m = /^js:\s*(.*)$/.exec(k.s))) {
@@ -228,6 +234,11 @@ export function parse(text) {
         const cut = Math.min(...more.map((x) => x.ind)), body = [m[1].replace(/^#\s.*$/, ''), ...more.map((x) => x.raw.slice(cut).trimEnd())].filter(Boolean).join('\n');
         if (!body) bad(k, 'no code after "js:"'); else if (script) bad(k, 'a step has one "js:"');
         script = body;
+      } else if (/^retry\b/i.test(k.s) && !k.s.includes('=')) {
+        i++;
+        const times = /^retry\s+(?:up to\s+)?(\d+|[a-z]+)\s+(?:more\s+)?times?\b(.*)$/i.exec(k.s), n = times && Number(COUNT[times[1].toLowerCase()] ?? times[1]), wait = times?.[2] ? duration(times[2]) : undefined;
+        if (!n || wait === null) bad(k, 'write "retry <number> times, <duration> apart", as "retry 3 times, 1 minute apart"');
+        else retry = { times: n, wait };
       } else if ((m = /^(show|ask)\s+([A-Za-z_][\w.]*(?:\s*,\s*[A-Za-z_][\w.]*)*)$/.exec(k.s))) {
         i++; (m[1] === 'show' ? shows : asks).push(...m[2].split(/\s*,\s*/));
       } else if ((m = /^([A-Za-z_]\w*)\s*<-\s*(\S.*)$/.exec(k.s))) { i++; sets.push({ name: m[1], from: m[2].trim(), n: k.n, src: k.s }); }
@@ -243,7 +254,7 @@ export function parse(text) {
         else bad(l, 'only values, results and "on …" handlers may be indented under a step');
       }
     }
-    return { handlers, ...(values.length ? { values } : {}), ...(sets.length ? { sets } : {}), ...(script ? { script } : {}), ...(shows.length ? { shows } : {}), ...(asks.length ? { asks } : {}) };
+    return { handlers, ...(values.length ? { values } : {}), ...(sets.length ? { sets } : {}), ...(script ? { script } : {}), ...(retry ? { retry } : {}), ...(shows.length ? { shows } : {}), ...(asks.length ? { asks } : {}) };
   }
   function only(l, list, ok, why) { const keep = list.filter(ok); if (keep.length < list.length) bad(l, why); return keep; }
   function handlersOnly(l, list) {
@@ -264,7 +275,7 @@ export function parse(text) {
     else if (!h.pin) h.pin = handlerElement(h);
     return h;
   }
-  function noKids(l) { const k = block(l.ind); if (k.length) bad(l, 'nothing may be indented under an end'); return {}; }
+  function noKids(l, what = 'an end') { const k = block(l.ind); if (k.length) bad(l, `nothing may be indented under ${what}`); return {}; }
   function split(list) { return { steps: list.filter((k) => !isHandler(k) || k.anywhere), handlers: list.filter((k) => isHandler(k) && !k.anywhere) }; }
 
   const top = []; while (i < lines.length) { const k = node(); if (k) top.push(k); }

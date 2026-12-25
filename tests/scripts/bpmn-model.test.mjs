@@ -11,9 +11,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SKILL = join(ROOT, "skills", "uipath-maestro-bpmn");
 const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
-const { parse, short } = await load("outline.mjs");
+const { parse, schedule, short, uncomment, valueOf } = await load("outline.mjs");
 const { checkOutline, normalize } = await load("elements.mjs");
 const { emit } = await load("emit.mjs");
+const { misread, plan } = await load("plan.mjs");
+const { binder, operationPage } = await load("bind.mjs");
+const { insert, scan } = await load("splice.mjs");
 const { lookup, need, words } = await load("lookup.mjs");
 const { jobOutputs, stillUnbound } = await load("unbound.mjs");
 
@@ -37,7 +40,7 @@ const build = (outline, list = LIST) => {
   const o = parse(outline);
   const ir = { name: "P", start: short(o.trigger), when: { n: o.n, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: o.anywhere, end: "Done", startTimes: [] };
   const available = {};
-  const errors = [...o.errors, ...checkOutline(ir, normalize(list), available)];
+  const errors = [...o.errors, ...checkOutline(ir, normalize(list), available), ...misread(ir)];
   if (errors.length) return { errors, available };
   ir.startEl = ir.when.el;
   ir.startTarget = ir.when.target;
@@ -160,7 +163,7 @@ const FAKE_UIP = `#!/usr/bin/env node
 const fs = require("node:fs"), path = require("node:path"), a = process.argv.slice(2), cmd = a.slice(0, 3).join(" ");
 fs.appendFileSync(process.env.FAKE_LOG, a.join(" ") + "\\n");
 const say = (Data) => console.log(JSON.stringify({ Result: "Success", Data }));
-if (a[0] === "login" && a[1] === "status") { console.error("[WARN] falling back {}"); say({ Status: process.env.FAKE_LOGIN || "Not logged in" }); }
+if (a[0] === "login" && a[1] === "status") { console.error("[WARN] falling back {}"); say({ Status: process.env.FAKE_LOGIN || "Not logged in", Tenant: process.env.FAKE_TENANT || "one" }); }
 else if (a[0] === "login") { if (process.env.FAKE_BROWSER) say({}); else { console.log(JSON.stringify({ Result: "AuthenticationError", Message: "Could not open a browser.\\nMore." })); process.exit(2); } }
 else if (cmd === "maestro bpmn init") {
   const name = a[3], own = !a.includes("--path") && !process.env.FAKE_IN_SOLUTION, dir = a.includes("--path") ? a[a.indexOf("--path") + 1] : path.resolve(own ? name + "Solution" : ".", name);
@@ -463,4 +466,177 @@ test("an arm of \"wait for first of\" may hold nothing, and any other block may 
   assert.equal(source.match(/\(b\) => b$/gm).length, 3);
   for (const body of ["  pay it [bpmn:Task]\n    on error:", "  wait for first of:", "  wait for first of:\n    on email reply:\n      group Checks:"])
     assert.match(build(start + body, list).errors[0], /nothing is indented under it/, body);
+});
+
+// ---------- the outline's own words ----------
+test("a schedule keeps its count in words, and says so when one interval cannot hold it", () => {
+  const p = (x) => { const c = schedule(x); return [c.period, c.weekday, c.monthDay, c.ok]; };
+  for (const x of ["every two weeks on Friday at 4 pm", "every 2 weeks on Friday", "every second week on Friday", "every other Friday", "every 2nd Friday"]) assert.deepEqual(p(x), ["P2W", 5, null, true], x);
+  assert.equal(p("every second")[0], "PT1S");
+  assert.equal(p("every three days")[0], "P3D");
+  assert.deepEqual(p("every 15th of the month"), ["P1M", null, 15, true]);
+  for (const x of ["biweekly", "twice a day, every day", "every 3rd Friday of the month", "every Monday and Friday"]) assert.equal(p(x)[3], false, x);
+  assert.equal(schedule("an order arrives"), null);
+});
+
+test("a comment ends at its line, and a # in quotes, in code or on a word is text", () => {
+  assert.equal(uncomment("pay it [bpmn:Task] # soon"), "pay it [bpmn:Task]");
+  for (const x of ['say = "a # b"', "tell #general [bpmn:Task]"]) assert.equal(uncomment(x), x);
+  const { ir } = build("when a claim arrives [bpmn:StartEvent]:\n  x = count [BPMN.ScriptTask] # one\n    js:\n      // a # b\n      return 1 # 2");
+  assert.equal(ir.steps[0].script, "// a # b\nreturn 1 # 2");
+});
+
+test("a line that sets a value is written as an assignment, and one that only looks like it is refused", () => {
+  const { source } = build('when a claim arrives [bpmn:StartEvent]:\n  rating = rate it [BPMN.ScriptTask]\n    js: return { level: "low" }\n  risk = rating.level\n  tries = 0\n  note = "for {risk}"\n  if tries < 3:\n    risk = "high"');
+  assert.match(source, /\.task\("setRisk", \{ name: "Set risk", set: \{ risk: "=js:vars\.rating\.level" \} \}\)/);
+  assert.match(source, /\.var\("tries", "number"\)/);
+  assert.match(source, /set: \{ note: "=js:\\"for \\" \+ vars\.risk" \}/);
+  assert.match(source, /\.task\("setRisk2".*risk: "high"/);
+  assert.match(build("when a claim arrives [bpmn:StartEvent]:\n  queue = lookup").errors.join(), /line 2 .*no step sets "lookup".*element id/);
+});
+
+test("retry goes on the step, before its own on error, and only on work a system does", () => {
+  const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  pay it [bpmn:ServiceTask]\n    retry 4 times, 1 minute apart\n    on error:\n      end: not paid\n  book it [bpmn:ServiceTask]\n    retry up to three times");
+  assert.match(source, /"payIt", \{[^\n]*retry: \{ maxRetries: 4, backoff: "PT1M", allErrors: true \} \}, \(t\) => t\n\s+\.onError/);
+  assert.match(source, /"bookIt", \{[^\n]*retry: \{ maxRetries: 3, allErrors: true \} \}\)/);
+  const person = build("when a claim arrives [bpmn:StartEvent]:\n  approve it [Actions.HITL]\n    retry 2 times");
+  assert.match(plan(person.ir).join(), /only work a system does/);
+  assert.match(build("when a claim arrives [bpmn:StartEvent]:\n  pay it [bpmn:Task]\n  retry 2 times").errors.join(), /goes under the step/);
+  assert.match(build("when a claim arrives [bpmn:StartEvent]:\n  pay it [bpmn:Task]\n    retry often").errors.join(), /retry <number> times/);
+});
+
+test("an error is caught under the name it was raised with, whatever its capitals", () => {
+  const list = { Entries: [...LIST.Entries, el("bpmn:EndEvent|bpmn:ErrorEventDefinition", [at("end", "bpmn:EndEvent", "bpmn:ErrorEventDefinition")])] };
+  const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  group review:\n    if total > 5:\n      fail: contract rejected\n    if total > 9:\n      fail: Contract Rejected\n    on error contract rejected:\n      end: over\n  pay it [bpmn:Task]\n    on error 429:\n      end: busy", list);
+  assert.deepEqual(new Set([...source.matchAll(/(?:error: |onError\()"([^"]+)"/g)].map((m) => m[1])), new Set(["Contract rejected", "429"]));
+});
+
+test("a person's step gives the button they pressed; who they are is not made up", () => {
+  const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  approval = approve it [Actions.HITL]\n  if approval.decision is approved:\n    pay it [bpmn:Task]");
+  assert.match(source, /when: "=js:vars\.approval == \\"approved\\""/);
+  const { errors } = build("when a claim arrives [bpmn:StartEvent]:\n  repeat:\n    approval = approve it [Actions.HITL]\n  until approval.approver is not claim.sender");
+  assert.match(errors.join(), /^line 4 .*who they are is not known/);
+});
+
+test("a value is text, a number, a name, code or JSON, and text that starts with = stays text at any depth", () => {
+  assert.deepEqual([valueOf('"a {b.c}"'), valueOf("5"), valueOf("b.c"), valueOf("js: vars.a + 1"), valueOf("two words")], [{ parts: [{ lit: "a " }, { name: "b.c" }] }, { lit: 5 }, { name: "b.c" }, { js: "vars.a + 1" }, null]);
+  const list = { Entries: [...LIST.Entries, el("Intsvc.UnifiedHttpRequest", [at("step", "bpmn:ServiceTask")])] };
+  const { source } = build('when a claim arrives [bpmn:StartEvent]:\n  send it [Intsvc.UnifiedHttpRequest]\n    url = "https://example.test/{id}"\n    method = "post"\n    body = {"a": ["=vars.secret"], "b": {"c": "=1"}, "d": 2}', list);
+  assert.match(source, /url: "=js:\\"https:\/\/example\.test\/\\" \+ encodeURIComponent\(vars\.idIn\)"/);
+  assert.match(source, /body: \{"a":\["=js:\\"=vars\.secret\\""\],"b":\{"c":"=js:\\"=1\\""\},"d":2\}/);
+  assert.match(source, /method: "POST"/);
+});
+
+test("a loop's item is read the way the engine names it, and passed to a script that uses it", () => {
+  const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  for each line in lines:\n    check it [BPMN.ScriptTask]\n      js: return vars.line.price\n    if line.price > 5:\n      book it [bpmn:Task]");
+  assert.match(source, /itemVar: "iterator\[0\]"/);
+  assert.match(source, /script: "return iterator\[0\]\.item\.price", inputs: \{ 'iterator\[0\]': '=iterator\[0\]' \}/);
+  assert.match(source, /when: "=js:iterator\[0\]\.item\.price > 5"/);
+});
+
+// ---------- naming a resource ----------
+const JOBS = { Entries: [...LIST.Entries, el("Orchestrator.StartAgentJob", [at("step", "bpmn:ServiceTask")])] };
+const AGENTS = [{ Name: "Triage", Folder: "Shared/[Fusion] Claims", Key: "k1", Type: "agent" }, { Name: "Triage Export", Folder: "Shared", Key: "k2", Type: "process" }];
+const answers = (args) => {
+  const c = args.join(" ");
+  if (c.startsWith("solution resources list")) return { ok: true, data: AGENTS };
+  if (c.startsWith("or processes get")) return { ok: true, data: { InputArgumentsSchema: JSON.stringify({ required: ["message"], properties: { message: { type: "string" }, lang: { type: "string" } } }), OutputArgumentsSchema: JSON.stringify({ properties: { urgent: { type: "boolean" }, title: { type: "string" } } }) } };
+  return { ok: false, data: {}, message: "no answer" };
+};
+const wired = async (outline) => {
+  const o = parse(outline), ir = { name: "P", start: "S", when: { n: 1, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: [], end: "Done", startTimes: [] };
+  const errors = [...o.errors, ...checkOutline(ir, normalize(JOBS)), ...misread(ir)];
+  ir.startEl = ir.when.el; ir.startTarget = ir.when.target;
+  if (!errors.length) errors.push(...await binder(async (a) => answers(a), ".").bind(ir));
+  if (!errors.length) errors.push(...plan(ir));
+  return { errors, source: errors.length ? null : emit(ir) };
+};
+
+test("a job named on its step's line is bound, with what it takes and gives", async () => {
+  const { source, errors } = await wired('when mail arrives [bpmn:StartEvent]:\n  triage = sort the mail [Orchestrator.StartAgentJob -> Triage (Shared/[Fusion] Claims)]\n    message = mail.text\n  if triage.urgent is true:\n    call [bpmn:Task]');
+  assert.deepEqual(errors, []);
+  assert.match(source, /\.startAgent\("sortTheMail", \{[^\n]*process: "Triage", folder: "Shared\/\[Fusion\] Claims", input: \{ "message": "=js:vars\.mailIn\.text" \}/);
+  assert.match(source, /when: "=js:vars\.triage\.urgent == true"/);
+});
+
+test("a name, a value or a result the resource does not have is refused with what there is", async () => {
+  const step = (tag, body) => `when mail arrives [bpmn:StartEvent]:\n  triage = sort the mail [Orchestrator.StartAgentJob -> ${tag}]\n${body}`;
+  assert.match((await wired(step("Triag", '    message = "x"'))).errors.join(), /there is no agent "Triag"; there is Triage \(Shared/);
+  assert.match((await wired(step("Triage", ""))).errors.join(), /needs message \(string\)/);
+  assert.match((await wired(step("Triage", '    message = "x"\n    colour = "red"'))).errors.join(), /line 4 .*takes no "colour"; it takes message/);
+  assert.match((await wired(step("Triage", '    message = "x"\n  if triage.score is high:\n    call [bpmn:Task]'))).errors.join(), /gives no "score"; it gives urgent/);
+  assert.match((await wired(step("Triage Export", '    message = "x"'))).errors.join(), /there is no agent/, "a process of another kind is not taken");
+});
+
+test("a connector's page is read for its inputs, required ones and fixed choices apart", () => {
+  const { takes } = operationPage("## Required inputs\n\n- `channel` (string, lookup: channels) — Channel\n\n## Optional inputs\n\n- `parse` (string, enum: none | full) — How\n\n## Resolving lookups\n\n| `channel` | `.byName(v)` | `name` `id` | `channels.id` |\n");
+  assert.deepEqual(takes, { channel: { type: "string", required: true, lookup: "channels", help: "Channel", by: "name" }, parse: { type: "string", choices: ["none", "full"] } });
+});
+
+// ---------- running it again ----------
+test("a second run rebuilds its own project, and refuses one changed by hand or built with other options", posix, (t) => {
+  const s = sandbox(t), more = OUTLINE + "  book it [bpmn:Task]\n", file = join(s.work, "ClaimsSolution", "Claims", "Claims.bpmn");
+  s.run(["--name", "Claims"], ON);
+  const again = s.run(["--name", "Claims"], { ...ON, FAKE_BUILT: "<two/>", FAKE_CLOUD: "<built/>" }, more);
+  assert.equal(again.code, 0, again.out);
+  assert.equal(readFileSync(file, "utf8"), "<two/>");
+  assert.equal(s.calls().match(/maestro bpmn init/g).length, 1);
+  const other = s.run(["--name", "Claims", "--project", "elsewhere"], ON, more);
+  assert.equal(other.json().stage, "arguments");
+  assert.equal(s.run(["--name", "Claims", "--no-solution"], ON, more).json().stage, "arguments");
+  writeFileSync(file, "<mine/>");
+  assert.equal(s.run(["--name", "Claims"], ON, more).json().stage, "edited");
+  assert.equal(readFileSync(file, "utf8"), "<mine/>");
+});
+
+test("a record that points outside the folder is not followed", posix, (t) => {
+  const s = sandbox(t); s.run(["--name", "Claims"], ON);
+  const away = join(s.work, "..", "away", "Claims"), f = join(s.work, "Claims.result.json"), r = s.result();
+  mkdirSync(away, { recursive: true }); writeFileSync(join(away, "Claims.bpmn"), "<built/>");
+  writeFileSync(f, JSON.stringify({ ...r, project: away }));
+  assert.equal(s.run(["--name", "Claims"], { ...ON, FAKE_BUILT: "<two/>" }).json().stage, "arguments");
+  assert.equal(readFileSync(join(away, "Claims.bpmn"), "utf8"), "<built/>");
+});
+
+test("an edit made in Studio Web is still seen after a run that could not upload", posix, (t) => {
+  const s = sandbox(t); s.run(["--name", "Claims"], ON);
+  assert.match(s.run(["--name", "Claims"], { ...ON, FAKE_BUILT: "<two/>", FAKE_CLOUD: "down" }).json().say, /^Upload failed: .*timed out/);
+  const r = s.run(["--name", "Claims"], { ...ON, FAKE_BUILT: "<three/>", FAKE_CLOUD: "<edited/>" });
+  assert.equal(r.json().stage, "cloud", r.out);
+  assert.equal(readFileSync(join(s.work, "ClaimsSolution", "Claims", "Claims.bpmn"), "utf8"), "<two/>");
+});
+
+test("what one tenant answered is not used for another", () => {
+  const run = async () => ({ ok: false, data: {} }), rows = [{ kind: "Rule", name: "R", folder: "Shared", takes: {} }];
+  const known = (now, then) => { const b = binder(run, "."); b.trust(rows, now, then); return b.seen().length; };
+  assert.deepEqual([known("a", "a"), known("b", "a"), known(null, null), known("a", undefined)], [1, 0, 0, 0]);
+});
+
+// ---------- adding to a process that exists ----------
+const WAS = ['export default bpmn("Process_1")', "  .vars([", '    { id: "total", type: "number" },', "  ])", '  .startEvent("s", { name: "Start" })', '  .plainTask("a", { name: "Check" })', '  .exclusiveGateway("g", { name: "Fine?", default: "f3" })', '  .plainTask("b", { name: "Pay" })', '  .endEvent("e", { name: "End" })', '  .sequenceFlow("s", "a", { id: "f1" })', '  .sequenceFlow("a", "g", { id: "f2" })', '  .sequenceFlow("g", "b", { id: "f4", condition: "=js:vars.total > 5" })', '  .sequenceFlow("g", "e", { id: "f3" })', '  .sequenceFlow("b", "e", { id: "f5" })', "  .build();"].join("\n");
+const NEW = ['export default bpmn("Added")', "  .vars([", '    { id: "note", type: "string" },', "  ])", '  .startEvent("Event_start", { name: "Added" })', '  .plainTask("n", { name: "Note" })', '  .endEvent("done", { name: "Added end" })', '  .sequenceFlow("Event_start", "n", { id: "x1" })', '  .sequenceFlow("n", "done", { id: "x2" })', "  .build();"].join("\n");
+
+test("steps go on the named path, whose flow keeps its id and condition, and nothing else changes", () => {
+  const w = scan(WAS), out = insert(WAS, NEW, w.place("Fine?", "Pay")).source.split("\n"), old = WAS.split("\n");
+  assert.deepEqual(old.filter((l) => !out.includes(l)), ['  .sequenceFlow("g", "b", { id: "f4", condition: "=js:vars.total > 5" })']);
+  assert.ok(out.includes('  .sequenceFlow("g", "n", { id: "f4", condition: "=js:vars.total > 5" })'));
+  assert.ok(out.some((l) => l.startsWith('  .sequenceFlow("n", "b", ')));
+  assert.ok(out.includes('    { id: "note", type: "string" },'));
+  assert.ok(!out.some((l) => /Event_start|Added end/.test(l)));
+  assert.deepEqual([w.held.get("total"), w.ids.has("a")], [{ id: "total", type: "number" }, true]);
+});
+
+test("a place that is not clear is asked for, with the choices", () => {
+  const w = scan(WAS);
+  assert.match(w.place("Fine?").error, /2 paths leave/);
+  assert.deepEqual(w.place("Fine?").choices, ["Pay (b)", "End (e)"]);
+  assert.match(w.place("Nothing").error, /no step "Nothing"/);
+  assert.match(w.place("Check", "Pay").error, /No path goes/);
+});
+
+test("the first variable goes into a process that has none, whatever its header looks like", () => {
+  for (const head of ['export default bpmn("P")', '// note\nconst processBuilder = bpmn("P")']) {
+    const src = head + '\n  .startEvent("s", { name: "S" })\n  .endEvent("e", { name: "E" })\n  .sequenceFlow("s", "e", { id: "f" })\n  .build();';
+    assert.ok(insert(src, NEW, scan(src).place("s")).source.startsWith(head + "\n  .vars(["), head);
+  }
 });

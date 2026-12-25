@@ -33,8 +33,9 @@ export function operationPage(page) {
 }
 
 // `seen` is what earlier runs learned: { kind, name, folder, key | id, connectorKey, folderKey, takes, gives }.
-export function binder(run, cwd, seen = []) {
-  const known = new Map(seen.map((r) => [keyOf(r.kind, r), r])), asked = new Map();
+// It holds for the account it was read with: `trust` takes it in once that is known to be the same one.
+export function binder(run, cwd) {
+  const known = new Map(), asked = new Map();
   const ask = (args, at) => { const k = args.join(' '); if (!asked.has(k)) asked.set(k, run(args, at)); return asked.get(k); };
   const add = (kind, r) => { const k = keyOf(kind, r); if (!known.has(k)) known.set(k, { kind, ...r }); return known.get(k); };
 
@@ -78,7 +79,7 @@ export function binder(run, cwd, seen = []) {
   }
 
   // The one row a step names, or why there is not one.
-  async function named(kind, type, b) {
+  async function named(kind, type, b, noun) {
     const fits = (r) => r.kind === kind && same(r.name, b.name) && (b.folder === undefined || same(r.folder, b.folder));
     let rows = [...known.values()].filter(fits);
     if (!rows.length) {
@@ -96,12 +97,11 @@ export function binder(run, cwd, seen = []) {
       }
       const all = list.map((x) => ({ name: x.Name, folder: x.Folder ?? x.FolderPath, ...(base === 'Connection' ? { id: x.Id, connectorKey: x.ConnectorKey, folderKey: x.FolderKey } : { key: x.Key }) }));
       rows = all.filter((x) => fits({ kind, ...x })).map((x) => add(kind, x));
-      if (!rows.length) { const near = all.slice(0, 5).map(place); return { why: `there is no ${kindOf(TYPE_OF[kind] ?? '').noun.replace(/^an? /, '')} "${place(b)}"${near.length ? `; there is ${near.join(', ')}` : ''}` }; }
+      if (!rows.length) { const near = all.slice(0, 5).map(place); return { why: `there is no ${noun.replace(/^an? /, '')} "${place(b)}"${near.length ? `; there is ${near.join(', ')}` : ''}` }; }
     }
     if (rows.length > 1) return { why: `"${b.name}" is in several folders; name one: ${rows.map(place).join(', ')}` };
     return { row: rows[0] };
   }
-  const TYPE_OF = { Queue: 'Orchestrator.CreateQueueItem', Rule: 'Orchestrator.BusinessRules', Connection: 'Intsvc.ActivityExecution' };
   const kindFor = (type) => { const k = kindOf(type); return k.kind === 'Process' ? `Process:${k.type}` : k.kind; };
 
   // Gives every step that names a resource its `wire`; returns one line for each that cannot be bound.
@@ -111,7 +111,7 @@ export function binder(run, cwd, seen = []) {
       const type = s.asked ?? s.el.variantOf ?? s.el.id, at = `line ${s.n} "${s.src}"`, kind = kindFor(type), b = s.bind;
       const can = JOB[type] || ['Orchestrator.CreateQueueItem', 'Orchestrator.CreateAndWaitForQueueItem', 'Orchestrator.BusinessRules', 'Intsvc.ActivityExecution'].includes(type);
       if (s.asked || !can) return errors.push(`${at}: a ${s.asked ?? type} step cannot be connected here yet; leave out "-> …"`);
-      const { row, why } = await named(kind, kind.split(':')[1], b);
+      const { row, why } = await named(kind, kind.split(':')[1], b, kindOf(type).noun);
       if (!row) return errors.push(`${at}: ${why}`);
       if (kind === 'Connection') {
         if (!b.operation) {
@@ -171,5 +171,6 @@ export function binder(run, cwd, seen = []) {
     return rows.map((r, i) => ({ write: `-> ${place(r)}${kind === 'Connection' ? ': <operation>' : ''}`, ...(n.found[i].default ? { default: true } : {}), ...(n.found[i].personal ? { personal: true } : {}), ...(r.takes ? { takes: say(r.takes) } : {}), ...(r.gives ? { gives: say(r.gives) } : {}), ...(r.unread ? { note: r.unread } : {}) }));
   };
   const offerOperations = (n) => n.operations?.map((o) => ({ operation: o.operation, does: o.does, ...(o.takes ? { takes: say(o.takes, false) } : {}) }));
-  return { bind, prepare, describe, offer, offerOperations, seen: () => [...known.values()] };
+  const trust = (rows, account, then) => { if (account && account === then) for (const r of rows) known.set(keyOf(r.kind, r), r); };
+  return { trust, bind, prepare, describe, offer, offerOperations, seen: () => [...known.values()] };
 }

@@ -38,7 +38,8 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export function emit(ir, seed = {}, reserved = new Set()) {
   settle(ir.steps); settle(ir.anywhere);
   for (const h of ir.anywhere) if (!h.interrupting) raise(h.steps); // it runs beside the process, in its own scope
-  const ids = new Set();
+  // steps added to a process that exists: `held` maps the names it holds to { id, type }, and `ids` are the ones it uses
+  const held = ir.held ?? new Map(), ids = new Set(ir.ids ?? []);
   const id = (label, fallback) => {
     let b = label.replace(/\[.*?\]/g, '').replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/).slice(0, 5)
       .map((w, i) => (i ? cap(w.toLowerCase()) : w.toLowerCase())).join('') || fallback;
@@ -50,14 +51,14 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const vars = new Map(); // name -> declaration line
   // An outline name becomes a variable id: never one of the engine's expression namespaces, never an element's id.
   const safe = new Map();
-  const v = (name) => { if (!safe.has(name)) { let x = reserved.has(name.toLowerCase()) ? name + 'Value' : name, n = 2; const b = x; while (ids.has(x)) x = b + n++; ids.add(x); safe.set(name, x); } return safe.get(name); };
+  const v = (name) => { if (held.has(name)) return held.get(name).id; if (!safe.has(name)) { let x = reserved.has(name.toLowerCase()) ? name + 'Value' : name, n = 2; const b = x; while (ids.has(x)) x = b + n++; ids.add(x); safe.set(name, x); } return safe.get(name); };
   const taken = new Map(); // process input -> the start's variable that holds it, since only the start reads an input itself
   const path = (name) => { const [root, ...rest] = name.split('.'), x = v(root); return [taken.get(x) ?? x, ...rest].join('.'); };
   const LIST = /^[A-Za-z_][\w.]*$/;
   for (const s of all(ir)) { setsOf(s).forEach(v); if (s.t === 'loop' && LIST.test(s.list)) v(s.list.split('.')[0]); }
   // a variable's type is what its reads say: a list a "for each" walks, or a value compared with a number or true/false
-  const types = new Map();
-  const declare = (name, extra = '') => { const x = v(name); if (!vars.has(x)) vars.set(x, `  .var(${q(x)}, ${q(types.get(name) ?? 'string')}${extra})`); };
+  const types = new Map([...held].map(([k, h]) => [k, h.type]));
+  const declare = (name, extra = '') => { if (held.has(name)) return; const x = v(name); if (!vars.has(x)) vars.set(x, `  .var(${q(x)}, ${q(types.get(name) ?? 'string')}${extra})`); };
   // values each variable is compared with, so a human task's outcomes are the ones the process branches on
   const compared = {};
   const compare = (cond) => { for (const [k, v] of Object.entries(cond?.values ?? {})) (compared[k] ??= []).push(...v); return cond; };
@@ -74,13 +75,17 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   for (const s of all(ir)) for (const l of lands(s)) if (l.type) types.set(l.name, l.type);
   for (const s of all(ir)) for (const x of s.values ?? []) { const t = s.wire?.takes?.[x.name]?.type; if (x.value.name && !x.value.name.includes('.') && t && !types.has(x.value.name)) types.set(x.value.name, t); }
   for (const s of all(ir)) for (const x of [...(s.values ?? []).flatMap((x) => valueReads(x.value)), ...(s.shows ?? [])]) if (x.includes('.') && !types.has(x.split('.')[0])) types.set(x.split('.')[0], 'object');
+  for (const s of all(ir)) if (s.t === 'set' && !types.has(s.out)) { const x = s.values[0].value, t = x.name ? types.get(x.name) : x.parts ? 'string' : x.lit == null ? undefined : Array.isArray(x.lit) ? 'array' : typeof x.lit; if (t) types.set(s.out, t); }
+  // An error is caught under the name it is raised with: "on error contract rejected" is "fail: Contract rejected".
+  const raised = new Map(all(ir).filter((s) => s.t === 'end' && s.target?.def === 'bpmn:ErrorEventDefinition').map((s) => [s.label.toLowerCase(), s.label]).reverse());
+  for (const s of all(ir)) { if (s.t === 'end' && raised.has(s.label.toLowerCase()) && s.target?.def === 'bpmn:ErrorEventDefinition') s.label = raised.get(s.label.toLowerCase()); if (s.code) s.code = raised.get(short(s.code).toLowerCase()) ?? s.code; }
   // A step owns the variable it sets, unless another step sets it too, or the form is inside a group or loop, whose
   // variables end with it: then the process owns it, and the step writes it as an update.
   const setters = new Map(), nested = new Set();
   for (const s of all(ir)) for (const x of setsOf(s)) setters.set(x, (setters.get(x) ?? 0) + 1);
   for (const s of all(ir)) if (s.t === 'block' || s.t === 'loop' || s.t === 'handler') for (const k of flat(s.steps)) nested.add(k);
   for (const h of ir.anywhere) for (const k of flat(h.steps)) nested.add(k);
-  const shares = (s, name = s.out) => setters.get(name) > 1 || nested.has(s);
+  const shares = (s, name = s.out) => ir.inner || s.t === 'set' || held.has(name) || setters.get(name) > 1 || nested.has(s);
   // a compared value that is itself a name the outline sets ("roll is comeout") is read as that variable, not as text
   const named = new Set(all(ir).flatMap(setsOf));
   // A name that is read and no step sets comes from whatever starts the process: its caller's input when a plain start
@@ -88,6 +93,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const plain = ir.startTarget?.element === 'bpmn:StartEvent' && !ir.startTarget.def && ir.startEl.kind !== 'action';
   const inputs = [];
   const read = (name) => {
+    if (held.has(name)) return;
 if (!named.has(name) && plain) {
       const x = v(name), type = types.get(name) ?? 'string';
       if (taken.has(x)) return;
@@ -106,7 +112,7 @@ if (!named.has(name) && plain) {
   // other name the engine gives null, and nothing fails.
   const loops = new Map();
   const item = (root) => `iterator[${loops.get(root)}].item`;
-  let loopCount = 0;
+  let loopCount = ir.loops ?? 0;
   const ref = (name, items) => { const [root, ...rest] = name.split('.'); return items.includes(root) ? [item(root), ...rest].join('.') : `vars.${path(name)}`; };
   const value = (rhs, items) => { const w = rhs.startsWith('"') ? JSON.parse(rhs) : null; return w && (named.has(w.split('.')[0]) || items.includes(w.split('.')[0])) && /^[A-Za-z_][\w.]*$/.test(w) ? ref(w, items) : rhs; };
   // code the outline gives, with each variable under the id it got
@@ -116,8 +122,10 @@ if (!named.has(name) && plain) {
     if (x.js) return `=js:${js(x.js, items)}`;
     if (x.name) { const root = x.name.split('.')[0]; if (!items.includes(root)) read(root); return `=js:${ref(x.name, items)}`; }
     if (x.parts) return '=js:' + (x.parts[0].name ? '"" + ' : '') + x.parts.map((p) => (p.name ? give(p, items).slice(4) : JSON.stringify(p.lit))).join(' + ');
-    return typeof x.lit === 'string' && x.lit.startsWith('=') ? `=js:${JSON.stringify(x.lit)}` : x.lit;
+    return literal(x.lit);
   };
+  // the engine evaluates any text that starts with "=", at any depth of an object or list
+  const literal = (x) => (typeof x === 'string' ? (x.startsWith('=') ? `=js:${JSON.stringify(x)}` : x) : Array.isArray(x) ? x.map(literal) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, literal(y)])) : x);
   // a value put into the middle of a URL is escaped, so a space or a slash in it cannot change the address
   const address = (x, items) => (x.parts ? '=js:' + x.parts.map((p, i) => (!p.name ? JSON.stringify(p.lit) : i === 0 ? give(p, items).slice(4) : `encodeURIComponent(${give(p, items).slice(4)})`)).join(' + ') : give(x, items));
   const expr = (c, items) => '=js:' + (c.js ? js(c.js, items) : c.parts.map((p) => typeof p === 'string' ? p : `${ref(p.lhs, items)} ${p.op} ${value(p.rhs, items)}`).join(' '));
@@ -198,9 +206,12 @@ if (!named.has(name) && plain) {
     }
     return { fields, updates: up };
   };
+  // the step's own `on error` runs once the last try has failed
+  const again = (line, r) => (r && line ? line.replace(/ \}\)$/, () => `, retry: { maxRetries: ${r.times}${r.wait ? `, backoff: ${q(r.wait)}` : ''}, allErrors: true } })`) : line);
   function chain(steps, ind, items = []) {
     return steps.map((s) => {
     const pad = '  '.repeat(ind);
+    if (s.t === 'set') { const sid = (s._id = id(s.label, 'set')), to = give(s.values[0].value, items); declare(s.out); return `${pad}.task(${q(sid)}, { name: ${q(s.label)}, set: { ${v(s.out)}: ${q(typeof to === 'string' ? to : `=js:${JSON.stringify(to)}`)} } })`; }
     if (s.t === 'task') {
       const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message };
       if (s.out) {
@@ -210,10 +221,10 @@ if (!named.has(name) && plain) {
       if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL' && (s.shows || s.asks)) o.form = form(s, sid, items);
       timed(s, s.label);
       const whole = complete(s, sid, pad, items);
-      if (whole) return handlers(whole, s.handlers, ind, items);
+      if (whole) return handlers(again(whole, s.retry), s.handlers, ind, items);
       if (needsResource(s.el)) unbound(s.label, s.el, sid, s.out && v(s.out));
       const empty = blank(s.el, s.target); if (empty) ir.unwired.push(`${s.label} (${empty})`);
-      return handlers(stepLine(s.el, s.target, o), s.handlers, ind, items);
+      return handlers(again(stepLine(s.el, s.target, o), s.retry), s.handlers, ind, items);
     }
     if (s.t === 'end') { s._id = id(s.label, 'end'); if (needsResource(s.el)) unbound(s.label, s.el, s._id + '_send'); return endLine(s.el, s.target, { id: s._id, name: s.label, pad }); }
     if (s.t === 'fork') return `${pad}.fork(${q((s._id = id('parallel', 'fork')))}, [\n${s.branches.map((b) => `${pad}  (b) => b\n${chain(b, ind + 2, items)},`).join('\n')}\n${pad}])`;

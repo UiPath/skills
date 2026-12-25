@@ -1,5 +1,6 @@
 // What each step takes and gives, read from the outline and from what its resource declares. Pure: no network.
 import { all } from './elements.mjs';
+import { isActivity } from './recipes.mjs';
 import { condition, valueReads } from './outline.mjs';
 
 const typeOf = (s) => s.el?.variantOf ?? s.el?.id;
@@ -17,6 +18,28 @@ export function lands(s) {
   if (s.out && !kept.some((k) => k.name === s.out) && s.keep !== undefined) kept.push(row(s.out, s.keep));
   // the builder keeps a whole result in a variable of its own (`outputVar`), except a script's
   return kept.map((k) => ({ ...k, whole: k.from === null && !isScript(s) }));
+}
+
+// The outline's lines that read a name in a way the process cannot follow, one message each. `held` has the names a process
+// that exists already holds. Run once the elements are known, before anything is written.
+const PRESSED = /^(decision|outcome|result|status|action|answer|response|choice)$/i;
+export function misread(ir, held = new Map()) {
+  const errors = [], every = all(ir), set = new Set([...held.keys(), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
+  const pressed = new Set(every.filter((s) => s.out && isForm(s)).map((s) => s.out));
+  for (const s of every) if (s.out && !isForm(s)) pressed.delete(s.out);
+  const at = (x) => `line ${x.n} "${x.src}"`;
+  for (const s of every) if (s.t === 'set') { const x = s.values[0].value.name; if (x && !x.includes('.') && !set.has(x)) errors.push(`${at(s)}: no step sets "${x}"; if this line is work to do, end it with its element id in square brackets`); }
+  if (!pressed.size) return errors;
+  // a person's step gives the button they pressed, as text: "approval.decision is approved" says that in other words
+  const read = (text) => text.replace(/\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)\b/g, (all, root, f) => (pressed.has(root) && PRESSED.test(f) ? root : all));
+  const wrong = (x, names) => { const n = names.find((k) => k.includes('.') && pressed.has(k.split('.')[0])); if (n) errors.push(`${at(x)}: "${n.split('.')[0]}" is only the button the person presses. What they type is kept with "ask <name>" under their step; who they are is not known to the process, so drop such a check and show them what they need to judge it with "show <name>"`); };
+  for (const s of every) {
+    for (const x of s.values ?? []) wrong(x, valueReads(x.value));
+    wrong(s, [...(s.shows ?? []), ...(s.script ? valueReads({ js: s.script }) : [])]);
+    const lines = [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => [a, 'text', a]), ...(s.until ? [[s, 'until', s.untilAt]] : [])];
+    for (const [o, k, x] of lines) { o[k] = read(o[k]); if (o.says) o.says = read(o.says); wrong(x, [...o[k].matchAll(/\b[A-Za-z_]\w*\.[A-Za-z_]\w*/g)].map((m) => m[0].replace(/^vars\./, ''))); }
+  }
+  return errors;
 }
 
 // Everything the outline reads, as written: "claim", "triage.rationale".
@@ -41,6 +64,7 @@ export function plan(ir) {
   const errors = [], used = reads(ir), at = (x) => `line ${x.n} "${x.src}"`;
   for (const s of all(ir)) {
     if (s.t !== 'task') continue;
+    if (s.retry && (isForm(s) || !isActivity(s.el, s.target))) errors.push(`${at(s)}: only work a system does is tried again; a person's step or a wait is not`);
     if (s.asks?.includes(s.out)) errors.push(`${at(s)}: "${s.out}" is the button the person presses; ask for the text under another name`);
     if ((s.shows || s.asks) && !isForm(s)) errors.push(`${at(s)}: only a step a person does shows or asks for something`);
     if (s.script && !isScript(s)) errors.push(`${at(s)}: only a script step holds "js:" code`);

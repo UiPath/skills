@@ -7,23 +7,20 @@
 // Prints one JSON answer, for the agent and not the user, and writes it with the step times to `<Name>.result.json` beside
 // the source. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
 // and after that the project and the source stay, for the caller to carry on from.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { all, checkOutline, normalize } from './elements.mjs';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { all, checkOutline } from './elements.mjs';
 import { binder } from './bind.mjs';
 import { cloud, editedStop } from './cloud.mjs';
 import { cycle, emit } from './emit.mjs';
 import { blank } from './recipes.mjs';
+import { elementList } from './list.mjs';
 import { lookup, need } from './lookup.mjs';
 import { parse, schedule, short } from './outline.mjs';
-import { done, plan } from './plan.mjs';
+import { done, misread, plan } from './plan.mjs';
 import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
-
-// The one place that names the command serving the element list. ELEMENT_LIST_FILE=<file> reads a saved copy of its
-// JSON output instead (tests).
-const ELEMENT_LIST = ['maestro', 'bpmn', 'registry', 'catalog', '--output', 'json'];
 
 const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
@@ -39,17 +36,15 @@ let was = null;
 try { was = JSON.parse(readFileSync(resultFile, 'utf8')); } catch {}
 if (!was?.seed || !existsSync(source) || !existsSync(join(was.project, `${opt.name}.bpmn`))) was = null;
 else if (fingerprint(source) !== was.written.source || fingerprint(join(was.project, `${opt.name}.bpmn`)) !== was.written.bpmn) fail('edited', 'The process was changed by hand since this script wrote it, and a rebuild would lose that. Nothing was changed.', { source, next: 'Carry on in the source, then run finish.mjs --name <Name>.' });
-const run = runner(opt.profile ?? was?.profile);
-
-// ---------- the element list ----------
-async function elementList() {
-  let r;
-  if (process.env.ELEMENT_LIST_FILE) try { r = { ok: true, data: JSON.parse(readFileSync(process.env.ELEMENT_LIST_FILE, 'utf8')).Data }; } catch (e) { r = { ok: false, detail: String(e) }; }
-  else r = await run(ELEMENT_LIST);
-  const list = r.ok ? normalize(r.data) : null;
-  if (!list) fail('elements', `\`uip ${ELEMENT_LIST.slice(0, 4).join(' ')}\` gave no element list.`, { detail: r.detail, next: 'Nothing was created. Build by hand: references/workflow-guide.md, from step 1.' });
-  return list;
+// The record sits in a folder others may write to, so it only leads to where this run would work anyway: inside --out, or a
+// folder the command names. What the command says has to agree with it.
+if (was) {
+  const named = { project: opt.project && resolve(out, opt.project), solution: opt.solution && resolve(out, opt.solution) }, under = (d, root) => { const r = relative(root, d); return r === '' || !(r.startsWith('..') || isAbsolute(r)); };
+  const here = (d, own) => !d || under(resolve(d), out) || (own && resolve(d) === own) || (named.solution && under(resolve(d), named.solution));
+  if (!here(was.project, named.project) || !here(was.solution, named.solution) || (named.project && resolve(was.project) !== named.project) || (named.solution && resolve(was.solution ?? '') !== named.solution) || (opt.noSolution && was.solution))
+    fail('arguments', `${opt.name} was built with another --project, --solution or --no-solution. Nothing was changed.`, { project: was.project, solution: was.solution, next: 'Pass the options of the first run again, or another --name.' });
 }
+const run = runner(opt.profile ?? was?.profile);
 
 // ---------- the outline ----------
 let raw;
@@ -67,9 +62,12 @@ async function signIn() {
   step('Sign in', t);
   return r.ok ? null : r.message ?? 'the sign-in did not finish';
 }
-const t0 = now(), list = await elementList();
+// Who the tenant's answers were read as, so a later run under another account or tenant asks again.
+let who;
+const account = () => (who ??= run(['login', 'status', '--output', 'json']).then(({ data: d }) => (d.Status === 'Logged in' ? createHash('sha256').update(JSON.stringify([opt.profile ?? was?.profile, d.BaseUrl, d.Organization, d.OrganizationName, d.Tenant, d.TenantName, d.UserId, d.UserEmail])).digest('hex').slice(0, 16) : null)));
+const t0 = now(), list = await elementList(run);
 // tags are checked even when a line could not be read, so one rerun fixes everything
-const unknown = {}, errors = [...o.errors, ...checkOutline(ir, list, unknown)];
+const unknown = {}, errors = [...o.errors, ...checkOutline(ir, list, unknown), ...misread(ir)];
 if (errors.length) {
   const at = (e) => Number(/^line (\d+)/.exec(e)?.[1]) || 0;
   fail('outline', 'Fix each line below, then run the same command once more. Lines count from the "when" line.', { lines: errors.sort((a, b) => at(a) - at(b)), ...(Object.keys(unknown).length ? { available: unknown } : {}) });
@@ -95,15 +93,16 @@ if (!was) for (const f of [source, join(home, 'project.uiproj'), ...(solution ||
 mkdirSync(out, { recursive: true });
 
 // ---------- build ----------
-const uploads = !opt.noUpload && (was ? was.uploads : !opt.noSolution && !project && (!solution || opt.upload));
+const uploads = !opt.noUpload && (was ? was.uploads || !!opt.upload : !opt.noSolution && !project && (!solution || opt.upload));
 const signedIn = uploads ? signIn() : null;
 const checkingCloud = was?.uploaded && uploads ? cloud(run, was, ir.name, temp) : null;
 // The resources the outline names. On the first run one that cannot be bound leaves its step for the next run, so the user
 // gets the model all the same; after that the outline is what has to be put right.
-const binds = binder(run, out, was?.seen);
+const binds = binder(run, out);
 const unbindable = [];
 if (all(ir).some((s) => s.bind)) {
   const t = now(), why = uploads ? await signedIn : null;
+  if (!why && was?.seen) binds.trust(was.seen, await account(), was.account);
   const wrong = why ? [] : await binds.bind(ir);
   step('Find the named resources', t);
   if (was && wrong.length) fail('outline', 'Fix each line below, then run the same command once more. Nothing was changed.', { lines: wrong });
@@ -125,6 +124,7 @@ async function look() {
   if (!needs.length) return null;
   const why = uploads ? await signedIn : (await run(['login', 'status', '--output', 'json'])).data.Status === 'Logged in' ? null : 'not signed in';
   if (why) return { off: why };
+  account();
   const t = now(), l = lookup(run, needs, solution);
   // what each row takes and gives is read as soon as the rows are there, so the next outline can name it in one go
   const rows = () => l.read().map((r, i) => need(needs[i], r)), described = l.done.then(async () => { step('Look up resources', t); const n = rows(); await binds.describe(n); step('Read what they take', t); return n; });
@@ -161,7 +161,7 @@ async function stop(stage, detail) {
   const p = await scaffold;
   if (p.failed) fail('scaffold', 'Creating the project failed.', { detail: p.failed });
   if (was) { writeFileSync(source, last.source); writeFileSync(join(p.dir, `${ir.name}.bpmn`), last.bpmn); await run(['maestro', 'bpmn', 'refresh', p.dir, '--output', 'json']); fail(stage, `${stage} failed. The project is as it was.`, { detail, next: 'Fix the outline, then run the same command once more.' }); }
-  const made = { project: p.dir, source, solution: p.solution, profile: opt.profile, uploads, seed, needs: [], seen: binds.seen(), written: { source: fingerprint(source), bpmn: fingerprint(join(p.dir, `${ir.name}.bpmn`)) } };
+  const made = { project: p.dir, source, solution: p.solution, profile: opt.profile, uploads, seed, needs: [], account: binds.seen().length ? await account() : undefined, seen: binds.seen(), written: { source: fingerprint(source), bpmn: fingerprint(join(p.dir, `${ir.name}.bpmn`)) } };
   writeFileSync(resultFile, JSON.stringify(made, null, 1) + '\n');
   fail(stage, `${stage} failed.`, { detail, project: p.dir, source, next: 'When the detail is about something the outline says, fix the outline and run the same command once more. Else fix the source, then references/workflow-guide.md, from step 5.' });
 }
@@ -210,7 +210,7 @@ step('Refresh', t);
 
 // ---------- upload ----------
 const answer = { ok: true };
-const record = { project: p.dir, source, solution: p.solution, profile: opt.profile ?? was?.profile, uploads, conditions: ir.conditions, seed };
+const record = { project: p.dir, source, solution: p.solution, profile: opt.profile ?? was?.profile, uploads, conditions: ir.conditions, seed, ...(was?.uploaded ? { uploaded: was.uploaded, url: was.url } : {}) };
 if (uploads && p.solution) {
   const why = await signedIn, there = why ? null : await checkingCloud;
   if (there?.edited) {
@@ -235,7 +235,7 @@ const described = looked?.done ? await Promise.race([looked.done, new Promise((r
 const needs = described ?? looked?.rows?.() ?? needed().map((n) => need(n, { rows: [], why: `not checked: ${looked?.off}` }));
 for (const n of notOffered) if (!needs.some((k) => k.step === n.step)) needs.push({ step: n.step, type: n.asked, missing: 'its action', why: `this version of uip does not offer ${n.asked}` });
 const notWired = [...new Set(ir.unwired)];
-Object.assign(record, { needs, notWired, checkTimes: ir.times, notOffered, seen: binds.seen(), written: { source: fingerprint(source), bpmn: fingerprint(bpmn) } });
+Object.assign(record, { needs, notWired, checkTimes: ir.times, notOffered, account: binds.seen().length ? await account() : undefined, seen: binds.seen(), written: { source: fingerprint(source), bpmn: fingerprint(bpmn) } });
 // ---------- what the agent does with it ----------
 const link = answer.url;
 const say = answer.signInError ? `Sign-in failed: ${answer.signInError.replace(/\.$/, '')}.` : answer.uploadError ? `Upload failed: ${answer.uploadError.replace(/\.$/, '')}. Files are in ${p.dir}.` : link ? `Model uploaded: ${link}` : `Model saved: ${bpmn}`;
@@ -245,6 +245,6 @@ const next = more
   ? 'Send `say`. Then complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `notWired` and `checkTimes` list, from the request and from what earlier steps give. Leave the rest. When there is nothing to complete, end here.'
   : 'Send `say` and end the turn.';
 const told = { ...answer, say, next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
-writeFileSync(resultFile, JSON.stringify({ ...answer, ...record, timing: timing() }, null, 1) + '\n');
+writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');
 console.log(JSON.stringify(told, null, 1));
 process.exit(0);
