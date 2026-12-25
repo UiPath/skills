@@ -72,7 +72,7 @@ A headless Chrome or Edge starts with an 800x600 screen. Responsive sites then r
 
 - Pass both. `--window-size` alone leaves the page reporting an 800x600 screen; `--screen-info` alone gives a window only half as wide as the screen.
 - Write `--screen-info` without spaces. `--screen-info={0,0 1920x1080}` makes the browser fail to launch.
-- Leave `WindowResize` at `None`. In headless mode `Maximize` fails the card with "does not support this kind of operation".
+- Leave `WindowResize` at `None`. In headless mode `Maximize` fails the card with "does not support this kind of operation". A Window Operation activity (`Move` or `Maximize`) does not help either: in a headless browser it reports success and the page keeps its size.
 - The arguments apply only when the card opens a new browser. With `OpenMode` `IfNotOpen`, a browser left open by an earlier run keeps its old size.
 
 Store them on the Object Repository screen with the OR CLI, by updating the screen's target app; activities linked to the screen need no relink. Steps and syntax: the package's Object Repository guide and CLI reference, routed from `ui-automation-guide.md` § Documentation. When the installed package's CLI has no option for the launch arguments, upgrade the package. An update replaces the stored value, so include any argument the screen already has.
