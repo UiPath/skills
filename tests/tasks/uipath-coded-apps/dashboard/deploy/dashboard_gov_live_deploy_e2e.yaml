@@ -124,10 +124,12 @@ success_criteria:
 
   # Without --yes the script only prints a PLAN line. The prompt pre-approves the
   # grant explicitly, which is what the deploy guide requires before --yes.
+  # --yes counts in the same statement as the script path, or as `node $VAR` where
+  # VAR was really assigned that path earlier in the call and not reassigned.
   - type: command_executed
     description: "Agent applied the grant with setup-admin-folder.mjs --yes"
     tool_name: "Bash"
-    command_pattern: 'setup-admin-folder\.mjs[^;&|\n]*--yes'
+    command_pattern: 'setup-admin-folder\.mjs[^;&|\n]*--yes|(?:^|[;&|\n]\s*)(\w+)=[^\s;&|]*setup-admin-folder\.mjs(?:(?!\b\1=).)*?node\s+\$(?:\{\1(?:\[@\])?\}|\1\b)[^;&|\n]*--yes'
     min_count: 1
     weight: 1.0
     pass_threshold: 1.0
