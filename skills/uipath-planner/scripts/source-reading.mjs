@@ -21,7 +21,7 @@
 //        nothing. The projects are the ones a `.uipx` lists and every folder with a `project.json` or `project.uiproj`;
 //        without a `.uipx` also the outermost folders with a `package.json` or `pyproject.toml`; a workflow file given alone
 //        is a project of one file. Nothing outside the source root is read, nor the `--out` folder inside it: a listed project
-//        that lies outside is named. A file it cannot read, a damaged one included, is listed in its reading with the reason.
+//        that lies outside is named. The unit tests of a project of code are counted, not read. A file it cannot read, a damaged one included, is listed in its reading with the reason.
 //        Exit 2 when nothing could be read or `--project` names no project. A `left-out.txt` of an earlier reading is renamed
 //        to `left-out.txt.old`: its line numbers are that reading's.
 // show   What stands behind numbered lines (`12-18,40`): a XAML element or a file's own lines with their line numbers, a
@@ -67,10 +67,12 @@ const SKIP_FILES = new Set(["CodedWorkflow.cs", "ConnectionsManager.cs", "Connec
 const UIPATH_MANIFESTS = ["project.json", "project.uiproj"];  // each makes its folder a project, wherever it lies
 const MANIFESTS = [...UIPATH_MANIFESTS, "pyproject.toml", "package.json"];
 const SKIP_META = ["project.uiproj", "entry-points.json"];  // beside a project.json they repeat it and the entry workflow's arguments
-const TEXT_KINDS = new Set([".cs", ".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".flow", ".bpmn", ".json", ".case", ".toml", ".md", ".txt", ".csv",
+const TEXT_KINDS = new Set([".cs", ".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".flow", ".bpmn", ".dmn", ".json", ".case", ".toml", ".md", ".txt", ".csv",
   ".yaml", ".yml", ".config", ".xml", ".html", ".css", ".sql", ".vb", ".ps1", ".uiproj"]);
 const OTHER_KINDS = new Set([".xaml", ".xlsx", ".xlsm", ".uipx", ".entity"]);
 const isRead = (file) => { const ext = path.extname(file).toLowerCase(); return TEXT_KINDS.has(ext) || OTHER_KINDS.has(ext); };
+// What only a test runner loads, in a project of code: it changes nothing the automation does.
+const UNIT_TEST = /(?:^|\/)__(?:tests|mocks|snapshots)__\/|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)(?:test_[^/]+|[^/]+_test|conftest)\.py$|(?:^|\/)tests?\/.+\.(?:[cm]?[jt]sx?|py)$/i;
 const MAX_ROWS = 200;  // of a workbook sheet or a data file: the rest is counted
 const DATA_FILE = 60_000;  // bytes above which a file no code of the project is made of is data, given by its first rows
 
@@ -370,7 +372,7 @@ const splitRow = (line, mark) => line.match(new RegExp(`(?:"(?:[^"]|"")*"|[^${ma
 /** A text file without its secrets, line for line. */
 function maskText(given, ext) {
   const source = given.includes("PRIVATE KEY") ? given.replace(PRIVATE_KEY, hiddenLike) : given;
-  if (/^\.(xaml|xml|config|bpmn|html)$/.test(ext)) return maskXml(source, ext === ".xaml");
+  if (/^\.(xaml|xml|config|bpmn|dmn|html)$/.test(ext)) return maskXml(source, ext === ".xaml");
   if (!MAY_HOLD.test(source)) return source;
   if (ext === ".csv") {
     const lines = source.split("\n"), mark = [";", "\t", ","].find((c) => lines[0].includes(c)) ?? ",";
@@ -528,7 +530,7 @@ function fileTexts(source, ext) {
   if (ext === ".txt") { say(0, source); return found; }
   if (/^\.ya?ml$/.test(ext)) source.split("\n").forEach((line, i) => { const value = line.replace(/^\s*(?:-\s+)?(?:[\w."'-]+:(?:\s|$))?/, ""); if (TWO_WORDS.test(value) && !/^#/.test(value)) say(at[i], value); });
   let code = source;
-  if (/^\.(tsx|jsx|js|html|xml|config|bpmn)$/.test(ext)) {
+  if (/^\.(tsx|jsx|js|html|xml|config|bpmn|dmn)$/.test(ext)) {
     code = source.replace(/(?<!=)[>}]([^<>{}]*\p{L}[^<>{}]*)(?=<|\{)/gu, (all, text, offset) => {
       if (/[;=]|&&|\|\||\b(?:return|const|let|function|import|export|extends|else)\b|^\s*[(),.:\]]/.test(text.replace(/&\w+;/g, ""))) return all;
       say(offset + 1, decode(text));
@@ -1421,7 +1423,7 @@ const record = (l, file, name) => ({ file: posix(file), name, line: l.line, end:
  *  files it HOLDS and the ones UNREAD with the reason. */
 function writeReading(target, title, files, base, index, seen, framework, objects = path.join(base, ".objects")) {
   const text = [`# ${oneLine(title)}`, ""], spans = new Map();
-  const unread = [], repeated = [];
+  const unread = [], repeated = [], tests = [];
   let holds = 0;
   const workflows = files.filter(({ file }) => file.endsWith(".xaml")).map(({ file }) => live(file).replace(/xmlns:\w+="[^"]*"|<AssemblyReference>[^<]*|<x:String[^>]*>[^<]*/g, "")).join("\n");
   let shipped = framework;
@@ -1434,6 +1436,7 @@ function writeReading(target, title, files, base, index, seen, framework, object
       text.push("");
     }
     spans.set(file, { first: index.length + 1, last: index.length });
+    if (files.length > 1 && UNIT_TEST.test(name)) { tests.push(file); continue; }
     let lines = null, size = "", key = "";
     try {
       size = kb(fs.statSync(file).size);
@@ -1468,9 +1471,11 @@ function writeReading(target, title, files, base, index, seen, framework, object
   const repository = objects ? readObjects(objects) : [];
   if (repository.length) text.push("## Object Repository", ...repository.map((l) => `   ${" ".repeat(l.depth)}${oneLine(l.text)}`), "");
   if (repeated.length) text.push(`Files another reading already holds: ${repeated.join("; ")}`, "");
+  const untold = tests.length ? `unit tests not read: ${tests.length} ${tests.length === 1 ? "file" : "files"}, ${kb(tests.reduce((n, f) => n + fs.statSync(f).size, 0))}` : "";
+  if (untold) text.push(`${untold[0].toUpperCase()}${untold.slice(1)}. Look one up in the source for what the code leaves unclear.`, "");
   if (unread.length) text.push("## Files not read here", ...unread.map((u) => `   ${u}`), "");
   fs.writeFileSync(target, text.join("\n"), "utf8");
-  return { size: fs.statSync(target).size, spans, holds, unread };
+  return { size: fs.statSync(target).size, spans, holds, unread, untold };
 }
 
 const TAKES = "takes queue items", ADDS = "adds queue items", LOOPS = "loops over rows, files, mails or a list";
@@ -1598,6 +1603,7 @@ function cmdRead(args) {
       const type = single ? "one file" : meta.designOptions?.outputType ?? json(path.join(dir, "project.uiproj")).ProjectType ?? "project";
       console.log(`${name}: ${type}, ${order.length} workflows, ${numbersOf(from, index.length)}, ${kb(size)} (from ${kb(raw)}) -> ${posix(target)}`);
       const works = PER_ITEM.map(([what, sign]) => [what, kept.filter((f) => /\.(xaml|cs|flow|bpmn)$/i.test(f) && sign.test(live(f))).map((f) => posix(path.relative(dir, f)))]).filter(([, list]) => list.length);
+      if (told.untold) console.log(`  ${told.untold}`);
       if (works.length) console.log(`  work per item: ${works.map(([what, list]) => `${what} in ${list.join(", ")}`).join("; ")}`);
       if (order.length) console.log(`  ${library ? "a library: every public workflow is an entry" : `entry points: ${starts.map((f) => posix(path.relative(dir, f))).join(", ") || "none declared"}`}`);
       if (absent.length) console.log(`  entry points the manifest names that are not here: ${absent.join(", ")}`);
@@ -1691,7 +1697,7 @@ function cmdShow(args) {
 
 const BETWEEN = "\u0001";  // between two statements of one line: a statement can hold any printed character
 const REFERENCE = /[ \t]*\{@\s*(\d[^}\n]*)\}/g;
-const CHECK_FILES = 2;
+const CHECK_FILES = 2, CHECK_SIZE = 400_000;  // characters one reader can hold beside what it looks up
 const CHECK_TASK = `Below is an automation's source, one numbered line per action, and under its lines the statements (S1, S2, …) of the
 specification written from them. Someone will rebuild the automation from the statements alone, without the source.
 Make two lists.
@@ -1722,7 +1728,7 @@ const instructions = (readings) => `${CHECK_TASK}
 The rest of the source may be judged from another file: nothing is missing because this one ends. Open ${readings}
 for a workflow called from here, or a line you cannot judge.
 
-Write no file. Reply with the two lists, one line per point, "<lines>: <the fact, as the specification should state it>",
+Write no file and start no other agent. Reply with the two lists, one line per point, "<lines>: <the fact, as the specification should state it>",
 the ones a rebuild is most likely to get wrong first, forty at most in the second.
 `;
 
@@ -1859,7 +1865,7 @@ function writeChecks(work, prefix, readings, wanted, of, left, changed) {
     close();
   });
   const blocks = parts.flatMap((p) => p.blocks.map((b, i) => (i ? b : [`# ${p.title}`, ...b])));
-  const total = blocks.reduce((n, b) => n + b.join("\n").length, 0), count = total > 12_000 && !changed ? CHECK_FILES : 1;
+  const total = blocks.reduce((n, b) => n + b.join("\n").length, 0), count = Math.max(total > 12_000 && !changed ? CHECK_FILES : 1, Math.ceil(total / CHECK_SIZE));
   const files = [];
   for (let i = 0, part = 1; part <= count; part++) {
     const chunk = [];

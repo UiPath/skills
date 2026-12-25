@@ -195,7 +195,7 @@ Banned: "completes successfully", "handles errors properly", and anything code-l
 | Platform resources (queues, assets, buckets, connections) | 0 | 1-2 | 3+ |
 | Human-in-the-loop waits | 0 | — | 1+ |
 
-Take the middle level of the five rows, ordered simple to complex. Its Workflow steps are counted in the rating, so the Population Matrix's per-level step minimum does not apply to it: it takes the simple minimum, and the source or description decides how many steps it has (§ Population Matrix, minimums). A component extracted from a source is rated from source signals ([extract-guide.md](../extract/extract-guide.md) § Step 7 — Infer complexity (component)). Both default to the lower level when ambiguous and escalate when later evidence demands it.
+Take the middle level of the five rows, ordered simple to complex. A component extracted from a source is rated from source signals ([extract-guide.md](../extract/extract-guide.md) § Step 7 — Infer complexity (component)). Both default to the lower level when ambiguous and escalate when later evidence demands it.
 
 A process genome is `medium` with at most three **buildable projects** (a library is one), no `complex` component, and no human lane unless it has one buildable project; otherwise `complex`. The test-case groups of the single test project count as that one project, not one component each. A human lane is a human actor whose action the process **waits on** (an approval, a task, a mailed decision); recipients of notifications are not lanes.
 
@@ -211,13 +211,13 @@ Where every part of an extracted genome came from — its contract rows, the ste
 |---|---|---|---|
 | Overview | 1 paragraph | 2-3 paragraphs | 2-3 paragraphs |
 | Target Applications, Build With, Platform Dependencies, Interface, Configuration Questions, Open Decisions, Complexity, Tags | Full | Full | Full |
-| Workflow (minimum per level for an extracted genome; an authored one takes the simple minimum, § Complexity) | 3+ steps | 5+ steps, substeps where detailed | 8+ steps, substeps where detailed |
+| Workflow | 3+ steps | 3+ steps, substeps where detailed | 3+ steps, substeps where detailed |
 | Business Rules | Stub allowed | Step-associated | Step-associated |
 | Error Handling | Stub allowed | Per step where applicable | Per step where applicable |
 | Transactional Shape | Full when a unit of work exists ([transactional-shape-guide.md](transactional-shape-guide.md) rule 1), else stub | Full when a unit of work exists, else stub | Full when a unit of work exists, else stub |
 | Acceptance Criteria | 3+ | 5+ incl. data checks | 7+ incl. data checks |
 
-Minimums, not ceilings. Fifteen distinct steps in the source or description means fifteen steps in the genome. A test component's steps are its test cases and a library's its public workflows, so the Workflow minimums apply to neither: their depth is in the cases' checkpoints and the workflows' substeps.
+Minimums, not ceilings: the source or description decides how many steps there are, whatever the complexity. Fifteen distinct steps in it means fifteen steps in the genome, and a step is never split to reach a number. A test component's steps are its test cases and a library's its public workflows, so the Workflow minimums apply to neither: their depth is in the cases' checkpoints and the workflows' substeps.
 
 ## Stub Lines
 
