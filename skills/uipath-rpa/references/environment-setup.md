@@ -52,7 +52,7 @@ Create from the chosen package with `--template-package-id` (and `--template-pac
 
 1. Run `uip rpa project open --project-dir "<PROJECT_DIR>"`.
 2. In a template project (REFramework and others), read the scaffolded workflows before writing: they are the template's, not placeholders (XAML Rule 18).
-3. A process that uses UI automation or leaves an application window open needs `runtimeOptions.requiresUserInteraction: true` in `project.json`: `init` writes `false`, which makes it a background process.
+3. A process that uses UI automation or leaves an application window open needs `runtimeOptions.requiresUserInteraction: true` in `project.json`: `init` writes `false`, which makes it a background process ([§ runtimeOptions](#runtimeoptions)).
 
 ## Edge case: requiring Studio Desktop
 
@@ -79,7 +79,7 @@ Create from the chosen package with `--template-package-id` (and `--template-pac
 | `.storage/.design/<bucket>/`, `.storage/.runtime/<bucket>/` | activity resources: design-time only (not packed), or packed into the package |
 | `.variations/` | data-driven test parameters (Tests projects) |
 
-`project.json`: `name` is the package name; `main` the default workflow, run when none is given; `dependencies` NuGet ranges (`[1.0.0]` exact, `[1.0.0, )` minimum, `[1.0.0, 2.0.0)` below 2.0.0); `expressionLanguage` `VisualBasic` (default) or `CSharp`; `targetFramework` `Windows` (Windows-only .NET), `Portable` (cross-platform .NET) or `Legacy` (.NET Framework 4.6.1), both fixed at `init`; `designOptions.outputType` `Process`, `Library` or `Tests`; `entryPoints` only in Process projects (Tests and Library: `[]`); `runtimeOptions.requiresUserInteraction` `false` makes a Process a background process (Studio: *Starts in Background*; the Background Process template ships `false`, REFramework `true`).
+`project.json`: `name` is the package name; `main` the default workflow, run when none is given; `dependencies` NuGet ranges (`[1.0.0]` exact, `[1.0.0, )` minimum, `[1.0.0, 2.0.0)` below 2.0.0); `expressionLanguage` `VisualBasic` (default) or `CSharp`; `targetFramework` `Windows` (Windows-only .NET), `Portable` (cross-platform .NET) or `Legacy` (.NET Framework 4.6.1), both fixed at `init`; `designOptions.outputType` `Process`, `Library` or `Tests`; `entryPoints` only in Process projects (Tests and Library: `[]`); `runtimeOptions`: § runtimeOptions.
 
 ### Rules
 
@@ -92,6 +92,17 @@ Create from the chosen package with `--template-package-id` (and `--template-pac
    - Never delete, rename or move one: Studio owns it, and it is the user's only copy of unsaved designer work.
    - Never stage or commit one; the `.gitignore` pattern is `~*`.
    - Whichever copy is saved last overwrites the other. If `~<name>` exists before your first edit of `<name>` this session, the unsaved changes are the user's: ask them to save or discard `<name>` in Studio before you edit it. If it appeared only after your own edits or runs, continue, and tell the user in the final report that Studio Desktop holds unsaved changes to `<name>` and that saving them there overwrites your edits.
+
+### runtimeOptions
+
+| Field | Meaning |
+|---|---|
+| `requiresUserInteraction` | `true`: foreground process, needed for UI automation. `false`: background process (Studio: *Starts in Background*). An unattended robot runs it in Session 0, which has no user interface. The Background Process template ships `false`, REFramework `true` |
+| `isAttended` | `true`: the process can only run as attended. It says nothing about UI: `isAttended: false` with `requiresUserInteraction: true` is the correct pair for an unattended UI automation |
+| `isPausable` | `false`: the user cannot pause the process from UiPath Assistant |
+| `supportsPersistence` | `true`: the process can save its state in Orchestrator and wait for a person or another job |
+
+**Never combine `requiresUserInteraction: false` with UI automation activities, and never set it to `false` because the user asks for an "unattended" run.** Validate and build pass without a warning, then every unattended run fails with errors such as "element not found" that look like a selector problem. Running UI automation unattended is robot configuration, not a project setting: the unattended robot needs the Windows credentials of its account so that it can open an interactive session. If the user asks for a background process, tell them that it cannot contain UI automation and let them choose.
 
 ## Designing Project Structure
 

@@ -57,6 +57,8 @@ When a workflow fails at runtime with a selector error:
 
 Repeat until the workflow completes successfully. Each failure advances the app to the next problematic state, making recovery self-correcting.
 
+**"Element not found" only in unattended runs:** before touching a selector, check that `runtimeOptions.requiresUserInteraction` in `project.json` is `true` ([environment-setup.md § runtimeOptions](environment-setup.md#runtimeoptions)). With `false` the job has no user interface and no selector can match.
+
 **Recovery circuit breaker — two attempts per element.** When the SAME element fails at runtime after two recovery cycles, do not run a third: elements that keep failing recovery typically remount (dialogs, popups, re-rendered panes), and selector hardening cannot converge on them. Re-route that one element instead: re-run the capture flow for it with the CV/semantic fallback enabled (the capture flow's fallback chain owns the mechanics), re-link, and continue the run loop. Count attempts per element, not per run — three failures of one element across runs is the same signal.
 
 ## Placeholder-Selector Stub Pattern
