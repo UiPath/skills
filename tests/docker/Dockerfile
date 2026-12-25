@@ -208,6 +208,7 @@ RUN --mount=type=secret,id=npm_auth_token \
       echo "Error: only ${installed} tools installed (< ${MIN_TOOLS}) — feed outage or wrong dist-tag?"; \
       exit 1; \
     fi && \
+    npm install --prefix /opt/element-list --no-audit --no-fund "@uipath/maestro-layout@1.58.1" && \
     rm -f "$npmrc" && \
     uip tools list && \
     # Gate: every installed tool must be on the CLI's line, or the CLI refuses
@@ -397,3 +398,17 @@ RUN pip install --no-cache-dir "protobuf>=7.35,<8"
 # Copies the read-only host login into a container-private $HOME/.uipath; smoke.yaml
 # runs it as the first pre_run of every task. See the script for why.
 COPY --chmod=0755 tests/docker/seed-uipath-auth.sh /usr/local/bin/seed-uipath-auth
+
+# TEST ONLY, not for main: `uip maestro bpmn registry catalog` is in no published CLI yet (UiPath/cli#8232).
+COPY --chmod=0755 tests/docker/element-list.mjs tests/docker/element-list-uip.sh /opt/element-list/
+RUN set -euo pipefail && \
+    uip_bin="$(command -v uip)" && \
+    mkdir -p /opt/real-uip && \
+    ln -s "$(readlink -f "$uip_bin")" /opt/real-uip/uip && \
+    rm "$uip_bin" && ln -s /opt/element-list/element-list-uip.sh "$uip_bin" && \
+    uip --version && \
+    uip maestro bpmn registry catalog --output json | jq -e '.Data.Entries | length > 80' && \
+    uip maestro bpmn registry list --limit 1 --output json | jq -e '.Result == "Success"'
+
+# TEST ONLY: the model script uploads, and most smoke tasks have no clean-up of their own.
+COPY tests/tasks/uipath-maestro-bpmn/_setup/cleanup_solutions.py tests/tasks/uipath-maestro-bpmn/_setup/uip_auth.py /opt/bpmn-cleanup/
