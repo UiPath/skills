@@ -6,7 +6,7 @@ This skill must work against every future version of `UiPath.UIAutomation.Activi
 
 **Stays in `skills/uipath-rpa/`:** policy this skill owns — the UIA minimum version and its gating plus the other skill-side UIA policies in `references/uia-starter-guide.md` (UIA prerequisites) and `references/uia-policies-catalog.md` (run/debug orchestration, headless browser sizing, placeholder-stub deliverable pattern, UI Library publishing), critical rules, and pointers into the package docs.
 
-**Lives in the UIA package docs** (ships to `{PROJECT_DIR}/.local/docs/packages/UiPath.UIAutomation.Activities/`): the UIA authoring guide (`ui-automation-guide.md` — window baseline, capture orchestration, pitfalls, control-specific interaction, coded/XAML patterns), target-capture orchestration and `uia-configure-target` invocation modes (`references/uia-configure-target-guide.md`), single-purpose task recipes, CLI subcommand syntax, skill invocation arguments, internal procedure step numbers, artifact filenames, bash blocks invoking `uip rpa uia ...`, flag tables, troubleshooting entries.
+**Lives in the UIA package docs** (ships to `{PROJECT_DIR}/.local/docs/packages/UiPath.UIAutomation.Activities/`): the UIA authoring guide (`ui-automation-guide.md` — window baseline, capture orchestration, pitfalls, control-specific interaction, coded/XAML patterns), the procedures that create and edit targets (`references/uia-create-target-guide.md`, `references/uia-edit-target-guide.md`), single-purpose task recipes, CLI subcommand syntax, skill invocation arguments, internal procedure step numbers, artifact filenames, bash blocks invoking `uip rpa uia ...`, flag tables, troubleshooting entries.
 
 ## Forbidden in skill files
 
@@ -30,7 +30,7 @@ What stays out, even in pitfall callouts: concrete flag names, flag values, arti
 
 Describe capability at the category level and route to UIA docs for concrete syntax:
 
-- "the internal `uip rpa uia` CLIs that `uia-configure-target` uses" — not an enumerated subcommand list
+- "the internal `uip rpa uia` CLIs that the create target procedure uses" — not an enumerated subcommand list
 - "the OR CLI" — not `object-repository get-screens` / `get-elements`
 - "the indication commands" — not `indicate-application` / `indicate-element`
 - "the target definition file" — not `Target_Definition.json`
@@ -51,10 +51,10 @@ Describe capability at the category level and route to UIA docs for concrete syn
 | New content | Home |
 |-------------|------|
 | UIA authoring guidance (capture flows, pitfalls, coded/XAML patterns, control-specific interaction, improvement, recovery) | UIA package: `docs/ui-automation-guide.md` (or the reference it routes to) |
-| Target-capture orchestration + `uia-configure-target` invocation modes | UIA package: `docs/references/uia-configure-target-guide.md` |
+| Creating a target from the live UI; changing an existing one | UIA package: `docs/references/uia-create-target-guide.md`; `docs/references/uia-edit-target-guide.md` |
 | CLI subcommand syntax, full flag tables, troubleshooting | UIA package: `docs/cli-reference.md` (searched for specific sections — never read in full) |
 | Single-purpose CLI task recipe (window baseline, input methods, advancing UI state, …) | UIA package: `docs/references/<purpose>-guide.md`, listed with a purpose description in `docs/overview.md` § References |
-| Skill invocation guide for callers | UIA package: `docs/references/<skill>-guide.md` (`uia-configure-target-guide.md`) — skills ship no USAGE.md |
+| Skill invocation guide for callers | UIA package: `docs/references/<skill>-guide.md` — skills ship no USAGE.md |
 | Skill internal procedure | UIA package: `docs/skills/<skill>/SKILL.md` — the only file under `docs/skills/<skill>/` |
 | uipath-rpa-owned UIA policy (minimum version, run/debug orchestration, stub deliverables, UI Library publishing) | `skills/uipath-rpa/references/` with pointers to package docs for concrete syntax |
 
