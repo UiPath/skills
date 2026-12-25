@@ -409,6 +409,3 @@ RUN set -euo pipefail && \
     uip --version && \
     uip maestro bpmn registry catalog --output json | jq -e '.Data.Entries | length > 80' && \
     uip maestro bpmn registry list --limit 1 --output json | jq -e '.Result == "Success"'
-
-# TEST ONLY: the model script uploads, and most smoke tasks have no clean-up of their own.
-COPY tests/tasks/uipath-maestro-bpmn/_setup/cleanup_solutions.py tests/tasks/uipath-maestro-bpmn/_setup/uip_auth.py /opt/bpmn-cleanup/
