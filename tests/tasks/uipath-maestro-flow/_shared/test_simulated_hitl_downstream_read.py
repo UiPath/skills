@@ -1,4 +1,5 @@
-"""Regression tests for the `expense` check's "downstream reads the HITL answer" rule.
+"""Regression tests for the `expense` check's "downstream reads the HITL answer" rule
+and for the Approve/Reject choice-field form of its decision capture.
 
 Fixture `testdata/expense_hitl_variable_updates.flow` is the verbatim `.flow`
 from v2 run 2026-09-24_05-12-05, skill-flow-expense-approval-simulated/02.
@@ -92,3 +93,37 @@ def test_direct_script_read_still_passes(tmp_path: Path) -> None:
     )
     result = run_expense(flow, tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def picker_flow(**overrides: object) -> dict:
+    """The fixture with one Submit outcome and the decision as an output picker."""
+    flow = load_fixture()
+    schema = node(flow, "managerReview")["inputs"]["schema"]
+    schema["outcomes"] = [{"id": "submit", "name": "Submit", "action": "Continue"}]
+    flow["edges"] = [e for e in flow["edges"] if e["id"] != "edge_2"]
+    next(e for e in flow["edges"] if e["id"] == "edge_1")["sourcePort"] = "outcome-submit"
+    field = {"id": "decision", "type": "singleSelect", "direction": "output",
+             "options": [{"id": "approve", "value": "Approve", "label": "Approve"},
+                         {"id": "reject", "value": "Reject", "label": "Reject"}]}
+    field.update(overrides)
+    schema["fields"].append(field)
+    return flow
+
+
+def test_choice_decision_passes(tmp_path: Path) -> None:
+    for kw in ({}, {"type": "enum"}, {"type": "string", "controlType": "dropdown"},
+               {"type": "string", "controlType": "radioGroup"}):
+        result = run_expense(picker_flow(**kw), tmp_path)
+        assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_non_choice_fails(tmp_path: Path) -> None:
+    approve_only = [{"id": "approve", "value": "Approve", "label": "Approve"}]
+    reject_only = [{"id": "reject", "value": "Reject", "label": "Reject"}]
+    extra_key = approve_only + [{"id": "b", "value": "No", "label": "No", "note": "reject"}]
+    for kw in ({"type": "string"}, {"type": "number", "controlType": "dropdown"},
+               {"options": approve_only}, {"options": reject_only},
+               {"options": extra_key}, {"options": ["Approve", "Reject"]}):
+        result = run_expense(picker_flow(**kw), tmp_path)
+        assert result.returncode != 0
+        assert "Approve/Reject choice decision field" in result.stdout + result.stderr

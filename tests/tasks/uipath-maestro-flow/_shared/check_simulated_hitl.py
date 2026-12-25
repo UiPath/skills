@@ -166,12 +166,27 @@ def check_expense(flow: dict[str, Any], nodes: list[dict[str, Any]]) -> None:
         str(outcome.get("name") or outcome.get("id") or "").lower()
         for outcome in outcomes
     }
-    has_decision = any(field.get("type") == "boolean" for field in decision_fields)
+    # The decision is a boolean, or a single-choice field whose options' id, value
+    # or label text names both Approve and Reject (other option keys are ignored).
+    has_decision = any(
+        field.get("type") == "boolean"
+        or (
+            field.get("type") in {"singleSelect", "enum"}
+            or field.get("type") == "string"
+            and field.get("controlType") in {"dropdown", "radioGroup"}
+        )
+        and "approve" in (opts := " ".join(
+            str(o.get(k, "")) for o in field.get("options") or ()
+            if isinstance(o, dict) for k in ("id", "value", "label")
+        ).lower())
+        and "reject" in opts
+        for field in decision_fields
+    )
     has_outcomes = any("approve" in name for name in outcome_names) and any(
         "reject" in name for name in outcome_names
     )
     if not (has_decision or has_outcomes):
-        fail("need a boolean decision field or approve/reject outcomes")
+        fail("need a boolean or Approve/Reject choice decision field, or approve/reject outcomes")
     reason_keys = ("reason", "comment", "explanation", "justification", "note")
     if not any(
         field.get("direction") in {"output", "inOut"}
