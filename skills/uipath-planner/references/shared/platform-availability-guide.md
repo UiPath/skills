@@ -17,7 +17,7 @@ Shared by every verb that chooses a product: `design` asks it as Question 2 of i
 uip login status --output json
 ```
 
-**The login is the session's tenant, not necessarily the customer's.** It resolves the delivery model only when the automation runs on that tenant: the request says so, or nothing in the request or the source names another customer, environment or platform. A customer's PDD that states no platform is not resolved by the developer's login — ask Question 2, or, when autonomous, record `unspecified — assumed cloud` with an `[SME REVIEW]` item.
+**The login is the session's tenant, not necessarily the customer's.** It resolves the delivery model only when the automation runs on that tenant: the request says so, or nothing in the request or the source names another customer, environment or platform. A tenant that carries the customer's name is no proof that it is theirs. A customer's PDD that states no platform is not resolved by the developer's login — ask Question 2, or, when autonomous, record `unspecified — assumed cloud` with an `[SME REVIEW]` item.
 
 `uip login status` returns the authenticated `Data.BaseUrl` (host) and tenant. That separates **Automation Cloud** from **self-hosted**, but it does not reveal whether a self-hosted host is Automation Suite or standalone Orchestrator, nor the Automation Suite version/capabilities — validate those explicitly.
 

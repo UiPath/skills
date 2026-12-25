@@ -62,7 +62,7 @@ Operationalizes item 2. Best-effort and auth-required — same rules as tenant l
 |---|---|
 | Deployed RPA processes | `uip or processes list --all-folders --output json` |
 | Tenant RPA libraries | Step 5 tenant library discovery (RPA scopes only) |
-| Integration Service connectors / live connections | `uip is connectors list --output json` · `uip is connections list --output json` |
+| Integration Service connectors / live connections | `uip is connectors list --output json` · `uip is connections list --all-folders --output json` |
 | Deployed Agents | No dedicated listing verb — published agents run as Orchestrator processes: check the `uip or processes list` output |
 | Maestro processes | `uip maestro flow processes list --output json` · `uip maestro bpmn processes list --output json` · `uip maestro case processes list --output json` |
 | IXP projects / models | `uip ixp projects list --output json` — newer CLIs only; on `unknown command` apply the drift rule below or user-named estate |
@@ -79,9 +79,9 @@ CLI surfaces drift across versions. When the installed CLI rejects a listed verb
 <!--skill-flavor:or-api-fallback:end-->
 3. Never invent a verb. Note any substitution in the Recommended Scope reasoning.
 
-**The estate is the session tenant's** — the same condition as [tenant-library-search-guide.md](tenant-library-search-guide.md) § Default search target. A listing that fails on permissions (HTTP 400/403, no folder accessible) records that estate row as unknown, like an auth failure.
+**The estate is the session tenant's** — the same condition as [tenant-library-search-guide.md](tenant-library-search-guide.md) § Default search target. When the session tenant does not stand for the customer's, every row is unknown whatever the listing returned: one `[SME REVIEW]` item asks for the check in the customer's tenant, and neither "no existing assets" nor a hit from this tenant becomes a design fact. A listing that fails on permissions (HTTP 400/403, no folder accessible) records that estate row as unknown, like an auth failure.
 
-**One round, then stop.** Issue the whole sweep as a single batch of `list` calls, read the results once, and decide. Do not re-run the sweep with new filters, alternate search terms, or client-side post-processing after a round that returned zero rows or an empty `Data` array — an empty estate is a final answer (`no reuse candidates`), not a signal to search harder. Do not retry a rejected flag with a guessed alternative: apply the drift rule above once, and if that call also fails, record the estate as unknown in the Recommended Scope reasoning and proceed.
+**One round, then stop.** Issue the whole sweep as a single batch of `list` calls, read the results once, and decide. Do not re-run the sweep with new filters, alternate search terms, or client-side post-processing after a round that returned zero rows or an empty `Data` array — an empty estate is a final answer for the tenant searched (`no reuse candidates`; unknown when that tenant does not stand for the customer's), not a signal to search harder. Do not retry a rejected flag with a guessed alternative: apply the drift rule above once, and if that call also fails, record the estate as unknown in the Recommended Scope reasoning and proceed.
 
 Record every covering hit as a reuse candidate in the Recommended Scope reasoning (Level 0 outcome line) and in the consuming template section (§11 Packages or §7 Systems and Integrations). A hit that covers steps flips those steps to reuse — outcome `partial` or a downscoped to-be.
 

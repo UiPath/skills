@@ -73,6 +73,10 @@ Every sentence of an SDD obeys these. Step 2 writes by them; the Step 4 item 8 w
 
    Values the source gives per variant (per payer type, per urgency) are rows of one decision table. A value the business can change is a setting whose value is the source's ([business-rules-guide.md](business-rules-guide.md) § A decision runs in Business Rules). "Per payer configuration", "configurable", "to be bound" or "per policy" never stands in for a value the source states; only a limit the source names without a value is a setting with no value, with its `[SME REVIEW]` item. A reminder, a pend or a resubmission never restarts a limit counted from an earlier event.
 13. **An interface the source names keeps its standard.** When the source names how a system exchanges data (a standard such as X12 278 or HL7 FHIR, an API, a file format, a channel such as a clearinghouse or SFTP), the integration that carries it names that standard, its direction, the message or resource it sends and the replies it handles, errors included. Only the tenant's identifiers (a connection, a folder, an endpoint address) are left to the build as bindings; the standard never is. A standard the design does not use is named in Out of Scope with the reason.
+14. **What the signed-in tenant holds is not a fact about the customer.** It counts as the customer's only under the condition of [platform-availability-guide.md](../shared/platform-availability-guide.md) § Resolving the Delivery Model: the request says the automation runs there, or nothing names another customer, environment or platform; a tenant that carries the customer's name is no proof. Otherwise:
+   - the delivery model and the Environments rows are not filled from the login;
+   - existing assets read "not checked in the customer's tenant", never "none found", "no connection exists" or a hit from the session's tenant;
+   - one `[SME REVIEW]` item asks for that check in the customer's tenant. It may say which tenant the design session searched and what it found there.
 
 ## SDD Skeleton
 
