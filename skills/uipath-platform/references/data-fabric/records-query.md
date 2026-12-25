@@ -111,7 +111,7 @@ uip df records query <entity-id> \
   --output json
 ```
 
-`Data.Items` is a one-row array (for example, `[{ "Total": 250 }]`). The server PascalCases aliases (`"total"` → `"Total"`); parse the PascalCase key. Grouping returns one row per distinct group with group fields and PascalCased aggregate keys.
+`Data.Items` is a one-row array (for example, `[{ "Total": 250 }]`). `uip` prints every key in PascalCase, aliases included (`total` → `Total`, `row_count` → `RowCount`): read that key, and use it in `--output-filter`. Grouping returns one row per distinct group with group fields and PascalCased aggregate keys.
 
 ```bash
 uip df records query <entity-id> \
@@ -144,7 +144,7 @@ Supported uppercase functions:
 }
 ```
 
-`aggregates[].alias` is optional; without it the key is `{FUNCTION}_{field}` (for example `COUNT_Id`, `AVG_amount`). Provide an `alias` for stable, readable keys in your downstream code. With `aggregates`, every `selectedFields` entry must be in `groupBy` or the API rejects the request; using the same array for both is the shortcut. `groupBy` and `selectedFields` support root fields only, not expansions. `filterGroup`, `sortOptions`, and `--limit` / `--cursor` work with aggregates; filtering occurs before grouping (SQL `WHERE`). When grouping on a choice-set field, `groupBy` names that field; group keys and filter values use numeric `NumberId`, not labels.
+`aggregates[].alias` is optional; without it the printed key is the function and field in PascalCase (for example `CountId`, `AvgAmount`). Give each `alias` a name that differs from the others, and from every `groupBy` field, in more than casing and underscores: two names that print the same overwrite each other. With `aggregates`, every `selectedFields` entry must be in `groupBy` or the API rejects the request; using the same array for both is the shortcut. `groupBy` and `selectedFields` support root fields only, not expansions. `filterGroup`, `sortOptions`, and `--limit` / `--cursor` work with aggregates; filtering occurs before grouping (SQL `WHERE`). When grouping on a choice-set field, `groupBy` names that field; group keys and filter values use numeric `NumberId`, not labels.
 
 ## Insert Records
 
