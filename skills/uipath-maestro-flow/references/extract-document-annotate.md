@@ -13,7 +13,7 @@ The taxonomy is a fixed input here. `schema.json` gives the groups, each group's
 3. **Fill** every annotation that has no values, one document at a time ([Fill an annotation](#fill-an-annotation)).
 4. **Review** every annotation in scope, whoever filled it ([Review an annotation](#review-an-annotation)).
 5. **Check every value's form, then the whole folder** ([Check before upload](#check-before-upload)).
-6. **Dry-run, then upload**, as evaluate.md says. When the request was to propose values, or did not say to save them, show the dry run and ask before uploading. In a headless run, upload only when the request said to save; otherwise report the dry run and mark the upload **[REQUIRED]** in the report.
+6. **Dry-run, then upload**, as evaluate.md says. When the request was to propose values, or did not say to save them, show the dry run and ask before uploading. In a headless run, upload only when the request said to save; otherwise report the dry run and mark the upload **[REQUIRED]** in the report. A [local dataset folder](#a-local-dataset-folder) has no upload.
 7. **Report** ([Report](#report)).
 
 Scope is the documents the user named. When the user named none, it is every document in the download. Leave a document outside the scope untouched: an unedited annotation uploads nothing.
@@ -47,6 +47,20 @@ uip documents digitize get "<RUN_ID>" --format dom [--folder-path "<FOLDER_PATH>
 The layout engine keeps tables' rows and columns, and the service takes it only with `--apply-ocr-on-pdf always`. `dom.json` is for [attribution](#attribution). Each `digitize start` is a new billed run: start one per document, and read its result again with `digitize get`, never with a second start. Pass `--folder-path` only when the user names a folder, and the same folder on every `uploads create`, `digitize start` and `digitize get` call; with none, the calls run in the signed-in user's Personal Workspace. On `Result: TimeoutError` the run is still going: run the `runs get` command the envelope's `Instructions` prints until it says `Succeeded`, then `digitize get`. Never start a second run. A document with no `document.md` is always digitized: its pages alone are not enough, because attribution needs `dom.json`. Annotate from the pages instead only when a call refuses: in a headless run, when it refuses for want of a folder nobody gave, mark digitizing **[REQUIRED]** in the report; when it fails for another reason, fix what its `Instructions` say first, and if it still fails, say so in the report.
 
 A page with no text is a blank page. It is not a failed digitization.
+
+### A local dataset folder
+
+The documents can also come as a folder on disk in a download's layout: `dataset/manifest.json`, `dataset/schema.json`, `dataset/documents/` and `dataset/annotations/`, as in the extraction benchmark. Then:
+
+1. Skip the download and the upload, and every `eval sets` command.
+2. Digitize each document in scope that has no `digitization/<documentId>/document.md` beside `dataset/`, as above. A `digitization/` folder in the digitizer-bucket layout (`<bucketId>/doc-<documentId>/`) does not count: it has no markdown and no DU DOM. Also fetch each document's text, as a download has it; the review app needs it:
+
+   ```bash
+   uip documents digitize get "<RUN_ID>" --format text [--folder-path "<FOLDER_PATH>"] \
+     --output-file "<OUTPUT_DIR>/<DOCUMENT_ID>/text.txt" --output json
+   ```
+
+3. Instead of uploading, [flag values for review](#flag-values-for-review), then show them to a person in the review app ([extract-document-review.md](extract-document-review.md)).
 
 ## Read a document
 
@@ -127,6 +141,32 @@ Build an entry from `dom.json`. Find the value's words on its page and take the 
 
 When you cannot find a value's words in `dom.json`, as with handwriting or a stamp, write the value without an entry and list it in the report.
 
+## Flag values for review
+
+When a person reviews the annotations after you, in Validation Station or another review tool, they see the values you flag first; every other value opens as confirmed. Flag a value only when the person can settle what you could not:
+
+- each judgement call;
+- each value with no box (a choice you derive from a section title, such as a record's type, takes its box on that title);
+- each value a person had saved that you changed;
+- a repeated group whose records you could not settle, such as rows a table may hold that the group's description may exclude: flag the group's pointer with `"records": true`. That flags the record count only, and the values you wrote stay confirmed.
+
+Write `review/<documentId>.json` beside the dataset folder, never inside it, for each document in scope, with `"flags": []` when it has none:
+
+```json
+{
+  "documentId": "<DOCUMENT_ID>",
+  "flags": [
+    { "pointer": "/<GROUP>/<FIELD>", "page": <PAGE_NUMBER>, "reason": "<WHAT_TO_CHECK>", "readings": ["<TAKEN>", "<OTHER>"] }
+  ]
+}
+```
+
+- `pointer` is the value's pointer in `output`, as `attribution` keys it. A record's pointer (`/<GROUP>/2`) or a group's flags every value under it.
+- `reason` is one sentence a reviewer can act on without your notes: what is uncertain, and what on the page decides it.
+- `readings` lists the readings you chose between, the one you took first, as you would write each value; `null` is the empty reading. Leave it out when there was no choice, as for a missing box.
+
+The review app ([extract-document-review.md](extract-document-review.md)) shows these files to a person as review notes. They are also the judgement-call record that [Report](#report) asks you to keep. Do not flag a value only because it was hard to read and you settled it: a reviewer shown every value reviews none of them.
+
 ## Report
 
 Tell the user:
@@ -135,9 +175,9 @@ Tell the user:
 2. Each judgement call: the document, the field, the page, the readings you chose between and the one you took.
 3. Each value a person had saved that you changed, with the page that shows why.
 4. The values with no box, and why, so the user can draw them in the annotation editor.
-5. What the upload did, from `Data.Documents`, or that nothing was uploaded and why.
+5. What the upload did, from `Data.Documents`, or that nothing was uploaded and why. For a local dataset folder, the review files you wrote and how many flags each holds.
 
-Keep the judgement calls in a file beside the dataset folder, never inside it, as you go: one line per call. In a long session, if your earlier work has been summarized, the files are the record. Re-read `extract-document-annotate.md`, [extract-document-value-forms.md](extract-document-value-forms.md) and `schema.json`, then continue from the first document in scope whose annotation you have not reviewed.
+Keep the judgement calls in a file beside the dataset folder, never inside it, as you go: one line per call, or the [review files](#flag-values-for-review). In a long session, if your earlier work has been summarized, the files are the record. Re-read `extract-document-annotate.md`, [extract-document-value-forms.md](extract-document-value-forms.md) and `schema.json`, then continue from the first document in scope whose annotation you have not reviewed.
 
 ## What not to do
 

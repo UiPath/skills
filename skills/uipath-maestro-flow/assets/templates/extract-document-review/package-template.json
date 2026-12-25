@@ -1,0 +1,25 @@
+{
+  "name": "extract-document-review",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node -e \"require('node:fs').cpSync('node_modules/@uipath/du-validation-station-wc', 'public/du-vs-wc', { recursive: true, force: false })\"",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@uipath/apollo-wind": "^2.102.1",
+    "@uipath/du-validation-station-wc": "1.0.0",
+    "@uipath/ui-widgets-validation-station": "1.4.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.3"
+  }
+}
