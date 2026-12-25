@@ -53,7 +53,7 @@ When the user expresses a governance rule without naming a product, your job is 
 4. For `create`, read the form template, default form data, and locale labels from `$SESSION_DIR/products/<ProductName>/` (produced by the bootstrap). For `update`, the caller creates `$SESSION_DIR` first (see aops-policy-manage-guide update Step 1) and then configure-guide runs `template get` with `--output-form-data` and `--output-template-locale-resource` into the same per-product subfolder. Use the locale file for human-readable labels and the form-data (create) or existing policy data (update) for the working blueprint. Prefer Mode A (intent-based auto-fill) over field-by-field prompting whenever the user supplied any intent. Do not construct policy data JSON manually.
 5. Use the component `key` as the JSON key in policy data — never the label or humanized name.
 6. Write the raw policy data object to the data file — do not wrap it in `{ "data": {...} }`. The final policy data file must match the format of the form-data file produced by `template get --output-form-data`.
-7. Omit optional flags (`--description`, `--priority`, `--availability`) if the user skips them — do not pass empty strings.
+7. Omit optional flags (`--description`, `--availability`) if the user skips them — do not pass empty strings. Always pass `--priority` on create, even where a step lists it as optional: the user's value, else the [largest existing priority + 1](#priority-rules) (`1` if none exist) — when it is omitted the service picks a priority itself and can reject it as out of range.
 8. Stop and show the error to the user if any command fails.
 9. For `update`: always `get` the existing policy first and show its current values before asking what to change. **Use the existing policy's `Data.data` as the update blueprint** (`jq '.Data.data' > "$SESSION_DIR/existing-policy-data.json"`) — NOT the product's default `form-data.json`. Using the product defaults as the update blueprint would silently wipe every non-default setting the user previously configured.
 10. For `delete`: always `get` the policy and show a summary, then ask for explicit confirmation before running the delete command.
@@ -135,7 +135,7 @@ See [configure-aops-policy-data-guide.md](./configure-aops-policy-data-guide.md)
 Show only the **changed** values (not unchanged defaults) and require an explicit `yes`. This is the only confirmation gate in the entire create flow (Critical Rule #12). Use the canonical wording from [Confirmation-gate wording](#confirmation-gate-wording) below.
 
 The review block MUST include:
-- A `Priority` row with (a) the proposed priority number, (b) the current #1 holder's policy name and GUID, and (c) a one-line rank-impact note (Critical Rule #15).
+- A `Priority` row with (a) the proposed priority number (always passed as `--priority` in Step 6, even when it is the default — Critical Rule #7), (b) the current #1 holder's policy name and GUID, and (c) a one-line rank-impact note (Critical Rule #15).
 - A `Policy data` row with a clickable markdown link to the composed `$SESSION_DIR/aops-policy-data.json` — using the resolved path, not a `<SESSION_DIR>` placeholder (Critical Rule #16).
 
 See [aops-policy-manage-guide.md — Step 4 review template](./aops-policy-manage-guide.md#step-4--final-review-before-create-single-confirmation-gate) for the exact format. If you skipped the priority-landscape `list` call in Step 3, run it before showing the review — the user cannot consent to the rank impact without seeing whose position the new policy is landing behind.
