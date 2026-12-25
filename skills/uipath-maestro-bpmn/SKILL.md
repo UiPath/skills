@@ -302,7 +302,7 @@ The script already looked up the tenant and wrote what is missing: `needs` in it
    node <SKILL_DIR>/scripts/finish.mjs --name <Name> --assumed "<VALUE_CHOSEN>" --needs "<WHAT_IS_MISSING>"
    ```
 
-   It checks, compiles, validates, compares the Studio Web copy with the one uploaded, uploads again when Model uploaded, and rewrites `needs` with the steps still unbound. Pass one `--assumed` per value you chose, one `--needs "<STEP>: <GAP>"` per gap not already under `needs`, and one `--unverified` per other thing no run has shown (the script writes that of the job results itself); leave them out when there is none. `--out <dir>` when Model had it.
+   It checks, compiles, validates, compares the Studio Web copy with the one uploaded, uploads again when Model uploaded, and rewrites `needs` with the steps still unbound. Pass one `--assumed` per value you chose, one `--needs "<STEP>: <GAP>"` per gap not already under `needs`, and one `--unverified` per other thing no run has shown (the script writes that of the job results itself); leave them out when there is none. Pass `--out`, `--project`, `--solution` and `--profile` as Model had them.
 
 | Answer | Do |
 |---|---|

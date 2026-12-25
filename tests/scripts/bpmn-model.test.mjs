@@ -370,6 +370,37 @@ test("finish replaces nothing when the canvas was edited, does not upload when t
   assert.equal(uploads(), 2);
 });
 
+test("finish follows a record only where model would, and uploads only what this user's own folder says was uploaded", posix, (t) => {
+  const s = sandbox(t), env = { ...ON, FAKE_BUILT: unboundFile }, file = join(s.work, "Claims.result.json");
+  s.run(["--name", "Claims"], env, SEND);
+  const good = s.result(), calls = () => s.calls().length, away = mkdtempSync(join(tmpdir(), "bpmn-away-")), put = (x) => writeFileSync(file, JSON.stringify({ ...good, ...x }));
+  t.after(() => rmSync(away, { recursive: true, force: true }));
+  writeFileSync(join(away, "Claims.bpmn"), "theirs");
+  const start = calls();
+  for (const [changed, why] of [[{ project: away }, /another --project/], [{ solution: away }, /another --project/], [{ profile: "theirs" }, /another profile/]]) {
+    put(changed);
+    const r = s.finish([], env);
+    assert.deepEqual([r.code, r.json().stage], [1, "arguments"], r.out);
+    assert.match(r.json().error, why);
+  }
+  assert.equal(calls(), start, "nothing was run");
+  assert.equal(readFileSync(join(away, "Claims.bpmn"), "utf8"), "theirs");
+  // the source is the one beside the record, whatever the record says
+  put({ source: join(away, "Claims.bpmn") });
+  assert.equal(s.finish([], { ...env, FAKE_CLOUD: unboundFile }).code, 0);
+  assert.ok(!s.calls().includes(away));
+  // without this user's own note of the upload, one is made only when asked for
+  rmSync(join(s.work, "..", "..", "..", ".cache"), { recursive: true, force: true });
+  put({});
+  const uploads = () => s.calls().match(/solution upload/g).length, n = uploads();
+  assert.match(s.finish([], env).json().next, /--upload/);
+  assert.equal(s.finish(["--no-upload"], env).code, 0);
+  assert.equal(uploads(), n);
+  put({});
+  assert.equal(s.finish(["--upload"], { ...env, FAKE_CLOUD: unboundFile }).json().url, "https://example.test/designer");
+  assert.equal(uploads(), n + 1);
+});
+
 test("finish stops at the first bad line with what check said, and uploads nothing when model did not", posix, (t) => {
   const s = sandbox(t);
   s.run(["--name", "Claims", "--no-upload"], { FAKE_BUILT: unboundFile }, SEND);

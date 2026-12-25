@@ -2,28 +2,34 @@
 // Finishes wiring: the edited `<Name>.bpmn.ts` that model.mjs wrote -> checked, compiled and validated `<Name>.bpmn`, uploaded
 // again when model.mjs uploaded it, with what is still missing in `<Name>.result.json`. See ../SKILL.md, "Wire".
 // Usage: node finish.mjs --name <Name> [--out <dir>] [--needs <text>]... [--assumed <text>]... [--unverified <text>]...
+//        [--project <dir>] [--solution <dir>] [--profile <name>] [--upload | --no-upload]
 // Run it from the directory `uip maestro registry prepare` ran in. Prints one JSON answer, for the agent and not the user.
 // Exits 1 with { ok: false, stage, ... } when it stops; the project keeps its last good file, and the command can be run again.
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { cloud, editedStop } from './cloud.mjs';
 import { lookup, need } from './lookup.mjs';
+import { earlier } from './record.mjs';
 import { fail, fingerprint, now, options, runner, step, timing } from './uip.mjs';
 import { jobOutputs, stillUnbound, unfilled } from './unbound.mjs';
 
-const opt = options(process.argv.slice(2), { value: { '--name': 'name', '--out': 'out', '--profile': 'profile' }, list: { '--needs': 'needs', '--assumed': 'assumed', '--unverified': 'unverified' } }, { out: '.' });
-const file = join(resolve(opt.out), `${opt.name}.result.json`);
-let was; try { was = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { fail('arguments', `Cannot read what the first script wrote: ${e.message}`); }
-const run = runner(opt.profile ?? was.profile), bpmn = join(was.project, `${opt.name}.bpmn`);
+const opt = options(process.argv.slice(2), { value: { '--name': 'name', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' }, flag: { '--upload': 'upload', '--no-upload': 'noUpload' }, list: { '--needs': 'needs', '--assumed': 'assumed', '--unverified': 'unverified' } }, { out: '.' });
+const before = earlier(opt), { file, source } = before;
+if (!before.was) fail('arguments', 'Cannot read what the first script wrote, or its project is gone. Nothing was changed.', { next: 'Run this from the folder the first script ran in, or pass its --out.' });
+before.check();
+// what this run may do comes from the checked record; the rest is what the first script noted about the process
+const was = { ...before.raw, ...before.was, source, profile: opt.profile ?? before.was.profile, uploaded: before.was.uploaded ?? before.was.written.bpmn };
+delete was.says;
+const run = runner(was.profile), bpmn = join(was.project, `${opt.name}.bpmn`);
 const temp = mkdtempSync(join(tmpdir(), 'bpmn-finish-'));
 let keep = false;
 process.on('exit', () => { if (!keep) rmSync(temp, { recursive: true, force: true }); });
 const timed = (label, p) => { const t = now(); return p.then((r) => { step(label, t); return r; }); };
-const stop = (stage, r) => fail(stage, `${stage} failed.`, { detail: r.data?.Diagnostics?.filter((d) => d.Level === 'error') ?? (Array.isArray(r.data?.Errors) ? r.data.Errors : r.detail), source: was.source, next: 'Fix the source, then run this command once more.' });
+const stop = (stage, r) => fail(stage, `${stage} failed.`, { detail: r.data?.Diagnostics?.filter((d) => d.Level === 'error') ?? (Array.isArray(r.data?.Errors) ? r.data.Errors : r.detail), source, next: 'Fix the source, then run this command once more.' });
 
 // The user may have edited the canvas since the last upload, which another upload would replace. Read while the source builds.
-const again = !!was.url, checkingCloud = again ? timed('Compare with Studio Web', cloud(run, was, opt.name, temp)) : null;
+const again = !opt.noUpload && (!!was.url || !!opt.upload), checkingCloud = again ? timed('Compare with Studio Web', cloud(run, was, opt.name, temp)) : null;
 
 // A lookup that did not answer in time for Model is asked once more, while the source builds.
 const late = (was.needs ?? []).filter((n) => n.id && /^not checked/.test(n.why ?? '')), asking = late.length && again ? lookup(run, late) : null;
@@ -31,7 +37,7 @@ const late = (was.needs ?? []).filter((n) => n.id && /^not checked/.test(n.why ?
 const built = join(temp, `${opt.name}.bpmn`);
 // compile reads what `prepare` recorded by itself; check has to be told
 const recorded = join('.flow-sdk', 'bindings.json');
-const checking = timed('Check', run(['maestro', 'bpmn', 'check', was.source, '--source', ...(existsSync(recorded) ? ['--bindings', recorded] : [])])), compiled = await timed('Compile', run(['maestro', 'bpmn', 'compile', was.source, '-o', built]));
+const checking = timed('Check', run(['maestro', 'bpmn', 'check', source, '--source', ...(existsSync(recorded) ? ['--bindings', recorded] : [])])), compiled = await timed('Compile', run(['maestro', 'bpmn', 'compile', source, '-o', built]));
 const checked = await checking;
 if (!checked.ok) stop('Check', checked);
 if (!compiled.ok) stop('Compile', compiled);
@@ -43,9 +49,9 @@ const modelled = was.modelled ?? (was.needs ?? []).filter((n) => n.id).map(({ st
 const made = readFileSync(built, 'utf8'), bound = modelled.filter((n) => !stillUnbound(made, n.id));
 const told = [...(opt.needs ?? []), ...(was.needs ?? []).map((n) => n.note ?? (n.id ? '' : n.missing))];
 const empty = bound.flatMap((n) => unfilled(made, n.sets ?? []).filter((x) => !told.some((t) => tells(t, x))).map((x) => `"${n.step}" (${n.id}) is bound, but nothing fills "${x}"`));
-if (empty.length) fail('Fill', 'A variable Model declared is never filled. Nothing was uploaded.', { detail: empty, source: was.source, next: "Map the step's result to the variable in its `outputs`, or drop the variable when nothing reads it. When the resource does not return the value, pass --needs \"<variable>: <what is missing>\". Then run this command once more." });
+if (empty.length) fail('Fill', 'A variable Model declared is never filled. Nothing was uploaded.', { detail: empty, source, next: "Map the step's result to the variable in its `outputs`, or drop the variable when nothing reads it. When the resource does not return the value, pass --needs \"<variable>: <what is missing>\". Then run this command once more." });
 const seen = await checkingCloud;
-if (seen?.edited) { keep = true; fail(...editedStop(seen.edited, was.source)); }
+if (seen?.edited) { keep = true; fail(...editedStop(seen.edited, source)); }
 // refresh reads the project's own file, so the last good one is put back when it or validate refuses the new one
 const last = join(temp, 'last.bpmn');
 copyFileSync(bpmn, last); copyFileSync(built, bpmn);
@@ -92,5 +98,7 @@ was.unverified = [...(was.unverified ?? []).filter((l) => !l.includes(UNSEEN)), 
 if (!was.unverified.length) delete was.unverified;
 delete answer.unverified;
 for (const k of ['assumed', 'unverified']) if (opt[k] || was[k]) answer[k] = [...new Set([...(was[k] ?? []), ...(opt[k] ?? [])])];
+if (again) answer.uploads = true;
+if (!answer.uploadError || !again) before.keep(answer, { account: before.kept?.account, seen: before.kept?.seen ?? [] });
 writeFileSync(file, JSON.stringify({ ...answer, timing: first, finishTiming: timing() }, null, 1) + '\n');
 console.log(JSON.stringify({ ok: true, project: answer.project, result: file, ...(answer.uploadError ? { uploadError: answer.uploadError } : answer.signInError ? { signInError: answer.signInError } : again ? { url: answer.url } : {}), needs: answer.needs.map((n) => (n.step ? `${n.step}: ${n.missing}${news.get(n.id)?.found ? `, ${n.why}` : ''}` : n.missing)), warnings: answer.warnings }, null, 1));
