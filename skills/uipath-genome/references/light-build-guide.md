@@ -99,7 +99,7 @@ What the builder keeps to, libraries first, each packed for the projects that us
 2. **Genome to projects:** every rule, message, file, setting and decision is built as written.
 3. **Projects to both:** every condition, message, file and default in the projects stands in the export or in the genome. One that stands in neither goes out, or to the user as a question; a log line an owning skill's rule or [source-migration-guide.md § Source steps that are not UI actions](source-migration-guide.md) asks for stays.
 
-The builder does the other two directions for its own part before it returns, and goes through `shared.md` once more: one search over the projects shows which value is still typed, and which piece of work still stands, in more than one workflow. Each goes to its home. It reads the Object Repository back too: every control the target catalog records for a step that was built has its element, every target slot, a verification's included, is linked to one (what the guides build without a target stays without), and no address of the recorded environment is left in a selector or a screen.
+The builder does the other two directions for its own part before it returns, and goes through `shared.md` once more: one search over the projects shows which value is still typed, and which piece of work still stands, in more than one workflow. Each goes to its home. It reads the Object Repository back too: every control the target catalog records for a step that was built has its element, every target slot, a verification's included, is linked to one (what the guides build without a target stays without) and holds the same text as it, and no address of the recorded environment is left in a selector or a screen.
 
 **Two fresh agents do the first direction and correct what they find.** Where the host has subagents, start both in one message, on the builder's model. Share the objects out so that each has about half of the text, every object is read whole by one, and a project is corrected by one of them where the objects allow it. Each holds its half of the export beside what was built from it, a fraction of what the builder carries, so the builder is not called back. The brief is this text, filled in; add no list of your own of what to look at.
 
@@ -121,6 +121,8 @@ Compare before you change anything; what the genome decided is no difference:
 Write every difference to <WORK_DIR>/check-<HALF>.md, with both places and what it does to one real case.
 
 Then invoke <OWNING_SKILLS> and correct each one as they say, in <YOUR FILES> alone, and validate every file you changed.
+A selector is corrected in its Object Repository element, and the activities linked to it are linked again: a run takes the
+element's text, so one typed into the workflow alone validates, builds and then fails.
 Another agent corrects <OTHER FILES> at the same time: a command refused because another project is loaded is repeated.
 Ask nobody. What the old automation does is no question: build it, or say what in UiPath stands in its way. Return: each
 difference with what you changed; each one in files that are not yours; each question that neither the export nor the
@@ -133,7 +135,7 @@ Check | Why | Needs (read-only, or run) | State (open).
 
 Where it is to run the automation, it returns first with the path of its copy. Search the copy yourself as step 3 of that guide's § The automation on the stand-in says, look at every step that reaches outside the stand-in, and only then let it go on; where an agent cannot be continued, run its cases yourself.
 
-**This session makes the changes that are left itself,** with the owning skills: what touches both halves, the faults the stand-ins showed and the selectors to change (in the Object Repository and in every activity linked to the element), whose failed cases then run once more in the copy, what the export, the genome or an earlier answer settles, and what the user's answers change, those given after the final message included. It then packs each changed library under a new version, installs it in the projects that use it, analyzes, builds and packs every project, and runs what can be run where it is: on an application only as For the build allows.
+**This session makes the changes that are left itself,** with the owning skills: what touches both halves, the faults the stand-ins showed and the selectors to change (in the Object Repository and in every activity linked to the element), whose failed cases then run once more in the copy, what the export, the genome or an earlier answer settles, and what the user's answers change, those given after the final message included. It then compares every linked activity and card with its element and screen ([ui-target-migration-guide.md § UI targets](ui-target-migration-guide.md), linking rule 2), packs each changed library under a new version, installs it in the projects that use it, analyzes, builds and packs every project, and runs what can be run where it is: on an application only as For the build allows.
 
 Without subagents, this session does all three directions and the corrections.
 
