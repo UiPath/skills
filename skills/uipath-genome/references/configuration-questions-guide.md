@@ -143,7 +143,7 @@ What the Platform resources options give and rule out: created, the resources se
 
     The Architecture decisions, Build setup and the configuration values are the build's and stay where they are (rule 4b). Before preflight discovery and any other question ([execution-guide.md § 1.1](execution-guide.md)), name the genome edits not yet made and ask whether `uipath-planner` applies them now, since only the user starts an edit. On a yes, invoke `uipath-planner` with "Apply the answers", the genome path, and the user's request and yes quoted verbatim, then stop; its edit starts the verb the request named again. On a no, and in an autonomous run, stop and name them, since a build past them would build what the answers change. A request that asks for them to be applied is the yes. A request that keeps the genome read-only, its changes going back through the tool it came from, is neither: the build follows the answers and lists each edit under the report's Differences from the genome, for that tool. An item marked `Not applied:` is one that edit could not make: while its entry is open the build stops ([build-guide.md § Start](build-guide.md)), otherwise it follows the genome as written and reports the item ([completion-report-guide.md § Differences from the genome](completion-report-guide.md)).
 
-## Decided values — a designed genome, a `Decided:` line, or a refactor
+## Decided values — a designed genome, a `Decided:` line, a `Requested change` row, or a refactor
 
 **Decided values** — what the genome records as decided answers the question it holds, recorded under its source's label (rule 4). The SDD's rows apply to a designed genome:
 

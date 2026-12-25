@@ -739,6 +739,29 @@ def test_a_framework_step_moved_to_another_branch_is_told(tmp_path):
     assert len(told[1]) == len(told[0]) + 1, told
 
 
+def framework_reading(tmp_path, name, text):
+    shutil.copytree(REFX, tmp_path / name)
+    (tmp_path / name / "Main.xaml").write_text(text, encoding="utf-8")
+    return next(iter(read(tmp_path / name, tmp_path / f"work-{name}")[1].values()))
+
+
+def test_a_framework_step_moved_out_of_its_branch_is_told(tmp_path):
+    main = (REFX / "Main.xaml").read_text(encoding="utf-8")
+    call = re.search(r'<ui:InvokeWorkflowFile (?=[^>]*KillAllProcesses)[^>]*?(?:/>|>.*?</ui:InvokeWorkflowFile>)', main, re.S)[0]
+    at = main.index(call)
+    end = main.index("</If>", at) + len("</If>")
+    moved = main[:at] + main[at + len(call):end] + call + main[end:]
+    told = [[line for line in numbered(framework_reading(tmp_path, name, text)).values() if "KillAllProcesses" in line and line.startswith("InvokeWorkflowFile")]
+            for name, text in (("Shipped", main), ("Out", moved))]
+    assert len(told[1]) == len(told[0]) + 1, told
+
+
+def test_a_password_in_a_table_without_headings_is_masked(tmp_path):
+    book = workbook([{"A": "InputFolder", "B": "C:\\RPA\\InputFolder"}, {"A": "SapUser", "B": "robot1"}, {"A": "SapPassword", "B": "Welcome1!"}])
+    text = "\n".join(read(make(tmp_path / "Bot", {"Config.xlsx": book, "Data/logins.csv": "LoginUrl;https://erp.example.test/login/url\nSapPassword;Welcome1!\n"}), tmp_path / "work")[1].values())
+    assert "robot1" in text and "Welcome1!" not in text, text
+
+
 DECISION = """<Flowchart DisplayName="Post"><Flowchart.StartNode><FlowDecision x:Name="__ReferenceID0" DisplayName="Already posted?" Condition="[posted]">
 <FlowDecision.False><FlowStep x:Name="__ReferenceID1"><ui:LogMessage DisplayName="Post it" Message="[&quot;Post&quot;]" /></FlowStep></FlowDecision.False></FlowDecision></Flowchart.StartNode></Flowchart>
 <ui:RetryScope DisplayName="Until it is there"><ui:RetryScope.ActivityBody><ActivityAction><ui:LogMessage DisplayName="Look" Message="[&quot;Look&quot;]" /></ActivityAction></ui:RetryScope.ActivityBody>
@@ -1243,9 +1266,9 @@ def test_the_allowed_values_of_a_list_are_told(tmp_path):
 
 
 def test_a_prompt_in_markdown_is_numbered_and_a_readme_is_not(tmp_path):
-    write(tmp_path / "Bot", {"pyproject.toml": '[project]\nname = "Bot"\n', "main.py": "print(1)\n", "prompts/system.md": "Refuse a refund above 500 EUR.\n", "README.md": "How to install it.\n"})
+    write(tmp_path / "Bot", {"pyproject.toml": '[project]\nname = "Bot"\n', "main.py": "print(1)\n", "prompts/system.md": "Refuse a refund above 500 EUR.\n", "prompts/claude-system.md": "Offer a voucher first.\n", "README.md": "How to install it.\n"})
     lines = [line for text in read(tmp_path / "Bot", tmp_path / "work")[1].values() for line in numbered(text).values()]
-    assert any("Refuse a refund" in line for line in lines) and not any("How to install" in line for line in lines), lines
+    assert all(any(said in line for line in lines) for said in ("Refuse a refund", "Offer a voucher")) and not any("How to install" in line for line in lines), lines
 
 
 def test_a_row_that_names_a_password_s_asset_keeps_the_name(tmp_path):
@@ -1256,12 +1279,12 @@ def test_a_row_that_names_a_password_s_asset_keeps_the_name(tmp_path):
 def test_a_word_document_s_notes_are_told_and_its_text_boxes_once(tmp_path):
     w, p = 'xmlns:w="w" xmlns:mc="mc"', lambda text: f"<w:p><w:r><w:t>{text}</w:t></w:r></w:p>"
     with zipfile.ZipFile(tmp_path / "design.docx", "w") as z:
-        z.writestr("word/document.xml", f"<w:document {w}><w:body>{p('The robot approves small invoices.')}<w:p><w:r><mc:AlternateContent><mc:Choice>{p('Boxed')}</mc:Choice><mc:Fallback>{p('Boxed')}</mc:Fallback></mc:AlternateContent></w:r></w:p></w:body></w:document>")
+        z.writestr("word/document.xml", f"<w:document {w}><w:body>{p('The robot approves small invoices.')}<w:p><w:r><mc:AlternateContent><mc:Choice>{p('Boxed')}{p('twice')}</mc:Choice><mc:Fallback>{p('Boxed')}{p('twice')}</mc:Fallback></mc:AlternateContent></w:r></w:p></w:body></w:document>")
         z.writestr("word/footnotes.xml", f'<w:footnotes {w}><w:footnote w:type="separator">{p("-")}</w:footnote><w:footnote>{p("The limit is 5000 EUR.")}</w:footnote></w:footnotes>')
         z.writestr("word/comments.xml", f"<w:comments {w}><w:comment>{p('also reject blocked vendors')}</w:comment></w:comments>")
     run("read", "--document", tmp_path / "design.docx", "--out", tmp_path / "work")
     text = "\n".join(f.read_text(encoding="utf-8") for f in (tmp_path / "work").glob("*.txt"))
-    assert text.count("Boxed") == 1 and "Comment: also reject blocked vendors" in text, text
+    assert text.count("Boxed twice") == 1 and "Comment: also reject blocked vendors" in text, text
     assert any("Footnote: The limit is 5000 EUR." in line for line in numbered(text).values()), text
 
 
