@@ -35,20 +35,20 @@ def test_gate_reply_rules() -> None:
 def test_draft_skeleton_rules() -> None:
     text = _outside_flavor_blocks((REFS / "draft-skeleton.md").read_text())
     assert "A value the request leaves open" in text
-    assert "read as [SKILL.md](../SKILL.md#workflow) step 9 says" in text
+    assert "read as [Workflow](workflow-guide.md#workflow) step 9 says" in text
     assert "search the target for each box's `id=" in text
     assert "whose only job is to receive, read or capture it" in text
 
 
 def test_skill_step_9_rules() -> None:
-    text = _outside_flavor_blocks((REFS.parent / "SKILL.md").read_text())
+    text = _outside_flavor_blocks((REFS / "workflow-guide.md").read_text())
     assert "read it in full once `validate` passes" in text
     assert "Resume only:" in text
 
 
 def test_studio_web_flavor_rules() -> None:
     sw = ROOT / "skill-flavors" / "studioweb" / "uipath-maestro-bpmn"
-    assert "The baseline is the compile of `.flow-sdk/original/<Name>.bpmn`" in (sw / "SKILL.md").read_text()
+    assert "The baseline is the compile of `.flow-sdk/original/<Name>.bpmn`" in (sw / "references" / "workflow-guide.md").read_text()
     assert "the block's `cd` and `mkdir` lines" in (sw / "references" / "draft-skeleton.md").read_text()
     assert "rebuild the baseline as the [Validation loop]" in (sw / "references" / "gate-reply-template.md").read_text()
 

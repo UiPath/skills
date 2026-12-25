@@ -105,7 +105,7 @@ uip solution upload <SolutionDir> --output json
 The project's solution directory is what `bpmn init` scaffolded around it
 (`<Name>Solution/`), or the solution it was initialized inside.
 A project initialized with `--skip-solution-registration` has no solution, and upload and deploy both require one.
-Beside it, create the solution `"<SolutionName>"` for a BPMN project with the `uipath-solution` skill (on a taken name, pick another by the rule in [SKILL.md](../SKILL.md#workflow) step 1, because a solution created over an existing one empties its `Projects`), `cd <SolutionName>`, import the BPMN project `<project-path>` with the `uipath-solution` skill, `<project-path>` relative to that folder (for example `../A/B`), and upload the solution.
+Beside it, create the solution `"<SolutionName>"` for a BPMN project with the `uipath-solution` skill (on a taken name, pick another by the rule in [Workflow](workflow-guide.md#workflow) step 1, because a solution created over an existing one empties its `Projects`), `cd <SolutionName>`, import the BPMN project `<project-path>` with the `uipath-solution` skill, `<project-path>` relative to that folder (for example `../A/B`), and upload the solution.
 Ask before doing this when the user named the project's path, because the uploaded copy lives in the new solution folder, not at that path.
 When the solution declares resource dependencies, refresh them with the `uipath-solution` skill and confirm the generated resource files match.
 Report the Studio Web URL (`Data.DesignerUrl`) or solution id; when the CLI returns none, write `Studio Web URL: <not returned by CLI>` rather than omitting it.
@@ -113,7 +113,7 @@ Report the Studio Web URL (`Data.DesignerUrl`) or solution id; when the CLI retu
 **Consent.** Unless the request forbids upload, a request to build or draft the process authorizes the upload that shows it, so upload without asking when this run created the solution (its `bpmn init`, or its solution hand-off to the `uipath-solution` skill, made it).
 Confirm first when it did not — the project went into a solution that already existed, or an existing project was edited in place — because `upload` overwrites the cloud solution that matches the `SolutionId` in the local `.uipx`.
 Ask once, before the first upload, and say in the question that the upload replaces the Studio Web copy.
-One exception: when the user picked the existing solution from the solution question in [SKILL.md](../SKILL.md#workflow) step 1, and that question said a later upload overwrites its cloud copy, that pick is the consent, so do not ask again.
+One exception: when the user picked the existing solution from the solution question in [Workflow](workflow-guide.md#workflow) step 1, and that question said a later upload overwrites its cloud copy, that pick is the consent, so do not ask again.
 Either way, [check the cloud copy](#check-the-cloud-copy-before-editing) before uploading over a solution this run did not create.
 
 **Each later upload overwrites the same solution.**
@@ -188,7 +188,7 @@ the four generated files before changing anything:
 
 - A file that disagrees with the compiled BPMN is stale: run `refresh` and retry.
 - A file that agrees with a wrong BPMN means the source is wrong: fix the
-  `.bpmn.ts`, run the [validation loop](../SKILL.md#validation-loop) again (`merge` for an existing process), retry.
+  `.bpmn.ts`, run the [validation loop](workflow-guide.md#validation-loop) again (`merge` for an existing process), retry.
 - An unresolved connector — no connection binding, draft context — goes back
   through the CLI's Integration Service enrichment, then `refresh`.
 - Never hand-edit a generated file to get past the error.
@@ -335,7 +335,7 @@ uip maestro bpmn instance goto <INSTANCE_ID> '[{"sourceElementId":"A","targetEle
 After every lifecycle command, fetch the instance again and report its status.
 <!--skill-flavor:fix-and-ship:start-->
 When the action reveals a modeling or binding problem, the fix is in the
-`.bpmn.ts`: run the [validation loop](../SKILL.md#validation-loop) again (`merge` for an existing process), then ship again.
+`.bpmn.ts`: run the [validation loop](workflow-guide.md#validation-loop) again (`merge` for an existing process), then ship again.
 <!--skill-flavor:fix-and-ship:end-->
 
 ## Anti-patterns

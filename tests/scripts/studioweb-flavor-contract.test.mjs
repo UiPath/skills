@@ -555,11 +555,11 @@ test("the studioweb Flow skill is the builder-SDK skill", (t) => {
 
 test("the studioweb BPMN skill says evals are not available, in the routing table and the page", (t) => {
   const root = join(buildStudioweb(t), "uipath-maestro-bpmn");
-  const skill = readFileSync(join(root, "SKILL.md"), "utf8");
+  const guide = readFileSync(join(root, "references", "workflow-guide.md"), "utf8");
   const evaluate = readFileSync(join(root, "references", "evaluate.md"), "utf8");
 
-  assert.ok(!skill.includes("| Evaluate a process: evaluators, eval sets, data points, simulations, eval runs | `uip maestro bpmn eval` |"));
-  assert.ok(skill.includes("| Evaluate a process: evaluators, eval sets, data points, simulations, eval runs | Not available in Studio Web |"));
+  assert.ok(!guide.includes("| Evaluate a process: evaluators, eval sets, data points, simulations, eval runs | `uip maestro bpmn eval` |"));
+  assert.ok(guide.includes("| Evaluate a process: evaluators, eval sets, data points, simulations, eval runs | Not available in Studio Web |"));
   assert.ok(evaluate.includes("**Not available in Studio Web.**"));
 });
 
@@ -570,7 +570,8 @@ test("the studioweb BPMN skill says evals are not available, in the routing tabl
 // deleting a seeded `entryPointId: false` stamped an id on an untouched start
 // event (add-node in a project, move-node in /tmp).
 test("the studioweb BPMN skill edits a target outside /solution as a /tmp copy, never via init", (t) => {
-  const skill = readFileSync(join(buildStudioweb(t), "uipath-maestro-bpmn", "SKILL.md"), "utf8");
+  const root = join(buildStudioweb(t), "uipath-maestro-bpmn");
+  const skill = readFileSync(join(root, "SKILL.md"), "utf8") + readFileSync(join(root, "references", "workflow-guide.md"), "utf8");
 
   assert.ok(skill.includes("**An existing `.bpmn` outside a `/solution` project**"));
   assert.ok(skill.includes("Run `cd /tmp && mkdir -p /tmp/bpmn-work/<Name>`"));
@@ -809,7 +810,8 @@ test("the default Case skill keeps its terminal commands (the guard is not vacuo
 // studio-web runs 2026-11-16, PR #4808). Rule 14 states the precondition up
 // front; the default flavor, where `init` writes `<Name>.bpmn`, must not carry it.
 test("the studioweb BPMN skill finds the project before writing and never builds over an existing process", (t) => {
-  const skill = readFileSync(join(buildStudioweb(t), "uipath-maestro-bpmn", "SKILL.md"), "utf8");
+  const root = join(buildStudioweb(t), "uipath-maestro-bpmn");
+  const skill = readFileSync(join(root, "SKILL.md"), "utf8") + readFileSync(join(root, "references", "workflow-guide.md"), "utf8");
 
   assert.match(skill, /^14\. A new process goes into a project's main file in `\/solution`/m);
   assert.match(skill, /never build over it/);

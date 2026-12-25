@@ -36,7 +36,7 @@ async function elementList() {
   if (process.env.ELEMENT_LIST_FILE) try { r = { ok: true, data: JSON.parse(readFileSync(process.env.ELEMENT_LIST_FILE, 'utf8')).Data }; } catch (e) { r = { ok: false, detail: String(e) }; }
   else r = await run(ELEMENT_LIST);
   const list = r.ok ? normalize(r.data) : null;
-  if (!list) fail('elements', `\`uip ${ELEMENT_LIST.slice(0, 4).join(' ')}\` gave no element list.`, { detail: r.detail, next: 'Nothing was created. Build by hand: SKILL.md, Workflow, from step 1.' });
+  if (!list) fail('elements', `\`uip ${ELEMENT_LIST.slice(0, 4).join(' ')}\` gave no element list.`, { detail: r.detail, next: 'Nothing was created. Build by hand: references/workflow-guide.md, from step 1.' });
   return list;
 }
 
@@ -77,7 +77,7 @@ if (!solution && !opt.noSolution) {
   const found = [];
   for (let d = project ?? out; ; d = dirname(d)) { found.push(...uipx(d)); if (d === dirname(d)) break; }
   if (!project && existsSync(out)) for (const e of readdirSync(out, { withFileTypes: true })) if (e.isDirectory()) found.push(...uipx(join(out, e.name)));
-  if (found.length) fail('solution', 'A solution already exists here. Nothing was created.', { solutions: found, next: 'Settle which solution as SKILL.md, Workflow step 1 says, then run the same command with --solution <dir> or --no-solution.' });
+  if (found.length) fail('solution', 'A solution already exists here. Nothing was created.', { solutions: found, next: 'Settle which solution as references/workflow-guide.md step 1 says, then run the same command with --solution <dir> or --no-solution.' });
 }
 const home = project ?? join(solution ?? out, ir.name);
 for (const f of [source, join(home, 'project.uiproj'), ...(solution || project || opt.noSolution ? [] : [join(out, `${ir.name}Solution`)])]) if (existsSync(f)) fail('scaffold', `${f} already exists. Nothing was changed.`, { next: 'Edit it when it is the process asked for (Workflow step 8), else pass another --name.' });
@@ -127,7 +127,7 @@ const built = join(temp, `${ir.name}.bpmn`);
 async function stop(stage, detail) {
   const p = await scaffold;
   if (p.failed) fail('scaffold', 'Creating the project failed.', { detail: p.failed });
-  fail(stage, `${stage} failed.`, { detail, project: p.dir, source, next: 'Fix the source, then SKILL.md, Workflow, from step 5.' });
+  fail(stage, `${stage} failed.`, { detail, project: p.dir, source, next: 'Fix the source, then references/workflow-guide.md, from step 5.' });
 }
 async function build() {
   writeFileSync(source, emit(ir, seed, reserved));

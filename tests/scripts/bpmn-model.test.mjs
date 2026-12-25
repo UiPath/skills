@@ -236,7 +236,7 @@ test("an existing solution stops the run before anything is created; one passed 
 test("without the element list nothing is created, and a failed compile keeps the project and the source", posix, (t) => {
   const s = sandbox(t), none = s.run(["--name", "Claims"], { ELEMENT_LIST_FILE: "" });
   assert.equal(none.json().stage, "elements");
-  assert.match(none.json().next, /Workflow, from step 1/);
+  assert.match(none.json().next, /workflow-guide\.md, from step 1/);
   assert.ok(!existsSync(join(s.work, "ClaimsSolution")));
   const bad = s.run(["--name", "Claims"], { FAKE_COMPILE_FAILS: "1" });
   assert.equal(bad.code, 1);
