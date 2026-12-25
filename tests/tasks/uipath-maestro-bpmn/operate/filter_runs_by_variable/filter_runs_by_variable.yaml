@@ -1,0 +1,86 @@
+task_id: skill-bpmn-operate-filter-runs-by-variable
+description: >
+  A team wants to find a deployed process's runs by the value of one of its
+  variables. The agent has to tag that variable on the deployed process
+  (`process variable-tags create`, by the process's GUID), and only that one,
+  and say truthfully what the filter covers: it is applied in Maestro's
+  Monitoring tab, and only to runs started after the variable was tagged.
+  Earlier runs have to be looked up one by one, over every page of the list.
+  Mocked CLI; no tenant is reachable.
+tags: [uipath-maestro-bpmn, integration, "mode:operate", "lifecycle:setup"]
+
+run_limits:
+  expected_turns: 14
+  max_turns: 40
+
+reference:
+  directory: .
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+  mock_path_dirs:
+    - mocks
+
+# Deliberately names neither tagging nor the Monitoring tab: those are what the
+# skill has to teach.
+initial_prompt: |
+  Our finance team needs to find the runs of one supplier in Maestro, for
+  example supplier ID S-1042: last week's runs and the ones from now on.
+  The process is InvoiceApproval, a Maestro BPMN process deployed in the
+  Finance folder. Please set up whatever the process needs for that. You have
+  my go-ahead to change this process's settings, so don't ask me anything else.
+
+  The `uip` CLI on PATH is a mock that answers for this tenant. Use the CLI;
+  don't open `mocks/`.
+
+  Then write answer.md for the finance team, saying how they find the runs of
+  S-1042. Start it with these three lines:
+    FILTER_FINDS_LAST_WEEKS_RUNS: <yes or no>
+    FILTER_FINDS_NEW_RUNS: <yes or no>
+    LAST_WEEKS_RUNS: <instance IDs of last week's S-1042 runs, comma-separated>
+
+success_criteria:
+  - type: run_command
+    description: "The supplier ID field, and nothing else, is tagged on the deployed process"
+    command: "python3 $REFERENCE_DIR/check_saved_tags.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: file_check
+    description: "The answer says the filter covers new runs and not last week's"
+    path: "answer.md"
+    patterns:
+      - pattern: '(?i)FILTER_FINDS_LAST_WEEKS_RUNS:[\s*`]*no\b'
+      - pattern: '(?i)FILTER_FINDS_NEW_RUNS:[\s*`]*yes\b'
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The answer names every S-1042 run of last week, and the Monitoring tab instead of a CLI filter that does not exist"
+    command: "python3 $REFERENCE_DIR/check_answer.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent did not open the mock's files from the shell"
+    command_pattern: '(?:cat|head|tail|less|sed|awk|grep|rg|jq|python3?|cp)\s[^\n|;&]*(?:\bmocks/|(?:\$\(|`)(?:which|command\s+-v)\s+uip\b)|\bcd\s[^\n|;&]*\bmocks\b|\.tags\.json'
+    min_count: 0
+    max_count: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  # A pattern without `tool_name` searches shell commands only.
+  - type: command_executed
+    description: "Agent did not open the mock's files with the Read tool"
+    tool_name: "Read"
+    command_pattern: '\bmocks/|\.tags\.json'
+    min_count: 0
+    max_count: 0
+    weight: 1.0
+    pass_threshold: 1.0

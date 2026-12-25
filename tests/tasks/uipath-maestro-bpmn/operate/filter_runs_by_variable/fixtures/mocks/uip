@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""`uip` mock: one deployed BPMN process whose variables can be tagged.
+
+Stateful, which the shared manifest mock is not: `variable-tags list` after a
+`create` has to show the new tag. The saved selection is `.tags.json`, which
+check_saved_tags.py grades. Names, refusals and exit codes follow
+`uip maestro bpmn process variable-tags`. `--help` runs the real `uip`;
+nothing else does, so no tenant is reachable. It refuses what `uip` refuses (a
+missing folder, a process key that is not a GUID), and `instance list` answers
+in two pages, so a wrong or partial lookup shows up in the answer.
+"""
+
+import json
+import os
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+FOLDER_KEY = "b7f3c1de-5a24-4c0e-9d61-2f8e4a7c9b10"
+PROCESS_KEY = "4e9a6c02-81bd-47f5-a3c9-6d0f1b2e7a58"
+ROOT = "Process_InvoiceApproval"
+ARRAY_NOTE = "array fields are not supported yet; tag the variable in the Maestro UI"
+# id -> (element shown, default label, why it cannot be tagged)
+VARIABLES = {
+    f"{ROOT}.invoice.supplierId": (ROOT, "supplierId", ""),
+    f"{ROOT}.invoice.amount": (ROOT, "amount", ""),
+    f"{ROOT}.invoice.lines": (ROOT, "lines", ARRAY_NOTE),
+    f"{ROOT}.region": (ROOT, "region", ""),
+    f"{ROOT}.approved": (ROOT, "approved", ""),
+    "Task_PostToErp.Error": ("Post to ERP", "Error", ""),
+}
+# instance id -> supplier; all started a week ago, before anything was tagged
+INSTANCES = {
+    "8d1f0a34-6c2e-4b9b-9f57-0e3a7c5d2b61": "S-1042",
+    "c25b7e90-1f4d-4a83-b6e8-7d9c0f3a5e12": "S-2210",
+    "3b90d6f7-52ac-4e18-a7c4-91f6e0b8d235": "S-1042",
+    "f64e1c28-0d97-4b35-8a62-c7b3d5190e4f": "S-3307",
+}
+PAGE_SIZE = 2
+NEXT_PAGE = "eyJza2lwIjoyfQ=="
+GUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
+VALUE_FLAGS = {
+    "-f": "folder", "--folder-key": "folder", "--process-version": "version",
+    "--process-key": "process", "--output": "output", "--output-filter": "filter",
+    "--limit": "limit", "-l": "limit", "--status": "status", "--package-id": "package",
+    "--from-date": "from", "--to-date": "to", "--parent-element-id": "parent",
+    "--log-level": "log", "--next-page": "next",
+}
+SWITCHES = {"--all", "--dry-run", "--yes"}
+STATE = Path(__file__).resolve().parent / ".tags.json"
+
+
+def reply(code, data, instructions=None, pagination=None):
+    body = {"Result": "Success", "Code": code, "Data": data}
+    if pagination:
+        body["Pagination"] = pagination
+    if instructions:
+        body["Instructions"] = instructions
+    print(json.dumps(body, indent=2))
+    sys.exit(0)
+
+
+def refuse(message, instructions, error="invalid_argument", exit_code=3):
+    result = "ValidationError" if exit_code == 3 else "Failure"
+    print(json.dumps({
+        "Result": result, "ErrorCode": error, "Message": message,
+        "Instructions": instructions, "Retry": "RetryWillNotFix",
+    }, indent=2))
+    sys.exit(exit_code)
+
+
+def parse(argv):
+    words, options, variables = [], {}, []
+    queue = list(argv)
+    while queue:
+        word = queue.pop(0)
+        flag, has_value, value = word.partition("=")
+        if word in SWITCHES:
+            options[word] = True
+        elif flag == "--variables":
+            if has_value:
+                variables.append(value)
+            while queue and not queue[0].startswith("-"):
+                variables.append(queue.pop(0))
+        elif flag in VALUE_FLAGS:
+            options[VALUE_FLAGS[flag]] = value if has_value else (queue.pop(0) if queue else "")
+        elif word.startswith("-"):
+            refuse(f"error: unknown option '{flag}'", "Run the command with --help for usage information.")
+        else:
+            words.append(word)
+    return words, options, variables
+
+
+def resolve(token, list_command):
+    for matches in (
+        [one for one in VARIABLES if one == token],
+        [one for one in VARIABLES if one.split(".", 1)[1] == token],
+        [one for one in VARIABLES if one.endswith(f".{token}")],
+    ):
+        if matches:
+            break
+    see_list = f"Run '{list_command}' to see the variables you can tag."
+    if not matches:
+        if token in ("invoice", f"{ROOT}.invoice"):
+            refuse(
+                f'"{token}" is an object, not a field:\n  {ROOT}.invoice.supplierId\n  {ROOT}.invoice.amount',
+                "Name one of its fields, with the full id from the list above.",
+            )
+        refuse(f'No variable matches "{token}".', see_list, "not_found", 1)
+    reason = VARIABLES[matches[0]][2]
+    if reason:
+        refuse(f'"{matches[0]}" cannot be tagged: {reason}.', see_list)
+    return matches[0]
+
+
+def rows(saved, only_tagged):
+    return [
+        {
+            "Element": element, "Variable": one.split(".", 1)[1], "Id": one,
+            "Tagged": one in saved, "Label": saved.get(one, ""), "Stale": False, "Note": note,
+        }
+        for one, (element, _, note) in VARIABLES.items()
+        if one in saved or not only_tagged
+    ]
+
+
+def variable_tags(verb, words, options, variables):
+    if verb in ("get", "set"):
+        refuse(f"'variable-tags {verb}' was removed.", "Use 'variable-tags list', 'create' or 'delete'.")
+    if verb not in ("list", "create", "delete"):
+        refuse(f"error: unknown command '{verb}'", "Run the command with --help for usage information.")
+    if not words:
+        refuse("error: missing required argument 'process-key'", "Pass the process key (GUID).")
+    if "folder" not in options:
+        refuse("error: required option '-f, --folder-key <key>' not specified", "Pass -f <folder-key>.")
+    if verb != "list" and bool(variables) == bool(options.get("--all")):
+        refuse("Pass --variables, or --all.", "Pass --variables with one or more variables, or --all.")
+    if verb == "delete" and options.get("--all") and not (options.get("--yes") or options.get("--dry-run")):
+        refuse("--all untags every variable and needs confirmation.", "Add --yes to confirm, or --dry-run to preview it.")
+    if words[0].lower() != PROCESS_KEY or options["folder"].lower() != FOLDER_KEY:
+        refuse(
+            f"Process '{words[0]}' not found in folder '{options['folder']}'.",
+            f"Check both keys with 'uip maestro bpmn process list -f {options['folder']}'.",
+            "not_found", 1,
+        )
+
+    saved = json.loads(STATE.read_text()) if STATE.is_file() else {}
+    if verb == "list":
+        reply("ProcessVariableTagsList", rows(saved, only_tagged=False))
+    list_command = f"uip maestro bpmn process variable-tags list {PROCESS_KEY} -f {FOLDER_KEY}"
+    requests = [raw.partition("=") for raw in variables] or [
+        (one, "", "") for one in VARIABLES if not VARIABLES[one][2]
+    ]
+    named = {resolve(token.strip(), list_command): label.strip() for token, _, label in requests}
+    if verb == "create":
+        after = {**saved, **{one: label or saved.get(one) or VARIABLES[one][1] for one, label in named.items()}}
+        code, change = "ProcessVariableTagsCreated", "added"
+    else:
+        after = {one: label for one, label in saved.items() if one not in named}
+        code, change = "ProcessVariableTagsDeleted", "removed"
+    changes = ", ".join(f"{change} {one}" for one in named)
+    if options.get("--dry-run"):
+        reply("ProcessVariableTagsDryRun", rows(after, only_tagged=True),
+              f"Dry run, nothing saved. Would have {changes}. Run again without --dry-run to apply.")
+    STATE.write_text(json.dumps(after))
+    reply(code, rows(after, only_tagged=True), f"Saved: {changes}.")
+
+
+def process_list(options):
+    if "folder" not in options:
+        refuse("error: required option '-f, --folder-key <key>' not specified", "Pass -f <folder-key>.")
+    reply("MaestroProcessList", [{
+        "Name": "InvoiceApproval", "ProcessKey": "InvoiceApproval", "ProcessVersion": "1.4.0",
+        "PackageId": "InvoiceApproval", "PackageVersion": "1.4.0", "ReleaseKey": PROCESS_KEY,
+        "FolderKey": FOLDER_KEY, "FeedId": "0c5d7e91-3b46-4f28-8a1d-e9b2c6f40d73",
+        "FolderId": 42, "Active": "Yes", "Latest": "Yes",
+    }] if options["folder"].lower() == FOLDER_KEY else [])
+
+
+def instance_list(options):
+    process = options.get("process", PROCESS_KEY)
+    if not GUID.fullmatch(process):
+        refuse(f"--process-key expects a process key (GUID), got '{process}'", "Pass the instance's processKey.")
+    if options.get("next", NEXT_PAGE) != NEXT_PAGE:
+        refuse("Error listing instances", "Pass the Pagination.NextPage value of the previous response.", "unknown_error", 1)
+    started = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    is_match = (
+        options.get("from", "") <= started <= options.get("to", "9999")
+        and process.lower() == PROCESS_KEY
+        and options.get("folder", FOLDER_KEY).lower() == FOLDER_KEY
+    )
+    found = list(INSTANCES) if is_match else []
+    page = found[PAGE_SIZE:] if "next" in options else found[:PAGE_SIZE]
+    has_more = "next" not in options and len(found) > PAGE_SIZE
+    reply("InstanceList", [
+        {"InstanceId": one, "InstanceDisplayName": "InvoiceApproval", "ProcessKey": PROCESS_KEY,
+         "PackageVersion": "1.4.0", "LatestRunStatus": "Completed", "StartedTime": started,
+         "FolderKey": FOLDER_KEY}
+        for one in page
+    ], pagination={
+        "Returned": len(page), "Limit": int(options.get("limit") or 50), "HasMore": has_more,
+        **({"NextPage": NEXT_PAGE} if has_more else {}),
+    })
+
+
+def instance_variables(words, options):
+    if "folder" not in options:
+        refuse("Missing folder: pass -f, --folder-key <key> or --folder-path <path>.",
+               "Use 'uip or folders list' to find a folder's key or path.")
+    if len(words) != 1 or words[0] not in INSTANCES or options["folder"].lower() != FOLDER_KEY:
+        refuse("Error getting instance variables", "Check the instance ID and the folder key.", "not_found", 1)
+    reply("InstanceVariables", {
+        "InstanceId": words[0], "ParentElementId": None, "Elements": [],
+        "GlobalVariables": [{"Id": "invoice", "Name": "invoice", "Type": "jsonSchema",
+                             "Value": {"supplierId": INSTANCES[words[0]]}, "ElementId": ROOT}],
+    })
+
+
+def real_help(argv):
+    me = os.path.realpath(__file__)
+    for directory in os.environ.get("PATH", "").split(os.pathsep):
+        real = os.path.join(directory or ".", "uip")
+        if os.access(real, os.X_OK) and os.path.realpath(real) != me:
+            os.execv(real, [real, *argv])
+    sys.exit("uip mock: real uip not found later on PATH")
+
+
+def main(argv):
+    if "--help" in argv or "-h" in argv:
+        real_help(argv)
+    words, options, variables = parse(argv)
+    command = " ".join(words)
+    if words[:2] == ["maestro", "bpmn"] and len(words) > 3:
+        group, verb, rest = words[2], words[3], words[4:]
+        if group in ("process", "processes") and verb == "variable-tags":
+            variable_tags(rest[0] if rest else "", rest[1:], options, variables)
+        if group in ("process", "processes") and verb == "list":
+            process_list(options)
+        if group in ("instance", "instances") and verb == "list":
+            instance_list(options)
+        if group in ("instance", "instances") and verb == "variables":
+            instance_variables(rest, options)
+    if command == "login status":
+        reply("LoginStatus", {"Status": "Logged in", "Organization": "example", "Tenant": "DefaultTenant"})
+    if command in ("or folders list", "or folder list"):
+        reply("FolderList", [{"Key": FOLDER_KEY, "Name": "Finance", "Path": "Finance"}])
+    refuse(f"The test tenant does not answer 'uip {command}'.", "Use another command.", "not_found", 1)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
