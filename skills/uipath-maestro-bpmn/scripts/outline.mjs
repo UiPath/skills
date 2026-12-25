@@ -131,6 +131,8 @@ export const says = (text) => { const m = /^(?:(.+?),\s*)?js:\s*(.+)$/.exec(text
 
 // a resource's name or folder may hold a pair of brackets of its own: [… -> Triage (Shared/[Fusion] Claims)]
 const TAG = /^(.*?\S)\s*\[((?:[^[\]]|\[[^[\]]*\])+)\]$/;
+const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(,?\s*one at a time)?$/i;
+const PHRASE = /^[A-Za-z][\w'-]*(?: [\w'-]+){1,4}$/;
 const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <duration>, meanwhile", "every <duration>, meanwhile", "on message <name>", or "on <event> [element id]"';
 
 // Each node carries `n` (its line, counting the "when" line as line 1) and `src` (the line as written), and `pin` with
@@ -154,6 +156,8 @@ export function parse(text) {
     while (above.length && above[above.length - 1].ind >= l.ind) above.pop();
     const m = above[above.length - 1]?.s.endsWith(':') && inWords(l.s);
     if (m && m[1].includes(' ')) phrases.set(m[1], join(m[1]));
+    const each = EACH.exec(l.s.replace(/:$/, ''));
+    if (each?.[1].includes(' ')) phrases.set(each[1], join(each[1]));
     if (m && !TAG.test(l.s) && (/^(true|false)$/.test(m[2]) || condition(m[2]))) flags.add(join(m[1]));
     // a field a person sees or fills in may be named in words too
     for (const p of /^(show|ask) /.test(l.s) && !l.s.includes('=') ? spaced(l.s.replace(/^\w+ /, '')) : []) phrases.set(p, join(p));
@@ -217,7 +221,7 @@ export function parse(text) {
         // an arm is the event it waits for: its tag, else a timer when it names a duration, else a message
         return { t: 'race', n: l.n, src: l.s, arms: arms.map((k) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+/i, ''), timer: k.timer, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', steps: k.steps })) };
       }
-      if ((m = /^for each\s+(\w+)\s+in\s+(.+?)(,?\s*one at a time)?$/i.exec(head))) return { t: 'loop', n: l.n, src: l.s, item: m[1], list: named(m[2].trim()), sequential: !!m[3], label: `For each ${m[1]}`, ...split(kids()) };
+      if ((m = EACH.exec(head))) return { t: 'loop', n: l.n, src: l.s, item: join(m[1]), list: named(m[2].trim()), sequential: !!m[3], label: `For each ${m[1]}`, ...split(kids()) };
       if ((m = /^group\s+(.+)$/i.exec(head))) return { t: 'block', n: l.n, src: l.s, label: m[1].trim(), ...split(kids()) };
       if (/^repeat$/i.test(head)) {
         const steps = plain(kids());
@@ -247,6 +251,8 @@ export function parse(text) {
       if ((m = inWords(head)) && valueOf(named(m[2]))) { const out = join(m[1]); return { t: 'set', n: l.n, src: l.s, label: short(`Set ${m[1]}`), out, values: [{ name: out, value: fromNothing(valueOf(named(m[2])), out), n: l.n, src: l.s }], ...noKids(l, 'a value') }; }
       // "<name> = <condition>" holds true or false; its condition is kept where a "repeat:" keeps its own
       if (m && condition(asked(m[2]))) { const out = join(m[1]), at = { n: l.n, src: l.s }; return { t: 'set', ...at, label: short(`Set ${m[1]}`), out, until: asked(m[2]), untilAt: at, values: [{ name: out, value: { type: 'boolean' }, ...at }], ...noKids(l, 'a value') }; }
+      // "status = in progress" is text, or a step whose element was left out: plan.mjs tells them apart
+      if (m && PHRASE.test(m[2]) && !(lines[i]?.ind > l.ind)) { const out = join(m[1]), at = { n: l.n, src: l.s }; return { t: 'set', ...at, label: short(`Set ${m[1]}`), out, phrase: true, values: [{ name: out, value: { lit: m[2] }, ...at }] }; }
       if (/^retry\b/i.test(head)) bad(l, '"retry" goes under the step to try again, as "retry 3 times, 1 minute apart"');
       else if (/^until\b/i.test(head)) bad(l, '"until" goes right after its "repeat:" block, at the same indent as "repeat:"');
       else if (/^(else|if|when|for each|in parallel|any of|repeat|group|branch|on|after|every)\b/i.test(head)) bad(l, 'a block line ends with ":"');
@@ -284,7 +290,7 @@ export function parse(text) {
         const times = /^retry\s+(?:up to\s+)?(\d+|[a-z]+)\s+(?:more\s+)?times?\b(.*)$/i.exec(k.s), n = times && Number(COUNT[times[1].toLowerCase()] ?? times[1]), wait = times?.[2] ? duration(times[2]) : undefined;
         if (!n || wait === null) bad(k, 'write "retry <number> times, <duration> apart", as "retry 3 times, 1 minute apart"');
         else retry = { times: n, wait };
-      } else if ((m = /^(show|ask)\s+([A-Za-z_][\w.]*(?: [A-Za-z_]\w*){0,5}(?:\s*,\s*[A-Za-z_][\w.]*(?: [A-Za-z_]\w*){0,5})*)$/.exec(k.s))) {
+      } else if ((m = /^(show|ask)\s+([A-Za-z_][\w.]*(?: [A-Za-z_][\w.]*){0,5}(?:\s*,\s*[A-Za-z_][\w.]*(?: [A-Za-z_][\w.]*){0,5})*)$/.exec(k.s))) {
         i++; (m[1] === 'show' ? shows : asks).push(...named(m[2]).split(/\s*,\s*/).map(join));
       } else if ((m = /^([A-Za-z_]\w*)\s*<-\s*(\S.*)$/.exec(k.s))) { i++; sets.push({ name: m[1], from: m[2].trim(), n: k.n, src: k.s }); }
       else if (!k.s.endsWith(':') && (m = /^"?([A-Za-z_$][^="]*?)"?\s*=\s*(.+)$/.exec(k.s)) && (/^(js:|"|[[{])/.test(m[2]) || !TAG.test(m[2]))) {

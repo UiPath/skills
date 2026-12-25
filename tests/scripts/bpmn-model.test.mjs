@@ -595,6 +595,28 @@ test("work written as a value is refused when its text answers nothing, and told
   assert.match(build(start + "  receipt = archive").ir.justText.join(), /"receipt = archive" only keeps the text "archive"/);
 });
 
+test("several words without quotes are text where the name or a condition says so, and never a step that lost its element", () => {
+  const start = "when order placed [bpmn:StartEvent]:\n", on = (body) => build(start + body);
+  const state = on("  processingStatus = in progress\n  check order [bpmn:Task]\n    on error:\n      processingStatus = SAP down");
+  assert.equal(state.errors, undefined);
+  assert.match(state.source, /"processingStatus": "in progress"[^]*"processingStatus": "SAP down"/);
+  assert.equal(state.ir.justText.length, 2, "it is told, since it could still be work");
+  const compared = on("  priority = low\n  if amount > 5:\n    priority = very high\n  if priority is very high:\n    call them [bpmn:Task]");
+  assert.deepEqual([compared.errors, compared.ir.justText], [undefined, undefined]);
+  assert.match(compared.source, /"priority": "very high"/);
+  for (const lost of ["  queue = look up the queue", "  result = validate the order\n  if result is ok:\n    end: fine", "  decision = manager approves order\n  if decision is approved:\n    end: fine", "  status = check the order\n    on error:\n      end: failed"])
+    assert.match(on(lost).errors.join(), /line 2 .*element/, lost);
+});
+
+test("a loop's item may have a name in words", () => {
+  const { errors, source } = build("when invoice arrives [bpmn:StartEvent]:\n  for each purchase order in invoice.purchaseOrders, one at a time:\n    if purchase order.amount > 5:\n      last = purchase order.number\n    ask buyer [Actions.HITL]\n      show purchase order.number");
+  assert.equal(errors, undefined);
+  assert.match(source, /name: "For each purchase order", loop: \{ collection: "=js:vars\.invoiceIn\.purchaseOrders", itemVar: "iterator\[0\]", sequential: true/);
+  assert.match(source, /when: "=js:iterator\[0\]\.item\.amount > 5"/);
+  assert.match(source, /"last": "=js:iterator\[0\]\.item\.number"/);
+  assert.match(source, /"value":"=js:iterator\[0\]\.item\.number"/);
+});
+
 test("a field that says who approved is not held against who asked, however either is named", () => {
   const ask = (show, until) => build(`when payment asked [bpmn:StartEvent]:\n  repeat:\n    decision = manager approves payment [Actions.HITL]\n      show ${show}\n      ask approver, comment\n  until ${until}`).errors;
   assert.match(ask("amount", "approver is not submitter").join(), /does not know who did/);
