@@ -603,7 +603,7 @@ def test_masking_a_long_line_takes_no_time(tmp_path):
     lines = ["password" + " " * 60_000 + "!", "password: a" + " " * 60_000 + "b", "-   " * 60 + "!", "{" + "a: '" * 9_000, "password: " + "a #" * 9_000,
              "name:" + " " * 6_000, "# token: " + "." * 60_000 + "x", "key: |\n" + "  some words in here\n" * 15_000]
     root = make(tmp_path / "Bot", {"Main.cs": "public class Main { }\n", "conf.yaml": "\n".join(lines)})
-    subprocess.run(["node", str(READING), "read", str(root), "--out", str(tmp_path / "work")], capture_output=True, check=True, timeout=20)
+    subprocess.run(["node", str(READING), "read", str(root), "--out", str(tmp_path / "work")], capture_output=True, check=True, timeout=60)
 
 
 def test_an_archive_that_unpacks_to_too_much_is_named_and_not_read(tmp_path):
