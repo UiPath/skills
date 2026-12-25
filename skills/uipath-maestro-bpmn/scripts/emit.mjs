@@ -97,7 +97,11 @@ if (!named.has(name) && plain) {
     const start = ir.unbound.find((n) => n.id === 'Event_start');
     if (start) start.sets = [...new Set([...(start.sets ?? []), v(name)])]; else ir.unwired.push(`${name} (no step sets it)`);
   };
-  const ref = (name, items) => (items.includes(name.split('.')[0]) ? `iterator.${name}` : `vars.${path(name)}`);
+  // A loop is named the way Studio Web names it, `iterator[N]` with its own N, and its item is read under `.item`; under any
+  // other name the engine reads nothing.
+  const loops = new Map();
+  let loopCount = 0;
+  const ref = (name, items) => { const [root, ...rest] = name.split('.'); return items.includes(root) ? [`iterator[${loops.get(root)}].item`, ...rest].join('.') : `vars.${path(name)}`; };
   const value = (rhs, items) => { const w = rhs.startsWith('"') ? JSON.parse(rhs) : null; return w && (named.has(w.split('.')[0]) || items.includes(w.split('.')[0])) && /^[A-Za-z_][\w.]*$/.test(w) ? ref(w, items) : rhs; };
   const expr = (c, items) => '=js:' + c.parts.map((p) => typeof p === 'string' ? p : `${ref(p.lhs, items)} ${p.op} ${value(p.rhs, items)}`).join(' ');
   const when = (c, text, gid, items) => {
@@ -127,7 +131,7 @@ if (!named.has(name) && plain) {
   // an action with no resource yet: the user is told, and wiring binds it
   const unbound = (step, el, id, sets) => ir.unbound.push({ step: short(step), id, type: el.variantOf ?? el.id, ...(sets ? { sets: [sets] } : {}) });
   // a timer whose text names no duration it can read waits 1 day, and the user is told
-  const timed = (n, label) => { if (n.target?.def === 'bpmn:TimerEventDefinition' && !n.timer) ir.times.push(`"${short(label)}" waits 1 day`); };
+  const timed = (n, label) => { if (n.target?.def !== 'bpmn:TimerEventDefinition') return; if (!n.timer) ir.times.push(`"${short(label)}" waits 1 day`); else if (n.timer && /\bmonths?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" waits ${n.timer.slice(1, -1)} days`); };
   function chain(steps, ind, items = []) {
     return steps.map((s) => {
     const pad = '  '.repeat(ind);
@@ -151,9 +155,13 @@ if (!named.has(name) && plain) {
     }
     if (s.t === 'loop' || s.t === 'block') {
       const sid = (s._id = id(s.label, 'block')), inner = s.t === 'loop' ? [...items, s.item] : items;
+      const n = s.t === 'loop' ? loopCount++ : 0, outer = loops.get(s.item);
       let loop = '';
-      if (s.t === 'loop') { const list = LIST.test(s.list) ? s.list : id(s.list, 'list'); if (!items.includes(list.split('.')[0])) read(list.split('.')[0]); loop = `, loop: { collection: ${q(`=js:${ref(list, items)}`)}, itemVar: ${q(s.item)}${s.sequential ? ', sequential: true' : ''} }`; }
-      return handlers(`${pad}.subProcess(${q(sid)}, ${scope(sid, s.steps, ind, inner)}, { name: ${q(s.label)}${loop} })`, s.handlers, ind, items);
+      if (s.t === 'loop') { const list = LIST.test(s.list) ? s.list : id(s.list, 'list'); if (!items.includes(list.split('.')[0])) read(list.split('.')[0]); loop = `, loop: { collection: ${q(`=js:${ref(list, items)}`)}, itemVar: ${q(`iterator[${n}]`)}${s.sequential ? ', sequential: true' : ''} }`; }
+      if (s.t === 'loop') loops.set(s.item, n);
+      const body = scope(sid, s.steps, ind, inner);
+      if (s.t === 'loop') loops.set(s.item, outer);
+      return handlers(`${pad}.subProcess(${q(sid)}, ${body}, { name: ${q(s.label)}${loop} })`, s.handlers, ind, items);
     }
     if (s.t === 'repeat') {
       // a parallel or "any of" split waits for every flow into it, so going back needs a merge in front of it: a

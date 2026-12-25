@@ -5,27 +5,31 @@
 const UNIT = { second: 'S', sec: 'S', minute: 'M', min: 'M', hour: 'H', hr: 'H', day: 'D', week: 'W', month: 'MO' };
 const WORDNUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 
-// "3 days", "an hour", "30 minutes" -> ISO-8601 duration, or null.
+// "3 days", "an hour", "30 minutes" -> ISO-8601 duration, or null. The engine reads days, hours, minutes and seconds only, and
+// a schedule in months besides: a week is 7 days, and a month that is waited for is 30.
 export function duration(text) {
   const m = /\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten)\s+(second|sec|minute|min|hour|hr|day|week|month)s?\b/i.exec(text);
   if (!m) return null;
   const n = /^\d+$/.test(m[1]) ? Number(m[1]) : WORDNUM[m[1].toLowerCase()], u = UNIT[m[2].toLowerCase()];
-  return u === 'MO' ? `P${n}M` : u === 'D' || u === 'W' ? `P${n}${u}` : `PT${n}${u}`;
+  return u === 'MO' ? `P${n * 30}D` : u === 'W' ? `P${n * 7}D` : u === 'D' ? `P${n}D` : `PT${n}${u}`;
 }
 
 // "every day at 08:00", "every Monday at 9am", "every 2 weeks", "monthly on the 15th" -> { period, time, weekday, monthDay,
 // utc, ok } or null when the trigger is not a schedule. ok is false when it says what one repeating interval cannot
 // (several weekdays, working days, "the first Monday"); the period is then a guess the caller reports.
+const COUNT = { ...WORDNUM, other: 2, second: 2, third: 3, fourth: 4 };
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 export function schedule(text) {
   const t = text.toLowerCase();
-  if (!/\bevery\b|\bdaily\b|\bweekly\b|\bhourly\b|\bmonthly\b|\bnightly\b|\beach (day|week|month|hour|minute|morning|night)\b/.test(t)) return null;
-  const iso = (n, u) => (['second', 'minute', 'hour'].includes(u) ? `PT${n}${u[0].toUpperCase()}` : u === 'month' ? `P${n}M` : `P${n}${u[0].toUpperCase()}`);
-  const every = /\b(?:every|each)\s+(\d+|other)?\s*(second|minute|hour|day|week|month)s?\b/.exec(t);
-  const days = DAYS.filter((d) => new RegExp(`\\b${d}s?\\b`).test(t)), md = /\b(\d{1,2})(?:st|nd|rd|th)\b/.exec(t);
-  const period = every ? iso(every[1] === 'other' ? 2 : Number(every[1] ?? 1), every[2])
-    : /\bhourly\b/.test(t) ? 'PT1H' : /\bweekly\b/.test(t) || days.length ? 'P1W' : /\bmonthly\b/.test(t) ? 'P1M' : 'P1D';
-  const ok = days.length <= 1 && !/\b(weekdays?|business days?|working days?|weekends?|first|last)\b/.test(t) && (!md || period.endsWith('M') && !period.startsWith('PT'));
+  if (!/\bevery\b|\bdaily\b|\bweekly\b|\bhourly\b|\bmonthly\b|\bnightly\b|\bquarterly\b|\byearly\b|\bannually\b|\b(bi-?weekly|fortnightly)\b|\beach (day|week|month|quarter|year|hour|minute|morning|night)\b/.test(t)) return null;
+  const iso = (n, u) => (['second', 'minute', 'hour'].includes(u) ? `PT${n}${u[0].toUpperCase()}` : u === 'month' ? `P${n}M` : u === 'quarter' ? `P${3 * n}M` : u === 'year' ? `P${12 * n}M` : u === 'day' ? `P${n}D` : `P${n * (u === 'fortnight' ? 14 : 7)}D`);
+  // "every two weeks", "every 2nd week", "every second week"; a count before a weekday counts weeks: "every other Friday"
+  const every = new RegExp(`\\b(?:every|each)\\s+(?:(\\d+)(?:st|nd|rd|th)?\\s+|(${Object.keys(COUNT).join('|')})\\s+)?(second|minute|hour|day|week|month|fortnight|quarter|year|${DAYS.join('|')})s?\\b`).exec(t);
+  const days = DAYS.filter((d) => new RegExp(`\\b${d}s?\\b`).test(t)), md = /\b(\d{1,2})(?:st|nd|rd|th)\b/.exec(every ? t.replace(every[0], ' ') : t);
+  const ofMonth = /\bof (the|each|every) month\b/.test(t);
+  const period = every && !(md && ofMonth && !days.length) ? iso(Number(every[1] ?? COUNT[every[2]] ?? 1), DAYS.includes(every[3]) ? 'week' : every[3])
+    : /\b(bi-?weekly|fortnightly)\b/.test(t) ? 'P14D' : /\bquarterly\b/.test(t) ? 'P3M' : /\b(yearly|annually)\b/.test(t) ? 'P12M' : /\bhourly\b/.test(t) ? 'PT1H' : /\bweekly\b/.test(t) || days.length ? 'P7D' : /\bmonthly\b/.test(t) || md && ofMonth ? 'P1M' : 'P1D';
+  const ok = days.length <= 1 && !(days.length && ofMonth) && !/\b(weekdays?|business days?|working days?|weekends?|first|last|bi-?weekly|twice|times an?|times per)\b/.test(t) && (!md || period.endsWith('M') && !period.startsWith('PT'));
   const c = /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/.exec(t) ?? /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/.exec(t);
   let time = /\bnoon\b/.test(t) ? '12:00' : /\bmidnight\b/.test(t) ? '00:00' : null;
   if (c) { let h = Number(c[1]); if (c[3] === 'pm' && h < 12) h += 12; if (c[3] === 'am' && h === 12) h = 0; if (h < 24 && Number(c[2] ?? 0) < 60) time = `${String(h).padStart(2, '0')}:${c[2] ?? '00'}`; }

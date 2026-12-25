@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SKILL = join(ROOT, "skills", "uipath-maestro-bpmn");
 const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
-const { parse, short } = await load("outline.mjs");
+const { parse, schedule, short } = await load("outline.mjs");
 const { checkOutline, normalize } = await load("elements.mjs");
 const { emit } = await load("emit.mjs");
 const { lookup, need, words } = await load("lookup.mjs");
@@ -458,4 +458,30 @@ test("an arm of \"wait for first of\" may hold nothing, and any other block may 
   assert.equal(source.match(/\(b\) => b$/gm).length, 3);
   for (const body of ["  pay it [bpmn:Task]\n    on error:", "  wait for first of:", "  wait for first of:\n    on email reply:\n      group Checks:"])
     assert.match(build(start + body, list).errors[0], /nothing is indented under it/, body);
+});
+
+test("a schedule keeps its count in words, and says so when one interval cannot hold it", () => {
+  const p = (x) => { const c = schedule(x); return [c.period, c.weekday, c.monthDay, c.ok]; };
+  for (const x of ["every two weeks on Friday at 4 pm", "every 2 weeks on Friday", "every second week on Friday", "every other Friday", "every 2nd Friday"]) assert.deepEqual(p(x), ["P14D", 5, null, true], x);
+  assert.deepEqual(["every Monday", "every year", "quarterly"].map((x) => p(x)[0]), ["P7D", "P12M", "P3M"], "the engine reads no weeks and no years");
+  assert.equal(p("every second")[0], "PT1S");
+  assert.equal(p("every three days")[0], "P3D");
+  assert.deepEqual(p("every 15th of the month"), ["P1M", null, 15, true]);
+  for (const x of ["biweekly", "twice a day, every day", "every 3rd Friday of the month", "every Monday and Friday"]) assert.equal(p(x)[3], false, x);
+  assert.equal(schedule("an order arrives"), null);
+});
+
+test("a wait is written in days at most, and a month is said to be 30 of them", () => {
+  const list = { Entries: [...LIST.Entries, el("bpmn:IntermediateCatchEvent|bpmn:TimerEventDefinition", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:TimerEventDefinition")])] };
+  const { source, ir } = build("when a claim arrives [bpmn:StartEvent]:\n  wait two weeks\n  wait 1 month", list);
+  assert.deepEqual([...source.matchAll(/timer: "([^"]+)"/g)].map((m) => m[1]), ["P14D", "P30D"]);
+  assert.deepEqual(ir.times, ['"Wait 1 month" waits 30 days']);
+});
+
+test("a loop's item is read the way the engine names it, in nested loops too", () => {
+  const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  for each order in orders:\n    for each line in order.lines:\n      if line.price > 5:\n        book it [bpmn:Task]\n    if order.total > 9:\n      check it [bpmn:Task]");
+  assert.match(source, /collection: "=js:vars\.ordersIn", itemVar: "iterator\[0\]"/);
+  assert.match(source, /collection: "=js:iterator\[0\]\.item\.lines", itemVar: "iterator\[1\]"/);
+  assert.match(source, /when: "=js:iterator\[1\]\.item\.price > 5"/);
+  assert.match(source, /when: "=js:iterator\[0\]\.item\.total > 9"/);
 });
