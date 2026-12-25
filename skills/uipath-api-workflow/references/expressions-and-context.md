@@ -87,9 +87,9 @@ ${$context.outputs.slack_send_message_1.content.channel}
 
 // ✅ List-shaped vendor responses — .content is usually the array directly
 // (IS proxy strips vendor list envelopes like M365 Graph's { value: [...] }).
-// Read the stub's outputJsonSchema.type to confirm:
-//   type: "array"  → .content IS the array        → .content[0].<field>
-//   type: "object" → .content is a single object  → .content.<field>
+// The stub does not show the shape. Check Array.isArray(content) on the first run:
+//   true  → .content IS the array        → .content[0].<field>
+//   false → .content is a single object  → .content.<field>
 ${$context.outputs.listEmails_1.content}                       // verified: bare array (Outlook ListEmails)
 ${$context.outputs.listEmails_1.content?.[0]?.subject}
 ${$context.outputs.listEmails_1.content?.length}
