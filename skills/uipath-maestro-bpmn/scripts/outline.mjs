@@ -155,8 +155,8 @@ export function parse(text) {
     const m = above[above.length - 1]?.s.endsWith(':') && inWords(l.s);
     if (m && m[1].includes(' ')) phrases.set(m[1], join(m[1]));
     if (m && !TAG.test(l.s) && (/^(true|false)$/.test(m[2]) || condition(m[2]))) flags.add(join(m[1]));
-    // a field a person fills in may be named in words too
-    for (const p of l.s.startsWith('ask ') && !l.s.includes('=') ? spaced(l.s.slice(4)) : []) phrases.set(p, join(p));
+    // a field a person sees or fills in may be named in words too
+    for (const p of /^(show|ask) /.test(l.s) && !l.s.includes('=') ? spaced(l.s.replace(/^\w+ /, '')) : []) phrases.set(p, join(p));
     above.push(l);
   }
   const named = (text) => (phrases.size ? text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x : [...phrases].sort((a, b) => b[0].length - a[0].length).reduce((t, [p, n]) => t.replace(new RegExp(`\\b${p}\\b`, 'g'), n), x))).join('') : text);

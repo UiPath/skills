@@ -595,6 +595,13 @@ test("work written as a value is refused when its text answers nothing, and told
   assert.match(build(start + "  receipt = archive").ir.justText.join(), /"receipt = archive" only keeps the text "archive"/);
 });
 
+test("a field that says who approved is not held against who asked, however either is named", () => {
+  const ask = (show, until) => build(`when payment asked [bpmn:StartEvent]:\n  repeat:\n    decision = manager approves payment [Actions.HITL]\n      show ${show}\n      ask approver, comment\n  until ${until}`).errors;
+  assert.match(ask("amount", "approver is not submitter").join(), /does not know who did/);
+  assert.match(ask("raised by", "approver is not raised by").join(), /does not know who did/);
+  assert.equal(ask("amount", "comment is not amount"), undefined);
+});
+
 test("a step that finds out who approved is refused, and one that finds the approver beforehand is not", () => {
   const start = "when payment asked [bpmn:StartEvent]:\n", approve = "  decision = manager approves payment [Actions.HITL]\n", check = (n) => `  if ${n} is payment.submitter:\n    end: refused\n`;
   for (const lookUp of ["  done = look up who completed the approval [bpmn:Task]\n" + check("done.person"), "  approver = look up approver [bpmn:Task]\n" + check("approver")]) assert.match(build(start + approve + lookUp).errors.join(), /does not know who did/);
@@ -825,6 +832,14 @@ test("what is still open after connecting is asked, and nothing is when all is c
   assert.equal(sandbox(t).run(["--name", "Claims", "--no-upload"], {}, SEND).json().ask, undefined);
   const ask = messages(join(SKILL, "SKILL.md")).ask(Array.from({ length: 7 }, (_, i) => ({ step: `S${i}`, lacks: ["channel", "text"] })));
   assert.match(ask, /\n- S0: channel and text\n(- .*\n){4}- and 2 more\n\n/);
+});
+
+test("what the agent could not fill in is asked too: an address, code, a condition, and the app of a connection", posix, (t) => {
+  const s = sandbox(t), list = join(s.work, "list.json");
+  writeFileSync(list, JSON.stringify({ Data: { Entries: [...LIST.Entries, el("Intsvc.UnifiedHttpRequest", [at("step", "bpmn:ServiceTask")]), el("Intsvc.WaitForEvent", [at("step", "bpmn:ReceiveTask")])] } }));
+  const { ask } = s.run(["--name", "Claims"], { ...ON, ELEMENT_LIST_FILE: list }, "when a claim arrives [bpmn:StartEvent]:\n  get rate [Intsvc.UnifiedHttpRequest]\n  add up lines [BPMN.ScriptTask]\n  wait for the reply [Intsvc.WaitForEvent]\n  if it seems odd:\n    end: odd\n").json();
+  for (const line of ["Get rate: the address it calls", "Add up lines: what it should work out", "It seems odd: how to tell"]) assert.ok(ask.includes(`- ${line}\n`), ask);
+  assert.match(ask, /- Wait for the reply: a connection(, and which app it is for|\. I found)/);
 });
 
 test("the wording of the user's messages is read from SKILL.md, and a broken edit is named", (t) => {

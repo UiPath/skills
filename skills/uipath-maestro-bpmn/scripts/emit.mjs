@@ -35,6 +35,8 @@ const inside = (s) => { if (raise(s.steps)) (s.handlers ??= []).push({ kind: 'er
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// a step's own gap, as the user is asked about it
+const LACKS = { 'no script yet': 'what it should work out', 'no URL yet': 'the address it calls', 'no correlation reference yet': 'which message it waits for' };
 export function emit(ir, seed = {}, reserved = new Set()) {
   settle(ir.steps); settle(ir.anywhere);
   // items that run side by side would each count from the same number, so a loop that counts takes them one at a time
@@ -231,7 +233,7 @@ if (!named.has(name) && plain) {
       if (whole) for (const x of s.missing ?? []) ir.unwired.push(`${s.label}: ${x.says}`);
       if (whole) return handlers(again(whole, s.retry), s.handlers, ind, items);
       if (needsResource(s.el)) unbound(s.label, s.el, sid, s.out && v(s.out));
-      const empty = blank(s.el, s.target); if (empty) ir.unwired.push(`${s.label} (${empty})`);
+      const empty = blank(s.el, s.target); if (empty) { ir.unwired.push(`${s.label} (${empty})`); ir.blanks.push({ step: s.label, lacks: LACKS[empty] }); }
       return handlers(again(stepLine(s.el, s.target, o), s.retry), s.handlers, ind, items);
     }
     if (s.t === 'end') { s._id = id(s.label, 'end'); if (needsResource(s.el)) unbound(s.label, s.el, s._id + '_send'); return endLine(s.el, s.target, { id: s._id, name: s.label, pad }); }
@@ -267,7 +269,7 @@ if (!named.has(name) && plain) {
     if (!s.arms.some((a) => a.kw === 'else')) arms.push(`${pad}  { otherwise: true, label: 'Otherwise', body: (b) => b },`);
     return `${pad}.choose(${q(gid)}, [\n${arms.join('\n')}\n${pad}], { name: ${q(short(s.arms[0]?.says ?? s.arms[0]?.text ?? 'Decision') + '?')}${s.inclusive ? ', inclusive: true' : ''} })`;
   }).filter(Boolean).join('\n'); }
-  ir.unbound = []; ir.unwired = []; ir.conditions = []; ir.times = [...ir.startTimes];
+  ir.unbound = []; ir.unwired = []; ir.conditions = []; ir.blanks = []; ir.times = [...ir.startTimes];
   if (needsResource(ir.startEl)) unbound(ir.start, ir.startEl, 'Event_start');
   const body = chain(ir.steps, 1);
   const subs = ir.anywhere.map((h) => eventSub(h, 1, []));

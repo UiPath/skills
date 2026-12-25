@@ -20,6 +20,8 @@ export function lands(s) {
   return kept.map((k) => ({ ...k, whole: k.from === null && !isScript(s) }));
 }
 
+// Who began the process, or whom it is about.
+const STARTER = /^(submitter|requester|requestor|initiator|creator|author|applicant|claimant|employee|originator|sender)$/i;
 // The outline's lines that read a name in a way the process cannot follow, one message each. `held` has the names a process
 // that exists already holds. Run once the elements are known, before anything is written.
 const PRESSED = /^(decision|outcome|result|status|action|answer|response|choice)$/i;
@@ -65,6 +67,8 @@ export function misread(ir, held = new Map()) {
   });
   const asked = new Map(every.filter(isForm).flatMap((s) => (s.asks ?? []).map((n) => [n, s.out ?? s.label])));
   const value = (x, v) => { for (const k of ['name', 'js']) if (v[k]) v[k] = typed(x, read(v[k])); v.parts?.forEach((p) => p.name && value(x, p)); };
+  // a plain name something else reads is a value the start brings
+  const known = new Set(reads(ir, [], false));
   for (const s of every) {
     for (const x of s.values ?? []) value(x, x.value);
     if (s.shows) s.shows = s.shows.map((n) => typed(s, read(n)));
@@ -74,7 +78,7 @@ export function misread(ir, held = new Map()) {
     for (const [o, k, x] of lines) {
      const cond = condition(o[k]), pairs = cond?.js ? (/[=!]=|\b(includes|indexOf|localeCompare|startsWith|endsWith|match|test)\(/.test(cond.js) && new Set(valueReads(cond)).size > 1 ? [valueReads(cond)] : []) : (cond?.parts ?? []).filter((c) => /^[=!]=$/.test(c.op ?? '') && c.rhs[0] === '"').map((c) => [c.lhs, JSON.parse(c.rhs)]);
      for (const two of pairs) {
-      const isValue = (n) => /^[A-Za-z_]\w*(\.\w+)*$/.test(n) && (n.includes('.') || cond.js || set.has(n));
+      const isValue = (n) => /^[A-Za-z_]\w*(\.\w+)*$/.test(n) && (n.includes('.') || cond.js || set.has(n) || STARTER.test(partsOf(n)[0]) || known.has(n));
       if (two.every(isValue)) for (const n of two) { const [root, f] = n.split('.'); if (f ? pressed.has(root) && IDENTITY.test(f) : asked.has(n) && IDENTITY.test(n)) nobody(x, f ? root : asked.get(n)); }
      }
     }
@@ -101,13 +105,13 @@ function asText(ir, every, held) {
 }
 
 // Everything the outline reads, as written: "claim", "triage.rationale".
-function reads(ir, but = []) {
+function reads(ir, but = [], conditions = true) {
   const out = [];
   for (const s of all(ir)) {
     if (!but.includes(s)) for (const x of s.values ?? []) out.push(...valueReads(x.value));
     out.push(...(s.shows ?? []), ...(s.script ? valueReads({ js: s.script }) : []));
     if (s.t === 'loop') out.push(s.list);
-    for (const t of [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), ...(s.until ? [s.until] : [])]) {
+    if (conditions) for (const t of [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), ...(s.until ? [s.until] : [])]) {
       const c = condition(t);
       if (c?.js) out.push(...valueReads({ js: c.js })); else for (const p of c?.parts ?? []) if (p.lhs) out.push(p.lhs);
     }
