@@ -10,8 +10,8 @@ A light genome says what the automation does and how it is set up on UiPath, wit
 | this session, start | `State` is `before the build`, and no renderings of the export are on disk | [source-frameworks-guide.md](source-frameworks-guide.md) § Other frameworks — the framework migration pack, its items 1 and 2; then the pack's script writes the rendering of every object a run reaches |
 | this session, start | `State` is `before the build`, the automation acts on screens, and no complete target catalog is on disk | the pack's source guide § UI Target Locators, whose command writes the catalog. A locator it leaves open, because the source reads it from a settings table, a constant or an argument, is looked up there and written into the catalog |
 | builder | — | what its brief names (§ 2) |
-| builder | an application is in reach (For the build) | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md), before the first target |
-| an agent of its own, beside the two that check (§ 3) | For the build names a system to stand in for | [stand-ins-guide.md](stand-ins-guide.md) |
+| builder | a real application is in reach (For the build); a stand-in is none | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md), before the first target |
+| an agent of its own, after the two that check (§ 3) | For the build names a system to stand in for | [stand-ins-guide.md](stand-ins-guide.md) |
 | this session, once every correction is in the projects | the automation is to run on a stand-in | [stand-ins-guide.md](stand-ins-guide.md) § The automation on the stand-in, step 3, and § Running the cases |
 | this session, start | `State` is `as built`, and the live checks are to be done on a system that can be reached now | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md) § Live healing pass |
 | builder | `State` is `as built` | the projects and workflows the change touches, in place of the renderings; [existing-project-guide.md](existing-project-guide.md) § Building into an existing project |
@@ -24,7 +24,7 @@ A builder makes the brief's reads all at once, since one file after the other ca
 
 ### 1. Start
 
-The approved genome answers the configuration questions; none is asked again. Nothing is built until all of these hold:
+The approved genome answers the configuration questions; none is asked again, and one that For the build leaves without an answer, the stand-ins included, is asked now. Nothing is built until all of these hold:
 
 - `Approved` carries a date, Still Open reads "None.", and no line is marked `*[Inferred]*`. Otherwise put what is open to the user with what the automation would then do, write the answers in, show what they change, and write `Approved` on the yes. Nobody there to answer → name each question with who answers it, and stop.
 - Before the first build, the export is at its path and is the release the genome names. Missing → ask for it; without it there are no steps to build.
@@ -74,8 +74,8 @@ workflows of a project together, several Write calls in one message (up to about
 one command that prints only the errors: every message carries all that was read before it.
 
 Yours: <PROJECTS, each with the objects it takes over>, in <PROJECTS_DIR>. Working folder: <WORK_DIR>.
-Keep to § 2 Build of the build guide, from "What the builder keeps to" on. Once a project's workflows validate, analyze,
-build and pack it. Then check your part as § 3 says for the builder.
+Keep to § 2 Build of light-build-guide.md, from "What the builder keeps to" on. Once a project's workflows validate, analyze,
+build and pack it. Run none: its settings hold the real addresses, and its mail goes out from this machine's mailbox. Then check your part as § 3 says for the builder.
 Ask nobody. Return: what is built and validates; where you had to differ from the export or the genome, and why;
 each question that decides what is written, sent, paid or skipped, with what each answer does to one real case; and what
 has to be set up before the first run that the genome does not name (a package, a folder, a screen size, the robot's logging
@@ -124,6 +124,7 @@ Then invoke <OWNING_SKILLS> and correct each one as they say, in <YOUR FILES> al
 A selector is corrected in its Object Repository element, and the activities linked to it are linked again: a run takes the
 element's text, so one typed into the workflow alone validates, builds and then fails.
 Another agent corrects <OTHER FILES> at the same time: a command refused because another project is loaded is repeated.
+Run no workflow: the settings hold the real addresses.
 Ask nobody. What the old automation does is no question: build it, or say what in UiPath stands in its way. Return: each
 difference with what you changed; each one in files that are not yours; each question that neither the export nor the
 genome answers and that decides what is written, sent, paid or skipped, with what each answer does to one real case; and
@@ -131,9 +132,9 @@ each thing only a run or the real application can show, as a row for the live ch
 Check | Why | Needs (read-only, or run) | State (open).
 ```
 
-**Where For the build names a system to stand in for,** a third agent starts in the same message, on the builder's model. Its brief: "Follow <SKILL_DIR>/references/stand-ins-guide.md, for <SYSTEMS>, <the selectors alone | the selectors, and the runs prepared>. What was decided: <GENOME_MD>. The source: <OBJECT_RENDERINGS that work with them>, <TARGET_CATALOG>, and where it keeps and joins its locators and addresses: <PLACES>. Projects, read-only: <PROJECTS_DIR>; work on a copy, since two others correct them meanwhile. Your folder: <WORK_DIR>/stand-in. Invoke <OWNING_SKILLS> for the workflows you write. Work with absolute paths and write nothing outside your folder. Ask nobody." It alone uses the screen until it returns.
+**Where For the build names a system to stand in for,** a third agent starts once both have returned, on the builder's model: at most two run at once, and it tries what they corrected. Its brief: "Follow <SKILL_DIR>/references/stand-ins-guide.md, for <SYSTEMS>, <the selectors alone | the selectors, and the runs prepared>. What was decided: <GENOME_MD>. The source: <OBJECT_RENDERINGS that work with them>, <TARGET_CATALOG>, and where it keeps and joins its locators and addresses: <PLACES>. Projects, read-only: <PROJECTS_DIR>; work on a copy. Your folder: <WORK_DIR>/stand-in. Invoke <OWNING_SKILLS> for the workflows you write. Work with absolute paths and write nothing outside your folder. Ask nobody." It alone uses the screen until it returns.
 
-**This session makes the changes that are left itself,** with the owning skills: what touches both halves, the selectors the stand-ins showed to be wrong (in the Object Repository and in every activity linked to the element), what the export, the genome or an earlier answer settles, and what the user's answers change, those given after the final message included. It then compares every linked activity and card with its element and screen ([ui-target-migration-guide.md § UI targets](ui-target-migration-guide.md), linking rule 2), packs each changed library under a new version, installs it in the projects that use it, analyzes, builds and packs every project, and runs what can be run where it is: on an application only as For the build allows, and on a stand-in the cases its agent prepared, as [stand-ins-guide.md § Running the cases](stand-ins-guide.md) says.
+**This session makes the changes that are left itself,** with the owning skills: what touches both halves, the selectors the stand-ins showed to be wrong (in the Object Repository and in every activity linked to the element), what the export, the genome or an earlier answer settles, and what the user's answers change, those given after the final message included. It then compares every linked activity and card with its element and screen ([ui-target-migration-guide.md § UI targets](ui-target-migration-guide.md), linking rule 2), packs each changed library under a new version, installs it in the projects that use it, analyzes, builds and packs every project, and runs of the projects as they stand only what reaches nothing outside this machine, or an application as For the build allows. On a stand-in it runs the cases that agent prepared, as [stand-ins-guide.md § Running the cases](stand-ins-guide.md) says.
 
 Without subagents, this session does all three directions and the corrections.
 
