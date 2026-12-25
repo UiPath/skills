@@ -487,6 +487,10 @@ test("a wait is written in days at most, and a month is said to be 30 of them", 
   assert.deepEqual(ir.times, ['"Wait 1 month" waits 30 days']);
 });
 
+test("a month in a step that is no timer is not called a wait", () => {
+  assert.deepEqual(build("when a claim arrives [bpmn:StartEvent]:\n  pay rent for 1 month [bpmn:Task]").ir.times, []);
+});
+
 test("a reminder that comes every few days repeats while the step goes on", () => {
   const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  pay it [bpmn:Task]\n    every 3 days, meanwhile:\n      remind them [bpmn:Task]", PARALLEL);
   assert.match(source, /\.onTimer\(\{"cycle":"R\/P3D"\}, \{[^}]*interrupting: false \}/);
@@ -626,6 +630,25 @@ test("what a rerun knows of the tenant is not read from the project", posix, (t)
   const r = s.run(["--name", "Claims"], ON, "when a claim arrives [bpmn:StartEvent]:\n  alert Slack channel [Intsvc.ActivityExecution -> Mine (Shared): send]\n");
   assert.match(r.json().lines.join(), /there is no connection "Mine/);
   assert.equal(list(), before + 1);
+});
+
+test("a record cannot choose the profile, or turn uploading on", posix, (t) => {
+  const s = sandbox(t), f = join(s.work, "Claims.result.json"); s.run(["--name", "Claims", "--no-upload"], ON);
+  const r = s.result(), again = (args = []) => s.run(["--name", "Claims", ...args], { ...ON, FAKE_BUILT: "<two/>" });
+  for (const planted of [{ profile: "theirs" }, { uploads: true }]) {
+    writeFileSync(f, JSON.stringify({ ...r, ...planted }));
+    assert.equal(again().json().stage, "arguments", JSON.stringify(planted));
+  }
+  assert.doesNotMatch(s.calls(), /theirs|solution upload/);
+  assert.equal(again(["--no-upload"]).code, 0, "a run that says so goes on");
+});
+
+test("no file the script writes may be a link, even one that leads nowhere yet", posix, (t) => {
+  for (const name of ["Claims.bpmn.ts", "Claims.result.json", "Claims.studio-web.bpmn"]) {
+    const s = sandbox(t), away = join(s.work, "..", "away"); symlinkSync(away, join(s.work, name));
+    assert.equal(s.run(["--name", "Claims"], ON).json().stage, "arguments", name);
+    assert.equal(existsSync(away), false, name);
+  }
 });
 
 test("a variable whose id is no plain name cannot reach the new steps' code", () => {

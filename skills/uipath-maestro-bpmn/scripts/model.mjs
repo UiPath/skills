@@ -31,11 +31,17 @@ const opt = options(process.argv.slice(2), {
 if (!opt.outline) fail('arguments', 'Pass --outline <file>, or --outline - to read it from standard input.');
 if (opt.solution && opt.noSolution) fail('arguments', 'Pass --solution or --no-solution, not both.');
 const out = resolve(opt.out), source = join(out, `${opt.name}.bpmn.ts`), resultFile = join(out, `${opt.name}.result.json`);
+const copy = join(out, `${opt.name}.studio-web.bpmn`), link = (f) => { try { return lstatSync(f).isSymbolicLink(); } catch { return false; } };
+if ([source, resultFile, copy].some(link)) fail('arguments', 'A file this script writes is a link to another file. Nothing was changed.');
+// What decides where a run signs in and whether it uploads is kept in the user's own folder, not beside the source: others
+// may write to a project. So are the tenant's answers, which decide the connection a step uses.
+const cache = join(homedir(), '.cache', 'uipath-maestro-bpmn', `${createHash('sha256').update(resultFile).digest('hex').slice(0, 32)}.json`);
+const kept = (() => { try { const k = JSON.parse(readFileSync(cache, 'utf8')); return Array.isArray(k.seen) ? k : null; } catch { return null; } })();
 // A run after the first rebuilds what the first one made, so it needs that run's own record of it.
 let was = null;
 try {
   const r = JSON.parse(readFileSync(resultFile, 'utf8')), text = (x) => (typeof x === 'string' ? x : undefined), { processId, migrationVersion, entryPointId } = r.seed;
-  if (text(r.project) && [processId, entryPointId].every(text)) was = { project: resolve(out, r.project), solution: text(r.solution) && resolve(out, r.solution), profile: text(r.profile), uploads: r.uploads === true, uploaded: text(r.uploaded), url: text(r.url), written: r.written ?? {}, seed: { processId, migrationVersion: text(migrationVersion) ?? null, entryPointId } };
+  if (text(r.project) && [processId, entryPointId].every(text)) was = { project: resolve(out, r.project), solution: text(r.solution) && resolve(out, r.solution), profile: kept?.profile, uploads: kept?.uploads === true, uploaded: kept?.uploaded ?? text(r.uploaded), url: kept?.url, says: { profile: text(r.profile), uploads: r.uploads === true }, written: r.written ?? {}, seed: { processId, migrationVersion: text(migrationVersion) ?? null, entryPointId } };
 } catch {}
 if (!was || !existsSync(source) || !existsSync(join(was.project, `${opt.name}.bpmn`))) was = null;
 else if (fingerprint(source) !== was.written.source || fingerprint(join(was.project, `${opt.name}.bpmn`)) !== was.written.bpmn) fail('edited', 'The process was changed by hand since this script wrote it, and a rebuild would lose that. Nothing was changed.', { source, next: 'Carry on in the source, then run finish.mjs --name <Name>.' });
@@ -44,9 +50,11 @@ else if (fingerprint(source) !== was.written.source || fingerprint(join(was.proj
 if (was) {
   const named = { project: opt.project && resolve(out, opt.project), solution: opt.solution && resolve(out, opt.solution) }, real = (d) => { try { return realpathSync(d); } catch { return resolve(d); } }, under = (d, root) => { const r = relative(real(root), real(d)); return r === '' || !(r.startsWith('..') || isAbsolute(r)); };
   const here = (d, own) => !d || under(d, out) || (own && d === own) || (named.solution && under(d, named.solution));
-  if ([source, join(was.project, `${opt.name}.bpmn`)].some((f) => lstatSync(f).isSymbolicLink())) fail('arguments', 'The process is a link to another file. Nothing was changed.');
+  if (link(join(was.project, `${opt.name}.bpmn`))) fail('arguments', 'The process is a link to another file. Nothing was changed.');
   if (!here(was.project, named.project) || !here(was.solution, named.solution) || (named.project && was.project !== named.project) || (named.solution && was.solution !== named.solution) || (opt.noSolution && was.solution))
     fail('arguments', `${opt.name} was built with another --project, --solution or --no-solution. Nothing was changed.`, { project: was.project, solution: was.solution, next: 'Pass the options of the first run again, or another --name.' });
+  if (!opt.profile && was.says.profile !== was.profile) fail('arguments', `${opt.name} may have been built with another profile. Nothing was changed.`, { profile: was.says.profile ?? null, next: 'Pass --profile <name>, with the profile the user signs in with.' });
+  if (!opt.upload && !opt.noUpload && was.says.uploads && !was.uploads) fail('arguments', `${opt.name} was not uploaded by a run on this computer. Nothing was changed.`, { next: 'Pass --upload when the user wants it in Studio Web, else --no-upload.' });
 }
 const run = runner(opt.profile ?? was?.profile);
 
@@ -66,11 +74,7 @@ async function signIn() {
   step('Sign in', t);
   return r.ok ? null : r.message ?? 'the sign-in did not finish';
 }
-// What the tenant answered is kept for the next run in the user's own folder, not beside the source: it decides which
-// connection a step uses, and others may write to a project.
-const cache = join(homedir(), '.cache', 'uipath-maestro-bpmn', `${createHash('sha256').update(resultFile).digest('hex').slice(0, 32)}.json`);
-const kept = () => { try { const k = JSON.parse(readFileSync(cache, 'utf8')); return Array.isArray(k.seen) ? k : null; } catch { return null; } };
-const keep = async () => { if (binds.seen().length) try { mkdirSync(dirname(cache), { recursive: true, mode: 0o700 }); writeFileSync(cache, JSON.stringify({ account: await account(), seen: binds.seen() }), { mode: 0o600 }); } catch {} };
+const keep = async (record) => { try { const seen = binds.seen(); mkdirSync(dirname(cache), { recursive: true, mode: 0o700 }); writeFileSync(cache, JSON.stringify({ profile: record.profile, uploads: record.uploads, uploaded: record.uploaded, url: record.url, ...(seen.length ? { account: await account(), seen } : { seen: [] }) }), { mode: 0o600 }); } catch {} };
 // Who the tenant's answers were read as, so a later run under another account or tenant asks again.
 let who;
 const account = () => (who ??= run(['login', 'status', '--output', 'json']).then(({ data: d }) => (d.Status === 'Logged in' ? createHash('sha256').update(JSON.stringify([opt.profile ?? was?.profile, d.BaseUrl, d.Organization, d.OrganizationName, d.Tenant, d.TenantName, d.UserId, d.UserEmail])).digest('hex').slice(0, 16) : null)));
@@ -111,7 +115,7 @@ const binds = binder(run, out);
 const unbindable = [];
 if (all(ir).some((s) => s.bind)) {
   const t = now(), why = uploads ? await signedIn : null;
-  if (!why && was) { const k = kept(); if (k) binds.trust(k.seen, await account(), k.account); }
+  if (!why && was) if (kept?.seen.length) binds.trust(kept.seen, await account(), kept.account);
   const wrong = why ? [] : await binds.bind(ir);
   step('Find the named resources', t);
   if (was && wrong.length) fail('outline', 'Fix each line below, then run the same command once more. Nothing was changed.', { lines: wrong });
@@ -171,7 +175,7 @@ async function stop(stage, detail) {
   if (p.failed) fail('scaffold', 'Creating the project failed.', { detail: p.failed });
   if (was) { writeFileSync(source, last.source); writeFileSync(join(p.dir, `${ir.name}.bpmn`), last.bpmn); await run(['maestro', 'bpmn', 'refresh', p.dir, '--output', 'json']); fail(stage, `${stage} failed. The project is as it was.`, { detail, next: 'Fix the outline, then run the same command once more.' }); }
   const made = { project: p.dir, source, solution: p.solution, profile: opt.profile, uploads, seed, needs: [], written: { source: fingerprint(source), bpmn: fingerprint(join(p.dir, `${ir.name}.bpmn`)) } };
-  writeFileSync(resultFile, JSON.stringify(made, null, 1) + '\n'); await keep();
+  writeFileSync(resultFile, JSON.stringify(made, null, 1) + '\n'); await keep(made);
   fail(stage, `${stage} failed.`, { detail, project: p.dir, source, next: 'When the detail is about something the outline says, fix the outline and run the same command once more. Else fix the source, then references/workflow-guide.md, from step 5.' });
 }
 async function build() {
@@ -223,7 +227,7 @@ const record = { project: p.dir, source, solution: p.solution, profile: opt.prof
 if (uploads && p.solution) {
   const why = await signedIn, there = why ? null : await checkingCloud;
   if (there?.edited) {
-    const copy = join(out, `${ir.name}.studio-web.bpmn`); copyFileSync(there.edited, copy);
+    copyFileSync(there.edited, copy);
     writeFileSync(source, last.source); writeFileSync(bpmn, last.bpmn); await run(['maestro', 'bpmn', 'refresh', p.dir, '--output', 'json']);
     fail(...editedStop(copy, source));
   }
@@ -246,8 +250,8 @@ for (const n of notOffered) if (!needs.some((k) => k.step === n.step)) needs.pus
 const notWired = [...new Set(ir.unwired)];
 Object.assign(record, { needs, notWired, checkTimes: ir.times, notOffered, written: { source: fingerprint(source), bpmn: fingerprint(bpmn) } });
 // ---------- what the agent does with it ----------
-const link = answer.url;
-const say = answer.signInError ? `Sign-in failed: ${answer.signInError.replace(/\.$/, '')}.` : answer.uploadError ? `Upload failed: ${answer.uploadError.replace(/\.$/, '')}. Files are in ${p.dir}.` : link ? `Model uploaded: ${link}` : `Model saved: ${bpmn}`;
+
+const say = answer.signInError ? `Sign-in failed: ${answer.signInError.replace(/\.$/, '')}.` : answer.uploadError ? `Upload failed: ${answer.uploadError.replace(/\.$/, '')}. Files are in ${p.dir}.` : answer.url ? `Model uploaded: ${answer.url}` : `Model saved: ${bpmn}`;
 const rows = needs.map((n) => ({ step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(n.found ? { found: binds.offer(n) } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
 const more = !answer.signInError && !answer.uploadError && (rows.some((n) => n.found) || unbindable.length || notWired.length);
 const next = more
@@ -255,6 +259,6 @@ const next = more
   : 'Send `say` and end the turn.';
 const told = { ...answer, say, next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
 writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');
-await keep();
+await keep({ ...record, ...answer });
 console.log(JSON.stringify(told, null, 1));
 process.exit(0);
