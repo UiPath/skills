@@ -660,6 +660,15 @@ test("what a person picks from is the step's buttons, and a second list a field"
   assert.match(on('  check it [bpmn:Task]\n    on error:\n      failure = review step failed').source, /"failure": "review step failed"/);
 });
 
+test("a time alone after \"on\" is a deadline on a stage and on a step", () => {
+  const on = (event) => build(`when order placed [bpmn:StartEvent]:\n  group Review:\n    check order [bpmn:Task]\n      ${event("2 hours")}:\n        end: slow\n    ${event("14 days")}:\n      end: late`, TIMERS);
+  const { errors, source } = on((d) => `on ${d}`);
+  assert.equal(errors, undefined);
+  const timers = (text) => [...text.matchAll(/\.onTimer\("(\w+)".*?interrupting: (\w+)/g)].map((m) => m.slice(1));
+  assert.deepEqual(timers(source), [["PT2H", "true"], ["P14D", "true"]]);
+  assert.deepEqual(timers(source), timers(on((d) => `on timeout ${d}`).source));
+});
+
 test("a loop's item may have a name in words", () => {
   const { errors, source } = build("when invoice arrives [bpmn:StartEvent]:\n  for each purchase order in invoice.purchaseOrders, one at a time:\n    if purchase order.amount > 5:\n      last = purchase order.number\n    ask buyer [Actions.HITL]\n      show purchase order.number");
   assert.equal(errors, undefined);
