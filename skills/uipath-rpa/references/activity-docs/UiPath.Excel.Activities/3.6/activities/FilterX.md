@@ -6,7 +6,7 @@ Creates a filter in a range, table, or sheet based on the values in a single col
 
 **Package:** `UiPath.Excel.Activities`
 **Platform:** Windows only
-**Required Scope:** `ExcelApplicationCard`
+**Required Scope:** `ExcelApplicationCard`. How to nest the activity in it and write ranges, cells, and sheets: [Scope and references in XAML](../overview.md#scope-and-references-in-xaml)
 
 ## Properties
 
@@ -69,25 +69,29 @@ Creates a filter in a range, table, or sheet based on the values in a single col
 <excel:ExcelApplicationCard DisplayName="Excel Application Scope">
   <!-- Basic filter example -->
   <excel:FilterX
-    Range="[MyRange]"
+    Range="[Excel.Sheet(&quot;Sheet1&quot;)]"
     ColumnName="Status"
     ClearFilter="False"
     DisplayName="Filter">
     <excel:FilterX.FilterArgument>
-      <excel:FilterArgument Mode="Basic">
-        <excel:FilterArgument.BasicFiltersArgument>
-          <excel:BasicFilterArgument>
-            <excel:BasicFilterArgument.BasicFilters>
-              <InArgument x:TypeArguments="x:String">Active</InArgument>
-              <InArgument x:TypeArguments="x:String">Pending</InArgument>
-            </excel:BasicFilterArgument.BasicFilters>
-          </excel:BasicFilterArgument>
-        </excel:FilterArgument.BasicFiltersArgument>
-      </excel:FilterArgument>
+      <filter:FilterArgument Mode="Basic">
+        <filter:FilterArgument.BasicFiltersArgument>
+          <filter:BasicFilterArgument>
+            <filter:BasicFilterArgument.BasicFilters>
+              <scg:List x:TypeArguments="InArgument(x:String)" Capacity="4">
+                <InArgument x:TypeArguments="x:String">Active</InArgument>
+                <InArgument x:TypeArguments="x:String">Pending</InArgument>
+              </scg:List>
+            </filter:BasicFilterArgument.BasicFilters>
+          </filter:BasicFilterArgument>
+        </filter:FilterArgument.BasicFiltersArgument>
+      </filter:FilterArgument>
     </excel:FilterX.FilterArgument>
   </excel:FilterX>
 </excel:ExcelApplicationCard>
 ```
+
+`filter` is `xmlns:filter="clr-namespace:UiPath.Excel.Activities.Business.Filter;assembly=UiPath.Excel.Activities"` and `scg` is `xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib"`. `BasicFilters` needs the explicit list: without it the file does not load (`Collection property ... is null`).
 
 ## Notes
 - The `FilterArgument` property is not directly visible in the designer; instead, the designer exposes `BasicFilter` and `AdvancedFilter` views.

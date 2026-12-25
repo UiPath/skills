@@ -8,6 +8,48 @@ Activities for reading, writing, and manipulating Excel workbooks, CSV files, ch
 
 - [XAML Activities Reference](activities/) — Per-activity documentation for XAML workflows
 
+## Scope and references in XAML
+
+This applies to the Windows activities that need `ExcelApplicationCard`. The activity pages shorten their examples: they show the activity directly inside the card, but XAML loads only when it is inside the card's `Body`:
+
+```xml
+<excel:ExcelApplicationCard WorkbookPath="[filePath]" DisplayName="Use Excel File">
+  <excel:ExcelApplicationCard.Body>
+    <ActivityAction x:TypeArguments="ue:IWorkbookQuickHandle">
+      <ActivityAction.Argument>
+        <DelegateInArgument x:TypeArguments="ue:IWorkbookQuickHandle" Name="Excel" />
+      </ActivityAction.Argument>
+      <Sequence DisplayName="Do">
+        <excel:ReadRangeX Range="[Excel.Sheet(&quot;Sheet1&quot;).Range(&quot;A1:C10&quot;)]" SaveTo="[dt_Rows]" DisplayName="Read Range" />
+      </Sequence>
+    </ActivityAction>
+  </excel:ExcelApplicationCard.Body>
+</excel:ExcelApplicationCard>
+```
+
+A range, cell, sheet, or table is an expression on `Excel`, the delegate argument of the card. A plain string such as `Range="A1:C10"` fails validation (`Literal only supports value types and the immutable type System.String`).
+
+| Reference | Expression | Attribute value |
+|---|---|---|
+| Whole sheet | `Excel.Sheet("Sheet1")` | `[Excel.Sheet(&quot;Sheet1&quot;)]` |
+| Range | `Excel.Sheet("Sheet1").Range("A1:C10")` | `[Excel.Sheet(&quot;Sheet1&quot;).Range(&quot;A1:C10&quot;)]` |
+| Cell | `Excel.Sheet("Sheet1").Cell("B5")` | `[Excel.Sheet(&quot;Sheet1&quot;).Cell(&quot;B5&quot;)]` |
+| Table | `Excel.Table("Table1")` | `[Excel.Table(&quot;Table1&quot;)]` |
+| Pivot table | `Excel.Sheet("Sheet1").PivotTable("PivotTable1")` | `[Excel.Sheet(&quot;Sheet1&quot;).PivotTable(&quot;PivotTable1&quot;)]` |
+| Chart | `Excel.Sheet("Sheet1").Chart("Chart 1")` | `[Excel.Sheet(&quot;Sheet1&quot;).Chart(&quot;Chart 1&quot;)]` |
+| Workbook | `Excel` | `[Excel]` |
+
+The attribute values are for VB projects.
+
+Declare the namespaces that the file uses:
+
+```xml
+xmlns:excel="clr-namespace:UiPath.Excel.Activities.Business;assembly=UiPath.Excel.Activities"
+xmlns:ue="clr-namespace:UiPath.Excel;assembly=UiPath.Excel.Activities"
+```
+
+`TextExpression.ReferencesForImplementation` must list `<AssemblyReference>UiPath.Excel.Activities</AssemblyReference>`. Without it, validation fails with `BC30002: Type 'UiPath.Excel.IReadRangeRef' is not defined`.
+
 ## Activities
 
 ### Cross-Platform — CSV

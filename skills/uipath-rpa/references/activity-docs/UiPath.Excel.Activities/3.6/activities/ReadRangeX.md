@@ -6,7 +6,7 @@ Reads the value of an Excel range as a DataTable.
 
 **Package:** `UiPath.Excel.Activities`
 **Platform:** Windows only
-**Required Scope:** `ExcelApplicationCard`
+**Required Scope:** `ExcelApplicationCard`. How to nest the activity in it and write ranges, cells, and sheets: [Scope and references in XAML](../overview.md#scope-and-references-in-xaml)
 
 ## Properties
 
@@ -40,7 +40,7 @@ Reads the value of an Excel range as a DataTable.
 ```xml
 <excel:ExcelApplicationCard DisplayName="Excel Application Scope">
   <excel:ReadRangeX
-    Range="[MyRange]"
+    Range="[Excel.Sheet(&quot;Sheet1&quot;).Range(&quot;A1:C10&quot;)]"
     HasHeaders="True"
     VisibleOnly="True"
     SaveTo="[OutputDataTable]"
