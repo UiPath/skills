@@ -117,9 +117,10 @@ Diff-by-hash source sync into a Studio Web project (same credential env vars as 
 
 ## Solution registration
 
-JS/TS projects have no `uip function init` (Python-only) and need none — the `uipath.json` marker already identifies the project:
+The function scaffold includes the `project.uiproj` that Studio Web needs to open the project. A function made by an older CLI may have only `uipath.json`: `projects add` still accepts it and it deploys, but Studio Web cannot load it. Run `uip function init` in such a folder **before** you register it; it writes the missing file.
 
 ```bash
 uip solution projects add <FUNCTION_PROJECT_PATH>
+uip solution projects import <FUNCTION_PROJECT_PATH>   # instead of add: copies a project from outside the solution, then registers it
 uip solution pack   # packs the function project in-process; no separate uip function pack needed
 ```

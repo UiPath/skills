@@ -268,6 +268,16 @@
   "uipath-coded-apps": {
     "allow": [
       {
+        "file": "references/move-app-into-solution.md",
+        "command": "codedapp init",
+        "reason": "Deliberate Node-only steps: only the SKILL.md sections that the studioweb flavor replaces link to this reference, and the host-scope block says the codedapp CLI is not available in Studio Web."
+      },
+      {
+        "file": "references/move-app-into-solution.md",
+        "command": "function init",
+        "reason": "Deliberate Node-only steps: only the SKILL.md sections that the studioweb flavor replaces link to this reference, and the host-scope block says the codedapp CLI is not available in Studio Web."
+      },
+      {
         "file": "references/pack-publish-deploy.md",
         "command": "update",
         "reason": "The row is for `uip codedapp deploy` on a CLI older than 1.204.0. Studio Web cannot run `uip codedapp` at all, and the studioweb host-scope note at the top of this file says its commands are handed to the user to run on their machine, where `uip update` (after the pinned `npm i -g`) is the right upgrade."
