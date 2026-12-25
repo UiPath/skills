@@ -102,6 +102,18 @@ A reply a reviewer sends back (`Request Resend`) also returns to `wait`, and the
 The reply arm is `.receiveMessage()`, not `.intermediateCatchEvent({ message })`.
 The typed node carries the correlation `reference` and lands the reply in `outputVar`; the plain form has no correlation option in the builder, so a reply could not be matched to this instance.
 `.receiveMessage()` waits for a Maestro message: whatever receives the vendor's reply (an intake process on the mailbox or portal) sends `VendorDocumentReply` with the same reference, as a `Maestro.SendMessageEvent` activity whose `Reference` input is the key.
+That activity also needs the message's schema, in `context`, as JSON text. A schema object there compiles to `[object Object]`, which `check` and `validate` accept:
+
+```ts
+.activity('sendReply', 'Maestro.SendMessageEvent', {
+  context: {
+    name: 'VendorDocumentReply',
+    inputSchema: JSON.stringify({ type: 'object', properties: { Reference: { type: 'string' } }, required: ['Reference'] }),
+  },
+  inputs: { Reference: '=js:vars.correlationKey' },
+})
+```
+
 The local engine passes a receive straight through, so only a live run shows a reply being matched.
 
 | Node | Builder | Role |
