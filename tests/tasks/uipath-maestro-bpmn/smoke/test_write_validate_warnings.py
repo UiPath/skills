@@ -127,7 +127,7 @@ def test_judge_reads_what_the_writer_writes() -> None:
         if c["type"] == "run_command" and "write_validate_warnings.py" in c["command"]
     )
     assert command.endswith(" .validate-warnings.txt")
-    assert _warnings_judge()["files"] == [".validate-warnings.txt"]
+    assert _warnings_judge()["files"] == [".validate-warnings.txt", "LoyaltyDiscount.result.json"]
 
 
 def test_clean_report_rule_allows_a_value_assumption() -> None:

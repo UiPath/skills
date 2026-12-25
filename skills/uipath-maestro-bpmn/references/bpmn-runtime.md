@@ -5,7 +5,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 ## Variables and the process contract
 
 <!-- RULE:bpmn.variables.public-scope -->
-- Declare the public contract with `.input()`/`.output()`, not `.var()`. Top-level input scopes to the manual start; top-level output scopes to the end event whose mapping writes it (`elementId`); `.var()` is internal state. Use `elementId` only for element scope.
+- Declare the public contract with `.input()`/`.output()`, not `.var()`. Top-level input scopes to the manual start; when the process starts on a message, timer or connector event, name that start in the input's `elementId`, or `validate` warns that it is `read but never assigned`; top-level output scopes to the end event whose mapping writes it (`elementId`); `.var()` is internal state. Use `elementId` only for element scope.
 
 <!-- RULE:bpmn.variables.output-end-mapping -->
 - A process returns only what its end event maps. A task that writes an `.output()` variable directly (`outputs: { score: '…' }`) sets it in the run, but the caller and job receive `null`; validation/completion pass, Maestro debug reveals it, and local `flow-debug` does not ([offline checks](operate.md#debug--a-controlled-studio-web-run)). Compute into a variable (owned as `bpmn.variables.process-var-updates` says), map it at each end event that finishes the process (a terminate or message end event with `updates: { score: '=js:vars.scoreValue' }`, because another end event may own the `.output()`), and read that variable before the event, never `.output()`:
@@ -27,7 +27,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 <!-- RULE:bpmn.variables.inputs-through-start -->
 - Inputs belong to the start event; later `vars.<inputId>` is `A variable is unresolved`, and `validate` may warn `VARIABLE_NOT_SET`, which must be fixed. At the start, map each read input into a start-scoped variable and read that variable. If already mapped, read that row's `var` and add no row.
   ```ts
-  .input('amount', 'number')
+  .input('amount', 'number', { elementId: 'start' })
   .var('amountIn', 'number', { elementId: 'start' })
   .var('total', 'number')
   .startEvent('start', { payload: { type: 'BPMN.Variables', outputRows: [

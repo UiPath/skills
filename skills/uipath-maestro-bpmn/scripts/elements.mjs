@@ -1,0 +1,111 @@
+// The element registry, and the checks an outline passes before anything is written: each tag names an element the
+// registry offers at that place, Maestro runs it, the builder SDK can write it there, and every line can run.
+// Shared by model.mjs and its test.
+import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceArmLine, isActivity } from './recipes.mjs';
+
+// The element list command's `Data` -> Map of lowercase id -> entry, or null when it holds none.
+export function normalize(data) {
+  const entries = (data?.Entries ?? []).map((e) => ({ id: e.Id, kind: e.Kind, label: e.Label, executes: e.Executes, flag: e.FeatureFlag, version: e.Version, variantOf: e.VariantOf,
+    targets: e.Placements.map((t) => ({ placement: t.Placement, element: t.BpmnElement, def: t.EventDefinition, scope: t.Scope, interrupting: t.Interrupting, flag: t.FeatureFlag })) }));
+  return entries.length ? new Map(entries.map((e) => [e.id.toLowerCase(), e])) : null;
+}
+// Where a tag stands decides which of its element's placements it uses.
+export const PLACE = {
+  start: (t) => t.placement === 'start' && (t.scope ?? 'root') === 'root',
+  step: (t) => t.placement === 'step' || t.placement === 'intermediate',
+  end: (t) => t.placement === 'end',
+  boundary: (t) => t.placement === 'boundary',
+  eventStart: (t) => t.placement === 'start' && t.scope === 'eventSubprocess',
+  raceArm: (t) => t.placement === 'intermediate' && t.element === 'bpmn:IntermediateCatchEvent',
+};
+export const WHERE = { start: 'start the process', step: 'be a step', end: 'end a path', boundary: 'be a handler on a step or group', eventStart: 'start an "anywhere" handler', raceArm: 'be an arm of "wait for first of"' };
+// Can the builder SDK write this element here? Each writer returns null when it cannot.
+export const writable = (n, e, t) => ({
+  start: () => startLine(e, t, { id: 'x', name: 'x' }), step: () => stepLine(e, t, { id: 'x', name: 'x' }), end: () => endLine(e, t, { id: 'x', name: 'x' }),
+  boundary: () => boundaryCall(e, t, { id: 'x', name: 'x', interrupting: true }, '(b) => b'), eventStart: () => eventSubProcessOpts(e, t, { name: 'x', interrupting: true }),
+  raceArm: () => raceArmLine(e, t, { id: 'x', name: 'x', pad: '' }),
+}[n.at]() !== null);
+// What a step is written as when this uip's list does not offer its element: the same work through another element, or
+// the BPMN shape of that work with no action chosen. An id the list offers is always used as asked.
+const MESSAGE = { step: 'bpmn:IntermediateCatchEvent|bpmn:MessageEventDefinition', raceArm: 'bpmn:IntermediateCatchEvent|bpmn:MessageEventDefinition', boundary: 'bpmn:BoundaryEvent|bpmn:MessageEventDefinition', eventStart: 'bpmn:StartEvent|bpmn:MessageEventDefinition', start: 'bpmn:StartEvent|bpmn:MessageEventDefinition' };
+const SEND = { step: 'bpmn:SendTask', end: 'bpmn:EndEvent|bpmn:MessageEventDefinition' };
+const AUTOMATED = { step: 'bpmn:ServiceTask' };
+const NEAREST = [
+  [/^Actions\.HITL\|/, { step: 'Actions.HITL' }],
+  [/^DataFabric\.(Read|Create|Update|Delete)Record$/, { step: 'Intsvc.ActivityExecution' }],
+  [/^Orchestrator\.BusinessRules$/, { step: 'bpmn:BusinessRuleTask' }],
+  [/^Maestro\.ReceiveMessageEvent$|^Queue\.WaitForEvent$|^Orchestrator\.QueueItemAdded$/, MESSAGE],
+  [/^Maestro\.SendMessageEvent$|^ConversationalService\.QueueServiceMessage$/, SEND],
+  [/^IXP\.Extraction$/, AUTOMATED],
+  [/^Orchestrator\.(BulkAddQueueItems|DeleteQueueItems|ExecuteFunctionAsync|GetQueueItems|GetTransactionItem|PostponeTransactionItem|SetTransactionProgress|SetTransactionStatus|Start(CaseMgmt|Flow)Process(Async)?)$/, AUTOMATED],
+];
+const nearest = (n, CAT) => {
+  const id = NEAREST.find(([re]) => re.test(n.pin))?.[1][n.at];
+  return id && (CAT.get(`${id}${n.meanwhile ? '|nonInterrupting' : ''}`.toLowerCase()) ?? CAT.get(id.toLowerCase()));
+};
+// Gives each tagged node its element (`el`) and placement (`target`); returns what is wrong, one line each.
+// `available` gets, per place, the ids offered there when a tag is not in the list: the list can differ by CLI version.
+export function resolveTags(nodes, CAT, available = {}) {
+  const errors = [];
+  for (const n of nodes) {
+    const where = `line ${n.n} "${n.src}"`, e = CAT.get(n.pin.toLowerCase()) ?? nearest(n, CAT);
+    if (!e) {
+      errors.push(`${where}: "${n.pin}" is not in this uip's element list; use one of the ids under "available"`);
+      available[n.at] ??= [...CAT.values()].filter((x) => x.executes !== false && x.targets.some((y) => PLACE[n.at](y) && writable(n, x, y))).map((x) => x.id);
+      continue;
+    }
+    if (e.executes === false) { errors.push(`${where}: ${e.id} is drawing only: Maestro does not run it`); continue; }
+    let ts = e.targets.filter(PLACE[n.at]);
+    if (n.at === 'step' && ts.some((t) => t.placement === 'step')) ts = ts.filter((t) => t.placement === 'step');
+    if (n.at === 'boundary' || n.at === 'eventStart') {
+      // ", meanwhile" asks for the non-interrupting mode; a tag that offers only that mode is non-interrupting anyway
+      const t = ts.find((x) => (x.interrupting ?? true) === !n.meanwhile) ?? (!n.meanwhile && ts.find((x) => x.interrupting === false));
+      if (ts.length && !t) { errors.push(`${where}: ${e.id} always interrupts what it is on; drop ", meanwhile"`); continue; }
+      ts = t ? [t] : [];
+      n.interrupting = t?.interrupting ?? true;
+    }
+    if (!ts.length) { errors.push(`${where}: ${e.id} cannot ${WHERE[n.at]}`); continue; }
+    if (!CAT.has(n.pin.toLowerCase())) n.asked = n.pin;
+    n.el = e; n.target = ts[0];
+    if (!writable(n, e, ts[0])) errors.push(`${where}: the builder SDK cannot write ${e.id} to ${WHERE[n.at]} yet`);
+    else if (n.at === 'step' && n.handlers?.length && !isActivity(e, ts[0])) errors.push(`${where}: ${n.src.includes('[') ? e.id : 'a wait'} is an event, which takes no "on …" handlers; use "wait for first of" to race it against a timeout`);
+  }
+  return errors;
+}
+// true when no path leaves the list: it closes with an end, or with a fork, first-of or decision whose every branch
+// ends (a decision only with an "else", since without one a path goes on when no condition holds)
+export const ended = (steps) => {
+  const l = steps[steps.length - 1];
+  if (!l) return false;
+  if (l.t === 'end') return true;
+  if (l.t === 'race') return l.arms.every((a) => ended(a.steps));
+  if (l.t === 'fork') return l.branches.every(ended);
+  if (l.t === 'repeat') return ended(l.steps);
+  return !!l.arms && l.arms.some((a) => a.kw === 'else') && l.arms.every((a) => ended(a.steps));
+};
+// true when some path stops at a plain end before the list runs out, its own handlers' paths included. A fail or stop
+// ends more than the path, a group or loop keeps its ends inside, and an inner parallel branch is already kept whole by emit.
+const QUITS = new Set(['bpmn:TerminateEventDefinition', 'bpmn:ErrorEventDefinition']);
+export const drops = (steps) => steps.some((s) =>
+  (s.t === 'end' && !QUITS.has(s.target?.def))
+  || (s.t === 'fork' && ended([s]) && s.branches.some(drops))
+  || (s.t === 'repeat' && drops(s.steps))
+  || s.arms?.some((a) => drops(a.steps))
+  || s.handlers?.some((h) => h.interrupting && (!ended(h.steps) || drops(h.steps))));
+// A line that comes after every path before it has ended can never run.
+export function unreachable(list, errors = []) {
+  const steps = list.filter((k) => k.t !== 'handler');
+  const cut = steps.findIndex((_, i) => i < steps.length - 1 && ended(steps.slice(0, i + 1)));
+  if (cut >= 0) { const k = steps[cut + 1]; errors.push(`line ${k.n} "${k.src ?? k.label ?? k.t}": nothing reaches this line, because every path before it has ended`); }
+  for (const k of list) {
+    if (k.t === 'repeat' && k.untilAt && ended(k.steps)) errors.push(`line ${k.untilAt.n} "${k.untilAt.src}": nothing reaches this check, because every path in the "repeat:" body ends`);
+    for (const x of ['steps', 'handlers']) if (k[x]) unreachable(k[x], errors);
+    k.branches?.forEach((b) => unreachable(b, errors)); k.arms?.forEach((a) => unreachable(a.steps, errors));
+  }
+  return errors;
+}
+export const checkOutline = (ir, CAT, available) => [...resolveTags([ir.when, ...all(ir)].filter((k) => k.pin), CAT, available), ...unreachable([...ir.steps, ...ir.anywhere])];
+
+// every node of the process, at any depth: branches, loop and block bodies, handler paths, race arms
+export const flat = (steps, acc = []) => { for (const s of steps) { acc.push(s); s.arms?.forEach((a) => { if (s.t === 'race') acc.push(a); flat(a.steps, acc); }); s.branches?.forEach((b) => flat(b, acc)); if (s.steps) flat(s.steps, acc); s.handlers?.forEach((h) => { acc.push(h); flat(h.steps, acc); }); } return acc; };
+export const all = (ir) => flat([...ir.steps, ...ir.anywhere]);

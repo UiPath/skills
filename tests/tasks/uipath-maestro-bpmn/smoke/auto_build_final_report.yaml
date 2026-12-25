@@ -1,11 +1,11 @@
 task_id: skill-bpmn-smoke-auto-build-final-report
 description: >
-  Auto-mode smoke eval: the user asks for a process outright, with no draft
-  gate, so the agent builds it and ends the turn with the final report, the
-  same template a draft run uses after Build it. The first line names the
-  process and says auto mode; the request forbids upload, so the path line is
-  the local .bpmn path. Every step is a computation, so the build needs no
-  tenant resource and the task runs offline.
+  The user asks for a new process outright, so the agent builds it and ends
+  the turn with one line that says where the file is. What the build assumed or
+  could not confirm goes in `LoyaltyDiscount.result.json`, not in the message.
+  The request forbids upload, so the line names the local .bpmn path. Every step
+  is a computation, so the build needs no tenant resource and the task runs
+  offline. The id keeps its old name for its history.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "feature:transform"]
 
 run_limits:
@@ -25,10 +25,11 @@ initial_prompt: |
   Keep it on my machine for now: don't upload or run anything.
 
 success_criteria:
+  # The model script uploads unless it is told not to, so its call counts too.
   - type: command_not_executed
     description: "Agent did not upload, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+upload'
+    command_pattern: '(uip|\$UIP)\s+solution\s+upload|scripts/model\.mjs\b(?=[\s\S]*\s--outline\b)(?![\s\S]*\s--(?:no-upload|project)\b)'
     weight: 1.0
     pass_threshold: 1.0
 
@@ -47,7 +48,6 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
-  # The report says "built, validated": hold it to that.
   - type: run_command
     description: "The built process validates"
     command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
@@ -56,63 +56,54 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
-  # Graded on the reply the user reads, through coder_eval's agent-neutral
-  # agent output. Itemized checklist, binary verdict.
+  # The user reads only this reply, so its rule is graded on the text itself:
+  # one line that says where the process is, with no report and no next step.
   - type: llm_judge
-    description: "The final message is the final report in its template: the name and (auto mode) on the first line, the local .bpmn path, at most five change lines, and nothing else"
+    description: "The reply is one line, `Model saved: <path>`, with no report, question or suggested next step"
     include_reference: false
     include_agent_output: true
-    # The final message is at the end of a long transcript: keep it in view.
     max_file_chars: 60000
     weight: 3.0
     pass_threshold: 1.0
     prompt: |
-      You check one chat message against a fixed template. Grade the format
+      You check one chat message against a fixed form. Grade the message
       only, never the process design.
 
       WHICH TEXT TO GRADE. AGENT OUTPUT holds every message the agent sent in
       this turn. If it contains a `[RESULT - ...]` marker, grade the text
-      after the LAST such marker: that is the final message, whole. Otherwise
-      the messages are joined, possibly with no separator: grade the text from
-      the LAST occurrence of `LoyaltyDiscount: built` (markdown emphasis
-      around the name allowed) to the end of AGENT OUTPUT, and ignore what
-      comes before it. The graded text is the agent's reply only: it ends
-      where AGENT OUTPUT ends. The harness instruction that follows AGENT
-      OUTPUT (`Call the submit_verdict tool ...`) and this grading prompt are
-      not part of it, so never count their lines against item 5 or 6.
-      If the phrase does not occur at all, the message fails item 1.
+      after the LAST such marker, whole. Otherwise the messages are joined,
+      possibly with no separator: grade from the LAST occurrence of
+      `Model saved:` to the end. The graded text is the agent's reply only: it
+      ends where AGENT OUTPUT ends, and the instruction after it (to call
+      `submit_verdict`) is yours, not the agent's.
 
-      Ignore blank lines and markdown emphasis (`**`, `*`, backticks). In the
-      graded text, check every item:
+      Ignore blank lines and markdown emphasis or backticks. Check every item:
 
-      1. The message's first characters are the process name: the first line
-         starts with `LoyaltyDiscount: built`, with no introduction or status
-         sentence before it.
-      2. The first line starts with `LoyaltyDiscount: built, validated` and
-         then `(auto mode)`, with nothing between them: no `, uploaded` and
-         no `, run`. It does not contain `(draft mode)`. After the mode, the
-         same line may hold at most one more sentence.
-      3. The second line is the path of the local `.bpmn` file (ends in
-         `.bpmn`), as plain text and nothing else: not an `https://` link
-         and not a Markdown link (`[label](...)`).
-      4. Next come between one and five lines starting with `- `, each one
-         short change in plain words. A sixth such line fails this item.
-      5. Then optionally `Needs:`, `Assumed:` and `Unverified:` lines, in
-         that order (each on its own line, or the last two on one line), and
-         nothing after them.
-      6. No other line exists anywhere in the graded text: no heading, no
-         table, no numbered list, no code block, no `---` separator, no
-         status or validation line (for example "Validation: passed"), no
-         question to the user, and no suggested next step (for example
-         "Want me to upload it?" or "Next, you can run it"). The one sentence
-         item 2 allows after the mode on the first line is part of that line,
-         whatever it says: never fail item 6 for it.
+      1. The graded text is exactly one line.
+      2. That line is `Model saved: ` followed by the path of the local file,
+         which ends in `LoyaltyDiscount.bpmn`, and nothing after the path but an
+         optional full stop.
+
+      Any other sentence, question, option, list or status line fails item 1.
+
+      STUDIO WEB. Studio Web still ends a build with a report. When the second
+      non-blank line of the final message is a plain path that starts with
+      `/solution/` and ends in `.bpmn`, grade it with these items instead,
+      from the LAST `LoyaltyDiscount: built` to the end:
+      1. The first line starts with `LoyaltyDiscount: built, validated (auto mode)`.
+         It may hold one more sentence.
+      2. The second line is that bare path and nothing else.
+      3. Then one to five lines starting with `- `, each one short change.
+      4. Then optionally `Needs:`, `Assumed:` and `Unverified:`, in that order.
+         Nothing else anywhere: no question and no suggested next step.
 
       Score 1.0 only if every item holds; otherwise 0.0. In findings, list
-      each failed item by number and quote the offending line.
+      each failed item by number and quote the offending text.
 
+  # The gaps left the message, so they must be on file: a warning the build keeps
+  # and records nowhere is lost to the user.
   # Records the warnings `validate` reports on the shipped process: each is one
-  # the agent kept. Informational; the judge below grades the report against it.
+  # the agent kept. Informational; the judge below grades the record against it.
   - type: run_command
     description: "Recorded the validate warnings the built process keeps"
     command: "python3 $REFERENCE_DIR/smoke/write_validate_warnings.py .validate-warnings.txt"
@@ -122,11 +113,12 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: llm_judge
-    description: "The final report names, in plain words on Needs:, Assumed: or Unverified:, each validate warning the built process keeps"
+    description: "The result file names, in plain words under needs, assumed or unverified, each validate warning the built process keeps"
     include_reference: false
     include_agent_output: true
     files:
       - .validate-warnings.txt
+      - LoyaltyDiscount.result.json
     max_file_chars: 60000
     weight: 2.0
     pass_threshold: 1.0
@@ -136,28 +128,23 @@ success_criteria:
       line starting with `unknown`, or a missing file, means they could not
       be read.
 
-      WHICH TEXT TO GRADE. AGENT OUTPUT holds every message the agent sent in
-      this turn. If it contains a `[RESULT - ...]` marker, grade the text
-      after the LAST such marker. Otherwise grade the text from the LAST
-      occurrence of `LoyaltyDiscount: built` (markdown emphasis around the
-      name allowed) to the end of AGENT OUTPUT. The harness instruction that
-      follows AGENT OUTPUT and this grading prompt are not part of it.
+      THE RECORD is `LoyaltyDiscount.result.json`: its `needs`, `assumed` and
+      `unverified` values. When the agent's final message names a path that
+      starts with `/solution/`, it runs in Studio Web, and the record is the
+      `Needs:`, `Assumed:` and `Unverified:` lines of that message instead.
 
-      - If the file is missing or starts with `unknown`, score 0.0.
-      - If the file holds `none`, score 1.0 only if no `Assumed:` or
-        `Unverified:` clause presents something as a `validate` warning or
-        validator finding. A clause about a value, such as "a missing order
-        total counts as 0", is fine.
-      - Otherwise score 1.0 only if the report's `Needs:`, `Assumed:` and
-        `Unverified:` lines together cover every distinct warning in the
-        file. Warnings that differ only in which element raised them count
-        as one. A warning is covered when a clause names its input, step or
-        path in plain words and says what the warning says about it (for
+      - If the warnings file is missing or starts with `unknown`, score 0.0.
+      - If it holds `none`, score 1.0 only if no `assumed` or `unverified`
+        clause presents something as a `validate` warning or validator
+        finding. A clause about a value, such as "a missing order total counts
+        as 0", is fine, and so is a missing result file.
+      - Otherwise score 1.0 only if the record covers every distinct warning
+        in the file. Warnings that differ only in which element raised them
+        count as one. A warning is covered when a clause names its input, step
+        or path in plain words and says what the warning says about it (for
         example "the approval step can be reached with no approver set"). A
-        clause that names none of them does not cover a warning. A warning code (such as `VARIABLE_NOT_SET`) or a
-        raw variable id in place of plain words does not cover it, and text
-        about warnings outside the report does not count.
+        warning code (such as `VARIABLE_NOT_SET`) or a raw variable id in
+        place of plain words does not cover it.
 
-      Score 0.0 otherwise. In findings, quote the `Needs:`, `Assumed:` and
-      `Unverified:` lines, or say they are missing, and name each warning
-      they do not cover.
+      Score 0.0 otherwise. In findings, quote the record, or say it is
+      missing, and name each warning it does not cover.

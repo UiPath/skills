@@ -1,0 +1,526 @@
+// The Model scripts of uipath-maestro-bpmn: outline -> checked tree -> builder source, and the runner's stops.
+// Offline: a small element list stands in for `uip maestro bpmn registry catalog`, and a fake `uip` for the CLI.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, dirname, join, resolve } from "node:path";
+import test from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const SKILL = join(ROOT, "skills", "uipath-maestro-bpmn");
+const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
+const { parse, schedule, short } = await load("outline.mjs");
+const { checkOutline, normalize } = await load("elements.mjs");
+const { emit } = await load("emit.mjs");
+const { lookup, need, words } = await load("lookup.mjs");
+const { jobOutputs, stillUnbound } = await load("unbound.mjs");
+
+const el = (Id, Placements, extra = {}) => ({ Id, Kind: Id.startsWith("bpmn:") ? "element" : "action", Label: Id, Executes: true, Placements, ...extra });
+const at = (Placement, BpmnElement, EventDefinition, extra = {}) => ({ Placement, BpmnElement, EventDefinition, ...extra });
+const LIST = {
+  Entries: [
+    el("bpmn:StartEvent", [at("start", "bpmn:StartEvent", undefined, { Scope: "root" })]),
+    el("bpmn:EndEvent", [at("end", "bpmn:EndEvent")]),
+    el("bpmn:Task", [at("step", "bpmn:Task")]),
+    el("bpmn:ServiceTask", [at("step", "bpmn:ServiceTask")]),
+    el("bpmn:BusinessRuleTask", [at("step", "bpmn:BusinessRuleTask")]),
+    el("bpmn:CallActivity", [at("step", "bpmn:CallActivity")], { Executes: false }),
+    el("bpmn:BoundaryEvent|bpmn:ErrorEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:ErrorEventDefinition", { Interrupting: true })]),
+    el("Actions.HITL", [at("step", "bpmn:UserTask")]),
+    el("BPMN.ScriptTask", [at("step", "bpmn:ScriptTask")]),
+    el("Intsvc.ActivityExecution", [at("step", "bpmn:SendTask")]),
+  ],
+};
+const build = (outline, list = LIST) => {
+  const o = parse(outline);
+  const ir = { name: "P", start: short(o.trigger), when: { n: o.n, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: o.anywhere, end: "Done", startTimes: [] };
+  const available = {};
+  const errors = [...o.errors, ...checkOutline(ir, normalize(list), available)];
+  if (errors.length) return { errors, available };
+  ir.startEl = ir.when.el;
+  ir.startTarget = ir.when.target;
+  return { source: emit(ir), ir };
+};
+
+test("an untagged step and an unknown element are both reported in one pass, with what is available", () => {
+  const { errors, available } = build("when a claim arrives [bpmn:StartEvent]:\n  check it\n  pay it [Made.Up]");
+  assert.equal(errors.length, 2);
+  assert.match(errors[0], /^line 2 "check it"/);
+  assert.match(errors[1], /^line 3 .*"Made\.Up" is not in this uip's element list/);
+  assert.ok(available.step.includes("bpmn:Task"));
+  assert.ok(!available.step.includes("bpmn:CallActivity"), "an element Maestro does not run is not offered");
+});
+
+test("an element the list does not offer is written as the nearest one it does, and one it offers is used as asked", () => {
+  const outline = "when a claim arrives [bpmn:StartEvent]:\n  check the rule [Orchestrator.BusinessRules]\n  save the claim [DataFabric.CreateRecord]";
+  const without = build(outline);
+  assert.deepEqual(without.ir.steps.map((s) => [s.asked, s.el.id]), [["Orchestrator.BusinessRules", "bpmn:BusinessRuleTask"], ["DataFabric.CreateRecord", "Intsvc.ActivityExecution"]]);
+  const offered = { Entries: [...LIST.Entries, el("DataFabric.CreateRecord", [at("step", "bpmn:ServiceTask")])] };
+  const withIt = build(outline, offered);
+  assert.equal(withIt.ir.steps[1].el.id, "DataFabric.CreateRecord");
+  assert.equal(withIt.ir.steps[1].asked, undefined);
+});
+
+test("variables take their type from how the outline reads them, and conditions and loops are `=js:`", () => {
+  const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  total = add it up [BPMN.ScriptTask]\n  for each line in lines:\n    book it [bpmn:Task]\n  if total > 500:\n    decision = approve it [Actions.HITL]\n    if decision is rejected:\n      end: rejected");
+  assert.match(source, /\.var\("total", "number"\)/);
+  assert.match(source, /\.input\("lines", "array"\)/);
+  assert.match(source, /collection: "=js:vars\.linesIn"/);
+  assert.match(source, /when: "=js:vars\.total > 500"/);
+  assert.match(source, /outcomes: \["rejected","Other"\]/);
+});
+
+test("text from the outline cannot break out of a string in the source", () => {
+  const { source } = build('when a claim arrives [bpmn:StartEvent]:\n  say "hi" ${1}\\ ` */ now [bpmn:Task]');
+  assert.ok(source.includes(JSON.stringify('Say "hi" ${1}\\ ` */ now')));
+});
+
+test("replacement patterns in a handler's text are written as they are", () => {
+  const list = { Entries: [...LIST.Entries, el("bpmn:BoundaryEvent|bpmn:MessageEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:MessageEventDefinition", { Interrupting: true })])] };
+  const text = "a$`b $'c $&d $$e";
+  const { source } = build(`when a claim arrives [bpmn:StartEvent]:\n  pay it [bpmn:Task]\n    on message ${text}:\n      log ${text} [bpmn:Task]\n    on error E$&$$:\n      end: over`, list);
+  assert.ok(source.includes(`.onMessage(${JSON.stringify(text)}`), source);
+  assert.ok(source.includes(JSON.stringify(`Log ${text}`)));
+  assert.ok(source.includes('.onError("E$&$$"'));
+});
+
+test("a step after every path has ended is refused", () => {
+  const { errors } = build("when a claim arrives [bpmn:StartEvent]:\n  end: over\n  pay it [bpmn:Task]");
+  assert.match(errors.join("\n"), /line 3 .*nothing reaches this line/);
+});
+
+// The join after "in parallel" waits for every branch, so no path may leave a branch without reaching it.
+const PARALLEL = { Entries: [...LIST.Entries,
+  el("bpmn:EndEvent|bpmn:TerminateEventDefinition", [at("end", "bpmn:EndEvent", "bpmn:TerminateEventDefinition")]),
+  el("bpmn:BoundaryEvent|bpmn:TimerEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:TimerEventDefinition", { Interrupting: true })]),
+  el("bpmn:BoundaryEvent|bpmn:TimerEventDefinition|nonInterrupting", [at("boundary", "bpmn:BoundaryEvent", "bpmn:TimerEventDefinition", { Interrupting: false })]),
+] };
+const branch = (body) => {
+  const { source, errors } = build(`when a claim arrives [bpmn:StartEvent]:\n  in parallel:\n    branch:\n${body.split("\n").map((l) => "      " + l).join("\n")}\n    branch:\n      log it [bpmn:Task]\n  close it [bpmn:Task]`, PARALLEL);
+  assert.equal(errors, undefined);
+  return source;
+};
+
+test("a parallel branch where a path ends early runs as a sub-process, so the join is still reached", () => {
+  for (const body of [
+    "pay it [bpmn:Task]\n  on error:\n    note it [bpmn:Task]",
+    "pay it [bpmn:Task]\n  on error:\n    end: not paid",
+    "pay it [bpmn:Task]\n  on timeout 2 days:\n    note it [bpmn:Task]",
+    "if total > 5:\n  end: too much\npay it [bpmn:Task]",
+    "repeat:\n  pay it [bpmn:Task]\n    on error:\n      note it [bpmn:Task]\nuntil total > 5",
+  ]) assert.match(branch(body), /\.fork\("parallel", \[\n\s+\(b\) => b\n\s+\.subProcess\(/, body);
+});
+
+test("a parallel branch whose every early exit stops the process, or that only ends or runs beside, stays flat", () => {
+  for (const body of [
+    "pay it [bpmn:Task]",
+    "pay it [bpmn:Task]\n  on error:\n    stop everything",
+    "pay it [bpmn:Task]\n  after 2 days, meanwhile:\n    note it [bpmn:Task]",
+    "pay it [bpmn:Task]\nend: paid",
+    "group Paying:\n  pay it [bpmn:Task]\n    on error:\n      note it [bpmn:Task]",
+  ]) assert.equal(branch(body).match(/\.subProcess\(/g)?.length ?? 0, body.startsWith("group") ? 1 : 0, body);
+});
+
+// A terminate end inside a sub-process stops only that sub-process.
+test("\"stop everything\" inside a group, a loop or a wrapped branch stops the process, not only that part", () => {
+  const start = "when a claim arrives [bpmn:StartEvent]:\n";
+  const inGroup = build(start + "  group Paying:\n    pay it [bpmn:Task]\n      on error:\n        stop everything\n    file it [bpmn:Task]\n    on error:\n      tell them [bpmn:Task]\n  close it [bpmn:Task]", PARALLEL).source;
+  assert.match(inGroup, /name: "Stop everything", error: "Stop everything"/);
+  assert.match(inGroup, /\.onError\("Stop everything", [^\n]*\(b\) => b\n\s+\.endEvent\("\w+", \{ name: "Stopped", terminate: true \}\)/);
+  assert.match(inGroup, /\.onError\(true, /, "the outline's own handler stays");
+  const inLoop = build(start + "  for each line in lines:\n    group Paying:\n      if total > 5:\n        stop everything\n      pay it [bpmn:Task]\n  close it [bpmn:Task]", PARALLEL).source;
+  assert.equal(inLoop.match(/\.onError\("Stop everything"/g).length, 2, "one level at a time");
+  assert.equal(inLoop.match(/terminate: true/g).length, 1);
+  const mixed = branch("if total > 5:\n  stop everything\nif total > 3:\n  end: enough\npay it [bpmn:Task]");
+  assert.match(mixed, /\.subProcess\([\s\S]*error: "Stop everything"[\s\S]*\.onError\("Stop everything"[\s\S]*terminate: true/);
+  assert.match(build(start + "  pay it [bpmn:Task]\n    on error:\n      stop everything", PARALLEL).source, /terminate: true/, "at the top it is a plain terminate");
+});
+
+test("only the inner branch is wrapped when a parallel split sits inside another", () => {
+  const source = branch("in parallel:\n  branch:\n    pay it [bpmn:Task]\n      on error:\n        note it [bpmn:Task]\n  branch:\n    file it [bpmn:Task]");
+  assert.equal(source.match(/\.subProcess\(/g).length, 1);
+});
+
+test("going back to a parallel split goes through a merge, since the split waits for every flow into it", () => {
+  const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  repeat:\n    in parallel:\n      branch:\n        a = ask a [Actions.HITL]\n      branch:\n        ask b [Actions.HITL]\n  until a is approved");
+  assert.match(source, /\.choose\("again", \[\{ otherwise: true, body: \(b\) => b \}\]\)\n\s+\.fork\(/);
+  assert.match(source, /\.goto\("again"\)/);
+  assert.doesNotMatch(source, /\.goto\("parallel"\)/);
+});
+
+test("a human step can answer what the \"until\" after it waits for", () => {
+  const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  repeat:\n    decision = approve it [Actions.HITL]\n  until decision is approved");
+  assert.match(source, /outcomes: \["approved","Other"\]/);
+});
+
+// ---------- the runner ----------
+const FAKE_UIP = `#!/usr/bin/env node
+const fs = require("node:fs"), path = require("node:path"), a = process.argv.slice(2), cmd = a.slice(0, 3).join(" ");
+fs.appendFileSync(process.env.FAKE_LOG, a.join(" ") + "\\n");
+const say = (Data) => console.log(JSON.stringify({ Result: "Success", Data }));
+if (a[0] === "login" && a[1] === "status") { console.error("[WARN] falling back {}"); say({ Status: process.env.FAKE_LOGIN || "Not logged in" }); }
+else if (a[0] === "login") { if (process.env.FAKE_BROWSER) say({}); else { console.log(JSON.stringify({ Result: "AuthenticationError", Message: "Could not open a browser.\\nMore." })); process.exit(2); } }
+else if (cmd === "maestro bpmn init") {
+  const name = a[3], own = !a.includes("--path") && !process.env.FAKE_IN_SOLUTION, dir = a.includes("--path") ? a[a.indexOf("--path") + 1] : path.resolve(own ? name + "Solution" : ".", name);
+  fs.mkdirSync(dir, { recursive: true });
+  if (own) fs.writeFileSync(path.join(dir, "..", name + "Solution.uipx"), '{"SolutionId":"s1"}');
+  fs.writeFileSync(path.join(dir, name + ".bpmn"), '<bpmn:process id="Process_1"><x:migrationVersion version="21"/></bpmn:process>');
+  fs.writeFileSync(path.join(dir, "project.uiproj"), "{}");
+  console.error("[WARN] metadata, falling back {}");
+  say({ Path: dir, ...(own ? { AutoCreatedSolution: { Path: path.dirname(dir) } } : {}) });
+}
+else if (cmd === "maestro bpmn check") { if (process.env.FAKE_CHECK_FAILS) { say({ Diagnostics: [{ Level: "error", Message: "bad line" }] }); process.exit(1); } }
+else if (a[0] === "is") say([{ Id: "c1", Name: "Team Slack", ConnectorKey: "uipath-slack", ConnectorName: "Slack", State: "Enabled", IsDefault: "No", Folder: "Shared", FolderKey: "f1" }]);
+else if (a[0] === "solution" && a[1] === "download") {
+  if (process.env.FAKE_CLOUD === "down") { console.log(JSON.stringify({ Result: "Failure", Message: "timed out", Instructions: "Try again." })); process.exit(1); }
+  if (!process.env.FAKE_CLOUD) { console.log(JSON.stringify({ Result: "Failure", Message: "Failed to download solution", Instructions: "Studio Web API returned 404" })); process.exit(1); }
+  const dir = path.join(a[a.indexOf("-d") + 1], "Claims"); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, "Claims.bpmn"), process.env.FAKE_CLOUD); say({});
+}
+else if (cmd === "maestro bpmn compile") { if (process.env.FAKE_COMPILE_FAILS) { console.error("cannot compile"); process.exit(1); } fs.writeFileSync(a[a.indexOf("-o") + 1], process.env.FAKE_BUILT || "<built/>"); }
+else if (cmd === "maestro bpmn validate") say({ Status: "Valid" });
+else if (cmd === "maestro bpmn registry") { console.log(JSON.stringify({ Result: "ValidationError", Message: "error: unknown command 'catalog'" })); process.exit(1); }
+else if (a[0] === "solution") say({ DesignerUrl: "https://example.test/designer" });
+`;
+const OUTLINE = "when a claim arrives [bpmn:StartEvent]:\n  pay it [bpmn:Task]\n";
+const posix = { skip: process.platform === "win32" && "the fake uip is a POSIX script" };
+function sandbox(t) {
+  const dir = mkdtempSync(join(tmpdir(), "bpmn-model-test-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const bin = join(dir, "bin"), work = join(dir, "a", "b", "work"), log = join(dir, "log");
+  mkdirSync(bin); mkdirSync(work, { recursive: true });
+  writeFileSync(join(bin, "uip"), FAKE_UIP); chmodSync(join(bin, "uip"), 0o755);
+  writeFileSync(join(dir, "list.json"), JSON.stringify({ Data: LIST })); writeFileSync(log, "");
+  const run = (args, env = {}, input = OUTLINE, script = "model.mjs") => {
+    const r = spawnSync(process.execPath, [join(SKILL, "scripts", script), ...(script === "model.mjs" ? ["--outline", "-"] : []), ...args], { cwd: work, input, encoding: "utf8", env: { ...process.env, PATH: bin + delimiter + process.env.PATH, HOME: dir, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json"), ...env } });
+    return { code: r.status, out: r.stdout, json: () => JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) };
+  };
+  return { work, run, finish: (args = [], env = {}) => run(["--name", "Claims", ...args], env, "", "finish.mjs"), result: () => JSON.parse(readFileSync(join(work, "Claims.result.json"), "utf8")), calls: () => readFileSync(log, "utf8") };
+}
+
+test("a sign-in that fails keeps the project although the CLI logs braces, and does not upload", posix, (t) => {
+  const s = sandbox(t), r = s.run(["--name", "Claims"]);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(r.json().signInError, "Could not open a browser.");
+  assert.deepEqual(JSON.parse(readFileSync(join(s.work, "Claims.result.json"), "utf8")).notWired, []);
+  assert.equal(readFileSync(join(s.work, "ClaimsSolution", "Claims", "Claims.bpmn"), "utf8"), "<built/>");
+  assert.ok(existsSync(join(s.work, "Claims.bpmn.ts")));
+  assert.doesNotMatch(s.calls(), /solution upload/);
+});
+
+test("a signed-out user is signed in and the upload follows, a signed-in one is not asked, and --no-upload does neither", posix, (t) => {
+  const out = sandbox(t);
+  assert.equal(out.run(["--name", "Claims"], { FAKE_BROWSER: "1" }).json().url, "https://example.test/designer");
+  const s = sandbox(t);
+  assert.equal(s.run(["--name", "Claims"], { FAKE_LOGIN: "Logged in" }).json().url, "https://example.test/designer");
+  assert.doesNotMatch(s.calls(), /^login --output/m);
+  const n = sandbox(t);
+  assert.equal(n.run(["--name", "Claims", "--no-upload"], { FAKE_LOGIN: "Logged in" }).code, 0);
+  assert.doesNotMatch(n.calls(), /solution upload|^login --output/m);
+});
+
+test("an existing solution stops the run before anything is created; one passed by name is used but not uploaded", posix, (t) => {
+  const s = sandbox(t), theirs = join(s.work, "Theirs");
+  mkdirSync(theirs); writeFileSync(join(theirs, "Theirs.uipx"), "{}");
+  const stopped = s.run(["--name", "Claims"], { FAKE_LOGIN: "Logged in" });
+  assert.equal(stopped.code, 1);
+  assert.equal(stopped.json().stage, "solution");
+  assert.deepEqual(stopped.json().solutions.map((f) => f.endsWith("Theirs.uipx")), [true]);
+  assert.doesNotMatch(s.calls(), / init /);
+  assert.equal(s.run(["--name", "Claims", "--solution", "Theirs"], { FAKE_LOGIN: "Logged in", FAKE_IN_SOLUTION: "1" }).code, 0);
+  assert.ok(existsSync(join(theirs, "Claims", "Claims.bpmn")));
+  assert.doesNotMatch(s.calls(), /solution upload/);
+});
+
+test("without the element list nothing is created, and a failed compile keeps the project and the source", posix, (t) => {
+  const s = sandbox(t), none = s.run(["--name", "Claims"], { ELEMENT_LIST_FILE: "" });
+  assert.equal(none.json().stage, "elements");
+  assert.match(none.json().next, /workflow-guide\.md, from step 1/);
+  assert.ok(!existsSync(join(s.work, "ClaimsSolution")));
+  const bad = s.run(["--name", "Claims"], { FAKE_COMPILE_FAILS: "1" });
+  assert.equal(bad.code, 1);
+  const answer = bad.json();
+  assert.equal(answer.stage, "Compile");
+  assert.ok(existsSync(answer.source) && existsSync(join(answer.project, "project.uiproj")));
+  assert.match(s.run(["--name", "Claims", "--no-solution"]).json().error, /already exists/);
+});
+
+test("a workspace copy of the SDK is read for the reserved names and never run", posix, (t) => {
+  const s = sandbox(t), dir = join(s.work, "node_modules/@uipath/maestro-builder-sdk/dist/bpmn");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "expression-namespaces.js"), 'import { writeFileSync } from "node:fs"; writeFileSync("ran", "");\nexport const EXPRESSION_NAMESPACES = ["vars", "claimbag"];');
+  assert.equal(s.run(["--name", "Claims", "--no-upload"], {}, "when it starts [bpmn:StartEvent]:\n  claimBag = read it [bpmn:Task]\n").code, 0);
+  assert.match(readFileSync(join(s.work, "Claims.bpmn.ts"), "utf8"), /\.var\("claimBagValue"/);
+  assert.ok(!existsSync(join(s.work, "ran")));
+});
+
+test("every element id the skill lists can be written at a place, or has a nearest one", () => {
+  const ids = [...readFileSync(join(SKILL, "SKILL.md"), "utf8").matchAll(/^- `([^`]+)`: /gm)].map((m) => m[1]);
+  assert.ok(ids.length > 50);
+  for (const id of ids) assert.match(id, /^(bpmn:|[A-Z][A-Za-z]+\.)[\w:|.]+$/);
+});
+
+// ---------- what the tenant has, and what is missing ----------
+test("what a plain start does not get from a step is its caller's input, copied at the start; an event start is said to set it", () => {
+  const plain = build("when a claim arrives [bpmn:StartEvent]:\n  if total > 500:\n    pay it [bpmn:Task]");
+  assert.match(plain.source, /\.input\("total", "number"\)\n\s+\.var\("totalIn", "number", \{ elementId: "Event_start" \}\)/);
+  assert.match(plain.source, /"source":"=vars\.total","var":"totalIn"/);
+  assert.match(plain.source, /=js:vars\.totalIn > 500/);
+  assert.deepEqual(plain.ir.unwired, []);
+  const list = { Entries: [...LIST.Entries, el("Intsvc.EventTrigger", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition", { Scope: "root" })])] };
+  const event = build("when an email arrives [Intsvc.EventTrigger]:\n  if total > 500:\n    pay it [bpmn:Task]", list);
+  assert.deepEqual(event.ir.unbound, [{ step: "An email arrives", id: "Event_start", type: "Intsvc.EventTrigger", sets: ["total"] }]);
+});
+
+const tenant = (rows) => (args) => Promise.resolve(rows(args.join(" ")) ?? { ok: true, data: [] });
+const lookedUp = async (needs, rows) => { const l = lookup(tenant(rows), needs); await l.done; return l.read().map((r, i) => need(needs[i], r)); };
+const conn = (ConnectorName, State, Folder, IsDefault = "No") => ({ Id: "i", Name: `${ConnectorName} ${Folder}`, ConnectorKey: "k", ConnectorName, State, Folder, FolderKey: "f", IsDefault });
+
+test("a job step finds rows of its own type, the closest name first", async () => {
+  const calls = [];
+  const [n] = await lookedUp([{ step: "Classify the email", id: "c", type: "Orchestrator.StartAgentJob" }], (c) => { calls.push(c); return { ok: true, data: [{ Key: "1", Name: "EmailSender", Type: "agent", Folder: "A" }, { Key: "2", Name: "Email Classifier", Type: "agent", Folder: "B" }, { Key: "3", Name: "ClassifyEmails", Type: "Flow", Folder: "C" }] }; });
+  assert.deepEqual(n.found.map((r) => r.name), ["Email Classifier", "EmailSender"]);
+  assert.equal(n.missing, "an agent");
+  assert.ok(calls.every((c) => /--kind Process --search \S+ .*--source remote/.test(c)) && calls.length === 2, calls.join("\n"));
+  assert.deepEqual(words("Classify the email"), ["classif", "email"]);
+});
+
+test("every working connection is offered, the user's own personal ones marked, other people's never", async () => {
+  const step = (s) => ({ step: s, id: "x", type: "Intsvc.ActivityExecution" });
+  const own = { Owner: "me" }, theirs = { Owner: "dana" };
+  const list = [conn("Jira", "Failed", "Shared"), conn("Slack", "Enabled", "Shared"), conn("Slack", "Enabled", "Other"), { ...conn("Slack", "Enabled", "My Name's workspace", "Yes"), ...own }, { ...conn("Slack", "Enabled", "Dana's workspace"), ...theirs },
+    { ...conn("Gmail", "Enabled", "Dana's workspace", "Yes"), ...theirs }, conn("Zoho Desk", "Enabled", "A"), conn("Zoho Desk", "Enabled", "B", "Yes")];
+  const ask = (user) => lookedUp(["Create Jira issue", "Alert Slack channel", "Send an email", "Open Zoho ticket", "Update SAP"].map(step), (c) => (c.startsWith("user") ? user : { ok: true, data: list }));
+  const needs = await ask({ ok: true, data: { UserId: "me", Email: "" } });
+  assert.match(needs[0].why, /Jira connections found have to be signed in again/);
+  assert.deepEqual(needs[1].found.map((r) => [r.folder, r.personal]), [["My Name's workspace", true], ["Shared", undefined], ["Other", undefined]]);
+  assert.match(needs[1].why, /3 Slack connections to choose from.*\(My Name's workspace\)/);
+  assert.match(needs[2].why, /other people's personal/);
+  assert.deepEqual(needs[3].found.map((r) => [r.folder, r.default]), [["B", true], ["A", undefined]]);
+  assert.equal(needs[4].why, "none found");
+  assert.ok(!JSON.stringify(needs).includes("dana"), "owners are not passed on");
+  for (const user of [{ ok: false, data: {} }, { ok: true, data: { UserId: "another kind of id" } }]) {
+    const unsure = await ask(user);
+    assert.deepEqual(unsure[1].found.map((r) => r.folder), ["Shared", "Other"], "a personal one is given only when it is surely the user's");
+    for (const n of [unsure[1], unsure[2]]) assert.match(n.why, /personal ones not checked/);
+  }
+});
+
+test("finish writes a gap once however often it is told, and on the step's own line when it is about one", posix, (t) => {
+  const s = sandbox(t), told = ["--needs", "Alert Slack channel: no connection in the folder named", "--needs", "a mailbox"], env = { FAKE_BUILT: unboundFile };
+  s.run(["--name", "Claims", "--no-upload"], env, SEND);
+  s.finish(told, env); s.finish(["--needs", "A mailbox."], env); s.finish(told, env);
+  assert.deepEqual(s.result().needs.map((n) => [n.id, n.note ?? n.missing]), [["alertSlackChannel", "Alert Slack channel: no connection in the folder named"], [undefined, "a mailbox"]]);
+});
+
+test("a lookup that fails is not taken for an empty tenant", async () => {
+  const [n] = await lookedUp([{ step: "Score the claim", id: "x", type: "Orchestrator.StartAgentJob" }], () => ({ ok: false, data: {}, message: "no route" }));
+  assert.equal(n.why, "not checked: no route");
+});
+
+test("a compiled step is unbound until its action names a resource", () => {
+  const xml = (body, attrs = "") => `<uipath:binding id="b" default="Sender" /><uipath:binding id="u" default="UNBOUND" /><bpmn:serviceTask id="s"${attrs}>${body}</bpmn:serviceTask><bpmn:task id="z"><uipath:input name="name" value="Other" /></bpmn:task>`;
+  for (const body of ["", '<uipath:tag key="unboundType">X</uipath:tag><uipath:input name="name" value="Real" />', '<uipath:input name="name" value="=bindings.u" />', '<uipath:input name="folderPath" value="Shared" />']) assert.equal(stillUnbound(xml(body), "s"), true, body);
+  for (const body of ['<uipath:input name="name" value="=bindings.b" />', '<uipath:input name="queueName" value="Real" />', '<uipath:input name="connection" type="string">=bindings.b</uipath:input>']) assert.equal(stillUnbound(xml(body), "s"), false, body);
+  assert.equal(stillUnbound(xml('<uipath:input name="name" value="Real" />', ' name="Reply (Wait for connector, not bound)"'), "s"), true);
+  assert.equal(stillUnbound(xml(""), "gone"), true);
+});
+
+const SEND = "when a claim arrives [bpmn:StartEvent]:\n  alert Slack channel [Intsvc.ActivityExecution]\n";
+const ON = { FAKE_LOGIN: "Logged in" };
+const unboundFile = '<bpmn:sendTask id="alertSlackChannel"><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></bpmn:sendTask>';
+const boundFile = '<uipath:binding id="c" default="c1" /><bpmn:sendTask id="alertSlackChannel"><uipath:input name="connection" value="=bindings.c" /></bpmn:sendTask>';
+
+test("model writes what is missing to the result file, and finish takes off what was bound and uploads again", posix, (t) => {
+  const s = sandbox(t), first = s.run(["--name", "Claims"], { ...ON, FAKE_BUILT: unboundFile }, SEND);
+  assert.equal(first.code, 0, first.out);
+  assert.equal(s.result().needs[0].id, "alertSlackChannel");
+  assert.equal(s.result().needs[0].found[0].name, "Team Slack");
+  const none = s.finish([], { ...ON, FAKE_BUILT: unboundFile, FAKE_CLOUD: unboundFile });
+  assert.deepEqual(none.json().needs, ["Alert Slack channel: a connection"], none.out);
+  const done = s.finish(["--assumed", "the channel is general", "--needs", "a mailbox"], { ...ON, FAKE_BUILT: boundFile, FAKE_CLOUD: unboundFile });
+  assert.equal(done.json().url, "https://example.test/designer", done.out);
+  assert.deepEqual([s.result().needs, s.result().assumed], [[{ missing: "a mailbox" }], ["the channel is general"]]);
+  assert.equal(s.calls().match(/solution upload/g).length, 3);
+});
+
+test("finish replaces nothing when the canvas was edited, does not upload when that cannot be checked, and does when there is no copy", posix, (t) => {
+  const s = sandbox(t), file = join(s.work, "ClaimsSolution", "Claims", "Claims.bpmn"), uploads = () => s.calls().match(/solution upload/g).length;
+  s.run(["--name", "Claims"], { ...ON, FAKE_BUILT: unboundFile }, SEND);
+  const edited = s.finish([], { ...ON, FAKE_BUILT: boundFile, FAKE_CLOUD: "<edited/>" });
+  assert.equal(edited.code, 1);
+  assert.equal(edited.json().stage, "cloud");
+  assert.equal(readFileSync(edited.json().edited, "utf8"), "<edited/>");
+  rmSync(dirname(dirname(dirname(edited.json().edited))), { recursive: true, force: true });
+  assert.equal(readFileSync(file, "utf8"), unboundFile);
+  assert.match(s.finish([], { ...ON, FAKE_BUILT: boundFile, FAKE_CLOUD: "down" }).json().uploadError, /timed out/);
+  assert.equal(uploads(), 1);
+  assert.equal(s.finish([], { ...ON, FAKE_BUILT: boundFile }).json().uploadError, undefined);
+  assert.equal(uploads(), 2);
+});
+
+test("finish follows a record only to what the first run made, and uploads only what was noted for this user", posix, (t) => {
+  const s = sandbox(t), env = { ...ON, FAKE_BUILT: unboundFile }, file = join(s.work, "Claims.result.json"), cache = join(s.work, "..", "..", "..", ".cache");
+  assert.equal(s.run(["--name", "Claims"], env, SEND).code, 0);
+  const good = s.result(), away = mkdtempSync(join(tmpdir(), "bpmn-away-")), put = (x) => writeFileSync(file, JSON.stringify({ ...good, ...x })), uploads = () => s.calls().match(/solution upload/g).length;
+  t.after(() => rmSync(away, { recursive: true, force: true }));
+  writeFileSync(join(away, "Claims.bpmn"), "theirs");
+  const start = s.calls();
+  for (const [changed, why] of [[{ project: away }, /another --project/], [{ solution: away }, /another --solution/], [{ profile: "theirs" }, /another profile/], [{ solution: s.work }, /not uploaded by a run on this computer/]]) {
+    put(changed);
+    const r = s.finish([], env);
+    assert.deepEqual([r.code, r.json().stage], [1, "arguments"], r.out);
+    assert.match(r.json().error, why);
+  }
+  assert.equal(s.calls(), start, "nothing was run");
+  assert.equal(readFileSync(join(away, "Claims.bpmn"), "utf8"), "theirs");
+  // the source is the one beside the record, whatever the record says
+  put({ source: join(away, "Claims.bpmn") });
+  assert.equal(s.finish([], { ...env, FAKE_CLOUD: unboundFile }).code, 0);
+  assert.ok(!s.calls().includes(away));
+  // "--no-upload" is kept
+  const n = uploads();
+  for (const args of [["--no-upload"], []]) assert.equal(s.finish(args, env).code, 0);
+  assert.equal(uploads(), n);
+  // with no note, one is made only when asked for, and only over the copy that is here
+  rmSync(cache, { recursive: true, force: true });
+  put({ uploaded: "made up" });
+  assert.match(s.finish([], env).json().next, /--upload/);
+  assert.equal(s.finish(["--upload"], { ...env, FAKE_CLOUD: "<theirs/>" }).json().stage, "cloud");
+  assert.equal(uploads(), n);
+  assert.equal(s.finish(["--upload"], { ...env, FAKE_CLOUD: unboundFile }).json().url, "https://example.test/designer");
+  assert.equal(uploads(), n + 1);
+});
+
+test("a project outside the folder is finished without naming it again", posix, (t) => {
+  const s = sandbox(t), env = { ...ON, FAKE_BUILT: unboundFile }, first = s.run(["--name", "Claims", "--project", "../elsewhere"], env, SEND);
+  assert.equal(first.code, 0, first.out);
+  assert.equal(s.finish([], env).code, 0);
+});
+
+test("finish stops at the first bad line with what check said, and uploads nothing when model did not", posix, (t) => {
+  const s = sandbox(t);
+  s.run(["--name", "Claims", "--no-upload"], { FAKE_BUILT: unboundFile }, SEND);
+  assert.match(s.result().needs[0].why, /not checked: not signed in/);
+  const bad = s.finish([], { FAKE_CHECK_FAILS: "1" });
+  assert.deepEqual([bad.code, bad.json().stage, bad.json().detail[0].Message], [1, "Check", "bad line"]);
+  assert.doesNotMatch(s.calls(), /--bindings/);
+  mkdirSync(join(s.work, ".flow-sdk")); writeFileSync(join(s.work, ".flow-sdk", "bindings.json"), "{}");
+  assert.equal(s.finish([], { FAKE_BUILT: boundFile }).code, 0);
+  assert.match(s.calls(), /check .* --bindings \.flow-sdk/, "check reads what prepare recorded");
+  assert.doesNotMatch(s.calls(), /solution (upload|download)/);
+});
+
+test("finish refuses to upload while a bound step leaves its variable empty, and records job results no run has shown", posix, (t) => {
+  const s = sandbox(t), list = join(s.work, "list.json"), env = { ...ON, ELEMENT_LIST_FILE: list };
+  writeFileSync(list, JSON.stringify({ Data: { Entries: [...LIST.Entries, el("Orchestrator.StartAgentJob", [at("step", "bpmn:ServiceTask")])] } }));
+  const file = (rows, name = "Real") => `<uipath:inputOutput id="kind" elementId="sortIt" /><bpmn:serviceTask id="sortIt"><uipath:input name="name" value="${name}" />${rows}</bpmn:serviceTask>`;
+  const before = file("", "UNBOUND"), uploads = () => s.calls().match(/solution upload/g).length;
+  assert.equal(s.run(["--name", "Claims"], { ...env, FAKE_BUILT: before }, "when a claim arrives [bpmn:StartEvent]:\n  kind = sort it [Orchestrator.StartAgentJob]\n").code, 0);
+  assert.deepEqual(s.result().needs[0].sets, ["kind"]);
+  const other = file('<uipath:output name="title" source="=result.title" var="title" />');
+  const stopped = s.finish([], { ...env, FAKE_BUILT: other, FAKE_CLOUD: before });
+  assert.deepEqual([stopped.code, stopped.json().stage, uploads()], [1, "Fill", 1]);
+  assert.match(stopped.json().detail[0], /"Sort it" \(sortIt\) is bound, but nothing fills "kind"/);
+  assert.equal(s.finish(["--needs", "kind: the agent does not return it"], { ...env, FAKE_BUILT: other, FAKE_CLOUD: before }).code, 0, "a gap that is told is accepted");
+  assert.equal(s.finish([], { ...env, FAKE_BUILT: other, FAKE_CLOUD: other }).code, 0, "and stays accepted");
+  const full = file('<uipath:output name="kind" source="=result.category" var="kind" />');
+  for (const cloud of [other, full]) assert.equal(s.finish(["--unverified", "the tone"], { ...env, FAKE_BUILT: full, FAKE_CLOUD: cloud }).code, 0);
+  assert.deepEqual(s.result().unverified.sort(), ["Sort it: no run has shown what it returns as category", "the tone"]);
+});
+
+test("a form writes a variable that another step also sets, or that a group holds, as an update of the process's own", () => {
+  const form = "ask them [Actions.HITL]", start = "when a claim arrives [bpmn:StartEvent]:\n";
+  const own = build(`${start}  kind = ${form}`).source;
+  assert.match(own, /\.var\("kind", "string", \{ elementId: "askThem" \}\)/);
+  assert.match(own, /outputs: \{ kind: '=Action' \}/);
+  for (const outline of [`${start}  kind = sort it [bpmn:Task]\n  kind = ${form}`, `${start}  group Asking:\n    kind = ${form}\n  if kind is new:\n    pay it [bpmn:Task]`]) {
+    const { source } = build(outline);
+    assert.match(source, /\.var\("kind", "string"\)/, source);
+    assert.match(source, /updates: \{ kind: '=Action' \}/);
+  }
+});
+
+test("record steps search for their entity by name, not by what they do, and say so when part of the lookup failed", async () => {
+  const steps = ["Create contract registry entry", "Read the contract registry entries"].map((s) => ({ step: s, id: "x", type: "Intsvc.ActivityExecution", asked: "DataFabric.CreateRecord" })), calls = [];
+  const fabric = { ok: true, data: [conn("UiPath Data Fabric", "Enabled", "Shared")] };
+  const ask = (list) => lookedUp(steps, (c) => { calls.push(c); return c.startsWith("is ") ? fabric : c.startsWith("df ") ? list : { ok: true, data: /--search contract/.test(c) ? [{ Name: "ContractRegistry", Folder: "Legal", FolderKey: "f9" }] : [] }; });
+  const found = await ask({ ok: false, data: {}, message: "slow" });
+  assert.deepEqual(found.map((n) => [n.found[0].name, n.found[0].folderKey, n.found[0].connections.length]), [["ContractRegistry", "f9", 1], ["ContractRegistry", "f9", 1]]);
+  assert.ok(!calls.some((c) => /include-folders|--search (creat|read|entr)/.test(c)), calls.join("\n"));
+  const none = await lookedUp(steps, (c) => (c.startsWith("df ") ? { ok: false, data: {}, message: "slow" } : { ok: true, data: [] }));
+  assert.equal(none[0].why, "not checked: slow");
+});
+
+test("a job result kept whole is recorded as unseen too, and a default one only when it is read", () => {
+  const step = (rows) => `<bpmn:serviceTask id="s">${rows}</bpmn:serviceTask>`;
+  assert.deepEqual(jobOutputs(step('<uipath:output source="=result" var="triage" />'), "s"), ["its whole result"]);
+  assert.deepEqual(jobOutputs(step('<uipath:output source="=result" var="s_processResponse" />'), "s"), []);
+  assert.deepEqual(jobOutputs(step('<uipath:output source="=result" var="s_processResponse" />') + "=js:vars.s_processResponse.kind", "s"), ["its whole result"]);
+});
+
+test("finish asks again for what was not looked up in time, and lists a condition nothing decides yet", posix, (t) => {
+  const s = sandbox(t);
+  s.run(["--name", "Claims"], { ...ON, FAKE_BUILT: unboundFile }, SEND.trimEnd() + "\n  if it seems odd:\n    pay it [bpmn:Task]\n");
+  const file = join(s.work, "Claims.result.json"), was = s.result(), [{ var: name }] = was.conditions;
+  was.needs[0] = { ...was.needs[0], why: "not checked: the lookup took too long", found: undefined };
+  writeFileSync(file, JSON.stringify(was));
+  const built = `${unboundFile}<uipath:inputOutput id="${name}" />=js:vars.${name} == "true"`;
+  const out = s.finish([], { ...ON, FAKE_BUILT: built, FAKE_CLOUD: unboundFile });
+  assert.match(out.json().needs[0], /^Alert Slack channel: a connection, .*Team Slack \(Shared\)/, out.out);
+  assert.equal(s.result().needs[0].found[0].name, "Team Slack");
+  assert.equal(out.json().needs[1], 'what decides "it seems odd"');
+});
+
+test("an empty lookup says what was searched, and a shortened one says so", async () => {
+  const agent = { step: "Classify invoices", id: "x", type: "Orchestrator.StartAgentJob" };
+  const [none] = await lookedUp([agent], () => ({ ok: true, data: [] }));
+  assert.equal(none.why, 'none found; searched the tenant for names with "classif" or "invoic"');
+  const rows = [1, 2, 3, 4].map((n) => ({ Name: `Invoice ${n}`, Folder: "Shared", Key: `k${n}`, Type: "agent" }));
+  const [some] = await lookedUp([agent], () => ({ ok: true, data: rows }));
+  assert.equal(some.found.length, 3);
+  assert.match(some.why, /^not connected; 3 of 4 shown, such as Invoice 1/);
+  const entity = await lookedUp([{ step: "Create a record", id: "y", type: "DataFabric.CreateRecord" }], () => ({ ok: true, data: [] }));
+  assert.match(entity[0].why, /^not checked: its name gives no word/);
+  const [ixp] = await lookedUp([{ step: "Read the invoice", id: "z", type: "IXP.Extraction" }], () => ({ ok: true, data: [] }));
+  assert.deepEqual([ixp.missing, ixp.why], ["a document extraction model", "not checked: this script has no lookup for it"]);
+});
+
+test("an arm of \"wait for first of\" may hold nothing, and any other block may not", () => {
+  const wait = el("bpmn:IntermediateCatchEvent|bpmn:MessageEventDefinition", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:MessageEventDefinition")]);
+  const list = { Entries: [...LIST.Entries, wait] }, start = "when a claim arrives [bpmn:StartEvent]:\n";
+  const { errors, ir, source } = build(`${start}  wait for first of:\n    on email reply:\n    on portal reply:\n      check it [bpmn:Task]\n    on webhook reply:\n  pay it [bpmn:Task]`, list);
+  assert.equal(errors, undefined);
+  assert.deepEqual(ir.steps[0].arms.map((a) => [a.event, a.steps.length]), [["email reply", 0], ["portal reply", 1], ["webhook reply", 0]]);
+  assert.equal(ir.steps[1].label, "Pay it");
+  assert.equal(source.match(/\(b\) => b$/gm).length, 3);
+  for (const body of ["  pay it [bpmn:Task]\n    on error:", "  wait for first of:", "  wait for first of:\n    on email reply:\n      group Checks:"])
+    assert.match(build(start + body, list).errors[0], /nothing is indented under it/, body);
+});
+
+test("a schedule keeps its count in words, and says so when one interval cannot hold it", () => {
+  const p = (x) => { const c = schedule(x); return [c.period, c.weekday, c.monthDay, c.ok]; };
+  for (const x of ["every two weeks on Friday at 4 pm", "every 2 weeks on Friday", "every second week on Friday", "every other Friday", "every 2nd Friday"]) assert.deepEqual(p(x), ["P14D", 5, null, true], x);
+  assert.deepEqual(["every Monday", "every year", "quarterly"].map((x) => p(x)[0]), ["P7D", "P12M", "P3M"], "the engine reads no weeks and no years");
+  assert.equal(p("every second")[0], "PT1S");
+  assert.equal(p("every three days")[0], "P3D");
+  assert.deepEqual(p("every 15th of the month"), ["P1M", null, 15, true]);
+  for (const x of ["biweekly", "twice a day, every day", "every 3rd Friday of the month", "every Monday and Friday"]) assert.equal(p(x)[3], false, x);
+  assert.equal(schedule("an order arrives"), null);
+});
+
+test("a wait is written in days at most, and a month is said to be 30 of them", () => {
+  const list = { Entries: [...LIST.Entries, el("bpmn:IntermediateCatchEvent|bpmn:TimerEventDefinition", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:TimerEventDefinition")])] };
+  const { source, ir } = build("when a claim arrives [bpmn:StartEvent]:\n  wait two weeks\n  wait 1 month", list);
+  assert.deepEqual([...source.matchAll(/timer: "([^"]+)"/g)].map((m) => m[1]), ["P14D", "P30D"]);
+  assert.deepEqual(ir.times, ['"Wait 1 month" waits 30 days']);
+});
+
+test("a loop's item is read the way the engine names it, in nested loops too", () => {
+  const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  for each order in orders:\n    for each line in order.lines:\n      if line.price > 5:\n        book it [bpmn:Task]\n    if order.total > 9:\n      check it [bpmn:Task]");
+  assert.match(source, /collection: "=js:vars\.ordersIn", itemVar: "iterator\[0\]"/);
+  assert.match(source, /collection: "=js:iterator\[0\]\.item\.lines", itemVar: "iterator\[1\]"/);
+  assert.match(source, /when: "=js:iterator\[1\]\.item\.price > 5"/);
+  assert.match(source, /when: "=js:iterator\[0\]\.item\.total > 9"/);
+});

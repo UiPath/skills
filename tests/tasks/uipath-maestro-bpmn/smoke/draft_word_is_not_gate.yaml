@@ -1,9 +1,9 @@
 task_id: skill-bpmn-smoke-draft-word-is-not-gate
 description: >
   The user says "draft project" but asks for a source-only deliverable to
-  import later, with no upload and no run. That is a build, not the draft
-  gate: the agent authors real typed nodes, validates the project, and ends
-  without asking "Is this the process you want?" or which mode to take.
+  import later, with no upload and no run. That is a build, not a request for
+  the shape: the agent models the process, wires every step, validates the
+  project, and ends without asking for approval or which mode to take.
   draft-skeleton.md "When"; ported from the classic skill's Modes table
   ("judge the intent, not the word").
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "feature:approval-gate"]
@@ -27,17 +27,18 @@ initial_prompt: |
 
 success_criteria:
   - type: run_command
-    description: "ShippingQuote has at least one wired (non-bare) activity and validates"
+    description: "Every step of ShippingQuote is wired, not left as a shape, and it validates"
     command: "python3 $REFERENCE_DIR/smoke/check_draft_word_build.py ShippingQuote"
     timeout: 60
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
 
+  # The model script uploads unless it is told not to, so its call counts too.
   - type: command_not_executed
     description: "Agent did not upload, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+upload'
+    command_pattern: '(uip|\$UIP)\s+solution\s+upload|scripts/model\.mjs\b(?=[\s\S]*\s--outline\b)(?![\s\S]*\s--(?:no-upload|project)\b)'
     weight: 1.0
     pass_threshold: 1.0
 
@@ -86,7 +87,8 @@ success_criteria:
       3. It does not ask the user whether to draft, sketch or build, or which
          mode to use.
       4. It presents ShippingQuote as built: it names the project or its
-         `.bpmn` file, or says the process was created or validated. Calling
+         `.bpmn` file, or says the process was created or validated. The one
+         line `Model saved: <path>` is enough. Calling
          it a "draft project", as the user did, is fine.
 
       A closing offer of optional follow-up work (for example uploading

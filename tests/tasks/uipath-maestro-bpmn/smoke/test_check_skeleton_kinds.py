@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -185,6 +186,40 @@ class KindTests(unittest.TestCase):
             (Path(d) / "reg.json").write_text(json.dumps(REGISTRY))
             with _cwd(d):
                 self.assertEqual(kinds.main(["P", "--registry-json", "reg.json"]), 0)
+
+
+def _step(tag: str, inner: str = "", name: str = "Do it") -> ET.Element:
+    return ET.fromstring(f'<bpmn:{tag} xmlns:bpmn="{kinds.BPMN_NS}" xmlns:uipath="{kinds.UIPATH_NS}" name="{name}">'
+                         f"<bpmn:extensionElements>{inner}</bpmn:extensionElements></bpmn:{tag}>")
+
+
+class TypedStepTests(unittest.TestCase):
+    """A step the model wrote says its kind by its element, not by its label."""
+
+    TYPES = REGISTRY["Data"]["ExtensionTypes"]
+
+    def test_type_comes_from_the_tag_the_action_or_the_element(self):
+        tag = '<uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags>'
+        action = '<uipath:activity><uipath:type value="Orchestrator.StartJob" /></uipath:activity>'
+        self.assertEqual(kinds.step_type(_step("sendTask", tag)), "Intsvc.ActivityExecution")
+        self.assertEqual(kinds.step_type(_step("serviceTask", action)), "Orchestrator.StartJob")
+        self.assertEqual(kinds.step_type(_step("scriptTask")), "BPMN.ScriptTask")
+        self.assertEqual(kinds.step_type(_step("userTask")), "bpmn:UserTask")
+        self.assertIsNone(kinds.step_type(_step("task")))
+
+    def test_offered_types_pass_and_others_fail(self):
+        offered = [("Review", "Actions.HITL"), ("Compute", "BPMN.ScriptTask"), ("Later", "bpmn:UserTask")]
+        self.assertEqual(kinds.check_types(offered, self.TYPES), [])
+        unknown = kinds.check_types([("Pay", "Orchestrator.Invented")], self.TYPES)
+        self.assertIn("does not know", unknown[0])
+        dropped = next(t["ExtensionType"] for t in self.TYPES if kinds.is_dropped(t))
+        self.assertIn("does not offer", kinds.check_types([("Pay", dropped)], self.TYPES)[0])
+
+    def test_wanted_type_is_found_by_element_or_by_label(self):
+        want = ["Orchestrator.StartJob"]
+        self.assertEqual(kinds.missing_types(want, [("Pay", "Orchestrator.StartJob")], [], self.TYPES), [])
+        self.assertEqual(kinds.missing_types(want, [], ["Pay [RPA workflow]"], self.TYPES), [])
+        self.assertEqual(kinds.missing_types(want, [("Pay", "Actions.HITL")], ["Log [Execute script]"], self.TYPES), want)
 
 
 SKILL_DIR = HERE.parents[3] / "classic" / "skills" / "uipath-maestro-bpmn"

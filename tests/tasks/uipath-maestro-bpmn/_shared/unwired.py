@@ -1,0 +1,73 @@
+"""Tell a step that only has its shape from one that is wired.
+
+A new process is modelled first and wired second. After modelling, each step is
+one of these, and none of them can run yet:
+
+- a bare ``bpmn:task`` box (a skeleton built by hand);
+- a typed task with no payload, tagged ``unboundType`` when it stands for an action;
+- an action whose resource is blank or ``UNBOUND``;
+- a script task with no script.
+"""
+
+from __future__ import annotations
+
+import xml.etree.ElementTree as ET
+
+from _shared.bpmn_check import NS, resolved_values, root_bindings
+
+STEP_TAGS = ("task", "serviceTask", "sendTask", "receiveTask", "scriptTask", "userTask",
+             "businessRuleTask", "manualTask", "callActivity")
+UNBOUND = "unbound"
+# Inputs that name what an action calls. A folder alone names nothing.
+RESOURCE_INPUTS = {"name", "queueName", "url"}
+
+
+def _q(tag: str) -> str:
+    prefix, local = tag.split(":")
+    return f"{{{NS[prefix]}}}{local}"
+
+
+def steps(root: ET.Element) -> list[ET.Element]:
+    """Every activity except a sub-process, which only groups steps."""
+    tags = {_q(f"bpmn:{t}") for t in STEP_TAGS}
+    return [el for el in root.iter() if el.tag in tags]
+
+
+def bound_input(activity: ET.Element, bindings: dict[str, dict[str, str]]) -> str | None:
+    """The input that ties an action to a resource or to process data, or None."""
+    for inp in activity.iter(_q("uipath:input")):
+        name = inp.get("name") or ""
+        value = (inp.get("value") or inp.text or "").strip()
+        if "vars." in value:
+            return name
+        if name == "folderPath" or not (name in RESOURCE_INPUTS or value.startswith("=bindings.")):
+            continue
+        if value.startswith("=bindings."):
+            values = resolved_values(value, bindings) - {value.lower()}
+        else:
+            values = {value.lower()} - {""}
+        if values - {UNBOUND}:
+            return name
+    return None
+
+
+def wiring(root: ET.Element, step: ET.Element) -> str | None:
+    """What makes ``step`` more than its shape, or None when it is unwired."""
+    if any((s.text or "").strip() for s in step.findall("bpmn:script", NS)):
+        return "a script"
+    ext = step.find("bpmn:extensionElements", NS)
+    if ext is None:
+        return None
+    bindings = root_bindings(root)
+    for activity in ext.iter(_q("uipath:activity")):
+        bound = bound_input(activity, bindings)
+        if bound is not None:
+            return f"the input {bound!r}"
+    # A blank script task keeps its two standard output rows; any other step's rows assign a value.
+    if step.tag != _q("bpmn:scriptTask") and ext.find(".//uipath:mapping//uipath:output", NS) is not None:
+        return "an assignment"
+    return None
+
+
+def label(step: ET.Element) -> str:
+    return step.get("name") or step.get("id") or "?"

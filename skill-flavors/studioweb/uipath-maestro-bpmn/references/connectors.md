@@ -8,7 +8,7 @@ With no session library (Automation Suite), `check` and `compile` fetch a missin
 <!--skill-flavor:library-pull:end-->
 
 <!--skill-flavor:package-metadata-row:start-->
-| package metadata | `entry-points.json`, `operate.json`, `package-descriptor.json` | the same `refresh`. Studio Web has no `uip solution resources refresh`: add each connection with `uip solution resources add` ([Validation loop](../SKILL.md#validation-loop)) |
+| package metadata | `entry-points.json`, `operate.json`, `package-descriptor.json` | the same `refresh`. Studio Web has no `uip solution resources refresh`: add each connection with `uip solution resources add` ([Validation loop](workflow-guide.md#validation-loop)) |
 <!--skill-flavor:package-metadata-row:end-->
 
 <!--skill-flavor:prepare-live:start-->

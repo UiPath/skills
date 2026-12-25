@@ -61,6 +61,6 @@ def test_brownfield_rule_allows_the_tidy_up() -> None:
 
 @pytest.mark.parametrize("token", STUDIOWEB_TOKENS)
 def test_studioweb_keeps_the_tidy_up_path(token: str) -> None:
-    assert token in _flat((STUDIOWEB / "SKILL.md").read_text(encoding="utf-8")), (
+    assert token in _flat((STUDIOWEB / "references" / "workflow-guide.md").read_text(encoding="utf-8")), (
         f"Studio Web override no longer says {token!r}"
     )

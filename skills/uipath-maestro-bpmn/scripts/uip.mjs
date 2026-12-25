@@ -1,0 +1,57 @@
+// What model.mjs and finish.mjs share: their arguments, their one JSON answer, and running the uip CLI.
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { delimiter, isAbsolute, join, resolve } from 'node:path';
+
+export const now = () => performance.now();
+export function fail(stage, error, extra = {}) { console.log(JSON.stringify({ ok: false, stage, error, ...extra }, null, 1)); process.exit(1); }
+export const STEPS = [];
+export const step = (label, t) => STEPS.push({ step: label, startMs: Math.round(t), ms: Math.round(now() - t) });
+export const timing = () => ({ startedAt: Math.round(performance.timeOrigin), totalMs: Math.round(now()), steps: STEPS });
+
+// `value` options take the next argument, `list` ones may repeat, `flag` ones stand alone; each maps an option to its key.
+export function options(argv, { value = {}, flag = {}, list = {} }, opt) {
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (flag[a]) opt[flag[a]] = true;
+    else if (value[a] && argv[i + 1] !== undefined) opt[value[a]] = argv[++i];
+    else if (list[a] && argv[i + 1] !== undefined) (opt[list[a]] ??= []).push(argv[++i]);
+    else fail('arguments', `Unknown argument, or one with no value: ${a}`);
+  }
+  if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(opt.name ?? '')) fail('arguments', 'Pass --name <PascalCaseName>: a letter, then letters, digits, "_" or "-".');
+  return opt;
+}
+
+export const PATH_DIRS = (process.env.PATH ?? process.env.Path ?? '').split(delimiter).filter((d) => isAbsolute(d));
+// On Windows npm installs uip as a uip.cmd shim, which spawn cannot start without a shell; its entry script is run with
+// this node instead, so no argument is ever read by cmd.exe.
+function uipCommand() {
+  if (process.platform !== 'win32') return ['uip'];
+  for (const dir of PATH_DIRS) {
+    const shim = join(dir, 'uip.cmd'), m = existsSync(shim) && /"%dp0%\\([^"]+)"\s+%\*/.exec(readFileSync(shim, 'utf8'));
+    if (m) return [process.execPath, resolve(dir, m[1].replace(/\\/g, '/'))];
+  }
+  return fail('arguments', 'No uip.cmd on PATH names its entry script; install uip through npm.');
+}
+// the run's uip must not update itself between two steps
+const ENV = { ...process.env, UIPATH_CLI_DISABLE_VERSION_SYNC: '1', UIPATH_CLI_DISABLE_TOOL_LINE_CHECK: '1' };
+// Runs one uip command. The JSON answer is on stdout; stderr carries log lines, which may hold braces of their own.
+export function runner(profile) {
+  const UIP = uipCommand(), live = new Set();
+  process.on('exit', () => live.forEach((c) => c.kill()));
+  return (args, cwd) => new Promise((res) => {
+    const c = spawn(UIP[0], [...UIP.slice(1), ...args, ...(profile ? ['--profile', profile] : [])], { cwd, env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
+    live.add(c);
+    let out = '', err = '';
+    c.stdout.on('data', (d) => (out += d)); c.stderr.on('data', (d) => (err += d));
+    c.on('error', (e) => { live.delete(c); res({ ok: false, data: {}, detail: String(e) }); });
+    c.on('close', (code) => {
+      live.delete(c);
+      let j = {}; try { j = JSON.parse(out.slice(out.indexOf('{'))); } catch {}
+      res({ ok: code === 0 && j.Result !== 'Failure', data: j.Data ?? {}, message: j.Message?.split('\n')[0], instructions: j.Instructions, detail: `${out}\n${err}`.trim().slice(-1500) });
+    });
+  });
+}
+// A fingerprint of a .bpmn file: line ends do not count as a change.
+export const fingerprint = (file) => createHash('sha256').update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim()).digest('hex');

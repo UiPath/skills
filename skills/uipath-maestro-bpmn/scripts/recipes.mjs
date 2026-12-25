@@ -1,0 +1,118 @@
+// Builder-SDK source for one registry element at one place in the process.
+// `e` is a registry entry and `t` the one of its targets (placements) used here: its BPMN element and event definition
+// decide what is written. Every writer returns null when the builder SDK has no way to write the element there.
+// Every string goes through JSON.stringify.
+const q = JSON.stringify;
+const xml = (el) => el.replace(/^bpmn:(.)/, (_, c) => 'bpmn:' + c.toLowerCase());
+const EV = { 'bpmn:TimerEventDefinition': 'timer', 'bpmn:MessageEventDefinition': 'message', 'bpmn:ErrorEventDefinition': 'error', 'bpmn:TerminateEventDefinition': 'terminate' };
+const PLAIN = new Set(['bpmn:Task', 'bpmn:UserTask', 'bpmn:ServiceTask', 'bpmn:SendTask', 'bpmn:ReceiveTask', 'bpmn:ManualTask', 'bpmn:BusinessRuleTask']);
+export const UNBOUND = 'UNBOUND';
+
+// Action types the builder SDK writes with no resource bound and `check` and `validate` accept.
+// Every other action type is written as a plain task of its BPMN shape, tagged `unboundType: <type>`, which wiring reads to
+// bind it; a typed node with no resource fails `check` or `validate` for those types.
+const NATIVE = new Set([
+  'Intsvc.UnifiedHttpRequest', 'Intsvc.AsyncExecution', 'Intsvc.AsyncWorkflowExecution',
+  'Orchestrator.ExecuteApiWorkflowAsync', 'Orchestrator.ExecuteFunctionAsync', 'Orchestrator.CreateQueueItem', 'Orchestrator.CreateAndWaitForQueueItem',
+  'Orchestrator.GetTransactionItem', 'Orchestrator.GetQueueItems', 'Queue.WaitForEvent',
+  'Orchestrator.StartAgenticProcess', 'Orchestrator.StartAgenticProcessAsync', 'Orchestrator.StartCaseMgmtProcess', 'Orchestrator.StartCaseMgmtProcessAsync',
+  'Orchestrator.StartFlowProcess', 'Orchestrator.StartFlowProcessAsync',
+]);
+// The plain task that stands for an unbound action, by the element the action is written on.
+const STAND_IN = { 'bpmn:IntermediateThrowEvent': 'bpmn:SendTask', 'bpmn:IntermediateCatchEvent': 'bpmn:ReceiveTask', 'bpmn:EndEvent': 'bpmn:SendTask', 'bpmn:BoundaryEvent': 'bpmn:ReceiveTask', 'bpmn:StartEvent': 'bpmn:ReceiveTask' };
+const standIn = (t) => (PLAIN.has(t.element) ? t.element : STAND_IN[t.element] ?? 'bpmn:Task');
+// An unbound action: its own BPMN shape, with the type where wiring reads it.
+const unbound = (e, t, { id, name, pad = '  ' }) => `${pad}.plainTask(${q(id)}, { name: ${q(name)}, element: ${q(xml(standIn(t)))}, tags: { unboundType: ${q(e.variantOf ?? e.id)} } })`;
+// True when the step is written as a plain task standing for an unbound action.
+export const isUnbound = (e, t, at = 'step') => e.kind === 'action' && (at === 'end' || !native(e, t));
+const native = (e, t) => ['Actions.HITL', 'Orchestrator.StartJob', 'Orchestrator.StartAgentJob', 'BPMN.ScriptTask', 'Maestro.ReceiveMessageEvent'].includes(e.variantOf ?? e.id) || NATIVE.has(e.id);
+
+// A step: a task, a sub-process, or an intermediate event on the main path. o: { id, name, pad, outcomes, outcomeVar, timer, message }.
+export function stepLine(e, t, o) {
+  const { id, name, pad = '  ' } = o, i = q(id), n = `name: ${q(name)}`;
+  if (e.kind === 'action') {
+    switch (e.variantOf ?? e.id) {
+      case 'Orchestrator.StartAgentJob': return `${pad}.startAgent(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared' })`;
+      case 'Orchestrator.StartJob': return `${pad}.startProcess(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared' })`;
+      // the quick form is complete as written; the action-app variant keeps its type for wiring, which binds an app
+      case 'Actions.HITL': return `${pad}.humanTask(${i}, { ${n}, form: { fields: [], outcomes: ${q(o.outcomes ?? ['Done'])} }${o.outcomeVar ? `, ${o.shared ? 'updates' : 'outputs'}: { ${o.outcomeVar}: '=Action' }` : ''}${e.variantOf ? '' : `, tags: { unboundType: ${q(e.id)} }`} })`;
+      case 'BPMN.ScriptTask': return `${pad}.scriptTask(${i}, { ${n}, script: '' })`;
+      case 'Maestro.ReceiveMessageEvent': return `${pad}.receiveMessage(${i}, { ${n}, message: ${q(o.message ?? name)}, reference: '' })`;
+    }
+    if (NATIVE.has(e.id)) return `${pad}.activity(${i}, ${q(e.id)}, { ${n}${e.version ? `, typeVersion: ${q(e.version)}` : ''} })`;
+    return unbound(e, t, o);
+  }
+  if (PLAIN.has(t.element)) return `${pad}.plainTask(${i}, { ${n}, element: ${q(xml(t.element))} })`;
+  if (t.element === 'bpmn:ScriptTask') return `${pad}.scriptTask(${i}, { ${n}, script: '' })`;
+  if (t.element === 'bpmn:SubProcess' && t.placement === 'step') return `${pad}.subProcess(${i}, (sp) => sp.flowMode('sequence').startEvent(${q(id + '_start')}).plainTask(${q(id + '_work')}, { name: ${q(name)} }).endEvent(${q(id + '_end')}), { ${n} })`;
+  const k = EV[t.def];
+  if (t.element === 'bpmn:IntermediateCatchEvent' && k === 'timer') return `${pad}.intermediateCatchEvent(${i}, { ${n}, timer: ${q(o.timer ?? 'P1D')} })`;
+  if (t.element === 'bpmn:IntermediateCatchEvent' && k === 'message') return `${pad}.intermediateCatchEvent(${i}, { ${n}, message: ${q(o.message ?? name)} })`;
+  if (t.element === 'bpmn:IntermediateThrowEvent' && k === 'message') return `${pad}.intermediateThrowEvent(${i}, { ${n}, message: ${q(o.message ?? name)} })`;
+  if (t.element === 'bpmn:IntermediateThrowEvent' && !t.def) return `${pad}.intermediateThrowEvent(${i}, { ${n} })`;
+  return null;
+}
+// True when the step runs only once wiring gives it something of the tenant's: a process, queue, rule, connection or entity.
+const SELF_CONTAINED = new Set(['Actions.HITL', 'BPMN.ScriptTask', 'Intsvc.UnifiedHttpRequest', 'Maestro.ReceiveMessageEvent', 'Maestro.SendMessageEvent']);
+export const needsResource = (e) => e.kind === 'action' && !SELF_CONTAINED.has(e.variantOf ?? e.id);
+// What a step written complete but empty still needs before `check` passes, or null.
+export const blank = (e, t) => ({ 'BPMN.ScriptTask': 'no script yet', 'Intsvc.UnifiedHttpRequest': 'no URL yet', 'Maestro.ReceiveMessageEvent': 'no correlation reference yet' })[e.variantOf ?? e.id] ?? (t.element === 'bpmn:ScriptTask' ? 'no script yet' : null);
+// True when the step is an activity, which may carry boundary handlers; an event may not.
+export const isActivity = (e, t) => e.kind === 'action' ? !['bpmn:IntermediateCatchEvent', 'bpmn:IntermediateThrowEvent'].includes(t.element) || isUnbound(e, t) : PLAIN.has(t.element) || ['bpmn:ScriptTask', 'bpmn:SubProcess'].includes(t.element);
+
+// The process's start. An action start has no unbound form the SDK can tag yet, so its name says what it stands for.
+export function startLine(e, t, o) {
+  const { id, name, pad = '  ' } = o, n = `name: ${q(name)}`;
+  if (e.kind === 'action') return `${pad}.startEvent(${q(id)}, { name: ${q(`${name} (${e.label}, not bound)`)}, message: ${q(name)} })`;
+  const k = EV[t.def];
+  if (!t.def) return `${pad}.startEvent(${q(id)}, { ${n}${o.inputs?.length ? `, payload: { type: 'BPMN.Variables', outputRows: ${q(o.inputs)} }` : ''} })`;
+  if (k === 'timer') return `${pad}.startEvent(${q(id)}, { ${n}, timer: { cycle: ${q(o.cycle ?? 'R/P1D')} } })`;
+  if (k === 'message') return `${pad}.startEvent(${q(id)}, { ${n}, message: ${q(name)} })`;
+  return null;
+}
+
+// An end of a path. An action end (a connector call or message as the last thing) is its unbound task, then a plain end.
+export function endLine(e, t, o) {
+  const { id, name, pad = '  ' } = o, n = `name: ${q(name)}`;
+  if (e.kind === 'action') return `${unbound(e, t, { ...o, id: id + '_send' })}\n${pad}.endEvent(${q(id)}, { ${n} })`;
+  const k = EV[t.def];
+  if (!t.def) return `${pad}.endEvent(${q(id)}, { ${n} })`;
+  if (k === 'message') return `${pad}.endEvent(${q(id)}, { ${n}, message: ${q(name)} })`;
+  if (k === 'error') return `${pad}.endEvent(${q(id)}, { ${n}, error: ${q(name)} })`;
+  if (k === 'terminate') return `${pad}.endEvent(${q(id)}, { ${n}, terminate: true })`;
+  return null;
+}
+
+// What an event waits for, as the SDK's handler and event-sub-process options take it: { kind, value, name } or null.
+// An action (a connector event, an internal message) waits as a message for now, its name saying what it stands for:
+// the SDK takes no tags on events yet.
+function waitsFor(e, t, { name, timer, code, message }) {
+  if (e.kind === 'action') return ['bpmn:MessageEventDefinition', undefined].includes(t.def) ? { kind: 'message', value: message ?? name, name: `${name} (${e.label}, not bound)` } : null;
+  const k = EV[t.def];
+  if (k === 'error') return { kind: 'error', value: code ?? true };
+  if (k === 'timer') return { kind: 'timer', value: timer ?? 'P1D' };
+  if (k === 'message') return { kind: 'message', value: message ?? name };
+  return null;
+}
+
+// A boundary handler on the activity it sits under, with its path `body` ("(b) => b…"). o: { id, name, timer, code, message, interrupting }.
+export function boundaryCall(e, t, o, body) {
+  const w = waitsFor(e, t, o);
+  if (!w) return null;
+  const opts = `{ id: ${q(o.id)}, name: ${q(w.name ?? o.name)}${w.kind === 'error' ? '' : `, interrupting: ${o.interrupting}`} }`;
+  return w.kind === 'error' ? `.onError(${q(w.value)}, ${opts}, ${body})` : w.kind === 'timer' ? `.onTimer(${q(w.value)}, ${opts}, ${body})` : `.onMessage(${q(w.value)}, ${opts}, ${body})`;
+}
+
+// The options of an event sub-process started by this element, or null.
+export function eventSubProcessOpts(e, t, o) {
+  const w = waitsFor(e, t, o);
+  if (!w) return null;
+  return `{ name: ${q(w.name ?? o.name)}, ${w.kind}: ${q(w.value)}${w.kind === 'error' ? '' : `, interrupting: ${o.interrupting}`} }`;
+}
+
+// The catch event an arm of "wait for first of" starts with.
+export function raceArmLine(e, t, o) {
+  const w = waitsFor(e, t, o);
+  if (!w || w.kind === 'error') return null;
+  return `${o.pad}.intermediateCatchEvent(${q(o.id)}, { name: ${q(w.name ?? o.name)}, ${w.kind}: ${q(w.value)} })`;
+}

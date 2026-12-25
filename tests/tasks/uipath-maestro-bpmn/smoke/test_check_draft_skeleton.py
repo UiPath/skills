@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for the fork-exit, multi-instance and payload checks in check_draft_skeleton.py.
+"""Unit tests for the fork-exit, multi-instance, payload and wiring checks in check_draft_skeleton.py.
 
 Stdlib and pytest only. Each rule gets a passing and a failing fixture.
 """
@@ -250,6 +250,42 @@ class MultiInstanceTests(unittest.TestCase):
                           "inputCollection")
 
 
+def mi_sub(sid: str, inside: str) -> str:
+    """A sequential sub-process per item, holding ``inside``."""
+    return (f'<bpmn:subProcess id="{sid}"><bpmn:multiInstanceLoopCharacteristics isSequential="true">'
+            '<bpmn:extensionElements><uipath:loopCharacteristics inputCollection="=vars.Items" /></bpmn:extensionElements>'
+            f"</bpmn:multiInstanceLoopCharacteristics>{inside}</bpmn:subProcess>")
+
+
+class PerItemStageTests(unittest.TestCase):
+    check = MultiInstanceTests.check
+    assert_fails = MultiInstanceTests.assert_fails
+
+    PAR = mi_task("Par", False)
+    CATCH = ('<bpmn:subProcess id="Ev" triggeredByEvent="true"><bpmn:startEvent id="Es">'
+             "<bpmn:errorEventDefinition /></bpmn:startEvent></bpmn:subProcess>")
+
+    def test_error_end_caught_on_the_stage_around_the_loop_passes(self):
+        self.check(f'<bpmn:subProcess id="Stage">{mi_sub("Seq", end("Bad", "error"))}</bpmn:subProcess>'
+                   + boundary("Err", "Stage") + self.PAR)
+
+    def test_error_end_caught_on_the_loop_passes(self):
+        self.check(mi_sub("Seq", end("Bad", "error")) + boundary("Err", "Seq") + self.PAR)
+
+    def test_error_end_caught_by_the_stage_event_path_passes(self):
+        self.check(f'<bpmn:subProcess id="Stage">{mi_sub("Seq", end("Bad", "error"))}{self.CATCH}</bpmn:subProcess>'
+                   + self.PAR)
+
+    def test_plain_end_inside_ends_only_that_item(self):
+        self.assert_fails(mi_sub("Seq", end("Bad")) + boundary("Err", "Seq") + self.PAR, "stops early")
+
+    def test_uncaught_error_end_fails(self):
+        self.assert_fails(mi_sub("Seq", end("Bad", "error")) + self.PAR, "stops early")
+
+    def test_error_the_item_handles_itself_ends_only_that_item(self):
+        self.assert_fails(mi_sub("Seq", end("Bad", "error") + self.CATCH) + self.PAR, "stops early")
+
+
 CAPTURE = ('<uipath:activity version="v1"><uipath:type value="uipath:Activity" version="v1" />'
            '<uipath:output name="Error" type="jsonSchema" source="=Error" var="failure" /></uipath:activity>')
 
@@ -283,6 +319,45 @@ class WiringPayloadTests(unittest.TestCase):
     def test_payload_nested_below_extension_elements_is_wiring(self):
         nested = f"<uipath:wrapper>{CAPTURE}</uipath:wrapper>"
         self.assertEqual(len(skeleton.wiring_payloads(with_payload("boundary", nested))), 1)
+
+    def test_unbound_action_is_not_wiring(self):
+        blank = ('<uipath:activity version="v1"><uipath:type value="Queue.WaitForEvent" version="v1" />'
+                 "</uipath:activity>")
+        self.assertEqual(skeleton.wiring_payloads(with_payload("task", blank, "")), [])
+
+
+class WiringTests(unittest.TestCase):
+    """A step the model wrote is unwired until something is bound or filled in."""
+
+    def reason(self, rows: str, tag: str = "serviceTask", bindings: str = ""):
+        root = process(bindings + f'<bpmn:{tag} id="A"><bpmn:extensionElements><uipath:activity version="v1">'
+                       f'<uipath:type value="Orchestrator.StartJob" version="v2" />{rows}'
+                       f"</uipath:activity></bpmn:extensionElements></bpmn:{tag}>", "")
+        return skeleton.wiring(root, skeleton.steps(root)[0])
+
+    @staticmethod
+    def binding(default: str) -> str:
+        return (f'<bpmn:extensionElements><uipath:bindings><uipath:binding id="b_name" default="{default}" />'
+                "</uipath:bindings></bpmn:extensionElements>")
+
+    def test_unbound_name_is_unwired(self):
+        self.assertIsNone(self.reason('<uipath:context><uipath:input name="folderPath" value="Shared" />'
+                                      '<uipath:input name="name" value="UNBOUND" /></uipath:context>'))
+
+    def test_real_name_is_wired(self):
+        self.assertIsNotNone(self.reason('<uipath:input name="name" value="Record Invoice" />'))
+
+    def test_binding_is_read_through(self):
+        row = '<uipath:input name="name" value="=bindings.b_name" />'
+        self.assertIsNone(self.reason(row, bindings=self.binding("UNBOUND")))
+        self.assertIsNotNone(self.reason(row, bindings=self.binding("Record Invoice")))
+
+    def test_process_data_is_wiring(self):
+        self.assertIsNotNone(self.reason('<uipath:input name="JobArguments">{"id":"=vars.invoice"}</uipath:input>'))
+
+    def test_blank_url_is_unwired(self):
+        self.assertIsNone(self.reason('<uipath:input name="url" value="" />'))
+        self.assertIsNotNone(self.reason('<uipath:input name="url" value="https://example.com" />'))
 
 
 if __name__ == "__main__":

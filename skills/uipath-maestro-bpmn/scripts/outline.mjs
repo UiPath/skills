@@ -1,0 +1,215 @@
+// Pseudocode outline -> process tree. Strict: every line is a keyword or a step tagged with its element, and anything
+// else is an error naming the line. Pure text handling: no network, no eval. Element tags are checked against the
+// registry by the caller (model.mjs), which knows the elements; this file only knows where each tag stands.
+
+const UNIT = { second: 'S', sec: 'S', minute: 'M', min: 'M', hour: 'H', hr: 'H', day: 'D', week: 'W', month: 'MO' };
+const WORDNUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+
+// "3 days", "an hour", "30 minutes" -> ISO-8601 duration, or null. The engine reads days, hours, minutes and seconds only, and
+// a schedule in months besides: a week is 7 days, and a month that is waited for is 30.
+export function duration(text) {
+  const m = /\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten)\s+(second|sec|minute|min|hour|hr|day|week|month)s?\b/i.exec(text);
+  if (!m) return null;
+  const n = /^\d+$/.test(m[1]) ? Number(m[1]) : WORDNUM[m[1].toLowerCase()], u = UNIT[m[2].toLowerCase()];
+  return u === 'MO' ? `P${n * 30}D` : u === 'W' ? `P${n * 7}D` : u === 'D' ? `P${n}D` : `PT${n}${u}`;
+}
+
+// "every day at 08:00", "every Monday at 9am", "every 2 weeks", "monthly on the 15th" -> { period, time, weekday, monthDay,
+// utc, ok } or null when the trigger is not a schedule. ok is false when it says what one repeating interval cannot
+// (several weekdays, working days, "the first Monday"); the period is then a guess the caller reports.
+const COUNT = { ...WORDNUM, other: 2, second: 2, third: 3, fourth: 4 };
+const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+export function schedule(text) {
+  const t = text.toLowerCase();
+  if (!/\bevery\b|\bdaily\b|\bweekly\b|\bhourly\b|\bmonthly\b|\bnightly\b|\bquarterly\b|\byearly\b|\bannually\b|\b(bi-?weekly|fortnightly)\b|\beach (day|week|month|quarter|year|hour|minute|morning|night)\b/.test(t)) return null;
+  const iso = (n, u) => (['second', 'minute', 'hour'].includes(u) ? `PT${n}${u[0].toUpperCase()}` : u === 'month' ? `P${n}M` : u === 'quarter' ? `P${3 * n}M` : u === 'year' ? `P${12 * n}M` : u === 'day' ? `P${n}D` : `P${n * (u === 'fortnight' ? 14 : 7)}D`);
+  // "every two weeks", "every 2nd week", "every second week"; a count before a weekday counts weeks: "every other Friday"
+  const every = new RegExp(`\\b(?:every|each)\\s+(?:(\\d+)(?:st|nd|rd|th)?\\s+|(${Object.keys(COUNT).join('|')})\\s+)?(second|minute|hour|day|week|month|fortnight|quarter|year|${DAYS.join('|')})s?\\b`).exec(t);
+  const days = DAYS.filter((d) => new RegExp(`\\b${d}s?\\b`).test(t)), md = /\b(\d{1,2})(?:st|nd|rd|th)\b/.exec(every ? t.replace(every[0], ' ') : t);
+  const ofMonth = /\bof (the|each|every) month\b/.test(t);
+  const period = every && !(md && ofMonth && !days.length) ? iso(Number(every[1] ?? COUNT[every[2]] ?? 1), DAYS.includes(every[3]) ? 'week' : every[3])
+    : /\b(bi-?weekly|fortnightly)\b/.test(t) ? 'P14D' : /\bquarterly\b/.test(t) ? 'P3M' : /\b(yearly|annually)\b/.test(t) ? 'P12M' : /\bhourly\b/.test(t) ? 'PT1H' : /\bweekly\b/.test(t) || days.length ? 'P7D' : /\bmonthly\b/.test(t) || md && ofMonth ? 'P1M' : 'P1D';
+  const ok = days.length <= 1 && !(days.length && ofMonth) && !/\b(weekdays?|business days?|working days?|weekends?|first|last|bi-?weekly|twice|times an?|times per)\b/.test(t) && (!md || period.endsWith('M') && !period.startsWith('PT'));
+  const c = /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/.exec(t) ?? /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/.exec(t);
+  let time = /\bnoon\b/.test(t) ? '12:00' : /\bmidnight\b/.test(t) ? '00:00' : null;
+  if (c) { let h = Number(c[1]); if (c[3] === 'pm' && h < 12) h += 12; if (c[3] === 'am' && h === 12) h = 0; if (h < 24 && Number(c[2] ?? 0) < 60) time = `${String(h).padStart(2, '0')}:${c[2] ?? '00'}`; }
+  return { period, time, weekday: days.length === 1 ? DAYS.indexOf(days[0]) : null, monthDay: md && ok ? Number(md[1]) : null, utc: /\b(utc|gmt)\b/.test(t), ok };
+}
+
+// "<name> is <value>", "<name> is not <value>", "<name> > 5000", joined by and/or -> { parts, reads[], values{name:[...]} } or null.
+export function condition(text) {
+  const reads = new Set(), values = {}, parts = [];
+  const bits = text.split(/\s+(and|or)\s+/i);
+  for (let i = 0; i < bits.length; i += 2) {
+    const m = /^([A-Za-z_][\w.]*)\s*(is not|is|==|!=|>=|<=|>|<)\s*(.+)$/.exec(bits[i].trim());
+    if (!m) return null;
+    const [, lhs, op, raw] = m, rhs = raw.trim().replace(/^["']|["']$/g, '');
+    const num = /^-?\d[\d,]*(\.\d+)?$/.test(rhs) ? rhs.replace(/,/g, '') : null, bool = /^(true|false)$/i.test(rhs) ? rhs.toLowerCase() : null;
+    reads.add(lhs.split('.')[0]);
+    if (num === null && bool === null) (values[lhs] ??= []).push(rhs);
+    parts.push({ lhs, op: { is: '==', 'is not': '!=' }[op] ?? op, rhs: num ?? bool ?? JSON.stringify(rhs) });
+    if (bits[i + 1]) parts.push(bits[i + 1].toLowerCase() === 'and' ? '&&' : '||');
+  }
+  return { parts, reads: [...reads], values };
+}
+
+export const short = (s) => { const w = s.trim().split(/\s+/); return (w.length > 9 ? w.slice(0, 9).join(' ') + '…' : s.trim()).replace(/^./, (c) => c.toUpperCase()); };
+
+// The element id a keyword stands for, so keyword lines and tagged lines reach the same element.
+export const KEYWORD_ELEMENT = {
+  waitTimer: 'bpmn:IntermediateCatchEvent|bpmn:TimerEventDefinition',
+  waitMessage: 'bpmn:IntermediateCatchEvent|bpmn:MessageEventDefinition',
+  end: 'bpmn:EndEvent',
+  fail: 'bpmn:EndEvent|bpmn:ErrorEventDefinition',
+  stop: 'bpmn:EndEvent|bpmn:TerminateEventDefinition',
+};
+const DEF = { error: 'bpmn:ErrorEventDefinition', timer: 'bpmn:TimerEventDefinition', message: 'bpmn:MessageEventDefinition' };
+// A keyword handler's element, once it is known whether it sits on a step (boundary) or covers a block (event sub-process).
+const handlerElement = (h) => `${h.at === 'eventStart' ? 'bpmn:StartEvent' : 'bpmn:BoundaryEvent'}|${DEF[h.kind]}${h.meanwhile ? '|nonInterrupting' : ''}`;
+
+const TAG = /^(.*?\S)\s*\[([^[\]]+)\]$/;
+const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <duration>, meanwhile", "on message <name>", or "on <event> [element id]"';
+
+// Each node carries `n` (its line, counting the "when" line as line 1) and `src` (the line as written), and `pin` with
+// `at` when it names an element: `at` is where the element stands (start, step, end, boundary, eventStart, raceArm).
+export function parse(text) {
+  const errors = [];
+  const lines = text.replace(/\t/g, '  ').split('\n').map((raw, k) => ({ n: k + 1, ind: raw.search(/\S/), s: raw.trim() })).filter((l) => l.s);
+  const bad = (l, why) => errors.push(`line ${l.n} "${l.s ?? l.src}": ${why}`); // a raw line, or a node
+  let i = 0;
+  const block = (ind, inRace) => { const out = []; while (i < lines.length && lines[i].ind > ind) { const k = node(inRace); if (k) out.push(k); } return out; };
+  const isHandler = (k) => k.t === 'handler';
+
+  // "on error", "on timeout 3 days", "after 2 days, meanwhile", "on message X[, meanwhile]", or "on <event>" with a tag;
+  // "anywhere" before the tag makes it an event sub-process of the block it sits in.
+  function handler(l, head, pin) {
+    // "anywhere" and ", meanwhile" close the head, in either order
+    let e = head, anywhere = false, meanwhile = false;
+    for (let k = 0; k < 2; k++) {
+      if (/[\s,]+anywhere$/i.test(e)) { anywhere = true; e = e.replace(/[\s,]+anywhere$/i, ''); }
+      if (/,\s*meanwhile$/i.test(e)) { meanwhile = true; e = e.replace(/,\s*meanwhile$/i, ''); }
+    }
+    const base = { t: 'handler', n: l.n, src: l.s, anywhere, meanwhile, event: e, pin, at: anywhere ? 'eventStart' : 'boundary' };
+    let m;
+    if ((m = /^on error\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'error', code: m[1].trim() || null };
+    if ((m = /^on timeout\s+(.+)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'timer', timer: duration(m[1]) };
+    if ((m = /^after\s+(.+)$/i.exec(e)) && meanwhile) return { ...base, kind: 'timer', timer: duration(m[1]) };
+    if ((m = /^on message\s+(.+)$/i.exec(e))) return { ...base, kind: 'message', message: m[1].trim() };
+    if ((m = /^on\s+(.+)$/i.exec(e)) && !/^(error|timeout)\b/i.test(m[1])) return { ...base, kind: 'event', message: m[1].trim(), timer: duration(m[1]) };
+    return null;
+  }
+
+  // an arm of "wait for first of" (`inRace`) may hold nothing: its event just lets the process go on
+  function node(inRace = false) {
+    const l = lines[i++], opens = l.s.endsWith(':');
+    const body = opens ? l.s.slice(0, -1).trim() : l.s, tagged = TAG.exec(body), pin = tagged?.[2].trim(), head = tagged ? tagged[1] : body;
+    const race = /^wait for first of$/i.test(head), kids = () => { const k = block(l.ind, race); if (opens && !k.length && !(inRace && /^on\b/i.test(head)) && !errors.some((x) => x.startsWith(`line ${l.n} `))) bad(l, 'nothing is indented under it; a line ending in ":" holds the lines under it'); return k; };
+    let m;
+    if (opens) {
+      if ((m = /^when\s+(.+)$/i.exec(head))) {
+        if (l.ind !== 0 || l !== lines[0]) { bad(l, 'the "when" line comes first, at the left margin, and only once'); kids(); return null; }
+        if (!pin) bad(l, 'end the "when" line with its start element in square brackets, before the colon');
+        return { t: 'when', n: l.n, src: l.s, trigger: m[1].trim(), pin, at: 'start', steps: kids() };
+      }
+      const h = /^(on|after)\b/i.test(head) && handler(l, head, pin);
+      if (h) {
+        const steps = plain(kids());
+        if (h.kind === 'timer' && !h.timer) bad(l, 'no duration, such as "3 days"');
+        return { ...h, steps };
+      }
+      if (pin) { bad(l, 'only "when" and "on …" blocks take an element tag'); kids(); return null; }
+      if ((m = /^(else if|if)\s+(.+)$/i.exec(head))) return { t: 'arm', n: l.n, src: l.s, kw: m[1].toLowerCase(), text: m[2], steps: plain(kids()) };
+      if (/^else$/i.test(head)) return { t: 'arm', n: l.n, src: l.s, kw: 'else', text: 'Otherwise', steps: plain(kids()) };
+      if (/^any of$/i.test(head)) return { t: 'choose', n: l.n, src: l.s, inclusive: true, arms: only(l, kids(), (k) => k.t === 'arm', '"any of" holds only "if" and "else" blocks') };
+      if (/^in parallel$/i.test(head)) return { t: 'fork', n: l.n, src: l.s, branches: only(l, kids(), (k) => k.t === 'branch', '"in parallel" holds only "branch:" blocks').map((k) => k.steps) };
+      if (/^branch\b/i.test(head)) return { t: 'branch', n: l.n, src: l.s, steps: plain(kids()) };
+      if (race) {
+        const arms = only(l, kids(), (k) => k.t === 'handler' && !k.anywhere && !k.meanwhile && k.kind !== 'error', '"wait for first of" holds only "on <event>:" blocks');
+        // an arm is the event it waits for: its tag, else a timer when it names a duration, else a message
+        return { t: 'race', n: l.n, src: l.s, arms: arms.map((k) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+/i, ''), timer: k.timer, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', steps: k.steps })) };
+      }
+      if ((m = /^for each\s+(\w+)\s+in\s+(.+?)(,?\s*one at a time)?$/i.exec(head))) return { t: 'loop', n: l.n, src: l.s, item: m[1], list: m[2].trim(), sequential: !!m[3], label: `For each ${m[1]}`, ...split(kids()) };
+      if ((m = /^group\s+(.+)$/i.exec(head))) return { t: 'block', n: l.n, src: l.s, label: m[1].trim(), ...split(kids()) };
+      if (/^repeat$/i.test(head)) {
+        const steps = plain(kids());
+        if (lines[i] && lines[i].ind === l.ind && (m = /^until\s+(.+)$/i.exec(lines[i].s))) { const u = lines[i++]; return { t: 'repeat', n: l.n, src: l.s, steps, until: m[1], untilAt: { n: u.n, src: u.s } }; }
+        bad(l, 'a "repeat:" block ends with "until <condition>" on the line after it, at the same indent as "repeat:"');
+        return { t: 'repeat', n: l.n, src: l.s, steps, until: 'done is true' };
+      }
+      bad(l, /^on error\b.*,\s*meanwhile/i.test(head) ? 'an error always stops what it is on; drop ", meanwhile"'
+        : /^on timeout\b.*,\s*meanwhile/i.test(head) ? 'a timer that lets the step go on is "after <duration>, meanwhile"'
+        : /^after\b/i.test(head) ? '"after <duration>" needs ", meanwhile"; a timer that stops the step is "on timeout <duration>"'
+        : /^on\b/i.test(head) ? EVENTS
+        : 'unknown block; a sub-process is "group <Name>:"');
+      kids(); return null;
+    }
+    // single lines: an end, a keyword, or a step tagged with its element
+    if ((m = /^end(?::\s*(.+))?$/i.exec(head))) return { t: 'end', n: l.n, src: l.s, label: m[1] ? short(m[1]) : 'Done', pin: pin ?? KEYWORD_ELEMENT.end, at: 'end', ...noKids(l) };
+    if (!pin) {
+      if ((m = /^fail:\s*(.+)$/i.exec(head))) return { t: 'end', n: l.n, src: l.s, label: short(m[1]), error: true, pin: KEYWORD_ELEMENT.fail, at: 'end', ...noKids(l) };
+      if (/^stop everything$/i.test(head)) return { t: 'end', n: l.n, src: l.s, label: 'Stopped', pin: KEYWORD_ELEMENT.stop, at: 'end', ...noKids(l) };
+      if ((m = /^wait for\s+(.+)$/i.exec(head))) return { t: 'task', n: l.n, src: l.s, label: short(`Wait for ${m[1]}`), message: m[1], pin: KEYWORD_ELEMENT.waitMessage, at: 'step', handlers: handlersOnly(l, kids()) };
+      if ((m = /^wait\s+(until\s+)?(.+)$/i.exec(head))) {
+        const d = m[1] ? null : duration(m[2]);
+        if (!m[1] && !d) bad(l, 'no duration, such as "wait 3 days"');
+        return { t: 'task', n: l.n, src: l.s, label: short(head), timer: d, pin: KEYWORD_ELEMENT.waitTimer, at: 'step', handlers: handlersOnly(l, kids()) };
+      }
+      if (/^until\b/i.test(head)) bad(l, '"until" goes right after its "repeat:" block, at the same indent as "repeat:"');
+      else if (/^(else|if|when|for each|in parallel|any of|repeat|group|branch|on|after)\b/i.test(head)) bad(l, 'a block line ends with ":"');
+      else bad(l, 'end each step with its element id in square brackets, or use a keyword');
+      kids(); return null;
+    }
+    if (/^when\b/i.test(head)) { bad(l, 'the "when" line ends with ":"'); kids(); return null; }
+    // a step: [name =] what happens, who or what does it [element id]; "on …" handlers may sit under it
+    const a = /^([A-Za-z_]\w*)\s*=\s*(.+)$/.exec(head), sentence = a ? a[2] : head;
+    return { t: 'task', n: l.n, src: l.s, label: short(sentence), text: sentence, out: a?.[1], pin, at: 'step', timer: duration(sentence), message: sentence, handlers: handlersOnly(l, kids()) };
+  }
+  function only(l, list, ok, why) { const keep = list.filter(ok); if (keep.length < list.length) bad(l, why); return keep; }
+  function handlersOnly(l, list) {
+    return list.filter((k) => {
+      if (isHandler(k) && !k.anywhere) return true;
+      if (isHandler(k)) bad(k, '"anywhere" handlers go under a group, a "for each", the "when" line, or at the left margin, not under a step');
+      else bad(l, 'only "on …" handlers may be indented under a step');
+      return false;
+    });
+  }
+  // a decision arm, a branch, a "repeat:" body or a handler's path holds steps, not handlers
+  function plain(list) { return list.filter((k) => !isHandler(k) || void bad(k, '"on …" goes under a step, a group or a "for each", under the "when" line, or at the left margin')); }
+  // outside "wait for first of", an "on <event>" handler names its element
+  function settle(h) {
+    if (h.kind === 'event' && !h.pin) errors.push(`line ${h.n} "${h.src}": ${EVENTS}`);
+    else if (!h.pin) h.pin = handlerElement(h);
+    return h;
+  }
+  function noKids(l) { const k = block(l.ind); if (k.length) bad(l, 'nothing may be indented under an end'); return {}; }
+  function split(list) { return { steps: list.filter((k) => !isHandler(k) || k.anywhere), handlers: list.filter((k) => isHandler(k) && !k.anywhere) }; }
+
+  const top = []; while (i < lines.length) { const k = node(); if (k) top.push(k); }
+  // fold if / else if / else runs into one decision
+  const fold = (list) => {
+    const out = [];
+    for (const n of list) {
+      for (const k of ['steps', 'handlers']) if (n[k]) n[k] = fold(n[k]);
+      if (n.branches) n.branches = n.branches.map(fold);
+      if (n.arms) n.arms.forEach((a) => (a.steps = fold(a.steps ?? [])));
+      if (n.t === 'arm') {
+        const prev = out[out.length - 1];
+        if (n.kw !== 'if' && prev?.t === 'choose' && !prev.inclusive && !prev.closed) { prev.arms.push(n); if (n.kw === 'else') prev.closed = true; }
+        else if (n.kw === 'if') out.push({ t: 'choose', n: n.n, arms: [n] });
+        else errors.push(`line ${n.n} "${n.src}": "${n.kw}" needs an "if" block right before it`);
+      } else if (n.t === 'branch') errors.push(`line ${n.n} "${n.src}": "branch:" goes directly under "in parallel:"`);
+      else out.push(n);
+    }
+    return out;
+  };
+  const when = top.find((k) => k.t === 'when');
+  if (!when && !errors.length) errors.push('the outline starts with a "when <trigger> [start element id]:" line');
+  for (const k of top) if (k.t !== 'when' && !isHandler(k)) errors.push(`line ${k.n} "${k.src ?? ''}": everything but "on … anywhere:" handlers goes inside the "when" block`);
+  // a handler in the "when" block, or at the left margin, covers the whole process: an event sub-process
+  const main = fold(when?.steps ?? []), anywhere = [...main.filter(isHandler), ...fold(top.filter(isHandler))].map((h) => Object.assign(h, { anywhere: true, at: 'eventStart' }));
+  const steps = main.filter((k) => !isHandler(k));
+  // every handler, now that its place is known
+  const walk = (list) => { for (const k of list) { if (isHandler(k)) settle(k); for (const x of ['steps', 'handlers']) if (k[x]) walk(k[x]); k.branches?.forEach(walk); k.arms?.forEach((a) => walk(a.steps)); } };
+  walk(steps); walk(anywhere);
+  return { trigger: when?.trigger ?? 'started manually', pin: when?.pin, n: when?.n, src: when?.src, steps, anywhere, errors };
+}

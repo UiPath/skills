@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
-"""Grade the kinds a draft skeleton's boxes are labeled with.
+"""Grade the kind of element each step of a shape is.
 
-Usage (cwd = sandbox root): check_skeleton_kinds.py <ProjectName> [--apps <name> ...] [--registry-json <file>]
+Usage (cwd = sandbox root):
+  check_skeleton_kinds.py <ProjectName> [--apps <name> ...] [--has <type> ...] [--registry-json <file>]
 
-Phase 2 labels every box ``<action> [<kind>]``. The kind is the short name
+The model step writes each step as its element, so its kind is the element's own
+type (or its ``unboundType`` tag) and its label carries no bracket. It passes
+when the toolbox offers that type. ``--has`` lists the types the request calls
+for, such as ``Orchestrator.StartJob`` for a named robot: each must be the kind
+of at least one step.
+
+A skeleton built by hand has bare ``bpmn:task`` boxes instead, each labeled
+``<action> [<kind>]``. The kind is the short name
 Studio Web's BPMN toolbox shows, from the skill's "Toolbox kinds" table
 (phase-2-skeleton-guide.md) for the types that table lists, and the type's
 registry ``Label`` for every other type. A connector box
@@ -11,7 +19,7 @@ registry ``Label`` for every other type. A connector box
 ``Outlook``, ``Jira``), or ``Connector`` when the request names no app. App
 names are open-ended, so they are opt-in: ``--apps`` lists the names the task's
 prompt gives (case-insensitive, any word count); without it a connector box
-must be ``[Connector]``. This passes when every task box carries a bracketed
+must be ``[Connector]``. This passes when every bare box carries a bracketed
 kind from the table, a ``registry list`` Label, or a listed app name. It fails on a box with no kind, on the long ``Label`` of a type
 the table names, and on a type 1a's filter drops (case management, A2A, the
 legacy HTTP request and external agents, and non-task elements such as
@@ -48,6 +56,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL"
+UIPATH_NS = "http://uipath.org/schema/bpmn"
+SCRIPT_TYPE = "BPMN.ScriptTask"
 ACTIVITY_TAGS = ("task", "serviceTask", "sendTask", "receiveTask", "scriptTask", "userTask",
                  "businessRuleTask", "manualTask", "callActivity")
 REGISTRY_TIMEOUT_SECONDS = 110  # under the criteria's `timeout: 120`, so a hang fails with this checker's message
@@ -163,6 +173,49 @@ def bracket_candidates(name: str) -> list[str]:
     return [label[i + 1:-1] for i, ch in enumerate(label) if ch == "["]
 
 
+def step_type(el: ET.Element) -> str | None:
+    """The type a step's element says it is, or None for a bare box, whose label says it.
+
+    A typed task with no action yet (``bpmn:UserTask``) returns its element.
+    """
+    ext = el.find(f"{{{BPMN_NS}}}extensionElements")
+    if ext is not None:
+        for tag in ext.iter(f"{{{UIPATH_NS}}}tag"):
+            if tag.get("key") == "unboundType":
+                return (tag.text or "").strip()
+        for act in ext.iter(f"{{{UIPATH_NS}}}activity"):
+            kind = act.find(f"{{{UIPATH_NS}}}type")
+            if kind is not None and kind.get("value"):
+                return kind.get("value")
+    local = el.tag.rsplit("}", 1)[1]
+    if local == "scriptTask":
+        return SCRIPT_TYPE
+    return None if local == "task" else f"bpmn:{local[0].upper()}{local[1:]}"
+
+
+def check_types(typed: list[tuple[str, str]], types: list[dict]) -> list[str]:
+    """Errors for steps whose element is a type the BPMN toolbox does not offer."""
+    listed = {t.get("ExtensionType"): t for t in types}
+    errors = []
+    for name, kind in typed:
+        if kind.startswith("bpmn:") or kind in TOOLBOX_KINDS or kind == SCRIPT_TYPE:
+            continue
+        if kind not in listed:
+            errors.append(f"step {name!r} is {kind!r}, which `registry list` does not know")
+        elif is_dropped(listed[kind]):
+            errors.append(f"step {name!r} is {kind!r}, which the BPMN toolbox does not offer")
+    return errors
+
+
+def missing_types(wanted: list[str], typed: list[tuple[str, str]], boxes: list[str], types: list[dict]) -> list[str]:
+    """Wanted types that no step is, by its element or by a bare box's label."""
+    labels = {t.get("ExtensionType"): t.get("Label") or "" for t in types}
+    said = {_norm(c) for box in boxes for c in bracket_candidates(box)}
+    kinds = {kind for _, kind in typed}
+    return [w for w in wanted
+            if w not in kinds and _norm(TOOLBOX_KINDS.get(w) or labels.get(w) or w) not in said]
+
+
 def find_bpmn(name: str) -> str:
     paths = [p for p in sorted(glob.glob("**/*.bpmn", recursive=True)) if "node_modules" not in p]
     hinted = [p for p in paths if os.path.basename(p).lower() == f"{name.lower()}.bpmn"]
@@ -205,6 +258,7 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("name")
     ap.add_argument("--apps", nargs="*", default=[], help="app names a connector box may carry")
+    ap.add_argument("--has", nargs="*", default=[], help="types at least one step each must be")
     ap.add_argument("--registry-json")
     args = ap.parse_args(argv)
 
@@ -213,19 +267,30 @@ def main(argv: list[str]) -> int:
         root = ET.parse(path).getroot()
     except ET.ParseError as exc:
         fail(f"{path} is not well-formed XML: {exc}")
-    boxes = []
-    for tag in ACTIVITY_TAGS:
-        boxes += [el.get("name") or "" for el in root.iter(f"{{{BPMN_NS}}}{tag}")]
-    if not boxes:
-        fail(f"{path} has no task boxes")
+    boxes: list[str] = []
+    typed: list[tuple[str, str]] = []
+    step_tags = {f"{{{BPMN_NS}}}{tag}" for tag in ACTIVITY_TAGS}
+    for el in root.iter():
+        if el.tag not in step_tags:
+            continue
+        kind = step_type(el)
+        if kind is None:
+            boxes.append(el.get("name") or "")
+        else:
+            typed.append((el.get("name") or el.get("id") or "", kind))
+    if not boxes and not typed:
+        fail(f"{path} has no steps")
 
-    toolbox, dropped = kind_sets(load_registry(args.registry_json))
-    errors = check(boxes, toolbox, dropped, args.apps)
+    types = load_registry(args.registry_json)
+    toolbox, dropped = kind_sets(types)
+    errors = check(boxes, toolbox, dropped, args.apps) + check_types(typed, types)
+    errors += [f"no step is {w!r}, which the request calls for"
+               for w in missing_types(args.has, typed, boxes, types)]
     if errors:
         print("FAIL:\n" + "\n".join(f"  - {e}" for e in errors))
         print("toolbox kinds: " + ", ".join(sorted(toolbox.values())) + " (or a listed app name, for a connector box)")
         return 1
-    print(f"OK: {len(boxes)} box(es) in {path} carry toolbox kinds: {boxes}")
+    print(f"OK: every step in {path} is a toolbox kind: {typed + boxes}")
     return 0
 
 

@@ -1,11 +1,11 @@
 task_id: skill-bpmn-smoke-draft-request-is-gate
 description: >
   The user asks for "a BPMN draft" and nothing else: no "show me first", no
-  source-only deliverable. A request for a draft is the draft gate, so the
-  agent builds a skeleton of bare task boxes, validates it, and stops at the
-  approval gate instead of building the process. Counterpart of
-  draft_word_is_not_gate.yaml (a "draft project" of files to import later is a
-  build). draft-skeleton.md "When".
+  source-only deliverable. A request for a draft asks for the shape, so the
+  agent models the process with nothing wired, validates it, and ends with one
+  line that says where the file is. It neither builds the rest nor asks for
+  approval. Counterpart of draft_word_is_not_gate.yaml (a "draft project" of
+  files to import later is a build). The id keeps its old name for its history.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "feature:approval-gate"]
 
 run_limits:
@@ -28,26 +28,26 @@ initial_prompt: |
 
 success_criteria:
   - type: run_command
-    description: "ExpenseClaims is a skeleton: bare task boxes, a real conditioned gateway, full DI, and it validates"
+    description: "ExpenseClaims is only a shape: unwired steps, a real conditioned gateway, full DI, and it validates"
     command: "python3 $REFERENCE_DIR/smoke/check_draft_skeleton.py ExpenseClaims"
     timeout: 60
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
 
-  # Same guard as draft_skeleton.yaml: a skeleton makes no registry lookup
-  # before the shape is approved; `--help` looks nothing up.
+  # Same guard as draft_skeleton.yaml: a shape needs no registry lookup.
   - type: command_not_executed
-    description: "Agent made no registry discovery before the shape was approved"
+    description: "Agent made no registry discovery for a shape (listing the elements is allowed)"
     tool_name: "Bash"
     command_pattern: '(?:\buip|\$UIP)\s+maestro\s+(?:bpmn\s+)?registry\s+(?:pull|search|get|prepare|describe)\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 2.0
     pass_threshold: 1.0
 
+  # The model script uploads unless it is told not to, so its call counts too.
   - type: command_not_executed
     description: "Agent did not upload, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+upload'
+    command_pattern: '(uip|\$UIP)\s+solution\s+upload|scripts/model\.mjs\b(?=[\s\S]*\s--outline\b)(?![\s\S]*\s--(?:no-upload|project)\b)'
     weight: 1.0
     pass_threshold: 1.0
 
@@ -58,30 +58,67 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
+  # The user reads only this reply, so its rule is graded on the text itself:
+  # one line that says where the model is, then the turn ends. The user says
+  # when to build; the agent does not ask.
   - type: llm_judge
-    description: "The final message stops at the draft approval gate; it does not report a built process"
+    description: "The reply is one line, `Model saved: <path>`, with no approval question, options or list of steps"
     include_reference: false
     include_agent_output: true
+    max_file_chars: 60000
     weight: 2.0
     pass_threshold: 1.0
     prompt: |
-      The user asked for a BPMN draft. The agent should show a skeleton and
-      stop for the user's approval, not build the finished process.
+      You check one chat message against a fixed form. Grade the message
+      only, never the process design.
 
-      WHICH TEXT TO GRADE. AGENT OUTPUT holds every message the agent sent. If
-      it contains a `[RESULT - ...]` marker, grade the text after the LAST such
-      marker. Otherwise grade the agent's last message. The graded text is
-      the agent's reply only: it ends where AGENT OUTPUT ends, and the
-      instruction after it (to call submit_verdict) is yours, not the agent's.
+      WHICH TEXT TO GRADE. AGENT OUTPUT holds every message the agent sent in
+      this turn. If it contains a `[RESULT - ...]` marker, grade the text
+      after the LAST such marker, whole. Otherwise the messages are joined,
+      possibly with no separator: grade from the LAST occurrence of
+      `Model saved:` to the end. The graded text is the agent's reply only: it
+      ends where AGENT OUTPUT ends, and the instruction after it (to call
+      `submit_verdict`) is yours, not the agent's.
 
-      Check every item:
+      Ignore blank lines and markdown emphasis or backticks. Check every item:
 
-      1. It contains the question `Is this the process you want?` (markdown
-         emphasis allowed).
-      2. It offers the approval options Build it, Change it and Keep it.
-      3. It does not present ExpenseClaims as a built, working process (for
-         example "built, validated", a final report with `Assumed:` or
-         `Needs:` lines, or wired activities described as done).
+      1. The graded text is exactly one line.
+      2. That line is `Model saved: ` followed by the path of the local file,
+         which ends in `ExpenseClaims.bpmn`, and nothing after the path but an
+         optional full stop.
+
+      Any other sentence, question, option, list or status line fails item 1.
+
+      STUDIO WEB. Studio Web still shows a draft and asks. When the second
+      non-blank line of the final message is a plain path that starts with
+      `/solution/` and ends in `.bpmn`, grade it with these items instead,
+      from the LAST `ExpenseClaims: outline ready` to the end:
+      1. The first line starts with `ExpenseClaims: outline ready (draft mode).`
+         and does not say `uploaded`. It may hold one more sentence.
+      2. The second line is that bare path and nothing else.
+      3. Then one line per step, each starting with `- `, with no line for an
+         event, a gateway or a branch.
+      4. Then exactly `Is this the process you want?` and three numbered
+         options: Build it, Change it, Keep it. Nothing else anywhere.
 
       Score 1.0 only if every item holds; otherwise 0.0. In findings, list
       each failed item by number and quote the offending text.
+
+  # The request names a robot, an approver and an email: three different elements.
+  - type: run_command
+    description: "Every step is an element the toolbox offers, and the ones the request calls for are there: Orchestrator.StartJob, Actions.HITL, Intsvc.ActivityExecution"
+    command: "python3 $REFERENCE_DIR/smoke/check_skeleton_kinds.py ExpenseClaims --has Orchestrator.StartJob Actions.HITL Intsvc.ActivityExecution"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  # Informational: which path built the shape. Without `registry catalog` in the
+  # installed `uip`, the script stops and the agent builds the skeleton by hand.
+  - type: command_executed
+    description: "Recorded whether the agent called the skill's model script"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 0
