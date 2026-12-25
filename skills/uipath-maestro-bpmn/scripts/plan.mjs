@@ -24,7 +24,10 @@ export function lands(s) {
 // that exists already holds. Run once the elements are known, before anything is written.
 const PRESSED = /^(decision|outcome|result|status|action|answer|response|choice)$/i;
 // Who did a person's step is not known to the process.
-const WHO = /^(who|by|person|(approver|reviewer|assignee|user)(_?(name|id|email))?|(approved|completed|reviewed|rejected|decided|done|signed)_?by)$/i;
+const partsOf = (n) => n.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase().split(/[_.]/);
+const WHO = { test: (n) => partsOf(n).some((w) => /^(who|by|person|user|username|approver|reviewer|signer|assignee|actor|completedby|approvedby)$/.test(w)) };
+// Compared with another value the process holds, these say who somebody is too: "approval.email is not claim.email".
+const IDENTITY = { test: (n) => WHO.test(n) || partsOf(n).some((w) => /^(email|mail|name|id|manager|owner|role|login)$/.test(w)) };
 export function misread(ir, held = new Map()) {
   const errors = [], every = all(ir);
   asText(ir, every, held);
@@ -50,6 +53,7 @@ export function misread(ir, held = new Map()) {
     for (const s of steps) if (!(s.asks ??= []).includes(own)) { s.asks.push(own); (s.askedAs ??= {})[own] = f; }
     return own;
   });
+  const asked = new Map(every.filter(isForm).flatMap((s) => (s.asks ?? []).map((n) => [n, s.out ?? s.label])));
   const value = (x, v) => { for (const k of ['name', 'js']) if (v[k]) v[k] = typed(x, read(v[k])); v.parts?.forEach((p) => p.name && value(x, p)); };
   for (const s of every) {
     for (const x of s.values ?? []) value(x, x.value);
@@ -57,6 +61,11 @@ export function misread(ir, held = new Map()) {
     if (s.script) s.script = s.script.replace(/\bvars\.[\w.]+/g, (n) => typed(s, read(n.slice(5))).replace(/^/, 'vars.'));
     if (s.t === 'loop') s.list = typed(s, s.list);
     const lines = [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => [a, 'text', a]), ...(s.until ? [[s, 'until', s.untilAt]] : [])];
+    for (const [o, k, x] of lines) for (const c of condition(o[k])?.parts ?? []) {
+      if (!/^[=!]=$/.test(c.op ?? '') || c.rhs[0] !== '"') continue;
+      const two = [c.lhs, JSON.parse(c.rhs)], isValue = (n) => /^[A-Za-z_]\w*(\.\w+)*$/.test(n) && (n.includes('.') || set.has(n));
+      if (two.every(isValue)) for (const n of two) { const [root, f] = n.split('.'); if (f ? pressed.has(root) && IDENTITY.test(f) : asked.has(n) && IDENTITY.test(n)) nobody(x, f ? root : asked.get(n)); }
+    }
     for (const [o, k, x] of lines) { if (o.says) o.says = read(o.says); o[k] = o[k].split(/("[^"]*")/).map((t, i) => (i % 2 ? t : t.replace(/\bvars\.([\w.]+)|[A-Za-z_][\w.]*/g, (all_, n) => (n ? `vars.${typed(x, read(n))}` : typed(x, read(all_)))))).join(''); }
   }
   return [...new Set(errors)];
@@ -65,7 +74,9 @@ export function misread(ir, held = new Map()) {
 function asText(ir, every, held) {
   const words = every.filter((s) => s.t === 'set' && /^[A-Za-z]+$/.test(s.values[0].value.name ?? '') && !/[a-z][A-Z]/.test(s.values[0].value.name));
   const known = new Set([...held.keys(), ...every.flatMap((s) => [...setsOf(s), ...(s.t === 'loop' ? [s.item] : [])]), ...reads(ir, words).map((x) => x.split('.')[0])]);
-  for (const s of words) if (!known.has(s.values[0].value.name)) s.values[0].value = { lit: s.values[0].value.name };
+  // a limit something is measured against is no text either
+  const measured = new Set(every.flatMap((s) => [...(s.arms ?? []).map((a) => a.text), s.until]).flatMap((t) => (t && condition(t)?.parts) || []).filter((c) => /^[<>]/.test(c.op ?? '')).flatMap((c) => [c.lhs, c.rhs.replace(/^"|"$/g, '')]));
+  for (const s of words) if (!known.has(s.values[0].value.name) && !measured.has(s.out)) s.values[0].value = { lit: s.values[0].value.name };
 }
 
 // Everything the outline reads, as written: "claim", "triage.rationale".

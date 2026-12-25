@@ -517,6 +517,7 @@ test("a plain word nothing sets is text, and a word something sets or reads is t
   assert.equal(set("  outcome = settled"), '"settled"');
   assert.equal(set("  verdict = judge it [bpmn:ServiceTask]\n  outcome = verdict"), '"=js:vars.verdict"');
   assert.equal(set("  if amount > 5:\n    outcome = amount"), '"=js:vars.amountIn"');
+  assert.equal(set("  outcome = ceiling\n  if total > outcome:\n    pay it [bpmn:Task]"), '"=js:vars.ceilingIn"', "a limit is no text");
   assert.equal(set("  outcome = claimState"), '"=js:vars.claimStateIn"', "one in the form of a name is what the start brings");
 });
 
@@ -564,6 +565,10 @@ test("a person's step gives the button they pressed; who they are is not made up
   assert.match(errors.join(), /^line 4 .*does not know who did "approval"/);
   const kept = build("when a claim arrives [bpmn:StartEvent]:\n  repeat:\n    approval = approve it [Actions.HITL]\n      approver <- completedBy\n  until approval is approved and approver is not claim.sender");
   assert.match(kept.errors.join(), /^line 4 .*does not know who/);
+  const review = (cond, ask = "") => build(`when a claim arrives [bpmn:StartEvent]:\n  approval = approve it [Actions.HITL]\n${ask}  if ${cond}:\n    pay it [bpmn:Task]`).errors?.join() ?? "";
+  for (const c of ["approval.email is not claim.email", "claim.sender is not approval.managerName", "approval.approverEmail is boss"]) assert.match(review(c), /does not know who/, c);
+  assert.match(review("approver is not claim.sender", "    ask approver\n"), /does not know who/);
+  for (const c of ["approval.total is claim.total", "approval.email is none"]) assert.equal(review(c), "", c);
 });
 
 test("what later lines read from a person's step is a field they fill in", () => {
@@ -583,6 +588,12 @@ test("a value is text, a number, a name, code or JSON, and text that starts with
   assert.match(source, /url: "=js:\\"https:\/\/example\.test\/\\" \+ encodeURIComponent\(vars\.idIn\)"/);
   assert.match(source, /body: \{"a":\["=js:\\"=vars\.secret\\""\],"b":\{"c":"=js:\\"=1\\""\},"d":2\}/);
   assert.match(source, /method: "POST"/);
+});
+
+test("a value added into an address is escaped, as one written inside it is", () => {
+  const list = { Entries: [...LIST.Entries, el("Intsvc.UnifiedHttpRequest", [at("step", "bpmn:ServiceTask")])] };
+  const { source } = build('when a claim arrives [bpmn:StartEvent]:\n  send it [Intsvc.UnifiedHttpRequest]\n    url = base + "/vars.x/" + claim.id', list);
+  assert.match(source, /url: "=js:vars\.baseIn \+ \\"\/vars\.x\/\\" \+ encodeURIComponent\(vars\.claimIn\.id\)"/);
 });
 
 test("a loop's item is read the way the engine names it, and passed to a script that uses it", () => {

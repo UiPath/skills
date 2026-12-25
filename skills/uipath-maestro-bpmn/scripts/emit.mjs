@@ -123,6 +123,7 @@ if (!named.has(name) && plain) {
   const js = (code, items) => code.replace(/\bvars\.([A-Za-z_]\w*)/g, (_, root) => { if (items.includes(root)) return item(root); read(root); return `vars.${path(root)}`; });
   // a value the outline gives a step, as the builder takes it
   const give = (x, items) => {
+    if (x.type) return `=js:${x.js.split(/("(?:[^"\\]|\\.)*")/).map((t, i) => (i % 2 ? t : js(t, items))).join('')}`;
     if (x.js) return `=js:${js(x.js, items)}`;
     if (x.name) { const root = x.name.split('.')[0]; if (!items.includes(root)) read(root); return `=js:${ref(x.name, items)}`; }
     if (x.parts) return '=js:' + (x.parts[0].name ? '"" + ' : '') + x.parts.map((p) => (p.name ? give(p, items).slice(4) : JSON.stringify(p.lit))).join(' + ');
@@ -131,7 +132,7 @@ if (!named.has(name) && plain) {
   // the engine evaluates any text that starts with "=", at any depth of an object or list
   const literal = (x) => (typeof x === 'string' ? (x.startsWith('=') ? `=js:${JSON.stringify(x)}` : x) : Array.isArray(x) ? x.map(literal) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, literal(y)])) : x);
   // a value put into the middle of a URL is escaped, so a space or a slash in it cannot change the address
-  const address = (x, items) => (x.parts ? '=js:' + x.parts.map((p, i) => (!p.name ? JSON.stringify(p.lit) : i === 0 ? give(p, items).slice(4) : `encodeURIComponent(${give(p, items).slice(4)})`)).join(' + ') : give(x, items));
+  const address = (x, items) => (x.parts ? '=js:' + x.parts.map((p, i) => (!p.name ? JSON.stringify(p.lit) : i === 0 ? give(p, items).slice(4) : `encodeURIComponent(${give(p, items).slice(4)})`)).join(' + ') : x.type ? give(x, items).replace(/"(?:[^"\\]|\\.)*"|(?:vars|iterator\[\d+\])\.[\w.$]+/g, (m, at) => (m[0] === '"' || at <= 4 ? m : `encodeURIComponent(${m})`)) : give(x, items));
   const expr = (c, items) => '=js:' + (c.js ? js(c.js, items) : c.parts.map((p) => typeof p === 'string' ? p : `${ref(p.lhs, items)} ${p.op} ${value(p.rhs, items)}`).join(' '));
   const when = (c, text, gid, items) => {
     if (c) { if (!c.js) c.reads.filter((r) => !items.includes(r)).forEach(read); return expr(c, items); }
