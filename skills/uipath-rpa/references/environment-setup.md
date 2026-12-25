@@ -142,7 +142,7 @@ Pass `--target-framework` and `--expression-language` here too (Rule 2a). `--tem
 1. Run `uip rpa project open --project-dir "/path/to/MyAutomation"`.
 2. Read the scaffolded files before editing.
 3. Continue with the new project root.
-4. For a process that uses UI automation or leaves an application window open, set `runtimeOptions.requiresUserInteraction` to `true` in `project.json`: `uip rpa init` writes `false`.
+4. For a process that uses UI automation or leaves an application window open, set `runtimeOptions.requiresUserInteraction` to `true` in `project.json`: `uip rpa init` writes `false` ([§ runtimeOptions](#runtimeoptions)).
 
 Batch reading scaffolded files, `packages install` for known-needed packages, and the first `activities find` as parallel tool calls in one message; they depend only on project existence and share the warmed host. See SKILL.md § Execution Maps and [execution-maps-guide.md](execution-maps-guide.md).
 
@@ -253,7 +253,18 @@ MyProject/
 }
 ```
 
-Important meanings: `name` is the package-output name; `main` is the relative default workflow; `dependencies` contains NuGet constraints; `expressionLanguage` is immutable `CSharp` or `VisualBasic` and defaults to `VisualBasic`; `designOptions.outputType` is `Process`, `Library`, or `Tests`; `targetFramework` is `Windows` (.NET 6 Windows-only), `Portable` (Cross-platform .NET 6+), or `Legacy` (Windows - Legacy, .NET Framework 4.6.1), selected explicitly at init; and `entryPoints` contains per-workflow metadata only for **Process** projects—Tests and Library projects use empty `[]`; `runtimeOptions.requiresUserInteraction` `false` makes a Process a background process (Studio: *Starts in Background*; the Background Process template ships `false`, REFramework `true`).
+Important meanings: `name` is the package-output name; `main` is the relative default workflow; `dependencies` contains NuGet constraints; `expressionLanguage` is immutable `CSharp` or `VisualBasic` and defaults to `VisualBasic`; `designOptions.outputType` is `Process`, `Library`, or `Tests`; `targetFramework` is `Windows` (.NET 6 Windows-only), `Portable` (Cross-platform .NET 6+), or `Legacy` (Windows - Legacy, .NET Framework 4.6.1), selected explicitly at init; and `entryPoints` contains per-workflow metadata only for **Process** projects—Tests and Library projects use empty `[]`. The `runtimeOptions` fields are in § runtimeOptions; the sample shows a process without UI.
+
+#### runtimeOptions
+
+| Field | Meaning |
+|---|---|
+| `requiresUserInteraction` | `true`: foreground process, needed for UI automation. `false`: background process (Studio: *Starts in Background*). An unattended robot runs it in Session 0, which has no user interface. The Background Process template ships `false`, REFramework `true` |
+| `isAttended` | `true`: the process can only run as attended. It says nothing about UI: `isAttended: false` with `requiresUserInteraction: true` is the correct pair for an unattended UI automation |
+| `isPausable` | `false`: the user cannot pause the process from UiPath Assistant |
+| `supportsPersistence` | `true`: the process can save its state in Orchestrator and wait for a person or another job |
+
+**Never combine `requiresUserInteraction: false` with UI automation activities, and never set it to `false` because the user asks for an "unattended" run.** Validate and build pass without a warning, then every unattended run fails with errors such as "element not found" that look like a selector problem. Running UI automation unattended is robot configuration, not a project setting: the unattended robot needs the Windows credentials of its account so that it can open an interactive session. If the user asks for a background process, tell them that it cannot contain UI automation and let them choose.
 
 ### Rules
 
