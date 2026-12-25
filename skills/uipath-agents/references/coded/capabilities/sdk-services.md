@@ -27,6 +27,7 @@ sdk = UiPath(client_id="id", client_secret="secret", scope="scope", base_url="ur
 | Buckets | `sdk.buckets` | Cloud storage file operations |
 | Queues | `sdk.queues` | Queue item and transaction management |
 | Context Grounding | `sdk.context_grounding` | RAG index management and search |
+| Memory | `sdk.memory` | Memory spaces: create, list and search — see [memory.md](memory.md) |
 | Documents | `sdk.documents` | Document extraction and validation |
 | Entities | `sdk.entities` | Data Service entity and record management |
 | Connections | `sdk.connections` | Integration Service connections |
