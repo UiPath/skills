@@ -79,9 +79,9 @@ SCRIPT read "<SOURCE_ROOT>" --out "<WORK_DIR>"                      # a UiPath s
 SCRIPT read --rendering <FILE> [<FILE> …] --out "<WORK_DIR>"        # another framework: the per-object renderings its source guide says to read, written for every object by one command loop into another folder
 ```
 
-A reading holds the whole source behind it: every line that states behaviour carries a number, one sequence over all readings. `SCRIPT show "<WORK_DIR>" 12-18,40` prints what stands behind numbered lines: the source's own text, secrets masked, or a rendering or a document's extracted text, which it says is not the source. What it cuts, it counts: open the file for the rest.
+Every line of a reading that states behaviour carries a number, one sequence over all readings. `SCRIPT show "<WORK_DIR>" 12-18,40` prints what stands behind numbered lines: the source's own text, secrets masked, or a rendering or a document's extracted text, which it says is not the source. What it cuts, it counts: open the file for the rest.
 
-**The command names a wrong path or project** → correct it and run it again. **It fails otherwise, or the host has no `node`** → read the source files themselves, in call order from each entry point, name each step's file and lines in the Source Map, and say in the closing message that nothing compared the genome with its source.
+**The script does not run,** on a path and project that are right → [reading-without-the-script-guide.md](reading-without-the-script-guide.md) whole.
 
 ### Step 3 — Plan the reading
 
@@ -194,7 +194,7 @@ Every extraction settles these per component, documentation included, so every e
 | Fold *(a component that re-reads another's output — a mail it parses, a file or table it reads again. One started only by items that need no queue once the reads are batched. Two components on one schedule over the same data. Never a reader that an automation the request keeps unchanged starts or passes data to)* | Fold `<reader>` into `<writer>`? | Fold (Recommended): the reader's steps run inside the writer's run on the data the writer holds; its trigger, parsing and handoff go, its outputs stay; keep both |
 | Target *(every component kept)* | Which UiPath product runs `<component>`? | The options of [refactor-targets-guide.md](../shared/refactor-targets-guide.md), Recommended first, each with what the steps need from it; a target the delivery model cannot run is never offered |
 
-The answers are the genome's target design: each kept component's Build With / Components row names its target's skill, the Rationale the reason; a retired or folded component keeps its row with its Rationale opening `Retired:` or `Folded into <writer>:`. A split the answers decide is that flow's `Decided:` line ([transactional-shape-guide.md](../shared/transactional-shape-guide.md) rule 8). The `Requested change` row records every answer as the user's decision, and one an unattended run took as `(default, unattended)`, which the build asks again when somebody can reply.
+The answers are the genome's target design: each kept component's Build With / Components row names its target's skill, the Rationale the reason; a retired or folded component keeps its row with its Rationale opening `Retired:` or `Folded into <writer>:`. A split the answers decide is that flow's `Decided:` line ([transactional-shape-guide.md](../shared/transactional-shape-guide.md) rule 8). The `Requested change` row records every answer as the user's decision, and one nobody was asked (an unattended run, a documentation request) as `(default, unattended)`, which the build asks again when somebody can reply.
 
 **Inputs and outputs change only on the user's word.** A refactor answer, or a decision of the refactor review ([refactor-hotspots-guide.md](../shared/refactor-hotspots-guide.md)), that would change what the automation reads or writes for another party — a file, mail, recipient, report, store or queue — is applied only when the user asks for it or approves it, and recorded in the `Requested change` row in the user's words; until then the source's input or output stays. The source's own run log follows the evidence policy (Step 4).
 
@@ -235,17 +235,17 @@ The closing message of every run, unattended included, names:
 1. the genome and any SDD or PDD;
 2. how many questions are open — the SDD's Action Required, or the genome's open entries — per group and by the role that answers them, that a build waits for all of them, and how many readings the build checks against the application;
 3. what Step 11's third round left, and a check that did not run;
-4. with no SDD and items open, `interview <GENOME_MD>` as the way any answerer, in this session or a later one, answers them, and an offer to write the SDD for answerers who are not in the session ([edit-guide.md](../edit/edit-guide.md), "Write the SDD");
+4. with no SDD and items open, `interview <GENOME_MD>` as the way any answerer answers them, and an offer to write the SDD for answerers who are not in the session ([edit-guide.md](../edit/edit-guide.md), "Write the SDD");
 5. the related resources and preferences file questions, and where the rebuild runs with what its targets assume, when Step 1 left them to this message;
-6. for a refactor or migration request that did not ask for the refactor review, in one line, that the user can ask for one ("check the refactoring opportunities"), which looks for the places the rebuild may be better shaped than the source ([refactor-hotspots-guide.md](../shared/refactor-hotspots-guide.md)).
+6. for a refactor or migration request that did not ask for the refactor review, in one line, that the user can ask for one ("check the refactoring opportunities": [refactor-hotspots-guide.md](../shared/refactor-hotspots-guide.md)).
 
-It ends on "Want to adjust anything?" ([genome-format-guide.md § Write, Then Offer Edits](../shared/genome-format-guide.md)). A ruling given in reply is written in as [extracted-genome-guide.md § Source Defects](../shared/extracted-genome-guide.md) says, and an SDD and a PDD beside the genome written again. Edits: [edit-guide.md](../edit/edit-guide.md).
+It ends on "Want to adjust anything?" ([genome-format-guide.md § Write, Then Offer Edits](../shared/genome-format-guide.md)). A ruling given in reply is written in as [extracted-genome-guide.md § Source Defects](../shared/extracted-genome-guide.md) says, and an SDD and a PDD beside the genome written again.
 
 ### Step 13 — Hand the genome to `uipath-genome`
 
-A refactor or migration request continues from the written genome in the same session, after the refactor review when the request also asked for one; no PDD is needed:
+A refactor or migration request continues in the same session, after the refactor review when it asked for one:
 
-1. **Invoke `uipath-genome` with `build "<GENOME_MD>"`, or `prepare "<GENOME_MD>"` for a request to prepare the build, and the user's request quoted verbatim** once the user's edits are in; an unattended run hands it over without asking. While a question is open, because its answerer is not here or the run is unattended, it is `prepare`, whose readiness file puts it to its owner. Building a genome extracted from a UiPath source is a refactor there; Build With / Components, the `Requested change` row and the `Decided:` lines are its target design. The handover message adds nothing else the genome does not hold, and never a waiver of the build's questions the user did not write.
+1. **Invoke `uipath-genome` with `build "<GENOME_MD>"`, or `prepare "<GENOME_MD>"` for a request to prepare the build, and the user's request quoted verbatim** once the user's edits are in; an unattended run hands it over without asking. While a question is open, because its answerer is not here or the run is unattended, it is `prepare`, whose readiness file puts it to its owner. The handover message adds nothing else the genome does not hold, and never a waiver of the build's questions the user did not write.
 2. **`uipath-genome` not installed** → stop after Step 12 and say that the build needs it.
 
-No tasks file is written: `uipath-genome` plans and builds from the genome. A documentation request ends at Step 12, with the genome as the as-built record and, when the request asks for it, the SDD as its document for people.
+No tasks file is written: `uipath-genome` plans and builds from the genome.

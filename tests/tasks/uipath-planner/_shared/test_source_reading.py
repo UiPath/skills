@@ -673,8 +673,10 @@ def test_a_step_a_document_repeats_or_sets_apart_keeps_its_line_and_number():
 
 def test_only_a_line_at_the_edge_of_several_pages_is_their_header_or_footer():
     page = lambda n: f"ACME vendor onboarding\n\nThe robot reads list {n}.\n\nThe list is long.\n\nClick the Save button\n\nThe list is saved.\n\nThe robot closes list {n}.\n\nConfidential, page {n} of 4\n"
-    texts = [line["text"] for line in plain("\f".join(page(n) for n in range(1, 5)))]
+    lines = plain("\f".join(page(n) for n in range(1, 5)))
+    texts, edges = [line["text"] for line in lines if line["depth"] == 0], [line["text"] for line in lines if line["depth"] == 1]
     assert not [t for t in texts if "ACME" in t or "Confidential" in t]
+    assert edges == ["ACME vendor onboarding", "Confidential, page 1 of 4"] and not [line for line in lines if line["depth"] and line["must"]]
     assert texts.count("Click the Save button") == 4 and "The robot reads list 3." in texts
 
 
@@ -720,6 +722,35 @@ def test_a_rewired_framework_transition_is_told(tmp_path):
         reading = next(iter(read(tmp_path / name, tmp_path / f"work-{name}")[1].values()))
         told.append([line for line in numbered(reading).values() if line.startswith("Transition ")])
     assert told[0] == [] and len(told[1]) == 1 and 'Transition "Success"' in told[1][0] and '"End Process"' in told[1][0], told
+
+
+def test_a_framework_step_moved_to_another_branch_is_told(tmp_path):
+    main = (REFX / "Main.xaml").read_text(encoding="utf-8")
+    call = re.search(r'<ui:InvokeWorkflowFile (?=[^>]*InitAllApplications)[^>]*?(?:/>|>.*?</ui:InvokeWorkflowFile>)', main, re.S)[0]
+    first = re.search(r'<Sequence (?=[^>]*DisplayName="First [Rr]un[^"]*")[^>]*>', main)[0]
+    moved = main.replace(call, "", 1).replace(first, first + call, 1)
+    assert moved != main
+    told = []
+    for name, text in (("Shipped", main), ("Moved", moved)):
+        shutil.copytree(REFX, tmp_path / name)
+        (tmp_path / name / "Main.xaml").write_text(text, encoding="utf-8")
+        reading = next(iter(read(tmp_path / name, tmp_path / f"work-{name}")[1].values()))
+        told.append([line for line in numbered(reading).values() if "InitAllApplications" in line and line.startswith("InvokeWorkflowFile")])
+    assert len(told[1]) == len(told[0]) + 1, told
+
+
+DECISION = """<Flowchart DisplayName="Post"><Flowchart.StartNode><FlowDecision x:Name="__ReferenceID0" DisplayName="Already posted?" Condition="[posted]">
+<FlowDecision.False><FlowStep x:Name="__ReferenceID1"><ui:LogMessage DisplayName="Post it" Message="[&quot;Post&quot;]" /></FlowStep></FlowDecision.False></FlowDecision></Flowchart.StartNode></Flowchart>
+<ui:RetryScope DisplayName="Until it is there"><ui:RetryScope.ActivityBody><ActivityAction><ui:LogMessage DisplayName="Look" Message="[&quot;Look&quot;]" /></ActivityAction></ui:RetryScope.ActivityBody>
+<ui:RetryScope.Condition><ActivityFunc x:TypeArguments="x:Boolean"><ui:IsTrue DisplayName="Found" Expression="[found]" /></ActivityFunc></ui:RetryScope.Condition></ui:RetryScope>"""
+
+
+def test_the_branch_a_step_stands_in_is_told(tmp_path):
+    text = read(make(tmp_path / "Bot", {"Main.xaml": xaml(DECISION)}), tmp_path / "work")[1]["Bot"]
+    lines = [line.strip() for line in text.splitlines()]
+    at = lambda part: next(i for i, line in enumerate(lines) if part in line)
+    assert any(line.endswith("False:") for line in lines[at("Already posted?"):at('"Post it"')]), text
+    assert any(line.endswith("Condition:") for line in lines[at('"Look"'):at('"Found"')]), text
 
 
 SWITCHES = """<Switch x:TypeArguments="x:String" DisplayName="By country" Expression="[country]"><Switch.Default><ui:LogMessage DisplayName="Other" Message="[&quot;Other country&quot;]" /></Switch.Default>
@@ -1190,3 +1221,52 @@ def test_a_case_task_s_error_output_is_printed_with_the_variable_it_fills(tmp_pa
         {"id": "Ask", "displayName": "Ask the reviewer", "type": "action", "data": {"outputs": outputs}}]]}}]})})
     _, texts = read(root, tmp_path / "work")
     assert "name=Error; var=error2" in "\n".join(texts.values())
+
+
+def test_what_a_flow_returns_is_told(tmp_path):
+    ends = {"id": "returnRejection", "type": "core.control.end", "outputs": {"summary": {"source": "=js:'No mail was drafted'"}, "error": {"source": "=Error"}}}
+    calls = {"id": "ask", "type": "core.action.script", "outputs": {"output": {"source": "=result.response"}}}
+    write(tmp_path / "Bot", {"project.uiproj": '{"Name": "Bot", "ProjectType": "Flow"}', "Bot.flow": json.dumps({"nodes": [ends, calls], "edges": []})})
+    text = read(tmp_path / "Bot", tmp_path / "work")[1]["Bot"]
+    assert any("No mail was drafted" in line for line in numbered(text).values()), text
+    assert "=result.response" not in text
+
+
+def test_the_allowed_values_of_a_list_are_told(tmp_path):
+    tags = {"type": "array", "title": "Labels", "items": {"type": "string", "enum": ["refund", "complaint"], "description": "never more than one refund"}}
+    rows = {"type": "array", "items": {"type": "object", "properties": {"no": {"type": "string"}}, "description": "one line each"}}
+    agent = {"type": "lowCode", "outputSchema": {"type": "object", "properties": {"tags": tags, "rows": rows}}}
+    write(tmp_path / "Bot", {"project.uiproj": '{"Name": "Bot", "ProjectType": "Agent"}', "agent.json": json.dumps(agent)})
+    text = read(tmp_path / "Bot", tmp_path / "work")[1]["Bot"]
+    for part in ("refund", "complaint", "never more than one refund", "one line each"):
+        assert part in text, (part, text)
+
+
+def test_a_prompt_in_markdown_is_numbered_and_a_readme_is_not(tmp_path):
+    write(tmp_path / "Bot", {"pyproject.toml": '[project]\nname = "Bot"\n', "main.py": "print(1)\n", "prompts/system.md": "Refuse a refund above 500 EUR.\n", "README.md": "How to install it.\n"})
+    lines = [line for text in read(tmp_path / "Bot", tmp_path / "work")[1].values() for line in numbered(text).values()]
+    assert any("Refuse a refund" in line for line in lines) and not any("How to install" in line for line in lines), lines
+
+
+def test_a_row_that_names_a_password_s_asset_keeps_the_name(tmp_path):
+    book = workbook([{"A": "Name", "B": "Asset", "C": "Folder"}, {"A": "SapPassword", "B": "SAP_Password_Asset", "C": "Finance"}])
+    assert "SAP_Password_Asset" in read(make(tmp_path / "Bot", {"Config.xlsx": book}), tmp_path / "work")[1]["Bot"]
+
+
+def test_a_word_document_s_notes_are_told_and_its_text_boxes_once(tmp_path):
+    w, p = 'xmlns:w="w" xmlns:mc="mc"', lambda text: f"<w:p><w:r><w:t>{text}</w:t></w:r></w:p>"
+    with zipfile.ZipFile(tmp_path / "design.docx", "w") as z:
+        z.writestr("word/document.xml", f"<w:document {w}><w:body>{p('The robot approves small invoices.')}<w:p><w:r><mc:AlternateContent><mc:Choice>{p('Boxed')}</mc:Choice><mc:Fallback>{p('Boxed')}</mc:Fallback></mc:AlternateContent></w:r></w:p></w:body></w:document>")
+        z.writestr("word/footnotes.xml", f'<w:footnotes {w}><w:footnote w:type="separator">{p("-")}</w:footnote><w:footnote>{p("The limit is 5000 EUR.")}</w:footnote></w:footnotes>')
+        z.writestr("word/comments.xml", f"<w:comments {w}><w:comment>{p('also reject blocked vendors')}</w:comment></w:comments>")
+    run("read", "--document", tmp_path / "design.docx", "--out", tmp_path / "work")
+    text = "\n".join(f.read_text(encoding="utf-8") for f in (tmp_path / "work").glob("*.txt"))
+    assert text.count("Boxed") == 1 and "Comment: also reject blocked vendors" in text, text
+    assert any("Footnote: The limit is 5000 EUR." in line for line in numbered(text).values()), text
+
+
+def test_a_decision_table_s_drawing_is_left_out(tmp_path):
+    dmn = '<definitions xmlns:dmndi="d" xmlns:dc="c"><decision id="price" name="Price"><literalExpression><text>amount * 2</text></literalExpression></decision><dmndi:DMNDI><dmndi:DMNDiagram><dc:Bounds x="1" y="2" /></dmndi:DMNDiagram></dmndi:DMNDI></definitions>'
+    write(tmp_path / "Bot", {"project.uiproj": '{"Name": "Bot", "ProjectType": "ProcessOrchestration"}', "Price.dmn": dmn})
+    text = "\n".join(read(tmp_path / "Bot", tmp_path / "work")[1].values())
+    assert "amount * 2" in text and "Bounds" not in text, text
