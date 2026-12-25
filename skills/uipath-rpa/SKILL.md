@@ -68,7 +68,7 @@ Read `{PROJECT_DIR}/.local/docs/packages/UiPath.UIAutomation.Activities/ui-autom
 
 ### Placeholder-Selector Stub Pattern (when live app access is unavailable)
 
-Without live app access, emit real UIA activities with placeholder selector strings and `TODO Indicate` markers, never `Log` stubs: use real `NTypeInto`, `NClick`, `NGetText`, `NApplicationCard`, etc.; put `TODO Indicate` in XAML `DisplayName` or adjacent coded `// TODO[Indicate]`. Applies to XAML and coded; read [uia-policies-catalog.md § Placeholder-Selector Stub Pattern](references/uia-policies-catalog.md). It needs no UIA package or CLI. Do not create workflows whose UI steps merely log intentions. Hybrid orchestration is `Main.xaml` → `InvokeWorkflowFile` → coded helper; see [coded-vs-xaml-guide.md](references/coded-vs-xaml-guide.md) for the full flowchart, InvokeCode extraction rules, and patterns.
+Never assume the app is unavailable: stub only on evidence from the window list ([uia-policies-catalog.md § When to stub](references/uia-policies-catalog.md#when-to-stub)). Without live app access, emit real UIA activities with placeholder selector strings and `TODO Indicate` markers, never `Log` stubs: use real `NTypeInto`, `NClick`, `NGetText`, `NApplicationCard`, etc.; put `TODO Indicate` in XAML `DisplayName` or adjacent coded `// TODO[Indicate]`. Applies to XAML and coded; read [uia-policies-catalog.md § Placeholder-Selector Stub Pattern](references/uia-policies-catalog.md). It needs no UIA package or CLI. Do not create workflows whose UI steps merely log intentions. Hybrid orchestration is `Main.xaml` → `InvokeWorkflowFile` → coded helper; see [coded-vs-xaml-guide.md](references/coded-vs-xaml-guide.md) for the full flowchart, InvokeCode extraction rules, and patterns.
 
 ## Capture-First Fast Path
 
@@ -81,7 +81,7 @@ For dialog/form automation or UI tests from manual steps, defer authoring prereq
 5. Capture screen by screen with `uia-configure-target` and screen advancement (package guide § Multi-Step UI Flows); author only at screen boundaries, never between calls within a screen.
 6. Integrate already-dispatched context discovery (at-most-once, never a second spawn; coded already has its result), read the mode authoring guide in full, author, and validate. Coded: validate once to regenerate `ObjectRepository.cs`, read it, and reference every target as `Descriptors.<App>.<Screen>.<Element>`; use member names from that file, never capture OR names, and never author against string target names while it is absent.
 
-Skip this path when the task has no UI surface (data transforms, IS connector calls, headless file/email automation). Also skip it when the task HAS a UI surface but no live app to capture against (app not installed, no GUI, capture deferred to a developer) — use the § Placeholder-Selector Stub Pattern instead, or, in a migration, the source's recorded targets (Rule 7). Window Baseline does not prove an app/GUI exists; verify separately or ask.
+Skip this path when the task has no UI surface (data transforms, IS connector calls, headless file/email automation). Also skip it when the task HAS a UI surface but no live app to capture against (window list checked and the app cannot be launched, no GUI, capture deferred to a developer) — use the § Placeholder-Selector Stub Pattern instead, or, in a migration, the source's recorded targets (Rule 7). Window Baseline does not prove an app/GUI exists; verify separately or ask.
 
 ## Session Pre-warm
 
