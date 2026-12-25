@@ -155,7 +155,7 @@ Suggestion rules:
 - **Priority:** default to `(max existing priority for this product) + 1` — i.e. place the new policy last. This is the safe default because creating a new policy can never change the effective group-level winner for any existing user. If no existing policies for this product, default to `1`. Only suggest a lower number when the user explicitly says they want the new policy to beat a named existing one at the group level — in that case propose `(target policy's priority) - 1` or lower and call out which specific existing policy the new one will outrank.
 
 Required: `$POLICY_NAME` must be non-empty. If the user clears it, re-prompt.
-Optional: omit `--description`, `--priority`, and `--availability` from the create command if the user did not provide them. Do NOT prompt for `--availability` proactively — it is the offline grace period (in days) during which the client (Studio, Assistant, etc.) keeps applying the cached copy of the policy when it cannot reach Automation Ops. Most users leave it at the server default. Only pass `--availability` when the user explicitly supplied a value; it must be an integer > 0 (sending `0` causes the server to normalize to `30`). See [aops-policy-commands.md — create](./aops-policy-commands.md#uip-gov-aops-policy-create) for the full flag description.
+Optional: omit `--description` and `--availability` from the create command if the user did not provide them. Always pass `--priority` — the user's value, else the default above. Do NOT prompt for `--availability` proactively — it is the offline grace period (in days) during which the client (Studio, Assistant, etc.) keeps applying the cached copy of the policy when it cannot reach Automation Ops. Most users leave it at the server default. Only pass `--availability` when the user explicitly supplied a value; it must be an integer > 0 (sending `0` causes the server to normalize to `30`). See [aops-policy-commands.md — create](./aops-policy-commands.md#uip-gov-aops-policy-create) for the full flag description.
 
 ### Step 4 — Final review before create (single confirmation gate)
 
@@ -203,11 +203,12 @@ For flags, see [aops-policy-commands.md — create](./aops-policy-commands.md#ui
 uip gov aops-policy create \
   --name "$POLICY_NAME" \
   --product-name "$PRODUCT_NAME" \
+  --priority "$PRIORITY" \
   --input "$SESSION_DIR/aops-policy-data.json" \
   --output json
 ```
 
-Include `--description`, `--priority`, and/or `--availability` only when the user provided them. Parse the response:
+`$PRIORITY` is the user's value, else the Step 3 default. Include `--description` and/or `--availability` only when the user provided them. Parse the response:
 
 - `Data.identifier` → `$POLICY_ID`
 - `Data.productName` → `$PRODUCT_IDENTIFIER` (flat string, not nested)
