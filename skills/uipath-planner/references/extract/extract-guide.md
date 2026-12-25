@@ -15,7 +15,7 @@ The writing rules of [genome-format-guide.md § Writing Rules](../shared/genome-
 
 ## Read Plan
 
-Each row's files go out in one message, its command with them.
+A row's files and its command go out in one message.
 
 | Phase | Condition | Read |
 |---|---|---|
