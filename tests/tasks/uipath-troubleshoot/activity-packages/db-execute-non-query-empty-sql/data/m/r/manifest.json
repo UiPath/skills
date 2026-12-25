@@ -15,6 +15,10 @@
       "file": "ff61cd7b09.json"
     },
     {
+      "match": "or jobs list --all-folders --state Faulted",
+      "file": "ff61cd7b09.json"
+    },
+    {
       "match": "or jobs get \"2f8a4d6c-9b1e-4c3a-8d5f-6e7a8b9c0d1e\" --output json",
       "file": "496df6cc05.json"
     },

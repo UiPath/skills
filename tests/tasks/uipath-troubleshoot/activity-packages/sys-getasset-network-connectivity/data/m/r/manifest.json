@@ -19,6 +19,10 @@
       "file": "6945bfff10.json"
     },
     {
+      "match": "or jobs list --all-folders --state Faulted",
+      "file": "6945bfff10.json"
+    },
+    {
       "match": "or jobs list --process-name TenantConfigReader",
       "file": "6945bfff10.json"
     },
