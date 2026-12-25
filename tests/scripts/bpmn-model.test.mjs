@@ -649,6 +649,11 @@ test("with no record of its own, a rerun replaces a Studio Web copy only when it
   const { uploaded, ...r } = s.result(); writeFileSync(f, JSON.stringify(r));
   assert.equal(again("<edited/>", "<two/>").json().stage, "cloud");
   assert.match(again("<built/>", "<two/>").json().say, /^Model uploaded/);
+  for (const [args, env] of [[["--no-upload"], {}], [["--upload"], { FAKE_CLOUD: "down" }]]) {
+    rmSync(join(s.work, "..", "..", "..", ".cache"), { recursive: true, force: true });
+    assert.equal(s.run(["--name", "Claims", ...args], { ...ON, FAKE_BUILT: "<three/>", ...env }).code, 0);
+    assert.equal(s.run(["--name", "Claims", "--upload"], { ...ON, FAKE_BUILT: "<four/>", FAKE_CLOUD: "<edited/>" }).json().stage, "cloud", `after ${args} the copy is still looked at`);
+  }
 });
 
 test("no file the script writes may be a link, even one that leads nowhere yet", posix, (t) => {
