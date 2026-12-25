@@ -17,7 +17,7 @@
 // a task's Activation Mode is the same in its Tasks table row and its block; every value a condition compares a
 // Case Variable with is one its Default, a button, an Outputs row or a row of the decision table a business-rule task
 // runs writes; every decision table row can match (no FIRST row sits below a row that covers it) and no UNIQUE row
-// overlaps another; every decision table output is read. Exit 1 with one FAIL line per defect.
+// overlaps another; every decision table output is read; no variable has a reserved name. Exit 1 with one FAIL line per defect.
 import { existsSync, readFileSync } from "node:fs";
 
 const TASK_TYPES = new Set([
@@ -351,6 +351,11 @@ for (const m of text.matchAll(/^\|\s*`?([A-Za-z]\w*)`?\s*\|\s*(In|Out|Variable)\
   declared.set(m[1], { cat: m[2], trig: m[3].trim(), def: m[4].trim() });
 }
 if (!declared.size) fails.push("no § Case Variables rows '| <name> | In / Out / Variable | <type> | <source trigger> | <source field> | <default> | <description> |'");
+// The expression namespaces of the case engine: `uip maestro case validate` refuses a variable named after one, in any letter case
+const RESERVED = new Set(["bindings", "datafabric", "instanceglobals", "iterator", "metadata", "orchestrator", "outputs", "result", "runtime", "senderinfo", "this", "vars"]);
+const written = [...text.matchAll(/\|\s*`?->\s*([A-Za-z]\w*)(?![\w.])/g)].map((m) => m[1]);
+const reserved = [...new Set([...declared.keys(), ...written])].filter((n) => RESERVED.has(n.toLowerCase())).sort();
+if (reserved.length) fails.push(`variable(s) with a reserved name: ${reserved.join(", ")} — rename each in § Case Variables, its Outputs row and every reference (result → reviewResult); a Field cell keeps the resource's own name`);
 const refs = new Set([...text.matchAll(/=vars\.([A-Za-z]\w*)/g)].map((m) => m[1]));
 refs.delete("X");
 const undeclared = [...refs].filter((r) => !declared.has(r)).sort();

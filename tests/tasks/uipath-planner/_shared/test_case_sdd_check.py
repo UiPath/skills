@@ -563,3 +563,16 @@ def test_a_value_a_direct_reference_waits_on_is_checked_against_the_rows(check, 
     rc, out = check(ruled(sound, rows=ROWS[1:]).replace(WAITS_ON_TOTAL_LOSS, xref))
     assert rc == 1
     assert 'Assess Damage.category: a condition compares it with "Total loss" and no row of DT1' in out
+
+
+@pytest.mark.parametrize("name", ["result", "Metadata"])
+def test_a_variable_with_a_reserved_name_fails(check, sound, name):
+    rc, out = check(re.sub(r"\bdamageCategory\b(?= \|)|(?<=vars\.)damageCategory\b", name, sound))
+    assert rc == 1
+    assert f"variable(s) with a reserved name: {name} " in out
+
+
+def test_a_resource_field_with_a_reserved_name_is_allowed(check, sound):
+    assert "| response.damageCategory | -> damageCategory |" in sound
+    rc, out = check(sound.replace("| response.damageCategory | -> damageCategory |", "| result | -> damageCategory |"))
+    assert rc == 0, out
