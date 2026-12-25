@@ -498,6 +498,15 @@ def query_values(element: ET.Element, name: str) -> list[str]:
     return values
 
 
+_JS_STRING = re.compile(r"""=js:(["'])([^"'\\]*)\1""")
+
+
+def js_constant(value: str) -> str:
+    """The literal a constant ``=js:`` string sends: ``=js:"user"`` -> ``user``; anything else unchanged."""
+    match = _JS_STRING.fullmatch(value)
+    return match.group(2) if match else value
+
+
 def root_bindings(root: ET.Element) -> dict[str, dict[str, str]]:
     """Every ``uipath:binding`` in the file, by id, as its attributes."""
     return {

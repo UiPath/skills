@@ -117,7 +117,7 @@ def assert_outcome(process, case: dict, debug_data, variables_data) -> str:
     element_id, response = matched[0]
 
     sends_as = bpmn_check.query_values(next(e for e in process.iter() if e.attrib.get("id") == element_id), "send_as")
-    if sends_as != ["user"]:
+    if [bpmn_check.js_constant(v) for v in sends_as] != ["user"]:
         raise CheckFailure(f"Slack step {element_id!r} must post as 'user', found send_as={sends_as!r}")
 
     channel = get_ci(response, "channel")

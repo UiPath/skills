@@ -379,6 +379,12 @@ def test_a_post_to_another_channel_fails():
         checker.verify_case(PROCESS, SLACK, case, _debug(case), _variables(case, channel="C0000000000"))
 
 
+def test_a_slack_step_posting_as_a_constant_js_user_passes():
+    user = checker.load_process(_bpmn_with_send_as("=js:'user'"))
+    case = SEED["cases"][0]
+    assert checker.verify_case(user, checker.slack_ids(user), case, _debug(case), _variables(case))
+
+
 def test_a_slack_step_posting_as_the_bot_fails():
     bot = checker.load_process(_bpmn_with_send_as("bot"))
     case = SEED["cases"][0]

@@ -1229,6 +1229,25 @@ class SendIdentityTests(unittest.TestCase):
                 SAMPLE_BPMN.replace(V1_SEND_AS, V1_SEND_AS + V2_QUERY_TEMPLATE.format('{"send_as":"user"}'))
             )
 
+    def test_constant_send_as_passes(self):
+        for value in ("user", '=js:"user"', "=js:'user'"):
+            with self.subTest(value=value):
+                bpmn = self._v2(json.dumps({"send_as": value}))
+                self.assertEqual(self._contract_from(bpmn).slack_send_ids, ("SlackSend1",))
+
+    def test_v1_constant_js_passes(self):
+        bpmn = SAMPLE_BPMN.replace(V1_SEND_AS, V1_SEND_AS.replace('value="user"', "value='=js:\"user\"'"))
+        self.assertEqual(self._contract_from(bpmn).slack_send_ids, ("SlackSend1",))
+
+    def test_other_js_send_as_fails(self):
+        for value in (
+            '=js:"bot"', "=js:'bot'", '=js:""', "=js:vars.sendAs", '=js:"us" + vars.x',
+            '=js:"user".slice(1)', '"user"', "=js:user",
+        ):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(checker.CheckFailure, "send_as"):
+                    self._contract_from(self._v2(json.dumps({"send_as": value})))
+
     @staticmethod
     def _v2(payload: str) -> str:
         return SAMPLE_BPMN.replace(V1_SEND_AS, V2_QUERY_TEMPLATE.format(payload))
