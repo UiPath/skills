@@ -1,6 +1,6 @@
 # XAML Editing Catalog
 
-Per-operation and per-activity catalogs for XAML authoring: editing operations (arguments, variables, imports, assembly references, global variables, expressions, resource types) and complete reference workflows. Split out of [xaml-basics-and-rules.md](xaml-basics-and-rules.md) so that file is a plain full read (Rule 22) with no marker to locate first.
+Per-operation and per-activity catalogs for XAML authoring: editing operations (arguments, variables, imports, assembly references, global variables, expressions, resource types, property binding) and complete reference workflows.
 
 **Read contract — per entry, never end-to-end:** Grep `^###` on this file to list entries with line numbers, then Read ONLY entries matching the operation or activity at hand. If unsure whether an entry applies, read it. Do not read this file top to bottom.
 
@@ -8,7 +8,7 @@ Per-operation and per-activity catalogs for XAML authoring: editing operations (
 
 ### Adding Arguments (In/Out/InOut)
 
-Add `x:Property` elements inside `<x:Members>` with `InArgument`, `OutArgument`, or `InOutArgument`, named per SKILL.md Common Rule 4c:
+Add `x:Property` elements inside `<x:Members>` with `InArgument`, `OutArgument`, or `InOutArgument`, named per Rule 4c ([xaml-basics-and-rules.md](xaml-basics-and-rules.md#critical-rules--xaml-rules-4c4d-1621a-2425b)):
 
 ```xml
 <x:Members>
@@ -92,14 +92,24 @@ Project-wide variables and constants live in `.project/globalVariables.json`, on
     "UnresolvedTypeFullyQualifiedName": null,
     "Expression": null,
     "IsLiteral": false
+  },
+  {
+    "Constant": true,
+    "Name": "StatusFailed",
+    "TypeFullyQualifiedName": "System.String, System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e",
+    "UnresolvedTypeFullyQualifiedName": null,
+    "Expression": "\"FAILED\"",
+    "IsLiteral": false
   }
 ]
 ```
 
-`TypeFullyQualifiedName` is the assembly-qualified type name, as Studio writes it for a variable of that type. A constant has `"Constant": true` and its value as an expression in `Expression` (`"\"00:20:00\""` for a text constant).
+`TypeFullyQualifiedName` is the assembly-qualified type name, as Studio writes it for a variable of that type. A constant holds its value as an expression: a text keeps its quotes, a number stands bare (`"3"`).
+
+Each workflow that reads one imports its namespace ([§ Adding Namespace Imports](#adding-namespace-imports)): `GlobalConstantsNamespace` for a constant, `GlobalVariablesNamespace` for a variable. Without the import `build` fails with `BC30451: '<NAME>' is not declared`.
 
 - **VB expressions** read both by name: `<NAME>("Key")`, `TimeSpan.Parse(<CONSTANT>)`.
-- **C# expressions** qualify them: `GlobalVariables.<NAME>["Key"]` with `GlobalVariablesNamespace` among the namespace imports, `GlobalConstants.<CONSTANT>` with `GlobalConstantsNamespace` ([§ Adding Namespace Imports](#adding-namespace-imports)).
+- **C# expressions** qualify them: `GlobalVariables.<NAME>["Key"]`, `GlobalConstants.<CONSTANT>`.
 
 ### Expressions
 
@@ -145,6 +155,24 @@ Some file inputs require resource abstractions rather than strings:
 Set resource-typed properties with expressions that create the resource—`LocalResource.FromPath(filePath)` or the Path Exists activity. For both XAML forms and the required `UiPath.Platform.ResourceHandling` namespace, see [common-pitfalls.md § IResource / ILocalResource](common-pitfalls.md#iresource--ilocalresource--string-path-conversion).
 
 Some activities use bucket storage (`.storage/`). Design-time resources in `.storage/.runtime/<bucket>/` are packed into the published NuPkg and available at runtime; do not edit storage resources directly in XAML.
+
+### Property Binding: Attributes vs Child Elements
+
+Both forms are valid. Attributes suit strings, enums, booleans and VB bracket expressions:
+
+```xml
+<ui:LogMessage Message="[myVar]" Level="Info" />
+```
+
+Child elements suit complex objects (`BackupSlot`, `MailboxArgument`, `ActivityAction`, dictionaries) and output properties whose attribute form fails:
+
+```xml
+<ui:SomeActivity>
+  <ui:SomeActivity.Result>
+    <OutArgument x:TypeArguments="x:String">[outputVar]</OutArgument>
+  </ui:SomeActivity.Result>
+</ui:SomeActivity>
+```
 
 ## XAML Reference Examples
 
