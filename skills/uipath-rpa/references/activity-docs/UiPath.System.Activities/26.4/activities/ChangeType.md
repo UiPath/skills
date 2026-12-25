@@ -13,7 +13,7 @@ Changes the data type of a variable.
 
 | Name | Display Name | Kind | Type | Required | Default | Description |
 |------|-------------|------|------|----------|---------|-------------|
-| Value | Value | InArgument | `object` | Yes | — | The value whose type is to be converted. Accepts any object. |
+| SourceValue | Value | InArgument | `object` | Yes | — | The value whose type is to be converted. Accepts any object. |
 
 ### Configuration
 
@@ -23,19 +23,19 @@ _No configuration properties._
 
 | Name | Display Name | Kind | Type | Description |
 |------|-------------|------|------|-------------|
-| Result | Result | OutArgument | `T` | The input value converted to the generic type parameter `T`. |
+| ConvertedValue | Result | OutArgument | `T` | The input value converted to the generic type parameter `T`. |
 
 ## XAML Example
 
 ```xml
 <!-- Convert a string to Integer -->
 <ui:ChangeType x:TypeArguments="x:Int32">
-  <ui:ChangeType.Value>
+  <ui:ChangeType.SourceValue>
     <InArgument x:TypeArguments="x:Object">[stringVariable]</InArgument>
-  </ui:ChangeType.Value>
-  <ui:ChangeType.Result>
+  </ui:ChangeType.SourceValue>
+  <ui:ChangeType.ConvertedValue>
     <OutArgument x:TypeArguments="x:Int32">[intVariable]</OutArgument>
-  </ui:ChangeType.Result>
+  </ui:ChangeType.ConvertedValue>
 </ui:ChangeType>
 ```
 
