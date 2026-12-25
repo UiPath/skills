@@ -81,7 +81,8 @@ def test_setup_copy_is_identical():
 
 
 def test_home_login_is_never_picked_up():
-    assert not any(".uipath" in c and c != "/.uipath/.auth" for c in uip_auth._FILE_CANDIDATES)
+    mounts = {"/.uipath-host/.auth", "/.uipath/.auth"}
+    assert not any(".uipath" in c and c not in mounts for c in uip_auth._FILE_CANDIDATES)
 
 
 def test_incomplete_login_is_rejected_not_half_enabled(tmp_path):
