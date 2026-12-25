@@ -1,0 +1,22 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "SupplierIntake",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "59b451b6-53b8-4929-81b1-07ea11c7181e",
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "SupplierIntake"
+    },
+    "locks": [],
+    "key": "9021f418-ce7e-491b-a9a2-565228fd0d5c",
+    "files": []
+  }
+}

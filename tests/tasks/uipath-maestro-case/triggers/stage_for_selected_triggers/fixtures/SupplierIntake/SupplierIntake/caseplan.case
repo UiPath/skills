@@ -1,0 +1,299 @@
+{
+  "id": "case-RErPbcEK3w",
+  "name": "SupplierIntake",
+  "version": "32.0.3",
+  "bindings": [],
+  "variables": {
+    "inputOutputs": []
+  },
+  "metadata": {
+    "caseIdentifier": "SupplierIntake",
+    "caseAppEnabled": false,
+    "caseIdentifierType": "constant",
+    "publishVersion": 2,
+    "caseExitRules": [
+      {
+        "id": "Condition_XhGs8y",
+        "displayName": "Case resolved",
+        "rules": [
+          [
+            {
+              "rule": "required-stages-completed",
+              "id": "Rule_d8Ivvu"
+            }
+          ]
+        ],
+        "marksCaseComplete": true
+      }
+    ],
+    "intsvcActivityConfig": "v2"
+  },
+  "nodes": [
+    {
+      "id": "trigger_1",
+      "type": "uipath.case.trigger",
+      "data": {
+        "typeVersion": "1.0.0",
+        "display": {
+          "label": "Portal request"
+        },
+        "inputs": {
+          "serviceType": "None",
+          "entryPointId": "4edd62ec-65a3-4d36-baa9-21829efe6e9e"
+        }
+      }
+    },
+    {
+      "id": "trigger_Q0VaXj",
+      "type": "uipath.case.trigger",
+      "data": {
+        "parentElement": {
+          "id": "root",
+          "type": "case-management:root"
+        },
+        "typeVersion": "1.0.0",
+        "display": {
+          "label": "Nightly import"
+        },
+        "inputs": {
+          "timerType": "timeCycle",
+          "timeCycle": "R/P1D",
+          "serviceType": "timer",
+          "entryPointId": "77a9bf17-c9f8-65cc-03a5-ac3f798fd4a0"
+        }
+      }
+    },
+    {
+      "id": "trigger_uFdn3U",
+      "type": "uipath.case.trigger",
+      "data": {
+        "parentElement": {
+          "id": "root",
+          "type": "case-management:root"
+        },
+        "typeVersion": "1.0.0",
+        "display": {
+          "label": "Quarterly review"
+        },
+        "inputs": {
+          "timerType": "timeCycle",
+          "timeCycle": "R/P3M",
+          "serviceType": "timer",
+          "entryPointId": "48877e9e-c06d-a716-60cb-34df32f54d76"
+        }
+      }
+    },
+    {
+      "id": "Stage_pUwo4B",
+      "type": "case-management:Stage",
+      "data": {
+        "label": "Screening",
+        "parentElement": {
+          "id": "root",
+          "type": "case-management:root"
+        },
+        "isInvalidDropTarget": false,
+        "isPendingParent": false,
+        "tasks": [
+          [
+            {
+              "id": "trtp7SDkQ",
+              "displayName": "Check supplier details",
+              "type": "script",
+              "data": {
+                "script": "=return { screened: true };",
+                "inputs": [
+                  {
+                    "name": "vars",
+                    "type": "object",
+                    "value": "=vars"
+                  },
+                  {
+                    "name": "metadata",
+                    "type": "object",
+                    "value": "=metadata"
+                  }
+                ],
+                "outputs": [
+                  {
+                    "name": "scriptResponse",
+                    "type": "jsonSchema",
+                    "source": "=result.response",
+                    "id": "scriptResponse",
+                    "var": "scriptResponse",
+                    "value": "scriptResponse",
+                    "elementId": "Stage_pUwo4B-trtp7SDkQ"
+                  },
+                  {
+                    "name": "Error",
+                    "type": "jsonSchema",
+                    "source": "=Error",
+                    "id": "error",
+                    "var": "error",
+                    "value": "error",
+                    "elementId": "Stage_pUwo4B-trtp7SDkQ"
+                  }
+                ]
+              },
+              "elementId": "Stage_pUwo4B-trtp7SDkQ",
+              "isRequired": true,
+              "entryConditions": [
+                {
+                  "id": "Condition_ilhP58",
+                  "displayName": "Screening starts",
+                  "rules": [
+                    [
+                      {
+                        "rule": "current-stage-entered",
+                        "id": "Rule_gKAT1y"
+                      }
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
+        ],
+        "isRequired": true,
+        "entryConditions": [
+          {
+            "id": "Condition_5EzLZn",
+            "displayName": "Case starts",
+            "rules": [
+              [
+                {
+                  "rule": "case-entered",
+                  "id": "Rule_N4ymD5"
+                }
+              ]
+            ]
+          }
+        ],
+        "exitConditions": [
+          {
+            "id": "Condition_nGYF21",
+            "displayName": "Screening done",
+            "rules": [
+              [
+                {
+                  "rule": "required-tasks-completed",
+                  "id": "Rule_pprQYL"
+                }
+              ]
+            ],
+            "marksStageComplete": true,
+            "type": "exit-only"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Stage_P3bQ8q",
+      "type": "case-management:Stage",
+      "data": {
+        "label": "Decision",
+        "parentElement": {
+          "id": "root",
+          "type": "case-management:root"
+        },
+        "isInvalidDropTarget": false,
+        "isPendingParent": false,
+        "tasks": [
+          [
+            {
+              "id": "t2G6Owuyd",
+              "displayName": "Record decision",
+              "type": "script",
+              "data": {
+                "script": "=return { decided: true };",
+                "inputs": [
+                  {
+                    "name": "vars",
+                    "type": "object",
+                    "value": "=vars"
+                  },
+                  {
+                    "name": "metadata",
+                    "type": "object",
+                    "value": "=metadata"
+                  }
+                ],
+                "outputs": [
+                  {
+                    "name": "scriptResponse",
+                    "type": "jsonSchema",
+                    "source": "=result.response",
+                    "id": "scriptResponse2",
+                    "var": "scriptResponse2",
+                    "value": "scriptResponse2",
+                    "elementId": "Stage_P3bQ8q-t2G6Owuyd"
+                  },
+                  {
+                    "name": "Error",
+                    "type": "jsonSchema",
+                    "source": "=Error",
+                    "id": "error2",
+                    "var": "error2",
+                    "value": "error2",
+                    "elementId": "Stage_P3bQ8q-t2G6Owuyd"
+                  }
+                ]
+              },
+              "elementId": "Stage_P3bQ8q-t2G6Owuyd",
+              "isRequired": true,
+              "entryConditions": [
+                {
+                  "id": "Condition_dFmYna",
+                  "displayName": "Decision starts",
+                  "rules": [
+                    [
+                      {
+                        "rule": "current-stage-entered",
+                        "id": "Rule_HIZqu0"
+                      }
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
+        ],
+        "isRequired": true,
+        "entryConditions": [
+          {
+            "id": "Condition_ZIU0ep",
+            "displayName": "Screening finished",
+            "rules": [
+              [
+                {
+                  "rule": "selected-stage-completed",
+                  "id": "Rule_J6R2Ad",
+                  "selectedStageIds": [
+                    "Stage_pUwo4B"
+                  ]
+                }
+              ]
+            ]
+          }
+        ],
+        "exitConditions": [
+          {
+            "id": "Condition_HcsJsu",
+            "displayName": "Decision done",
+            "rules": [
+              [
+                {
+                  "rule": "required-tasks-completed",
+                  "id": "Rule_XAomiI"
+                }
+              ]
+            ],
+            "marksStageComplete": true,
+            "type": "exit-only"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": []
+}

@@ -1,0 +1,72 @@
+task_id: skill-case-triggers-stage-for-selected-triggers
+description: >
+  A case with three triggers must open a different first stage depending on which one started
+  it. The staged plan opens Screening for every trigger; the request limits Screening to the
+  manual trigger and adds Bulk Check for the two scheduled ones. In the compiled plan the
+  `case-entered` rules must name exactly those triggers (an absent list means any trigger, an
+  empty list means none), and both routes must still reach Decision and close the case. A
+  required stage the starting trigger never opens keeps `required-stages-completed` from firing.
+tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:trigger]
+
+run_limits:
+  task_timeout: 1200
+  max_turns: 60
+  turn_timeout: 1200
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  The SupplierIntake case solution already exists on disk under SupplierIntake/. A case can
+  start in three ways: someone sends a portal request, the nightly import runs, or the
+  quarterly review runs. Today all three start in the Screening stage.
+
+  Screening should only happen for portal requests. When the nightly import or the quarterly
+  review starts the case, it should start in a new stage called "Bulk Check" instead, with one
+  script task "Check supplier batch" that returns { checked: true }. Portal requests never go
+  through Bulk Check.
+
+  Whichever way a case starts, it goes on to Decision next and closes once Decision is done.
+
+  Do NOT run `uip maestro case debug`, publish, or upload anything. Do NOT ask for approval,
+  confirmation, or feedback: make the change end-to-end in a single pass and finish with
+  `uip maestro case validate` passing on the resulting case plan.
+  Before starting, load the uipath-maestro-case skill and follow its workflow.
+
+success_criteria:
+  - type: run_command
+    description: "uip maestro case validate --strict passes on the edited case plan"
+    command: "p=$(ls SupplierIntake/SupplierIntake/caseplan.case SupplierIntake/SupplierIntake/caseplan.json 2>/dev/null | head -1); uip maestro case validate \"$p\" --strict --output json"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The three triggers are kept; the portal trigger opens only Screening, and the nightly and quarterly triggers open only Bulk Check"
+    command: "python3 $REFERENCE_DIR/triggers/stage_for_selected_triggers/check_stage_for_selected_triggers.py opening"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Whichever trigger starts the case, it goes through its own first stage, then Decision, and closes once Decision is done"
+    command: "python3 $REFERENCE_DIR/triggers/stage_for_selected_triggers/check_stage_for_selected_triggers.py closing"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Bulk Check holds the one requested script task, returning { checked: true }"
+    command: "python3 $REFERENCE_DIR/triggers/stage_for_selected_triggers/check_stage_for_selected_triggers.py work"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0

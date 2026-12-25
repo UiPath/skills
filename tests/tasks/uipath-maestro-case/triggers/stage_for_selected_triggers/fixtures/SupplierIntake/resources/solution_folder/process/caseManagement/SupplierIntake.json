@@ -1,0 +1,37 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "SupplierIntake",
+    "kind": "process",
+    "type": "caseManagement",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "59b451b6-53b8-4929-81b1-07ea11c7181e",
+    "dependencies": [
+      {
+        "kind": "package",
+        "name": "SupplierIntake"
+      }
+    ],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "type": "CaseManagement",
+      "name": "SupplierIntake",
+      "package": {
+        "key": "9021f418-ce7e-491b-a9a2-565228fd0d5c"
+      },
+      "targetFrameworkValue": "Portable",
+      "retentionAction": "Delete",
+      "retentionPeriod": 30,
+      "staleRetentionAction": "Delete",
+      "staleRetentionPeriod": 180
+    },
+    "locks": [],
+    "key": "d7942033-df0c-4a0a-b4ad-5d47772aba12",
+    "files": []
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "DocVersion": "1.0.0",
+  "StudioMinVersion": "2025.10.0",
+  "SolutionId": "d719371f-eae5-49f8-a0b6-6228029c7e09",
+  "Projects": [
+    {
+      "Type": "CaseManagement",
+      "ProjectRelativePath": "SupplierIntake/project.uiproj",
+      "Id": "59b451b6-53b8-4929-81b1-07ea11c7181e"
+    }
+  ]
+}

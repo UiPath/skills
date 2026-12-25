@@ -1,0 +1,54 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "$id": "entry-points.json",
+  "entryPoints": [
+    {
+      "filePath": "/content/caseplan.case.bpmn#trigger_1",
+      "uniqueId": "4edd62ec-65a3-4d36-baa9-21829efe6e9e",
+      "type": "CaseManagement",
+      "input": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "displayName": "trigger_1"
+    },
+    {
+      "filePath": "/content/caseplan.case.bpmn#trigger_Q0VaXj",
+      "uniqueId": "77a9bf17-c9f8-65cc-03a5-ac3f798fd4a0",
+      "type": "CaseManagement",
+      "input": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "displayName": "trigger_Q0VaXj"
+    },
+    {
+      "filePath": "/content/caseplan.case.bpmn#trigger_uFdn3U",
+      "uniqueId": "48877e9e-c06d-a716-60cb-34df32f54d76",
+      "type": "CaseManagement",
+      "input": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "displayName": "trigger_uFdn3U"
+    }
+  ]
+}
