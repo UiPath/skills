@@ -608,6 +608,25 @@ test("several words without quotes are text where the name or a condition says s
     assert.match(on(lost).errors.join(), /line 2 .*element/, lost);
 });
 
+test("what a person picks from is the step's buttons, and a second list a field", () => {
+  const start = "when order fails [bpmn:StartEvent]:\n", on = (body) => build(start + body), buttons = (r) => r.source.match(/outcomes: (\[[^\]]*\])/)?.[1];
+  const own = on("  look into it [Actions.HITL]\n    ask choice: retry, reclassify or stop\n  if choice is retry:\n    try again [bpmn:Task]\n  else if choice is stop:\n    end: stopped");
+  assert.equal(own.errors, undefined);
+  assert.deepEqual(JSON.parse(buttons(own)).sort(), ["reclassify", "retry", "stop"]);
+  assert.match(own.source, /outputs: \{ "choice": "=Action" \}/);
+  const kept = on("  decision = look into it [Actions.HITL]\n    ask choice: retry, reclassify, or stop\n    ask comment\n  if decision is retry:\n    try again [bpmn:Task]");
+  assert.equal(kept.errors, undefined);
+  assert.deepEqual(JSON.parse(buttons(kept)).sort(), ["reclassify", "retry", "stop"]);
+  assert.doesNotMatch(kept.source, /"choice"/);
+  const other = on("  decision = look into it [Actions.HITL]\n    ask choice: retry or stop\n  if choice is retry:\n    try again [bpmn:Task]");
+  assert.match(other.source, /outputs: \{ "choice": "=Action" \}/, "the name that is read is the one kept");
+  const both = on("  decision = look into it [Actions.HITL]\n    ask priority: low or high\n  if decision is ok and priority is high:\n    try again [bpmn:Task]");
+  assert.equal(both.errors, undefined);
+  assert.match(both.source, /"label":"Priority \(low \/ high\)"[^}]*"variable":"priority"/);
+  assert.match(plan(on("  check it [bpmn:ServiceTask]\n    ask choice: retry or stop").ir).join(), /only a step a person does asks/);
+  assert.match(on('  check it [bpmn:Task]\n    on error:\n      failure = review step failed').source, /"failure": "review step failed"/);
+});
+
 test("a loop's item may have a name in words", () => {
   const { errors, source } = build("when invoice arrives [bpmn:StartEvent]:\n  for each purchase order in invoice.purchaseOrders, one at a time:\n    if purchase order.amount > 5:\n      last = purchase order.number\n    ask buyer [Actions.HITL]\n      show purchase order.number");
   assert.equal(errors, undefined);

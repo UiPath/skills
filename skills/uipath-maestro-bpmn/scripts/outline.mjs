@@ -133,6 +133,7 @@ export const says = (text) => { const m = /^(?:(.+?),\s*)?js:\s*(.+)$/.exec(text
 const TAG = /^(.*?\S)\s*\[((?:[^[\]]|\[[^[\]]*\])+)\]$/;
 const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(,?\s*one at a time)?$/i;
 const PHRASE = /^[A-Za-z][\w'-]*(?: [\w'-]+){1,4}$/;
+const PICK = /^ask\s+([A-Za-z_]\w*(?: [A-Za-z_]\w*){0,3})\s*:\s*([^:]*(?:,|\bor\b)[^:]*)$/i;
 const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <duration>, meanwhile", "every <duration>, meanwhile", "on message <name>", or "on <event> [element id]"';
 
 // Each node carries `n` (its line, counting the "when" line as line 1) and `src` (the line as written), and `pin` with
@@ -275,7 +276,7 @@ export function parse(text) {
   }
   // What is indented under a step: the values it takes, the results it keeps, its code, its form's fields, then handlers.
   function stepBody(l) {
-    const values = [], sets = [], shows = [], asks = [], handlers = [];
+    const values = [], sets = [], shows = [], asks = [], picks = [], handlers = [];
     let script, retry;
     while (i < lines.length && lines[i].ind > l.ind) {
       const k = lines[i]; let m;
@@ -290,6 +291,9 @@ export function parse(text) {
         const times = /^retry\s+(?:up to\s+)?(\d+|[a-z]+)\s+(?:more\s+)?times?\b(.*)$/i.exec(k.s), n = times && Number(COUNT[times[1].toLowerCase()] ?? times[1]), wait = times?.[2] ? duration(times[2]) : undefined;
         if (!n || wait === null) bad(k, 'write "retry <number> times, <duration> apart", as "retry 3 times, 1 minute apart"');
         else retry = { times: n, wait };
+      } else if ((m = PICK.exec(k.s))) {
+        // "ask choice: retry, reclassify or stop": something the person picks, not types
+        i++; picks.push({ name: join(m[1]), of: [...new Set(m[2].split(/\s*,\s*(?:or\s+)?|\s+or\s+/).map((x) => x.trim().replace(/^["']|["']$/g, '')).filter(Boolean))] });
       } else if ((m = /^(show|ask)\s+([A-Za-z_][\w.]*(?: [A-Za-z_][\w.]*){0,5}(?:\s*,\s*[A-Za-z_][\w.]*(?: [A-Za-z_][\w.]*){0,5})*)$/.exec(k.s))) {
         i++; (m[1] === 'show' ? shows : asks).push(...named(m[2]).split(/\s*,\s*/).map(join));
       } else if ((m = /^([A-Za-z_]\w*)\s*<-\s*(\S.*)$/.exec(k.s))) { i++; sets.push({ name: m[1], from: m[2].trim(), n: k.n, src: k.s }); }
@@ -305,7 +309,7 @@ export function parse(text) {
         else bad(l, 'only values, results and "on …" handlers may be indented under a step');
       }
     }
-    return { handlers, ...(values.length ? { values } : {}), ...(sets.length ? { sets } : {}), ...(script ? { script } : {}), ...(retry ? { retry } : {}), ...(shows.length ? { shows } : {}), ...(asks.length ? { asks } : {}) };
+    return { handlers, ...(values.length ? { values } : {}), ...(sets.length ? { sets } : {}), ...(script ? { script } : {}), ...(retry ? { retry } : {}), ...(shows.length ? { shows } : {}), ...(asks.length ? { asks } : {}), ...(picks.length ? { picks } : {}) };
   }
   function only(l, list, ok, why) { const keep = list.filter(ok); if (keep.length < list.length) bad(l, why); return keep; }
   function handlersOnly(l, list) {

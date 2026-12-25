@@ -32,6 +32,7 @@ const WHO = { test: (n) => /(^|[._])((approver|reviewer|assignee|user)(name|id|e
 const IDENTITY = { test: (n) => WHO.test(n) || partsOf(n).some((w) => /^(email|mail|name|id|manager|owner|role|login)$/.test(w)) };
 export function misread(ir, held = new Map()) {
   const errors = [], every = all(ir);
+  buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
   errors.push(...asText(ir, every, held));
   if (errors.length) return errors;
   const set = new Set([...held.keys(), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
@@ -86,7 +87,18 @@ export function misread(ir, held = new Map()) {
   }
   return [...new Set(errors)];
 }
-const STATE = /^(status|state|stage|phase|decision|outcome|reason)$/;
+const STATE = /^(status|state|stage|phase|decision|outcome|reason|failure|error|problem|cause)$/;
+// What a person picks from is the step's buttons, kept under the name the process reads; a second list is a field.
+function buttons(every, read) {
+  for (const s of every) {
+    if (!s.picks) continue;
+    const free = !s.out || !read.has(s.out), main = s.picks.find((p) => p.name === s.out) ?? (free ? s.picks.find((p) => read.has(p.name)) ?? s.picks[0] : s.picks.find((p) => !read.has(p.name)));
+    if (main) { if (free && read.has(main.name)) s.out = main.name; else s.out ??= main.name; s.buttons = main.of; }
+    for (const p of s.picks) if (p !== main) { (s.asks ??= []).push(p.name); (s.askedAs ??= {})[p.name] = `${p.name} (${p.of.join(' / ')})`; }
+    if (!isForm(s)) s.asks ??= [];
+    delete s.picks;
+  }
+}
 // The texts conditions compare a name with, in small letters.
 const compared = (every, name) => every.flatMap((k) => [...(k.arms ?? []).map((a) => a.text), k.until]).flatMap((t) => (t && condition(t)?.values?.[name]) || []).map((x) => x.toLowerCase());
 // A plain word that nothing sets or reads is text: "outcome = settled". One in the form of a name is left as one.
