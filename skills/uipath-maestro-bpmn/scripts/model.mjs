@@ -266,7 +266,7 @@ const next = !more ? `${close[0].toUpperCase()}${close.slice(1)}.`
   : `Send \`say\`. Then ${fill}. When there is nothing to complete, ${ask ? 'send `ask`' : 'end here'}.`;
 const reason = (x) => x.replace(/\.$/, ''), allSet = was && !needs.length && !notWired.length && !unbindable.length;
 const say = answer.signInError ? user.say('sign-in failed', { reason: reason(answer.signInError) }) : answer.uploadError ? user.say('upload failed', { reason: reason(answer.uploadError), folder: p.dir }) : answer.url ? user.say(allSet ? 'everything connected' : 'uploaded', { link: answer.url }) : user.say('not uploaded', { file: bpmn });
-const told = { ...answer, say, ...(ask ? { ask } : {}), next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
+const told = { ...answer, say, ...(ask ? { ask } : {}), next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
 writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');
 await keep({ ...record, ...answer });
 console.log(JSON.stringify(told, null, 1));

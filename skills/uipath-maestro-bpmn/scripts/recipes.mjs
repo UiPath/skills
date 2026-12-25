@@ -4,6 +4,8 @@
 // Every string goes through JSON.stringify.
 const q = JSON.stringify;
 const xml = (el) => el.replace(/^bpmn:(.)/, (_, c) => 'bpmn:' + c.toLowerCase());
+// how the builder takes a timer: a duration, or { date } or { cycle }
+const due = (t) => (t?.date ? { date: t.date } : t ?? 'P1D');
 const EV = { 'bpmn:TimerEventDefinition': 'timer', 'bpmn:MessageEventDefinition': 'message', 'bpmn:ErrorEventDefinition': 'error', 'bpmn:TerminateEventDefinition': 'terminate' };
 const PLAIN = new Set(['bpmn:Task', 'bpmn:UserTask', 'bpmn:ServiceTask', 'bpmn:SendTask', 'bpmn:ReceiveTask', 'bpmn:ManualTask', 'bpmn:BusinessRuleTask']);
 export const UNBOUND = 'UNBOUND';
@@ -49,7 +51,7 @@ export function stepLine(e, t, o) {
   if (t.element === 'bpmn:ScriptTask') return `${pad}.scriptTask(${i}, { ${n}, script: '' })`;
   if (t.element === 'bpmn:SubProcess' && t.placement === 'step') return `${pad}.subProcess(${i}, (sp) => sp.flowMode('sequence').startEvent(${q(id + '_start')}).plainTask(${q(id + '_work')}, { name: ${q(name)} }).endEvent(${q(id + '_end')}), { ${n} })`;
   const k = EV[t.def];
-  if (t.element === 'bpmn:IntermediateCatchEvent' && k === 'timer') return `${pad}.intermediateCatchEvent(${i}, { ${n}, timer: ${q(o.timer ?? 'P1D')} })`;
+  if (t.element === 'bpmn:IntermediateCatchEvent' && k === 'timer') return `${pad}.intermediateCatchEvent(${i}, { ${n}, timer: ${q(due(o.timer))} })`;
   if (t.element === 'bpmn:IntermediateCatchEvent' && k === 'message') return `${pad}.intermediateCatchEvent(${i}, { ${n}, message: ${q(o.message ?? name)} })`;
   if (t.element === 'bpmn:IntermediateThrowEvent' && k === 'message') return `${pad}.intermediateThrowEvent(${i}, { ${n}, message: ${q(o.message ?? name)} })`;
   if (t.element === 'bpmn:IntermediateThrowEvent' && !t.def) return `${pad}.intermediateThrowEvent(${i}, { ${n} })`;
@@ -109,7 +111,7 @@ function waitsFor(e, t, { name, timer, code, message }) {
   if (e.kind === 'action') return ['bpmn:MessageEventDefinition', undefined].includes(t.def) ? { kind: 'message', value: message ?? name, name: `${name} (${e.label}, not bound)` } : null;
   const k = EV[t.def];
   if (k === 'error') return { kind: 'error', value: code ?? true };
-  if (k === 'timer') return { kind: 'timer', value: timer ?? 'P1D' };
+  if (k === 'timer') return { kind: 'timer', value: due(timer) };
   if (k === 'message') return { kind: 'message', value: message ?? name };
   return null;
 }

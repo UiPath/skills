@@ -30,7 +30,8 @@ const WHO = { test: (n) => /(^|[._])((approver|reviewer|assignee|user)(name|id|e
 const IDENTITY = { test: (n) => WHO.test(n) || partsOf(n).some((w) => /^(email|mail|name|id|manager|owner|role|login)$/.test(w)) };
 export function misread(ir, held = new Map()) {
   const errors = [], every = all(ir);
-  asText(ir, every, held);
+  errors.push(...asText(ir, every, held));
+  if (errors.length) return errors;
   const set = new Set([...held.keys(), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
   const pressed = new Set(every.filter((s) => s.out && isForm(s)).map((s) => s.out));
   for (const s of every) if (s.out && !isForm(s)) pressed.delete(s.out);
@@ -40,6 +41,15 @@ export function misread(ir, held = new Map()) {
   for (const s of every) if (s.sets && isForm(s) && !s.bind) {
     for (const x of s.sets) if (WHO.test(x.from) || WHO.test(x.name)) nobody(x, s.label); else if (PRESSED.test(x.from) && !s.out) s.out = x.name; else if (!(s.asks ??= []).includes(x.name)) s.asks.push(x.name);
     delete s.sets;
+  }
+  if (errors.length) return errors;
+  // a look-up of who did a person's step, after it: the process cannot know, and a step that finds out would be made up
+  const people = every.filter((s) => s.t === 'task' && isForm(s)), last = Math.max(0, ...people.map((s) => s.n)), first = Math.min(...people.map((s) => s.n));
+  const compares = new Set(every.flatMap((s) => [...(s.arms ?? []).map((a) => a.text), s.until]).flatMap((t) => (t && condition(t)?.parts) || []).filter((c) => c.lhs && /^[=!]=$/.test(c.op)).flatMap((c) => [c.lhs, c.rhs.replace(/^"|"$/g, '')]));
+  for (const s of every) if (s.t === 'task' && !isForm(s) && s.out && s.n > first && s.text) {
+    const who = /\bwho\b.*\b(approv|complet|review|reject|decid|sign|did|acted)/i.test(s.text), named = [...compares].some((c) => c.split('.')[0] === s.out && WHO.test(c));
+    const used = [...compares].some((c) => c.split('.')[0] === s.out);
+    if (used && (who || (named && s.n > last))) nobody(s, people.filter((p) => p.n < s.n).at(-1).label);
   }
   if (errors.length) return errors;
   if (!pressed.size && !every.some((s) => isForm(s) && s.asks)) return errors;
@@ -79,6 +89,15 @@ function asText(ir, every, held) {
   // a limit something is measured against is no text either
   const measured = new Set(every.flatMap((s) => [...(s.arms ?? []).map((a) => a.text), s.until]).flatMap((t) => (t && condition(t)?.parts) || []).filter((c) => /^[<>]/.test(c.op ?? '')).flatMap((c) => [c.lhs, c.rhs.replace(/^"|"$/g, '')]));
   for (const s of words) if (!known.has(s.values[0].value.name) && !measured.has(s.out)) s.values[0].value = { lit: s.values[0].value.name };
+  // "result = validate", then "if result is ok": no text the name ever gets is one it is compared with, so work was lost
+  const errors = [], read = new Set(reads(ir).map((x) => x.split('.')[0]));
+  for (const s of words.filter((w) => w.values[0].value.lit && !held.has(w.out))) {
+    const setters = every.filter((k) => setsOf(k).includes(s.out)), texts = setters.map((k) => (k.t === 'set' ? k.values[0].value.lit : undefined));
+    const against = every.flatMap((k) => [...(k.arms ?? []).map((a) => a.text), k.until]).flatMap((t) => (t && condition(t)?.values?.[s.out]) || []).map((x) => x.toLowerCase());
+    if (against.length && texts.every((t) => typeof t === 'string' && !against.includes(t.toLowerCase()))) errors.push(`line ${s.n} "${s.src}": "${s.out}" would only ever hold the text "${s.values[0].value.lit}", which nothing asks for. For work that gives ${s.out}, end the line with the element that does it; for a text, put it in quotes`);
+    else if (!read.has(s.out)) (ir.justText ??= []).push(`"${s.src}" only keeps the text "${s.values[0].value.lit}". When it is work to do, end the line with the element that does it`);
+  }
+  return errors;
 }
 
 // Everything the outline reads, as written: "claim", "triage.rationale".
@@ -105,7 +124,9 @@ export function plan(ir) {
     if (s.t !== 'task') continue;
     if (s.retry && (isForm(s) || !isActivity(s.el, s.target))) errors.push(`${at(s)}: only work a system does is tried again; a person's step or a wait is not`);
     if (s.asks?.includes(s.out)) errors.push(`${at(s)}: "${s.out}" is the button the person presses; ask for the text under another name`);
-    if ((s.shows || s.asks) && !isForm(s)) errors.push(`${at(s)}: only a step a person does shows or asks for something`);
+    if (s.asks && !isForm(s)) errors.push(`${at(s)}: only a step a person does asks for something`);
+    // what a message or a job has to say is one of its values, once it is connected
+    if (s.shows && !isForm(s)) { const given = new Set((s.values ?? []).flatMap((x) => valueReads(x.value))); s.tells = s.shows.filter((n) => !given.has(n)); delete s.shows; }
     if (s.script && !isScript(s)) errors.push(`${at(s)}: only a script step holds "js:" code`);
     const w = s.wire;
     if (isScript(s) && s.out) { s.keep = null; continue; }

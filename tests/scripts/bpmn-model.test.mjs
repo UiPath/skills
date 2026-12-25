@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SKILL = join(ROOT, "skills", "uipath-maestro-bpmn");
 const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
-const { parse, schedule, short, uncomment, valueOf } = await load("outline.mjs");
+const { moment, parse, schedule, short, uncomment, valueOf } = await load("outline.mjs");
 const { checkOutline, normalize } = await load("elements.mjs");
 const { emit } = await load("emit.mjs");
 const { misread, plan } = await load("plan.mjs");
@@ -37,6 +37,7 @@ const LIST = {
     el("Intsvc.ActivityExecution", [at("step", "bpmn:SendTask")]),
   ],
 };
+const TIMERS = { Entries: [...LIST.Entries, el("bpmn:BoundaryEvent|bpmn:TimerEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:TimerEventDefinition", { Interrupting: true })]), ...["Timer", "Message"].map((k) => el(`bpmn:IntermediateCatchEvent|bpmn:${k}EventDefinition`, [at("intermediate", "bpmn:IntermediateCatchEvent", `bpmn:${k}EventDefinition`)]))] };
 const build = (outline, list = LIST) => {
   const o = parse(outline);
   const ir = { name: "P", start: short(o.trigger), when: { n: o.n, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: o.anywhere, end: "Done", startTimes: [] };
@@ -520,6 +521,50 @@ test("a plain word nothing sets is text, and a word something sets or reads is t
   assert.equal(set("  if amount > 5:\n    outcome = amount"), '"=js:vars.amountIn"');
   assert.equal(set("  outcome = ceiling\n  if total > outcome:\n    pay it [bpmn:Task]"), '"=js:vars.ceilingIn"', "a limit is no text");
   assert.equal(set("  outcome = claimState"), '"=js:vars.claimStateIn"', "one in the form of a name is what the start brings");
+});
+
+test("a date is a deadline or a wait as it stands, and one with no time is told", () => {
+  const { source, ir, errors } = build("when order placed [bpmn:StartEvent]:\n  check order [bpmn:Task]\n    on timeout 31 December 2026 at 5pm:\n      end: late\n  wait until 2027-01-05\n  wait for first of:\n    on order paid:\n      end: paid\n    on 2027-02-01T08:30:00+02:00:\n      end: unpaid", TIMERS);
+  assert.deepEqual(errors, undefined);
+  assert.match(source, /\.onTimer\(\{"date":"2026-12-31T17:00:00Z"\}/);
+  assert.match(source, /intermediateCatchEvent\("[^"]+", \{ name: "Wait until 2027-01-05", timer: \{"date":"2027-01-05T00:00:00Z"\} \}/);
+  assert.match(source, /timer: \{"date":"2027-02-01T08:30:00\+02:00"\}/);
+  assert.deepEqual(ir.times, ['"Wait until 2027-01-05" is 2027-01-05T00:00:00Z, the start of that day']);
+  for (const no of ["2026-02-30", "31 December", "2026-12-31 or later", "invoice 2026-12-31"]) assert.equal(moment(no), null, no);
+  assert.equal(moment("by Dec 31, 2026 12am").date, "2026-12-31T00:00:00Z");
+});
+
+test("a field a person fills in may be named in words", () => {
+  const { source } = build("when order placed [bpmn:StartEvent]:\n  decision = clerk corrects order [Actions.HITL]\n    show order.number\n    ask corrected order, reason for change\n  if reason for change is urgent:\n    end: rushed");
+  assert.match(source, /"id":"correctedOrder","label":"Corrected order"/);
+  assert.match(source, /when: "=js:vars\.reasonForChange == \\"urgent\\""/);
+});
+
+test("a comparison is kept as true or false, and its name alone is a condition", () => {
+  const { source } = build("when order placed [bpmn:StartEvent]:\n  a = first approves [Actions.HITL]\n  b = second approves [Actions.HITL]\n  all approved = a is approved and b is approved\n  if not all approved:\n    end: refused");
+  assert.match(source, /set: \{ "allApproved": "=js:vars\.a == \\"approved\\" && vars\.b == \\"approved\\"" \}/);
+  assert.match(source, /when: "=js:vars\.allApproved == false"/);
+  assert.match(source, /\.var\("allApproved", "boolean"\)/);
+});
+
+test("work written as a value is refused when its text answers nothing, and told when nothing reads it", () => {
+  const start = "when order placed [bpmn:StartEvent]:\n";
+  assert.match(build(start + "  result = validate\n  if result is ok:\n    end: fine").errors.join(), /line 2 "result = validate": .* end the line with the element/);
+  assert.equal(build(start + "  repeat:\n    status = open\n    check order [bpmn:Task]\n    status = closed\n  until status is closed").errors, undefined);
+  assert.match(build(start + "  receipt = archive").ir.justText.join(), /"receipt = archive" only keeps the text "archive"/);
+});
+
+test("a step that finds out who approved is refused, and one that finds the approver beforehand is not", () => {
+  const start = "when payment asked [bpmn:StartEvent]:\n", approve = "  decision = manager approves payment [Actions.HITL]\n", check = (n) => `  if ${n} is payment.submitter:\n    end: refused\n`;
+  for (const lookUp of ["  done = look up who completed the approval [bpmn:Task]\n" + check("done.person"), "  approver = look up approver [bpmn:Task]\n" + check("approver")]) assert.match(build(start + approve + lookUp).errors.join(), /does not know who did/);
+  assert.equal(build(start + "  approver = look up approver [bpmn:Task]\n" + check("approver") + approve).errors, undefined);
+});
+
+test("what a message has to say is told until one of its values says it", () => {
+  const ir = build("when order placed [bpmn:StartEvent]:\n  tell finance [Intsvc.ActivityExecution]\n    show order.number, order.total\n    text = \"Order {order.number}\"").ir;
+  assert.deepEqual(plan(ir), []);
+  emit(ir);
+  assert.deepEqual(ir.unwired, ["Tell finance: has to say order.total"]);
 });
 
 test("a name in words is one name wherever it is read", () => {
