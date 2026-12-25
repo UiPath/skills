@@ -17,7 +17,8 @@ import { cloud, editedStop } from './cloud.mjs';
 import { cycle, emit } from './emit.mjs';
 import { blank } from './recipes.mjs';
 import { elementList } from './list.mjs';
-import { kindOf, lookup, need, question } from './lookup.mjs';
+import { kindOf, lookup, need } from './lookup.mjs';
+import { messages } from './messages.mjs';
 import { parse, schedule, short } from './outline.mjs';
 import { done, misread, plan } from './plan.mjs';
 import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
@@ -30,6 +31,8 @@ const opt = options(process.argv.slice(2), {
 }, { out: '.' });
 if (!opt.outline) fail('arguments', 'Pass --outline <file>, or --outline - to read it from standard input.');
 if (opt.solution && opt.noSolution) fail('arguments', 'Pass --solution or --no-solution, not both.');
+const user = messages(new URL('../SKILL.md', import.meta.url));
+if (user.errors.length) fail('messages', 'The Messages section of SKILL.md cannot be read. Nothing was changed.', { lines: user.errors, next: 'Tell the user which lines to correct.' });
 const out = resolve(opt.out), source = join(out, `${opt.name}.bpmn.ts`), resultFile = join(out, `${opt.name}.result.json`);
 const copy = join(out, `${opt.name}.studio-web.bpmn`), link = (f) => { try { return lstatSync(f).isSymbolicLink(); } catch { return false; } };
 if ([source, resultFile, copy].some(link)) fail('arguments', 'A file this script writes is a link to another file. Nothing was changed.');
@@ -252,16 +255,17 @@ const notWired = [...new Set(ir.unwired)];
 Object.assign(record, { needs, notWired, checkTimes: ir.times, notOffered, written: { source: fingerprint(source), bpmn: fingerprint(bpmn) } });
 // ---------- what the agent does with it ----------
 
-const say = answer.signInError ? `Sign-in failed: ${answer.signInError.replace(/\.$/, '')}.` : answer.uploadError ? `Upload failed: ${answer.uploadError.replace(/\.$/, '')}. Files are in ${p.dir}.` : answer.url ? `Model uploaded: ${answer.url}` : `Model saved: ${bpmn}`;
 const good = !answer.signInError && !answer.uploadError, lacking = all(ir).filter((s) => s.missing);
 // Connecting ends with the user: what is open is asked, unless nothing was looked up, as for a signed-out run.
-const ask = good && !looked?.off ? question([...needs.map((n) => ({ step: n.step, lacks: [n.missing], found: (n.found ?? []).map(placed), resource: true })), ...lacking.map((s) => ({ step: s.label, lacks: s.missing.map((x) => x.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()) }))]) : null;
+const ask = good && !looked?.off ? user.ask([...needs.map((n) => ({ step: n.step, lacks: [n.missing], found: (n.found ?? []).map(placed) })), ...lacking.map((s) => ({ step: s.label, lacks: s.missing.map((x) => x.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()) }))]) : null;
 const rows = needs.map((n) => ({ step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(ask && kindOf(n.type).maker ? { newOneFrom: kindOf(n.type).maker } : {}), ...(n.found ? { found: binds.offer(n) } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
 const more = good && (rows.some((n) => n.found) || unbindable.length || notWired.length), close = ask ? 'send `say` and `ask` in one message and end the turn' : 'send `say` and end the turn';
 const fill = 'complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `notWired` lists, from the request and from what earlier steps give. Any other plain name stands for what the start brings. Leave the rest';
 const next = !more ? `${close[0].toUpperCase()}${close.slice(1)}.`
   : was ? `When the request settles something still open, ${fill}. Otherwise ${close}.`
   : `Send \`say\`. Then ${fill}. When there is nothing to complete, ${ask ? 'send `ask`' : 'end here'}.`;
+const reason = (x) => x.replace(/\.$/, ''), allSet = was && !needs.length && !notWired.length && !unbindable.length;
+const say = answer.signInError ? user.say('sign-in failed', { reason: reason(answer.signInError) }) : answer.uploadError ? user.say('upload failed', { reason: reason(answer.uploadError), folder: p.dir }) : answer.url ? user.say(allSet ? 'everything connected' : 'uploaded', { link: answer.url }) : user.say('not uploaded', { file: bpmn });
 const told = { ...answer, say, ...(ask ? { ask } : {}), next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
 writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');
 await keep({ ...record, ...answer });

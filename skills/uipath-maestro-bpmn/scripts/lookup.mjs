@@ -103,13 +103,3 @@ export const need = (n, r) => ({
   why: r.rows.length ? `not connected; ${r.why ? r.why + ', such as' : 'possible:'} ${r.rows.map(place).join(', ')}` : r.why ?? 'none found',
   ...(n.sets ? { sets: n.sets } : {}), ...(r.rows.length ? { found: r.rows } : {}),
 });
-
-// What a person is asked once nothing more can be connected without them: each step still open, what it lacks, and what was
-// found that could be it. `open` is [{ step, lacks: [text], found: [name] }]. Null when nothing is open.
-export function question(open, most = 5) {
-  if (!open.length) return null;
-  const list = (x, word) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} ${word} ${x.at(-1)}` : x[0]);
-  const lines = open.slice(0, most).map((o) => `- ${o.step}: ${list(o.lacks, 'and')}${o.found?.length ? `. I found ${list(o.found.slice(0, 3), 'and')}` : ''}`);
-  const resource = open.some((o) => o.resource);
-  return `${open.length === 1 ? 'One step still needs' : `${open.length} steps still need`} connecting:\n${lines.join('\n')}${open.length > most ? `\n- and ${open.length - most} more` : ''}\n\n${resource ? 'Which should I use, and which should I make new?' : 'What should I use?'}`;
-}

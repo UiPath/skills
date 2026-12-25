@@ -222,18 +222,45 @@ Never run the script again over a project it made: from there the process is its
 
 ### Messages
 
-For a new process, these are the only messages the user gets, on this path or by hand from [Workflow](references/workflow-guide.md#workflow):
+What the user reads, by step. **Edit the wording here and nowhere else:** the scripts read this block. They fill in what is in `{braces}`, and leave out a part in `[brackets]` when there is nothing to put in it.
 
-| When | Message |
-|---|---|
-| First upload done | `Model uploaded: <link>` |
-| Second upload done, with or without gaps | `Model uploaded: <link>` |
-| Built, and not to be uploaded | `Model saved: <Project>/<Name>.bpmn` |
-| Sign-in fails | `Sign-in failed: <reason>.` |
-| Upload fails | `Upload failed: <reason>. Files are in <folder>.` |
-| It cannot be built | `Couldn't build this: <reason>.` |
+```text
+# Step 1: modelling
 
-Every message is one line, concise and direct, and never several in a row; a case the table lacks follows the same rule, a question included. Say nothing when the build or the wiring starts, between steps, or about a retry, and show none of the script's output. The [final report](references/final-report-template.md) and the draft gate are not used here: what another rule sends to the final report (`Needs:`, `Assumed:`, `Unverified:`) goes into `<Name>.result.json` under `needs`, `assumed` and `unverified`, and is told when the user asks.
+uploaded:
+  Model uploaded: {link}
+
+not uploaded:
+  Model saved: {file}
+
+# Step 2: connecting
+
+everything connected:
+  Model uploaded: {link}
+
+some steps still open:
+  Still to connect:
+  - {step}: {missing}[. I found {found}]
+  [- and {more} more]
+
+  Tell me what to use for each, or what I should make new.
+
+before making something new:
+  I'll make {what} in {where}. OK?
+
+# Any step
+
+sign-in failed:
+  Sign-in failed: {reason}.
+
+upload failed:
+  Upload failed: {reason}. Files are in {folder}.
+
+cannot be built:
+  Couldn't build this: {reason}.
+```
+
+For a new process these are the only messages, by hand from [Workflow](references/workflow-guide.md#workflow) too, each concise and direct. Send no other in between. Say nothing when the build or the wiring starts, between steps, or about a retry, and show none of the script's output. The [final report](references/final-report-template.md) and the draft gate are not used here: what another rule sends to the final report (`Needs:`, `Assumed:`, `Unverified:`) goes into `<Name>.result.json` under `needs`, `assumed` and `unverified`, and is told when the user asks.
 
 ## Wire
 

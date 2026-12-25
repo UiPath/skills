@@ -17,7 +17,8 @@ const { emit } = await load("emit.mjs");
 const { misread, plan } = await load("plan.mjs");
 const { binder, operationPage } = await load("bind.mjs");
 const { insert, scan } = await load("splice.mjs");
-const { question, lookup, need, words } = await load("lookup.mjs");
+const { lookup, need, words } = await load("lookup.mjs");
+const { messages, readMessages } = await load("messages.mjs");
 const { jobOutputs, stillUnbound } = await load("unbound.mjs");
 
 const el = (Id, Placements, extra = {}) => ({ Id, Kind: Id.startsWith("bpmn:") ? "element" : "action", Label: Id, Executes: true, Placements, ...extra });
@@ -730,14 +731,26 @@ test("no file the script writes may be a link, even one that leads nowhere yet",
 test("what is still open after connecting is asked, and nothing is when all is connected or nobody signed in", posix, (t) => {
   const s = sandbox(t), first = s.run(["--name", "Claims"], ON, SEND).json();
   assert.match(first.say, /^Model uploaded: \S+$/, "the message after modelling stays one line");
-  assert.match(first.ask, /^One step still needs connecting:\n- Alert Slack channel: a connection.*\n\nWhich should I use/s);
+  assert.match(first.ask, /\n- Alert Slack channel: a connection\. I found .+\n\n/);
   assert.equal(first.needs[0].newOneFrom, "uipath-platform");
   assert.match(first.next, /^Send `say`\..*send `ask`\.$/s);
   assert.match(s.run(["--name", "Claims"], ON, SEND).json().next, /Otherwise send `say` and `ask` in one message/);
   assert.equal(sandbox(t).run(["--name", "Claims"], ON).json().ask, undefined);
   assert.equal(sandbox(t).run(["--name", "Claims", "--no-upload"], {}, SEND).json().ask, undefined);
-  const many = question(Array.from({ length: 7 }, (_, i) => ({ step: `S${i}`, lacks: ["channel", "text"] })));
-  assert.match(many, /^7 steps still need connecting:\n- S0: channel and text\n.*- and 2 more\n\nWhat should I use\?$/s);
+  const ask = messages(join(SKILL, "SKILL.md")).ask(Array.from({ length: 7 }, (_, i) => ({ step: `S${i}`, lacks: ["channel", "text"] })));
+  assert.match(ask, /\n- S0: channel and text\n(- .*\n){4}- and 2 more\n\n/);
+});
+
+test("the wording of the user's messages is read from SKILL.md, and a broken edit is named", (t) => {
+  const text = readFileSync(join(SKILL, "SKILL.md"), "utf8"), dir = mkdtempSync(join(tmpdir(), "bpmn-messages-")), file = join(dir, "SKILL.md");
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  assert.deepEqual(readMessages(text).errors, []);
+  writeFileSync(file, text.replace("Model uploaded: {link}", "Your model is here: {link}").replace(/Still to connect:/, "Left to do:").replaceAll("\n", "\r\n"));
+  const user = messages(file);
+  assert.equal(user.say("uploaded", { link: "L{file}[x]" }), "Your model is here: L{file}[x]");
+  assert.match(user.ask([{ step: "Post", lacks: ["channel"] }]), /^Left to do:\n- Post: channel\n\n/);
+  assert.match(readMessages(text.replace("{link}", "{url}")).errors.join(), /"uploaded:" cannot use \{url\}; it has \{link\}/);
+  assert.match(readMessages(text.replace("not uploaded:", "saved:")).errors.join(), /"not uploaded:" has no text.*"saved:" is no message/);
 });
 
 test("a variable whose id is no plain name cannot reach the new steps' code", () => {
