@@ -2,19 +2,20 @@
 // Finishes wiring: the edited `<Name>.bpmn.ts` that model.mjs wrote -> checked, compiled and validated `<Name>.bpmn`, uploaded
 // again when model.mjs uploaded it, with what is still missing in `<Name>.result.json`. See ../SKILL.md, "Wire".
 // Usage: node finish.mjs --name <Name> [--out <dir>] [--needs <text>]... [--assumed <text>]... [--unverified <text>]...
+//        [--project <dir>] [--solution <dir>] [--profile <name>] [--upload | --no-upload]
 // Run it from the directory `uip maestro registry prepare` ran in. Prints one JSON answer, for the agent and not the user.
 // Exits 1 with { ok: false, stage, ... } when it stops; the project keeps its last good file, and the command can be run again.
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { lookup, need } from './lookup.mjs';
+import { earlier, note } from './record.mjs';
 import { fail, fingerprint, now, options, runner, step, timing } from './uip.mjs';
 import { jobOutputs, stillUnbound, unfilled } from './unbound.mjs';
 
-const opt = options(process.argv.slice(2), { value: { '--name': 'name', '--out': 'out', '--profile': 'profile' }, list: { '--needs': 'needs', '--assumed': 'assumed', '--unverified': 'unverified' } }, { out: '.' });
-const file = join(resolve(opt.out), `${opt.name}.result.json`);
-let was; try { was = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { fail('arguments', `Cannot read what the first script wrote: ${e.message}`); }
-const run = runner(opt.profile ?? was.profile), bpmn = join(was.project, `${opt.name}.bpmn`);
+const opt = options(process.argv.slice(2), { value: { '--name': 'name', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' }, flag: { '--upload': 'upload', '--no-upload': 'noUpload' }, list: { '--needs': 'needs', '--assumed': 'assumed', '--unverified': 'unverified' } }, { out: '.' });
+const { file, was, again } = earlier(opt);
+const run = runner(was.profile), bpmn = join(was.project, `${opt.name}.bpmn`);
 const temp = mkdtempSync(join(tmpdir(), 'bpmn-finish-'));
 let keep = false;
 process.on('exit', () => { if (!keep) rmSync(temp, { recursive: true, force: true }); });
@@ -23,6 +24,8 @@ const stop = (stage, r) => fail(stage, `${stage} failed.`, { detail: r.data?.Dia
 
 // The user may have edited the canvas since the last upload, which another upload would replace. Read while the source builds.
 const find = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? find(join(d, e.name)) : e.name === `${opt.name}.bpmn` ? [join(d, e.name)] : []));
+// with no note of the upload, the copy there may only be replaced when it is the one here
+const here = again ? was.uploaded ?? fingerprint(bpmn) : null;
 async function cloud() {
   let id; try { const f = readdirSync(was.solution).find((n) => n.endsWith('.uipx')); id = JSON.parse(readFileSync(join(was.solution, f), 'utf8')).SolutionId; } catch {}
   if (!id) return { unchecked: 'its solution id is not in the .uipx' };
@@ -30,9 +33,9 @@ async function cloud() {
   if (!r.ok) return /\b404\b/.test(`${r.message} ${r.instructions}`) ? {} : { unchecked: r.message ?? r.detail.slice(-300) };
   const copy = find(dir)[0];
   if (!copy) return { unchecked: 'the download holds no such process' };
-  return fingerprint(copy) === was.uploaded ? {} : { edited: copy };
+  return fingerprint(copy) === here ? {} : { edited: copy };
 }
-const again = !!was.url, checkingCloud = again ? timed('Compare with Studio Web', cloud()) : null;
+const checkingCloud = again ? timed('Compare with Studio Web', cloud()) : null;
 
 // A lookup that did not answer in time for Model is asked once more, while the source builds.
 const late = (was.needs ?? []).filter((n) => n.id && /^not checked/.test(n.why ?? '')), asking = late.length && again ? lookup(run, late) : null;
@@ -101,5 +104,8 @@ was.unverified = [...(was.unverified ?? []).filter((l) => !l.includes(UNSEEN)), 
 if (!was.unverified.length) delete was.unverified;
 delete answer.unverified;
 for (const k of ['assumed', 'unverified']) if (opt[k] || was[k]) answer[k] = [...new Set([...(was[k] ?? []), ...(opt[k] ?? [])])];
+// an upload that was turned off stays off
+if (opt.noUpload) { delete answer.url; delete answer.uploaded; }
+if (!again || !answer.uploadError) note(file, answer);
 writeFileSync(file, JSON.stringify({ ...answer, timing: first, finishTiming: timing() }, null, 1) + '\n');
 console.log(JSON.stringify({ ok: true, project: answer.project, result: file, ...(answer.uploadError ? { uploadError: answer.uploadError } : answer.signInError ? { signInError: answer.signInError } : again ? { url: answer.url } : {}), needs: answer.needs.map((n) => (n.step ? `${n.step}: ${n.missing}${news.get(n.id)?.found ? `, ${n.why}` : ''}` : n.missing)), warnings: answer.warnings }, null, 1));

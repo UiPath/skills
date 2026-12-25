@@ -14,6 +14,7 @@ import { all, checkOutline, normalize } from './elements.mjs';
 import { cycle, emit } from './emit.mjs';
 import { lookup, need } from './lookup.mjs';
 import { parse, schedule, short } from './outline.mjs';
+import { note } from './record.mjs';
 import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
 
 // The one place that names the command serving the element list. ELEMENT_LIST_FILE=<file> reads a saved copy of its
@@ -182,5 +183,6 @@ const rows = looked?.read?.(), needs = needed().map((n, i) => need(n, rows?.[i] 
 for (const n of notOffered) if (!needs.some((k) => k.step === n.step)) needs.push({ step: n.step, type: n.asked, missing: 'its action', why: `this version of uip does not offer ${n.asked}` });
 Object.assign(answer, { needs, notWired: [...new Set(ir.unwired)], checkTimes: ir.times, notOffered });
 writeFileSync(answer.result, JSON.stringify({ ...answer, ...forFinish, timing: timing() }, null, 1) + '\n');
+note(answer.result, { ...answer, ...forFinish });
 console.log(JSON.stringify(answer, null, 1));
 process.exit(0);

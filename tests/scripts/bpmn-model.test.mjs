@@ -193,7 +193,7 @@ function sandbox(t) {
   writeFileSync(join(bin, "uip"), FAKE_UIP); chmodSync(join(bin, "uip"), 0o755);
   writeFileSync(join(dir, "list.json"), JSON.stringify({ Data: LIST })); writeFileSync(log, "");
   const run = (args, env = {}, input = OUTLINE, script = "model.mjs") => {
-    const r = spawnSync(process.execPath, [join(SKILL, "scripts", script), ...(script === "model.mjs" ? ["--outline", "-"] : []), ...args], { cwd: work, input, encoding: "utf8", env: { ...process.env, PATH: bin + delimiter + process.env.PATH, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json"), ...env } });
+    const r = spawnSync(process.execPath, [join(SKILL, "scripts", script), ...(script === "model.mjs" ? ["--outline", "-"] : []), ...args], { cwd: work, input, encoding: "utf8", env: { ...process.env, PATH: bin + delimiter + process.env.PATH, HOME: dir, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json"), ...env } });
     return { code: r.status, out: r.stdout, json: () => JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) };
   };
   return { work, run, finish: (args = [], env = {}) => run(["--name", "Claims", ...args], env, "", "finish.mjs"), result: () => JSON.parse(readFileSync(join(work, "Claims.result.json"), "utf8")), calls: () => readFileSync(log, "utf8") };
@@ -358,6 +358,45 @@ test("finish replaces nothing when the canvas was edited, does not upload when t
   assert.equal(uploads(), 1);
   assert.equal(s.finish([], { ...ON, FAKE_BUILT: boundFile }).json().uploadError, undefined);
   assert.equal(uploads(), 2);
+});
+
+test("finish follows a record only to what the first run made, and uploads only what was noted for this user", posix, (t) => {
+  const s = sandbox(t), env = { ...ON, FAKE_BUILT: unboundFile }, file = join(s.work, "Claims.result.json"), cache = join(s.work, "..", "..", "..", ".cache");
+  assert.equal(s.run(["--name", "Claims"], env, SEND).code, 0);
+  const good = s.result(), away = mkdtempSync(join(tmpdir(), "bpmn-away-")), put = (x) => writeFileSync(file, JSON.stringify({ ...good, ...x })), uploads = () => s.calls().match(/solution upload/g).length;
+  t.after(() => rmSync(away, { recursive: true, force: true }));
+  writeFileSync(join(away, "Claims.bpmn"), "theirs");
+  const start = s.calls();
+  for (const [changed, why] of [[{ project: away }, /another --project/], [{ solution: away }, /another --solution/], [{ profile: "theirs" }, /another profile/], [{ solution: s.work }, /not uploaded by a run on this computer/]]) {
+    put(changed);
+    const r = s.finish([], env);
+    assert.deepEqual([r.code, r.json().stage], [1, "arguments"], r.out);
+    assert.match(r.json().error, why);
+  }
+  assert.equal(s.calls(), start, "nothing was run");
+  assert.equal(readFileSync(join(away, "Claims.bpmn"), "utf8"), "theirs");
+  // the source is the one beside the record, whatever the record says
+  put({ source: join(away, "Claims.bpmn") });
+  assert.equal(s.finish([], { ...env, FAKE_CLOUD: unboundFile }).code, 0);
+  assert.ok(!s.calls().includes(away));
+  // "--no-upload" is kept
+  const n = uploads();
+  for (const args of [["--no-upload"], []]) assert.equal(s.finish(args, env).code, 0);
+  assert.equal(uploads(), n);
+  // with no note, one is made only when asked for, and only over the copy that is here
+  rmSync(cache, { recursive: true, force: true });
+  put({ uploaded: "made up" });
+  assert.match(s.finish([], env).json().next, /--upload/);
+  assert.equal(s.finish(["--upload"], { ...env, FAKE_CLOUD: "<theirs/>" }).json().stage, "cloud");
+  assert.equal(uploads(), n);
+  assert.equal(s.finish(["--upload"], { ...env, FAKE_CLOUD: unboundFile }).json().url, "https://example.test/designer");
+  assert.equal(uploads(), n + 1);
+});
+
+test("a project outside the folder is finished without naming it again", posix, (t) => {
+  const s = sandbox(t), env = { ...ON, FAKE_BUILT: unboundFile }, first = s.run(["--name", "Claims", "--project", "../elsewhere"], env, SEND);
+  assert.equal(first.code, 0, first.out);
+  assert.equal(s.finish([], env).code, 0);
 });
 
 test("finish stops at the first bad line with what check said, and uploads nothing when model did not", posix, (t) => {
