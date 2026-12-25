@@ -314,7 +314,7 @@ and say so when the debug API returns a root output as `null`.
 
 The user filters in Maestro, once the variable is tagged on the deployed
 process. Tagging needs no change to the `.bpmn.ts` and no new publish. No CLI
-command filters by value: `instance list` has no such option.
+command filters by value: `instances list` has no such option.
 
 ```bash
 uip maestro bpmn process variable-tags list <RELEASE_KEY> -f <FOLDER_KEY> --output json
@@ -333,8 +333,8 @@ uip maestro bpmn process variable-tags delete <RELEASE_KEY> -f <FOLDER_KEY> --va
 To find earlier instances by value, list them, then read each one's variables:
 
 ```bash
-uip maestro bpmn instance list --process-key <RELEASE_KEY> -f <FOLDER_KEY> --from-date <ISO_DATE> --to-date <ISO_DATE> --output json
-uip maestro bpmn instance variables <INSTANCE_ID> -f <FOLDER_KEY> --output json
+uip maestro bpmn instances list --process-key <RELEASE_KEY> -f <FOLDER_KEY> --from-date <ISO_DATE> --to-date <ISO_DATE> --output json
+uip maestro bpmn instances variables <INSTANCE_ID> -f <FOLDER_KEY> --output json
 ```
 
 The list comes in pages, and a short page is not always the last. While
