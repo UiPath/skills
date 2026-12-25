@@ -244,9 +244,7 @@ It ends on "Want to adjust anything?" ([genome-format-guide.md § Write, Then Of
 
 ### Step 13 — Hand the genome to `uipath-genome`
 
-A refactor or migration request continues in the same session, after the refactor review when it asked for one:
+A refactor or migration request goes on in this session, after the refactor review if it asked for one:
 
-1. **Invoke `uipath-genome` with `build "<GENOME_MD>"`, or `prepare "<GENOME_MD>"` for a request to prepare the build, and the user's request quoted verbatim** once the user's edits are in; an unattended run hands it over without asking. While a question is open, because its answerer is not here or the run is unattended, it is `prepare`, whose readiness file puts it to its owner. The handover message adds nothing else the genome does not hold, and never a waiver of the build's questions the user did not write.
-2. **`uipath-genome` not installed** → stop after Step 12 and say that the build needs it.
-
-No tasks file is written: `uipath-genome` plans and builds from the genome.
+1. **Invoke `uipath-genome` with `build "<GENOME_MD>"`, or `prepare "<GENOME_MD>"` for a request to prepare the build, and the user's request quoted verbatim** once the user's edits are in; an unattended run does it without asking. While a question is open, because its answerer is not here or the run is unattended, it is `prepare`, whose readiness file puts it to its owner. The handover message adds nothing the genome does not hold, and never a waiver of the build's questions the user did not write.
+2. **`uipath-genome` not installed** → say that the build needs it.
