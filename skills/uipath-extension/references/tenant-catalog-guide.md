@@ -51,12 +51,12 @@ A success has `Confirmed: true`, `Status`, `PreviousVersion`, `InstalledVersion`
 | HTTP 404 on an install or upgrade | The catalog does not list that package or version. Report it and offer `LatestVersion` if it is set. Never guess another version. |
 | `A major upgrade may break flows` | Nothing was sent. Warn the user and get approval for that exact version, then pass it with `--version`. A `--yes` command in `Instructions` is not approval. |
 | `No installation found` | For `upgrade` on a catalog node propose `install` and get approval for it. Otherwise recheck the id with `search`. |
-| `not found in the catalog` | The node has no catalog entry and no install record. Recheck the id with `search`. |
+| `not found in the catalog` | The node has no catalog entry and no install record. After an uninstall of a delisted node this is expected. Otherwise recheck the id with `search`. |
 | `lower than the installed version` | Report that the CLI refuses a version below the highest tenant record, which can belong to another user. Never uninstall to get around it. Another user's record keeps the refusal in place, and the caller loses the node. |
 | `Expected a newer semantic version` | If `LatestVersion` is null and no version was passed, the catalog no longer lists the node. Report it and stop. Otherwise the tenant record is already at or above the target. Report it. If the user still needs the node in their own workspace, propose `install` and get approval for it. |
 | `No catalog version found` | The catalog lists no version of this node. Report it and stop. Do not pass `--version` as the message suggests. |
 | `ErrorCode: not_supported`, or HTTP 404 on a read (older CLI) | This environment has no community node catalog. Report it and stop. |
-| `Result: AuthenticationError` or HTTP 401 | Ask the user to run `uip login`. |
-| HTTP 403 | Tenant permissions or node policy block the change. Report it. Never try another tenant or version to get around it. |
+| `ErrorCode: authentication_required` or HTTP 401 | Ask the user to run `uip login`. |
+| `ErrorCode: permission_denied` or HTTP 403 | Tenant permissions or node policy block the request. A new login does not fix it, even though `Result` is `AuthenticationError`. Report `Message`. Never try another tenant or version to get around it. |
 
 After a successful change report `InstalledVersion`, `Status` and `TargetScope` from its result. Then run `view` again. It shows the highest tenant record, which can differ from the caller's copy.
