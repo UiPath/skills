@@ -38,6 +38,9 @@ pre_run:
       name = "EVFX-PARAMLIFE-Login"
       rows = call("tm", "testcases", "list", "--project-key", "HEALTH", "--filter", name).get("Data") or []
       exact = [r for r in rows if r.get("Name") == name]
+      for extra in exact[1:]:
+          call("tm", "testcases", "delete", "--project-key", "HEALTH",
+               "--test-case-key", extra["TestCaseKey"], "--yes")
       case = exact[0] if exact else need(
           call("tm", "testcases", "create", "--project-key", "HEALTH", "--name", name), f"create {name}")
       key = case["TestCaseKey"]
