@@ -10,14 +10,14 @@ Run `uip login status --output json` and show the organization and tenant before
 
 | Goal | Command |
 |---|---|
-| Find nodes | `uip extension search [keyword] [--kind function\|agent\|connector] --output json` |
+| Find nodes | `uip extension search "<keyword>" [--kind <kind>] --output json` |
 | Inspect one node | `uip extension view <node-id> --output json` |
 | Find newer releases | `uip extension outdated [--kind <kind>] --output json` |
 
-`<node-id>` is the `Id` (`publisher/name`) or the `Package` from search. Each row has `Id`, `Package`, `Publisher`, `Kind`, `InstalledVersion` and `LatestVersion`. `outdated` adds `Major`.
+`<kind>` is `function`, `agent` or `connector`. Omit the keyword to list every node. It matches as one phrase, so try a shorter word before reporting no match. `<node-id>` is the `Id` (`publisher/name`) or the `Package` from search. Each row has `Id`, `Package`, `Publisher`, `Kind`, `InstalledVersion` and `LatestVersion`. `outdated` adds `Major`.
 
 - A null `InstalledVersion` means the tenant has no install record. A null `LatestVersion` means the catalog no longer lists the node.
-- An install record covers the tenant and does not name its owner. It can belong to another user, so it does not prove the caller has the node.
+- An install record covers the tenant and does not name its owner. A function or agent record can belong to another user, so it does not prove the caller has the node. A connector record applies to the whole tenant and can remain after the connector is removed in Integration Service.
 - The service keeps older records after an upgrade. `search` lists each one. `view`, `outdated` and changes use the highest version per package.
 - An empty `Data` array is a valid answer. Report it as no match.
 
@@ -32,10 +32,10 @@ Every change needs explicit approval for that node, version and tenant. Show the
 | Remove a function or agent | `uip extension uninstall <node-id> --yes --output json` |
 
 - `install` uses the latest catalog version unless `--version` is set. Use it when `InstalledVersion` is null, or when another user holds the latest version and `upgrade` finds nothing newer.
-- Never pass a `--version` lower than `InstalledVersion`. The service does not downgrade a node. A current CLI rejects that request, and an older one reports a success that did not happen.
+- Never pass a `--version` lower than `InstalledVersion`. A current CLI rejects it. An older CLI sends it, and the service then moves the caller's function or agent to the lower version while `view` still shows the higher record.
 - `upgrade` needs an install record and a newer version. Without a record it fails and names `install`.
 - Before asking for approval, compare the major version of `InstalledVersion` with the target. `view` has no `Major` field, and `--version` skips the CLI's own major stop. If the target major is higher, tell the user the change can break flows that use the node. Then pass the approved version with `--version`.
-- A matching major does not prove the change is safe for the caller, because the record can belong to another user. Before an `install` over an existing record, ask which version the user has now. If it has a lower major or they do not know, give the same warning.
+- A matching major does not prove the change is safe for the caller, because the record can belong to another user. Before an `install` of a function or agent over an existing record, ask which version the user has now. If it has a lower major or they do not know, give the same warning.
 - Function and agent changes apply to the caller's personal workspace. Connector installs and upgrades apply to the whole tenant, so get approval for that scope. `uninstall` rejects connectors. Tell the user to remove a connector on the Integration Service page of the tenant.
 - `uninstall` removes every version from the caller's workspace only. Another user's record stays, so `view` can still show an installed version afterwards. Report that as expected.
 
@@ -46,13 +46,16 @@ A success has `Confirmed: true`, `Status`, `PreviousVersion`, `InstalledVersion`
 | Outcome | Action |
 |---|---|
 | `ErrorCode: confirmation_required` | Approval is missing. Show the plan and wait. |
-| Message says the change may have applied | The service gave no clear answer. Run `view` before any retry. Never repeat the change blindly. |
-| `No installation found` | For `upgrade` on a catalog node use `install`. Otherwise recheck the id with `search`. |
+| Message says the change may have applied, or HTTP 5xx on a change | The result is unknown, even when `Retry` says `RetryLater`. Run `view`. It proves the change only if the version differs from the one shown before. Otherwise ask the user to check the node in Studio Web. Get approval before any retry. |
+| HTTP 422 on a change | A step failed, and earlier steps may have applied. Report the reason in `Message`, such as no personal workspace, running jobs or no permission to import connectors. If it says the install may still finish, wait a minute and treat the result as unknown. Otherwise do not retry until the cause is fixed. |
+| HTTP 404 on an install or upgrade | The catalog does not list that package or version. Report it and offer `LatestVersion` if it is set. Never guess another version. |
+| `A major upgrade may break flows` | Nothing was sent. Warn the user and get approval for that exact version, then pass it with `--version`. A `--yes` command in `Instructions` is not approval. |
+| `No installation found` | For `upgrade` on a catalog node propose `install` and get approval for it. Otherwise recheck the id with `search`. |
 | `not found in the catalog` | The node has no catalog entry and no install record. Recheck the id with `search`. |
-| `lower than the installed version` | Tell the user that a downgrade is not possible. Never uninstall and reinstall to get around it without approval. |
-| `Expected a newer semantic version` | The tenant record is already at or above the target. Report it. If the user still needs the node in their own workspace, propose `install` and get approval for it. |
+| `lower than the installed version` | Report that the CLI refuses a version below the highest tenant record, which can belong to another user. Never uninstall to get around it. Another user's record keeps the refusal in place, and the caller loses the node. |
+| `Expected a newer semantic version` | If `LatestVersion` is null and no version was passed, the catalog no longer lists the node. Report it and stop. Otherwise the tenant record is already at or above the target. Report it. If the user still needs the node in their own workspace, propose `install` and get approval for it. |
 | `ErrorCode: not_supported` | This environment has no community node catalog. Report it and stop. |
-| HTTP 401 | Ask the user to run `uip login`. |
+| `Result: AuthenticationError` or HTTP 401 | Ask the user to run `uip login`. |
 | HTTP 403 | Tenant permissions or node policy block the change. Report it. Never try another tenant or version to get around it. |
 
-After a change run `view` again and report the installed version, the status and the scope.
+After a successful change report `InstalledVersion`, `Status` and `TargetScope` from its result. Then run `view` again. It shows the highest tenant record, which can differ from the caller's copy.
