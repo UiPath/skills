@@ -386,12 +386,12 @@ Connectors with key `uipath-uipath-http` do NOT use the `elements-*` pagination 
 
 When an execute command fails, the CLI returns:
 - **`Message`**: HTTP status (e.g., `400 Bad Request`)
-- **`Instructions`**: The raw vendor error response body as JSON
+- **`Instructions`**: The vendor's error response body, sometimes followed by a line of CLI advice. Read it as text; do not parse it as JSON.
 
 ### How to diagnose failures
 
 1. **Read `Message`** — the HTTP status code tells you the category (400 = bad request, 403 = forbidden, 404 = not found, etc.)
-2. **Read `Instructions`** — the raw vendor error body tells you WHAT specifically failed (invalid field, missing required value, permission denied, etc.)
+2. **Read `Instructions`** — the vendor error body tells you WHAT specifically failed (invalid field, missing required value, permission denied, etc.); a CLI line after it names the correction to apply
 3. **Use discovery to fix** — run `describe` to get valid field names, run `list` to get valid values for reference fields
 4. **Retry with fixes** — apply the specific correction and re-execute (max 2 retries)
 
