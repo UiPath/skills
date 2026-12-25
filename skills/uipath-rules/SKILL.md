@@ -114,6 +114,17 @@ uip traces spans get <TRACE_ID> --output json
 ```
 
 `<TRACE_ID>` is `Data.traceId` (tracing is on by default); the trace shows which rules fired, and without it you compare the inputs with each row by hand. `debug` needs the project directly inside its solution folder and a logged-in user; it uploads the solution's files (`.uipignore` applied) and overwrites its Studio Web solution, so pull Studio Web edits first.
+
+A draft run evaluates the same bytes and leaves the user's Studio Web solution alone. Upload the rule, then debug it by id:
+
+```bash
+uip rules draft upload --file "<PROJECT_DIR>/<RULE>.dmn" --output json
+uip rules debug --draft-id <DRAFT_ID> --inputs '<INPUTS_JSON>' --output json
+```
+
+**Upload the `.dmn`, never the project.** `--file` sends the decision model's own bytes and the service packs them, so nothing is packed on this machine, nothing depends on `project.uiproj` or `entry-points.json` being current, and the revision is the file's own hash: an unedited file answers `Data.Change: UNCHANGED` exactly. `--path <PROJECT_DIR>` runs the packager over the whole project and uploads a `.uirule`; reach for it only when the rule needs files the model does not hold. The size caps differ with the form: 4 MB for a `.dmn`, 20 MB for a `.uirule`.
+
+`<DRAFT_ID>` is `Data.DraftId` from the upload. The user's solution is neither packed nor overwritten: a draft belongs to the login that uploaded it alone, needs no folder permission, and the service keeps it for 7 days from the upload that last wrote it. After an edit, upload again with `--draft-id <DRAFT_ID>` to replace the draft in place; an upload without it, or with an id that has expired, makes a new draft with a new id. Re-uploading the same bytes answers `Data.Change: UNCHANGED` and does not extend those 7 days, so an edit-and-check loop costs one upload per edit. The run answers `Data.draftId` and `Data.revision`, and no `Data.projectId` or `Data.studioWebUrl`. Without a folder flag it is traced under the personal workspace when one resolves and runs untraced when none does; an explicit `--folder-path` or `--folder-key` still has to resolve. A project path needs a user login, while a draft run also works for an external application on its own drafts. Give `debug` either `--draft-id` or a project path, never both. **Use the draft form whenever the user's Studio Web solution must not change** — a rule read out of a document, a table an agent wrote, or any run the user has not accepted an upload for; `uip rules debug <PROJECT_DIR>`, at the top of this step, is the form that uploads.
 <!--skill-flavor:verify:end-->
 
 <!-- skill-lint-disable-next-line CONTENT-CRITICAL-LATE reason="matches on the word Rules in a product name; this section documents deployed business rules, not the skill's Critical Rules" -->

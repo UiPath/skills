@@ -26,3 +26,6 @@ Without a folder flag the rule is evaluated in the personal workspace; pass `--f
 <!--skill-flavor:run-record:start-->
 No run record exists here, so pass `--solution-id <SOLUTION_ID>`, the open solution's id, to every read command, or `--project-id <PROJECT_ID>` (`Data.ProjectId` from `runs start`); `runs list --set <SET_NAME> --solution-id <SOLUTION_ID>` lists the runs.
 <!--skill-flavor:run-record:end-->
+<!--skill-flavor:no-run-record-row:start-->
+| `No local record of eval run` / `No local run records for evaluation set` (`not_found`) | Pass `--project-id <PROJECT_ID>` |
+<!--skill-flavor:no-run-record-row:end-->
