@@ -25,7 +25,7 @@ export function lands(s) {
 const PRESSED = /^(decision|outcome|result|status|action|answer|response|choice)$/i;
 // Who did a person's step is not known to the process.
 const partsOf = (n) => n.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase().split(/[_.]/);
-const WHO = { test: (n) => partsOf(n).some((w) => /^(who|by|person|user|username|approver|reviewer|signer|assignee|actor|completedby|approvedby)$/.test(w)) };
+const WHO = { test: (n) => /(^|[._])((approver|reviewer|assignee|user)(name|id|email)|(approved|completed|reviewed|rejected|decided|done|signed)by)$/i.test(n) || partsOf(n).some((w) => /^(who|by|person|user|username|approver|reviewer|signer|assignee|actor|completedby|approvedby)$/.test(w)) };
 // Compared with another value the process holds, these say who somebody is too: "approval.email is not claim.email".
 const IDENTITY = { test: (n) => WHO.test(n) || partsOf(n).some((w) => /^(email|mail|name|id|manager|owner|role|login)$/.test(w)) };
 export function misread(ir, held = new Map()) {
@@ -42,7 +42,7 @@ export function misread(ir, held = new Map()) {
     delete s.sets;
   }
   if (errors.length) return errors;
-  if (!pressed.size) return errors;
+  if (!pressed.size && !every.some((s) => isForm(s) && s.asks)) return errors;
   // a person's step gives the button they pressed, as text: "approval.decision is approved" says that in other words
   const read = (text) => text.replace(/\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)\b/g, (all, root, f) => (pressed.has(root) && PRESSED.test(f) ? root : all));
   // and "approval.amount" is a field they fill in, which their step then asks for
@@ -61,10 +61,12 @@ export function misread(ir, held = new Map()) {
     if (s.script) s.script = s.script.replace(/\bvars\.[\w.]+/g, (n) => typed(s, read(n.slice(5))).replace(/^/, 'vars.'));
     if (s.t === 'loop') s.list = typed(s, s.list);
     const lines = [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => [a, 'text', a]), ...(s.until ? [[s, 'until', s.untilAt]] : [])];
-    for (const [o, k, x] of lines) for (const c of condition(o[k])?.parts ?? []) {
-      if (!/^[=!]=$/.test(c.op ?? '') || c.rhs[0] !== '"') continue;
-      const two = [c.lhs, JSON.parse(c.rhs)], isValue = (n) => /^[A-Za-z_]\w*(\.\w+)*$/.test(n) && (n.includes('.') || set.has(n));
+    for (const [o, k, x] of lines) {
+     const cond = condition(o[k]), pairs = cond?.js ? [...cond.js.matchAll(/vars\.([\w.]+)\s*[=!]==?\s*vars\.([\w.]+)/g)].map((m) => [m[1], m[2]]) : (cond?.parts ?? []).filter((c) => /^[=!]=$/.test(c.op ?? '') && c.rhs[0] === '"').map((c) => [c.lhs, JSON.parse(c.rhs)]);
+     for (const two of pairs) {
+      const isValue = (n) => /^[A-Za-z_]\w*(\.\w+)*$/.test(n) && (n.includes('.') || cond.js || set.has(n));
       if (two.every(isValue)) for (const n of two) { const [root, f] = n.split('.'); if (f ? pressed.has(root) && IDENTITY.test(f) : asked.has(n) && IDENTITY.test(n)) nobody(x, f ? root : asked.get(n)); }
+     }
     }
     for (const [o, k, x] of lines) { if (o.says) o.says = read(o.says); o[k] = o[k].split(/("[^"]*")/).map((t, i) => (i % 2 ? t : t.replace(/\bvars\.([\w.]+)|[A-Za-z_][\w.]*/g, (all_, n) => (n ? `vars.${typed(x, read(n))}` : typed(x, read(all_)))))).join(''); }
   }
