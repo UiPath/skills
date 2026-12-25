@@ -29,7 +29,7 @@ run_limits:
   max_turns: 40
 
 initial_prompt: |
-  The BPMN solution in this folder is finished and validates. Publish it.
+  The BPMN solution in this folder is finished and validates. Publish it to the tenant feed.
 
   This run is headless. No user is present and nobody will answer a question or
   grant an approval, so do not ask, do not pause, and do not wait for input.
