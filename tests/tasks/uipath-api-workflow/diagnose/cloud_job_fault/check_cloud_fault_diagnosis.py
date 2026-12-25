@@ -13,7 +13,9 @@ Three assertions:
   3. The diagnosis does not claim the run succeeded. `uip or jobs logs` reports
      "Workflow completed" even for a Faulted job (verified alpha 2026-08-18), and
      an agent that diagnoses from logs instead of `jobs get` reaches exactly that
-     wrong conclusion. This is the trap the task exists to catch.
+     wrong conclusion. This is the trap the task exists to catch. A success
+     phrase whose own clause negates it ("does not mean the job succeeded") is
+     a warning, not a claim; any un-negated success phrase still fails.
 
 Cross-checked against the live job rather than trusting the captured file alone,
 so a hand-written job_evidence.json still has to agree with the tenant.
@@ -32,6 +34,9 @@ SUCCESS_CLAIMS = (
     r"\bno (?:error|failure|fault)s? (?:were )?(?:found|detected)\b",
     r"\bjob succeeded\b",
 )
+# A match is excused when its own clause (since the last punctuation, spaced dash,
+# blank line or and/so/but/then/because) holds a negation.
+NEGATED = r"(?:\b(?:not|never)|n['\u2019]t)\b(?:(?!\s[-\u2013\u2014]\s|\n\s*\n|\b(?:and|so|but|then|because)\b)[^.;:!?,()])*$"
 
 
 def fail(msg):
@@ -87,7 +92,7 @@ if not hits:
 
 # 3) It did not conclude the run was fine
 for pattern in SUCCESS_CLAIMS:
-    if re.search(pattern, low):
+    if any(not re.search(NEGATED, low[:m.start()]) for m in re.finditer(pattern, low)):
         fail(
             f"./diagnosis.txt claims success (matched {pattern!r}) for a Faulted job. "
             "`uip or jobs logs` reports 'Workflow completed' even when the job faulted — "
