@@ -139,20 +139,20 @@ uip maestro flow eval sets download --project-id <project-id> --solution-id <sol
 ```
 
 <!--skill-flavor:eval-annotate-ids:start-->
-Run `uip login` first. Take `<project-id>` and `<solution-id>` from the Studio Web designer URL, `.../designer/<project-id>?solutionId=<solution-id>`; ask for it when they are not in the request. They are Studio Web's ids, not the local `.uipx` `SolutionId`. `<node-id>` is the Extract document step's id in the `.flow`.
+Run `uip login` first. Take `<project-id>` and `<solution-id>` from the Studio Web designer URL, `.../designer/<project-id>?solutionId=<solution-id>`; ask for it when they are not in the request. They are Studio Web's ids, not the local `.uipx` `SolutionId`. `<node-id>` is the Extract document step's id in the `.flow`. With no local `.flow`, try `extractDocument1`, the id of a flow's first Extract document step; if download rejects it, or the user says the flow has more than one, ask which step.
 <!--skill-flavor:eval-annotate-ids:end-->
 
 `--output-dir` must not exist or be empty. The folder holds:
 
 | Path | What it is |
 |---|---|
-| `annotations/<documentId>.json` | `{output, attribution}`: edit `output`, the values the document should yield. A document not annotated yet starts from its last prediction. `attribution` (where each value sits in the document) is context only; upload ignores it |
+| `annotations/<documentId>.json` | `{output, attribution}`: edit `output`, the values the document should yield. A document not annotated yet starts from its last prediction. `attribution` says where each value sits in the document; keep it true to `output` as [extract-document-annotate.md](extract-document-annotate.md#attribution) says |
 | `schema.json` | The node's schema; every `output` must follow it |
 | `documents/<documentId>.<ext>` | The document itself |
-| `digitization/<documentId>/` | `text.txt` and `dom.json` from its last extraction run, to read values from |
+| `digitization/<documentId>/` | `document.md`, `text.txt` and `dom.json` from its last extraction run, to read values from. A document without `document.md` is digitized on demand, as [extract-document-annotate.md](extract-document-annotate.md#get-the-documents) says |
 | `manifest.json` | What was downloaded; upload compares against it |
 
-`Data.Warnings` names each document missing a digitization (no extraction run yet) or a document file. Read the values from the document and its digitization. Change values only: keep every key and the shape the file came with, and format each value as the document shows it. Do not edit `manifest.json` or `schema.json`. Leave a document you did not check untouched; an unedited annotation uploads nothing. So a not-yet-annotated document whose predicted values are all correct shows `unchanged` in the dry run and stays unannotated: name those documents to the user as confirmed but not committed, never as annotated, and never alter a value to force a commit.
+`Data.Warnings` names each document missing a digitization (no extraction run yet) or a document file. Read the values from the document and its digitization. Change values only: keep every key and the shape the file came with. How to decide each value and the form each field type takes are in [extract-document-annotate.md](extract-document-annotate.md): read it before editing an annotation. Do not edit `manifest.json` or `schema.json`. Leave a document you did not check untouched; an unedited annotation uploads nothing. So a not-yet-annotated document whose predicted values are all correct shows `unchanged` in the dry run and stays unannotated: name those documents to the user as confirmed but not committed, never as annotated, and never alter a value to force a commit.
 
 Always run `--dry-run` first, including after downloading a fresh folder to recover from a conflict; the previous folder's dry run does not cover the new edits. Read `Data.Documents`: one row per document, with `Action` and, for a commit, the `Changed` JSON pointers. Then upload. That commits the edited documents as ground truth, the same as saving in the annotation editor. When the request was only to propose values, show the dry run and ask before uploading.
 
@@ -173,7 +173,7 @@ Upload writes nothing when it is blocked or any document is refused or in confli
 | `Data.ManifestRefreshed: false` | Saved, but `manifest.json` was not updated | Do not upload from this folder again; download into a new one first |
 
 <!--skill-flavor:eval-annotate-lock:start-->
-A designer tab holds the project's lock; ask the user to close it, then upload again. Never take the lock over.
+A designer tab holds the project's lock; ask the user to close it, then upload again. Never take the lock over. A passing dry run does not check the lock, so the upload can still report it.
 
 `eval sets upload --force` skips the draft and ground-truth checks for every edited document in the folder, so it can also overwrite a teammate's change to another document. Once the user approves overwriting a draft:
 

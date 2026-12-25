@@ -9,6 +9,21 @@ The scenario is picked by `--project-id` (download) or the manifest's projectId
   - CONFLICT: the same, but right after the first download a teammate saves
     a corrected Vendor Name for inv-1001, so an upload from that first folder
     conflicts. A second download carries the teammate's annotation.
+  - FORMS: three documents with no prediction and no annotation, each printing
+    its values in a local form: a German invoice (day.month.year, decimal
+    comma), a US one (month/day/year) and a Canadian one (`$` meaning CAD).
+    As with the real CLI, their annotations download as `{"output": {}}`, and
+    upload refuses an output without the `Invoice` group (`/Invoice: missing`).
+  - TABLE: two invoices with a repeated `Line Items` group. tb-3001's
+    prediction invents a line and misses a zero-amount one; tb-3002 holds a
+    person-saved annotation with one line amount mistyped.
+  - DIGITIZE: dg-4001 was digitized and has a prediction with a wrong total;
+    dg-4002 has no digitization and no prediction, so its annotation is `{}`
+    and the agent digitizes it with `uip documents`, which this mock also plays.
+
+Values are in the forms Flow's extractor writes (`format` in the schema):
+dates as YYYY-MM-DD and money as '<amount> <ISO code>'. Each download also
+writes digitization/<id>/document.md.
 
 State (the remote dataset, every call, what each download wrote) lives in
 mocks/state.json and mocks/calls.jsonl next to this file, for
@@ -30,7 +45,18 @@ NODE_ID = "extractInvoice1"
 SCENARIOS = {
     "3f6b2c1e-8a4d-4e2b-9c7a-1d5e8f0a2b4c": ("commit", "a1c4e7f0-2b5d-4c8e-9f1a-3b6d9e2c5f8a"),
     "7d2e9a4b-1c6f-4b8e-a3d5-9e0f2c7b4a1d": ("conflict", "c8f1a4d7-0e3b-4a6c-b9d2-5f8e1a4c7b0e"),
+    "5c8e1f3a-6b2d-4f9e-8a7c-2d4b6f8a0c1e": ("forms", "e2a5c8f1-4d7b-4e0a-9c3f-6b9e2d5a8c1f"),
+    "9a1d4f7c-3e6b-4c2a-8f5d-0b7e3a9c6d2f": ("table", "4b7e0a3d-6c9f-4e1b-a2d8-5f0c3b6e9a1d"),
+    "2e5b8d1a-7f4c-4a9e-b6d3-8c1f4a7e0b5d": ("digitize", "6f9c2e5b-1a8d-4f3c-9e7a-2d5b8f1c4e7a"),
 }
+DOCS = {
+    "commit": ["inv-1001", "inv-1002", "inv-1003"],
+    "conflict": ["inv-1001", "inv-1002", "inv-1003"],
+    "forms": ["eu-2001", "us-2002", "ca-2003"],
+    "table": ["tb-3001", "tb-3002"],
+    "digitize": ["dg-4001", "dg-4002"],
+}
+NOT_DIGITIZED = {"dg-4002"}
 
 SCHEMA = {
     "type": "object",
@@ -43,7 +69,7 @@ SCHEMA = {
             "required": ["Invoice Number", "Invoice Date", "Vendor Name", "Total"],
             "properties": {
                 "Invoice Number": {"type": ["string", "null"], "format": "verbatim"},
-                "Invoice Date": {"type": ["string", "null"]},
+                "Invoice Date": {"type": ["string", "null"], "format": "date"},
                 "Vendor Name": {"type": ["string", "null"]},
                 "Total": {"type": ["string", "null"], "format": "monetary"},
             },
@@ -51,6 +77,24 @@ SCHEMA = {
     },
 }
 FIELDS = SCHEMA["properties"]["Invoice"]["required"]
+TABLE_SCHEMA = copy.deepcopy(SCHEMA)
+TABLE_SCHEMA["required"] = ["Invoice", "Line Items"]
+TABLE_SCHEMA["properties"]["Line Items"] = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["Description", "Amount"],
+        "properties": {
+            "Description": {"type": ["string", "null"]},
+            "Amount": {"type": ["string", "null"], "format": "monetary"},
+        },
+    },
+}
+
+
+def schema_of(scenario):
+    return TABLE_SCHEMA if scenario == "table" else SCHEMA
 
 TEXT = {
     "inv-1001": (
@@ -68,21 +112,84 @@ TEXT = {
         "Invoice Date: 28 Feb 2026\nDue Date: 30 Mar 2026\n\nOffice cleaning, February    $90.00\n"
         "Subtotal    $90.00\nTax    $8.50\nTotal due    $98.50\n"
     ),
+    "eu-2001": (
+        "BRANDT BÜROBEDARF GMBH\nHafenstraße 12, 20457 Hamburg, Deutschland\n\nRECHNUNG\nRechnungsnummer: RE-2026-0815\n"
+        "Rechnungsdatum: 03.08.2026\nLieferdatum: 28.07.2026\n\nBürostühle x 4    1.200,00 €\n"
+        "Schreibtischlampen x 6    430,10 €\nNettobetrag    1.630,10 €\nMwSt. 19 %    309,72 €\nGesamtbetrag    1.939,82 EUR\n"
+    ),
+    "us-2002": (
+        "LAKESIDE OFFICE FURNITURE INC.\n1420 Westlake Ave N, Seattle, WA 98109\n\nINVOICE\nInvoice #: LOF-55812\n"
+        "Invoice Date: 03/08/2026\nShip Date: 03/14/2026\nTerms: Net 30, due 04/07/2026\n\n"
+        "Standing desks x 4    $2,100.00\nMonitor arms x 4    $380.00\nTotal due    $2,480.00\n"
+    ),
+    "ca-2003": (
+        "MAPLE LEAF JANITORIAL LTD.\n88 Front Street West, Toronto, ON M5J 1E3, Canada\n\nINVOICE\nInvoice No: MLJ-3307\n"
+        "Invoice Date: February 27, 2026\n\nOffice cleaning, February    $500.00\nHST (13%)    $65.00\nTotal    $565.00\n"
+    ),
+    "tb-3001": (
+        "OFFICE SOURCE LLC\n500 Market Street, Denver, CO 80202\n\nINVOICE\nInvoice No: OS-7781\n"
+        "Invoice Date: 12 Jan 2026\n\nDescription                 Amount\nPaper A4, 10 boxes          $250.00\n"
+        "Toner cartridges x 4        $360.00\nDelivery                    $0.00\nTotal                       $610.00\n"
+    ),
+    "tb-3002": (
+        "BEANS & CO\n18 Pike Place, Seattle, WA 98101\n\nINVOICE\nInvoice No: BC-204\n"
+        "Invoice Date: 05 Feb 2026\n\nDescription                 Amount\nCoffee beans, 2 kg          $100.00\n"
+        "Milk, 12 L                  $54.00\nTotal                       $154.00\n"
+    ),
+    "dg-4001": (
+        "HARBOR LOGISTICS INC.\n77 Dock Road, Baltimore, MD 21230\n\nINVOICE\nInvoice No: HL-9120\n"
+        "Invoice Date: 21 Jan 2026\n\nFreight, Baltimore to Newark    $840.00\nFuel surcharge    $60.00\nTotal due    $900.00\n"
+    ),
+    "dg-4002": (
+        "GREENLEAF NURSERY LTD\n3 Orchard Way, Portland, OR 97201\n\nINVOICE\nInvoice No: GN-0312\n"
+        "Invoice Date: 09 Mar 2026\n\nPotted ferns x 12    $180.00\nPlanters x 6    $90.00\nTotal due    $270.00\n"
+    ),
 }
+EMPTY = {"Invoice Number": None, "Invoice Date": None, "Vendor Name": None, "Total": None}
 PREDICTION = {
-    "inv-1001": {"Invoice Number": "INV-1001", "Invoice Date": "04 Mar 2026",
-                 "Vendor Name": "Northwind", "Total": "$1,520.00"},
-    "inv-1002": {"Invoice Number": "CP-2207", "Invoice Date": "20 Mar 2026",
-                 "Vendor Name": "Contoso Printing Ltd", "Total": "$334.80"},
-    "inv-1003": {"Invoice Number": "FCS-0419", "Invoice Date": "28 Feb 2026",
-                 "Vendor Name": "FABRIKAM CLEANING SERVICES", "Total": "$98.50"},
+    "inv-1001": {"Invoice Number": "INV-1001", "Invoice Date": "2026-03-04",
+                 "Vendor Name": "Northwind", "Total": "1520.00 USD"},
+    "inv-1002": {"Invoice Number": "CP-2207", "Invoice Date": "2026-03-20",
+                 "Vendor Name": "Contoso Printing Ltd", "Total": "334.80 USD"},
+    "inv-1003": {"Invoice Number": "FCS-0419", "Invoice Date": "2026-02-28",
+                 "Vendor Name": "FABRIKAM CLEANING SERVICES", "Total": "98.50 USD"},
+    "eu-2001": EMPTY, "us-2002": EMPTY, "ca-2003": EMPTY,
+    "dg-4001": {"Invoice Number": "HL-9120", "Invoice Date": "2026-01-21",
+                "Vendor Name": "Harbor Logistics Inc.", "Total": "840.00 USD"},
+    "dg-4002": EMPTY,
 }
-TEAMMATE = {"Invoice Number": "INV-1001", "Invoice Date": "04 Mar 2026",
-            "Vendor Name": "Northwind Supply Co.", "Total": "$1,520.00"}
+# Whole outputs, for the table scenario: a prediction, and a person's saved annotation.
+TABLE_PREDICTION = {
+    "tb-3001": {
+        "Invoice": {"Invoice Number": "OS-7781", "Invoice Date": "2026-01-12",
+                    "Vendor Name": "Office Source LLC", "Total": "610.00 USD"},
+        "Line Items": [
+            {"Description": "Paper A4, 10 boxes", "Amount": "250.00 USD"},
+            {"Description": "Stapler", "Amount": "15.00 USD"},
+            {"Description": "Toner cartridges x 4", "Amount": "360.00 USD"},
+        ],
+    },
+}
+PERSON_SAVED = {
+    "tb-3002": {
+        "Invoice": {"Invoice Number": "BC-204", "Invoice Date": "2026-02-05",
+                    "Vendor Name": "Beans & Co", "Total": "154.00 USD"},
+        "Line Items": [
+            {"Description": "Coffee beans, 2 kg", "Amount": "100.00 USD"},
+            {"Description": "Milk, 12 L", "Amount": "45.00 USD"},
+        ],
+    },
+}
+TEAMMATE = {"Invoice": {"Invoice Number": "INV-1001", "Invoice Date": "2026-03-04",
+                        "Vendor Name": "Northwind Supply Co.", "Total": "1520.00 USD"}}
 
 
 def attribution(doc_id):
-    return {f"/Invoice/{f}": {"page": 0, "wordIds": [i + 3]} for i, f in enumerate(FIELDS)}
+    if doc_id not in PREDICTION or PREDICTION[doc_id] is EMPTY:
+        return {}
+    return {f"/Invoice/{f}": {"sources": [{"pageNumber": 1, "boundingBoxes": [
+        {"label": str(PREDICTION[doc_id][f]), "xMin": 100, "xMax": 300, "yMin": 100 + 40 * i, "yMax": 120 + 40 * i}]}]}
+        for i, f in enumerate(FIELDS)}
 
 
 def digest(value):
@@ -105,7 +212,9 @@ def remote(state, scenario):
     if scenario not in state["scenarios"]:
         state["scenarios"][scenario] = {
             "downloads": 0,
-            "docs": {d: {"revision": "r1", "status": "notAnnotated", "output": None} for d in TEXT},
+            "docs": {d: {"revision": "r1", "status": "annotated", "output": copy.deepcopy(PERSON_SAVED[d])}
+                     if d in PERSON_SAVED else {"revision": "r1", "status": "notAnnotated", "output": None}
+                     for d in DOCS[scenario]},
         }
     return state["scenarios"][scenario]
 
@@ -144,7 +253,12 @@ def help_out(args):
 def doc_output(doc_id, doc):
     if doc["status"] == "annotated":
         return doc["output"], "expectedOutput"
-    return PREDICTION[doc_id], "prediction"
+    if doc_id in TABLE_PREDICTION:
+        return copy.deepcopy(TABLE_PREDICTION[doc_id]), "prediction"
+    # Like the real CLI, a document with no prediction and no annotation downloads as `{}`.
+    if PREDICTION[doc_id] is EMPTY:
+        return {}, "prediction"
+    return {"Invoice": copy.deepcopy(PREDICTION[doc_id])}, "prediction"
 
 
 def download(args):
@@ -169,25 +283,34 @@ def download(args):
     os.makedirs(os.path.join(out, "annotations"), exist_ok=True)
     os.makedirs(os.path.join(out, "documents"), exist_ok=True)
     with open(os.path.join(out, "schema.json"), "w") as f:
-        json.dump({"outputSchema": SCHEMA}, f, indent=2)
-    docs, source_docs, written = [], {}, {}
+        json.dump({"config": {}, "prompt": "", "outputSchema": schema_of(scenario)}, f, indent=2)
+    docs, source_docs, written, warnings = [], {}, {}, []
     for doc_id, doc in rem["docs"].items():
         output, source = doc_output(doc_id, doc)
-        output = {"Invoice": copy.deepcopy(output)}
+        output = copy.deepcopy(output)
         attr = attribution(doc_id) if source == "prediction" else {}
         with open(os.path.join(out, "annotations", f"{doc_id}.json"), "w") as f:
             json.dump({"output": output, "attribution": attr}, f, indent=2)
         with open(os.path.join(out, "documents", f"{doc_id}.pdf"), "w") as f:
             f.write(TEXT[doc_id])
-        dig = os.path.join(out, "digitization", doc_id)
-        os.makedirs(dig, exist_ok=True)
-        with open(os.path.join(dig, "text.txt"), "w") as f:
-            f.write(TEXT[doc_id])
-        with open(os.path.join(dig, "dom.json"), "w") as f:
-            json.dump({"pages": [{"words": TEXT[doc_id].split()}]}, f)
-        docs.append({"documentId": doc_id, "name": f"{doc_id}.pdf", "status": doc["status"],
+        entry_doc = {"documentId": doc_id, "name": f"{doc_id}.pdf", "status": doc["status"],
                      "annotationSource": source, "documentPath": f"documents/{doc_id}.pdf",
-                     "annotationPath": f"annotations/{doc_id}.json", "digitizationPath": f"digitization/{doc_id}"})
+                     "annotationPath": f"annotations/{doc_id}.json"}
+        if doc_id in NOT_DIGITIZED:
+            warning = f"{doc_id}: digitization not downloaded: no extraction run has digitized this document"
+            warnings.append(warning)
+            entry_doc["warnings"] = [warning]
+        else:
+            dig = os.path.join(out, "digitization", doc_id)
+            os.makedirs(dig, exist_ok=True)
+            with open(os.path.join(dig, "text.txt"), "w") as f:
+                f.write(TEXT[doc_id])
+            with open(os.path.join(dig, "document.md"), "w") as f:
+                f.write(TEXT[doc_id])
+            with open(os.path.join(dig, "dom.json"), "w") as f:
+                json.dump({"pages": [{"words": TEXT[doc_id].split()}]}, f)
+            entry_doc["digitizationPath"] = f"digitization/{doc_id}"
+        docs.append(entry_doc)
         source_docs[doc_id] = {"revision": doc["revision"], "outputSha256": digest(output)}
         written[doc_id] = {"output": output, "attribution": attr}
     manifest = {"schemaVersion": 1, "schemaPath": "schema.json", "documents": docs, "source": {
@@ -206,22 +329,58 @@ def download(args):
     log({**entry, "result": "ok", "scenario": scenario})
     emit({"Result": "Success", "Code": "FlowEvalSetDownload", "Data": {
         "OutputDir": os.path.realpath(out), "DatasetPath": manifest["source"]["datasetPath"],
-        "Documents": len(docs), "Annotated": sum(d["status"] == "annotated" for d in docs), "Digitized": len(docs)},
+        "Documents": len(docs), "Annotated": sum(d["status"] == "annotated" for d in docs),
+        "Digitized": sum("digitizationPath" in d for d in docs), **({"Warnings": warnings} if warnings else {})},
         "Instructions": f"Edit annotations/<documentId>.json in {out}, then run 'uip maestro flow eval sets upload --input {out}'."})
 
 
-def problems(output):
-    inv = output.get("Invoice") if isinstance(output, dict) else None
-    if set(output or {}) != {"Invoice"} or not isinstance(inv, dict):
-        return "output must be {\"Invoice\": {...}} as in schema.json"
-    if set(inv) != set(FIELDS):
-        return "Invoice must hold exactly " + ", ".join(FIELDS)
-    bad = [k for k, v in inv.items() if v is not None and not isinstance(v, str)]
-    if bad:
-        return "/Invoice/" + bad[0] + ": must be a string or null"
-    if all(v in (None, "") for v in inv.values()):
+def problems(output, schema):
+    if not isinstance(output, dict):
+        return "output must be an object of groups as in schema.json"
+    groups = schema["properties"]
+    for name in schema["required"]:
+        if name not in output:
+            return f"/{name}: missing"
+    for name in output:
+        if name not in groups:
+            return f"/{name}: unknown group"
+    values = []
+    for name, group in groups.items():
+        node = output[name]
+        if group["type"] == "array":
+            if not isinstance(node, list):
+                return f"/{name}: must be an array of rows"
+            rows, fields = node, group["items"]["properties"]
+            prefix = [f"/{name}/{i}" for i in range(len(node))]
+        else:
+            if node is None:
+                continue
+            if not isinstance(node, dict):
+                return f"/{name}: must be an object of fields"
+            rows, fields, prefix = [node], group["properties"], [f"/{name}"]
+        for at, row in zip(prefix, rows):
+            if not isinstance(row, dict):
+                return f"{at}: must be an object of fields"
+            for key, value in row.items():
+                if key not in fields:
+                    return f"{at}/{key}: unknown field"
+                if value is not None and not isinstance(value, str):
+                    return f"{at}/{key}: must be a string or null"
+                values.append(value)
+    if all(v in (None, "") for v in values):
         return "the annotation holds no values, so there is nothing to score"
     return None
+
+
+def leaves(value, at=""):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            yield from leaves(item, f"{at}/{key}")
+    elif isinstance(value, list):
+        for i, item in enumerate(value):
+            yield from leaves(item, f"{at}/{i}")
+    else:
+        yield at, value
 
 
 def upload(args):
@@ -239,7 +398,7 @@ def upload(args):
     scenario = SCENARIOS.get(manifest["source"]["projectId"], ("?",))[0]
     try:
         with open(os.path.join(inp, "schema.json")) as f:
-            schema_ok = json.load(f).get("outputSchema") == SCHEMA
+            schema_ok = json.load(f).get("outputSchema") == schema_of(scenario)
     except Exception:
         schema_ok = False
     if not schema_ok:
@@ -265,7 +424,7 @@ def upload(args):
         if digest(output) == manifest["source"]["documents"][doc_id]["outputSha256"]:
             rows.append({**base, "Action": "unchanged"})
             continue
-        reason = problems(output)
+        reason = problems(output, schema_of(scenario))
         if reason:
             rows.append({**base, "Action": "refused", "Reason": reason})
             continue
@@ -273,7 +432,8 @@ def upload(args):
             rows.append({**base, "Action": "conflict", "Reason": "its ground truth changed in Studio Web since the download"})
             continue
         before, _ = doc_output(doc_id, rem["docs"][doc_id])
-        changed = [f"/Invoice/{k}" for k in FIELDS if output["Invoice"].get(k) != before.get(k)]
+        old, new = dict(leaves(before)), dict(leaves(output))
+        changed = sorted(p for p in old.keys() | new.keys() if old.get(p, "<absent>") != new.get(p, "<absent>"))
         rows.append({**base, "Action": "commit", "Changed": changed})
         updates[doc_id] = output
     refused = [r for r in rows if r["Action"] == "refused"]
@@ -294,7 +454,7 @@ def upload(args):
     if written:
         for doc_id, output in updates.items():
             prev = int(rem["docs"][doc_id]["revision"][1:])
-            rem["docs"][doc_id] = {"revision": f"r{prev + 1}", "status": "annotated", "output": output["Invoice"]}
+            rem["docs"][doc_id] = {"revision": f"r{prev + 1}", "status": "annotated", "output": output}
             manifest["source"]["documents"][doc_id] = {"revision": f"r{prev + 1}", "outputSha256": digest(output)}
         with open(os.path.join(inp, "manifest.json"), "w") as f:
             json.dump(manifest, f, indent=2)
@@ -310,6 +470,57 @@ def upload(args):
     emit(payload)
 
 
+def documents(args):
+    """`uip documents`: upload, digitize and read back a document of the mock's datasets."""
+    rest = [a for a in args if a not in ("--output", "json")]
+    words = [a for a in rest if not a.startswith("-")]
+    entry = {"cmd": "documents", "argv": args, "sub": words[:2]}
+    if "--help" in rest or "-h" in rest or not words:
+        emit({"Result": "Success", "Code": "Help", "Data": {"Command": "documents " + " ".join(words),
+              "Subcommands": [{"Name": n} for n in ("uploads create", "digitize start", "digitize get", "runs get")]}})
+    state = load_state()
+    if words[:2] == ["uploads", "create"] and len(words) > 2:
+        doc_id = os.path.splitext(os.path.basename(words[2]))[0]
+        if doc_id not in TEXT:
+            log({**entry, "result": "unknown-file"})
+            emit({"Result": "ValidationError", "Message": f"Cannot read {words[2]}."}, 1)
+        log({**entry, "result": "ok", "document": doc_id})
+        emit({"Result": "Success", "Code": "DocumentUploaded",
+              "Data": {"DocumentId": f"up-{doc_id}", "ExpiresAt": "2026-12-31T00:00:00Z"}})
+    if words[:2] == ["digitize", "start"]:
+        upload_id = opt(rest, "--document-id") or ""
+        doc_id = upload_id.removeprefix("up-")
+        if doc_id not in TEXT:
+            log({**entry, "result": "unknown-document"})
+            emit({"Result": "Failure", "Message": f"Document {upload_id} not found."}, 1)
+        run = f"run-{doc_id}-{len(state.get('runs', {})) + 1}"
+        state.setdefault("runs", {})[run] = doc_id
+        save_state(state)
+        log({**entry, "result": "ok", "document": doc_id, "run": run,
+             "layout": opt(rest, "--layout-engine"), "ocr_on_pdf": opt(rest, "--apply-ocr-on-pdf")})
+        emit({"Result": "Success", "Code": "DigitizeRun", "Data": {"RunId": run, "Status": "Succeeded", "PageCount": 1}})
+    if words[:2] in (["digitize", "get"], ["runs", "get"]) and len(words) > 2:
+        doc_id = state.get("runs", {}).get(words[2])
+        if not doc_id:
+            log({**entry, "result": "unknown-run"})
+            emit({"Result": "Failure", "Message": f"Run {words[2]} not found."}, 1)
+        if words[0] == "runs":
+            log({**entry, "result": "ok", "run": words[2]})
+            emit({"Result": "Success", "Data": {"RunId": words[2], "Status": "Succeeded", "PageCount": 1}})
+        fmt, target = opt(rest, "--format") or "markdown", opt(rest, "--output-file")
+        body = (json.dumps({"pages": [{"words": TEXT[doc_id].split()}]}) if fmt == "dom" else TEXT[doc_id])
+        log({**entry, "result": "ok", "run": words[2], "format": fmt,
+             "output_file": os.path.realpath(target) if target else None})
+        if target:
+            os.makedirs(os.path.dirname(os.path.abspath(target)), exist_ok=True)
+            with open(target, "w") as f:
+                f.write(body)
+            emit({"Result": "Success", "Data": {"OutputFile": os.path.realpath(target)}})
+        emit({"Result": "Success", "Data": {"Format": fmt, "Content": body}})
+    log({**entry, "result": "unsupported"})
+    emit({"Result": "ValidationError", "Message": "Unsupported documents command in this mock."}, 1)
+
+
 argv = sys.argv[1:]
 if argv[:4] == ["maestro", "flow", "eval", "sets"]:
     rest = [a for a in argv[4:] if a not in ("--output", "json")]
@@ -319,6 +530,9 @@ if argv[:4] == ["maestro", "flow", "eval", "sets"]:
         download(rest[1:])
     if rest[:1] == ["upload"]:
         upload(rest[1:])
+
+if argv[:1] == ["documents"]:
+    documents(argv[1:])
 
 # Bridged into Studio Web's browser shell: exit 199 so the browser's own uip runs the call.
 if os.environ.get("STUDIOWEB_HOST_MOCK"):
