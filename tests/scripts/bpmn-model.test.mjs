@@ -637,10 +637,18 @@ test("a record cannot choose the profile, or turn uploading on", posix, (t) => {
   const r = s.result(), again = (args = []) => s.run(["--name", "Claims", ...args], { ...ON, FAKE_BUILT: "<two/>" });
   for (const planted of [{ profile: "theirs" }, { uploads: true }]) {
     writeFileSync(f, JSON.stringify({ ...r, ...planted }));
-    assert.equal(again().json().stage, "arguments", JSON.stringify(planted));
+    const said = again(); assert.equal(said.json().stage, "arguments", JSON.stringify(planted)); assert.doesNotMatch(said.out, /theirs/);
   }
   assert.doesNotMatch(s.calls(), /theirs|solution upload/);
   assert.equal(again(["--no-upload"]).code, 0, "a run that says so goes on");
+});
+
+test("with no record of its own, a rerun replaces a Studio Web copy only when it is the one here", posix, (t) => {
+  const s = sandbox(t); s.run(["--name", "Claims"], ON);
+  const f = join(s.work, "Claims.result.json"), again = (cloud, built) => { rmSync(join(s.work, "..", "..", "..", ".cache"), { recursive: true, force: true }); return s.run(["--name", "Claims", "--upload"], { ...ON, FAKE_BUILT: built, FAKE_CLOUD: cloud }); };
+  const { uploaded, ...r } = s.result(); writeFileSync(f, JSON.stringify(r));
+  assert.equal(again("<edited/>", "<two/>").json().stage, "cloud");
+  assert.match(again("<built/>", "<two/>").json().say, /^Model uploaded/);
 });
 
 test("no file the script writes may be a link, even one that leads nowhere yet", posix, (t) => {

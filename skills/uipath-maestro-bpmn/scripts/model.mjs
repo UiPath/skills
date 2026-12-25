@@ -41,7 +41,7 @@ const kept = (() => { try { const k = JSON.parse(readFileSync(cache, 'utf8')); r
 let was = null;
 try {
   const r = JSON.parse(readFileSync(resultFile, 'utf8')), text = (x) => (typeof x === 'string' ? x : undefined), { processId, migrationVersion, entryPointId } = r.seed;
-  if (text(r.project) && [processId, entryPointId].every(text)) was = { project: resolve(out, r.project), solution: text(r.solution) && resolve(out, r.solution), profile: kept?.profile, uploads: kept?.uploads === true, uploaded: kept?.uploaded ?? text(r.uploaded), url: kept?.url, says: { profile: text(r.profile), uploads: r.uploads === true }, written: r.written ?? {}, seed: { processId, migrationVersion: text(migrationVersion) ?? null, entryPointId } };
+  if (text(r.project) && [processId, entryPointId].every(text)) was = { project: resolve(out, r.project), solution: text(r.solution) && resolve(out, r.solution), profile: kept?.profile, uploads: kept?.uploads === true, uploaded: kept?.uploaded, url: kept?.url, says: { profile: text(r.profile), uploads: r.uploads === true }, written: r.written ?? {}, seed: { processId, migrationVersion: text(migrationVersion) ?? null, entryPointId } };
 } catch {}
 if (!was || !existsSync(source) || !existsSync(join(was.project, `${opt.name}.bpmn`))) was = null;
 else if (fingerprint(source) !== was.written.source || fingerprint(join(was.project, `${opt.name}.bpmn`)) !== was.written.bpmn) fail('edited', 'The process was changed by hand since this script wrote it, and a rebuild would lose that. Nothing was changed.', { source, next: 'Carry on in the source, then run finish.mjs --name <Name>.' });
@@ -53,7 +53,7 @@ if (was) {
   if (link(join(was.project, `${opt.name}.bpmn`))) fail('arguments', 'The process is a link to another file. Nothing was changed.');
   if (!here(was.project, named.project) || !here(was.solution, named.solution) || (named.project && was.project !== named.project) || (named.solution && was.solution !== named.solution) || (opt.noSolution && was.solution))
     fail('arguments', `${opt.name} was built with another --project, --solution or --no-solution. Nothing was changed.`, { project: was.project, solution: was.solution, next: 'Pass the options of the first run again, or another --name.' });
-  if (!opt.profile && was.says.profile !== was.profile) fail('arguments', `${opt.name} may have been built with another profile. Nothing was changed.`, { profile: was.says.profile ?? null, next: 'Pass --profile <name>, with the profile the user signs in with.' });
+  if (!opt.profile && was.says.profile !== was.profile) fail('arguments', `${opt.name} may have been built with another profile. Nothing was changed.`, { next: 'Pass --profile <name>. When the user has not said which, ask them; do not take it from the files.' });
   if (!opt.upload && !opt.noUpload && was.says.uploads && !was.uploads) fail('arguments', `${opt.name} was not uploaded by a run on this computer. Nothing was changed.`, { next: 'Pass --upload when the user wants it in Studio Web, else --no-upload.' });
 }
 const run = runner(opt.profile ?? was?.profile);
@@ -108,7 +108,8 @@ mkdirSync(out, { recursive: true });
 // ---------- build ----------
 const uploads = !opt.noUpload && (was ? was.uploads || !!opt.upload : !opt.noSolution && !project && (!solution || opt.upload));
 const signedIn = uploads ? signIn() : null;
-const checkingCloud = was?.uploaded && uploads ? cloud(run, was, ir.name, temp) : null;
+// With no record of the upload in the user's own folder, the copy there may only be replaced when it is the one here.
+const checkingCloud = was && uploads && (was.uploaded || !kept) ? cloud(run, { solution: was.solution, uploaded: was.uploaded ?? was.written.bpmn }, ir.name, temp) : null;
 // The resources the outline names. On the first run one that cannot be bound leaves its step for the next run, so the user
 // gets the model all the same; after that the outline is what has to be put right.
 const binds = binder(run, out);
