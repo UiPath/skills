@@ -68,7 +68,7 @@ const UIPATH_MANIFESTS = ["project.json", "project.uiproj"];  // each makes its 
 const MANIFESTS = [...UIPATH_MANIFESTS, "pyproject.toml", "package.json"];
 const SKIP_META = ["project.uiproj", "entry-points.json"];  // beside a project.json they repeat it and the entry workflow's arguments
 // Markdown that speaks of the project; any other, a prompt above all, is content the project runs on.
-const ABOUT_PROJECT = /^(readme|agents|claude|changelog|contributing|project-context|license|security|skill)\b.*\.md$/i;
+const ABOUT_PROJECT = /^(readme|agents|claude|changelog|contributing|project-context|license|security)(?:[-_.][a-z]{2})?\.md$/i;
 const TEXT_KINDS = new Set([".cs", ".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".flow", ".bpmn", ".dmn", ".json", ".case", ".toml", ".md", ".txt", ".csv",
   ".yaml", ".yml", ".config", ".xml", ".html", ".css", ".sql", ".vb", ".ps1", ".uiproj"]);
 const OTHER_KINDS = new Set([".xaml", ".xlsx", ".xlsm", ".uipx", ".entity"]);
@@ -346,8 +346,9 @@ function maskXml(source, xaml) {
  *  says so, else in the next cell. */
 function secretCells(heads, cells, secret) {
   const valued = heads.some((h) => VALUE_HEAD.test(h));
-  return cells.map((c, k) => secret(heads[k] ?? "", c) || (k > 0 && (valued ? VALUE_HEAD.test(heads[k] ?? "") : k === 1 && !ABOUT_SECRET.test(heads[k] ?? "")) && secret(cells[0], c)));
+  return cells.map((c, k) => secret(heads[k] ?? "", c) || (k > 0 && (valued ? VALUE_HEAD.test(heads[k] ?? "") : k === 1 && !NAME_HEAD.test(heads[k] ?? "")) && secret(cells[0], c)));
 }
+const NAME_HEAD = /^\W*(?:orchestrator[-_ ]?)?(?:asset|credential)(?:[-_ ]?name)?s?\W*$/i;
 const VALUE_HEAD = /^\W*(?:.*\b)?(?:value|default|wert|valeur|valor|valoare|waarde|content)\W*$/i;
 /** A table's rows without their secrets. Its headings are the first row of several cells: a title can stand above them. */
 function maskRows(rows, secret = isSecret) {
@@ -783,14 +784,18 @@ function common(lines, base) {
 function againstTemplate(name, lines) {
   const editions = templateLines().files[path.basename(name).toLowerCase()];
   if (!editions) return lines;
-  const own = lines.map((l) => bare(l.text));
-  const [kept, had, base] = editions.map((e) => [...common(own, e), e]).sort((x, y) => (3 * y[0].size - y[2].length) - (3 * x[0].size - x[2].length))[0];
+  const own = lines.map((l) => bare(l.text)), depths = lines.map((l) => l.depth);
+  const [kept, had, base, levels] = editions.map((e) => { const t = e.map((x) => x.slice(x.indexOf(" ") + 1)); return [...common(own, t), t, e.map((x) => parseInt(x))]; }).sort((x, y) => (3 * y[0].size - y[2].length) - (3 * x[0].size - x[2].length))[0];
   if (kept.size < own.length * 0.4) return lines;
+  const pair = new Map([...kept].map((i, n) => [i, [...had][n]]));
   const above = (list, i) => { while (--i >= 0 && !list[i]); return list[i]; };
   own.forEach((text, i) => {  // the designer writes a state machine's states in the order they were last opened; any other line that stands elsewhere was moved
     const j = kept.has(i) ? -1 : base.findIndex((t, k) => t === text && !had.has(k) && (/^(State|Transition) "/.test(text) || above(own, i) === above(base, k)));
-    if (j >= 0) { kept.add(i); had.add(j); }
+    if (j >= 0) { kept.add(i); had.add(j); pair.set(i, j); }
   });
+  const holder = (at, i, paired) => { for (let d = at[i], k = i - 1; k >= 0; k--) if (at[k] < d) { if (paired(k)) return k; d = at[k]; } return -1; };
+  const moved = [...pair].filter(([i, j]) => { if (/^(State|Transition) "/.test(own[i]) || !own[i]) return false; const a = holder(depths, i, (k) => kept.has(k)), b = holder(levels, j, (k) => had.has(k)); return (a < 0 ? -1 : pair.get(a)) !== b; });
+  moved.forEach(([i, j]) => { kept.delete(i); had.delete(j); });
   const named = (text) => text.match(/^(\w+ "[^"]+")/)?.[1];
   const changed = new Set(own.filter((_, i) => !kept.has(i)).map(named).filter(Boolean));
   const out = [];
@@ -799,7 +804,7 @@ function againstTemplate(name, lines) {
   lines.forEach((l, i) => {
     if (kept.has(i)) { run++; return; }
     if (i > 0 && kept.has(i - 1)) { run--; flush(); out.push({ ...lines[i - 1], must: false }); }
-    out.push({ ...l, must: l.must || /^InvokeWorkflowFile/.test(l.text) });
+    out.push({ ...l, must: l.must || /^InvokeWorkflowFile|^(True|False|Default|Condition):$/.test(l.text) });
   });
   flush();
   const lacks = base.filter((_, j) => !had.has(j)).filter((t) => !/^(note:|var |argument |each: |\w+:$)/.test(t) && !changed.has(named(t)));
@@ -814,7 +819,7 @@ function cmdTemplate(args) {
   for (const file of walkFiles(path.resolve(args._[0] ?? fail("template needs <TEMPLATE_CONTENT_DIR>")))) {
     const name = path.basename(file).toLowerCase();
     if (/\.xaml$/.test(name) && !/[\\/]Tests[\\/]/.test(file)) {
-      const edition = readXaml(readSource(file)).map((l) => number(bare(l.text)));
+      const edition = readXaml(readSource(file)).map((l) => number(`${l.depth} ${bare(l.text)}`));
       if (!(files[name] ??= []).some((e) => e.join() === edition.join())) files[name].push(edition);
     } else if (name === "config.xlsx") {
       const found = readWorkbook(fs.readFileSync(file)).flatMap((l) => l.text.split(" | ").slice(2)).filter((c) => c.length > 20 && !c.startsWith("("));
@@ -977,9 +982,9 @@ const PLACED_KEYS = ["layout", "position", "measured", "viewport", "ui", "size",
 const DESIGNED = /\.(flow|case)$|^(caseplan|agent|Workflow|bindings|bindings_v2|entry-points|resource)\.json$/;
 const LINE = 320, LONG = 160;
 
-/** The error output every node has: the failure as the engine gives it, its fields the engine's own. */
 // What every node of a flow hands on by itself: its whole result, a part of it, or its error. An End node's own mapping holds an expression.
 const STANDARD_SOURCE = /^=(?:this|Error|result(?:\.\w+)*)$/;
+/** The error output every node has: the failure as the engine gives it, its fields the engine's own. */
 const usualError = (o) => /^=(result\.)?Error$/.test(typeof o?.source === "string" ? o.source : o?.source?.expression ?? "")
   && Object.keys(o.schema?.properties ?? {}).every((k) => /^(code|message|detail|category|status)$/.test(k));
 
@@ -1193,7 +1198,7 @@ function readWord(buffer) {
   // a content control, a tracked insertion or a custom element can stand between a table and its rows, or a row and its cells
   const parts = (node, name) => node.children.flatMap((c) => (local(c.name) === name ? [c] : /^(sdt|sdtContent|customXml|ins|moveTo|smartTag)$/.test(local(c.name)) ? parts(c, name) : []));
   // a text box stands twice, the second time for older readers
-  const said = (node) => (local(node.name) === "t" ? node.text : /^(tab|br)$/.test(local(node.name)) ? " " : local(node.name) === "Fallback" ? "" : node.children.map(said).join(""));
+  const said = (node) => (local(node.name) === "t" ? node.text : /^(tab|br)$/.test(local(node.name)) ? " " : local(node.name) === "Fallback" ? "" : node.children.map((c) => `${said(c)}${local(c.name) === "p" && local(node.name) !== "body" ? " " : ""}`).join(""));
   const out = [];
   const push = (text, must) => { if (text.trim()) out.push({ depth: 0, text: text.trim(), line: 0, must }); };
   const walk = (node) => node.children.forEach((c) => {

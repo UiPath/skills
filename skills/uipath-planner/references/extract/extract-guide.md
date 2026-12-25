@@ -34,6 +34,7 @@ Every row's files go out in one message, with the row's command where it has one
 | a component's skill is not settled by § Component Detection, a step of a hybrid component belongs to another skill, or a target differs from the source's own product | — | [skill-mapping-guide.md](../shared/skill-mapping-guide.md) § Rules and § Decision Tree for Ambiguous Steps |
 | the user gives a deployed folder or an export of one, or the bindings name a folder the signed-in tenant has | — | [uipath-deployed-state-guide.md](uipath-deployed-state-guide.md) |
 | the user names a preferences file | — | the file itself, whole |
+| the reading script does not run (Step 2) | — | [reading-without-the-script-guide.md](reading-without-the-script-guide.md) |
 | an object the plan asked for arrives after the reading (Step 3) | — | [partial-re-extraction-guide.md](partial-re-extraction-guide.md) |
 | the refactor questions (Step 10); in an unattended run, before Step 8 writes their answers | the request is not a documentation request | [refactor-targets-guide.md](../shared/refactor-targets-guide.md) whole; [platform-availability-guide.md](../shared/platform-availability-guide.md), the rows of the products the Target options name |
 | Step 12 | the request asks for the SDD | [sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md), whose § Read Plan names the rest |
@@ -80,7 +81,7 @@ SCRIPT read --rendering <FILE> [<FILE> …] --out "<WORK_DIR>"        # another 
 
 Every line of a reading that states behaviour carries a number, one sequence over all readings. `SCRIPT show "<WORK_DIR>" 12-18,40` prints what stands behind numbered lines: the source's own text, secrets masked, or a rendering or a document's extracted text, which it says is not the source. What it cuts, it counts: open the file for the rest.
 
-**The script does not run,** on a path and project that are right → [reading-without-the-script-guide.md](reading-without-the-script-guide.md) whole.
+**The script does not run,** on a path and project that are right → [reading-without-the-script-guide.md](reading-without-the-script-guide.md).
 
 ### Step 3 — Plan the reading
 
