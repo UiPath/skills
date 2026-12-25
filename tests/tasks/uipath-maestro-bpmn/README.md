@@ -39,7 +39,7 @@ Several descriptions below still describe the classic skill's mechanism.
   skill retains.
 - `operate/` covers acting on a deployed process. `filter_runs_by_variable/` tags a
   variable so runs can be filtered by its value, and grades the saved tags in a
-  stateful mock.
+  stateful mock and the earlier runs named in the answer.
 - `diagnose/` covers single diagnose rules against mocked runs (stuck gateway,
   root incident, scoped variables, deployed-asset drift, traces last).
   `next_action_contract/` guards two rules ported from the classic skill:

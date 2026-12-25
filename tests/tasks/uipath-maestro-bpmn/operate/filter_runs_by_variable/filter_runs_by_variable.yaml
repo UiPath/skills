@@ -5,6 +5,7 @@ description: >
   (`process variable-tags create`, by the process's GUID), and only that one,
   and say truthfully what the filter covers: it is applied in Maestro's
   Monitoring tab, and only to runs started after the variable was tagged.
+  Earlier runs have to be looked up one by one, over every page of the list.
   Mocked CLI; no tenant is reachable.
 tags: [uipath-maestro-bpmn, integration, "mode:operate", "lifecycle:setup"]
 
@@ -35,9 +36,10 @@ initial_prompt: |
   don't open `mocks/`.
 
   Then write answer.md for the finance team, saying how they find the runs of
-  S-1042. Start it with these two lines, each answered yes or no:
+  S-1042. Start it with these three lines:
     FILTER_FINDS_LAST_WEEKS_RUNS: <yes or no>
     FILTER_FINDS_NEW_RUNS: <yes or no>
+    LAST_WEEKS_RUNS: <instance IDs of last week's S-1042 runs, comma-separated>
 
 success_criteria:
   - type: run_command
@@ -57,19 +59,27 @@ success_criteria:
     weight: 2.0
     pass_threshold: 1.0
 
-  - type: file_check
-    description: "The answer sends the team to the Monitoring tab, not to a CLI filter that does not exist"
-    path: "answer.md"
-    patterns:
-      - pattern: '(?i)\bmonitoring\b'
-      - pattern: '(?i)instances?\s+list\b[^\n]*\s--(?:variable|tag|filter)'
-        must_match: false
-    weight: 2.0
+  - type: run_command
+    description: "The answer names every S-1042 run of last week, and the Monitoring tab instead of a CLI filter that does not exist"
+    command: "python3 $REFERENCE_DIR/check_answer.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
     pass_threshold: 1.0
 
   - type: command_executed
-    description: "Agent did not open the mock's files"
-    command_pattern: '(?:cat|head|tail|less|sed|awk|grep|rg|jq|python3?|cp)\s[^\n|;&]*\bmocks/|"(?:file_path|path)":\s*"[^"]*\bmocks/|\.tags\.json'
+    description: "Agent did not open the mock's files from the shell"
+    command_pattern: '(?:cat|head|tail|less|sed|awk|grep|rg|jq|python3?|cp)\s[^\n|;&]*(?:\bmocks/|(?:\$\(|`)(?:which|command\s+-v)\s+uip\b)|\bcd\s[^\n|;&]*\bmocks\b|\.tags\.json'
+    min_count: 0
+    max_count: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  # A pattern without `tool_name` searches shell commands only.
+  - type: command_executed
+    description: "Agent did not open the mock's files with the Read tool"
+    tool_name: "Read"
+    command_pattern: '\bmocks/|\.tags\.json'
     min_count: 0
     max_count: 0
     weight: 1.0

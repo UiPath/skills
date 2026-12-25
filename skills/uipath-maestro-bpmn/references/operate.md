@@ -321,8 +321,22 @@ uip maestro bpmn process variable-tags delete <RELEASE_KEY> -f <FOLDER_KEY> --va
 - **Process:** pass `<RELEASE_KEY>` from `process list`, not the `<processKey>:<processVersion>` that `process run` takes.
 - **Variable:** take it from the `Id` column of `list`. Tag a field of an object (`invoice.supplierId`), never the object. When `Note` says a row is not supported, the user tags it in Maestro.
 - **Consent:** `create` and `delete` change the deployed process for everyone who uses it, so each needs the user's decision. Tag only the variables asked for; `--dry-run` previews the result. `create` keeps the tags already there.
-- **What it covers:** only instances started after the variable was tagged. Say so. For earlier ones, find them with `instance list --process-key <RELEASE_KEY> --from-date <ISO_DATE> --to-date <ISO_DATE>` and read each one's `instance variables`.
+- **Already tagged:** when `list` shows the variable as `Tagged`, skip `create`: a different `=<LABEL>` renames the filter for everyone. Give the user the `Label` it has.
+- **What it covers:** only instances started after the variable was tagged. Say so. Look up earlier ones as shown below.
 - **Where to filter:** on the process's **Monitoring** tab, open **All filters**, select **Variable** and set the condition. **Configure filtering** there only picks the variables, which `create` has done.
+- **In traces:** `job traces` prints an element's tagged values under `attributes.taggedVariables`.
+
+To find earlier instances by value, list them, then read each one's variables:
+
+```bash
+uip maestro bpmn instance list --process-key <RELEASE_KEY> -f <FOLDER_KEY> --from-date <ISO_DATE> --to-date <ISO_DATE> --output json
+uip maestro bpmn instance variables <INSTANCE_ID> -f <FOLDER_KEY> --output json
+```
+
+The list comes in pages, and a short page is not always the last. While
+`Pagination.HasMore` is `true`, run it again with
+`--next-page '<NEXT_PAGE>'`, taken from `Pagination.NextPage`. Until then the
+matches are incomplete.
 
 ## Manage a running instance
 
