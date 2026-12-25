@@ -66,9 +66,9 @@ Manages the lifecycle of an Excel process instance. All `ExcelApplicationCard` a
   LaunchMethod="{x:Null}"
   DisplayName="Excel Process Scope">
   <excel:ExcelProcessScopeX.Body>
-    <ActivityAction x:TypeArguments="excel:IExcelProcess">
+    <ActivityAction x:TypeArguments="ui:IExcelProcess">
       <ActivityAction.Argument>
-        <DelegateInArgument x:TypeArguments="excel:IExcelProcess" Name="ExcelProcessScopeTag" />
+        <DelegateInArgument x:TypeArguments="ui:IExcelProcess" Name="ExcelProcessScopeTag" />
       </ActivityAction.Argument>
       <Sequence DisplayName="Do">
         <!-- ExcelApplicationCard activities here -->
@@ -77,6 +77,8 @@ Manages the lifecycle of an Excel process instance. All `ExcelApplicationCard` a
   </excel:ExcelProcessScopeX.Body>
 </excel:ExcelProcessScopeX>
 ```
+
+`ui` is `xmlns:ui="http://schemas.uipath.com/workflow/activities"`.
 
 ## Notes
 - All nullable properties default to project-level settings when left unset (`null`).

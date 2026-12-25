@@ -6,7 +6,7 @@ Applies one or more modifications to an existing Excel chart. This is a containe
 
 **Package:** `UiPath.Excel.Activities`
 **Platform:** Windows only
-**Required Scope:** `ExcelApplicationCard`
+**Required Scope:** `ExcelApplicationCard`. How to nest the activity in it and write ranges, cells, and sheets: [Scope and references in XAML](../overview.md#scope-and-references-in-xaml)
 
 ## Properties
 
@@ -42,10 +42,7 @@ Child modification activities are added inside the `UpdateChartX` body. Each mod
     Chart="[chartRef]"
     DisplayName="Update Chart">
     <excel:UpdateChartX.Body>
-      <ActivityAction x:TypeArguments="excel:UpdateChartXDescriptor">
-        <ActivityAction.Argument>
-          <DelegateInArgument x:TypeArguments="excel:UpdateChartXDescriptor" Name="UpdateChartXDescriptor" />
-        </ActivityAction.Argument>
+      <ActivityAction>
         <Sequence DisplayName="Do">
           <!-- Add modification activities here, e.g.: -->
           <!-- <excel:ModifyChartTitleModification ... /> -->

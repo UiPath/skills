@@ -6,7 +6,7 @@ Repeats actions for each sheet in an Excel workbook.
 
 **Package:** `UiPath.Excel.Activities`
 **Platform:** Windows only
-**Required Scope:** `ExcelApplicationCard`
+**Required Scope:** `ExcelApplicationCard`. How to nest the activity in it and write ranges, cells, and sheets: [Scope and references in XAML](../overview.md#scope-and-references-in-xaml)
 
 ## Properties
 
@@ -30,11 +30,11 @@ Repeats actions for each sheet in an Excel workbook.
 ```xml
 <excel:ForEachSheetX
   DisplayName="For Each Excel Sheet"
-  Workbook="[workbookHandle]">
+  Workbook="[Excel]">
   <excel:ForEachSheetX.Body>
-    <ActivityAction x:TypeArguments="excel:WorksheetQuickHandle, x:Int32">
+    <ActivityAction x:TypeArguments="ue:WorksheetQuickHandle, x:Int32">
       <ActivityAction.Argument1>
-        <DelegateInArgument x:TypeArguments="excel:WorksheetQuickHandle" Name="CurrentSheet" />
+        <DelegateInArgument x:TypeArguments="ue:WorksheetQuickHandle" Name="CurrentSheet" />
       </ActivityAction.Argument1>
       <ActivityAction.Argument2>
         <DelegateInArgument x:TypeArguments="x:Int32" Name="CurrentIndex" />
@@ -46,6 +46,8 @@ Repeats actions for each sheet in an Excel workbook.
   </excel:ForEachSheetX.Body>
 </excel:ForEachSheetX>
 ```
+
+`ue` is `xmlns:ue="clr-namespace:UiPath.Excel;assembly=UiPath.Excel.Activities"`.
 
 ## Notes
 - Only visible sheets are iterated; hidden sheets are skipped.

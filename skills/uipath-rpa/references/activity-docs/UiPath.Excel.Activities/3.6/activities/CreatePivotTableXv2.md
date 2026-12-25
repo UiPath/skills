@@ -6,7 +6,7 @@ Creates a new pivot table from a specified data range and places it at a destina
 
 **Package:** `UiPath.Excel.Activities`
 **Platform:** Windows only
-**Required Scope:** `ExcelApplicationCard`
+**Required Scope:** `ExcelApplicationCard`. How to nest the activity in it and write ranges, cells, and sheets: [Scope and references in XAML](../overview.md#scope-and-references-in-xaml)
 
 ## Properties
 
@@ -85,10 +85,7 @@ Each child activity defines a single pivot table field. Add one per field using 
     ValuesMode="Columns"
     DisplayName="Create Pivot Table">
     <excel:CreatePivotTableXv2.Body>
-      <ActivityAction x:TypeArguments="excel:PivotTableDescriptor">
-        <ActivityAction.Argument>
-          <DelegateInArgument x:TypeArguments="excel:PivotTableDescriptor" Name="PivotTableDescriptor" />
-        </ActivityAction.Argument>
+      <ActivityAction>
         <Sequence DisplayName="Do">
           <!-- PivotTableFieldX child activities here -->
         </Sequence>

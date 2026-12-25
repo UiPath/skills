@@ -6,7 +6,7 @@ Applies a filter to a specified column of a pivot table, or clears any existing 
 
 **Package:** `UiPath.Excel.Activities`
 **Platform:** Windows only
-**Required Scope:** `ExcelApplicationCard`
+**Required Scope:** `ExcelApplicationCard`. How to nest the activity in it and write ranges, cells, and sheets: [Scope and references in XAML](../overview.md#scope-and-references-in-xaml)
 
 ## Properties
 
@@ -40,28 +40,34 @@ Applies a filter to a specified column of a pivot table, or clears any existing 
 ```xml
 <excel:ExcelApplicationCard DisplayName="Use Excel File">
   <excel:FilterPivotTableX
-    Table="[pivotTableRef]"
+    Table="[Excel.Sheet(&quot;Sheet1&quot;).PivotTable(&quot;PivotTable1&quot;)]"
     ColumnName="Region"
     ClearFilter="False"
     DisplayName="Filter Pivot Table">
     <excel:FilterPivotTableX.FilterArgument>
-      <excel:FilterArgument>
-        <excel:FilterArgument.BasicFiltersArgument>
-          <excel:BasicFiltersArgument>
-            <!-- filter values configured here -->
-          </excel:BasicFiltersArgument>
-        </excel:FilterArgument.BasicFiltersArgument>
-      </excel:FilterArgument>
+      <filter:FilterArgument Mode="Basic">
+        <filter:FilterArgument.BasicFiltersArgument>
+          <filter:BasicFilterArgument>
+            <filter:BasicFilterArgument.BasicFilters>
+              <scg:List x:TypeArguments="InArgument(x:String)" Capacity="4">
+                <InArgument x:TypeArguments="x:String">North</InArgument>
+              </scg:List>
+            </filter:BasicFilterArgument.BasicFilters>
+          </filter:BasicFilterArgument>
+        </filter:FilterArgument.BasicFiltersArgument>
+      </filter:FilterArgument>
     </excel:FilterPivotTableX.FilterArgument>
   </excel:FilterPivotTableX>
 </excel:ExcelApplicationCard>
 ```
 
+`filter` is `xmlns:filter="clr-namespace:UiPath.Excel.Activities.Business.Filter;assembly=UiPath.Excel.Activities"` and `scg` is `xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib"`. `BasicFilters` needs the explicit list: without it the file does not load (`Collection property ... is null`).
+
 ### Clear filter variant
 ```xml
 <excel:ExcelApplicationCard DisplayName="Use Excel File">
   <excel:FilterPivotTableX
-    Table="[pivotTableRef]"
+    Table="[Excel.Sheet(&quot;Sheet1&quot;).PivotTable(&quot;PivotTable1&quot;)]"
     ColumnName="Region"
     ClearFilter="True"
     DisplayName="Clear Pivot Table Filter" />

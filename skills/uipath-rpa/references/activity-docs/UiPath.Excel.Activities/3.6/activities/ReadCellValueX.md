@@ -6,7 +6,7 @@ Reads the value from a specified Excel cell. Can return either the formatted dis
 
 **Package:** `UiPath.Excel.Activities`
 **Platform:** Windows only
-**Required Scope:** `ExcelApplicationCard`
+**Required Scope:** `ExcelApplicationCard`. How to nest the activity in it and write ranges, cells, and sheets: [Scope and references in XAML](../overview.md#scope-and-references-in-xaml)
 
 ## Properties
 
@@ -29,15 +29,18 @@ Reads the value from a specified Excel cell. Can return either the formatted dis
 ```xml
 <excel:ExcelApplicationCard DisplayName="Use Excel File">
   <excel:ReadCellValueX
-    Cell="[cellRef]"
+    Cell="[Excel.Sheet(&quot;Sheet1&quot;).Cell(&quot;B5&quot;)]"
     GetFormattedText="True"
-    SaveTo="[cellValue]"
-    DisplayName="Read Cell Value" />
+    DisplayName="Read Cell Value">
+    <excel:ReadCellValueX.SaveTo>
+      <OutArgument x:TypeArguments="x:String">[cellValue]</OutArgument>
+    </excel:ReadCellValueX.SaveTo>
+  </excel:ReadCellValueX>
 </excel:ExcelApplicationCard>
 ```
 
 ## Notes
-- The `SaveTo` output is a non-generic `OutArgument` and can hold any type (string, number, date, etc.).
+- The `SaveTo` output is a non-generic `OutArgument` and can hold any type (string, number, date, etc.). Write it as a child element with the type of the variable; the attribute form `SaveTo="[cellValue]"` does not load.
 - When `GetFormattedText` is `True`, the value as displayed in Excel (e.g., "$1,234.56") is returned.
 - When `GetFormattedText` is `False`, the raw underlying value (e.g., `1234.56`) is returned.
 - The `Cell` must be a valid single-cell reference; otherwise a runtime error is thrown.
