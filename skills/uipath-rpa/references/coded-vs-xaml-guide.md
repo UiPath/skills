@@ -91,6 +91,15 @@ InvokeCode embeds C#/VB code inline in a XAML activity. It works for small snipp
 
 ---
 
+## Text-Only Keys
+
+Some activities take their key only as text, such as `ApiKey` of UiPath Document OCR. Converting a `SecureString` in that property fails the build with `ST-SEC-009`.
+
+- Make the call in a coded workflow that receives the asset name and reads the key itself.
+- Where coded workflows are not an option (Studio Web), return the text from an Invoke Code step right before the activity, into a variable of the same Sequence. Never log or pass that variable.
+
+---
+
 ## Hybrid Project Patterns
 
 Hybrid projects mix coded and XAML files. The `workflows` property provides strongly-typed access to **all** workflows — both `.cs` and `.xaml` — so there is no friction in cross-invocation.
