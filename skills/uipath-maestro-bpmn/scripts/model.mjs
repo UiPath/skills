@@ -32,7 +32,7 @@ const opt = options(process.argv.slice(2), {
 if (!opt.outline) fail('arguments', 'Pass --outline <file>, or --outline - to read it from standard input.');
 if (opt.solution && opt.noSolution) fail('arguments', 'Pass --solution or --no-solution, not both.');
 const user = messages(new URL('../SKILL.md', import.meta.url));
-if (user.errors.length) fail('messages', 'The Messages section of SKILL.md cannot be read. Nothing was changed.', { lines: user.errors, next: 'Tell the user which lines to correct.' });
+if (user.errors.length) fail('messages', 'The message blocks of SKILL.md cannot be read. Nothing was changed.', { lines: user.errors, next: 'Tell the user which lines to correct.' });
 const out = resolve(opt.out), source = join(out, `${opt.name}.bpmn.ts`), resultFile = join(out, `${opt.name}.result.json`);
 const copy = join(out, `${opt.name}.studio-web.bpmn`), link = (f) => { try { return lstatSync(f).isSymbolicLink(); } catch { return false; } };
 if ([source, resultFile, copy].some(link)) fail('arguments', 'A file this script writes is a link to another file. Nothing was changed.');

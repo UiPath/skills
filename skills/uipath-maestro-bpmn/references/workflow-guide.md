@@ -5,7 +5,7 @@ The steps for authoring `<Name>.bpmn.ts` yourself. The [Critical Rules](../SKILL
 ## Workflow
 
 <!--skill-flavor:workflow-route-extra:start-->
-A new process comes here only when [Model](../SKILL.md#model) sends it: its script could not run, or stopped. A project the script made skips steps 1 and 4. The build ends with one of Model's [messages](../SKILL.md#messages) in place of step 9.
+A new process comes here only when [Model](../SKILL.md#model) sends it: its script could not run, or stopped. A project the script made skips steps 1 and 4. The build ends with one of Model's [messages](../SKILL.md#what-the-script-answers) in place of step 9.
 
 <!--skill-flavor:workflow-route-extra:end-->
 Discovery-only requests (discover types or save registry evidence, no authoring) skip this workflow and follow [Discovery only](bpmn-registry.md#registry-extension-types). Draft, outline, and sketch requests stop at the [draft gate](../SKILL.md#draft-first), which says which requests gate and which build.

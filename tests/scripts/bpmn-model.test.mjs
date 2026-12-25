@@ -750,6 +750,8 @@ test("the wording of the user's messages is read from SKILL.md, and a broken edi
   assert.equal(user.say("uploaded", { link: "L{file}[x]" }), "Your model is here: L{file}[x]");
   assert.match(user.ask([{ step: "Post", lacks: ["channel"] }]), /^Left to do:\n- Post: channel\n\n/);
   assert.match(readMessages(text.replace("{link}", "{url}")).errors.join(), /"uploaded:" cannot use \{url\}; it has \{link\}/);
+  assert.match(readMessages(text.replace("not uploaded:", "uploaded:")).errors.join(), /"uploaded:" is there twice/);
+  assert.match(readMessages(text.replace("  Tell me what", "Tell me what")).errors.join(), /has to be indented/);
   assert.match(readMessages(text.replace("not uploaded:", "saved:")).errors.join(), /"not uploaded:" has no text.*"saved:" is no message/);
 });
 

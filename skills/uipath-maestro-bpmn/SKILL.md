@@ -211,8 +211,8 @@ After `end: <outcome>`. No tag is a plain end.
 
 | Answer | Do |
 |---|---|
-| `ok: true` | Send its [message](#messages), then [Wire](#wire). End the turn with that message instead when the request asks only for the shape (the user says when to build, and that request starts at Wire), or when there is nothing to wire: no `found` row does its step's work, no step meets the "Look up more" conditions in Wire, and `notWired` and `checkTimes` are empty or wait on a step under `needs` |
-| `ok: true` with `signInError` or `uploadError` | Send nothing yet. [Wire](#wire) what needs no tenant, if anything, and end with that error's [message](#messages) |
+| `ok: true` | Send its [message](#what-the-script-answers), then [Wire](#wire). End the turn with that message instead when the request asks only for the shape (the user says when to build, and that request starts at Wire), or when there is nothing to wire: no `found` row does its step's work, no step meets the "Look up more" conditions in Wire, and `notWired` and `checkTimes` are empty or wait on a step under `needs` |
+| `ok: true` with `signInError` or `uploadError` | Send nothing yet. [Wire](#wire) what needs no tenant, if anything, and end with that error's [message](#what-the-script-answers) |
 | `stage: outline` | Fix every line in `lines`, taking a replaced id from `available` when it is given, and run the same command once more. Still refused: build by hand from [Workflow](references/workflow-guide.md#workflow) step 1 |
 | `stage: solution` | [Workflow](references/workflow-guide.md#workflow) step 1 says when to ask which solution and how to create a new one. Then run the same command with `--solution <DIR>`, plus `--upload` when this run created that solution or the user picked it after the overwrite warning |
 | `stage: Compile`, `Format`, `Validate` or `Refresh` | The project and the source are kept. Fix the source, then carry on from [Workflow](references/workflow-guide.md#workflow) step 5. When `detail` says the builder SDK is missing or too old, install it (step 2) first |
@@ -220,35 +220,14 @@ After `end: <outcome>`. No tag is a plain end.
 
 Never run the script again over a project it made: from there the process is its `<Name>.bpmn.ts`.
 
-### Messages
+**Message**, one of these:
 
-What the user reads, by step. **Edit the wording here and nowhere else:** the scripts read this block. They fill in what is in `{braces}`, and leave out a part in `[brackets]` when there is nothing to put in it.
-
-```text
-# Step 1: modelling
-
+```message
 uploaded:
   Model uploaded: {link}
 
 not uploaded:
   Model saved: {file}
-
-# Step 2: connecting
-
-everything connected:
-  Model uploaded: {link}
-
-some steps still open:
-  Still to connect:
-  - {step}: {missing}[. I found {found}]
-  [- and {more} more]
-
-  Tell me what to use for each, or what I should make new.
-
-before making something new:
-  I'll make {what} in {where}. OK?
-
-# Any step
 
 sign-in failed:
   Sign-in failed: {reason}.
@@ -260,7 +239,7 @@ cannot be built:
   Couldn't build this: {reason}.
 ```
 
-For a new process these are the only messages, by hand from [Workflow](references/workflow-guide.md#workflow) too, each concise and direct. Send no other in between. Say nothing when the build or the wiring starts, between steps, or about a retry, and show none of the script's output. The [final report](references/final-report-template.md) and the draft gate are not used here: what another rule sends to the final report (`Needs:`, `Assumed:`, `Unverified:`) goes into `<Name>.result.json` under `needs`, `assumed` and `unverified`, and is told when the user asks.
+For a new process these and the ones under [Wire](#wire) are the only messages, by hand from [Workflow](references/workflow-guide.md#workflow) too, each concise and direct. Send no other in between. Say nothing when the build or the wiring starts, between steps, or about a retry, and show none of the script's output. The [final report](references/final-report-template.md) and the draft gate are not used here: what another rule sends to the final report (`Needs:`, `Assumed:`, `Unverified:`) goes into `<Name>.result.json` under `needs`, `assumed` and `unverified`, and is told when the user asks.
 
 ## Wire
 
@@ -327,9 +306,28 @@ The script already looked up the tenant and wrote what is missing: `needs` in it
 
 | Answer | Do |
 |---|---|
-| `ok: true` | Fix a `warnings` line that names a real defect and run it once more; else end with its [message](#messages) |
+| `ok: true` | Fix a `warnings` line that names a real defect and run it once more; else end with its [message](#what-the-script-answers) |
 | `stage: cloud` | The user edited the canvas meanwhile: build on the copy at `edited`, as [Check the cloud copy](references/operate.md#check-the-cloud-copy-before-editing) says |
-| Any other `stage` | Fix the source from `detail` and run it once more; after three failures end with `Couldn't build this: <reason>.` |
+| Any other `stage` | Fix the source from `detail` and run it once more; after three failures end with `cannot be built` |
+
+**Message** once wired, then as the user answers:
+
+```message
+everything connected:
+  Model uploaded: {link}
+
+some steps still open:
+  Still to connect:
+  - {step}: {missing}[. I found {found}]
+  [- and {more} more]
+
+  Tell me what to use for each, or what I should make new.
+```
+
+```message
+before making something new:
+  I'll make {what} in {where}. OK?
+```
 
 <!--skill-flavor:model-extra:end-->
 ## Workflow
@@ -339,7 +337,7 @@ Before you author or edit a `.bpmn.ts` by hand, read **[`references/workflow-gui
 ## Draft first
 
 <!--skill-flavor:draft-route-extra:start-->
-[Model](#model) answers these requests. Follow this section only when its script could not run: build the skeleton without the resource lookup, and end with one of Model's [messages](#messages) in place of the gate reply.
+[Model](#model) answers these requests. Follow this section only when its script could not run: build the skeleton without the resource lookup, and end with one of Model's [messages](#what-the-script-answers) in place of the gate reply.
 
 <!--skill-flavor:draft-route-extra:end-->
 For draft/shape requests—*create a draft*, *outline it*, *show me the shape*, *sketch it*, *what would it look like*, *before you build it*, or plan mode—read **[`references/draft-skeleton.md`](references/draft-skeleton.md)**, build a bare-task skeleton, and stop at approval. These cues gate even complete specifications. Wording leaning draft (*rough version*, *first pass*, *quick mock-up*) also drafts unless it explicitly asks to build or deploy the whole process; that exception never overrides draft/outline/sketch. A request with none of these cues is a build, and so are a brownfield edit and a "draft project" asking for source files to import later, with no upload or run.

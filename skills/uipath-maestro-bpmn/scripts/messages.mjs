@@ -1,4 +1,4 @@
-// The user's messages. Their wording lives only in SKILL.md, section "Messages"; this fills it in.
+// The user's messages. Their wording lives only in SKILL.md, in the ```message blocks of its steps; this fills it in.
 import { readFileSync } from 'node:fs';
 
 // what the scripts can fill in, per message; the agent fills in the two they never send
@@ -13,16 +13,17 @@ const list = (x) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} and ${x.at(-1)
 
 // { texts, errors } of a SKILL.md: a name at the left margin that ends in ":", its text indented under it.
 export function readMessages(skill) {
-  const block = /^#+ Messages\s*$[\s\S]*?^```text\r?\n([\s\S]*?)^```/m.exec(skill)?.[1], texts = {};
+  const blocks = [...skill.matchAll(/^```message[ \t]*\r?\n([\s\S]*?)^```/gm)].map((m) => m[1]), texts = {}, wrong = [];
   let lines;
-  for (const line of (block ?? '').split(/\r?\n/)) {
-    const name = /^([^\s#].*):\s*$/.exec(line)?.[1];
+  for (const line of blocks.join('\n').split(/\r?\n/)) {
+    const name = /^(\S.*):\s*$/.exec(line)?.[1];
+    if (name && texts[name]) wrong.push(`"${name}:" is there twice`);
     if (name) lines = texts[name] = [];
-    else if (/^\S/.test(line)) lines = null;
+    else if (/^\S/.test(line)) wrong.push(`"${line}" has to be indented under the message it belongs to`);
     else lines?.push(line.replace(/^ {1,2}/, ''));
   }
   for (const k of Object.keys(texts)) texts[k] = texts[k].join('\n').trim();
-  const errors = Object.keys(PARTS).filter((k) => !texts[k]).map((k) => `"${k}:" has no text`);
+  const errors = [...wrong, ...Object.keys(PARTS).filter((k) => !texts[k]).map((k) => `"${k}:" has no text`)];
   for (const [k, text] of Object.entries(texts)) {
     if (!PARTS[k]) errors.push(`"${k}:" is no message the skill sends; it sends ${Object.keys(PARTS).join(', ')}`);
     else for (const h of holes(text)) if (!PARTS[k].includes(h)) errors.push(`"${k}:" cannot use {${h}}; it has ${PARTS[k].map((x) => `{${x}}`).join(', ')}`);
