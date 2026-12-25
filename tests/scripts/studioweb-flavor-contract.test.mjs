@@ -206,7 +206,7 @@ const HOST_SCOPED_SKILLS = [
     skill: "uipath-rpa",
     heading: READ_ONLY_HEADING,
     unavailable: "The `uip rpa` CLI tool is not available in Studio Web.",
-    forbidden: ["**ALWAYS use `uip rpa init`**", "**Phase-gated validation.**"],
+    forbidden: ["**Create projects with `uip rpa init`**", "**Phase-gated validation.**"],
     references: [
       "environment-setup.md",
       "execution-maps-guide.md",
