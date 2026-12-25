@@ -3,14 +3,14 @@
 // in a new project, uploaded to Studio Web. The grammar and the element ids are in ../SKILL.md, "Model".
 // Run again with the same --name and a fuller outline, it rebuilds its own project: that is how a step gets its resource.
 // Usage: node model.mjs --name <PascalCaseName> --outline <file|->  [--out <dir>] [--project <dir>]
-//        [--solution <dir> [--upload] | --no-solution] [--no-upload] [--profile <name>]
+//        [--draft] [--solution <dir> [--upload] | --new-solution | --no-solution] [--no-upload] [--profile <name>]
 // Prints one JSON answer, for the agent and not the user, and writes it with the step times to `<Name>.result.json` beside
 // the source. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
 // and after that the project and the source stay, for the caller to carry on from.
 import { createHash, randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { all, checkOutline } from './elements.mjs';
 import { binder, place as placed } from './bind.mjs';
 import { cloud, editedStop } from './cloud.mjs';
@@ -28,10 +28,10 @@ const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
 const opt = options(process.argv.slice(2), {
   value: { '--name': 'name', '--outline': 'outline', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' },
-  flag: { '--no-solution': 'noSolution', '--upload': 'upload', '--no-upload': 'noUpload' },
+  flag: { '--draft': 'draft', '--new-solution': 'newSolution', '--no-solution': 'noSolution', '--upload': 'upload', '--no-upload': 'noUpload' },
 }, { out: '.' });
 if (!opt.outline) fail('arguments', 'Pass --outline <file>, or --outline - to read it from standard input.');
-if (opt.solution && opt.noSolution) fail('arguments', 'Pass --solution or --no-solution, not both.');
+if ([opt.solution, opt.noSolution, opt.newSolution].filter(Boolean).length > 1) fail('arguments', 'Pass one of --solution, --new-solution and --no-solution.');
 const user = messages(new URL('../SKILL.md', import.meta.url));
 if (user.errors.length) fail('messages', 'The message blocks of SKILL.md cannot be read. Nothing was changed.', { lines: user.errors, next: 'Tell the user which lines to correct.' });
 // A run after the first rebuilds what the first one made, so it needs that run's own record of it.
@@ -78,10 +78,12 @@ const uipx = (d) => { try { return readdirSync(d).filter((f) => f.endsWith('.uip
 if (solution && !uipx(solution).length) fail('solution', `${solution} holds no .uipx.`);
 if (!was && !solution && !opt.noSolution) {
   // a new project joins any solution above it, and one beside it is probably where the user wants it: theirs to choose
-  const found = [];
+  const found = [], names = () => [...new Set(found.map((f) => basename(dirname(f))))];
   for (let d = project ?? out; ; d = dirname(d)) { found.push(...uipx(d)); if (d === dirname(d)) break; }
-  if (!project && existsSync(out)) for (const e of readdirSync(out, { withFileTypes: true })) if (e.isDirectory()) found.push(...uipx(join(out, e.name)));
-  if (found.length) fail('solution', 'A solution already exists here. Nothing was created.', { solutions: found, next: 'Settle which solution as references/workflow-guide.md step 1 says, then run the same command with --solution <dir> or --no-solution.' });
+  if (opt.newSolution && found.length) fail('solution', 'This folder is inside a solution, which a new project would join. Nothing was created.', { solutions: found, next: 'Make the new solution as references/workflow-guide.md step 1 says, then run the same command with --solution <dir> --upload; keep --no-upload when it was given.' });
+  if (!project && !opt.newSolution && existsSync(out)) for (const e of readdirSync(out, { withFileTypes: true })) if (e.isDirectory()) found.push(...uipx(join(out, e.name)));
+  if (found.length) fail('solution', 'A solution already exists here. Nothing was created.', { solutions: found, say: user.say('which solution', { solutions: names().join(', ') }),
+    next: 'When the request says which solution, or that nobody will answer, take that or a new one. Otherwise send `say` and end the turn. Then run the same command with --solution <dir>, or --new-solution for a new one.' });
 }
 const home = project ?? join(solution ?? out, ir.name);
 if (!was) for (const f of [source, join(home, 'project.uiproj'), ...(solution || project || opt.noSolution ? [] : [join(out, `${ir.name}Solution`)])]) if (existsSync(f)) fail('scaffold', `${f} already exists. Nothing was changed.`, { next: 'Edit it when it is the process asked for (Workflow step 8), else pass another --name.' });
@@ -118,6 +120,7 @@ let looking;
 async function look() {
   const needs = needed();
   if (!needs.length) return null;
+  if (opt.draft) return { off: 'a draft' };
   const why = uploads ? await signedIn : (await run(['login', 'status', '--output', 'json'])).data.Status === 'Logged in' ? null : 'not signed in';
   if (why) return { off: why };
   account();
@@ -246,7 +249,7 @@ const next = !more ? `${close[0].toUpperCase()}${close.slice(1)}.`
   : `Send \`say\`. Then ${fill}. When there is nothing to complete, ${ask ? 'send `ask`' : 'end here'}.`;
 const reason = (x) => x.replace(/\.$/, ''), allSet = was && !needs.length && !notWired.length && !unbindable.length;
 const say = answer.signInError ? user.say('sign-in failed', { reason: reason(answer.signInError) }) : answer.uploadError ? user.say('upload failed', { reason: reason(answer.uploadError), folder: p.dir }) : answer.url ? user.say(allSet ? 'everything connected' : 'uploaded', { link: answer.url }) : user.say('not uploaded', { file: bpmn });
-const told = { ...answer, say, ...(ask ? { ask } : {}), next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
+const told = opt.draft && good ? { ...answer, say, next: 'Send `say` and end the turn. When the user wants it built, run the same command without --draft.', ...(unbindable.length ? { lines: unbindable } : {}), result: resultFile } : { ...answer, say, ...(ask ? { ask } : {}), next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
 writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');
 await keep({ ...record, ...answer });
 console.log(JSON.stringify(told, null, 1));

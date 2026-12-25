@@ -164,6 +164,12 @@ export function parse(text) {
     for (const p of /^(show|ask) /.test(l.s) && !l.s.includes('=') ? spaced(l.s.replace(/^\w+ /, '')) : []) phrases.set(p, join(p));
     above.push(l);
   }
+  // "if years with us >= 3" reads a name in words too, unless it starts with something the process holds: "invoice total > 5"
+  const whole = lines.map((l) => l.s).join('\n');
+  for (const l of lines) for (const p of (/^(?:(?:else\s+)?if|until)\s+(.+?):?$/i.exec(l.s)?.[1] ?? '').split(/\s+(?:and|or)\s+/i)) {
+    const name = /^([A-Za-z_]\w*(?: [A-Za-z_]\w*){1,3})\s*(?:[<>]=?|[=!]=)/.exec(p)?.[1], first = name?.split(' ')[0];
+    if (name && !/\b(is|are|has|have|not|than|the|a|an|any|all|no|every)\b/i.test(name) && !new RegExp(`(^|\\n)${first}\\s*=|\\b${first}\\.\\w|for each ${first}\\b`).test(whole)) phrases.set(name, join(name));
+  }
   const named = (text) => (phrases.size ? text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x : [...phrases].sort((a, b) => b[0].length - a[0].length).reduce((t, [p, n]) => t.replace(new RegExp(`\\b${p}\\b`, 'g'), n), x))).join('') : text);
   // "if all approved": a name that holds true or false says it all by itself
   const asked = (text) => (/^(?:.+?,\s*)?js:/.test(text) ? text : named(text).split(/(\s+(?:and|or)\s+)/i).map((b) => { const m = /^(not\s+)?(\w+)$/i.exec(b.trim()); return m && flags.has(m[2]) ? `${m[2]} is ${m[1] ? 'false' : 'true'}` : b; }).join(''));

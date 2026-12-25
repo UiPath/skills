@@ -223,6 +223,9 @@ Never run the script again over a project it made: from there the process is its
 **Message**, one of these:
 
 ```message
+which solution:
+  Which solution should this go in: {solutions}, or a new one? Uploading an existing one replaces its copy in Studio Web.
+
 uploaded:
   Model uploaded: {link}
 

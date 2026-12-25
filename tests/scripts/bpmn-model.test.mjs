@@ -232,10 +232,43 @@ test("an existing solution stops the run before anything is created; one passed 
   assert.equal(stopped.code, 1);
   assert.equal(stopped.json().stage, "solution");
   assert.deepEqual(stopped.json().solutions.map((f) => f.endsWith("Theirs.uipx")), [true]);
+  assert.match(stopped.json().say, /^Which solution .*: Theirs, or a new one\?/);
   assert.doesNotMatch(s.calls(), / init /);
   assert.equal(s.run(["--name", "Claims", "--solution", "Theirs"], { FAKE_LOGIN: "Logged in", FAKE_IN_SOLUTION: "1" }).code, 0);
   assert.ok(existsSync(join(theirs, "Claims", "Claims.bpmn")));
   assert.doesNotMatch(s.calls(), /solution upload/);
+});
+
+test("a new solution is made beside another when asked for, but not inside one", posix, (t) => {
+  const s = sandbox(t), theirs = join(s.work, "Theirs"), own = ["--name", "Claims", "--new-solution"];
+  mkdirSync(theirs); writeFileSync(join(theirs, "Theirs.uipx"), "{}");
+  assert.equal(s.run([...own, "--solution", "Theirs"]).json().stage, "arguments");
+  const made = s.run(own, ON);
+  assert.equal(made.json().url, "https://example.test/designer", made.out);
+  assert.ok(existsSync(join(s.work, "ClaimsSolution", "Claims", "Claims.bpmn")));
+  assert.equal(readFileSync(join(theirs, "Theirs.uipx"), "utf8"), "{}");
+  const inside = sandbox(t); writeFileSync(join(inside.work, "Up.uipx"), "{}");
+  const stopped = inside.run(own, ON).json();
+  assert.deepEqual([stopped.stage, stopped.say], ["solution", undefined]);
+  assert.doesNotMatch(inside.calls(), / init /);
+});
+
+test("a draft looks nothing up and answers with its one message, and is built on by the same command", posix, (t) => {
+  const s = sandbox(t), r = s.run(["--name", "Claims", "--draft", "--no-upload"], ON, SEND);
+  assert.deepEqual(Object.keys(r.json()), ["ok", "say", "next", "result"], r.out);
+  assert.match(r.json().say, /^Model saved: \S+$/);
+  assert.doesNotMatch(s.calls(), /^is |resources list/m);
+  assert.match(s.result().needs[0].why, /a draft/);
+  const full = s.run(["--name", "Claims", "--no-upload"], ON, SEND).json();
+  assert.equal(full.needs[0].found[0].write, "-> Team Slack (Shared): <operation>");
+});
+
+test("a condition's name may be in words where a number follows it", () => {
+  const on = (body) => build("when order placed [bpmn:StartEvent]:\n" + body);
+  const { source, ir } = on("  if years with us >= 3 and order total > 200:\n    discount = 10");
+  assert.match(source, /when: "=js:vars\.yearsWithUsIn >= 3 && vars\.orderTotalIn > 200", label: "Years with us >= 3/);
+  assert.deepEqual(ir.conditions, []);
+  assert.equal(on("  invoice = read it [bpmn:ServiceTask]\n  if invoice total > 5:\n    end: big").ir.conditions.length, 1, "it may mean invoice.total, so it is asked");
 });
 
 test("without the element list nothing is created, and a failed compile keeps the project and the source", posix, (t) => {
