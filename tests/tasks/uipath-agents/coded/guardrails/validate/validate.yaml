@@ -11,8 +11,10 @@ description: >
   still parses. Neither the diagnosis nor the fix is stated in the prompt.
 tags: [uipath-agents, e2e, coded, mode:diagnose, lifecycle:edit, guardrail, studio-web-unsupported, studio-web-unsupported:coded-agent]
 
+# WebFetch is withheld so the docs fetch is a shell call, which the gating SDK-docs check searches.
 agent:
-  allowed_tools: ["Skill", "Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch"]
+  allowed_tools: ["Skill", "Bash", "Read", "Write", "Edit", "Glob", "Grep"]
+  disallowed_tools: ["WebFetch"]
 
 sandbox:
   template_sources:
