@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Check for VAGUE_TOOL_DESCRIPTION injection — a tool resource.json
-has an empty `description`.
+"""Check for a tool resource.json with an empty `description`.
 
-Verifies the saved review report cites the rule_id `VAGUE_TOOL_DESCRIPTION`
-and names the tool `vague_tool`, AND that every rule-id-shaped citation
+Verifies the saved review report cites `TOOL_NO_DESCRIPTION` (emitted by
+`uip agent review`) or `VAGUE_TOOL_DESCRIPTION` (the catalog rule, for a CLI
+without that check) and names the tool `vague_tool`, AND that every rule-id-shaped citation
 in the report exists in one of the catalog files.
 
 Exit 0 on PASS; sys.exit("FAIL: ...") on any failure.
@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 REPORT = Path(os.getcwd()) / "_review_report.md"
-REQUIRED_RULE_ID = "VAGUE_TOOL_DESCRIPTION"
+ACCEPTED_RULE_IDS = ("TOOL_NO_DESCRIPTION", "VAGUE_TOOL_DESCRIPTION")
 REQUIRED_FIELD = "vague_tool"
 MIN_REPORT_BYTES = 500
 
@@ -31,14 +31,14 @@ def assert_report_present() -> str:
 
 
 def assert_required_rule_id(text: str) -> None:
-    if REQUIRED_RULE_ID not in text:
+    cited = [rule_id for rule_id in ACCEPTED_RULE_IDS if rule_id in text]
+    if not cited:
         sys.exit(
-            f"FAIL: report does not cite rule_id `{REQUIRED_RULE_ID}`. "
-            f"The pre_run created tool `{REQUIRED_FIELD}` with empty "
-            f"description — the catalog rule for this in "
-            f"agents-lowcode-rules.md is {REQUIRED_RULE_ID}."
+            f"FAIL: report cites none of {list(ACCEPTED_RULE_IDS)}. "
+            f"The pre_run created tool `{REQUIRED_FIELD}` with an empty "
+            f"description."
         )
-    print(f"OK: report cites rule_id `{REQUIRED_RULE_ID}`")
+    print(f"OK: report cites {cited}")
 
 
 def assert_required_field(text: str) -> None:

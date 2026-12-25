@@ -1,13 +1,14 @@
 task_id: skill-review-agents-lowcode-vague-tool-description
 description: >
   Smoke test for uipath-review on a low-code agent project with an
-  injected VAGUE_TOOL_DESCRIPTION violation. pre_run scaffolds a
+  injected empty tool description. pre_run scaffolds a
   minimal agent then creates `resources/vague_tool/resource.json` with
   an empty `description`. This is the most common real-world
   LLM-quality bug — tools the model can't choose between. The reviewer
   runs `uip agent review --output json` first (Step 2.5a), then applies
-  the judgment catalog and must cite `VAGUE_TOOL_DESCRIPTION` (warning
-  severity, tools category), which remains a judgment rule in the catalog.
+  the judgment catalog. The report must cite `TOOL_NO_DESCRIPTION`, which
+  the CLI emits from the version that has the check, or the catalog rule
+  `VAGUE_TOOL_DESCRIPTION` with an older CLI.
 tags: [uipath-review, smoke, mode:diagnose, lifecycle:discover]
 
 run_limits:
@@ -70,7 +71,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Review report applies the catalog: cites VAGUE_TOOL_DESCRIPTION for vague_tool; no invented rule_ids"
+    description: "Review report applies the catalog: cites TOOL_NO_DESCRIPTION or VAGUE_TOOL_DESCRIPTION for vague_tool; no invented rule_ids"
     command: "python3 $REFERENCE_DIR/agents/lowcode_review_vague_tool_description/check_lowcode_review_vague_tool_description.py"
     timeout: 30
     expected_exit_code: 0
