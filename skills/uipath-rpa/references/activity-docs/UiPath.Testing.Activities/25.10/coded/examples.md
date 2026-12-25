@@ -439,7 +439,10 @@ namespace MyProject
                         NCheckStateMode.WaitAppear, timeout: 5);
                     testing.VerifyExpression(appeared,
                         $"Login should succeed for {username}",
-                        continueOnFailure: true);
+                        continueOnFailure: true,
+                        alternativeVerificationTitle: null,
+                        takeScreenshotInCaseOfFailingAssertion: true,
+                        takeScreenshotInCaseOfSucceedingAssertion: false);
                 }
                 else
                 {
@@ -447,7 +450,10 @@ namespace MyProject
                         NCheckStateMode.WaitAppear, timeout: 5);
                     testing.VerifyExpression(errorAppeared,
                         $"Login should fail for {username}",
-                        continueOnFailure: true);
+                        continueOnFailure: true,
+                        alternativeVerificationTitle: null,
+                        takeScreenshotInCaseOfFailingAssertion: true,
+                        takeScreenshotInCaseOfSucceedingAssertion: false);
                 }
             }
         }
