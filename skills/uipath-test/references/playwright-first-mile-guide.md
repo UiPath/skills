@@ -133,6 +133,29 @@ uip tm wait --execution-id <EXECUTION_ID> --timeout 120 --output json
 ```
 Loop it, or run `uip tm executions get-stats` every 30–60 s, for at most 20 min in total (10 `wait` rounds). A single `--wait` may be silent for minutes and trigger watchdogs/timeouts. `wait` polls every 60 s; use a `--timeout` that is a multiple of 60. At its timeout it exits 4 with `ErrorCode: "timeout"` and `Last status: <status>` in `Message`: the execution is still running, so poll again within the cap. Past the cap, stop and tell the user the `ExecutionId` and last `Status`, and that `uip tm executions get-stats --execution-id <EXECUTION_ID> --project-key <PROJECT_KEY> --output json` shows the result later. Never loop beyond it.
 
+### Values and secrets
+
+Playwright tests get neither `testsets run --input-path` parameters nor bindings from the package. Pass values and secrets as environment variables through a test environment; never put a secret in the package or the config. On `unknown command`, the CLI is too old, or it is the one inside Studio Web: tell the user to run these steps in a terminal with a current `uip`.
+
+1. Store each secret as a `Secret` asset in the execution folder (asset commands: `/uipath:uipath-platform`). `Text`, `Integer` and `Bool` assets work too. A `Credential` asset, or an asset that is not in that folder, leaves the variable unset without an error.
+2. Create the environment. Each field name becomes the variable name; an `OrchestratorAsset` field takes the asset's **name**, never the secret:
+```bash
+uip tm test-environments create --project-key <PROJECT_KEY> --name <ENV_NAME> \
+    --field "BASE_URL:Text" --field "SHOP_PASSWORD:OrchestratorAsset" \
+    --variation-name Staging --parameter "BASE_URL=<url>" --parameter "SHOP_PASSWORD=<ASSET_NAME>" --output json
+```
+3. Bind it to the test set (`<TEST_SET_ID>` is the `Id` from `uip tm testsets list`) and read `VariationId`:
+```bash
+uip tm testsets environment set --project-key <PROJECT_KEY> --test-set-id <TEST_SET_ID> --source-environment-id <ENV_ID> --output json
+uip tm testsets environment variations list --project-key <PROJECT_KEY> --test-set-id <TEST_SET_ID> --output json
+```
+4. Run with this command **instead of** `testsets run`, which does not use the bound environment. Wait on each returned `Id`:
+```bash
+uip tm testsets environment execute --project-key <PROJECT_KEY> --test-set-id <TEST_SET_ID> --variation-ids <VARIATION_ID> --output json
+```
+
+Tests read `process.env.SHOP_PASSWORD`. They can print it, and Playwright traces and reports can hold it: warn the user before enabling traces on a sign-in test.
+
 ## Step 7 — Results
 
 Read results only after Step 6 reached a terminal status. `--wait` blocks the run to terminal; without it, run:
