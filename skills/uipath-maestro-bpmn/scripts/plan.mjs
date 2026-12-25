@@ -32,6 +32,7 @@ const WHO = { test: (n) => /(^|[._])((approver|reviewer|assignee|user)(name|id|e
 const IDENTITY = { test: (n) => WHO.test(n) || partsOf(n).some((w) => /^(email|mail|name|id|manager|owner|role|login)$/.test(w)) };
 export function misread(ir, held = new Map()) {
   const errors = [], every = all(ir);
+  given(ir, every);
   buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
   errors.push(...asText(ir, every, held));
   if (errors.length) return errors;
@@ -88,6 +89,20 @@ export function misread(ir, held = new Map()) {
   return [...new Set(errors)];
 }
 const STATE = /^(status|state|stage|phase|decision|outcome|reason|failure|error|problem|cause)$/;
+// A person's step takes no values. Who it is for is set in Studio Web, so it is told; a value of the process is something to show.
+const ASSIGNEE = /^(assignees?|assign(ed)?_?to|assign(ed)?_?user|approver|reviewer)$/i;
+function given(ir, every) {
+  for (const s of every) if (isForm(s) && !s.bind && s.values) {
+    for (const x of s.values) {
+      if (ASSIGNEE.test(x.name.trim().replace(/\s+/g, '_'))) s.assign = x.value;
+      else if (x.value.name) { if (!(s.shows ??= []).includes(x.value.name)) s.shows.push(x.value.name); }
+      else (ir.justText ??= []).push(`"${x.src}" is left out: a person's step takes "show <name>", "ask <name>" and "assignee = <who>"`);
+    }
+    delete s.values;
+  }
+}
+// { step, who } of each task the user has to assign, in words.
+export const toAssign = (ir) => all(ir).filter((s) => s.assign).map((s) => ({ step: s.label, who: (s.assign.name ?? (s.assign.lit !== undefined ? String(s.assign.lit) : valueReads(s.assign).join(', '))).replace(/^(\w+(?:\.\w+)+)$/, (n) => n.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[._]/g, ' ').toLowerCase()) }));
 // What a person picks from is the step's buttons, kept under the name the process reads; a second list is a field.
 function buttons(every, read) {
   for (const s of every) {
@@ -128,7 +143,7 @@ function reads(ir, but = [], conditions = true) {
   const out = [];
   for (const s of all(ir)) {
     if (!but.includes(s)) for (const x of s.values ?? []) out.push(...valueReads(x.value));
-    out.push(...(s.shows ?? []), ...(s.script ? valueReads({ js: s.script }) : []));
+    out.push(...valueReads(s.assign), ...(s.shows ?? []), ...(s.script ? valueReads({ js: s.script }) : []));
     if (s.t === 'loop') out.push(s.list);
     if (conditions) for (const t of [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), ...(s.until ? [s.until] : [])]) {
       const c = condition(t);

@@ -669,6 +669,19 @@ test("a time alone after \"on\" is a deadline on a stage and on a step", () => {
   assert.deepEqual(timers(source), timers(on((d) => `on timeout ${d}`).source));
 });
 
+test("who a task is for is told to the user, and nothing written under a person's step is lost without a word", posix, (t) => {
+  const s = sandbox(t), list = join(s.work, "list.json"), body = (line) => `when payment sent [bpmn:StartEvent]:\n  approver = find approver [Orchestrator.StartJob]\n  if approver.email is payment.submitter:\n    end: refused\n  decision = approve payment [Actions.HITL]\n    show payment.amount\n    ${line}\n`;
+  writeFileSync(list, JSON.stringify({ Data: { Entries: [...LIST.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")]), el("Actions.HITL", [at("step", "bpmn:UserTask")])] } }));
+  const on = (line, ...more) => s.run(["--name", `Pay${s.calls().length}`, "--no-upload", "--new-solution", ...more], { ELEMENT_LIST_FILE: list }, body(line)).json();
+  assert.equal(on("assignee = approver.email").ask, 'In Studio Web, assign "Approve payment" to approver email, so nobody else can take it.');
+  assert.match(on('assigned to = "Finance leads"').ask, /to Finance leads,/);
+  assert.equal(on("assignee = approver.email", "--draft").ask, undefined);
+  assert.equal(on("amount due = payment.due").ask, undefined);
+  assert.match(on('title = "Pay it"').justText.join(), /"title = "Pay it"" is left out/);
+  const { source } = build(body("amount due = payment.due"), { Entries: [...LIST.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")])] });
+  assert.match(source, /"value":"=js:vars\.paymentIn\.due"/);
+});
+
 test("a loop's item may have a name in words", () => {
   const { errors, source } = build("when invoice arrives [bpmn:StartEvent]:\n  for each purchase order in invoice.purchaseOrders, one at a time:\n    if purchase order.amount > 5:\n      last = purchase order.number\n    ask buyer [Actions.HITL]\n      show purchase order.number");
   assert.equal(errors, undefined);

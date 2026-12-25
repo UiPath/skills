@@ -12,7 +12,7 @@ import { all, checkOutline, ended } from './elements.mjs';
 import { emit } from './emit.mjs';
 import { elementList } from './list.mjs';
 import { parse } from './outline.mjs';
-import { done, misread, plan } from './plan.mjs';
+import { done, misread, plan, toAssign } from './plan.mjs';
 import { blank } from './recipes.mjs';
 import { insert, scan } from './splice.mjs';
 import { fail, options, runner } from './uip.mjs';
@@ -97,4 +97,4 @@ if (state.errors.length) {
   copyFileSync(next, bpmn); await act(['refresh', dirname(bpmn)]);
 }
 const added = all(ir).filter((s) => s._id).map((s) => s._id), mine = state.warnings.filter((l) => /^\s*- /.test(l) && added.some((x) => l.includes(`#${x} `) || l.includes(`[${x}]`))).map((l) => l.trim().slice(2));
-console.log(JSON.stringify({ ok: true, bpmn, added, between: [at.from, at.to], ...(ir.unbound.length ? { needs: ir.unbound.map((n) => `${n.step} (${n.id})`) } : {}), ...(ir.unwired.length ? { notWired: [...new Set(ir.unwired)] } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(mine.length ? { warnings: mine } : {}), ...(before.length ? { wrongBefore: before } : {}), next: 'Nothing was uploaded. Finish as references/final-report-template.md says.' }, null, 1));
+console.log(JSON.stringify({ ok: true, bpmn, added, between: [at.from, at.to], ...(ir.unbound.length ? { needs: ir.unbound.map((n) => `${n.step} (${n.id})`) } : {}), ...(ir.unwired.length ? { notWired: [...new Set(ir.unwired)] } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(toAssign(ir).length ? { tellUserToAssign: toAssign(ir) } : {}), ...(mine.length ? { warnings: mine } : {}), ...(before.length ? { wrongBefore: before } : {}), next: 'Nothing was uploaded. Finish as references/final-report-template.md says.' }, null, 1));
