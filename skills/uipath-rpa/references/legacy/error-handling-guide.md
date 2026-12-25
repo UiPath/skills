@@ -43,20 +43,20 @@ Do NOT catch these as BusinessRuleException — they are transient and may resol
 
 ## 2. TryCatch Best Practices
 
-### Rule: Order Catch Clauses from Specific to General
+### Rule: Catch Specific Types, Plus a Catch-All
 
-The first matching catch clause executes. If `System.Exception` is first, it catches everything — more specific clauses below it never execute.
+The Catch whose type is closest to the thrown exception runs. The order of the Catches has no effect: a `System.Exception` Catch listed first does not hide the others.
 
 ```
 Try
   ├── [Business logic activities]
-Catch ex As BusinessRuleException          ← 1. Most specific
+Catch ex As BusinessRuleException          ← Specific type
   ├── Log Message (Warning): "Business error: " + ex.Message
   ├── [Skip item, mark as business exception]
-Catch ex As System.TimeoutException        ← 2. Specific system error
+Catch ex As System.TimeoutException        ← Specific system error
   ├── Log Message (Error): "Timeout: " + ex.Message
   ├── [Retry with longer timeout or escalate]
-Catch ex As System.Exception               ← 3. Catch-all (ALWAYS last)
+Catch ex As System.Exception               ← Catch-all for every other type
   ├── Log Message (Error): "System error: " + ex.Message
   ├── [Retry, reinitialize apps, or escalate]
 Finally
@@ -65,7 +65,7 @@ Finally
 
 ### Rules
 
-1. **ALWAYS put `System.Exception` last** — it catches everything, so specific clauses must come first
+1. **Include a `System.Exception` Catch** — it handles every type without its own Catch
 2. **NEVER use empty catch blocks** — at minimum, log the exception. Silent failures are debugging nightmares.
 3. **Use Finally for cleanup** — Kill Process for Excel/Word COM objects, close database connections, delete temp files
 4. **Don't nest TryCatch more than 2 levels** — extract inner logic to sub-workflows with their own TryCatch
