@@ -243,6 +243,11 @@ test("without the element list nothing is created, and a failed compile keeps th
   const answer = bad.json();
   assert.equal(answer.stage, "Compile");
   assert.ok(existsSync(answer.source) && existsSync(join(answer.project, "project.uiproj")));
+  assert.equal(s.run(["--name", "Claims"]).code, 0, "a run that got as far as the project can be run again");
+  writeFileSync(answer.source, "// mine");
+  assert.equal(s.run(["--name", "Claims"]).json().stage, "edited");
+  assert.equal(readFileSync(answer.source, "utf8"), "// mine");
+  rmSync(join(s.work, "Claims.result.json"));
   assert.match(s.run(["--name", "Claims", "--no-solution"]).json().error, /already exists/);
 });
 

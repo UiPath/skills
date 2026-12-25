@@ -1,19 +1,24 @@
 #!/usr/bin/env node
-// Models a new process: an outline, each step tagged with its element -> `<Name>.bpmn.ts` -> a validated `<Name>.bpmn`
+// Builds a new process: an outline, each step tagged with its element -> `<Name>.bpmn.ts` -> a validated `<Name>.bpmn`
 // in a new project, uploaded to Studio Web. The grammar and the element ids are in ../SKILL.md, "Model".
+// Run again with the same --name and a fuller outline, it rebuilds its own project: that is how a step gets its resource.
 // Usage: node model.mjs --name <PascalCaseName> --outline <file|->  [--out <dir>] [--project <dir>]
 //        [--solution <dir> [--upload] | --no-solution] [--no-upload] [--profile <name>]
 // Prints one JSON answer, for the agent and not the user, and writes it with the step times to `<Name>.result.json` beside
-// the source, where finish.mjs carries on from it. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
+// the source. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
 // and after that the project and the source stay, for the caller to carry on from.
 import { randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { all, checkOutline, normalize } from './elements.mjs';
+import { binder } from './bind.mjs';
+import { cloud, editedStop } from './cloud.mjs';
 import { cycle, emit } from './emit.mjs';
+import { blank } from './recipes.mjs';
 import { lookup, need } from './lookup.mjs';
 import { parse, schedule, short } from './outline.mjs';
+import { done, plan } from './plan.mjs';
 import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
 
 // The one place that names the command serving the element list. ELEMENT_LIST_FILE=<file> reads a saved copy of its
@@ -28,7 +33,13 @@ const opt = options(process.argv.slice(2), {
 }, { out: '.' });
 if (!opt.outline) fail('arguments', 'Pass --outline <file>, or --outline - to read it from standard input.');
 if (opt.solution && opt.noSolution) fail('arguments', 'Pass --solution or --no-solution, not both.');
-const run = runner(opt.profile);
+const out = resolve(opt.out), source = join(out, `${opt.name}.bpmn.ts`), resultFile = join(out, `${opt.name}.result.json`);
+// A run after the first rebuilds what the first one made, so it needs that run's own record of it.
+let was = null;
+try { was = JSON.parse(readFileSync(resultFile, 'utf8')); } catch {}
+if (!was?.seed || !existsSync(source) || !existsSync(join(was.project, `${opt.name}.bpmn`))) was = null;
+else if (fingerprint(source) !== was.written.source || fingerprint(join(was.project, `${opt.name}.bpmn`)) !== was.written.bpmn) fail('edited', 'The process was changed by hand since this script wrote it, and a rebuild would lose that. Nothing was changed.', { source, next: 'Carry on in the source, then run finish.mjs --name <Name>.' });
+const run = runner(opt.profile ?? was?.profile);
 
 // ---------- the element list ----------
 async function elementList() {
@@ -67,12 +78,12 @@ ir.startEl = ir.when.el; ir.startTarget = ir.when.target;
 if (ir.startTarget.def === 'bpmn:TimerEventDefinition') ir.cycle = cycle(schedule(o.trigger), ir.start, ir.startTimes);
 step('Check the outline', t0);
 
+
 // ---------- where the project goes ----------
-const out = resolve(opt.out), project = opt.project && resolve(out, opt.project), solution = opt.solution && resolve(out, opt.solution);
-const source = join(out, `${ir.name}.bpmn.ts`);
+const project = opt.project && resolve(out, opt.project), solution = opt.solution && resolve(out, opt.solution);
 const uipx = (d) => { try { return readdirSync(d).filter((f) => f.endsWith('.uipx')).map((f) => join(d, f)); } catch { return []; } };
 if (solution && !uipx(solution).length) fail('solution', `${solution} holds no .uipx.`);
-if (!solution && !opt.noSolution) {
+if (!was && !solution && !opt.noSolution) {
   // a new project joins any solution above it, and one beside it is probably where the user wants it: theirs to choose
   const found = [];
   for (let d = project ?? out; ; d = dirname(d)) { found.push(...uipx(d)); if (d === dirname(d)) break; }
@@ -80,12 +91,32 @@ if (!solution && !opt.noSolution) {
   if (found.length) fail('solution', 'A solution already exists here. Nothing was created.', { solutions: found, next: 'Settle which solution as references/workflow-guide.md step 1 says, then run the same command with --solution <dir> or --no-solution.' });
 }
 const home = project ?? join(solution ?? out, ir.name);
-for (const f of [source, join(home, 'project.uiproj'), ...(solution || project || opt.noSolution ? [] : [join(out, `${ir.name}Solution`)])]) if (existsSync(f)) fail('scaffold', `${f} already exists. Nothing was changed.`, { next: 'Edit it when it is the process asked for (Workflow step 8), else pass another --name.' });
+if (!was) for (const f of [source, join(home, 'project.uiproj'), ...(solution || project || opt.noSolution ? [] : [join(out, `${ir.name}Solution`)])]) if (existsSync(f)) fail('scaffold', `${f} already exists. Nothing was changed.`, { next: 'Edit it when it is the process asked for (Workflow step 8), else pass another --name.' });
 mkdirSync(out, { recursive: true });
 
 // ---------- build ----------
-const uploads = !opt.noUpload && !opt.noSolution && !project && (!solution || opt.upload);
+const uploads = !opt.noUpload && (was ? was.uploads : !opt.noSolution && !project && (!solution || opt.upload));
 const signedIn = uploads ? signIn() : null;
+const checkingCloud = was?.uploaded && uploads ? cloud(run, was, ir.name, temp) : null;
+// The resources the outline names. On the first run one that cannot be bound leaves its step for the next run, so the user
+// gets the model all the same; after that the outline is what has to be put right.
+const binds = binder(run, out, was?.seen);
+const unbindable = [];
+if (all(ir).some((s) => s.bind)) {
+  const t = now(), why = uploads ? await signedIn : null;
+  const wrong = why ? [] : await binds.bind(ir);
+  step('Find the named resources', t);
+  if (was && wrong.length) fail('outline', 'Fix each line below, then run the same command once more. Nothing was changed.', { lines: wrong });
+  unbindable.push(...wrong);
+}
+{
+  const wrong = plan(ir), bound = all(ir).filter((s) => s.wire);
+  if (wrong.length && (was || !bound.length)) fail('outline', 'Fix each line below, then run the same command once more. Nothing was changed.', { lines: wrong });
+  if (wrong.length) { unbindable.push(...wrong); bound.forEach((s) => { delete s.wire; delete s.keep; }); }
+  const t = now(), refused = await binds.prepare(ir);
+  if (all(ir).some((s) => s.wire?.kind === 'connector')) step('Prepare the connectors', t);
+  if (refused.length) { if (was) fail('outline', 'Fix each line below, then run the same command once more. Nothing was changed.', { lines: refused }); unbindable.push(...refused); all(ir).forEach((s) => { if (s.wire?.kind === 'connector') delete s.wire; }); }
+}
 // What the tenant has for the steps that need a resource, looked up while the process is built and uploaded, so it adds no
 // time. With no upload the user is not signed in for it: a signed-out run looks nothing up.
 let looking;
@@ -95,8 +126,9 @@ async function look() {
   const why = uploads ? await signedIn : (await run(['login', 'status', '--output', 'json'])).data.Status === 'Logged in' ? null : 'not signed in';
   if (why) return { off: why };
   const t = now(), l = lookup(run, needs, solution);
-  l.done.then(() => step('Look up resources', t));
-  return l;
+  // what each row takes and gives is read as soon as the rows are there, so the next outline can name it in one go
+  const rows = () => l.read().map((r, i) => need(needs[i], r)), described = l.done.then(async () => { step('Look up resources', t); const n = rows(); await binds.describe(n); step('Read what they take', t); return n; });
+  return { done: described, rows };
 }
 // The steps wiring has to give a resource, with the action asked for where this uip's list did not offer it.
 const asked = () => new Map([ir.when, ...all(ir)].filter((n) => n.asked).map((n) => [short(n.label ?? n.event ?? ir.start), n.asked]));
@@ -114,30 +146,46 @@ const reserved = new Set();
 
 // The source is built while `init` runs, on the ids its template is known to carry; they are checked when it lands.
 const tInit = now();
-const scaffold = run(['maestro', 'bpmn', 'init', ir.name, ...(project ? ['--path', project] : []), ...(opt.noSolution ? ['--skip-solution-registration'] : []), '--output', 'json'], project ? out : solution ?? out)
+const scaffold = was ? Promise.resolve({ dir: was.project, solution: was.solution, ...was.seed }) : run(['maestro', 'bpmn', 'init', ir.name, ...(project ? ['--path', project] : []), ...(opt.noSolution ? ['--skip-solution-registration'] : []), '--output', 'json'], project ? out : solution ?? out)
   .then((r) => {
     if (!r.ok || !r.data.Path) return { failed: r.detail };
     const dir = resolve(out, r.data.Path), stub = readFileSync(join(dir, `${ir.name}.bpmn`), 'utf8');
     step('Create the project', tInit);
     return { dir, solution: solution ?? r.data.AutoCreatedSolution?.Path, processId: stub.match(/<bpmn:process id="([^"]+)"/)?.[1], migrationVersion: stub.match(/migrationVersion version="([^"]+)"/)?.[1] ?? null };
   });
-const seed = { processId: 'Process_1', migrationVersion: '21', entryPointId: randomUUID() };
+const seed = was?.seed ?? { processId: 'Process_1', migrationVersion: '21', entryPointId: randomUUID() };
 const built = join(temp, `${ir.name}.bpmn`);
+const last = was && { source: readFileSync(source), bpmn: readFileSync(join(was.project, `${ir.name}.bpmn`)) };
 // Once the project is there it stays, with the source: the caller fixes the source and carries on by hand.
 async function stop(stage, detail) {
   const p = await scaffold;
   if (p.failed) fail('scaffold', 'Creating the project failed.', { detail: p.failed });
-  fail(stage, `${stage} failed.`, { detail, project: p.dir, source, next: 'Fix the source, then references/workflow-guide.md, from step 5.' });
+  if (was) { writeFileSync(source, last.source); writeFileSync(join(p.dir, `${ir.name}.bpmn`), last.bpmn); await run(['maestro', 'bpmn', 'refresh', p.dir, '--output', 'json']); fail(stage, `${stage} failed. The project is as it was.`, { detail, next: 'Fix the outline, then run the same command once more.' }); }
+  const made = { project: p.dir, source, solution: p.solution, profile: opt.profile, uploads, seed, needs: [], seen: binds.seen(), written: { source: fingerprint(source), bpmn: fingerprint(join(p.dir, `${ir.name}.bpmn`)) } };
+  writeFileSync(resultFile, JSON.stringify(made, null, 1) + '\n');
+  fail(stage, `${stage} failed.`, { detail, project: p.dir, source, next: 'When the detail is about something the outline says, fix the outline and run the same command once more. Else fix the source, then references/workflow-guide.md, from step 5.' });
 }
 async function build() {
   writeFileSync(source, emit(ir, seed, reserved));
   looking ??= look();
   for (const [label, args] of [['Compile', ['compile', source, '-o', built]], ['Format', ['format', built]]]) {
-    const t = now(), r = await run(['maestro', 'bpmn', ...args]);
+    const t = now(), r = await run(['maestro', 'bpmn', ...args], out);
     if (!r.ok) await stop(label, r.detail);
     step(label, t);
   }
 }
+// what compile lets through and `check` does not, once a step has values to be wrong about; compile reads what `prepare`
+// recorded by itself, and check has to be told
+const recorded = join('.flow-sdk', 'bindings.json');
+async function check() {
+  if (!all(ir).some((s) => s.wire || s.values || s.script)) return;
+  const t = now(), r = await run(['maestro', 'bpmn', 'check', source, '--source', ...(existsSync(join(out, recorded)) ? ['--bindings', recorded] : [])], out);
+  step('Check', t);
+  // a blank the outline still has is under `notWired`, not a mistake in what was written
+  const wrong = (r.data.Diagnostics ?? []).filter((d) => d.Level === 'error' && !open(d));
+  if (!r.ok && (wrong.length || !r.data.Diagnostics)) await stop('Check', wrong.length ? wrong : r.detail);
+}
+const open = (d) => [...ir.unbound.map((n) => n.id), ...all(ir).filter((s) => s.el && blank(s.el, s.target) && !done(s)).map((s) => s._id)].includes(d.NodeId);
 // true when validate found a reserved name that was not known, so the source has to be written again
 async function validate() {
   const t = now(), r = await run(['maestro', 'bpmn', 'validate', built, '--output', 'json']);
@@ -148,7 +196,7 @@ async function validate() {
   return names.length > 0;
 }
 await build();
-let checking = validate();
+let checking = Promise.all([validate(), check()]).then(([again]) => again);
 const p = await scaffold;
 if (p.failed) fail('scaffold', 'Creating the project failed.', { detail: p.failed, source });
 if (p.processId !== seed.processId || p.migrationVersion !== seed.migrationVersion) { await checking; Object.assign(seed, { processId: p.processId, migrationVersion: p.migrationVersion }); await build(); checking = validate(); }
@@ -161,15 +209,21 @@ if (!refreshed.ok) await stop('Refresh', refreshed.detail);
 step('Refresh', t);
 
 // ---------- upload ----------
-const answer = { ok: true, project: p.dir, source, result: join(out, `${ir.name}.result.json`) };
-const forFinish = { solution: p.solution, profile: opt.profile, conditions: ir.conditions };
+const answer = { ok: true };
+const record = { project: p.dir, source, solution: p.solution, profile: opt.profile ?? was?.profile, uploads, conditions: ir.conditions, seed };
 if (uploads && p.solution) {
-  const why = await signedIn;
+  const why = await signedIn, there = why ? null : await checkingCloud;
+  if (there?.edited) {
+    const copy = join(out, `${ir.name}.studio-web.bpmn`); copyFileSync(there.edited, copy);
+    writeFileSync(source, last.source); writeFileSync(bpmn, last.bpmn); await run(['maestro', 'bpmn', 'refresh', p.dir, '--output', 'json']);
+    fail(...editedStop(copy, source));
+  }
   if (why) answer.signInError = why;
+  else if (there?.unchecked) answer.uploadError = `could not check the copy in Studio Web first: ${there.unchecked}`;
   else {
     const tUp = now(), r = await run(['solution', 'upload', p.solution, '--output', 'json']);
     step('Upload', tUp);
-    if (r.ok) { answer.url = r.data.DesignerUrl ?? '<not returned by CLI>'; forFinish.uploaded = fingerprint(bpmn); } else answer.uploadError = r.message ?? r.detail.slice(-400);
+    if (r.ok) { answer.url = r.data.DesignerUrl ?? '<not returned by CLI>'; record.uploaded = fingerprint(bpmn); } else answer.uploadError = r.message ?? r.detail.slice(-400);
   }
 }
 
@@ -177,10 +231,20 @@ if (uploads && p.solution) {
 const notOffered = [ir.when, ...all(ir)].filter((n) => n.asked).map((n) => ({ step: short(n.label ?? n.event ?? ir.start), id: n._id, asked: n.asked, writtenAs: n.el.id }));
 const looked = await looking;
 // the link does not wait for a slow lookup
-if (looked?.done) await Promise.race([looked.done, new Promise((r) => setTimeout(r, 2000))]);
-const rows = looked?.read?.(), needs = needed().map((n, i) => need(n, rows?.[i] ?? { rows: [], why: `not checked: ${looked?.off}` }));
+const described = looked?.done ? await Promise.race([looked.done, new Promise((r) => setTimeout(() => r(null), 2500))]) : null;
+const needs = described ?? looked?.rows?.() ?? needed().map((n) => need(n, { rows: [], why: `not checked: ${looked?.off}` }));
 for (const n of notOffered) if (!needs.some((k) => k.step === n.step)) needs.push({ step: n.step, type: n.asked, missing: 'its action', why: `this version of uip does not offer ${n.asked}` });
-Object.assign(answer, { needs, notWired: [...new Set(ir.unwired)], checkTimes: ir.times, notOffered });
-writeFileSync(answer.result, JSON.stringify({ ...answer, ...forFinish, timing: timing() }, null, 1) + '\n');
-console.log(JSON.stringify(answer, null, 1));
+const notWired = [...new Set(ir.unwired)];
+Object.assign(record, { needs, notWired, checkTimes: ir.times, notOffered, seen: binds.seen(), written: { source: fingerprint(source), bpmn: fingerprint(bpmn) } });
+// ---------- what the agent does with it ----------
+const link = answer.url;
+const say = answer.signInError ? `Sign-in failed: ${answer.signInError.replace(/\.$/, '')}.` : answer.uploadError ? `Upload failed: ${answer.uploadError.replace(/\.$/, '')}. Files are in ${p.dir}.` : link ? `Model uploaded: ${link}` : `Model saved: ${bpmn}`;
+const rows = needs.map((n) => ({ step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(n.found ? { found: binds.offer(n) } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
+const more = !answer.signInError && !answer.uploadError && (rows.some((n) => n.found) || unbindable.length || notWired.length || ir.times.length);
+const next = more
+  ? 'Send `say`. Then complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `notWired` and `checkTimes` list, from the request and from what earlier steps give. Leave the rest. When there is nothing to complete, end here.'
+  : 'Send `say` and end the turn.';
+const told = { ...answer, say, next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
+writeFileSync(resultFile, JSON.stringify({ ...answer, ...record, timing: timing() }, null, 1) + '\n');
+console.log(JSON.stringify(told, null, 1));
 process.exit(0);

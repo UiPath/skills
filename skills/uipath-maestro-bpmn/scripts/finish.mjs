@@ -4,9 +4,10 @@
 // Usage: node finish.mjs --name <Name> [--out <dir>] [--needs <text>]... [--assumed <text>]... [--unverified <text>]...
 // Run it from the directory `uip maestro registry prepare` ran in. Prints one JSON answer, for the agent and not the user.
 // Exits 1 with { ok: false, stage, ... } when it stops; the project keeps its last good file, and the command can be run again.
-import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { cloud, editedStop } from './cloud.mjs';
 import { lookup, need } from './lookup.mjs';
 import { fail, fingerprint, now, options, runner, step, timing } from './uip.mjs';
 import { jobOutputs, stillUnbound, unfilled } from './unbound.mjs';
@@ -22,17 +23,7 @@ const timed = (label, p) => { const t = now(); return p.then((r) => { step(label
 const stop = (stage, r) => fail(stage, `${stage} failed.`, { detail: r.data?.Diagnostics?.filter((d) => d.Level === 'error') ?? (Array.isArray(r.data?.Errors) ? r.data.Errors : r.detail), source: was.source, next: 'Fix the source, then run this command once more.' });
 
 // The user may have edited the canvas since the last upload, which another upload would replace. Read while the source builds.
-const find = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? find(join(d, e.name)) : e.name === `${opt.name}.bpmn` ? [join(d, e.name)] : []));
-async function cloud() {
-  let id; try { const f = readdirSync(was.solution).find((n) => n.endsWith('.uipx')); id = JSON.parse(readFileSync(join(was.solution, f), 'utf8')).SolutionId; } catch {}
-  if (!id) return { unchecked: 'its solution id is not in the .uipx' };
-  const dir = join(temp, 'cloud'), r = await run(['solution', 'download', id, '--extract', '-d', dir, '--output', 'json']);
-  if (!r.ok) return /\b404\b/.test(`${r.message} ${r.instructions}`) ? {} : { unchecked: r.message ?? r.detail.slice(-300) };
-  const copy = find(dir)[0];
-  if (!copy) return { unchecked: 'the download holds no such process' };
-  return fingerprint(copy) === was.uploaded ? {} : { edited: copy };
-}
-const again = !!was.url, checkingCloud = again ? timed('Compare with Studio Web', cloud()) : null;
+const again = !!was.url, checkingCloud = again ? timed('Compare with Studio Web', cloud(run, was, opt.name, temp)) : null;
 
 // A lookup that did not answer in time for Model is asked once more, while the source builds.
 const late = (was.needs ?? []).filter((n) => n.id && /^not checked/.test(n.why ?? '')), asking = late.length && again ? lookup(run, late) : null;
@@ -54,7 +45,7 @@ const told = [...(opt.needs ?? []), ...(was.needs ?? []).map((n) => n.note ?? (n
 const empty = bound.flatMap((n) => unfilled(made, n.sets ?? []).filter((x) => !told.some((t) => tells(t, x))).map((x) => `"${n.step}" (${n.id}) is bound, but nothing fills "${x}"`));
 if (empty.length) fail('Fill', 'A variable Model declared is never filled. Nothing was uploaded.', { detail: empty, source: was.source, next: "Map the step's result to the variable in its `outputs`, or drop the variable when nothing reads it. When the resource does not return the value, pass --needs \"<variable>: <what is missing>\". Then run this command once more." });
 const seen = await checkingCloud;
-if (seen?.edited) { keep = true; fail('cloud', 'The process was edited in Studio Web since the upload. Nothing was replaced there or here.', { edited: seen.edited, source: was.source, next: 'Build on that copy, as references/operate.md, "Check the cloud copy before editing", says.' }); }
+if (seen?.edited) { keep = true; fail(...editedStop(seen.edited, was.source)); }
 // refresh reads the project's own file, so the last good one is put back when it or validate refuses the new one
 const last = join(temp, 'last.bpmn');
 copyFileSync(bpmn, last); copyFileSync(built, bpmn);

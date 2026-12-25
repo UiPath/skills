@@ -35,7 +35,10 @@ export function stepLine(e, t, o) {
       case 'Orchestrator.StartAgentJob': return `${pad}.startAgent(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared' })`;
       case 'Orchestrator.StartJob': return `${pad}.startProcess(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared' })`;
       // the quick form is complete as written; the action-app variant keeps its type for wiring, which binds an app
-      case 'Actions.HITL': return `${pad}.humanTask(${i}, { ${n}, form: { fields: [], outcomes: ${q(o.outcomes ?? ['Done'])} }${o.outcomeVar ? `, ${o.shared ? 'updates' : 'outputs'}: { ${o.outcomeVar}: '=Action' }` : ''}${e.variantOf ? '' : `, tags: { unboundType: ${q(e.id)} }`} })`;
+      case 'Actions.HITL': {
+        const up = { ...(o.outcomeVar && o.shared ? { [o.outcomeVar]: '=Action' } : {}), ...o.form?.updates }, rows = (m) => Object.entries(m).map(([k, x]) => `${k}: '${x}'`).join(', ');
+        return `${pad}.humanTask(${i}, { ${n}, form: { fields: ${q(o.form?.fields ?? [])}, outcomes: ${q(o.outcomes ?? ['Done'])} }${o.outcomeVar && !o.shared ? `, outputs: { ${o.outcomeVar}: '=Action' }` : ''}${Object.keys(up).length ? `, updates: { ${rows(up)} }` : ''}${e.variantOf ? '' : `, tags: { unboundType: ${q(e.id)} }`} })`;
+      }
       case 'BPMN.ScriptTask': return `${pad}.scriptTask(${i}, { ${n}, script: '' })`;
       case 'Maestro.ReceiveMessageEvent': return `${pad}.receiveMessage(${i}, { ${n}, message: ${q(o.message ?? name)}, reference: '' })`;
     }
@@ -52,6 +55,22 @@ export function stepLine(e, t, o) {
   if (t.element === 'bpmn:IntermediateThrowEvent' && !t.def) return `${pad}.intermediateThrowEvent(${i}, { ${n} })`;
   return null;
 }
+// A step whose resource, or whose own content, the outline gives. `w` is what bind.mjs found for its resource; o.give holds
+// the options as source text, in order: input, outputs, updates, outputVar, script and so on.
+export function wiredLine(e, w, { id, name, pad = '  ', give = [] }) {
+  const type = e.variantOf ?? e.id, open = (method, ...more) => `${pad}.${method}(${q(id)}, { name: ${q(name)}${[...more, ...give].map((x) => `, ${x}`).join('')} })`;
+  if (w?.kind === 'job') return open(JOB[type][0], ...(w.binding ? [`process: ${q(`=bindings.${w.binding}`)}`, `folder: ${q(`=bindings.${w.binding}Folder`)}`] : [`process: ${q(w.name)}`, `folder: ${q(w.folder)}`]));
+  if (w?.kind === 'rule') return open('businessRule', `process: ${q(w.name)}`, `folder: ${q(w.folder)}`);
+  if (w?.kind === 'queue') return open('queueItem', `queue: ${q(`=bindings.${w.binding}`)}`, `folder: ${q(`=bindings.${w.binding}Folder`)}`, ...(type === 'Orchestrator.CreateAndWaitForQueueItem' ? ['wait: true'] : []));
+  if (w?.kind === 'connector') { const [inputs, ...rest] = give; return `${pad}.connector(${q(id)}, ${q(w.connectorKey)}, ${q(w.operation)}, ${inputs}, { name: ${q(name)}, connection: ${q(w.binding)}, folder: ${q(`${w.binding}Folder`)}${rest.map((x) => `, ${x}`).join('')} })`; }
+  return open({ 'BPMN.ScriptTask': 'scriptTask', 'Intsvc.UnifiedHttpRequest': 'http', 'Actions.HITL': 'humanTask' }[type] ?? 'scriptTask');
+}
+// How a job is started: the builder's method, and the kind of process it starts as a binding names it. An agent is named
+// directly.
+export const JOB = {
+  'Orchestrator.StartAgentJob': ['startAgent'], 'Orchestrator.StartJob': ['startProcess', 'Process'], 'Orchestrator.ExecuteApiWorkflowAsync': ['executeApiWorkflow', 'Api'],
+  'Orchestrator.StartAgenticProcess': ['startAgenticProcess', 'ProcessOrchestration'],
+};
 // True when the step runs only once wiring gives it something of the tenant's: a process, queue, rule, connection or entity.
 const SELF_CONTAINED = new Set(['Actions.HITL', 'BPMN.ScriptTask', 'Intsvc.UnifiedHttpRequest', 'Maestro.ReceiveMessageEvent', 'Maestro.SendMessageEvent']);
 export const needsResource = (e) => e.kind === 'action' && !SELF_CONTAINED.has(e.variantOf ?? e.id);

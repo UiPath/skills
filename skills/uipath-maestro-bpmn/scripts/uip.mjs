@@ -49,7 +49,7 @@ export function runner(profile) {
     c.on('close', (code) => {
       live.delete(c);
       let j = {}; try { j = JSON.parse(out.slice(out.indexOf('{'))); } catch {}
-      res({ ok: code === 0 && j.Result !== 'Failure', data: j.Data ?? {}, message: j.Message?.split('\n')[0], instructions: j.Instructions, detail: `${out}\n${err}`.trim().slice(-1500) });
+      res({ ok: code === 0 && j.Result !== 'Failure', data: j.Data ?? {}, message: j.Message?.split('\n')[0], instructions: j.Instructions, text: out, detail: `${out}\n${err}`.trim().slice(-1500) });
     });
   });
 }

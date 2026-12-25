@@ -32,8 +32,43 @@ export function schedule(text) {
   return { period, time, weekday: days.length === 1 ? DAYS.indexOf(days[0]) : null, monthDay: md && ok ? Number(md[1]) : null, utc: /\b(utc|gmt)\b/.test(t), ok };
 }
 
+// A comment runs from a "#" that starts a line or follows a space, and is followed by a space, to the end of the line; one
+// inside quotes is text, and so is "#general".
+export function uncomment(raw) {
+  let quote = null;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
+    if (quote) { if (c === '\\') i++; else if (c === quote) quote = null; } else if (c === '"') quote = c;
+    else if (c === '#' && (i === 0 || /\s/.test(raw[i - 1])) && (i === raw.length - 1 || /\s/.test(raw[i + 1]))) return raw.slice(0, i).trimEnd();
+  }
+  return raw;
+}
+
+// What a value line gives a step: "text", text with {name} in it, a number or true/false, a name the process holds,
+// `js: <expression>`, or a JSON list or object. Null when it is none of these.
+const NAME = /^[A-Za-z_]\w*(\.[\w$]+)*$/;
+export function valueOf(text) {
+  const t = text.trim(), js = /^js:\s*(.+)$/s.exec(t);
+  if (js) return { js: js[1].trim() };
+  if (/^-?\d+(\.\d+)?$/.test(t)) return { lit: Number(t) };
+  if (/^(true|false|null)$/.test(t)) return { lit: JSON.parse(t) };
+  if (/^".*"$/s.test(t)) {
+    let v; try { v = JSON.parse(t); } catch { return null; }
+    const bits = v.split(/\{([A-Za-z_]\w*(?:\.[\w$]+)*)\}/);
+    return bits.length === 1 ? { lit: v } : { parts: bits.map((b, i) => (i % 2 ? { name: b } : { lit: b })).filter((b) => b.name || b.lit) };
+  }
+  if (/^[[{]/.test(t)) try { return { lit: JSON.parse(t) }; } catch { return null; }
+  return NAME.test(t) ? { name: t } : null;
+}
+// The variables an expression reads, as written: vars.a.b -> "a.b".
+export const jsReads = (code) => [...code.matchAll(/\bvars\.([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)/g)].map((m) => m[1]);
+// Everything a value reads.
+export const valueReads = (v) => (!v ? [] : v.name ? [v.name] : v.js ? jsReads(v.js) : (v.parts ?? []).map((p) => p.name).filter(Boolean));
+
 // "<name> is <value>", "<name> is not <value>", "<name> > 5000", joined by and/or -> { parts, reads[], values{name:[...]} } or null.
 export function condition(text) {
+  const js = /^(?:.+?,\s*)?js:\s*(.+)$/.exec(text);
+  if (js) return { js: js[1].trim(), parts: [], reads: [...new Set(jsReads(js[1]).map((p) => p.split('.')[0]))], values: {} };
   const reads = new Set(), values = {}, parts = [];
   const bits = text.split(/\s+(and|or)\s+/i);
   for (let i = 0; i < bits.length; i += 2) {
@@ -63,14 +98,25 @@ const DEF = { error: 'bpmn:ErrorEventDefinition', timer: 'bpmn:TimerEventDefinit
 // A keyword handler's element, once it is known whether it sits on a step (boundary) or covers a block (event sub-process).
 const handlerElement = (h) => `${h.at === 'eventStart' ? 'bpmn:StartEvent' : 'bpmn:BoundaryEvent'}|${DEF[h.kind]}${h.meanwhile ? '|nonInterrupting' : ''}`;
 
-const TAG = /^(.*?\S)\s*\[([^[\]]+)\]$/;
+// The name a condition goes by: its words, without the `js:` part.
+export const says = (text) => { const m = /^(?:(.+?),\s*)?js:\s*(.+)$/.exec(text); return m ? m[1] ?? m[2] : text; };
+
+// a resource's name or folder may hold a pair of brackets of its own: [… -> Triage (Shared/[Fusion] Claims)]
+const TAG = /^(.*?\S)\s*\[((?:[^[\]]|\[[^[\]]*\])+)\]$/;
 const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <duration>, meanwhile", "on message <name>", or "on <event> [element id]"';
 
 // Each node carries `n` (its line, counting the "when" line as line 1) and `src` (the line as written), and `pin` with
 // `at` when it names an element: `at` is where the element stands (start, step, end, boundary, eventStart, raceArm).
 export function parse(text) {
   const errors = [];
-  const lines = text.replace(/\t/g, '  ').split('\n').map((raw, k) => ({ n: k + 1, ind: raw.search(/\S/), s: raw.trim() })).filter((l) => l.s);
+  const rows = text.replace(/\t/g, '  ').split('\n');
+  // lines of code under "js:" are kept as they are, a "#" and all
+  let code = -1;
+  const lines = rows.map((raw, k) => {
+    const ind = raw.search(/\S/), inCode = code >= 0 && (ind < 0 || ind > code);
+    if (!inCode) code = /^\s*js:\s*(#\s.*)?$/.test(raw) ? ind : -1;
+    return { n: k + 1, ind, raw, s: (inCode || /^\s*js:/.test(raw) ? raw : uncomment(raw)).trim() };
+  }).filter((l) => l.s);
   const bad = (l, why) => errors.push(`line ${l.n} "${l.s ?? l.src}": ${why}`); // a raw line, or a node
   let i = 0;
   const block = (ind, inRace) => { const out = []; while (i < lines.length && lines[i].ind > ind) { const k = node(inRace); if (k) out.push(k); } return out; };
@@ -98,9 +144,10 @@ export function parse(text) {
   // an arm of "wait for first of" (`inRace`) may hold nothing: its event just lets the process go on
   function node(inRace = false) {
     const l = lines[i++], opens = l.s.endsWith(':');
-    const body = opens ? l.s.slice(0, -1).trim() : l.s, tagged = TAG.exec(body), pin = tagged?.[2].trim(), head = tagged ? tagged[1] : body;
+    const body = opens ? l.s.slice(0, -1).trim() : l.s, tagged = TAG.exec(body), [pin, bind] = boundTo(l, tagged?.[2]), head = tagged ? tagged[1] : body;
     const race = /^wait for first of$/i.test(head), kids = () => { const k = block(l.ind, race); if (opens && !k.length && !(inRace && /^on\b/i.test(head)) && !errors.some((x) => x.startsWith(`line ${l.n} `))) bad(l, 'nothing is indented under it; a line ending in ":" holds the lines under it'); return k; };
     let m;
+    if (bind && (opens || /^end\b/i.test(head))) bad(l, 'only a step can name a resource after "->"');
     if (opens) {
       if ((m = /^when\s+(.+)$/i.exec(head))) {
         if (l.ind !== 0 || l !== lines[0]) { bad(l, 'the "when" line comes first, at the left margin, and only once'); kids(); return null; }
@@ -114,7 +161,7 @@ export function parse(text) {
         return { ...h, steps };
       }
       if (pin) { bad(l, 'only "when" and "on …" blocks take an element tag'); kids(); return null; }
-      if ((m = /^(else if|if)\s+(.+)$/i.exec(head))) return { t: 'arm', n: l.n, src: l.s, kw: m[1].toLowerCase(), text: m[2], steps: plain(kids()) };
+      if ((m = /^(else if|if)\s+(.+)$/i.exec(head))) return { t: 'arm', n: l.n, src: l.s, kw: m[1].toLowerCase(), text: m[2], says: says(m[2]), steps: plain(kids()) };
       if (/^else$/i.test(head)) return { t: 'arm', n: l.n, src: l.s, kw: 'else', text: 'Otherwise', steps: plain(kids()) };
       if (/^any of$/i.test(head)) return { t: 'choose', n: l.n, src: l.s, inclusive: true, arms: only(l, kids(), (k) => k.t === 'arm', '"any of" holds only "if" and "else" blocks') };
       if (/^in parallel$/i.test(head)) return { t: 'fork', n: l.n, src: l.s, branches: only(l, kids(), (k) => k.t === 'branch', '"in parallel" holds only "branch:" blocks').map((k) => k.steps) };
@@ -158,7 +205,45 @@ export function parse(text) {
     if (/^when\b/i.test(head)) { bad(l, 'the "when" line ends with ":"'); kids(); return null; }
     // a step: [name =] what happens, who or what does it [element id]; "on …" handlers may sit under it
     const a = /^([A-Za-z_]\w*)\s*=\s*(.+)$/.exec(head), sentence = a ? a[2] : head;
-    return { t: 'task', n: l.n, src: l.s, label: short(sentence), text: sentence, out: a?.[1], pin, at: 'step', timer: duration(sentence), message: sentence, handlers: handlersOnly(l, kids()) };
+    return { t: 'task', n: l.n, src: l.s, label: short(sentence), text: sentence, out: a?.[1], pin, at: 'step', timer: duration(sentence), message: sentence, ...(bind ? { bind } : {}), ...stepBody(l) };
+  }
+  // "<element id> -> <resource> (<folder>)", with ": <operation>" after it for a connector
+  function boundTo(l, tag) {
+    if (tag == null) return [];
+    const k = tag.indexOf('->');
+    if (k < 0) return [tag.trim()];
+    const m = /^(.+?)(?:\s+\(([^()]*)\))?(?:\s*:\s*([\w.-]+))?$/.exec(tag.slice(k + 2).trim());
+    if (!m) { bad(l, 'after "->" comes a resource, as "<name> (<folder>)"'); return [tag.slice(0, k).trim()]; }
+    return [tag.slice(0, k).trim(), { name: m[1].trim(), folder: m[2]?.trim(), operation: m[3] }];
+  }
+  // What is indented under a step: the values it takes, the results it keeps, its code, its form's fields, then handlers.
+  function stepBody(l) {
+    const values = [], sets = [], shows = [], asks = [], handlers = [];
+    let script;
+    while (i < lines.length && lines[i].ind > l.ind) {
+      const k = lines[i]; let m;
+      if ((m = /^js:\s*(.*)$/.exec(k.s))) {
+        i++;
+        const more = []; while (i < lines.length && lines[i].ind > k.ind) more.push(lines[i++]);
+        const cut = Math.min(...more.map((x) => x.ind)), body = [m[1].replace(/^#\s.*$/, ''), ...more.map((x) => x.raw.slice(cut).trimEnd())].filter(Boolean).join('\n');
+        if (!body) bad(k, 'no code after "js:"'); else if (script) bad(k, 'a step has one "js:"');
+        script = body;
+      } else if ((m = /^(show|ask)\s+([A-Za-z_][\w.]*(?:\s*,\s*[A-Za-z_][\w.]*)*)$/.exec(k.s))) {
+        i++; (m[1] === 'show' ? shows : asks).push(...m[2].split(/\s*,\s*/));
+      } else if ((m = /^([A-Za-z_]\w*)\s*<-\s*(\S.*)$/.exec(k.s))) { i++; sets.push({ name: m[1], from: m[2].trim(), n: k.n, src: k.s }); }
+      else if (!k.s.endsWith(':') && (m = /^"?([A-Za-z_$][^="]*?)"?\s*=\s*(.+)$/.exec(k.s)) && (/^(js:|"|[[{])/.test(m[2]) || !TAG.test(m[2]))) {
+        i++;
+        const value = valueOf(m[2]);
+        if (!value) bad(k, 'a value is "text" in double quotes, a number, a name the process holds, or js: <expression>');
+        else values.push({ name: m[1].trim(), value, n: k.n, src: k.s });
+      } else {
+        const h = node(); if (!h) continue;
+        if (isHandler(h) && !h.anywhere) handlers.push(h);
+        else if (isHandler(h)) bad(h, '"anywhere" handlers go under a group, a "for each", the "when" line, or at the left margin, not under a step');
+        else bad(l, 'only values, results and "on …" handlers may be indented under a step');
+      }
+    }
+    return { handlers, ...(values.length ? { values } : {}), ...(sets.length ? { sets } : {}), ...(script ? { script } : {}), ...(shows.length ? { shows } : {}), ...(asks.length ? { asks } : {}) };
   }
   function only(l, list, ok, why) { const keep = list.filter(ok); if (keep.length < list.length) bad(l, why); return keep; }
   function handlersOnly(l, list) {
@@ -173,6 +258,8 @@ export function parse(text) {
   function plain(list) { return list.filter((k) => !isHandler(k) || void bad(k, '"on …" goes under a step, a group or a "for each", under the "when" line, or at the left margin')); }
   // outside "wait for first of", an "on <event>" handler names its element
   function settle(h) {
+    // "on reminder timer 3 days" says a timer in other words
+    if (h.kind === 'event' && !h.pin && h.timer && /\b(timer|timeout|deadline|reminder)\b/i.test(h.event)) Object.assign(h, { kind: 'timer', event: h.message });
     if (h.kind === 'event' && !h.pin) errors.push(`line ${h.n} "${h.src}": ${EVENTS}`);
     else if (!h.pin) h.pin = handlerElement(h);
     return h;
