@@ -73,7 +73,7 @@ A coded app project that holds only its project files (`project.uiproj`, `webApp
 
 ## Expression Translation
 
-`project.json`'s `language` decides the operators: VisualBasic `AndAlso`, `OrElse`, `&`, `=`, `<>`, `Not`; CSharp `&&`, `||`, `+`, `==`, `!=`, `!`. Flow, BPMN and API workflow expressions are JavaScript; BPMN predicates are `=`-prefixed, case conditions `=js:`-prefixed. Translate with the table in [genome-format-guide.md § Business Rules](../shared/genome-format-guide.md). `DateTime.Now.AddDays(-30)` style arithmetic → "more than 30 days old". String concatenation → describe the resulting text. The text is what sits inside the quotes: in `"exists for "  + name` the second space stands between the closing quote and the operator, so it is code, and the logged text has one space.
+`project.json`'s `expressionLanguage` (`language` in the reading) decides the operators: VisualBasic `AndAlso`, `OrElse`, `&`, `=`, `<>`, `Not`; CSharp `&&`, `||`, `+`, `==`, `!=`, `!`. Flow, BPMN and API workflow expressions are JavaScript; BPMN predicates are `=`-prefixed, case conditions `=js:`-prefixed. Translate with the table in [genome-format-guide.md § Business Rules](../shared/genome-format-guide.md). `DateTime.Now.AddDays(-30)` style arithmetic → "more than 30 days old". String concatenation → describe the resulting text. The text is what sits inside the quotes: in `"exists for "  + name` the second space stands between the closing quote and the operator, so it is code, and the logged text has one space.
 
 ## Platform Resources
 

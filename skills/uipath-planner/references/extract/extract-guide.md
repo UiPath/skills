@@ -80,7 +80,7 @@ SCRIPT read --rendering <FILE> [<FILE> …] --out "<WORK_DIR>"        # another 
 
 A reading holds the whole source behind it: every line that states behaviour carries a number, one sequence over all readings. `SCRIPT show "<WORK_DIR>" 12-18,40` prints what stands behind numbered lines: the source's own text, secrets masked, or a rendering or a document's extracted text, which it says is not the source. What it cuts, it counts: open the file for the rest.
 
-**The command names a wrong path or project** → correct it and run it again. **It fails otherwise, or the host has no `node`** → read the source files themselves, in call order from each entry point, name each step's file and lines in the Source Map, and say in the closing message that nothing compared the genome with its source.
+**The script does not run,** on a path and project that are right → [reading-without-the-script-guide.md](reading-without-the-script-guide.md) whole.
 
 ### Step 3 — Plan the reading
 
@@ -193,7 +193,7 @@ Every extraction settles these per component, documentation included, so every e
 | Fold *(a component that re-reads another's output — a mail it parses, a file or table it reads again. One started only by items that need no queue once the reads are batched. Two components on one schedule over the same data. Never a reader that an automation the request keeps unchanged starts or passes data to)* | Fold `<reader>` into `<writer>`? | Fold (Recommended): the reader's steps run inside the writer's run on the data the writer holds; its trigger, parsing and handoff go, its outputs stay; keep both |
 | Target *(every component kept)* | Which UiPath product runs `<component>`? | The options of [refactor-targets-guide.md](../shared/refactor-targets-guide.md), Recommended first, each with what the steps need from it; a target the delivery model cannot run is never offered |
 
-The answers are the genome's target design: each kept component's Build With / Components row names its target's skill, the Rationale the reason; a retired or folded component keeps its row with its Rationale opening `Retired:` or `Folded into <writer>:`. A split the answers decide is that flow's `Decided:` line ([transactional-shape-guide.md](../shared/transactional-shape-guide.md) rule 8). The `Requested change` row records every answer as the user's decision, and one an unattended run took as `(default, unattended)`, which the build asks again when somebody can reply.
+The answers are the genome's target design: each kept component's Build With / Components row names its target's skill, the Rationale the reason; a retired or folded component keeps its row with its Rationale opening `Retired:` or `Folded into <writer>:`. A split the answers decide is that flow's `Decided:` line ([transactional-shape-guide.md](../shared/transactional-shape-guide.md) rule 8). The `Requested change` row records every answer as the user's decision, and one nobody was asked (an unattended run, a documentation request) as `(default, unattended)`, which the build asks again when somebody can reply.
 
 **Inputs and outputs change only on the user's word.** A refactor answer, or a decision of the refactor review ([refactor-hotspots-guide.md](../shared/refactor-hotspots-guide.md)), that would change what the automation reads or writes for another party — a file, mail, recipient, report, store or queue — is applied only when the user asks for it or approves it, and recorded in the `Requested change` row in the user's words; until then the source's input or output stays. The source's own run log follows the evidence policy (Step 4).
 
@@ -242,9 +242,9 @@ It ends on "Want to adjust anything?" ([genome-format-guide.md § Write, Then Of
 
 ### Step 13 — Hand the genome to `uipath-genome`
 
-A refactor or migration request continues from the written genome in the same session, after the refactor review when the request also asked for one; no PDD is needed:
+A refactor or migration request continues from the written genome in the same session, after the refactor review when the request also asked for one:
 
 1. **Invoke `uipath-genome` with `build "<GENOME_MD>"`, or `prepare "<GENOME_MD>"` for a request to prepare the build, and the user's request quoted verbatim** once the user's edits are in; an unattended run hands it over without asking. While a question is open, because its answerer is not here or the run is unattended, it is `prepare`, whose readiness file puts it to its owner. Building a genome extracted from a UiPath source is a refactor there; Build With / Components, the `Requested change` row and the `Decided:` lines are its target design. The handover message adds nothing else the genome does not hold, and never a waiver of the build's questions the user did not write.
 2. **`uipath-genome` not installed** → stop after Step 12 and say that the build needs it.
 
-No tasks file is written: `uipath-genome` plans and builds from the genome. A documentation request ends at Step 12, with the genome as the as-built record and, when the request asks for it, the SDD as its document for people.
+No tasks file is written: `uipath-genome` plans and builds from the genome.
