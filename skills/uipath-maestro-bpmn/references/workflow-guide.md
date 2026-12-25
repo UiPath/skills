@@ -74,7 +74,7 @@ If `node_modules/@uipath/maestro-builder-sdk/dist/bpmn-api.md` exists, search th
 Without `bpmn-api.md`, use `dist/api-members.md` by field/method and `dist/api-index.md` by exported symbol; match one name and read its complete declaration and doc comment, not either file end to end.
 <!--skill-flavor:api-index-location:end-->
 
-## Capability router
+## Builder methods
 
 | Surface | Builder/API | Reference | Example |
 |---|---|---|---|

@@ -106,3 +106,8 @@ The canvas shows it, so there is no upload: the gate reply names the target path
 
 <!--skill-flavor:draft-route-extra:start-->
 <!--skill-flavor:draft-route-extra:end-->
+
+<!--skill-flavor:route-new:start-->
+| New process | [Building by hand](references/workflow-guide.md) |
+| Only its shape (draft, outline, sketch) | [Draft first](#draft-first) |
+<!--skill-flavor:route-new:end-->

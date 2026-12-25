@@ -30,6 +30,20 @@ Author typed BPMN graphs in TypeScript and compile them to `.bpmn` XML. Read onl
 <!--skill-flavor:critical-rules-extra:start-->
 <!--skill-flavor:critical-rules-extra:end-->
 
+## Capability router
+
+| Request | Go to |
+|---|---|
+<!--skill-flavor:route-new:start-->
+| New process, or only its shape (draft, outline, sketch) | [Model](#model), then [Wire](#wire): read on to the end of Wire |
+<!--skill-flavor:route-new:end-->
+| Edit an existing process, build a given design 1:1, or build by hand | [Building by hand](references/workflow-guide.md) |
+| Discovery only: which types exist, registry evidence | [Discovery only](references/bpmn-registry.md#registry-extension-types) |
+| Package, upload, publish, debug, run, manage an instance | [Operate](references/operate.md) |
+| Diagnose a failed or stuck run | [Diagnose](references/diagnose.md) |
+| Evaluators, eval sets, simulations, eval runs | [Evaluate](references/evaluate.md) |
+| Sanitize a file to share or commit | [Public safety](references/public-safety.md) |
+
 <!--skill-flavor:host-setup:start-->
 
 <!--skill-flavor:host-setup:end-->
@@ -241,7 +255,7 @@ The script already looked up the tenant and wrote what is missing: `needs` in it
    | `Orchestrator.CreateQueueItem` | Add `context: { queueName: '=bindings.<B>', folderPath: '=bindings.<B>Folder' }`, and the pair with `resource: 'queue'` and no `resourceSubType` |
    | `Intsvc.ActivityExecution` | `.connector(…)`, by the connector steps below |
    | Other `Intsvc.*`, `DataFabric.*` | [Connectors](references/connectors.md), with the row's `connectorKey`, and its `id` as `--connection-id` of `uip maestro registry prepare` |
-   | Any other | [Capability router](references/workflow-guide.md#capability-router) names the method |
+   | Any other | [Builder methods](references/workflow-guide.md#builder-methods) names the method |
 
    ```ts
    .binding('<B>', { name: 'name', value: '<NAME>', resource: 'process', propertyAttribute: 'name', resourceKey: '<FOLDER>.<NAME>', resourceSubType: 'Process' })
@@ -293,7 +307,7 @@ The script already looked up the tenant and wrote what is missing: `needs` in it
 <!--skill-flavor:model-extra:end-->
 ## Workflow
 
-Before you author or edit a `.bpmn.ts` by hand, read **[`references/workflow-guide.md`](references/workflow-guide.md)** in full. It holds the numbered steps other sections name (`Workflow step 4`), the capability router, the nesting rules, the pattern guides and the validation loop. A draft reads [Draft first](#draft-first) as well. Operating, evaluating and diagnosing need none of it.
+Before you author or edit a `.bpmn.ts` by hand, read **[`references/workflow-guide.md`](references/workflow-guide.md)** in full. It holds the numbered steps other sections name (`Workflow step 4`), the table of builder methods, the nesting rules, the pattern guides and the validation loop. A draft reads [Draft first](#draft-first) as well. Operating, evaluating and diagnosing need none of it.
 
 ## Draft first
 
