@@ -13,6 +13,7 @@ A light genome says what the automation does and how it is set up on UiPath, wit
 | builder | an application is in reach (For the build) | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md), before the first target |
 | an agent of its own, beside the two that check (§ 3) | For the build names a system to stand in for | [stand-ins-guide.md](stand-ins-guide.md) |
 | this session, once that agent has made its copy | the copy is to run | [stand-ins-guide.md](stand-ins-guide.md) § The automation on the stand-in, step 3 |
+| this session, start | `State` is `as built`, and the live checks are to be done on a system that can be reached now | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md) § Live healing pass |
 | builder | `State` is `as built` | the projects and workflows the change touches, in place of the renderings; [existing-project-guide.md](existing-project-guide.md) § Building into an existing project |
 | this session, end | — | [ui-target-migration-guide.md § Verifying targets](ui-target-migration-guide.md), for the live checks' rows and columns; [open-items-guide.md](open-items-guide.md) by sections: each headed "every file", those of the UiPath services the automation uses, and § Cutover where the old automation is still in use |
 | this session, end | the user wants it deployed | [deploy-guide.md](deploy-guide.md) |
@@ -32,6 +33,8 @@ The approved genome answers the configuration questions; none is asked again. No
 `prepare` ends here, with what is still missing.
 
 **`State` is `as built`:** the finished projects hold the steps, and the export is not needed. Build into them the rows of Decided dated after it; Step 3 then covers what they touch, to the end of the run, with the projects as they were in the export's place. Where `State` names a place the automation runs, the setup list then holds its upgrade ([open-items-guide.md](open-items-guide.md) rule 11); where nothing is deployed yet, its steps are corrected in place. The live checks gain the rows of what changed and keep every row still open.
+
+**A system can be reached now that could not during the build,** and the user wants the live checks done: ask which instance it is, whether the robot may run there and with which data, or only be looked at. In place of Steps 2 and 3, close the open rows on it as [live-migration-guide.md § Live healing pass](live-migration-guide.md) says, an element of the Object Repository standing for its spec entry: the read-only rows first, then the `run` rows the answer covers, once the steps of the setup list they need are done. The projects already name the real system, so nothing in them is switched over; a stand-in's copy takes no part. Corrections go into the projects, with the new versions and packages Step 3 asks for. Where the system does something neither the export nor the genome knows, and it decides what is written, sent, paid or skipped, the user says what follows, with a dated row in Decided. The Record of the Build then says what was confirmed, on which instance and when.
 
 ### 2. Build
 
