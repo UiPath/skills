@@ -37,6 +37,8 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function emit(ir, seed = {}, reserved = new Set()) {
   settle(ir.steps); settle(ir.anywhere);
+  // items that run side by side would each count from the same number, so a loop that counts takes them one at a time
+  for (const s of all(ir)) if (s.t === 'loop' && flat(s.steps).some((k) => k.t === 'set' && k.values[0].value.own)) s.sequential = true;
   for (const h of ir.anywhere) if (!h.interrupting) raise(h.steps); // it runs beside the process, in its own scope
   // steps added to a process that exists: `held` maps the names it holds to { id, type }, and `ids` are the ones it uses
   const held = ir.held ?? new Map(), ids = new Set(ir.ids ?? []);
@@ -75,7 +77,9 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   for (const s of all(ir)) for (const l of lands(s)) if (l.type) types.set(l.name, l.type);
   for (const s of all(ir)) for (const x of s.values ?? []) { const t = s.wire?.takes?.[x.name]?.type; if (x.value.name && !x.value.name.includes('.') && t && !types.has(x.value.name)) types.set(x.value.name, t); }
   for (const s of all(ir)) for (const x of [...(s.values ?? []).flatMap((x) => valueReads(x.value)), ...(s.shows ?? [])]) if (x.includes('.') && !types.has(x.split('.')[0])) types.set(x.split('.')[0], 'object');
-  for (const s of all(ir)) if (s.t === 'set' && !types.has(s.out)) { const x = s.values[0].value, t = x.name ? types.get(x.name) : x.parts ? 'string' : x.lit == null ? undefined : Array.isArray(x.lit) ? 'array' : typeof x.lit; if (t) types.set(s.out, t); }
+  for (const s of all(ir)) if (s.t === 'set' && !types.has(s.out)) { const x = s.values[0].value, t = x.type ?? (x.name ? types.get(x.name) : x.parts ? 'string' : x.lit == null ? undefined : Array.isArray(x.lit) ? 'array' : typeof x.lit); if (t) types.set(s.out, t); }
+  for (const s of all(ir)) if (s.t === 'set') { const x = s.values[0].value.name; if (x && !x.includes('.') && !types.has(x) && types.has(s.out)) types.set(x, types.get(s.out)); }
+  for (const s of all(ir)) for (const c of [s.cond, ...(s.arms ?? []).map((a) => a.cond)]) for (const p of c?.parts ?? []) if (/^[<>]=?$/.test(p.op) && p.rhs[0] === '"' && types.get(JSON.parse(p.rhs)) === 'number' && !types.has(p.lhs)) types.set(p.lhs, 'number');
   // An error is caught under the name it is raised with: "on error contract rejected" is "fail: Contract rejected".
   const raised = new Map(all(ir).filter((s) => s.t === 'end' && s.target?.def === 'bpmn:ErrorEventDefinition').map((s) => [s.label.toLowerCase(), s.label]).reverse());
   for (const s of all(ir)) { if (s.t === 'end' && raised.has(s.label.toLowerCase()) && s.target?.def === 'bpmn:ErrorEventDefinition') s.label = raised.get(s.label.toLowerCase()); if (s.code) s.code = raised.get(short(s.code).toLowerCase()) ?? s.code; }
@@ -183,7 +187,8 @@ if (!named.has(name) && plain) {
   // The line of a step that has all it needs, or null when it is still to be wired.
   const complete = (s, sid, pad, items) => {
     const type = s.el.variantOf ?? s.el.id, o = { id: sid, name: s.label, pad }, w = s.wire;
-    if (w?.kind === 'connector') return wiredLine(s.el, w, { ...o, give: [`{ ${(s.values ?? []).map((x) => `${q(x.name)}: ${w.takes[x.name]?.lookup ? `lookup(${q(w.connectorKey)}, ${q(w.operation)}, ${q(x.name)}).by(${q(w.takes[x.name].by)}, ${q(x.value.lit)})` : q(give(x.value, items))}`).join(', ')} }`, ...outputs(s, sid)] });
+    // the builder takes no connector call without its required inputs, so one still open is left blank
+    if (w?.kind === 'connector') return wiredLine(s.el, w, { ...o, give: [`{ ${[...(s.missing ?? []).map((x) => `${q(x.name)}: ${x.type === 'string' ? '""' : '"=js:null"'}`), ...(s.values ?? []).map((x) => `${q(x.name)}: ${w.takes[x.name]?.lookup ? `lookup(${q(w.connectorKey)}, ${q(w.operation)}, ${q(x.name)}).by(${q(w.takes[x.name].by)}, ${q(x.value.lit)})` : q(give(x.value, items))}`)].join(', ')} }`, ...outputs(s, sid)] });
     if (w) return wiredLine(s.el, w, { ...o, give: [...(s.values?.length ? [`${w.kind === 'queue' ? 'item' : 'input'}: ${object(s.values, items)}`] : []), ...outputs(s, sid)] });
     if (s.script && (type === 'BPMN.ScriptTask' || s.target.element === 'bpmn:ScriptTask')) return wiredLine(s.el, null, { ...o, give: [`script: ${q(js(s.script, items))}`, ...passed(s.script, items), ...outputs(s, sid)] });
     if (type === 'Intsvc.UnifiedHttpRequest' && s.values?.some((x) => x.name === 'url')) {
@@ -202,7 +207,7 @@ if (!named.has(name) && plain) {
     for (const n of s.asks ?? []) {
       let x = v(n);
       if (shares(s, n)) { declare(n); let y = `${x}Answer`, k = 2; while (ids.has(y)) y = `${x}Answer${k++}`; ids.add(y); up[x] = `=js:vars.${y}`; x = y; } else vars.set(x, '');
-      fields.push({ id: fid(n), label: label(n), type: kind(n), direction: 'output', variable: x });
+      fields.push({ id: fid(n), label: label(s.askedAs?.[n] ?? n), type: kind(n), direction: 'output', variable: x });
     }
     return { fields, updates: up };
   };
@@ -221,6 +226,7 @@ if (!named.has(name) && plain) {
       if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL' && (s.shows || s.asks)) o.form = form(s, sid, items);
       timed(s, s.label);
       const whole = complete(s, sid, pad, items);
+      if (whole) for (const x of s.missing ?? []) ir.unwired.push(`${s.label}: ${x.says}`);
       if (whole) return handlers(again(whole, s.retry), s.handlers, ind, items);
       if (needsResource(s.el)) unbound(s.label, s.el, sid, s.out && v(s.out));
       const empty = blank(s.el, s.target); if (empty) ir.unwired.push(`${s.label} (${empty})`);
@@ -250,8 +256,8 @@ if (!named.has(name) && plain) {
       const inner = chain(s.steps, ind, items), first = (s._id = merge ?? s.steps[0]?._id);
       const body = (split ? `${pad}.choose(${q(merge)}, [{ otherwise: true, body: (b) => b }])\n` : '') + inner;
       if (ended(s.steps)) return body; // refused by the outline check; kept so emit never throws
-      const gid = id(says(s.until), 'until');
-      return `${body}\n${pad}.choose(${q(gid)}, [\n${pad}  { when: ${q(when(s.cond, s.until, gid, items))}, label: 'Done', body: (b) => b },\n${pad}  { otherwise: true, label: 'Again', body: (b) => b${first ? `.goto(${q(first)})` : ''} },\n${pad}], { name: ${q(short(says(s.until)) + '?')} })`;
+      const gid = id((s.says ?? says(s.until)), 'until');
+      return `${body}\n${pad}.choose(${q(gid)}, [\n${pad}  { when: ${q(when(s.cond, s.until, gid, items))}, label: 'Done', body: (b) => b },\n${pad}  { otherwise: true, label: 'Again', body: (b) => b${first ? `.goto(${q(first)})` : ''} },\n${pad}], { name: ${q(short((s.says ?? says(s.until))) + '?')} })`;
     }
     // if / else if / else, or "any of"
     const gid = (s._id = id(s.arms[0]?.says ?? s.arms[0]?.text ?? 'decision', 'decision'));

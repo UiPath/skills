@@ -199,7 +199,7 @@ async function check() {
   const wrong = (r.data.Diagnostics ?? []).filter((d) => d.Level === 'error' && !open(d));
   if (!r.ok && (wrong.length || !r.data.Diagnostics)) await stop('Check', wrong.length ? wrong : r.detail);
 }
-const open = (d) => [...ir.unbound.map((n) => n.id), ...all(ir).filter((s) => s.el && blank(s.el, s.target) && !done(s)).map((s) => s._id)].some((x) => d.NodeId === x || (!d.NodeId && d.Message?.includes(`"${x}"`)));
+const open = (d) => [...ir.unbound.map((n) => n.id), ...all(ir).filter((s) => s.el && blank(s.el, s.target) && !done(s)).map((s) => s._id), ...all(ir).filter((s) => s.missing).map((s) => s._id)].some((x) => d.NodeId === x || (!d.NodeId && d.Message?.includes(`"${x}"`)));
 // true when validate found a reserved name that was not known, so the source has to be written again
 async function validate() {
   const t = now(), r = await run(['maestro', 'bpmn', 'validate', built, '--output', 'json']);
@@ -256,7 +256,7 @@ const say = answer.signInError ? `Sign-in failed: ${answer.signInError.replace(/
 const rows = needs.map((n) => ({ step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(n.found ? { found: binds.offer(n) } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
 const more = !answer.signInError && !answer.uploadError && (rows.some((n) => n.found) || unbindable.length || notWired.length);
 const next = more
-  ? 'Send `say`. Then complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `notWired` lists, from the request and from what earlier steps give. Leave the rest. When there is nothing to complete, end here.'
+  ? 'Send `say`. Then complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `notWired` lists, from the request and from what earlier steps give. Any other plain name stands for what the start brings. Leave the rest. When there is nothing to complete, end here.'
   : 'Send `say` and end the turn.';
 const told = { ...answer, say, next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
 writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');

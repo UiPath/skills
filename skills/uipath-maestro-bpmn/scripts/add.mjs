@@ -59,7 +59,7 @@ if (spliced.error) fail('place', spliced.error);
 writeFileSync(edited, spliced.source);
 const recorded = join('.flow-sdk', 'bindings.json');
 const checked = await run(['maestro', 'bpmn', 'check', edited, '--source', '--baseline', bpmn, ...(existsSync(join(cwd, recorded)) ? ['--bindings', recorded] : []), '--output', 'json'], cwd);
-const open = [...ir.unbound.map((n) => n.id), ...all(ir).filter((s) => s.el && blank(s.el, s.target) && !done(s)).map((s) => s._id)], left = (d) => open.some((x) => d.NodeId === x || (!d.NodeId && d.Message?.includes(`"${x}"`)));
+const open = [...ir.unbound.map((n) => n.id), ...all(ir).filter((s) => s.el && blank(s.el, s.target) && !done(s)).map((s) => s._id), ...all(ir).filter((s) => s.missing).map((s) => s._id)], left = (d) => open.some((x) => d.NodeId === x || (!d.NodeId && d.Message?.includes(`"${x}"`)));
 // the flow the new steps are put on counts as edited, but only its end moved: no condition now was no condition then
 const bad = (checked.data?.Diagnostics ?? []).filter((d) => d.Level === 'error' && d.Origin !== 'pre-existing' && !(d.Code === 'MISSING_CONDITION_EXPRESSION' && d.NodeId === at.id) && !left(d));
 if (!checked.ok && (bad.length || !checked.data?.Diagnostics)) fail('Check', 'Check failed. Nothing was changed.', { detail: bad.length ? bad : checked.detail });

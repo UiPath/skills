@@ -503,13 +503,42 @@ test("a comment ends at its line, and a # in quotes, in code or on a word is tex
   assert.equal(ir.steps[0].script, "// a # b\nreturn 1 # 2");
 });
 
-test("a line that sets a value is written as an assignment, and one that only looks like it is refused", () => {
+test("a line that sets a value is written as an assignment, and a line of work is refused", () => {
   const { source } = build('when a claim arrives [bpmn:StartEvent]:\n  rating = rate it [BPMN.ScriptTask]\n    js: return { level: "low" }\n  risk = rating.level\n  tries = 0\n  note = "for {risk}"\n  if tries < 3:\n    risk = "high"');
   assert.match(source, /\.task\("setRisk", \{ name: "Set risk", set: \{ "risk": "=js:vars\.rating\.level" \} \}\)/);
   assert.match(source, /\.var\("tries", "number"\)/);
   assert.match(source, /set: \{ "note": "=js:\\"for \\" \+ vars\.risk" \}/);
   assert.match(source, /\.task\("setRisk2".*"risk": "high"/);
-  assert.match(build("when a claim arrives [bpmn:StartEvent]:\n  queue = lookup").errors.join(), /line 2 .*no step sets "lookup".*element id/);
+  assert.match(build("when a claim arrives [bpmn:StartEvent]:\n  queue = look up the queue").errors.join(), /line 2 .*element id.*double quotes/);
+});
+
+test("a plain word nothing sets is text, and a word something sets or reads is that value", () => {
+  const set = (body) => build("when a claim arrives [bpmn:StartEvent]:\n" + body).source.match(/set: \{ "outcome": ("[^}]*") \}/)[1];
+  assert.equal(set("  outcome = settled"), '"settled"');
+  assert.equal(set("  verdict = judge it [bpmn:ServiceTask]\n  outcome = verdict"), '"=js:vars.verdict"');
+  assert.equal(set("  if amount > 5:\n    outcome = amount"), '"=js:vars.amountIn"');
+  assert.equal(set("  outcome = claimState"), '"=js:vars.claimStateIn"', "one in the form of a name is what the start brings");
+});
+
+test("a name in words is one name wherever it is read", () => {
+  const { errors, source } = build('when a claim arrives [bpmn:StartEvent]:\n  review limit = 1000\n  if total > review limit:\n    note = "over review limit"\n    top = review limit * 2');
+  assert.equal(errors, undefined);
+  assert.match(source, /set: \{ "reviewLimit": "=js:1000" \}/);
+  assert.match(source, /when: "=js:vars\.totalIn > vars\.reviewLimit", label: "Total > review limit"/);
+  assert.match(source, /"note": "over review limit"/);
+  assert.match(source, /"top": "=js:vars\.reviewLimit \* 2"/);
+});
+
+test("a count starts from nothing, and a loop that counts takes its items one at a time", () => {
+  const { errors, source } = build('when a claim arrives [bpmn:StartEvent]:\n  for each line in lines:\n    book it [bpmn:ServiceTask]\n      on error:\n        failed = failed + 1\n    list = list + "; " + line.name\n  share = failed / (failed + total)\n  for each part in parts:\n    pack it [bpmn:Task]');
+  assert.equal(errors, undefined);
+  assert.match(source, /"failed": "=js:\(vars\.failed \|\| 0\) \+ 1"/);
+  assert.match(source, /"list": "=js:\(vars\.list \|\| \\"\\"\) \+ \\"; \\" \+ iterator\[0\]\.item\.name"/);
+  assert.match(source, /"share": "=js:vars\.failed \/ \( vars\.failed \+ vars\.totalIn \)"/);
+  assert.match(source, /itemVar: "iterator\[0\]", sequential: true/);
+  assert.match(source, /itemVar: "iterator\[1\]" \}/);
+  assert.match(source, /\.var\("failed", "number"\)/);
+  assert.deepEqual(["a + (b", "a (+ b)", "a + + b", "follow-up", "a + two words"].map(valueOf), [null, null, null, null, null]);
 });
 
 test("retry goes on the step, before its own on error, and only on work a system does", () => {
@@ -532,7 +561,19 @@ test("a person's step gives the button they pressed; who they are is not made up
   const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  approval = approve it [Actions.HITL]\n  if approval.decision is approved:\n    pay it [bpmn:Task]");
   assert.match(source, /when: "=js:vars\.approval == \\"approved\\""/);
   const { errors } = build("when a claim arrives [bpmn:StartEvent]:\n  repeat:\n    approval = approve it [Actions.HITL]\n  until approval.approver is not claim.sender");
-  assert.match(errors.join(), /^line 4 .*who they are is not known/);
+  assert.match(errors.join(), /^line 4 .*does not know who did "approval"/);
+  const kept = build("when a claim arrives [bpmn:StartEvent]:\n  repeat:\n    approval = approve it [Actions.HITL]\n      approver <- completedBy\n  until approval is approved and approver is not claim.sender");
+  assert.match(kept.errors.join(), /^line 4 .*does not know who/);
+});
+
+test("what later lines read from a person's step is a field they fill in", () => {
+  const { errors, source } = build('when a claim arrives [bpmn:StartEvent]:\n  choice = pick a queue [Actions.HITL]\n    ask reason\n  queue = choice.queue\n  if choice is accept and choice.amount > 5:\n    note = "{choice.reason}: {choice.outcome}"\n    pay it [bpmn:Task]');
+  assert.equal(errors, undefined);
+  assert.match(source, /"label":"Queue","type":"string","direction":"output","variable":"choiceQueue"/);
+  assert.match(source, /"queue": "=js:vars\.choiceQueue"/);
+  assert.match(source, /vars\.choice == \\"accept\\" && vars\.choiceAmount > 5/);
+  assert.match(source, /"type":"number","direction":"output","variable":"choiceAmount"/);
+  assert.match(source, /vars\.reason \+ \\": \\" \+ vars\.choice"/);
 });
 
 test("a value is text, a number, a name, code or JSON, and text that starts with = stays text at any depth", () => {
@@ -566,7 +607,7 @@ const wired = async (outline) => {
   ir.startEl = ir.when.el; ir.startTarget = ir.when.target;
   if (!errors.length) errors.push(...await binder(async (a) => answers(a), ".").bind(ir));
   if (!errors.length) errors.push(...plan(ir));
-  return { errors, source: errors.length ? null : emit(ir) };
+  return { errors, ir, source: errors.length ? null : emit(ir) };
 };
 
 test("a job named on its step's line is bound, with what it takes and gives", async () => {
@@ -579,10 +620,20 @@ test("a job named on its step's line is bound, with what it takes and gives", as
 test("a name, a value or a result the resource does not have is refused with what there is", async () => {
   const step = (tag, body) => `when mail arrives [bpmn:StartEvent]:\n  triage = sort the mail [Orchestrator.StartAgentJob -> ${tag}]\n${body}`;
   assert.match((await wired(step("Triag", '    message = "x"'))).errors.join(), /there is no agent "Triag"; there is Triage \(Shared/);
-  assert.match((await wired(step("Triage", ""))).errors.join(), /needs message \(string\)/);
+  const open = await wired(step("Triage", ""));
+  assert.deepEqual(open.errors, [], "a value that is missing does not cost the step its resource");
+  assert.match(open.ir.unwired.join(), /Sort the mail: message \(string/);
   assert.match((await wired(step("Triage", '    message = "x"\n    colour = "red"'))).errors.join(), /line 4 .*takes no "colour"; it takes message/);
   assert.match((await wired(step("Triage", '    message = "x"\n  if triage.score is high:\n    call [bpmn:Task]'))).errors.join(), /gives no "score"; it gives urgent/);
   assert.match((await wired(step("Triage Export", '    message = "x"'))).errors.join(), /there is no agent/, "a process of another kind is not taken");
+});
+
+test("a connector step keeps its connection when an input is still open, which is left blank and told", () => {
+  const { ir } = build("when a claim arrives [bpmn:StartEvent]:\n  post it [bpmn:ServiceTask]\n    text = \"hi\"");
+  Object.assign(ir.steps[0], { wire: { kind: "connector", name: "send", operation: "send", connectorKey: "chat", binding: "connection1", takes: { channel: { type: "string", required: true, lookup: "channels" }, text: { type: "string", required: true }, size: { type: "number", required: true } } } });
+  assert.deepEqual(plan(ir), []);
+  assert.match(emit(ir), /\.connector\("postIt", "chat", "send", \{ "channel": "", "size": "=js:null", "text": "hi" \}/);
+  assert.deepEqual(ir.unwired, ["Post it: channel (string; fixed text)", "Post it: size (number)"]);
 });
 
 test("a connector's page is read for its inputs, required ones and fixed choices apart", () => {

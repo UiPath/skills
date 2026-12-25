@@ -23,30 +23,56 @@ export function lands(s) {
 // The outline's lines that read a name in a way the process cannot follow, one message each. `held` has the names a process
 // that exists already holds. Run once the elements are known, before anything is written.
 const PRESSED = /^(decision|outcome|result|status|action|answer|response|choice)$/i;
+// Who did a person's step is not known to the process.
+const WHO = /^(who|by|person|(approver|reviewer|assignee|user)(_?(name|id|email))?|(approved|completed|reviewed|rejected|decided|done|signed)_?by)$/i;
 export function misread(ir, held = new Map()) {
-  const errors = [], every = all(ir), set = new Set([...held.keys(), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
+  const errors = [], every = all(ir);
+  asText(ir, every, held);
+  const set = new Set([...held.keys(), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
   const pressed = new Set(every.filter((s) => s.out && isForm(s)).map((s) => s.out));
   for (const s of every) if (s.out && !isForm(s)) pressed.delete(s.out);
   const at = (x) => `line ${x.n} "${x.src}"`;
-  for (const s of every) if (s.t === 'set') { const x = s.values[0].value.name; if (x && !x.includes('.') && !set.has(x)) errors.push(`${at(s)}: no step sets "${x}"; if this line is work to do, end it with its element id in square brackets`); }
+  const nobody = (x, n) => errors.push(`${at(x)}: the process does not know who did "${n}", only which button they pressed. Drop this check, and show the person what they need to judge it with "show <name>"`);
+  // "amount <- amount" under a person's step is a field they fill in
+  for (const s of every) if (s.sets && isForm(s) && !s.bind) {
+    for (const x of s.sets) if (WHO.test(x.from) || WHO.test(x.name)) nobody(x, s.label); else if (PRESSED.test(x.from) && !s.out) s.out = x.name; else if (!(s.asks ??= []).includes(x.name)) s.asks.push(x.name);
+    delete s.sets;
+  }
+  if (errors.length) return errors;
   if (!pressed.size) return errors;
   // a person's step gives the button they pressed, as text: "approval.decision is approved" says that in other words
   const read = (text) => text.replace(/\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)\b/g, (all, root, f) => (pressed.has(root) && PRESSED.test(f) ? root : all));
-  const wrong = (x, names) => { const n = names.find((k) => k.includes('.') && pressed.has(k.split('.')[0])); if (n) errors.push(`${at(x)}: "${n.split('.')[0]}" is only the button the person presses. What they type is kept with "ask <name>" under their step; who they are is not known to the process, so drop such a check and show them what they need to judge it with "show <name>"`); };
+  // and "approval.amount" is a field they fill in, which their step then asks for
+  const typed = (x, text) => text.replace(/\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)\b/g, (all_, root, f) => {
+    if (!pressed.has(root)) return all_;
+    if (WHO.test(f)) { nobody(x, root); return all_; }
+    const steps = every.filter((s) => s.out === root), own = steps.some((s) => s.asks?.includes(f)) ? f : root + f.charAt(0).toUpperCase() + f.slice(1);
+    for (const s of steps) if (!(s.asks ??= []).includes(own)) { s.asks.push(own); (s.askedAs ??= {})[own] = f; }
+    return own;
+  });
+  const value = (x, v) => { for (const k of ['name', 'js']) if (v[k]) v[k] = typed(x, read(v[k])); v.parts?.forEach((p) => p.name && value(x, p)); };
   for (const s of every) {
-    for (const x of s.values ?? []) wrong(x, valueReads(x.value));
-    wrong(s, [...(s.shows ?? []), ...(s.script ? valueReads({ js: s.script }) : [])]);
+    for (const x of s.values ?? []) value(x, x.value);
+    if (s.shows) s.shows = s.shows.map((n) => typed(s, read(n)));
+    if (s.script) s.script = s.script.replace(/\bvars\.[\w.]+/g, (n) => typed(s, read(n.slice(5))).replace(/^/, 'vars.'));
+    if (s.t === 'loop') s.list = typed(s, s.list);
     const lines = [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => [a, 'text', a]), ...(s.until ? [[s, 'until', s.untilAt]] : [])];
-    for (const [o, k, x] of lines) { o[k] = read(o[k]); if (o.says) o.says = read(o.says); wrong(x, [...o[k].matchAll(/\b[A-Za-z_]\w*\.[A-Za-z_]\w*/g)].map((m) => m[0].replace(/^vars\./, ''))); }
+    for (const [o, k, x] of lines) { if (o.says) o.says = read(o.says); o[k] = o[k].split(/("[^"]*")/).map((t, i) => (i % 2 ? t : t.replace(/\bvars\.([\w.]+)|[A-Za-z_][\w.]*/g, (all_, n) => (n ? `vars.${typed(x, read(n))}` : typed(x, read(all_)))))).join(''); }
   }
-  return errors;
+  return [...new Set(errors)];
+}
+// A plain word that nothing sets or reads is text: "outcome = settled". One in the form of a name is left as one.
+function asText(ir, every, held) {
+  const words = every.filter((s) => s.t === 'set' && /^[A-Za-z]+$/.test(s.values[0].value.name ?? '') && !/[a-z][A-Z]/.test(s.values[0].value.name));
+  const known = new Set([...held.keys(), ...every.flatMap((s) => [...setsOf(s), ...(s.t === 'loop' ? [s.item] : [])]), ...reads(ir, words).map((x) => x.split('.')[0])]);
+  for (const s of words) if (!known.has(s.values[0].value.name)) s.values[0].value = { lit: s.values[0].value.name };
 }
 
 // Everything the outline reads, as written: "claim", "triage.rationale".
-function reads(ir) {
+function reads(ir, but = []) {
   const out = [];
   for (const s of all(ir)) {
-    for (const x of s.values ?? []) out.push(...valueReads(x.value));
+    if (!but.includes(s)) for (const x of s.values ?? []) out.push(...valueReads(x.value));
     out.push(...(s.shows ?? []), ...(s.script ? valueReads({ js: s.script }) : []));
     if (s.t === 'loop') out.push(s.list);
     for (const t of [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), ...(s.until ? [s.until] : [])]) {
@@ -87,7 +113,8 @@ export function plan(ir) {
         // a value the process holds under the argument's own name needs no line
         const same = !t.lookup && [...known].find((x) => x.toLowerCase() === k.toLowerCase());
         if (same) (s.values ??= []).push({ name: k, value: { name: same }, n: s.n, src: s.src });
-        else if (t.required) errors.push(`${at(s)}: "${w.name}" needs ${k} (${t.type}${t.help ? `: ${t.help}` : ''}); add "${k} = …" under the step${t.choices?.length ? `, one of ${t.choices.map((c) => `"${c}"`).join(', ')}` : ''}`);
+        // the step keeps its resource, and what is still open is told
+        else if (t.required) (s.missing ??= []).push({ name: k, type: t.type, says: `${k} (${t.type}${t.help ? `: ${t.help}` : ''}${t.choices?.length ? `; one of ${t.choices.slice(0, 20).map((c) => `"${c}"`).join(', ')}` : t.lookup ? '; fixed text' : ''})` });
       }
     }
     if (!w.gives) { if (s.out) s.keep = null; continue; }

@@ -62,8 +62,17 @@ export function valueOf(text) {
     return bits.length === 1 ? { lit: v } : { parts: bits.map((b, i) => (i % 2 ? { name: b } : { lit: b })).filter((b) => b.name || b.lit) };
   }
   if (/^[[{]/.test(t)) try { return { lit: JSON.parse(t) }; } catch { return null; }
-  return NAME.test(t) ? { name: t } : null;
+  if (NAME.test(t)) return { name: t };
+  // a sum of names, numbers and quoted text, each operator between spaces: "failed + 1", "price * 1.2"
+  const bits = t.match(/"(?:[^"\\]|\\.)*"|\S+/g) ?? [], sum = bits.flatMap((b) => (b[0] === '"' ? [b] : b.split(/([()])/).filter(Boolean)));
+  const isOperator = (b) => /^[-+*/%]$/.test(b), isValue = (b) => b[0] === '"' || /^-?\d+(\.\d+)?$/.test(b) || NAME.test(b);
+  let shape = sum.map((b) => (/^[()]$/.test(b) ? b : isOperator(b) ? 'o' : isValue(b) ? 'v' : '?')).join('');
+  for (let was; was !== shape;) { was = shape; shape = shape.replace(/\(v(ov)*\)/g, 'v'); }
+  if (!sum.some(isOperator) || !/^v(ov)*$/.test(shape)) return null;
+  return { js: sum.map((b) => (NAME.test(b) ? `vars.${b}` : b)).join(' '), type: sum.some((b) => b[0] === '"') ? 'string' : 'number' };
 }
+// What a line says is counted or built up from itself starts from nothing: "failed = failed + 1".
+const fromNothing = (value, name) => (value?.type ? { ...value, js: value.js.replace(new RegExp(`\\bvars\\.${name}\\b(?!\\.)`, 'g'), `(vars.${name} || ${value.type === 'string' ? '""' : 0})`), own: new RegExp(`\\bvars\\.${name}\\b`).test(value.js) } : value);
 // The variables an expression reads, as written: vars.a.b -> "a.b".
 export const jsReads = (code) => [...code.matchAll(/\bvars\.([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)/g)].map((m) => m[1]);
 // Everything a value reads.
@@ -122,6 +131,16 @@ export function parse(text) {
     return { n: k + 1, ind, raw, s: (inCode || /^\s*js:/.test(raw) ? raw : uncomment(raw)).trim() };
   }).filter((l) => l.s);
   const bad = (l, why) => errors.push(`line ${l.n} "${l.s ?? l.src}": ${why}`); // a raw line, or a node
+  // a name may be written in words: "review limit = 1000" is read as reviewLimit wherever a line reads a value
+  const inWords = (s) => /^([A-Za-z_]\w*(?: [A-Za-z_]\w*){0,3})\s*=(?!=)\s*(.+)$/.exec(s.replace(/^(?:set|let)\s+(?=\S+(?: \S+)*\s*=)/i, '')), join = (s) => s.split(' ').map((w, k) => (k ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
+  const phrases = new Map(), above = [];
+  for (const l of lines) {
+    while (above.length && above[above.length - 1].ind >= l.ind) above.pop();
+    const m = above[above.length - 1]?.s.endsWith(':') && inWords(l.s);
+    if (m && m[1].includes(' ')) phrases.set(m[1], join(m[1]));
+    above.push(l);
+  }
+  const named = (text) => (phrases.size ? text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x : [...phrases].reduce((t, [p, n]) => t.replace(new RegExp(`\\b${p}\\b`, 'g'), n), x))).join('') : text);
   let i = 0;
   const block = (ind, inRace) => { const out = []; while (i < lines.length && lines[i].ind > ind) { const k = node(inRace); if (k) out.push(k); } return out; };
   const isHandler = (k) => k.t === 'handler';
@@ -167,7 +186,7 @@ export function parse(text) {
         return { ...h, steps };
       }
       if (pin) { bad(l, 'only "when" and "on …" blocks take an element tag'); kids(); return null; }
-      if ((m = /^(else if|if)\s+(.+)$/i.exec(head))) return { t: 'arm', n: l.n, src: l.s, kw: m[1].toLowerCase(), text: m[2], says: says(m[2]), steps: plain(kids()) };
+      if ((m = /^(else if|if)\s+(.+)$/i.exec(head))) return { t: 'arm', n: l.n, src: l.s, kw: m[1].toLowerCase(), text: named(m[2]), says: says(m[2]), steps: plain(kids()) };
       if (/^else$/i.test(head)) return { t: 'arm', n: l.n, src: l.s, kw: 'else', text: 'Otherwise', steps: plain(kids()) };
       if (/^any of$/i.test(head)) return { t: 'choose', n: l.n, src: l.s, inclusive: true, arms: only(l, kids(), (k) => k.t === 'arm', '"any of" holds only "if" and "else" blocks') };
       if (/^in parallel$/i.test(head)) return { t: 'fork', n: l.n, src: l.s, branches: only(l, kids(), (k) => k.t === 'branch', '"in parallel" holds only "branch:" blocks').map((k) => k.steps) };
@@ -177,11 +196,11 @@ export function parse(text) {
         // an arm is the event it waits for: its tag, else a timer when it names a duration, else a message
         return { t: 'race', n: l.n, src: l.s, arms: arms.map((k) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+/i, ''), timer: k.timer, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', steps: k.steps })) };
       }
-      if ((m = /^for each\s+(\w+)\s+in\s+(.+?)(,?\s*one at a time)?$/i.exec(head))) return { t: 'loop', n: l.n, src: l.s, item: m[1], list: m[2].trim(), sequential: !!m[3], label: `For each ${m[1]}`, ...split(kids()) };
+      if ((m = /^for each\s+(\w+)\s+in\s+(.+?)(,?\s*one at a time)?$/i.exec(head))) return { t: 'loop', n: l.n, src: l.s, item: m[1], list: named(m[2].trim()), sequential: !!m[3], label: `For each ${m[1]}`, ...split(kids()) };
       if ((m = /^group\s+(.+)$/i.exec(head))) return { t: 'block', n: l.n, src: l.s, label: m[1].trim(), ...split(kids()) };
       if (/^repeat$/i.test(head)) {
         const steps = plain(kids());
-        if (lines[i] && lines[i].ind === l.ind && (m = /^until\s+(.+)$/i.exec(lines[i].s))) { const u = lines[i++]; return { t: 'repeat', n: l.n, src: l.s, steps, until: m[1], untilAt: { n: u.n, src: u.s } }; }
+        if (lines[i] && lines[i].ind === l.ind && (m = /^until\s+(.+)$/i.exec(lines[i].s))) { const u = lines[i++]; return { t: 'repeat', n: l.n, src: l.s, steps, until: named(m[1]), says: says(m[1]), untilAt: { n: u.n, src: u.s } }; }
         bad(l, 'a "repeat:" block ends with "until <condition>" on the line after it, at the same indent as "repeat:"');
         return { t: 'repeat', n: l.n, src: l.s, steps, until: 'done is true' };
       }
@@ -204,17 +223,17 @@ export function parse(text) {
         return { t: 'task', n: l.n, src: l.s, label: short(head), timer: d, pin: KEYWORD_ELEMENT.waitTimer, at: 'step', handlers: handlersOnly(l, kids()) };
       }
       // "<name> = <value>": the process sets a variable, with no step's work in it
-      if ((m = /^([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$/.exec(head)) && valueOf(m[2])) return { t: 'set', n: l.n, src: l.s, label: short(`Set ${m[1]}`), out: m[1], values: [{ name: m[1], value: valueOf(m[2]), n: l.n, src: l.s }], ...noKids(l, 'a value') };
+      if ((m = inWords(head)) && valueOf(named(m[2]))) { const out = join(m[1]); return { t: 'set', n: l.n, src: l.s, label: short(`Set ${m[1]}`), out, values: [{ name: out, value: fromNothing(valueOf(named(m[2])), out), n: l.n, src: l.s }], ...noKids(l, 'a value') }; }
       if (/^retry\b/i.test(head)) bad(l, '"retry" goes under the step to try again, as "retry 3 times, 1 minute apart"');
       else if (/^until\b/i.test(head)) bad(l, '"until" goes right after its "repeat:" block, at the same indent as "repeat:"');
       else if (/^(else|if|when|for each|in parallel|any of|repeat|group|branch|on|after|every)\b/i.test(head)) bad(l, 'a block line ends with ":"');
-      else bad(l, 'end each step with its element id in square brackets, or use a keyword');
+      else bad(l, `end each step with its element id in square brackets, or use a keyword${m ? '; a fixed text goes in double quotes' : ''}`);
       kids(); return null;
     }
     if (/^when\b/i.test(head)) { bad(l, 'the "when" line ends with ":"'); kids(); return null; }
     // a step: [name =] what happens, who or what does it [element id]; "on …" handlers may sit under it
-    const a = /^([A-Za-z_]\w*)\s*=\s*(.+)$/.exec(head), sentence = a ? a[2] : head;
-    return { t: 'task', n: l.n, src: l.s, label: short(sentence), text: sentence, out: a?.[1], pin, at: 'step', timer: duration(sentence), message: sentence, ...(bind ? { bind } : {}), ...stepBody(l) };
+    const a = !/^(set|let|make|mark|update|calculate|compute)\s/i.test(head) && inWords(head), sentence = a ? a[2] : head;
+    return { t: 'task', n: l.n, src: l.s, label: short(sentence), text: sentence, out: a ? join(a[1]) : undefined, pin, at: 'step', timer: duration(sentence), message: sentence, ...(bind ? { bind } : {}), ...stepBody(l) };
   }
   // "<element id> -> <resource> (<folder>)", with ": <operation>" after it for a connector
   function boundTo(l, tag) {
@@ -247,7 +266,7 @@ export function parse(text) {
       } else if ((m = /^([A-Za-z_]\w*)\s*<-\s*(\S.*)$/.exec(k.s))) { i++; sets.push({ name: m[1], from: m[2].trim(), n: k.n, src: k.s }); }
       else if (!k.s.endsWith(':') && (m = /^"?([A-Za-z_$][^="]*?)"?\s*=\s*(.+)$/.exec(k.s)) && (/^(js:|"|[[{])/.test(m[2]) || !TAG.test(m[2]))) {
         i++;
-        const value = valueOf(m[2]);
+        const value = valueOf(named(m[2]));
         if (!value) bad(k, 'a value is "text" in double quotes, a number, a name the process holds, or js: <expression>');
         else values.push({ name: m[1].trim(), value, n: k.n, src: k.s });
       } else {
