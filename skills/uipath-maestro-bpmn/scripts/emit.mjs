@@ -156,7 +156,7 @@ if (!named.has(name) && plain) {
   // an action with no resource yet: the user is told, and wiring binds it
   const unbound = (step, el, id, sets) => ir.unbound.push({ step: short(step), id, type: el.variantOf ?? el.id, ...(sets ? { sets: [sets] } : {}) });
   // a timer whose text names no duration it can read waits 1 day, and the user is told
-  const timed = (n, label) => { if (n.target?.def === 'bpmn:TimerEventDefinition' && !n.timer) ir.times.push(`"${short(label)}" waits 1 day`); };
+  const timed = (n, label) => { if (n.target?.def === 'bpmn:TimerEventDefinition' && !n.timer) ir.times.push(`"${short(label)}" waits 1 day`); else if (n.timer && !n.timer.cycle && /\bmonths?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" waits ${n.timer.slice(1, -1)} days`); };
   // Where a step's results go: a variable the step owns takes the result as an output; one that another step also sets, or that
   // outlives the group or loop the step is in, belongs to the process and is updated.
   const outputs = (s, sid) => {

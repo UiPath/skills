@@ -5,12 +5,13 @@
 const UNIT = { second: 'S', sec: 'S', minute: 'M', min: 'M', hour: 'H', hr: 'H', day: 'D', week: 'W', month: 'MO' };
 const WORDNUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 
-// "3 days", "an hour", "30 minutes" -> ISO-8601 duration, or null.
+// "3 days", "an hour", "30 minutes" -> ISO-8601 duration, or null. The engine reads days, hours, minutes and seconds only, and
+// a schedule in months besides: a week is 7 days, and a month that is waited for is 30.
 export function duration(text) {
   const m = /\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten)\s+(second|sec|minute|min|hour|hr|day|week|month)s?\b/i.exec(text);
   if (!m) return null;
   const n = /^\d+$/.test(m[1]) ? Number(m[1]) : WORDNUM[m[1].toLowerCase()], u = UNIT[m[2].toLowerCase()];
-  return u === 'MO' ? `P${n}M` : u === 'D' || u === 'W' ? `P${n}${u}` : `PT${n}${u}`;
+  return u === 'MO' ? `P${n * 30}D` : u === 'W' ? `P${n * 7}D` : u === 'D' ? `P${n}D` : `PT${n}${u}`;
 }
 
 // "every day at 08:00", "every Monday at 9am", "every 2 weeks", "monthly on the 15th" -> { period, time, weekday, monthDay,
@@ -21,13 +22,13 @@ const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 
 export function schedule(text) {
   const t = text.toLowerCase();
   if (!/\bevery\b|\bdaily\b|\bweekly\b|\bhourly\b|\bmonthly\b|\bnightly\b|\bquarterly\b|\byearly\b|\bannually\b|\b(bi-?weekly|fortnightly)\b|\beach (day|week|month|quarter|year|hour|minute|morning|night)\b/.test(t)) return null;
-  const iso = (n, u) => (['second', 'minute', 'hour'].includes(u) ? `PT${n}${u[0].toUpperCase()}` : u === 'month' ? `P${n}M` : u === 'quarter' ? `P${3 * n}M` : u === 'fortnight' ? `P${2 * n}W` : `P${n}${u[0].toUpperCase()}`);
+  const iso = (n, u) => (['second', 'minute', 'hour'].includes(u) ? `PT${n}${u[0].toUpperCase()}` : u === 'month' ? `P${n}M` : u === 'quarter' ? `P${3 * n}M` : u === 'year' ? `P${12 * n}M` : u === 'day' ? `P${n}D` : `P${n * (u === 'fortnight' ? 14 : 7)}D`);
   // "every two weeks", "every 2nd week", "every second week"; a count before a weekday counts weeks: "every other Friday"
   const every = new RegExp(`\\b(?:every|each)\\s+(?:(\\d+)(?:st|nd|rd|th)?\\s+|(${Object.keys(COUNT).join('|')})\\s+)?(second|minute|hour|day|week|month|fortnight|quarter|year|${DAYS.join('|')})s?\\b`).exec(t);
   const days = DAYS.filter((d) => new RegExp(`\\b${d}s?\\b`).test(t)), md = /\b(\d{1,2})(?:st|nd|rd|th)\b/.exec(every ? t.replace(every[0], ' ') : t);
   const ofMonth = /\bof (the|each|every) month\b/.test(t);
   const period = every && !(md && ofMonth && !days.length) ? iso(Number(every[1] ?? COUNT[every[2]] ?? 1), DAYS.includes(every[3]) ? 'week' : every[3])
-    : /\b(bi-?weekly|fortnightly)\b/.test(t) ? 'P2W' : /\bquarterly\b/.test(t) ? 'P3M' : /\b(yearly|annually)\b/.test(t) ? 'P1Y' : /\bhourly\b/.test(t) ? 'PT1H' : /\bweekly\b/.test(t) || days.length ? 'P1W' : /\bmonthly\b/.test(t) || md && ofMonth ? 'P1M' : 'P1D';
+    : /\b(bi-?weekly|fortnightly)\b/.test(t) ? 'P14D' : /\bquarterly\b/.test(t) ? 'P3M' : /\b(yearly|annually)\b/.test(t) ? 'P12M' : /\bhourly\b/.test(t) ? 'PT1H' : /\bweekly\b/.test(t) || days.length ? 'P7D' : /\bmonthly\b/.test(t) || md && ofMonth ? 'P1M' : 'P1D';
   const ok = days.length <= 1 && !(days.length && ofMonth) && !/\b(weekdays?|business days?|working days?|weekends?|first|last|bi-?weekly|twice|times an?|times per)\b/.test(t) && (!md || period.endsWith('M') && !period.startsWith('PT'));
   const c = /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/.exec(t) ?? /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/.exec(t);
   let time = /\bnoon\b/.test(t) ? '12:00' : /\bmidnight\b/.test(t) ? '00:00' : null;
@@ -106,7 +107,7 @@ export const says = (text) => { const m = /^(?:(.+?),\s*)?js:\s*(.+)$/.exec(text
 
 // a resource's name or folder may hold a pair of brackets of its own: [… -> Triage (Shared/[Fusion] Claims)]
 const TAG = /^(.*?\S)\s*\[((?:[^[\]]|\[[^[\]]*\])+)\]$/;
-const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <duration>, meanwhile", "on message <name>", or "on <event> [element id]"';
+const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <duration>, meanwhile", "every <duration>, meanwhile", "on message <name>", or "on <event> [element id]"';
 
 // Each node carries `n` (its line, counting the "when" line as line 1) and `src` (the line as written), and `pin` with
 // `at` when it names an element: `at` is where the element stands (start, step, end, boundary, eventStart, raceArm).
@@ -139,6 +140,8 @@ export function parse(text) {
     if ((m = /^on error\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'error', code: m[1].trim() || null };
     if ((m = /^on timeout\s+(.+)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'timer', timer: duration(m[1]) };
     if ((m = /^after\s+(.+)$/i.exec(e)) && meanwhile) return { ...base, kind: 'timer', timer: duration(m[1]) };
+    // "every 3 days, meanwhile": again and again while the step goes on
+    if (/^every\s/i.test(e)) return { ...base, kind: 'timer', meanwhile: true, timer: schedule(e) && { cycle: `R/${schedule(e).period}` } };
     if ((m = /^on message\s+(.+)$/i.exec(e))) return { ...base, kind: 'message', message: m[1].trim() };
     if ((m = /^on\s+(.+)$/i.exec(e)) && !/^(error|timeout)\b/i.test(m[1])) return { ...base, kind: 'event', message: m[1].trim(), timer: duration(m[1]) };
     return null;
@@ -157,7 +160,7 @@ export function parse(text) {
         if (!pin) bad(l, 'end the "when" line with its start element in square brackets, before the colon');
         return { t: 'when', n: l.n, src: l.s, trigger: m[1].trim(), pin, at: 'start', steps: kids() };
       }
-      const h = /^(on|after)\b/i.test(head) && handler(l, head, pin);
+      const h = /^(on|after|every)\b/i.test(head) && handler(l, head, pin);
       if (h) {
         const steps = plain(kids());
         if (h.kind === 'timer' && !h.timer) bad(l, 'no duration, such as "3 days"');
@@ -204,7 +207,7 @@ export function parse(text) {
       if ((m = /^([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$/.exec(head)) && valueOf(m[2])) return { t: 'set', n: l.n, src: l.s, label: short(`Set ${m[1]}`), out: m[1], values: [{ name: m[1], value: valueOf(m[2]), n: l.n, src: l.s }], ...noKids(l, 'a value') };
       if (/^retry\b/i.test(head)) bad(l, '"retry" goes under the step to try again, as "retry 3 times, 1 minute apart"');
       else if (/^until\b/i.test(head)) bad(l, '"until" goes right after its "repeat:" block, at the same indent as "repeat:"');
-      else if (/^(else|if|when|for each|in parallel|any of|repeat|group|branch|on|after)\b/i.test(head)) bad(l, 'a block line ends with ":"');
+      else if (/^(else|if|when|for each|in parallel|any of|repeat|group|branch|on|after|every)\b/i.test(head)) bad(l, 'a block line ends with ":"');
       else bad(l, 'end each step with its element id in square brackets, or use a keyword');
       kids(); return null;
     }

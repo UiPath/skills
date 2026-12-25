@@ -471,12 +471,25 @@ test("an arm of \"wait for first of\" may hold nothing, and any other block may 
 // ---------- the outline's own words ----------
 test("a schedule keeps its count in words, and says so when one interval cannot hold it", () => {
   const p = (x) => { const c = schedule(x); return [c.period, c.weekday, c.monthDay, c.ok]; };
-  for (const x of ["every two weeks on Friday at 4 pm", "every 2 weeks on Friday", "every second week on Friday", "every other Friday", "every 2nd Friday"]) assert.deepEqual(p(x), ["P2W", 5, null, true], x);
+  for (const x of ["every two weeks on Friday at 4 pm", "every 2 weeks on Friday", "every second week on Friday", "every other Friday", "every 2nd Friday"]) assert.deepEqual(p(x), ["P14D", 5, null, true], x);
+  assert.deepEqual(["every Monday", "every year", "quarterly"].map((x) => p(x)[0]), ["P7D", "P12M", "P3M"], "the engine reads no weeks and no years");
   assert.equal(p("every second")[0], "PT1S");
   assert.equal(p("every three days")[0], "P3D");
   assert.deepEqual(p("every 15th of the month"), ["P1M", null, 15, true]);
   for (const x of ["biweekly", "twice a day, every day", "every 3rd Friday of the month", "every Monday and Friday"]) assert.equal(p(x)[3], false, x);
   assert.equal(schedule("an order arrives"), null);
+});
+
+test("a wait is written in days at most, and a month is said to be 30 of them", () => {
+  const list = { Entries: [...LIST.Entries, el("bpmn:IntermediateCatchEvent|bpmn:TimerEventDefinition", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:TimerEventDefinition")])] };
+  const { source, ir } = build("when a claim arrives [bpmn:StartEvent]:\n  wait two weeks\n  wait 1 month", list);
+  assert.deepEqual([...source.matchAll(/timer: "([^"]+)"/g)].map((m) => m[1]), ["P14D", "P30D"]);
+  assert.deepEqual(ir.times, ['"Wait 1 month" waits 30 days']);
+});
+
+test("a reminder that comes every few days repeats while the step goes on", () => {
+  const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  pay it [bpmn:Task]\n    every 3 days, meanwhile:\n      remind them [bpmn:Task]", PARALLEL);
+  assert.match(source, /\.onTimer\(\{"cycle":"R\/P3D"\}, \{[^}]*interrupting: false \}/);
 });
 
 test("a comment ends at its line, and a # in quotes, in code or on a word is text", () => {
