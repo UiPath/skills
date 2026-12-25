@@ -26,17 +26,37 @@ Design system: CSS variables for light + dark, fonts, accent gradient palette, s
 
 ## `src/main.tsx`
 
-Standard Vite entry — imports `index.css` so the design system loads globally.
+Vite entry — imports `index.css` so the design system loads globally. Keep the error boundary: without it, one error while rendering leaves the task pane in Action Center blank, with no message.
 
 ```typescript
-import { StrictMode } from 'react'
+import { Component, StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 
+class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state: { error: Error | null } = { error: null }
+
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children
+    return (
+      <div role="alert" style={{ padding: 24 }}>
+        <h2>This form could not be displayed</h2>
+        <p>{String(this.state.error)}</p>
+      </div>
+    )
+  }
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )
 ```
