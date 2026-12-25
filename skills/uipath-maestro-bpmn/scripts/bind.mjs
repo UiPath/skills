@@ -1,8 +1,11 @@
 // Finds the resource a step names after "->", and what that resource takes and gives. Read-only, but for a connector's
 // operation, which `registry prepare` records in .flow-sdk beside the source. What was learned is kept in the result file,
 // so the next run asks for none of it again.
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
 import { all } from './elements.mjs';
-import { kindOf, words } from './lookup.mjs';
+import { inSolution, kindOf, words } from './lookup.mjs';
 import { JOB } from './recipes.mjs';
 
 const same = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
@@ -32,16 +35,33 @@ export function operationPage(page) {
   return { takes };
 }
 
+// The Maestro processes of a solution on this computer, by project name. Only these run without being deployed first.
+const MAESTRO = 'processorchestration', HERE = 'solution_folder';
+export function siblings(solution) {
+  const json = (f) => { try { return JSON.parse(readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch { return {}; } };
+  let files = []; try { files = readdirSync(solution).filter((f) => f.endsWith('.uipx')); } catch {}
+  return files.flatMap((f) => json(join(solution, f)).Projects ?? []).filter((p) => same(p.Type, MAESTRO) && typeof p.ProjectRelativePath === 'string').map((p) => {
+    const file = join(solution, p.ProjectRelativePath.replace(/\\/g, '/')), start = json(join(dirname(file), 'entry-points.json')).entryPoints?.[0], takes = fields(start?.input), gives = fields(start?.output);
+    // a process with nothing in and nothing out may only be unfinished, so that is not held against the step
+    return { name: json(file).Name ?? basename(dirname(file)), local: true, ...(Object.keys({ ...takes, ...gives }).length ? { takes, gives } : {}) };
+  });
+}
+// The folder of the solution a project is in, if any.
+export function solutionOf(dir) {
+  for (let d = dirname(dir); ; d = dirname(d)) { try { if (readdirSync(d).some((f) => f.endsWith('.uipx'))) return d; } catch {} if (d === dirname(d)) return undefined; }
+}
+
 // `seen` is what earlier runs learned: { kind, name, folder, key | id, connectorKey, folderKey, takes, gives }.
 // It holds for the account it was read with: `trust` takes it in once that is known to be the same one.
-export function binder(run, cwd) {
+// `solution` is the folder of the process's own solution, and `self` the process's name in it.
+export function binder(run, cwd, { solution, self } = {}) {
   const known = new Map(), asked = new Map();
   const ask = (args, at) => { const k = args.join(' '); if (!asked.has(k)) asked.set(k, run(args, at)); return asked.get(k); };
   const add = (kind, r) => { const k = keyOf(kind, r); if (!known.has(k)) known.set(k, { kind, ...r }); return known.get(k); };
 
   // What a resource takes and gives.
   async function detail(r) {
-    if (r.takes || r.unread) return r;
+    if (r.takes || r.unread || r.local) return r;
     if (r.kind.startsWith('Process') && r.key) {
       const g = await ask(['or', 'processes', 'get', r.key, '--output', 'json']);
       if (g.ok) Object.assign(r, { takes: fields(g.data.InputArgumentsSchema), gives: fields(g.data.OutputArgumentsSchema) }); else r.unread = g.message ?? 'its arguments could not be read';
@@ -78,23 +98,35 @@ export function binder(run, cwd) {
     }));
   }
 
+  // The enabled connections a process may use: not another person's own.
+  async function connections() {
+    const r = await ask(['is', 'connections', 'list', '--all-folders', '--output', 'json']);
+    if (!r.ok || !Array.isArray(r.data)) return { why: r.message ?? 'the lookup failed' };
+    const me = (await ask(['user', '--output', 'json'])).data, mine = (x) => [me?.UserId, me?.Email].some((y) => y && same(y, x.Owner));
+    const others = r.data.filter((x) => /['’]s workspace$/i.test(x.Folder ?? '') && !mine(x)), rest = r.data.filter((x) => !others.includes(x));
+    return { others, rest, rows: rest.filter((x) => x.State === 'Enabled') };
+  }
+
   // The one row a step names, or why there is not one.
   async function named(kind, type, b, noun) {
     const fits = (r) => r.kind === kind && same(r.name, b.name) && (b.folder === undefined || same(r.folder, b.folder));
-    let rows = [...known.values()].filter(fits);
+    const [base] = kind.split(':'), here = b.folder === undefined || same(b.folder, HERE);
+    // one in the process's own solution goes first: it is there before anything is deployed
+    const own = type === MAESTRO && here && solution ? siblings(solution).filter((x) => same(x.name, b.name) && !same(x.name, self)) : [];
+    if (own.length) return { row: add(kind, own[0]) };
+    let rows = [...known.values()].filter((r) => fits(r) && !r.local);
     if (!rows.length) {
-      const [base] = kind.split(':');
       const r = base === 'Rule' ? await ask(['rules', 'list', '--all-folders', '--limit', '10000', '--output', 'json'])
-        : base === 'Connection' ? await ask(['is', 'connections', 'list', '--all-folders', '--output', 'json'])
-        : await ask(['solution', 'resources', 'list', '--kind', base, '--search', b.name, '--limit', '100', '--source', 'remote', '--output', 'json']);
+        : base === 'Connection' ? await connections().then((c) => ({ ok: !c.why, message: c.why, data: c.rows, ...c }))
+        : await ask(['solution', 'resources', 'list', '--kind', base, '--search', b.name, '--limit', '100', ...inSolution(solution), '--output', 'json']);
       if (!r.ok || !Array.isArray(r.data)) return { why: `"${b.name}" could not be looked up: ${r.message ?? 'the lookup failed'}` };
       let list = r.data.filter((x) => base !== 'Process' || same(x.Type, type));
-      if (base === 'Connection') {
-        const me = (await ask(['user', '--output', 'json'])).data, mine = (x) => [me?.UserId, me?.Email].some((y) => y && same(y, x.Owner));
-        const others = list.filter((x) => /['’]s workspace$/i.test(x.Folder ?? '') && !mine(x));
-        if (others.some((x) => same(x.Name, b.name) && (b.folder === undefined || same(x.Folder, b.folder))) && !list.some((x) => !others.includes(x) && same(x.Name, b.name))) return { why: `"${b.name}" is another person's own connection, which a process may not use` };
-        list = list.filter((x) => !others.includes(x) && x.State === 'Enabled');
-      }
+      if (base === 'Connection' && r.others.some((x) => same(x.Name, b.name) && (b.folder === undefined || same(x.Folder, b.folder))) && !r.rest.some((x) => same(x.Name, b.name))) return { why: `"${b.name}" is another person's own connection, which a process may not use` };
+      const local = list.filter((x) => same(x.Source, 'local') && !same(x.Name, self));
+      list = list.filter((x) => !same(x.Source, 'local'));
+      const mine = here && !list.some((x) => same(x.Name, b.name)) && local.find((x) => same(x.Name, b.name));
+      if (mine && type === MAESTRO) return { row: add(kind, { name: mine.Name, local: true }) };
+      if (mine) return { why: `"${b.name}" is in this solution, but it can be used only once it is deployed (references/bpmn-runtime.md#http-and-orchestrator-work)` };
       const all = list.map((x) => ({ name: x.Name, folder: x.Folder ?? x.FolderPath, ...(base === 'Connection' ? { id: x.Id, connectorKey: x.ConnectorKey, folderKey: x.FolderKey } : { key: x.Key }) }));
       rows = all.filter((x) => fits({ kind, ...x })).map((x) => add(kind, x));
       if (!rows.length) { const near = all.slice(0, 5).map(place); return { why: `there is no ${noun.replace(/^an? /, '')} "${place(b)}"${near.length ? `; there is ${near.join(', ')}` : ''}` }; }
@@ -136,10 +168,18 @@ export function binder(run, cwd) {
       if (!bindings.has(k)) bindings.set(k, `${w.kind === 'connector' ? 'connection' : w.kind === 'queue' ? 'queue' : 'process'}${bindings.size + 1}`);
       w.binding = bindings.get(k);
       if (w.kind === 'connector') continue; // `registry prepare` records a connection's binding itself
-      const o = (attr, value) => ({ name: attr, value, resource: w.kind === 'queue' ? 'queue' : 'process', propertyAttribute: attr, resourceKey: `${w.folder}.${w.name}`, ...(w.subType ? { resourceSubType: w.subType } : {}) });
-      w.rows = [[w.binding, o('name', w.name)], [`${w.binding}Folder`, o('folderPath', w.folder)]];
+      const o = (attr, value) => ({ name: attr, value, resource: w.kind === 'queue' ? 'queue' : 'process', propertyAttribute: attr, resourceKey: w.row.local ? w.name : `${w.folder}.${w.name}`, ...(w.subType ? { resourceSubType: w.subType } : {}) });
+      // one in the same solution is bound by its project's name, with no folder: deploying fills that in
+      w.rows = [[w.binding, o('name', w.name)], [`${w.binding}Folder`, o('folderPath', w.row.local ? undefined : w.folder)]];
     }
     return errors;
+  }
+  // A value may be missing on one connection and there on another. The same step is tried on the connector's other
+  // connections, each in a folder of its own that is thrown away, so nothing of theirs is recorded.
+  async function elsewhere(w, args) {
+    const c = await connections(), tried = (c.rows ?? []).filter((x) => x.ConnectorKey === w.connectorKey && x.Id !== w.connectionId).slice(0, 5).map((x) => ({ name: x.Name, folder: x.Folder, id: x.Id }));
+    const got = await Promise.all(tried.map(async (x) => { const dir = mkdtempSync(join(tmpdir(), 'bpmn-try-')); try { return (await run(args(x.id), dir)).ok; } finally { rmSync(dir, { recursive: true, force: true }); } }));
+    return { tried, has: tried.filter((_, i) => got[i]) };
   }
   // Records each connector operation, with the values its lookups stand for, where compile and check read it. One at a time:
   // every call adds to the same files. Returns one line for each that is refused.
@@ -147,8 +187,12 @@ export function binder(run, cwd) {
     const errors = [];
     for (const s of all(ir).filter((x) => x.wire?.kind === 'connector')) {
       const w = s.wire, resolve = (s.values ?? []).filter((x) => w.takes[x.name]?.lookup).flatMap((x) => ['--resolve', `${x.name}:${w.takes[x.name].by}=${x.value.lit}`]);
-      const r = await run(['maestro', 'registry', 'prepare', w.connectorKey, '--action', w.operation, '--connection-id', w.connectionId, '--bind-connection', w.binding, '--bind-folder', `${w.binding}Folder`, ...resolve, '--output', 'json'], cwd);
-      if (!r.ok) errors.push(`line ${s.n} "${s.src}": ${(r.message ?? r.detail).replace(/^uip maestro registry prepare: /, '')}`);
+      const args = (id) => ['maestro', 'registry', 'prepare', w.connectorKey, '--action', w.operation, '--connection-id', id, '--bind-connection', w.binding, '--bind-folder', `${w.binding}Folder`, ...resolve, '--output', 'json'];
+      const r = await run(args(w.connectionId), cwd);
+      if (r.ok) continue;
+      const says = `line ${s.n} "${s.src}": ${(r.message ?? r.detail).replace(/^uip maestro registry prepare: /, '').replace(/\.$/, '')}`, on = resolve.length ? await elsewhere(w, args) : { has: [], tried: [] };
+      errors.push(on.has.length ? `${says}. ${on.has.map(place).join(' and ')} ${on.has.length > 1 ? 'have' : 'has'} it: name that connection on the step's line, if the request allows it`
+        : `${says}${on.tried.length ? `. Not found on ${on.tried.map(place).join(', ')} either` : ''}${r.instructions ? `. ${r.instructions.trim().slice(0, 400)}` : ''}`);
     }
     return errors;
   }
@@ -156,7 +200,7 @@ export function binder(run, cwd) {
   // Adds to each need with rows what those rows take and give, and to one that needs a connection what could be done with it.
   async function describe(needs) {
     await Promise.all(needs.map(async (n) => {
-      const kind = kindFor(n.type), rows = (n.found ?? []).map((r) => add(kind, r));
+      const kind = kindFor(n.type), near = solution && n.found?.some((r) => r.local) ? siblings(solution) : [], rows = (n.found ?? []).map((r) => add(kind, { ...r, ...(r.local ? near.find((x) => same(x.name, r.name)) : {}) }));
       if (!rows.length) return;
       if (kind === 'Connection') {
         n.operations = await operations(rows[0].connectorKey, n.step, 4);
@@ -172,5 +216,5 @@ export function binder(run, cwd) {
   };
   const offerOperations = (n) => n.operations?.map((o) => ({ operation: o.operation, does: o.does, ...(o.takes ? { takes: say(o.takes, false) } : {}) }));
   const trust = (rows, account, then) => { if (account && account === then) for (const r of rows) known.set(keyOf(r.kind, r), r); };
-  return { trust, bind, prepare, describe, offer, offerOperations, seen: () => [...known.values()] };
+  return { trust, bind, prepare, describe, offer, offerOperations, seen: () => [...known.values()].filter((r) => !r.local) };
 }

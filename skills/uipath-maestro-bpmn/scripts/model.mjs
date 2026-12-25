@@ -94,7 +94,7 @@ const signedIn = uploads ? signIn() : null;
 const checkingCloud = was && uploads ? cloud(run, { solution: was.solution, uploaded: was.uploaded ?? was.written.bpmn }, ir.name, temp) : null;
 // The resources the outline names. On the first run one that cannot be bound leaves its step for the next run, so the user
 // gets the model all the same; after that the outline is what has to be put right.
-const binds = binder(run, out);
+const own = solution ?? was?.solution, binds = binder(run, out, { solution: own, self: ir.name });
 const unbindable = [];
 if (all(ir).some((s) => s.bind)) {
   const t = now(), why = uploads ? await signedIn : null;
@@ -121,7 +121,7 @@ async function look() {
   const why = uploads ? await signedIn : (await run(['login', 'status', '--output', 'json'])).data.Status === 'Logged in' ? null : 'not signed in';
   if (why) return { off: why };
   account();
-  const t = now(), l = lookup(run, needs, solution);
+  const t = now(), l = lookup(run, needs, own, ir.name);
   // what each row takes and gives is read as soon as the rows are there, so the next outline can name it in one go
   const rows = () => l.read().map((r, i) => need(needs[i], r)), described = l.done.then(async () => { step('Look up resources', t); const n = rows(); await binds.describe(n); step('Read what they take', t); return n; });
   return { done: described, rows };

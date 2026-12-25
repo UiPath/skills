@@ -747,6 +747,71 @@ test("a connector's page is read for its inputs, required ones and fixed choices
   assert.deepEqual(takes, { channel: { type: "string", required: true, lookup: "channels", help: "Channel", by: "name" }, parse: { type: "string", choices: ["none", "full"] } });
 });
 
+// ---------- the process's own solution, and a connector's other connections ----------
+const CHILD = { Entries: [...JOBS.Entries, el("Orchestrator.StartAgenticProcess", [at("step", "bpmn:CallActivity")])] };
+const bindWith = async (outline, run, own) => {
+  const o = parse(outline), ir = { name: "P", start: "S", when: { n: 1, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: [], end: "Done", startTimes: [] };
+  const errors = [...o.errors, ...checkOutline(ir, normalize(CHILD))], b = binder(run, ".", own);
+  ir.startEl = ir.when.el; ir.startTarget = ir.when.target;
+  if (!errors.length) errors.push(...await b.bind(ir));
+  if (!errors.length) errors.push(...plan(ir));
+  return { errors, ir, b, source: errors.length ? null : emit(ir) };
+};
+const solutionWith = (t, projects) => {
+  const dir = mkdtempSync(join(tmpdir(), "bpmn-solution-")); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, "S.uipx"), JSON.stringify({ Projects: projects.map(([name, Type]) => ({ Type, ProjectRelativePath: `${name}/project.uiproj` })) }));
+  for (const [name, , input, output] of projects) { mkdirSync(join(dir, name)); writeFileSync(join(dir, name, "project.uiproj"), JSON.stringify({ Name: name })); writeFileSync(join(dir, name, "entry-points.json"), JSON.stringify({ entryPoints: [{ input: { properties: input ?? {} }, output: { properties: output ?? {} } }] })); }
+  return dir;
+};
+const LOAN = (tag, more = "") => `when a loan is asked for [bpmn:StartEvent]:\n  score = assess credit [${tag}]\n    income = loan.income\n${more}`;
+const ASSESS = "Orchestrator.StartAgenticProcess -> CreditAssessment";
+
+test("a Maestro process in the same solution is bound by its project's name, with no folder and nothing looked up", async (t) => {
+  const solution = solutionWith(t, [["P", "processOrchestration"], ["CreditAssessment", "processOrchestration", { income: { type: "number" } }, { score: { type: "number" }, grade: { type: "string" } }]]), calls = [];
+  const run = async (a) => { calls.push(a.join(" ")); return { ok: true, data: [] }; };
+  const { source, errors, b } = await bindWith(LOAN(ASSESS), run, { solution, self: "P" });
+  assert.deepEqual([errors, calls], [[], []]);
+  assert.ok(source.includes('.binding("process1", {"name":"name","value":"CreditAssessment","resource":"process","propertyAttribute":"name","resourceKey":"CreditAssessment","resourceSubType":"ProcessOrchestration"})'), source);
+  assert.ok(source.includes('.binding("process1Folder", {"name":"folderPath","resource":"process","propertyAttribute":"folderPath","resourceKey":"CreditAssessment","resourceSubType":"ProcessOrchestration"})'), source);
+  assert.match(source, /outputs: \{ "score": "=result\.score" \}/);
+  assert.deepEqual(b.seen(), [], "it is read again next time, since it may change");
+  assert.match((await bindWith(LOAN(ASSESS).replace("income =", "colour ="), run, { solution, self: "P" })).errors.join(), /takes no "colour"; it takes income/);
+  assert.match((await bindWith(LOAN("Orchestrator.StartAgenticProcess -> P"), run, { solution, self: "P" })).errors.join(), /there is no Maestro process "P"/, "a process is not offered itself");
+});
+
+test("a row the solution alone holds is used for a Maestro process, and said to need deploying for anything else", async () => {
+  const run = (Type, more = []) => async (a) => { assert.ok(a.includes("--solution-folder"), a.join(" ")); return { ok: true, data: [{ Name: "CreditAssessment", Folder: "solution_folder", Source: "Local", Key: "l1", Type }, ...more] }; }, own = { solution: "/none", self: "P" };
+  const child = await bindWith(LOAN(ASSESS), run("processOrchestration"), own);
+  assert.deepEqual(child.errors, []);
+  assert.doesNotMatch(child.source, /solution_folder|"folderPath","value"/);
+  assert.match((await bindWith(LOAN("Orchestrator.StartAgentJob -> CreditAssessment"), run("agent"), own)).errors.join(), /is in this solution, but it can be used only once it is deployed/);
+  const needs = [{ step: "Assess credit", type: "Orchestrator.StartAgenticProcess" }, { step: "Assess credit", type: "Orchestrator.StartAgentJob" }];
+  const found = async (Type, i) => { const l = lookup(run(Type), needs.slice(i, i + 1), "/none", "P"); await l.done; return l.read()[0].rows; };
+  assert.deepEqual([await found("processOrchestration", 0), await found("agent", 1)], [[{ name: "CreditAssessment", local: true }], []]);
+});
+
+test("a value one connection does not have is looked for on the connector's others, and what was found is told", async () => {
+  const row = (Id, Name, more = {}) => ({ Id, Name, ConnectorKey: "chat", ConnectorName: "Chat", State: "Enabled", Folder: "Shared", Owner: "x", ...more });
+  const rows = [row("c1", "Main"), row("c2", "Finance"), row("c3", "Old", { State: "Failed" }), row("c4", "Theirs", { Folder: "bo's workspace" }), row("c5", "Mail", { ConnectorKey: "mail" })];
+  const lines = async (has, list = rows, value = { lit: "invoices" }) => {
+    const tried = [], run = async (a, cwd) => {
+      if (a[0] === "user") return { ok: true, data: { UserId: "me" } };
+      if (a[0] === "is") return { ok: true, data: list };
+      const id = a[a.indexOf("--connection-id") + 1]; tried.push([id, cwd === "/work"]);
+      return has.includes(id) ? { ok: true, data: {} } : { ok: false, data: {}, detail: "", message: "uip maestro registry prepare: no record matches 'invoices'.", instructions: "Try another connection with --connection-id." };
+    };
+    const ir = { steps: [{ t: "task", n: 2, src: "tell them", values: [{ name: "channel", value }], wire: { kind: "connector", connectorKey: "chat", operation: "send", connectionId: "c1", binding: "connection1", takes: { channel: { lookup: value.lit ? "channels" : undefined, by: "name" } } } }], anywhere: [] };
+    return { errors: await binder(run, "/work").prepare(ir), tried };
+  };
+  const one = await lines(["c2"]);
+  assert.match(one.errors.join(), /^line 2 "tell them": no record matches 'invoices'\. Finance \(Shared\) has it: name that connection/);
+  assert.deepEqual(one.tried, [["c1", true], ["c2", false]], "only a working one of the same connector, and not where the process's records are kept");
+  assert.match((await lines([])).errors.join(), /Not found on Finance \(Shared\) either\. Try another connection with --connection-id\.$/);
+  assert.match((await lines([], rows.slice(0, 1))).errors.join(), /'invoices'\. Try another connection/);
+  assert.deepEqual((await lines(["c1"])).tried, [["c1", true]]);
+  assert.deepEqual((await lines([], rows, { name: "x" })).tried, [["c1", true]], "with no value to look for, no other connection is tried");
+});
+
 // ---------- running it again ----------
 test("a second run rebuilds its own project, and refuses one changed by hand or built with other options", posix, (t) => {
   const s = sandbox(t), more = OUTLINE + "  book it [bpmn:Task]\n", file = join(s.work, "ClaimsSolution", "Claims", "Claims.bpmn");
