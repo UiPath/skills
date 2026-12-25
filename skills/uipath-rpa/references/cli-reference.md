@@ -27,11 +27,11 @@ The pattern works at every depth (`uip rpa uia <verb> --help`, `uip login --help
 
 ## Output format
 
-`--output` defaults to `json`; accepted values are `json`, `table`, `yaml`, and `plain`. Keep `json` for programmatic parsing; `table` can balloon to 100 KB+. `--output-filter "<JMESPath>"` filters the response envelope's `Data` field. Global `--log-level <debug|info|warn|error>` and `--log-file <path>` are available; raise the log level or add `--verbose` when diagnosing. Most envelopes are `{Result: "Success"|"Failure", Code, Data, Message?, Instructions?}`. Branch on `Result`, not stdout text: it says whether the command ran; what the command found is in `Data` (`validate`'s diagnostics: § validate).
+`--output` defaults to `json`; accepted values are `json`, `table`, `yaml`, and `plain`. Keep `json` for programmatic parsing; `table` can balloon to 100 KB+. `--output-filter "<JMESPath>"` filters the response envelope's `Data` field. To diagnose, use global `--log-level <debug|info|warn|error>`, `--log-file <path>`, or `--verbose`. Most envelopes are `{Result: "Success"|"Failure", Code, Data, Message?, Instructions?}`. Branch on `Result`, not stdout text: it says whether the command ran; what the command found is in `Data` (`validate`'s diagnostics: § validate).
 
 ## Authentication
 
-Cloud features (feed templates/packages, Integration Service, Data Service entities, and publishing) require a logged-in session.
+Feed templates/packages, Integration Service, Data Service entities and publishing need login.
 
 ```bash
 uip login
@@ -39,7 +39,7 @@ uip login status
 uip login which
 ```
 
-If a command returns `not authenticated`, `401`, or `403`, run `uip login` and retry. Discover non-interactive/CI credentials-folder, client-id/secret, and authority options with `uip login --help`.
+On `not authenticated` or `401`, run `uip login` and retry. On `403`, check that status; if the tenant is right, do not log in again. The account lacks a permission or token scope; tell the user what was refused; an administrator can grant it. CI logins: `uip login --help`.
 
 ## Project context: `--project-dir`
 
@@ -420,7 +420,7 @@ Diagnose the category, apply recovery, and retry once; do not loop the same fail
 |---|---|---|
 | `connection refused`, `EPIPE`, `pipe not found` | IPC unavailable; Helm restore/process failure or Desktop stopped | Rerun; Helm relaunches. If persistent, raise `--timeout` and inspect Helm restore/NuGet errors. Run `uip rpa studio start` only for Desktop-only verbs or `UIPATH_RPA_TOOL_USE_STUDIO=1`. |
 | `timeout`, `ETIMEDOUT` | Cold 30–90 s Helm restore or long operation | Raise shell `timeoutSeconds` toward its documented maximum and `uip rpa --timeout <timeoutSeconds − 30> <command>`; shell timeout must exceed CLI timeout by ≥ 30 s, or the shell kills the CLI before it can cancel cleanly. For `validate`, try `--skip-validation`. |
-| `not authenticated`, `401`, `403` | Cloud authentication required | Run `uip login`, then retry. |
+| `not authenticated`, `401`, `403` | No login or permission | [Authentication](#authentication) |
 | `package not found`, `version not available` | Wrong ID/version | Verify with `uip rpa activities find`; omit `version` to auto-resolve latest. |
 | `project not found`, `no project open` | Wrong path or unopened project | Verify `--project-dir` contains `project.json`; if it persists, `uip rpa project open --project-dir "<PROJECT_DIR>"`. For Desktop-only verbs inspect hidden `uip rpa instances list --output json` and run `uip rpa studio start` if needed. |
 | `not in the project folder` in `validate` | Absolute path/separator mismatch | Use a project-relative `--file-path` (see [validate](#validate)). |
