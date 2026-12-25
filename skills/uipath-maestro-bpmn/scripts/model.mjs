@@ -83,7 +83,7 @@ if (!was && !solution && !opt.noSolution) {
   if (opt.newSolution && found.length) fail('solution', 'This folder is inside a solution, which a new project would join. Nothing was created.', { solutions: found, next: 'Make the new solution as references/workflow-guide.md step 1 says, then run the same command with --solution <dir> --upload; keep --no-upload when it was given.' });
   if (!project && !opt.newSolution && existsSync(out)) for (const e of readdirSync(out, { withFileTypes: true })) if (e.isDirectory()) found.push(...uipx(join(out, e.name)));
   if (found.length) fail('solution', 'A solution already exists here. Nothing was created.', { solutions: found, say: user.say('which solution', { solutions: names().join(', ') }),
-    next: 'When the request says which solution, or that nobody will answer, take that or a new one. Otherwise send `say` and end the turn. Then run the same command with --solution <dir>, or --new-solution for a new one.' });
+    next: 'When the request names the solution, use it; when it says nobody will answer, use a new one, never one that exists. Otherwise send `say` and end the turn. Then run the same command with --new-solution, or with --solution <dir>, and --upload too when the user picked that one after this question and has not ruled an upload out.' });
 }
 const home = project ?? join(solution ?? out, ir.name);
 if (!was) for (const f of [source, join(home, 'project.uiproj'), ...(solution || project || opt.noSolution ? [] : [join(out, `${ir.name}Solution`)])]) if (existsSync(f)) fail('scaffold', `${f} already exists. Nothing was changed.`, { next: 'Edit it when it is the process asked for (Workflow step 8), else pass another --name.' });
