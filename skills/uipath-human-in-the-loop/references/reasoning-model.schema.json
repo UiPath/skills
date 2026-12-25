@@ -1,0 +1,185 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "decision-step-design/reasoning-model.schema.json",
+    "title": "Reasoning model",
+    "description": "The one decision a human task exists for and why the person made it, in one reasoning object the task writes under the key reasoning. Everything except decision.final is optional. Values are generically typed. What the task offers (the decision and who proposes it, the tag options, the reasons with their default criticality) is what the PDD part lists, not a second object.",
+    "x-marker": "<!-- decision-capture:v1 -->",
+    "x-labels": {
+        "en": {
+            "criticality": { "high": "High", "medium": "Medium", "low": "Low" },
+            "decision": "Decision",
+            "outcome": "the outcome",
+            "proposedBy": "Proposed by",
+            "tags": "Tags they can pick",
+            "fieldTags": "Tags if they change it"
+        },
+        "de": {
+            "criticality": { "high": "Hoch", "medium": "Mittel", "low": "Niedrig" },
+            "decision": "Entscheidung",
+            "outcome": "das Ergebnis",
+            "proposedBy": "Vorgeschlagen von",
+            "tags": "Wählbare Tags",
+            "fieldTags": "Tags bei Änderung"
+        },
+        "es": {
+            "criticality": { "high": "Alto", "medium": "Medio", "low": "Bajo" },
+            "decision": "Decisión",
+            "outcome": "el resultado",
+            "proposedBy": "Propuesto por",
+            "tags": "Etiquetas que pueden elegir",
+            "fieldTags": "Etiquetas si lo cambian"
+        },
+        "es-MX": {
+            "criticality": { "high": "Alto", "medium": "Medio", "low": "Bajo" },
+            "decision": "Decisión",
+            "outcome": "el resultado",
+            "proposedBy": "Propuesto por",
+            "tags": "Etiquetas que pueden elegir",
+            "fieldTags": "Etiquetas si lo cambian"
+        },
+        "fr": {
+            "criticality": { "high": "Haute", "medium": "Moyenne", "low": "Basse" },
+            "decision": "Décision",
+            "outcome": "le résultat",
+            "proposedBy": "Proposé par",
+            "tags": "Étiquettes à choisir",
+            "fieldTags": "Étiquettes s'ils le modifient"
+        },
+        "ja": {
+            "criticality": { "high": "高", "medium": "中", "low": "低" },
+            "decision": "決定",
+            "outcome": "結果",
+            "proposedBy": "提案者",
+            "tags": "選択できるタグ",
+            "fieldTags": "変更時のタグ"
+        },
+        "ko": {
+            "criticality": { "high": "높음", "medium": "중간", "low": "낮음" },
+            "decision": "결정",
+            "outcome": "결과",
+            "proposedBy": "제안자",
+            "tags": "선택 가능한 태그",
+            "fieldTags": "변경 시 태그"
+        },
+        "pt-BR": {
+            "criticality": { "high": "Alta", "medium": "Média", "low": "Baixa" },
+            "decision": "Decisão",
+            "outcome": "o resultado",
+            "proposedBy": "Proposto por",
+            "tags": "Tags que podem escolher",
+            "fieldTags": "Tags se alterarem"
+        },
+        "pt": {
+            "criticality": { "high": "Elevada", "medium": "Média", "low": "Baixa" },
+            "decision": "Decisão",
+            "outcome": "o resultado",
+            "proposedBy": "Proposto por",
+            "tags": "Etiquetas que podem escolher",
+            "fieldTags": "Etiquetas se o alterarem"
+        },
+        "ro": {
+            "criticality": { "high": "Ridicată", "medium": "Medie", "low": "Scăzută" },
+            "decision": "Decizie",
+            "outcome": "rezultatul",
+            "proposedBy": "Propus de",
+            "tags": "Etichete pe care le pot alege",
+            "fieldTags": "Etichete dacă îl modifică"
+        },
+        "tr": {
+            "criticality": { "high": "Yüksek", "medium": "Orta", "low": "Düşük" },
+            "decision": "Karar",
+            "outcome": "sonuç",
+            "proposedBy": "Öneren",
+            "tags": "Seçebilecekleri etiketler",
+            "fieldTags": "Değiştirirlerse etiketler"
+        },
+        "zh-CN": {
+            "criticality": { "high": "高", "medium": "中", "low": "低" },
+            "decision": "决定",
+            "outcome": "结果",
+            "proposedBy": "提议者",
+            "tags": "可选标签",
+            "fieldTags": "更改时的标签"
+        },
+        "zh-TW": {
+            "criticality": { "high": "高", "medium": "中", "low": "低" },
+            "decision": "決定",
+            "outcome": "結果",
+            "proposedBy": "提議者",
+            "tags": "可選標籤",
+            "fieldTags": "變更時的標籤"
+        }
+    },
+    "$ref": "#/$defs/reasoning",
+    "$defs": {
+        "value": {
+            "description": "A value of the decision or a field, of any type: text, number, object or array."
+        },
+        "criticality": {
+            "enum": ["high", "medium", "low"]
+        },
+        "tags": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Picked from the options the process sets."
+        },
+        "decision": {
+            "description": "The one decision the task exists for. A simple validation or approval is also a decision.",
+            "type": "object",
+            "required": ["final"],
+            "properties": {
+                "field": { "type": "string", "description": "outcome, or the id of the field that holds the decision." },
+                "proposed": { "$ref": "#/$defs/value" },
+                "final": { "$ref": "#/$defs/value", "description": "What the person chose. The only required value." },
+                "proposedBy": { "type": "string", "description": "The agent, rule or score that proposed it, with its version." },
+                "rationale": { "type": "string", "description": "Why, in the person's words." },
+                "tags": { "$ref": "#/$defs/tags", "description": "What led to the decision." },
+                "guidance": {
+                    "type": "object",
+                    "properties": {
+                        "nextTime": { "type": "string" },
+                        "whatWouldChangeTheDecision": { "type": "string" }
+                    }
+                }
+            }
+        },
+        "reason": {
+            "type": "object",
+            "properties": {
+                "id": { "type": "string", "description": "Set at design time for a reason the process offers." },
+                "text": { "type": "string" },
+                "supports": { "$ref": "#/$defs/value", "description": "The value of the decision it argues for." },
+                "evidence": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Ids of the fields that back it."
+                },
+                "criticality": { "$ref": "#/$defs/criticality", "description": "The criticality the person gave it." },
+                "custom": { "type": "boolean", "description": "Added by the person." }
+            }
+        },
+        "field": {
+            "description": "A field the person overwrote.",
+            "type": "object",
+            "properties": {
+                "proposed": { "$ref": "#/$defs/value" },
+                "final": { "$ref": "#/$defs/value" },
+                "rationale": { "type": "string" },
+                "tags": { "$ref": "#/$defs/tags" }
+            }
+        },
+        "reasoning": {
+            "type": "object",
+            "required": ["decision"],
+            "properties": {
+                "decision": { "$ref": "#/$defs/decision" },
+                "reasons": { "type": "array", "items": { "$ref": "#/$defs/reason" } },
+                "fields": {
+                    "type": "object",
+                    "additionalProperties": { "$ref": "#/$defs/field" },
+                    "description": "Keyed by field id."
+                }
+            }
+        }
+    }
+}
