@@ -31,6 +31,7 @@ The builder owns `.flow` JSON: `compile` emits node definitions, `variables.node
 11. **Never invoke another skill on your own to build a missing resource.** When the flow needs an RPA process, an agent, or an app that does not exist, name the gap and hand the user what they need to switch skills. The solution hand-offs to the `uipath-solution` skill are the exception: they are required.
 <!--skill-flavor:skill-handoff-rule:end-->
 12. **Batch independent calls; chain dependent ones.** Put scaffold, install, and registry search in one turn. In the next, chain `check`, each named `prepare`, re-`check`, `compile`, and `validate`; split only when a later step needs earlier output. A draft skeleton runs no registry search.
+13. **Label every node in the words of the work.** The canvas shows a node's `label`, and its id when it has none (`eachInvoice`, `routeByVerdict`). Pass `{ label }` in the options of the trigger and of each `.step`, `.loop`, `.doWhile`, `.branch`, `.switch`, `.stepSwitch` and `.parallel` (`Work each invoice, oldest first`; `Energy manager decides`), and of each `.return()` where a flow ends in more than one way (`Rejected`). Ids stay identifiers for expressions.
 
 ## Journeys
 

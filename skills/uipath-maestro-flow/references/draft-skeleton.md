@@ -37,7 +37,7 @@ A skeleton is not a working flow. Never report it as one.
      For any other start (a connector event, a form, a chat), keep the manual trigger and make the first box `<Event> [Trigger]`.
    - Arms that finish the same way fall through to one shared next step. Do not copy it into each arm unless the request names separate outcomes.
    - End with `.return({})`. Declare no flow output: a mock produces nothing to bind.
-   - Give each decision and loop an id that reads as its label (`isUrgent`, `eachAttachment`). The canvas shows the id.
+   - Label each decision and loop too, in the options after its bodies ([author.md](author.md#critical-rules) rule 13).
    - Write each construct as its reference shows: [branch.md](branch.md), [switch.md](switch.md), [parallel-merge.md](parallel-merge.md), [loops.md](loops.md). Only the step bodies are `mock()`.
 5. **Label every arm with the outcome it carries**: `.label("Approved")` on a `.branch` arm, `label: "Billing"` on a `.switch` case.
    A `.switch` default arm takes no label. Give each value the request names its own labelled case, even the last. Use the default arm only for values the request leaves open.
@@ -94,12 +94,12 @@ export default flow("<FLOW_ID_FROM_STUB>")
   .switch("route", input("category"), [
     { value: "billing", label: "Billing", body: (b) => b.step("queueBilling", mock(), { label: "Add to finance queue [Queue]" }) },
     { value: "outage", label: "Outage", body: (b) => b.step("pageOnCall", mock(), { label: "Page on-call [Slack]" }) },
-  ], (other) => other.step("reply", mock(), { label: "Send reply [Outlook]" }))
+  ], (other) => other.step("reply", mock(), { label: "Send reply [Outlook]" }), { label: "Which category?" })
   .branch("isUrgent", js`${input("urgent")} === true`,
     (yes) => yes.label("Urgent").step("notifyLead", mock(), { label: "Notify team lead [Slack]" }),
-    (no) => no.label("Routine").step("queueNormal", mock(), { label: "Add to backlog [Queue]" }))
+    (no) => no.label("Routine").step("queueNormal", mock(), { label: "Add to backlog [Queue]" }), { label: "Urgent?" })
   .loop("eachAttachment", input("attachments"), (body) => body
-    .step("scan", mock(), { label: "Scan attachment [RPA workflow]" }))
+    .step("scan", mock(), { label: "Scan attachment [RPA workflow]" }), { label: "Each attachment" })
   .step("log", mock(), { label: "Log the request [Script]" })
   .return({})
   .build();
