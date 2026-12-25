@@ -14,6 +14,21 @@ export function duration(text) {
   return u === 'MO' ? `P${n * 30}D` : u === 'W' ? `P${n * 7}D` : u === 'D' ? `P${n}D` : `PT${n}${u}`;
 }
 
+// A date in digits or in words, "until" and a time with it -> { date } when that is all it says, or null. A date with no time is its
+// start; `day` tells the caller so. Times are UTC, like a schedule's, unless the text gives an offset.
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+export function moment(text) {
+  const month = `(${MONTHS.join('|')})[a-z]*\\.?`, day = '(\\d{1,2})(?:st|nd|rd|th)?';
+  const m = new RegExp(`^(?:(?:until|by|at|on)\\s+)?(?:(\\d{4})-(\\d{2})-(\\d{2})|${day}\\s+${month},?\\s+(\\d{4})|${month}\\s+${day},?\\s+(\\d{4}))(?:(?:T|,?\\s+(?:at\\s+)?)(\\d{1,2})(?::(\\d{2}))?(?::(\\d{2})(?:\\.\\d+)?)?\\s*(am|pm)?\\s*(z|utc|gmt|[+-]\\d{2}:\\d{2})?)?$`, 'i').exec(text.trim());
+  if (!m) return null;
+  const two = (x) => String(x).padStart(2, '0'), [y, mo, d] = m[1] ? [m[1], Number(m[2]), Number(m[3])] : m[4] ? [m[6], MONTHS.indexOf(m[5].toLowerCase()) + 1, Number(m[4])] : [m[9], MONTHS.indexOf(m[7].toLowerCase()) + 1, Number(m[8])];
+  const h = m[10] === undefined ? 0 : Number(m[10]) % (m[13] ? 12 : 100) + (/pm/i.test(m[13] ?? '') ? 12 : 0), at = `${y}-${two(mo)}-${two(d)}T${two(h)}:${m[11] ?? '00'}:${m[12] ?? '00'}`, real = new Date(`${at}Z`);
+  if (Number.isNaN(real.getTime()) || real.toISOString().slice(0, 19) !== at) return null;
+  return { date: `${at}${/^[+-]/.test(m[14] ?? '') ? m[14] : 'Z'}`, ...(m[10] === undefined ? { day: true } : {}) };
+}
+// What a timer waits: a duration, or a date.
+const clock = (text) => moment(text) ?? duration(text);
+
 // "every day at 08:00", "every Monday at 9am", "every 2 weeks", "monthly on the 15th" -> { period, time, weekday, monthDay,
 // utc, ok } or null when the trigger is not a schedule. ok is false when it says what one repeating interval cannot
 // (several weekdays, working days, "the first Monday"); the period is then a guess the caller reports.
@@ -134,13 +149,19 @@ export function parse(text) {
   // a name may be written in words: "review limit = 1000" is read as reviewLimit wherever a line reads a value
   const inWords = (s) => /^([A-Za-z_]\w*(?: [A-Za-z_]\w*){0,3})\s*=(?!=)\s*(.+)$/.exec(s.replace(/^(?:set|let)\s+(?=\S+(?: \S+)*\s*=)/i, '')), join = (s) => s.split(' ').map((w, k) => (k ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
   const phrases = new Map(), above = [];
+  const spaced = (text) => text.split(',').map((x) => x.trim()).filter((x) => /^[A-Za-z_]\w*(?: [A-Za-z_]\w*){1,5}$/.test(x)), flags = new Set();
   for (const l of lines) {
     while (above.length && above[above.length - 1].ind >= l.ind) above.pop();
     const m = above[above.length - 1]?.s.endsWith(':') && inWords(l.s);
     if (m && m[1].includes(' ')) phrases.set(m[1], join(m[1]));
+    if (m && !TAG.test(l.s) && (/^(true|false)$/.test(m[2]) || condition(m[2]))) flags.add(join(m[1]));
+    // a field a person sees or fills in may be named in words too
+    for (const p of /^(show|ask) /.test(l.s) && !l.s.includes('=') ? spaced(l.s.replace(/^\w+ /, '')) : []) phrases.set(p, join(p));
     above.push(l);
   }
-  const named = (text) => (phrases.size ? text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x : [...phrases].reduce((t, [p, n]) => t.replace(new RegExp(`\\b${p}\\b`, 'g'), n), x))).join('') : text);
+  const named = (text) => (phrases.size ? text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x : [...phrases].sort((a, b) => b[0].length - a[0].length).reduce((t, [p, n]) => t.replace(new RegExp(`\\b${p}\\b`, 'g'), n), x))).join('') : text);
+  // "if all approved": a name that holds true or false says it all by itself
+  const asked = (text) => (/^(?:.+?,\s*)?js:/.test(text) ? text : named(text).split(/(\s+(?:and|or)\s+)/i).map((b) => { const m = /^(not\s+)?(\w+)$/i.exec(b.trim()); return m && flags.has(m[2]) ? `${m[2]} is ${m[1] ? 'false' : 'true'}` : b; }).join(''));
   let i = 0;
   const block = (ind, inRace) => { const out = []; while (i < lines.length && lines[i].ind > ind) { const k = node(inRace); if (k) out.push(k); } return out; };
   const isHandler = (k) => k.t === 'handler';
@@ -157,12 +178,12 @@ export function parse(text) {
     const base = { t: 'handler', n: l.n, src: l.s, anywhere, meanwhile, event: e, pin, at: anywhere ? 'eventStart' : 'boundary' };
     let m;
     if ((m = /^on error\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'error', code: m[1].trim() || null };
-    if ((m = /^on timeout\s+(.+)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'timer', timer: duration(m[1]) };
-    if ((m = /^after\s+(.+)$/i.exec(e)) && meanwhile) return { ...base, kind: 'timer', timer: duration(m[1]) };
+    if ((m = /^on timeout\s+(.+)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'timer', timer: clock(m[1]) };
+    if ((m = /^after\s+(.+)$/i.exec(e)) && meanwhile) return { ...base, kind: 'timer', timer: clock(m[1]) };
     // "every 3 days, meanwhile": again and again while the step goes on
     if (/^every\s/i.test(e)) return { ...base, kind: 'timer', meanwhile: true, timer: schedule(e) && { cycle: `R/${schedule(e).period}` } };
     if ((m = /^on message\s+(.+)$/i.exec(e))) return { ...base, kind: 'message', message: m[1].trim() };
-    if ((m = /^on\s+(.+)$/i.exec(e)) && !/^(error|timeout)\b/i.test(m[1])) return { ...base, kind: 'event', message: m[1].trim(), timer: duration(m[1]) };
+    if ((m = /^on\s+(.+)$/i.exec(e)) && !/^(error|timeout)\b/i.test(m[1])) return { ...base, kind: 'event', message: m[1].trim(), timer: clock(m[1]) };
     return null;
   }
 
@@ -182,11 +203,11 @@ export function parse(text) {
       const h = /^(on|after|every)\b/i.test(head) && handler(l, head, pin);
       if (h) {
         const steps = plain(kids());
-        if (h.kind === 'timer' && !h.timer) bad(l, 'no duration, such as "3 days"');
+        if (h.kind === 'timer' && !h.timer) bad(l, 'no duration such as "3 days", or date as YYYY-MM-DD');
         return { ...h, steps };
       }
       if (pin) { bad(l, 'only "when" and "on …" blocks take an element tag'); kids(); return null; }
-      if ((m = /^(else if|if)\s+(.+)$/i.exec(head))) return { t: 'arm', n: l.n, src: l.s, kw: m[1].toLowerCase(), text: named(m[2]), says: says(m[2]), steps: plain(kids()) };
+      if ((m = /^(else if|if)\s+(.+)$/i.exec(head))) return { t: 'arm', n: l.n, src: l.s, kw: m[1].toLowerCase(), text: asked(m[2]), says: says(m[2]), steps: plain(kids()) };
       if (/^else$/i.test(head)) return { t: 'arm', n: l.n, src: l.s, kw: 'else', text: 'Otherwise', steps: plain(kids()) };
       if (/^any of$/i.test(head)) return { t: 'choose', n: l.n, src: l.s, inclusive: true, arms: only(l, kids(), (k) => k.t === 'arm', '"any of" holds only "if" and "else" blocks') };
       if (/^in parallel$/i.test(head)) return { t: 'fork', n: l.n, src: l.s, branches: only(l, kids(), (k) => k.t === 'branch', '"in parallel" holds only "branch:" blocks').map((k) => k.steps) };
@@ -200,7 +221,7 @@ export function parse(text) {
       if ((m = /^group\s+(.+)$/i.exec(head))) return { t: 'block', n: l.n, src: l.s, label: m[1].trim(), ...split(kids()) };
       if (/^repeat$/i.test(head)) {
         const steps = plain(kids());
-        if (lines[i] && lines[i].ind === l.ind && (m = /^until\s+(.+)$/i.exec(lines[i].s))) { const u = lines[i++]; return { t: 'repeat', n: l.n, src: l.s, steps, until: named(m[1]), says: says(m[1]), untilAt: { n: u.n, src: u.s } }; }
+        if (lines[i] && lines[i].ind === l.ind && (m = /^until\s+(.+)$/i.exec(lines[i].s))) { const u = lines[i++]; return { t: 'repeat', n: l.n, src: l.s, steps, until: asked(m[1]), says: says(m[1]), untilAt: { n: u.n, src: u.s } }; }
         bad(l, 'a "repeat:" block ends with "until <condition>" on the line after it, at the same indent as "repeat:"');
         return { t: 'repeat', n: l.n, src: l.s, steps, until: 'done is true' };
       }
@@ -218,12 +239,14 @@ export function parse(text) {
       if (/^stop everything$/i.test(head)) return { t: 'end', n: l.n, src: l.s, label: 'Stopped', pin: KEYWORD_ELEMENT.stop, at: 'end', ...noKids(l) };
       if ((m = /^wait for\s+(.+)$/i.exec(head))) return { t: 'task', n: l.n, src: l.s, label: short(`Wait for ${m[1]}`), message: m[1], pin: KEYWORD_ELEMENT.waitMessage, at: 'step', handlers: handlersOnly(l, kids()) };
       if ((m = /^wait\s+(until\s+)?(.+)$/i.exec(head))) {
-        const d = m[1] ? null : duration(m[2]);
+        const d = m[1] ? moment(m[2]) : clock(m[2]);
         if (!m[1] && !d) bad(l, 'no duration, such as "wait 3 days"');
         return { t: 'task', n: l.n, src: l.s, label: short(head), timer: d, pin: KEYWORD_ELEMENT.waitTimer, at: 'step', handlers: handlersOnly(l, kids()) };
       }
       // "<name> = <value>": the process sets a variable, with no step's work in it
       if ((m = inWords(head)) && valueOf(named(m[2]))) { const out = join(m[1]); return { t: 'set', n: l.n, src: l.s, label: short(`Set ${m[1]}`), out, values: [{ name: out, value: fromNothing(valueOf(named(m[2])), out), n: l.n, src: l.s }], ...noKids(l, 'a value') }; }
+      // "<name> = <condition>" holds true or false; its condition is kept where a "repeat:" keeps its own
+      if (m && condition(asked(m[2]))) { const out = join(m[1]), at = { n: l.n, src: l.s }; return { t: 'set', ...at, label: short(`Set ${m[1]}`), out, until: asked(m[2]), untilAt: at, values: [{ name: out, value: { type: 'boolean' }, ...at }], ...noKids(l, 'a value') }; }
       if (/^retry\b/i.test(head)) bad(l, '"retry" goes under the step to try again, as "retry 3 times, 1 minute apart"');
       else if (/^until\b/i.test(head)) bad(l, '"until" goes right after its "repeat:" block, at the same indent as "repeat:"');
       else if (/^(else|if|when|for each|in parallel|any of|repeat|group|branch|on|after|every)\b/i.test(head)) bad(l, 'a block line ends with ":"');
@@ -261,8 +284,8 @@ export function parse(text) {
         const times = /^retry\s+(?:up to\s+)?(\d+|[a-z]+)\s+(?:more\s+)?times?\b(.*)$/i.exec(k.s), n = times && Number(COUNT[times[1].toLowerCase()] ?? times[1]), wait = times?.[2] ? duration(times[2]) : undefined;
         if (!n || wait === null) bad(k, 'write "retry <number> times, <duration> apart", as "retry 3 times, 1 minute apart"');
         else retry = { times: n, wait };
-      } else if ((m = /^(show|ask)\s+([A-Za-z_][\w.]*(?:\s*,\s*[A-Za-z_][\w.]*)*)$/.exec(k.s))) {
-        i++; (m[1] === 'show' ? shows : asks).push(...m[2].split(/\s*,\s*/));
+      } else if ((m = /^(show|ask)\s+([A-Za-z_][\w.]*(?: [A-Za-z_]\w*){0,5}(?:\s*,\s*[A-Za-z_][\w.]*(?: [A-Za-z_]\w*){0,5})*)$/.exec(k.s))) {
+        i++; (m[1] === 'show' ? shows : asks).push(...named(m[2]).split(/\s*,\s*/).map(join));
       } else if ((m = /^([A-Za-z_]\w*)\s*<-\s*(\S.*)$/.exec(k.s))) { i++; sets.push({ name: m[1], from: m[2].trim(), n: k.n, src: k.s }); }
       else if (!k.s.endsWith(':') && (m = /^"?([A-Za-z_$][^="]*?)"?\s*=\s*(.+)$/.exec(k.s)) && (/^(js:|"|[[{])/.test(m[2]) || !TAG.test(m[2]))) {
         i++;
@@ -292,7 +315,7 @@ export function parse(text) {
   // outside "wait for first of", an "on <event>" handler names its element
   function settle(h) {
     // "on reminder timer 3 days" says a timer in other words
-    if (h.kind === 'event' && !h.pin && h.timer && /\b(timer|timeout|deadline|reminder)\b/i.test(h.event)) Object.assign(h, { kind: 'timer', event: h.message });
+    if (h.kind === 'event' && !h.pin && h.timer && (h.timer.date || /\b(timer|timeout|deadline|reminder)\b/i.test(h.event))) Object.assign(h, { kind: 'timer', event: h.message });
     if (h.kind === 'event' && !h.pin) errors.push(`line ${h.n} "${h.src}": ${EVENTS}`);
     else if (!h.pin) h.pin = handlerElement(h);
     return h;

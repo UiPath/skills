@@ -20,6 +20,8 @@ export function lands(s) {
   return kept.map((k) => ({ ...k, whole: k.from === null && !isScript(s) }));
 }
 
+// Who began the process, or whom it is about.
+const STARTER = /^(submitter|requester|requestor|initiator|creator|author|applicant|claimant|employee|originator|sender)$/i;
 // The outline's lines that read a name in a way the process cannot follow, one message each. `held` has the names a process
 // that exists already holds. Run once the elements are known, before anything is written.
 const PRESSED = /^(decision|outcome|result|status|action|answer|response|choice)$/i;
@@ -30,7 +32,8 @@ const WHO = { test: (n) => /(^|[._])((approver|reviewer|assignee|user)(name|id|e
 const IDENTITY = { test: (n) => WHO.test(n) || partsOf(n).some((w) => /^(email|mail|name|id|manager|owner|role|login)$/.test(w)) };
 export function misread(ir, held = new Map()) {
   const errors = [], every = all(ir);
-  asText(ir, every, held);
+  errors.push(...asText(ir, every, held));
+  if (errors.length) return errors;
   const set = new Set([...held.keys(), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
   const pressed = new Set(every.filter((s) => s.out && isForm(s)).map((s) => s.out));
   for (const s of every) if (s.out && !isForm(s)) pressed.delete(s.out);
@@ -40,6 +43,15 @@ export function misread(ir, held = new Map()) {
   for (const s of every) if (s.sets && isForm(s) && !s.bind) {
     for (const x of s.sets) if (WHO.test(x.from) || WHO.test(x.name)) nobody(x, s.label); else if (PRESSED.test(x.from) && !s.out) s.out = x.name; else if (!(s.asks ??= []).includes(x.name)) s.asks.push(x.name);
     delete s.sets;
+  }
+  if (errors.length) return errors;
+  // a look-up of who did a person's step, after it: the process cannot know, and a step that finds out would be made up
+  const people = every.filter((s) => s.t === 'task' && isForm(s)), last = Math.max(0, ...people.map((s) => s.n)), first = Math.min(...people.map((s) => s.n));
+  const compares = new Set(every.flatMap((s) => [...(s.arms ?? []).map((a) => a.text), s.until]).flatMap((t) => (t && condition(t)?.parts) || []).filter((c) => c.lhs && /^[=!]=$/.test(c.op)).flatMap((c) => [c.lhs, c.rhs.replace(/^"|"$/g, '')]));
+  for (const s of every) if (s.t === 'task' && !isForm(s) && s.out && s.n > first && s.text) {
+    const who = /\bwho\b.*\b(approv|complet|review|reject|decid|sign|did|acted)/i.test(s.text), named = [...compares].some((c) => c.split('.')[0] === s.out && WHO.test(c));
+    const used = [...compares].some((c) => c.split('.')[0] === s.out);
+    if (used && (who || (named && s.n > last))) nobody(s, people.filter((p) => p.n < s.n).at(-1).label);
   }
   if (errors.length) return errors;
   if (!pressed.size && !every.some((s) => isForm(s) && s.asks)) return errors;
@@ -55,6 +67,8 @@ export function misread(ir, held = new Map()) {
   });
   const asked = new Map(every.filter(isForm).flatMap((s) => (s.asks ?? []).map((n) => [n, s.out ?? s.label])));
   const value = (x, v) => { for (const k of ['name', 'js']) if (v[k]) v[k] = typed(x, read(v[k])); v.parts?.forEach((p) => p.name && value(x, p)); };
+  // a plain name something else reads is a value the start brings
+  const known = new Set(reads(ir, [], false));
   for (const s of every) {
     for (const x of s.values ?? []) value(x, x.value);
     if (s.shows) s.shows = s.shows.map((n) => typed(s, read(n)));
@@ -64,7 +78,7 @@ export function misread(ir, held = new Map()) {
     for (const [o, k, x] of lines) {
      const cond = condition(o[k]), pairs = cond?.js ? (/[=!]=|\b(includes|indexOf|localeCompare|startsWith|endsWith|match|test)\(/.test(cond.js) && new Set(valueReads(cond)).size > 1 ? [valueReads(cond)] : []) : (cond?.parts ?? []).filter((c) => /^[=!]=$/.test(c.op ?? '') && c.rhs[0] === '"').map((c) => [c.lhs, JSON.parse(c.rhs)]);
      for (const two of pairs) {
-      const isValue = (n) => /^[A-Za-z_]\w*(\.\w+)*$/.test(n) && (n.includes('.') || cond.js || set.has(n));
+      const isValue = (n) => /^[A-Za-z_]\w*(\.\w+)*$/.test(n) && (n.includes('.') || cond.js || set.has(n) || STARTER.test(partsOf(n)[0]) || known.has(n));
       if (two.every(isValue)) for (const n of two) { const [root, f] = n.split('.'); if (f ? pressed.has(root) && IDENTITY.test(f) : asked.has(n) && IDENTITY.test(n)) nobody(x, f ? root : asked.get(n)); }
      }
     }
@@ -79,16 +93,25 @@ function asText(ir, every, held) {
   // a limit something is measured against is no text either
   const measured = new Set(every.flatMap((s) => [...(s.arms ?? []).map((a) => a.text), s.until]).flatMap((t) => (t && condition(t)?.parts) || []).filter((c) => /^[<>]/.test(c.op ?? '')).flatMap((c) => [c.lhs, c.rhs.replace(/^"|"$/g, '')]));
   for (const s of words) if (!known.has(s.values[0].value.name) && !measured.has(s.out)) s.values[0].value = { lit: s.values[0].value.name };
+  // "result = validate", then "if result is ok": no text the name ever gets is one it is compared with, so work was lost
+  const errors = [], read = new Set(reads(ir).map((x) => x.split('.')[0]));
+  for (const s of words.filter((w) => w.values[0].value.lit && !held.has(w.out))) {
+    const setters = every.filter((k) => setsOf(k).includes(s.out)), texts = setters.map((k) => (k.t === 'set' ? k.values[0].value.lit : undefined));
+    const against = every.flatMap((k) => [...(k.arms ?? []).map((a) => a.text), k.until]).flatMap((t) => (t && condition(t)?.values?.[s.out]) || []).map((x) => x.toLowerCase());
+    if (against.length && texts.every((t) => typeof t === 'string' && !against.includes(t.toLowerCase()))) errors.push(`line ${s.n} "${s.src}": "${s.out}" would only ever hold the text "${s.values[0].value.lit}", which nothing asks for. For work that gives ${s.out}, end the line with the element that does it; for a text, put it in quotes`);
+    else if (!read.has(s.out)) (ir.justText ??= []).push(`"${s.src}" only keeps the text "${s.values[0].value.lit}". When it is work to do, end the line with the element that does it`);
+  }
+  return errors;
 }
 
 // Everything the outline reads, as written: "claim", "triage.rationale".
-function reads(ir, but = []) {
+function reads(ir, but = [], conditions = true) {
   const out = [];
   for (const s of all(ir)) {
     if (!but.includes(s)) for (const x of s.values ?? []) out.push(...valueReads(x.value));
     out.push(...(s.shows ?? []), ...(s.script ? valueReads({ js: s.script }) : []));
     if (s.t === 'loop') out.push(s.list);
-    for (const t of [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), ...(s.until ? [s.until] : [])]) {
+    if (conditions) for (const t of [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), ...(s.until ? [s.until] : [])]) {
       const c = condition(t);
       if (c?.js) out.push(...valueReads({ js: c.js })); else for (const p of c?.parts ?? []) if (p.lhs) out.push(p.lhs);
     }
@@ -105,7 +128,9 @@ export function plan(ir) {
     if (s.t !== 'task') continue;
     if (s.retry && (isForm(s) || !isActivity(s.el, s.target))) errors.push(`${at(s)}: only work a system does is tried again; a person's step or a wait is not`);
     if (s.asks?.includes(s.out)) errors.push(`${at(s)}: "${s.out}" is the button the person presses; ask for the text under another name`);
-    if ((s.shows || s.asks) && !isForm(s)) errors.push(`${at(s)}: only a step a person does shows or asks for something`);
+    if (s.asks && !isForm(s)) errors.push(`${at(s)}: only a step a person does asks for something`);
+    // what a message or a job has to say is one of its values, once it is connected
+    if (s.shows && !isForm(s)) { const given = new Set((s.values ?? []).flatMap((x) => valueReads(x.value))); s.tells = s.shows.filter((n) => !given.has(n)); delete s.shows; }
     if (s.script && !isScript(s)) errors.push(`${at(s)}: only a script step holds "js:" code`);
     const w = s.wire;
     if (isScript(s) && s.out) { s.keep = null; continue; }

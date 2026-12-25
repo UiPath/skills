@@ -35,6 +35,8 @@ const inside = (s) => { if (raise(s.steps)) (s.handlers ??= []).push({ kind: 'er
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// a step's own gap, as the user is asked about it
+const LACKS = { 'no script yet': 'what it should work out', 'no URL yet': 'the address it calls', 'no correlation reference yet': 'which message it waits for' };
 export function emit(ir, seed = {}, reserved = new Set()) {
   settle(ir.steps); settle(ir.anywhere);
   // items that run side by side would each count from the same number, so a loop that counts takes them one at a time
@@ -65,7 +67,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const compared = {};
   const compare = (cond) => { for (const [k, v] of Object.entries(cond?.values ?? {})) (compared[k] ??= []).push(...v); return cond; };
   for (const s of all(ir)) for (const arm of s.arms ?? []) if (arm.text && arm.kw !== 'else') arm.cond = compare(condition(arm.text));
-  for (const s of all(ir)) if (s.t === 'repeat') s.cond = compare(condition(s.until));
+  for (const s of all(ir)) if (s.until) s.cond = compare(condition(s.until));
   for (const s of all(ir)) {
     if (s.t === 'loop' && /^[A-Za-z_]\w*$/.test(s.list)) types.set(s.list, 'array');
     for (const c of [s.cond, ...(s.arms ?? []).map((a) => a.cond)]) for (const p of c?.parts ?? []) {
@@ -161,7 +163,7 @@ if (!named.has(name) && plain) {
   // an action with no resource yet: the user is told, and wiring binds it
   const unbound = (step, el, id, sets) => ir.unbound.push({ step: short(step), id, type: el.variantOf ?? el.id, ...(sets ? { sets: [sets] } : {}) });
   // a timer whose text names no duration it can read waits 1 day, and the user is told
-  const timed = (n, label) => { if (n.target?.def !== 'bpmn:TimerEventDefinition') return; if (!n.timer) ir.times.push(`"${short(label)}" waits 1 day`); else if (n.timer && !n.timer.cycle && /\bmonths?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" waits ${n.timer.slice(1, -1)} days`); };
+  const timed = (n, label) => { if (n.target?.def !== 'bpmn:TimerEventDefinition') return; if (!n.timer) ir.times.push(`"${short(label)}" waits 1 day`); else if (n.timer.day) ir.times.push(`"${short(label)}" is ${n.timer.date}, the start of that day`); else if (typeof n.timer === 'string' && /\bmonths?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" waits ${n.timer.slice(1, -1)} days`); };
   // Where a step's results go: a variable the step owns takes the result as an output; one that another step also sets, or that
   // outlives the group or loop the step is in, belongs to the process and is updated.
   const outputs = (s, sid) => {
@@ -217,7 +219,7 @@ if (!named.has(name) && plain) {
   function chain(steps, ind, items = []) {
     return steps.map((s) => {
     const pad = '  '.repeat(ind);
-    if (s.t === 'set') { const sid = (s._id = id(s.label, 'set')), to = give(s.values[0].value, items); declare(s.out); return `${pad}.task(${q(sid)}, { name: ${q(s.label)}, set: { ${q(v(s.out))}: ${q(typeof to === 'string' ? to : `=js:${JSON.stringify(to)}`)} } })`; }
+    if (s.t === 'set') { const sid = (s._id = id(s.label, 'set')), to = s.until ? when(s.cond, s.until, sid, items) : give(s.values[0].value, items); declare(s.out); return `${pad}.task(${q(sid)}, { name: ${q(s.label)}, set: { ${q(v(s.out))}: ${q(typeof to === 'string' ? to : `=js:${JSON.stringify(to)}`)} } })`; }
     if (s.t === 'task') {
       const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message };
       if (s.out) {
@@ -227,10 +229,11 @@ if (!named.has(name) && plain) {
       if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL' && (s.shows || s.asks)) o.form = form(s, sid, items);
       timed(s, s.label);
       const whole = complete(s, sid, pad, items);
+      for (const x of s.tells ?? []) ir.unwired.push(`${s.label}: has to say ${x}`);
       if (whole) for (const x of s.missing ?? []) ir.unwired.push(`${s.label}: ${x.says}`);
       if (whole) return handlers(again(whole, s.retry), s.handlers, ind, items);
       if (needsResource(s.el)) unbound(s.label, s.el, sid, s.out && v(s.out));
-      const empty = blank(s.el, s.target); if (empty) ir.unwired.push(`${s.label} (${empty})`);
+      const empty = blank(s.el, s.target); if (empty) { ir.unwired.push(`${s.label} (${empty})`); ir.blanks.push({ step: s.label, lacks: LACKS[empty] }); }
       return handlers(again(stepLine(s.el, s.target, o), s.retry), s.handlers, ind, items);
     }
     if (s.t === 'end') { s._id = id(s.label, 'end'); if (needsResource(s.el)) unbound(s.label, s.el, s._id + '_send'); return endLine(s.el, s.target, { id: s._id, name: s.label, pad }); }
@@ -266,7 +269,7 @@ if (!named.has(name) && plain) {
     if (!s.arms.some((a) => a.kw === 'else')) arms.push(`${pad}  { otherwise: true, label: 'Otherwise', body: (b) => b },`);
     return `${pad}.choose(${q(gid)}, [\n${arms.join('\n')}\n${pad}], { name: ${q(short(s.arms[0]?.says ?? s.arms[0]?.text ?? 'Decision') + '?')}${s.inclusive ? ', inclusive: true' : ''} })`;
   }).filter(Boolean).join('\n'); }
-  ir.unbound = []; ir.unwired = []; ir.conditions = []; ir.times = [...ir.startTimes];
+  ir.unbound = []; ir.unwired = []; ir.conditions = []; ir.blanks = []; ir.times = [...ir.startTimes];
   if (needsResource(ir.startEl)) unbound(ir.start, ir.startEl, 'Event_start');
   const body = chain(ir.steps, 1);
   const subs = ir.anywhere.map((h) => eventSub(h, 1, []));

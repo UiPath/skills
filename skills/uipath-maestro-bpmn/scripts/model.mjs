@@ -8,9 +8,9 @@
 // the source. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
 // and after that the project and the source stay, for the caller to carry on from.
 import { createHash, randomUUID } from 'node:crypto';
-import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { all, checkOutline } from './elements.mjs';
 import { binder, place as placed } from './bind.mjs';
 import { cloud, editedStop } from './cloud.mjs';
@@ -21,6 +21,7 @@ import { kindOf, lookup, need } from './lookup.mjs';
 import { messages } from './messages.mjs';
 import { parse, schedule, short } from './outline.mjs';
 import { done, misread, plan } from './plan.mjs';
+import { earlier } from './record.mjs';
 import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
 
 const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
@@ -33,32 +34,10 @@ if (!opt.outline) fail('arguments', 'Pass --outline <file>, or --outline - to re
 if (opt.solution && opt.noSolution) fail('arguments', 'Pass --solution or --no-solution, not both.');
 const user = messages(new URL('../SKILL.md', import.meta.url));
 if (user.errors.length) fail('messages', 'The message blocks of SKILL.md cannot be read. Nothing was changed.', { lines: user.errors, next: 'Tell the user which lines to correct.' });
-const out = resolve(opt.out), source = join(out, `${opt.name}.bpmn.ts`), resultFile = join(out, `${opt.name}.result.json`);
-const copy = join(out, `${opt.name}.studio-web.bpmn`), link = (f) => { try { return lstatSync(f).isSymbolicLink(); } catch { return false; } };
-if ([source, resultFile, copy].some(link)) fail('arguments', 'A file this script writes is a link to another file. Nothing was changed.');
-// What decides where a run signs in and whether it uploads is kept in the user's own folder, not beside the source: others
-// may write to a project. So are the tenant's answers, which decide the connection a step uses.
-const cache = join(homedir(), '.cache', 'uipath-maestro-bpmn', `${createHash('sha256').update(resultFile).digest('hex').slice(0, 32)}.json`);
-const kept = (() => { try { const k = JSON.parse(readFileSync(cache, 'utf8')); return Array.isArray(k.seen) ? k : null; } catch { return null; } })();
 // A run after the first rebuilds what the first one made, so it needs that run's own record of it.
-let was = null;
-try {
-  const r = JSON.parse(readFileSync(resultFile, 'utf8')), text = (x) => (typeof x === 'string' ? x : undefined), { processId, migrationVersion, entryPointId } = r.seed;
-  if (text(r.project) && [processId, entryPointId].every(text)) was = { project: resolve(out, r.project), solution: text(r.solution) && resolve(out, r.solution), profile: kept?.profile, uploads: kept?.uploads === true, uploaded: kept?.uploaded, url: kept?.url, says: { profile: text(r.profile), uploads: r.uploads === true }, written: r.written ?? {}, seed: { processId, migrationVersion: text(migrationVersion) ?? null, entryPointId } };
-} catch {}
-if (!was || !existsSync(source) || !existsSync(join(was.project, `${opt.name}.bpmn`))) was = null;
-else if (fingerprint(source) !== was.written.source || fingerprint(join(was.project, `${opt.name}.bpmn`)) !== was.written.bpmn) fail('edited', 'The process was changed by hand since this script wrote it, and a rebuild would lose that. Nothing was changed.', { source, next: 'Carry on in the source, then run finish.mjs --name <Name>.' });
-// The record sits in a folder others may write to, so it only leads to where this run would work anyway: inside --out, or a
-// folder the command names. What the command says has to agree with it.
-if (was) {
-  const named = { project: opt.project && resolve(out, opt.project), solution: opt.solution && resolve(out, opt.solution) }, real = (d) => { try { return realpathSync(d); } catch { return resolve(d); } }, under = (d, root) => { const r = relative(real(root), real(d)); return r === '' || !(r.startsWith('..') || isAbsolute(r)); };
-  const here = (d, own) => !d || under(d, out) || (own && d === own) || (named.solution && under(d, named.solution));
-  if (link(join(was.project, `${opt.name}.bpmn`))) fail('arguments', 'The process is a link to another file. Nothing was changed.');
-  if (!here(was.project, named.project) || !here(was.solution, named.solution) || (named.project && was.project !== named.project) || (named.solution && was.solution !== named.solution) || (opt.noSolution && was.solution))
-    fail('arguments', `${opt.name} was built with another --project, --solution or --no-solution. Nothing was changed.`, { project: was.project, solution: was.solution, next: 'Pass the options of the first run again, or another --name.' });
-  if (!opt.profile && was.says.profile !== was.profile) fail('arguments', `${opt.name} may have been built with another profile. Nothing was changed.`, { next: 'Pass --profile <name>. When the user has not said which, ask them; do not take it from the files.' });
-  if (!opt.upload && !opt.noUpload && was.says.uploads && !was.uploads) fail('arguments', `${opt.name} was not uploaded by a run on this computer. Nothing was changed.`, { next: 'Pass --upload when the user wants it in Studio Web, else --no-upload.' });
-}
+const before = earlier(opt), { out, source, file: resultFile, copy, kept, was } = before;
+if (was && (fingerprint(source) !== was.written.source || fingerprint(join(was.project, `${opt.name}.bpmn`)) !== was.written.bpmn)) fail('edited', 'The process was changed by hand since this script wrote it, and a rebuild would lose that. Nothing was changed.', { source, next: 'Carry on in the source, then run finish.mjs --name <Name>.' });
+if (was) before.check();
 const run = runner(opt.profile ?? was?.profile);
 
 // ---------- the outline ----------
@@ -77,7 +56,7 @@ async function signIn() {
   step('Sign in', t);
   return r.ok ? null : r.message ?? 'the sign-in did not finish';
 }
-const keep = async (record) => { try { const seen = binds.seen(); mkdirSync(dirname(cache), { recursive: true, mode: 0o700 }); writeFileSync(cache, JSON.stringify({ profile: record.profile, uploads: record.uploads, uploaded: record.uploaded, url: record.url, ...(seen.length ? { account: await account(), seen } : { seen: [] }) }), { mode: 0o600 }); } catch {} };
+const keep = async (made) => { try { const seen = binds.seen(); before.keep(made, seen.length ? { account: await account(), seen } : { seen: [] }); } catch {} };
 // Who the tenant's answers were read as, so a later run under another account or tenant asks again.
 let who;
 const account = () => (who ??= run(['login', 'status', '--output', 'json']).then(({ data: d }) => (d.Status === 'Logged in' ? createHash('sha256').update(JSON.stringify([opt.profile ?? was?.profile, d.BaseUrl, d.Organization, d.OrganizationName, d.Tenant, d.TenantName, d.UserId, d.UserEmail])).digest('hex').slice(0, 16) : null)));
@@ -257,7 +236,8 @@ Object.assign(record, { needs, notWired, checkTimes: ir.times, notOffered, writt
 
 const good = !answer.signInError && !answer.uploadError, lacking = all(ir).filter((s) => s.missing);
 // Connecting ends with the user: what is open is asked, unless nothing was looked up, as for a signed-out run.
-const ask = good && !looked?.off ? user.ask([...needs.map((n) => ({ step: n.step, lacks: [n.missing], found: (n.found ?? []).map(placed) })), ...lacking.map((s) => ({ step: s.label, lacks: s.missing.map((x) => x.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()) }))]) : null;
+const ask = good && !looked?.off ? user.ask([...needs.map((n) => ({ step: n.step, lacks: [n.found || !/^a connection$/.test(n.missing) ? n.missing : 'a connection, and which app it is for'], found: (n.found ?? []).map(placed) })), ...lacking.map((s) => ({ step: s.label, lacks: s.missing.map((x) => x.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()) })),
+  ...ir.blanks.map((b) => ({ step: b.step, lacks: [b.lacks] })), ...ir.conditions.map((c) => ({ step: short(c.text), lacks: ['how to tell'] }))]) : null;
 const rows = needs.map((n) => ({ step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(ask && kindOf(n.type).maker ? { newOneFrom: kindOf(n.type).maker } : {}), ...(n.found ? { found: binds.offer(n) } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
 const more = good && (rows.some((n) => n.found) || unbindable.length || notWired.length), close = ask ? 'send `say` and `ask` in one message and end the turn' : 'send `say` and end the turn';
 const fill = 'complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `notWired` lists, from the request and from what earlier steps give. Any other plain name stands for what the start brings. Leave the rest';
@@ -266,7 +246,7 @@ const next = !more ? `${close[0].toUpperCase()}${close.slice(1)}.`
   : `Send \`say\`. Then ${fill}. When there is nothing to complete, ${ask ? 'send `ask`' : 'end here'}.`;
 const reason = (x) => x.replace(/\.$/, ''), allSet = was && !needs.length && !notWired.length && !unbindable.length;
 const say = answer.signInError ? user.say('sign-in failed', { reason: reason(answer.signInError) }) : answer.uploadError ? user.say('upload failed', { reason: reason(answer.uploadError), folder: p.dir }) : answer.url ? user.say(allSet ? 'everything connected' : 'uploaded', { link: answer.url }) : user.say('not uploaded', { file: bpmn });
-const told = { ...answer, say, ...(ask ? { ask } : {}), next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
+const told = { ...answer, say, ...(ask ? { ask } : {}), next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
 writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');
 await keep({ ...record, ...answer });
 console.log(JSON.stringify(told, null, 1));

@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SKILL = join(ROOT, "skills", "uipath-maestro-bpmn");
 const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
-const { parse, schedule, short, uncomment, valueOf } = await load("outline.mjs");
+const { moment, parse, schedule, short, uncomment, valueOf } = await load("outline.mjs");
 const { checkOutline, normalize } = await load("elements.mjs");
 const { emit } = await load("emit.mjs");
 const { misread, plan } = await load("plan.mjs");
@@ -37,6 +37,7 @@ const LIST = {
     el("Intsvc.ActivityExecution", [at("step", "bpmn:SendTask")]),
   ],
 };
+const TIMERS = { Entries: [...LIST.Entries, el("bpmn:BoundaryEvent|bpmn:TimerEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:TimerEventDefinition", { Interrupting: true })]), ...["Timer", "Message"].map((k) => el(`bpmn:IntermediateCatchEvent|bpmn:${k}EventDefinition`, [at("intermediate", "bpmn:IntermediateCatchEvent", `bpmn:${k}EventDefinition`)]))] };
 const build = (outline, list = LIST) => {
   const o = parse(outline);
   const ir = { name: "P", start: short(o.trigger), when: { n: o.n, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: o.anywhere, end: "Done", startTimes: [] };
@@ -369,6 +370,47 @@ test("finish replaces nothing when the canvas was edited, does not upload when t
   assert.equal(uploads(), 2);
 });
 
+test("finish follows a record only where model would, and uploads only what this user's own folder says was uploaded", posix, (t) => {
+  const s = sandbox(t), env = { ...ON, FAKE_BUILT: unboundFile }, file = join(s.work, "Claims.result.json");
+  s.run(["--name", "Claims"], env, SEND);
+  const good = s.result(), calls = () => s.calls().length, away = mkdtempSync(join(tmpdir(), "bpmn-away-")), put = (x) => writeFileSync(file, JSON.stringify({ ...good, ...x }));
+  t.after(() => rmSync(away, { recursive: true, force: true }));
+  writeFileSync(join(away, "Claims.bpmn"), "theirs");
+  const start = calls();
+  for (const [changed, why] of [[{ project: away }, /another --project/], [{ solution: away }, /another --project/], [{ profile: "theirs" }, /another profile/]]) {
+    put(changed);
+    const r = s.finish([], env);
+    assert.deepEqual([r.code, r.json().stage], [1, "arguments"], r.out);
+    assert.match(r.json().error, why);
+  }
+  assert.equal(calls(), start, "nothing was run");
+  assert.equal(readFileSync(join(away, "Claims.bpmn"), "utf8"), "theirs");
+  // the source is the one beside the record, whatever the record says
+  put({ source: join(away, "Claims.bpmn") });
+  assert.equal(s.finish([], { ...env, FAKE_CLOUD: unboundFile }).code, 0);
+  assert.ok(!s.calls().includes(away));
+  // a note of an upload holds for the solution it was made for, and "--no-upload" is kept
+  const other = join(s.work, "Other"); mkdirSync(other);
+  put({ solution: other });
+  assert.match(s.finish([], env).json().next, /--upload/);
+  put({});
+  assert.equal(s.finish(["--no-upload"], env).code, 0);
+  const quiet = s.calls().match(/solution upload/g).length;
+  assert.equal(s.finish([], env).code, 0);
+  assert.equal(s.calls().match(/solution upload/g).length, quiet);
+  // without this user's own note of the upload, one is made only when asked for
+  rmSync(join(s.work, "..", "..", "..", ".cache"), { recursive: true, force: true });
+  put({});
+  const uploads = () => s.calls().match(/solution upload/g).length, n = uploads();
+  assert.match(s.finish([], env).json().next, /--upload/);
+  assert.equal(s.finish(["--no-upload"], env).code, 0);
+  assert.equal(uploads(), n);
+  put({ written: { ...good.written, bpmn: "made up" } });
+  assert.equal(s.finish(["--upload"], { ...env, FAKE_CLOUD: "<theirs/>" }).json().stage, "cloud");
+  assert.equal(s.finish(["--upload"], { ...env, FAKE_CLOUD: unboundFile }).json().url, "https://example.test/designer");
+  assert.equal(uploads(), n + 1);
+});
+
 test("finish stops at the first bad line with what check said, and uploads nothing when model did not", posix, (t) => {
   const s = sandbox(t);
   s.run(["--name", "Claims", "--no-upload"], { FAKE_BUILT: unboundFile }, SEND);
@@ -520,6 +562,57 @@ test("a plain word nothing sets is text, and a word something sets or reads is t
   assert.equal(set("  if amount > 5:\n    outcome = amount"), '"=js:vars.amountIn"');
   assert.equal(set("  outcome = ceiling\n  if total > outcome:\n    pay it [bpmn:Task]"), '"=js:vars.ceilingIn"', "a limit is no text");
   assert.equal(set("  outcome = claimState"), '"=js:vars.claimStateIn"', "one in the form of a name is what the start brings");
+});
+
+test("a date is a deadline or a wait as it stands, and one with no time is told", () => {
+  const { source, ir, errors } = build("when order placed [bpmn:StartEvent]:\n  check order [bpmn:Task]\n    on timeout 31 December 2026 at 5pm:\n      end: late\n  wait until 2027-01-05\n  wait for first of:\n    on order paid:\n      end: paid\n    on 2027-02-01T08:30:00+02:00:\n      end: unpaid", TIMERS);
+  assert.deepEqual(errors, undefined);
+  assert.match(source, /\.onTimer\(\{"date":"2026-12-31T17:00:00Z"\}/);
+  assert.match(source, /intermediateCatchEvent\("[^"]+", \{ name: "Wait until 2027-01-05", timer: \{"date":"2027-01-05T00:00:00Z"\} \}/);
+  assert.match(source, /timer: \{"date":"2027-02-01T08:30:00\+02:00"\}/);
+  assert.deepEqual(ir.times, ['"Wait until 2027-01-05" is 2027-01-05T00:00:00Z, the start of that day']);
+  for (const no of ["2026-02-30", "31 December", "2026-12-31 or later", "invoice 2026-12-31"]) assert.equal(moment(no), null, no);
+  assert.equal(moment("by Dec 31, 2026 12am").date, "2026-12-31T00:00:00Z");
+});
+
+test("a field a person fills in may be named in words", () => {
+  const { source } = build("when order placed [bpmn:StartEvent]:\n  decision = clerk corrects order [Actions.HITL]\n    show order.number\n    ask corrected order, reason for change\n  if reason for change is urgent:\n    end: rushed");
+  assert.match(source, /"id":"correctedOrder","label":"Corrected order"/);
+  assert.match(source, /when: "=js:vars\.reasonForChange == \\"urgent\\""/);
+});
+
+test("a comparison is kept as true or false, and its name alone is a condition", () => {
+  const { source } = build("when order placed [bpmn:StartEvent]:\n  a = first approves [Actions.HITL]\n  b = second approves [Actions.HITL]\n  all approved = a is approved and b is approved\n  if not all approved:\n    end: refused");
+  assert.match(source, /set: \{ "allApproved": "=js:vars\.a == \\"approved\\" && vars\.b == \\"approved\\"" \}/);
+  assert.match(source, /when: "=js:vars\.allApproved == false"/);
+  assert.match(source, /\.var\("allApproved", "boolean"\)/);
+});
+
+test("work written as a value is refused when its text answers nothing, and told when nothing reads it", () => {
+  const start = "when order placed [bpmn:StartEvent]:\n";
+  assert.match(build(start + "  result = validate\n  if result is ok:\n    end: fine").errors.join(), /line 2 "result = validate": .* end the line with the element/);
+  assert.equal(build(start + "  repeat:\n    status = open\n    check order [bpmn:Task]\n    status = closed\n  until status is closed").errors, undefined);
+  assert.match(build(start + "  receipt = archive").ir.justText.join(), /"receipt = archive" only keeps the text "archive"/);
+});
+
+test("a field that says who approved is not held against who asked, however either is named", () => {
+  const ask = (show, until) => build(`when payment asked [bpmn:StartEvent]:\n  repeat:\n    decision = manager approves payment [Actions.HITL]\n      show ${show}\n      ask approver, comment\n  until ${until}`).errors;
+  assert.match(ask("amount", "approver is not submitter").join(), /does not know who did/);
+  assert.match(ask("raised by", "approver is not raised by").join(), /does not know who did/);
+  assert.equal(ask("amount", "comment is not amount"), undefined);
+});
+
+test("a step that finds out who approved is refused, and one that finds the approver beforehand is not", () => {
+  const start = "when payment asked [bpmn:StartEvent]:\n", approve = "  decision = manager approves payment [Actions.HITL]\n", check = (n) => `  if ${n} is payment.submitter:\n    end: refused\n`;
+  for (const lookUp of ["  done = look up who completed the approval [bpmn:Task]\n" + check("done.person"), "  approver = look up approver [bpmn:Task]\n" + check("approver")]) assert.match(build(start + approve + lookUp).errors.join(), /does not know who did/);
+  assert.equal(build(start + "  approver = look up approver [bpmn:Task]\n" + check("approver") + approve).errors, undefined);
+});
+
+test("what a message has to say is told until one of its values says it", () => {
+  const ir = build("when order placed [bpmn:StartEvent]:\n  tell finance [Intsvc.ActivityExecution]\n    show order.number, order.total\n    text = \"Order {order.number}\"").ir;
+  assert.deepEqual(plan(ir), []);
+  emit(ir);
+  assert.deepEqual(ir.unwired, ["Tell finance: has to say order.total"]);
 });
 
 test("a name in words is one name wherever it is read", () => {
@@ -739,6 +832,14 @@ test("what is still open after connecting is asked, and nothing is when all is c
   assert.equal(sandbox(t).run(["--name", "Claims", "--no-upload"], {}, SEND).json().ask, undefined);
   const ask = messages(join(SKILL, "SKILL.md")).ask(Array.from({ length: 7 }, (_, i) => ({ step: `S${i}`, lacks: ["channel", "text"] })));
   assert.match(ask, /\n- S0: channel and text\n(- .*\n){4}- and 2 more\n\n/);
+});
+
+test("what the agent could not fill in is asked too: an address, code, a condition, and the app of a connection", posix, (t) => {
+  const s = sandbox(t), list = join(s.work, "list.json");
+  writeFileSync(list, JSON.stringify({ Data: { Entries: [...LIST.Entries, el("Intsvc.UnifiedHttpRequest", [at("step", "bpmn:ServiceTask")]), el("Intsvc.WaitForEvent", [at("step", "bpmn:ReceiveTask")])] } }));
+  const { ask } = s.run(["--name", "Claims"], { ...ON, ELEMENT_LIST_FILE: list }, "when a claim arrives [bpmn:StartEvent]:\n  get rate [Intsvc.UnifiedHttpRequest]\n  add up lines [BPMN.ScriptTask]\n  wait for the reply [Intsvc.WaitForEvent]\n  if it seems odd:\n    end: odd\n").json();
+  for (const line of ["Get rate: the address it calls", "Add up lines: what it should work out", "It seems odd: how to tell"]) assert.ok(ask.includes(`- ${line}\n`), ask);
+  assert.match(ask, /- Wait for the reply: a connection(, and which app it is for|\. I found)/);
 });
 
 test("the wording of the user's messages is read from SKILL.md, and a broken edit is named", (t) => {

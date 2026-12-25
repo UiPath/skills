@@ -126,7 +126,7 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first; a sc
             email manager a reminder [Intsvc.ActivityExecution]
           every 3 days, meanwhile:                          # again and again
             alert finance lead [Intsvc.ActivityExecution]
-          on timeout 10 days:                               # the step stops
+          on timeout 10 days:                               # the step stops; a date works too: <YYYY-MM-DD>
             fail: approval overdue
       until decision is not send back
       on message invoice withdrawn:                         # stops the stage; ", meanwhile" lets it go on
@@ -138,7 +138,7 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first; a sc
       add supplier to SAP [Intsvc.ActivityExecution]
     if invoice.currency is not EUR:
       convert amount [BPMN.ScriptTask]
-  wait 2 days                                               # also: wait until <date>, wait for <message>
+  wait 2 days                                               # also: wait until <YYYY-MM-DD>, wait for <message>
   wait for first of:                                        # the first to happen wins
     on payment confirmed [Intsvc.WaitForEvent]:
       end: invoice paid                                     # ends this path; in a group or "for each", only that part
