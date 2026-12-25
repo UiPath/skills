@@ -3,9 +3,9 @@ description: >
   Build a flow that works an Orchestrator queue transaction it was handed: show
   its progress, then complete it, fail it, or postpone it, and delete stale
   items. The prompt describes outcomes, not node names, because finding the
-  built-in nodes is part of the task: an agent that looks for a connector first
-  can run out of context before it writes the flow. `flow validate` accepts
-  a misspelled optional input or an unknown status, so the checker grades those.
+  built-in nodes is part of the task. `flow validate` accepts a misspelled
+  optional input, an unknown status, or steps wired to the wrong decision, so
+  the checker replays the flow for each decision and grades what each step gets.
   Validate-only: running it would change a live queue.
 tags: [uipath-maestro-flow, integration, mode:build, lifecycle:generate, shape:multi-node, feature:registry]
 
@@ -61,7 +61,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "All four queue steps are present with inputs the platform reads, and the deleted count is returned"
+    description: "Each decision takes the right queue steps, with the values the platform reads, and the deleted count is returned"
     command: "python3 $REFERENCE_DIR/node_features/queue_transactions/check_queue_transactions.py"
     timeout: 30
     expected_exit_code: 0
