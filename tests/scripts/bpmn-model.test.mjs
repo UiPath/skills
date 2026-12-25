@@ -566,7 +566,7 @@ test("a person's step gives the button they pressed; who they are is not made up
   const kept = build("when a claim arrives [bpmn:StartEvent]:\n  repeat:\n    approval = approve it [Actions.HITL]\n      approver <- completedBy\n  until approval is approved and approver is not claim.sender");
   assert.match(kept.errors.join(), /^line 4 .*does not know who/);
   const review = (cond, ask = "") => build(`when a claim arrives [bpmn:StartEvent]:\n  approval = approve it [Actions.HITL]\n${ask}  if ${cond}:\n    pay it [bpmn:Task]`).errors?.join() ?? "";
-  for (const c of ["approval.email is not claim.email", "claim.sender is not approval.managerName", "approval.approverEmail is boss", "approval.completedby is claim.sender", "approval.approvername is boss", "js: vars.approval.email !== vars.claim.email"]) assert.match(review(c), /does not know who/, c);
+  for (const c of ["approval.email is not claim.email", "claim.sender is not approval.managerName", "approval.approverEmail is boss", "approval.completedby is claim.sender", "approval.approvername is boss", "js: vars.approval.email !== vars.claim.email", "js: (vars.approval.email).trim().toLowerCase() != vars.claim.email.trim()", "js: !vars.claim.senders.includes(vars.approval.email)"]) assert.match(review(c), /does not know who/, c);
   assert.match(build("when a claim arrives [bpmn:StartEvent]:\n  approve it [Actions.HITL]\n    ask email\n  if email is not claim.email:\n    pay it [bpmn:Task]").errors?.join() ?? "", /does not know who/);
   assert.match(review("approver is not claim.sender", "    ask approver\n"), /does not know who/);
   for (const c of ["approval.total is claim.total", "approval.email is none"]) assert.equal(review(c), "", c);

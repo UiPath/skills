@@ -62,7 +62,7 @@ export function misread(ir, held = new Map()) {
     if (s.t === 'loop') s.list = typed(s, s.list);
     const lines = [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => [a, 'text', a]), ...(s.until ? [[s, 'until', s.untilAt]] : [])];
     for (const [o, k, x] of lines) {
-     const cond = condition(o[k]), pairs = cond?.js ? [...cond.js.matchAll(/vars\.([\w.]+)\s*[=!]==?\s*vars\.([\w.]+)/g)].map((m) => [m[1], m[2]]) : (cond?.parts ?? []).filter((c) => /^[=!]=$/.test(c.op ?? '') && c.rhs[0] === '"').map((c) => [c.lhs, JSON.parse(c.rhs)]);
+     const cond = condition(o[k]), pairs = cond?.js ? (/[=!]=|\b(includes|indexOf|localeCompare|startsWith|endsWith|match|test)\(/.test(cond.js) && new Set(valueReads(cond)).size > 1 ? [valueReads(cond)] : []) : (cond?.parts ?? []).filter((c) => /^[=!]=$/.test(c.op ?? '') && c.rhs[0] === '"').map((c) => [c.lhs, JSON.parse(c.rhs)]);
      for (const two of pairs) {
       const isValue = (n) => /^[A-Za-z_]\w*(\.\w+)*$/.test(n) && (n.includes('.') || cond.js || set.has(n));
       if (two.every(isValue)) for (const n of two) { const [root, f] = n.split('.'); if (f ? pressed.has(root) && IDENTITY.test(f) : asked.has(n) && IDENTITY.test(n)) nobody(x, f ? root : asked.get(n)); }
