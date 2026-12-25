@@ -78,7 +78,7 @@ SCRIPT read "<SOURCE_ROOT>" --out "<WORK_DIR>"                      # a UiPath s
 SCRIPT read --rendering <FILE> [<FILE> …] --out "<WORK_DIR>"        # another framework: the per-object renderings its source guide says to read, written for every object by one command loop into another folder
 ```
 
-A reading holds the whole source behind it: every line that states behaviour carries a number, one sequence over all readings. `SCRIPT show "<WORK_DIR>" 12-18,40` prints what stands behind numbered lines: the source's own text, secrets masked, or a rendering or a document's extracted text, which it says is not the source. What it cuts, it counts: open the file for the rest.
+Every line of a reading that states behaviour carries a number, one sequence over all readings. `SCRIPT show "<WORK_DIR>" 12-18,40` prints what stands behind numbered lines: the source's own text, secrets masked, or a rendering or a document's extracted text, which it says is not the source. What it cuts, it counts: open the file for the rest.
 
 **The script does not run,** on a path and project that are right → [reading-without-the-script-guide.md](reading-without-the-script-guide.md) whole.
 
@@ -234,11 +234,11 @@ The closing message of every run, unattended included, names:
 1. the genome and any SDD or PDD;
 2. how many questions are open — the SDD's Action Required, or the genome's open entries — per group and by the role that answers them, that a build waits for all of them, and how many readings the build checks against the application;
 3. what Step 11's third round left, and a check that did not run;
-4. with no SDD and items open, `interview <GENOME_MD>` as the way any answerer, in this session or a later one, answers them, and an offer to write the SDD for answerers who are not in the session ([edit-guide.md](../edit/edit-guide.md), "Write the SDD");
+4. with no SDD and items open, `interview <GENOME_MD>` as the way any answerer answers them, and an offer to write the SDD for answerers who are not in the session ([edit-guide.md](../edit/edit-guide.md), "Write the SDD");
 5. the related resources and preferences file questions, and where the rebuild runs with what its targets assume, when Step 1 left them to this message;
-6. for a refactor or migration request that did not ask for the refactor review, in one line, that the user can ask for one ("check the refactoring opportunities"), which looks for the places the rebuild may be better shaped than the source ([refactor-hotspots-guide.md](../shared/refactor-hotspots-guide.md)).
+6. for a refactor or migration request that did not ask for the refactor review, in one line, that the user can ask for one ("check the refactoring opportunities": [refactor-hotspots-guide.md](../shared/refactor-hotspots-guide.md)).
 
-It ends on "Want to adjust anything?" ([genome-format-guide.md § Write, Then Offer Edits](../shared/genome-format-guide.md)). A ruling given in reply is written in as [extracted-genome-guide.md § Source Defects](../shared/extracted-genome-guide.md) says, and an SDD and a PDD beside the genome written again. Edits: [edit-guide.md](../edit/edit-guide.md).
+It ends on "Want to adjust anything?" ([genome-format-guide.md § Write, Then Offer Edits](../shared/genome-format-guide.md)). A ruling given in reply is written in as [extracted-genome-guide.md § Source Defects](../shared/extracted-genome-guide.md) says, and an SDD and a PDD beside the genome written again.
 
 ### Step 13 — Hand the genome to `uipath-genome`
 
