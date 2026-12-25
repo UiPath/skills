@@ -289,8 +289,8 @@ If the project uses REFramework with non-queue data sources:
 | Check | Severity | How to Verify |
 |---|---|---|
 | Log Message used (not Write Line) | Warning | Workflow Analyzer rule ST-MRD-011 |
-| Minimum logging present in each workflow | Warning | Workflow Analyzer rule ST-USG-020 |
-| Log bookends: >80% of invoked sub-workflows have LogMessage near first and last activity | Warning | For each workflow invoked from Main.xaml, check if it starts and ends with a LogMessage. Count coverage: (workflows with bookends / total invoked workflows). Below 80% = finding. |
+| Minimum logging present in each workflow | Warning | Workflow Analyzer rule ST-USG-020. The rule counts only Log Message activities, not the `LogEntry`/`LogExit` properties of Invoke Workflow File. When every invocation of the flagged workflow sets both, state that its start and end are logged and report it as Info |
+| Log bookends: >80% of invoked sub-workflows log their start and end | Warning | For each workflow invoked from Main.xaml, check if it starts and ends with a LogMessage, or if every Invoke Workflow File that calls it sets both `LogEntry` and `LogExit` to a value other than `No`. `LogExit` writes nothing when the workflow fails, so the Catch block check below still applies. Count coverage: (workflows with bookends / total invoked workflows). Below 80% = finding. |
 | Error-level logs in all Catch blocks | Warning | Check catch blocks |
 | No Verbose/Trace logging in production configuration | Info | Check log levels |
 | Custom log fields for business context (Add Log Fields) | Info | Check for Add Log Fields usage |
