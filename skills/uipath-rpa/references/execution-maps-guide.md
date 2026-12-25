@@ -29,7 +29,7 @@ A clean `validate` + `build` does not prove runtime behavior. Silent failures th
 
 Check these yourself, since both phases pass:
 
-- A settings or data file the project reads: neither phase opens it. In JSON, write every backslash of a path as `\\`, and parse each JSON file you wrote in the same call as `build`: `node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8').replace(/^\uFEFF/,''))" "<SETTINGS_FILE>"` prints nothing when the file is valid.
+- A settings or data file the project reads: neither phase opens it. In JSON, write every backslash of a path as `\\`, and parse each JSON file you wrote in the same call as `build`: `node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8').replace(/^\uFEFF/,''))" "<SETTINGS_FILE>"` prints nothing when the file parses. It misses a single backslash that makes another character: `"C:\temp"` parses, with a tab in the path.
 - A step that opens one item of a list the application shows in pages: it finds only the items of the page that is open. Have it go to the item's page first. When the workflow is run against the application, use an item beyond the first page.
 
 ## Sequential gates — never batch across these
