@@ -10,6 +10,8 @@ import { fail } from './uip.mjs';
 const link = (f) => { try { return lstatSync(f).isSymbolicLink(); } catch { return false; } };
 const text = (x) => (typeof x === 'string' ? x : undefined);
 
+const real = (d) => { try { return realpathSync(d); } catch { return resolve(d); } };
+
 export function earlier(opt) {
   const out = resolve(opt.out), source = join(out, `${opt.name}.bpmn.ts`), file = join(out, `${opt.name}.result.json`), copy = join(out, `${opt.name}.studio-web.bpmn`);
   if ([source, file, copy].some(link)) fail('arguments', 'A file this script writes is a link to another file. Nothing was changed.');
@@ -20,13 +22,18 @@ export function earlier(opt) {
   try {
     raw = JSON.parse(readFileSync(file, 'utf8'));
     const { processId, migrationVersion, entryPointId } = raw.seed;
-    if (text(raw.project) && [processId, entryPointId].every(text)) was = { project: resolve(out, raw.project), solution: text(raw.solution) && resolve(out, raw.solution), profile: kept?.profile, uploads: kept?.uploads === true, uploaded: kept?.uploaded, url: kept?.url, says: { profile: text(raw.profile), uploads: raw.uploads === true }, written: raw.written ?? {}, seed: { processId, migrationVersion: text(migrationVersion) ?? null, entryPointId } };
+    if (text(raw.project) && [processId, entryPointId].every(text)) {
+      const project = resolve(out, raw.project), solution = text(raw.solution) && resolve(out, raw.solution);
+      // what was uploaded is known of the project and solution it was noted for, and of no other the record may name
+      const same = kept && kept.project === real(project) && kept.solution === (solution && real(solution));
+      was = { project, solution, profile: kept?.profile, uploads: !!same && kept.uploads === true, uploaded: same ? kept.uploaded : undefined, url: same ? kept.url : undefined, says: { profile: text(raw.profile), uploads: raw.uploads === true }, written: raw.written ?? {}, seed: { processId, migrationVersion: text(migrationVersion) ?? null, entryPointId } };
+    }
   } catch {}
   const bpmn = was && join(was.project, `${opt.name}.bpmn`);
   if (!was || !existsSync(source) || !existsSync(bpmn)) was = null;
   // Stops the run when the record leads elsewhere, or says something the user's own folder does not.
   function check() {
-    const named = { project: opt.project && resolve(out, opt.project), solution: opt.solution && resolve(out, opt.solution) }, real = (d) => { try { return realpathSync(d); } catch { return resolve(d); } }, under = (d, root) => { const r = relative(real(root), real(d)); return r === '' || !(r.startsWith('..') || isAbsolute(r)); };
+    const named = { project: opt.project && resolve(out, opt.project), solution: opt.solution && resolve(out, opt.solution) }, under = (d, root) => { const r = relative(real(root), real(d)); return r === '' || !(r.startsWith('..') || isAbsolute(r)); };
     const here = (d, own) => !d || under(d, out) || (own && d === own) || (named.solution && under(d, named.solution));
     if (link(bpmn)) fail('arguments', 'The process is a link to another file. Nothing was changed.');
     if (!here(was.project, named.project) || !here(was.solution, named.solution) || (named.project && was.project !== named.project) || (named.solution && was.solution !== named.solution) || (opt.noSolution && was.solution))
@@ -34,6 +41,6 @@ export function earlier(opt) {
     if (!opt.profile && was.says.profile !== was.profile) fail('arguments', `${opt.name} may have been built with another profile. Nothing was changed.`, { next: 'Pass --profile <name>. When the user has not said which, ask them; do not take it from the files.' });
     if (!opt.upload && !opt.noUpload && was.says.uploads && !was.uploads) fail('arguments', `${opt.name} was not uploaded by a run on this computer. Nothing was changed.`, { next: 'Pass --upload when the user wants it in Studio Web, else --no-upload.' });
   }
-  const keep = (r, seen) => { try { mkdirSync(dirname(cache), { recursive: true, mode: 0o700 }); writeFileSync(cache, JSON.stringify({ profile: r.profile, uploads: r.uploads, uploaded: r.uploaded, url: r.url, ...seen }), { mode: 0o600 }); } catch {} };
+  const keep = (r, seen) => { try { mkdirSync(dirname(cache), { recursive: true, mode: 0o700 }); writeFileSync(cache, JSON.stringify({ project: real(r.project), solution: r.solution && real(r.solution), profile: r.profile, uploads: r.uploads, uploaded: r.uploaded, url: r.url, ...seen }), { mode: 0o600 }); } catch {} };
   return { out, source, file, copy, kept, raw, was, check, keep };
 }

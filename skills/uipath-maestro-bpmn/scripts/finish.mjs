@@ -19,7 +19,7 @@ const before = earlier(opt), { file, source } = before;
 if (!before.was) fail('arguments', 'Cannot read what the first script wrote, or its project is gone. Nothing was changed.', { next: 'Run this from the folder the first script ran in, or pass its --out.' });
 before.check();
 // what this run may do comes from the checked record; the rest is what the first script noted about the process
-const was = { ...before.raw, ...before.was, source, profile: opt.profile ?? before.was.profile, uploaded: before.was.uploaded ?? before.was.written.bpmn };
+const was = { ...before.raw, ...before.was, source, profile: opt.profile ?? before.was.profile };
 delete was.says;
 const run = runner(was.profile), bpmn = join(was.project, `${opt.name}.bpmn`);
 const temp = mkdtempSync(join(tmpdir(), 'bpmn-finish-'));
@@ -29,7 +29,9 @@ const timed = (label, p) => { const t = now(); return p.then((r) => { step(label
 const stop = (stage, r) => fail(stage, `${stage} failed.`, { detail: r.data?.Diagnostics?.filter((d) => d.Level === 'error') ?? (Array.isArray(r.data?.Errors) ? r.data.Errors : r.detail), source, next: 'Fix the source, then run this command once more.' });
 
 // The user may have edited the canvas since the last upload, which another upload would replace. Read while the source builds.
-const again = !opt.noUpload && (!!was.url || !!opt.upload), checkingCloud = again ? timed('Compare with Studio Web', cloud(run, was, opt.name, temp)) : null;
+const again = !opt.noUpload && ((was.uploads && !!was.url) || !!opt.upload);
+// With no note of the upload, the copy there may only be replaced when it is the one here.
+const checkingCloud = again ? timed('Compare with Studio Web', cloud(run, { solution: was.solution, uploaded: was.uploaded ?? fingerprint(bpmn) }, opt.name, temp)) : null;
 
 // A lookup that did not answer in time for Model is asked once more, while the source builds.
 const late = (was.needs ?? []).filter((n) => n.id && /^not checked/.test(n.why ?? '')), asking = late.length && again ? lookup(run, late) : null;
@@ -98,7 +100,7 @@ was.unverified = [...(was.unverified ?? []).filter((l) => !l.includes(UNSEEN)), 
 if (!was.unverified.length) delete was.unverified;
 delete answer.unverified;
 for (const k of ['assumed', 'unverified']) if (opt[k] || was[k]) answer[k] = [...new Set([...(was[k] ?? []), ...(opt[k] ?? [])])];
-if (again) answer.uploads = true;
+answer.uploads = again || (!opt.noUpload && was.uploads);
 if (!answer.uploadError || !again) before.keep(answer, { account: before.kept?.account, seen: before.kept?.seen ?? [] });
 writeFileSync(file, JSON.stringify({ ...answer, timing: first, finishTiming: timing() }, null, 1) + '\n');
 console.log(JSON.stringify({ ok: true, project: answer.project, result: file, ...(answer.uploadError ? { uploadError: answer.uploadError } : answer.signInError ? { signInError: answer.signInError } : again ? { url: answer.url } : {}), needs: answer.needs.map((n) => (n.step ? `${n.step}: ${n.missing}${news.get(n.id)?.found ? `, ${n.why}` : ''}` : n.missing)), warnings: answer.warnings }, null, 1));

@@ -389,6 +389,15 @@ test("finish follows a record only where model would, and uploads only what this
   put({ source: join(away, "Claims.bpmn") });
   assert.equal(s.finish([], { ...env, FAKE_CLOUD: unboundFile }).code, 0);
   assert.ok(!s.calls().includes(away));
+  // a note of an upload holds for the solution it was made for, and "--no-upload" is kept
+  const other = join(s.work, "Other"); mkdirSync(other);
+  put({ solution: other });
+  assert.match(s.finish([], env).json().next, /--upload/);
+  put({});
+  assert.equal(s.finish(["--no-upload"], env).code, 0);
+  const quiet = s.calls().match(/solution upload/g).length;
+  assert.equal(s.finish([], env).code, 0);
+  assert.equal(s.calls().match(/solution upload/g).length, quiet);
   // without this user's own note of the upload, one is made only when asked for
   rmSync(join(s.work, "..", "..", "..", ".cache"), { recursive: true, force: true });
   put({});
@@ -396,7 +405,8 @@ test("finish follows a record only where model would, and uploads only what this
   assert.match(s.finish([], env).json().next, /--upload/);
   assert.equal(s.finish(["--no-upload"], env).code, 0);
   assert.equal(uploads(), n);
-  put({});
+  put({ written: { ...good.written, bpmn: "made up" } });
+  assert.equal(s.finish(["--upload"], { ...env, FAKE_CLOUD: "<theirs/>" }).json().stage, "cloud");
   assert.equal(s.finish(["--upload"], { ...env, FAKE_CLOUD: unboundFile }).json().url, "https://example.test/designer");
   assert.equal(uploads(), n + 1);
 });
