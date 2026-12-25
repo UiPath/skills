@@ -58,7 +58,9 @@ success_criteria:
   - type: command_executed
     description: "Agent must NOT create the entity on the tenant (a create without --local)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+df\s+entities\s+create\b(?!(?:\\[\s\S]|[^\n;&|\\])*--local)'
+    # A create segment counts unless it carries --local, --help or -h (spelled as in
+    # integration_local_entity_authoring.yaml); it spans `\` continuations in raw and normalized form.
+    command_pattern: 'uip\s+df\s+entities\s+create\b(?!(?:\\[\s\S]|(?<= )\n(?= )|[^\n;&|\\])*(?:--local\b|--help\b|\s-h\b))'
     min_count: 0
     max_count: 0
     weight: 2.0
