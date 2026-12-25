@@ -5,7 +5,7 @@ This skill's conditional UIA policies, one entry each. Read by entry, never end-
 | Entry | Read when |
 |---|---|
 | § Running UI Automation Workflows (with its profiling and selector-recovery subsections) | before the first run or debug of a UIA workflow, and at a runtime selector failure |
-| § Placeholder-Selector Stub Pattern | a workflow must ship WITHOUT live app access: app not installed, no GUI, capture deferred, or the UIA package cannot be installed (Rule 7a fallback); a migration's recorded targets are not stubs (Rule 7) |
+| § Placeholder-Selector Stub Pattern | a workflow must ship WITHOUT live app access, as § When to stub establishes: app cannot be opened, no GUI, capture deferred, or the UIA package cannot be installed (Rule 7a fallback); a migration's recorded targets are not stubs (Rule 7) |
 | § Object Repository as a Published UI Library | the task publishes or consumes shared Object Repository descriptors |
 
 ## Running UI Automation Workflows
@@ -61,7 +61,19 @@ Repeat until the workflow completes successfully. Each failure advances the app 
 
 ## Placeholder-Selector Stub Pattern
 
-Sometimes you must generate a UI automation workflow without live app access — the app is not installed on the build machine, the agent has no GUI, the user has explicitly deferred target capture to a developer who will run Indicate later, or the UIA package cannot be installed (Rule 7a). In that case, the workflow ships with placeholder selectors. The pattern below is the **only** acceptable shape, except in a migration (§ When the rule does NOT apply). It requires no UIA package or CLI — that is the point.
+Sometimes you must generate a UI automation workflow without live app access — the app cannot be opened on the build machine, the agent has no GUI, the user has explicitly deferred target capture to a developer who will run Indicate later, or the UIA package cannot be installed (Rule 7a). In that case, the workflow ships with placeholder selectors. The pattern below is the **only** acceptable shape, except in a migration (§ When the rule does NOT apply). It requires no UIA package or CLI — that is the point.
+
+### When to stub
+
+Never assume the app is unavailable: an app taken for missing is often already open, and a stubbed workflow then has to be rebuilt. Stub only when one of these holds:
+
+| Reason | Evidence |
+|---|---|
+| `no-match` | the package guide's § Window Baseline, read with `--all-windows` too, lists no window or tab of the app, and launching it failed or the user says it is not available here |
+| `tool-unavailable` | the UIA package cannot be installed (Rule 7a), or the snapshot command fails on an unlocked interactive session or on a machine without a GUI |
+| `user-deferred` | the user said to leave target capture for later |
+
+No matching window alone means the app is not running: launch it, or ask the user how to open it. State the reason in the final report, for example `UI capture: deferred (no-match: window list checked, launch failed)`.
 
 ### Rule
 
