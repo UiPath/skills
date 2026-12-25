@@ -1,0 +1,157 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "decision-step-design/reasoning-model.schema.json",
+    "title": "Reasoning model",
+    "description": "Why a person makes each choice at a human task. A choice is the outcome or a field the person fills in or corrects (direction out or inOut in the HITL schema). Reasoning points at the HITL schema's outcome and field ids; it never copies them.",
+    "x-marker": "<!-- decision-capture:v1 -->",
+    "x-labels": {
+        "en": {
+            "weight": { "high": "High", "medium": "Medium", "low": "Low", "notRelevant": "Not relevant" },
+            "proposedBy": "Proposed by",
+            "whys": "If they change it, ask why"
+        },
+        "de": {
+            "weight": { "high": "Hoch", "medium": "Mittel", "low": "Niedrig", "notRelevant": "Nicht relevant" },
+            "proposedBy": "Vorgeschlagen von",
+            "whys": "Bei Änderung nach dem Grund fragen"
+        },
+        "es": {
+            "weight": { "high": "Alto", "medium": "Medio", "low": "Bajo", "notRelevant": "No relevante" },
+            "proposedBy": "Propuesto por",
+            "whys": "Si lo cambian, preguntar por qué"
+        },
+        "es-MX": {
+            "weight": { "high": "Alto", "medium": "Medio", "low": "Bajo", "notRelevant": "No relevante" },
+            "proposedBy": "Propuesto por",
+            "whys": "Si lo cambian, preguntar por qué"
+        },
+        "fr": {
+            "weight": { "high": "Haute", "medium": "Moyenne", "low": "Basse", "notRelevant": "Non pertinent" },
+            "proposedBy": "Proposé par",
+            "whys": "S'ils le modifient, demander pourquoi"
+        },
+        "ja": {
+            "weight": { "high": "高", "medium": "中", "low": "低", "notRelevant": "関連なし" },
+            "proposedBy": "提案者",
+            "whys": "変更された場合は理由を確認"
+        },
+        "ko": {
+            "weight": { "high": "높음", "medium": "중간", "low": "낮음", "notRelevant": "관련 없음" },
+            "proposedBy": "제안자",
+            "whys": "변경 시 이유 확인"
+        },
+        "pt-BR": {
+            "weight": { "high": "Alta", "medium": "Médio", "low": "Baixa", "notRelevant": "Não relevante" },
+            "proposedBy": "Proposto por",
+            "whys": "Se alterarem, perguntar o motivo"
+        },
+        "pt": {
+            "weight": { "high": "Elevado", "medium": "Médio", "low": "Baixo", "notRelevant": "Não relevante" },
+            "proposedBy": "Proposto por",
+            "whys": "Se o alterarem, perguntar porquê"
+        },
+        "ro": {
+            "weight": { "high": "Ridicată", "medium": "Medie", "low": "Scăzută", "notRelevant": "Nerelevant" },
+            "proposedBy": "Propus de",
+            "whys": "Dacă îl modifică, întreabă de ce"
+        },
+        "tr": {
+            "weight": { "high": "Yüksek", "medium": "Orta", "low": "Düşük", "notRelevant": "İlgili değil" },
+            "proposedBy": "Öneren",
+            "whys": "Değiştirirlerse nedenini sor"
+        },
+        "zh-CN": {
+            "weight": { "high": "高", "medium": "中", "low": "低", "notRelevant": "不相关" },
+            "proposedBy": "提议者",
+            "whys": "如有更改，询问原因"
+        },
+        "zh-TW": {
+            "weight": { "high": "高", "medium": "中", "low": "低", "notRelevant": "不相關" },
+            "proposedBy": "提議者",
+            "whys": "如有變更，詢問原因"
+        }
+    },
+    "$defs": {
+        "outcome": {
+            "const": "outcome",
+            "description": "The choice key for the task's outcome."
+        },
+        "choice": {
+            "type": "string",
+            "description": "The constant outcome, or the id of a field whose direction is out or inOut."
+        },
+        "weight": {
+            "enum": ["high", "medium", "low", "notRelevant"]
+        },
+        "scope": {
+            "enum": ["thisCase", "casesLikeThis", "everyCase"]
+        },
+        "reason": {
+            "type": "object",
+            "required": ["id", "text", "supports", "weight"],
+            "additionalProperties": false,
+            "properties": {
+                "id": { "type": "string", "description": "Set at design time; a proposer picks it, never mints it." },
+                "text": { "type": "string" },
+                "supports": { "type": "string", "description": "A value of this choice: an outcome id, or one of the field's options." },
+                "weight": { "$ref": "#/$defs/weight", "description": "The proposal's weight." },
+                "evidence": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Ids of the input fields (direction in) that back the reason."
+                }
+            }
+        },
+        "choiceSpec": {
+            "type": "object",
+            "required": ["reasons"],
+            "additionalProperties": false,
+            "properties": {
+                "proposedBy": { "type": "string", "description": "The agent, rule or score that proposes this choice's value, with its version." },
+                "reasons": { "type": "array", "items": { "$ref": "#/$defs/reason" } },
+                "whys": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Offered when the person changes the value; ends in Other."
+                }
+            }
+        },
+        "choiceResponse": {
+            "type": "object",
+            "required": ["final"],
+            "additionalProperties": false,
+            "properties": {
+                "proposed": { "type": ["string", "null"] },
+                "final": { "type": "string" },
+                "weights": {
+                    "type": "object",
+                    "additionalProperties": { "$ref": "#/$defs/weight" },
+                    "description": "The person's weight per reason id."
+                },
+                "why": { "type": "string" },
+                "rule": {
+                    "type": "object",
+                    "required": ["text"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "text": { "type": "string" },
+                        "scope": { "$ref": "#/$defs/scope" }
+                    }
+                }
+            }
+        },
+        "taskReasoning": {
+            "description": "On the HITL schema: what the task offers, per choice.",
+            "type": "object",
+            "propertyNames": { "$ref": "#/$defs/choice" },
+            "additionalProperties": { "$ref": "#/$defs/choiceSpec" }
+        },
+        "decisionReasoning": {
+            "description": "On the decision: what the person did, per choice. Only the outcome's final value is required.",
+            "type": "object",
+            "required": ["outcome"],
+            "propertyNames": { "$ref": "#/$defs/choice" },
+            "additionalProperties": { "$ref": "#/$defs/choiceResponse" }
+        }
+    }
+}

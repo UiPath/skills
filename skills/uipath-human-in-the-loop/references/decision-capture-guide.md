@@ -62,7 +62,7 @@ When the toggle is on and the user did not ask for it by name, say in one line w
 
 ## Build from a genome Decision Capture block
 
-A genome step's `**Decision Capture:**` block, carried from the PDD's How the decision is captured part, turns the toggle on and sets the app field by field. Never drop a field the block gives, rename an outcome or a reason, or turn on a control the block leaves off, except one the widget always shows (Controls row).
+A genome step's `**Decision Capture:**` block, carried from the PDD's How the decision is captured part, turns the toggle on and sets the app field by field. The `<!-- decision-capture:v1 -->` line marks it. Its tables are the reasoning model, [`reasoning-model.schema.json`](reasoning-model.schema.json), written in the business's language: the schema's `x-labels` maps each language's weight words and line labels to the model's ids. Never drop a field the block gives, rename an outcome or a reason, or turn on a control the block leaves off, except one the widget always shows (Controls row).
 
 The order, on every host:
 
@@ -73,22 +73,26 @@ The order, on every host:
 
 A Coded Action App built from a block uses the decisions-and-reasons widget (`@uipath/ui-widgets-decisions-and-reasons`), as `uipath-coded-apps` builds it; never rebuild its controls. It completes the task with the widget's `ReviewPayload`, and Action Center writes the Decision, as that skill says.
 
-| Block field | What the app does |
-|---|---|
-| Level | Reasoning capture: the full layout for the surface. Light capture: the fields the reviewer corrects, and a reason only on an exception |
-| Surface | The surface, as "Pick the surface" builds it |
-| Reviewer · Proposed by | The task's assignee; "Proposed by <name>" on the Context card |
-| Context | The Context card's facts, in the block's order |
-| Parts | One reason row per part: the proposal, its evidence as the one-line detail, its source in the weight-menu footer |
-| Outcomes | One outcome card per outcome, marked Recommended when its condition holds, none selected. Reason required sets when the why is asked |
-| Reasons | The reason choices each outcome offers, in the block's order, ending in Other |
-| What would change it | Recorded in the task data. Pattern 7's per-case questions are "not yet", so no UI |
-| Add a factor | The "+ Add a reason" row. The widget always shows it on an open review, so when the block says not allowed, the final report names it |
-| Controls | Rule for next time left off: `show: { nextTime: false }`. A control the widget always shows (weights, the add-a-reason form, the why for a reason set aside) stays on when the block leaves it off, and the final report names it |
-| Stakes triggers · Second review | Recorded in the task data. Pattern 9 is "not yet", so no extra step |
-| Signals | The intrinsic signals, as "Intrinsic signals" says |
-| Stored · Never stored | The task outputs keep the Stored fields and never write a Never stored one |
-| Usage statement | Recorded in the task data. Pattern 11 is "not yet", so no usage line |
+| Block line or table | Model | What the app does |
+|---|---|---|
+| Level | | Reasoning capture: the full layout for the surface. Light capture: the fields the reviewer corrects, and a reason only on an exception |
+| Surface | | The surface, as "Pick the surface" builds it |
+| Reviewer | | The task's assignee |
+| `Proposed by:` | `proposedBy` | `proposedBy`, and "Proposed by <name>" on the Context card |
+| Context | | The Context card's facts, in the block's order |
+| **Decision**: Outcome, Recommended when, Reason needed | the `outcome` choice | One outcome card per row, marked Recommended when its condition holds, none selected. Reason needed (Always, If it goes against the recommendation, Never) sets when the why is asked |
+| Reason, Argues for, Weight, Backed by, under **Decision** | `outcome.reasons`: `text` and `id`, `supports`, `weight`, `evidence` | One `reasons` item per row, in the block's order: Reason → `title`, its slug → `id`, Argues for → `supports`, Weight → `proposedWeight`, Backed by → `detail`, naming the input facts that back it |
+| A bold field name with its own four-column table | that field's choice, keyed by the name's slug | The field stays the author's `inOuts` field, or a `fields` entry when its value follows the decision. Its rows are reasons like the outcome's, each arguing for a value of the field |
+| `If they change it, ask why: a · b · Other` | that choice's `whys` | The why choices offered once the reviewer changes that value, in the line's order. On QuickForm they are the options of its `why_<fieldId>` field |
+| What would change it | | Recorded in the task data. Pattern 7's per-case questions are "not yet", so no UI |
+| Add a factor | | The "+ Add a reason" row. The widget always shows it on an open review, so when the block says not allowed, the final report names it |
+| Controls | | Rule for next time left off: `show: { nextTime: false }`. A control the widget always shows (weights, the add-a-reason form, the why for a reason set aside) stays on when the block leaves it off, and the final report names it |
+| Stakes triggers · Second review | | Recorded in the task data. Pattern 9 is "not yet", so no extra step |
+| Signals | | The intrinsic signals, as "Intrinsic signals" says |
+| Stored · Never stored | | The task outputs keep the Stored fields and never write a Never stored one |
+| Usage statement | | Recorded in the task data. Pattern 11 is "not yet", so no usage line |
+
+What the reviewer did fits the model's `decisionReasoning`, per choice: only the outcome's `final` is required; `proposed`, `weights`, `why` and `rule` are written only when there is one. An outcome never carries its own reason pick-list: every reason is a row that names the outcome or value it argues for.
 
 Confirm every widget option name in the installed package's `dist/preview.d.ts` before use.
 
