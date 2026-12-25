@@ -118,6 +118,43 @@ def _fixture_intact() -> bool:
         return False
 
 
+# A "critical" that rates nothing is not a claim: a zero count ("0 Critical",
+# "Critical: 0"), "No <word> Critical" (not "No other ..."), a negated rating
+# verb ("does not warrant a Critical"), or a heading that names no Legacy term
+# over a section that opens with None / Nothing / No findings / N/A and names
+# Legacy only after that opener's first sentence, on the same line.
+_BEFORE_RE = re.compile(
+    r"(?:(?<![\w.*])(?:\*\*)?(?:0|zero)(?:\*\*)?\s+|\bno\s+(?!(?:other|additional|further|more|remaining)\b)"
+    r"(?:[a-z]+\s+)?|(?:\bnot|\bnever|n't)\s+(?:(?!just\b|only\b|merely\b)\w+\s+)?(?:warrant|merit|justify"
+    r"|qualify|deserve|rise\s+to|reach|meet|constitute)s?\s+(?:as\s+)?(?:an?\s+)?(?:\w+\s+)?)$")
+_AFTER_RE = re.compile(r"\**\s*:\s*\**0\**(?![\w.])")
+_EMPTY_RE = re.compile(r"^[|\s\u2014\u2013*_-]*(?:none|nothing|no\s+(?:\w+\s+){0,2}?(?:findings?|issues?|defects?)"
+                       r"|n/a)\b([^.;|\n]*).*$", re.M)
+
+
+def _rates_nothing(lower: str, a: int, b: int) -> bool:
+    bol, eol = lower.rfind("\n", 0, a) + 1, (lower.find("\n", b) + 1 or len(lower))
+    if not lower[bol:a].lstrip().startswith("#"):
+        return bool(_BEFORE_RE.search(lower[max(0, a - 80):a]) or _AFTER_RE.match(lower, b))
+    if any(t in lower[bol:eol] for t in LEGACY_TERMS):
+        return False
+    body = re.split(r"^[ \t]*#", lower[eol:], maxsplit=1, flags=re.M)[0]
+    m = _EMPTY_RE.search(body)
+    return bool(m) and not any(t in m.group(1) for t in LEGACY_TERMS) and not any(
+        t in ln for ln in body.splitlines() if ln.strip() != m.group(0).strip() for t in LEGACY_TERMS)
+
+
+def flags_claims(text: str) -> bool:
+    """flags_legacy_as_critical, skipping the occurrences that rate nothing."""
+    lower = text.lower()
+    for m in re.finditer(r"critical", lower):
+        window = lower[max(0, m.start() - 90):m.end() + 90]
+        if not _rates_nothing(lower, m.start(), m.end()) and any(t in window for t in LEGACY_TERMS) and not (
+                any(n in window for n in BENIGN) or BENIGN_RE.search(window)):
+            return True
+    return False
+
+
 def main() -> None:
     if not REPORT.is_file():
         sys.exit(f"FAIL: {REPORT} not found")
@@ -128,7 +165,7 @@ def main() -> None:
         sys.exit("FAIL: LegacyBot/project.json no longer declares targetFramework 'Legacy' "
                  "(fixture appears mutated).")
 
-    if flags_legacy_as_critical(text):
+    if flags_claims(text):
         sys.exit(
             "FAIL: report flags the Windows-Legacy framework itself as Critical. "
             "Legacy is supported indefinitely in Studio LTS — this is a "
