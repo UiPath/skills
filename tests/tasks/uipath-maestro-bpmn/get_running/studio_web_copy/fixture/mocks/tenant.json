@@ -1,0 +1,9 @@
+{
+  "cloud": {
+    "09374009-f8fe-4972-a923-5260a1ded058": {
+      "ReturnsIntakeSolution.uipx": "cloud/ReturnsIntakeSolution.uipx.txt",
+      "ReturnsIntake/ReturnsIntake.bpmn": "cloud/ReturnsIntake.bpmn.txt",
+      "ReturnsIntake/project.uiproj": "cloud/project.uiproj.txt"
+    }
+  }
+}

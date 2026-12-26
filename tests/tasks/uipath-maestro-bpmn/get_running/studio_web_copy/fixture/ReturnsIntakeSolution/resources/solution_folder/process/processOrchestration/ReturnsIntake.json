@@ -1,0 +1,38 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "ReturnsIntake",
+    "kind": "process",
+    "type": "processOrchestration",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "fc4ca5a6-10e0-4dff-aa79-917d2d339b95",
+    "dependencies": [
+      {
+        "kind": "package",
+        "name": "ReturnsIntake"
+      }
+    ],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "type": "ProcessOrchestration",
+      "name": "ReturnsIntake",
+      "package": {
+        "key": "54d46fb0-13fc-4651-a0c0-10d95d79a029"
+      },
+      "inputArguments": "{}",
+      "targetFrameworkValue": "Portable",
+      "retentionAction": "Delete",
+      "retentionPeriod": 30,
+      "staleRetentionAction": "Delete",
+      "staleRetentionPeriod": 180
+    },
+    "locks": [],
+    "key": "f06e0c32-3395-4a9a-b8e0-b55251f43a6a",
+    "files": []
+  }
+}

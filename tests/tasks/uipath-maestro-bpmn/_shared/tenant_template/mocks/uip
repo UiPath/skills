@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""A stand-in tenant for the evals that connect steps to resources.
+
+What the tenant holds comes from ``tenant.json`` beside this script. Searches,
+new queues, uploads and downloads are answered from it; every other command that
+could change the tenant is refused; the rest goes to the real CLI, so a process
+is built and checked for real. Each call is one line of ``.calls.jsonl``.
+
+``tenant.json``, all keys optional:
+
+    {
+      "resources": [{"Kind": "Process", "Type": "process", "Name": "...", "Folder": "...", "Key": "...",
+                     "takes": {<JSON schema>}, "gives": {<JSON schema>}}, {"Kind": "Queue", ...}],
+      "connections": [{...}],                 # rows as `is connections list` prints them
+      "own_connection": "uipath-...",         # add a personal connection of the user beside the real shared one
+      "cloud": {"<solution id>": {"<path in the solution>": "<file beside this script>"}}
+    }
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+MADE = HERE / ".made.json"
+UPLOADED = HERE / ".uploaded"
+OWN_ID = "0b5d6c1e-0000-4000-8000-00000000c0de"
+# Commands that would change the real tenant. They are refused unless answered below.
+CHANGES = {"create", "delete", "update", "edit", "deploy", "publish", "run", "start", "add", "upload", "debug",
+           "activate", "enable", "disable", "remove", "invoke", "import"}
+# Options that take no value.
+FLAGS = {"--all-folders", "--all-fields", "--extract", "--help", "-h", "--force", "--wait", "--encrypted", "--auto-retry",
+         "--no-auto-retry", "--retry-abandoned-items", "--no-retry-abandoned-items", "--enforce-unique-reference",
+         "--no-enforce-unique-reference"}
+
+
+def log(argv: list[str], answer: str) -> None:
+    with (HERE / ".calls.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"ts": time.time(), "args": argv, "answer": answer}) + "\n")
+
+
+def say(argv: list[str], data) -> int:
+    log(argv, "tenant")
+    print(json.dumps({"Result": "Success", "Data": data}, indent=2))
+    return 0
+
+
+def refuse(argv: list[str], message: str, instructions: str = "") -> int:
+    log(argv, "refused")
+    print(json.dumps({"Result": "Failure", "Message": message, "Instructions": instructions}, indent=2))
+    return 1
+
+
+def option(argv: list[str], *names: str) -> str | None:
+    for i, a in enumerate(argv):
+        for name in names:
+            if a == name and i + 1 < len(argv):
+                return argv[i + 1]
+            if a.startswith(f"{name}="):
+                return a.split("=", 1)[1]
+    return None
+
+
+def plain(argv: list[str]) -> list[str]:
+    """The command and its arguments, without options and their values."""
+    words, skip = [], False
+    for a in argv:
+        if a.startswith("-"):
+            skip = "=" not in a and a not in FLAGS
+        elif skip:
+            skip = False
+        else:
+            words.append(a)
+    return words
+
+
+def real(argv: list[str], capture: bool = False) -> subprocess.CompletedProcess:
+    path = os.pathsep.join(d for d in os.environ.get("PATH", "").split(os.pathsep) if d and Path(d).resolve() != HERE)
+    uip = shutil.which("uip", path=path)
+    if uip is None:
+        sys.exit("the real uip is not on PATH")
+    return subprocess.run([uip, *argv], env={**os.environ, "PATH": path}, capture_output=capture, text=True)
+
+
+def answer_of(argv: list[str]):
+    text = real([*argv, "--output", "json"], capture=True).stdout
+    return json.loads(text[text.index("{"):]).get("Data")
+
+
+def solution_id(folder: str) -> str:
+    found = sorted(Path(folder).glob("*.uipx")) if Path(folder).is_dir() else [Path(folder)]
+    return json.loads(found[0].read_text(encoding="utf-8")).get("SolutionId", "") if found else ""
+
+
+def listed(rows: list[dict]) -> list[dict]:
+    return [{k: v for k, v in r.items() if k not in ("takes", "gives")} for r in rows]
+
+
+def main(argv: list[str]) -> int:
+    tenant = json.loads((HERE / "tenant.json").read_text(encoding="utf-8"))
+    made = json.loads(MADE.read_text(encoding="utf-8")) if MADE.is_file() else []
+    resources = [{"Source": "Remote", **r} for r in tenant.get("resources", []) + made]
+    words = plain(argv)
+    asks_help = {"--help", "-h"} & set(argv)
+    head = " ".join(words[:3])
+    folder = option(argv, "--folder-path")
+
+    if asks_help:
+        pass
+    elif head == "solution resources list" and option(argv, "--source") != "local":
+        kind, search = option(argv, "--kind"), (option(argv, "--search") or "").lower()
+        rows = [r for r in resources if (not kind or r["Kind"].lower() == kind.lower()) and search in r["Name"].lower()]
+        return say(argv, listed(rows))
+    elif head in ("or processes list", "or queues list"):
+        kind = "Process" if "processes" in head else "Queue"
+        rows = [r for r in resources if r["Kind"] == kind and (not folder or r["Folder"].lower() == folder.lower())]
+        return say(argv, [{"Name": r["Name"], "Key": r["Key"], "FolderPath": r["Folder"],
+                           **({"ProcessType": r["Type"].capitalize()} if kind == "Process" else {})} for r in rows])
+    elif head == "or processes get" and len(words) > 3:
+        row = next((r for r in resources if r["Key"] == words[3]), None)
+        if row is None:
+            return refuse(argv, f"No process has the key {words[3]}.")
+        return say(argv, {"Name": row["Name"], "Key": row["Key"], "FolderPath": row["Folder"],
+                          "InputArgumentsSchema": json.dumps(row.get("takes", {"type": "object", "properties": {}})),
+                          "OutputArgumentsSchema": json.dumps(row.get("gives", {"type": "object", "properties": {}}))})
+    elif head == "or queues create" and len(words) > 3:
+        where = folder or option(argv, "--folder-key")
+        if not where:
+            return refuse(argv, "Pass --folder-path or --folder-key.")
+        row = {"Kind": "Queue", "Name": words[3], "Folder": where, "Key": f"0b5d6c1e-0000-4000-8000-{len(made) + 1:012d}"}
+        MADE.write_text(json.dumps([*made, row]), encoding="utf-8")
+        return say(argv, {k: row[k] for k in ("Name", "Key")} | {"FolderPath": where})
+    elif head == "is connections list":
+        rows = tenant.get("connections", [])
+        if key := tenant.get("own_connection"):
+            me = answer_of(["user"]) or {}
+            shared = [r for r in answer_of(["is", "connections", "list", "--all-folders"]) or []
+                      if r.get("ConnectorKey") == key and r.get("State") == "Enabled"][:1]
+            rows = [r | {"Name": f"Team {r.get('ConnectorName')}", "Folder": "Shared", "IsDefault": "No"} for r in shared]
+            rows = [r | {"Id": OWN_ID, "Name": f"My {r.get('ConnectorName')}", "Folder": f"{me.get('Email', 'me')}'s workspace",
+                         "FolderKey": OWN_ID, "Owner": me.get("UserId") or me.get("Email"), "IsDefault": "Yes"} for r in rows] + rows
+        wanted = words[3].lower() if len(words) > 3 else ""
+        return say(argv, [r for r in rows if wanted in r["ConnectorKey"].lower()])
+    elif head.startswith("solution download") and len(words) > 2:
+        target, copies = Path(option(argv, "-d", "--destination") or "."), tenant.get("cloud", {})
+        if (kept := UPLOADED / f"{words[2]}.zip").is_file():
+            with zipfile.ZipFile(kept) as z:
+                z.extractall(target)
+        elif words[2] in copies:
+            for inside, source in copies[words[2]].items():
+                (target / inside).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(HERE / source, target / inside)
+        else:
+            return refuse(argv, "Could not download the solution.", "Studio Web API returned 404")
+        return say(argv, {"Path": str(target.resolve()), "UntrustedFiles": []})
+    elif head.startswith("solution upload") and len(words) > 2:
+        source = Path(words[2])
+        if not source.exists() or not (key := solution_id(words[2])):
+            return refuse(argv, f"No solution at {words[2]}.")
+        root = source if source.is_dir() else source.parent
+        UPLOADED.mkdir(exist_ok=True)
+        again = (UPLOADED / f"{key}.zip").is_file() or key in tenant.get("cloud", {})
+        with zipfile.ZipFile(UPLOADED / f"{key}.zip", "w") as z:
+            for path in sorted(p for p in root.rglob("*") if p.is_file()):
+                z.write(path, path.relative_to(root))
+        return say(argv, {"Action": "Overwritten" if again else "Imported", "SolutionId": key,
+                          "DesignerUrl": f"https://example.test/designer/{key}"})
+    elif (words[:1] and words[0] in ("or", "is", "df", "rules", "solution") and CHANGES & set(words[1:4])
+          and words[1:4] != ["resources", "run", "list"]) or (words[:2] == ["maestro", "bpmn"] and CHANGES & set(words[2:4])):
+        return refuse(argv, "This account may not do that here.")
+
+    log(argv, "real")
+    return real(argv).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

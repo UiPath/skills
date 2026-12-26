@@ -352,8 +352,10 @@ class WiringTests(unittest.TestCase):
         self.assertIsNone(self.reason(row, bindings=self.binding("UNBOUND")))
         self.assertIsNotNone(self.reason(row, bindings=self.binding("Record Invoice")))
 
-    def test_process_data_is_wiring(self):
-        self.assertIsNotNone(self.reason('<uipath:input name="JobArguments">{"id":"=vars.invoice"}</uipath:input>'))
+    def test_process_data_alone_connects_nothing(self):
+        data = '<uipath:input name="JobArguments">{"id":"=vars.invoice"}</uipath:input>'
+        self.assertIsNone(self.reason(data))
+        self.assertIsNotNone(self.reason(data + '<uipath:input name="name" value="Record Invoice" />'))
 
     def test_blank_url_is_unwired(self):
         self.assertIsNone(self.reason('<uipath:input name="url" value="" />'))
@@ -392,7 +394,7 @@ class DraftWiringTests(unittest.TestCase):
         self.assertIsNotNone(self.draft_reason(self.action(rows), "userTask"))
 
     def test_form_input_on_another_action_is_wired(self):
-        self.assertIsNotNone(self.draft_reason(self.action(self.FORM, "Orchestrator.StartJob"), "serviceTask"))
+        self.assertIsNotNone(self.draft_reason(self.action(self.FORM, "Orchestrator.SetTransactionStatus"), "serviceTask"))
 
     def test_set_value_belongs_to_a_draft_only(self):
         self.assertIsNone(self.draft_reason(self.SET, "task"))
