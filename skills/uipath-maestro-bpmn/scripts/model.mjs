@@ -3,7 +3,7 @@
 // in a new project, uploaded to Studio Web. The grammar and the element ids are in ../SKILL.md, "Pseudocode" and "Elements".
 // Run again with the same --name and a fuller outline, it rebuilds its own project: that is how a step gets its resource.
 // Usage: node model.mjs --name <PascalCaseName> --outline <file|->  [--out <dir>] [--project <dir>]
-//        --studio-web | --no-upload  [--model-only] [--solution <dir> [--upload] | --new-solution [<name>]] [--profile <name>]
+//        --studio-web | --no-upload "<the user's words>"  [--model-only] [--solution <dir> [--upload] | --new-solution [<name>]] [--profile <name>]
 // An option is added only when SKILL.md, step 2, says so.
 // Prints one JSON answer, for the agent and not the user, and writes it with the step times to `<Name>.result.json` beside
 // the source. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
@@ -30,9 +30,10 @@ const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
 const opt = options(process.argv.slice(2), {
   value: { '--name': 'name', '--outline': 'outline', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' },
-  flag: { '--model-only': 'modelOnly', '--studio-web': 'studioWeb', '--upload': 'upload', '--no-upload': 'noUpload' },
-  maybe: { '--new-solution': 'newSolution' },
+  flag: { '--model-only': 'modelOnly', '--studio-web': 'studioWeb', '--upload': 'upload' },
+  maybe: { '--new-solution': 'newSolution', '--no-upload': 'noUpload' },
 }, { out: '.' });
+opt.noUpload = opt.noUpload === '' ? true : opt.noUpload;
 if (!opt.outline) fail('arguments', 'Pass --outline <file>, or --outline - to read it from standard input.');
 if (opt.solution && opt.newSolution) fail('arguments', 'Pass one of --solution and --new-solution.');
 if (typeof opt.newSolution === 'string' && !/^[^\s.\\/:*?"<>|-][^\\/:*?"<>|]*$/.test(opt.newSolution)) fail('arguments', 'Pass --new-solution with a plain name, not a path.');
@@ -43,7 +44,10 @@ const before = earlier(opt), { out, source, file: resultFile, copy, kept, was } 
 if (was && (fingerprint(source) !== was.written.source || fingerprint(join(was.project, `${opt.name}.bpmn`)) !== was.written.bpmn)) fail('edited', 'The process was changed by hand since this script wrote it, and a rebuild would lose that. Nothing was changed.', { source, next: 'Carry on in the source, then run finish.mjs --name <Name>.' });
 // Where a new process goes is said each time, so an upload the user ruled out never happens because an option was forgotten.
 if (opt.noUpload && (opt.studioWeb || opt.upload)) fail('arguments', 'Pass --studio-web to upload the model, or --no-upload to keep it on this computer, not both. Nothing was built.');
-if (!was && !opt.studioWeb && !opt.noUpload && !opt.upload && !opt.project && !opt.solution) fail('arguments', 'Say where the model goes. Nothing was built.', { next: 'Run the same command again with --no-upload when the user said not to upload, publish or run anything yet, else with --studio-web.' });
+const where = 'Run the same command again. When the user says not to upload, publish or run anything, for now or at all, pass --no-upload with a few of their own words that say so, in double quotes. Asking to see the process first says no such thing: then pass --studio-web.';
+const isNew = !was && !opt.project && !opt.solution;
+if (isNew && !opt.studioWeb && !opt.noUpload && !opt.upload) fail('arguments', 'Say where the model goes. Nothing was built.', { next: where });
+if (isNew && opt.noUpload && !/\p{L}{2}/u.test(opt.noUpload === true || /^<.*>$/.test(opt.noUpload) ? '' : opt.noUpload)) fail('arguments', "--no-upload takes the user's own words that rule an upload out. Nothing was built or uploaded.", { next: where });
 // Only a solution an earlier run made for this process: uploading one the user named replaces their copy, and takes `--upload`.
 if (was?.own && !was.says.uploads && opt.studioWeb) opt.upload = true;
 if (was) before.check();
