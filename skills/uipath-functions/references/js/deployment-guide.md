@@ -72,7 +72,7 @@ Publishing uploads the version, but the Function Release stays pinned to the pre
 ## Invoke
 
 ```text
-https://api.<HOST>/<ORG_ID>/<TENANT_ID>/orchestrator_/t/<FOLDER_KEY>/<PACKAGE_ID>/<SLUG>
+https://api.<HOST>/<ORG_ID>/<TENANT_ID>/orchestrator_/t/<FOLDER_KEY>/<TRIGGER_PATH>
 ```
 
 | Segment | Value |
@@ -80,29 +80,33 @@ https://api.<HOST>/<ORG_ID>/<TENANT_ID>/orchestrator_/t/<FOLDER_KEY>/<PACKAGE_ID
 | `api.<HOST>` | the `api.*` subdomain (e.g. `api.uipath.com`) — browsers must call `api.*` ([http-semantics-guide.md](http-semantics-guide.md#cors)) |
 | `<ORG_ID>` / `<TENANT_ID>` | org/tenant **GUIDs** for browser callers (slugs also work from curl) |
 | `<FOLDER_KEY>` | the **folder's Key GUID** — same for every function in the folder, not per-trigger |
-| `<PACKAGE_ID>` | `package.json` `name` (sanitized) |
-| `<SLUG>` | `defineFunction` `path` without the leading `/` — its own segment after `<PACKAGE_ID>` |
+| `<TRIGGER_PATH>` | `<PROCESS_SLUG>/<SLUG>` when the process has a slug, `<SLUG>` alone when it has none. Read it from the trigger (below); do not build it from the package name |
+
+- `<SLUG>` is the `defineFunction` `path` without the leading `/`.
+- `<PROCESS_SLUG>` belongs to the process (release), not the package. For a package that asks for one (`operate.json` → `deploymentOptions.generateSlug: true`, which JS/TS `pack` writes), Orchestrator sets it once from the **process name**, with each run of non-alphanumeric characters turned into `-`: process `My Functions` → `My-Functions`. Renaming the process does not change it, and users can edit it, so always read it from `ExternalReference`.
+- When the process has no slug, the URL has no segment between `<FOLDER_KEY>` and `<SLUG>`.
 
 ```bash
-curl -s -X POST "https://api.<HOST>/<ORG_ID>/<TENANT_ID>/orchestrator_/t/<FOLDER_KEY>/<PACKAGE_ID>/<SLUG>" \
+curl -s -X POST "https://api.<HOST>/<ORG_ID>/<TENANT_ID>/orchestrator_/t/<FOLDER_KEY>/<TRIGGER_PATH>" \
   -H "Authorization: Bearer <TOKEN>" -H "Content-Type: application/json" -d '{}'
 ```
 
 Always send `Content-Type: application/json` and a JSON body — `'{}'` when the function takes no input ([SKILL.md](../../SKILL.md) JS Rule 7). GET functions take input as query-string parameters instead.
 
-### Discovering `<FOLDER_KEY>` and slugs
+### Discovering `<FOLDER_KEY>` and `<TRIGGER_PATH>`
 
 ```bash
 curl -s "https://api.<HOST>/<ORG_ID>/<TENANT_ID>/orchestrator_/odata/HttpTriggers" \
   -H "Authorization: Bearer <TOKEN>" -H "X-UIPATH-OrganizationUnitId: <FOLDER_ID>"
 ```
 
-Each row carries `Method`, `Slug`, `Release.Name` (= `<PACKAGE_ID>`), and `ExternalReference` of the form `<METHOD> <PACKAGE_ID>/<SLUG> <FOLDER_KEY>` — the trailing GUID is the `<FOLDER_KEY>` for the URL.
+Each row carries `Method`, `Slug`, `Release.Name` (the process name), and `ExternalReference` of the form `<METHOD> <TRIGGER_PATH> <FOLDER_KEY>`. Copy the last two parts into the URL as they are. For a `path` with a pattern such as `/orders/:id`, replace the pattern segments with real values. This needs a process slug: without one, Orchestrator matches the path literally and `orders/42` returns `404 errorCode 1623`.
 
 | Wrong move | Result |
 |---|---|
 | Trigger's own `Id` as `<FOLDER_KEY>` | `404 errorCode 1623` ("HTTP trigger not found") |
 | Wrong folder key or unmatched slug | `404 errorCode 1623` |
+| Package name in the URL when the process has another slug, or none | `404 errorCode 1623` |
 | `odata/ApiTriggers` with `$filter=ProcessKey ...&$select=Key,Name,Url` | `400 errorCode 1000` — the DTO lacks those fields; use `HttpTriggers` |
 
 Deployed status codes and the 25 s timeout / 303 behavior → [http-semantics-guide.md](http-semantics-guide.md); calling from a Coded App frontend → [coded-app-wiring-guide.md](coded-app-wiring-guide.md).
