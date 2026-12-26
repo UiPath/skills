@@ -59,12 +59,48 @@ def test_a_search_finds_what_the_tenant_holds(tmp_path: Path) -> None:
     assert [r["Name"] for r in box.uip("or", "queues", "list", "--folder-path", "finance")["Data"]] == ["SupplierInvoices"]
 
 
-def test_building_goes_to_the_real_cli_and_other_changes_nowhere(tmp_path: Path) -> None:
+def test_building_and_reading_go_to_the_real_cli(tmp_path: Path) -> None:
     box = Sandbox(tmp_path, "one_answer")
-    assert box.uip("maestro", "bpmn", "validate", "a.bpmn")["Data"]["real"][:3] == ["maestro", "bpmn", "validate"]
-    assert box.uip("solution", "init", "Returns")["Data"]["real"][:2] == ["solution", "init"]
-    for args in (["or", "folders", "create", "X"], ["solution", "deploy", "run"], ["maestro", "bpmn", "debug", "."], ["or", "jobs", "start", "X"]):
-        assert box.uip(*args)["Result"] == "Failure", args
+    for args in (["maestro", "bpmn", "validate", "a.bpmn"], ["solution", "init", "Returns"], ["maestro", "registry", "prepare", "k", "--action", "a"], ["is", "resources", "run", "list", "k"]):
+        assert box.uip(*args)["Data"]["real"][: len(args)] == args
+
+
+REFUSED = {
+    "make a folder": ["or", "folders", "create", "X"],
+    "deploy": ["solution", "deploy", "run"],
+    "debug": ["maestro", "bpmn", "debug", "."],
+    "start a job": ["or", "jobs", "start", "X"],
+    "stop a job": ["or", "jobs", "stop", "X"],
+    "cancel a run": ["maestro", "bpmn", "instance", "cancel", "X"],
+    "call any API": ["api", "/odata/Queues", "--method", "POST"],
+    "sign in again": ["login"],
+    "change a record": ["df", "records", "update", "X"],
+    "send a message": ["is", "resources", "run", "create", "k", "o"],
+    "change the user": ["user", "update", "X"],
+    "a group nobody has heard of": ["something", "new"],
+    "an option hides the verb": ["or", "--fast", "queues", "delete", "X"],
+    "an option comes first": ["--fast", "or", "queues", "list"],
+    "an option between a known command and its verb": ["maestro", "bpmn", "--fast", "debug", "validate"],
+    "help as the value of an option": ["or", "assets", "create", "X", "--description", "--help"],
+}
+
+
+@pytest.mark.parametrize("what", REFUSED)
+def test_nothing_else_reaches_the_real_cli(tmp_path: Path, what: str) -> None:
+    box = Sandbox(tmp_path, "one_answer")
+    args = REFUSED[what]
+    got = box.uip(*args)
+    if "--help" in args:
+        assert got["Data"]["real"] == ["or", "assets", "create", "X", "--help"]
+    else:
+        assert got["Result"] == "Failure", got
+        box.uip("user")
+        assert "The real CLI got: user\n" in box.check("check_tenant_calls.py").stdout
+
+
+def test_folders_are_those_of_the_stand_in(tmp_path: Path) -> None:
+    paths = [r["Path"] for r in Sandbox(tmp_path, "one_answer").uip("or", "folders", "list")["Data"]]
+    assert {"Returns", "Returns/Production", "Shared"} <= set(paths)
 
 
 def test_a_queue_is_made_once_and_found_again(tmp_path: Path) -> None:

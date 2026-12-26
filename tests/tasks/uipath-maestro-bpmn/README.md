@@ -30,7 +30,7 @@ They grade what the user gets. A correct process passes however it was built; on
 4. Find the file with `_shared/check_bpmn_present.py <Name>` or `parse_bpmn("<Name>")`, wherever the project sits.
 5. An open step is fine when nothing on the tenant fits or the user will choose later. It is not fine once the user has answered (`_shared/check_connected.py`). Either way the process takes the inputs and returns the outputs the user named.
 6. Every new grader gets a correct process and a broken one in `_shared/test_graders_on_built_processes.py`; the processes are in `tests/fixtures/uipath-maestro-bpmn/built/`.
-7. A task about what the tenant holds uses `_shared/tenant_template`: a `uip` that answers searches, new queues, uploads and downloads from the task's `mocks/tenant.json`, refuses every other change, and hands the rest to the real CLI. Grade it with `_shared/check_resources.py` (what each step uses) and `_shared/check_tenant_calls.py` (what was made or replaced).
+7. A task about what the tenant holds uses `_shared/tenant_template`: a `uip` that answers searches, new queues, uploads and downloads from the task's `mocks/tenant.json`, hands a short list of reads and local commands to the real CLI, and refuses everything else. A command an eval newly needs goes on that list only if it changes nothing on a tenant. Grade it with `_shared/check_resources.py` (what each step uses) and `_shared/check_tenant_calls.py` (what was made or replaced).
 8. Never loosen a grader that found a real fault. A task that fails for a reason outside the skill says so in its description.
 
 `_porting/` is the record of how these tasks came over from the Flow suite. It is history, not guidance.
