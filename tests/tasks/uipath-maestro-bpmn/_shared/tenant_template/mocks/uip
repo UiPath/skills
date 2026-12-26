@@ -2,9 +2,10 @@
 """A stand-in tenant for the evals that connect steps to resources.
 
 What the tenant holds comes from ``tenant.json`` beside this script. Searches,
-new queues, uploads and downloads are answered from it; every other command that
-could change the tenant is refused; the rest goes to the real CLI, so a process
-is built and checked for real. Each call is one line of ``.calls.jsonl``.
+new queues, uploads and downloads are answered from it. The commands in LOCAL and
+READS go to the real CLI, so a process is built and checked for real. Everything
+else is refused: the real CLI is signed in to a real tenant, so a command nobody
+thought of must not reach it. Each call is one line of ``.calls.jsonl``.
 
 ``tenant.json``, all keys optional:
 
@@ -32,13 +33,18 @@ HERE = Path(__file__).resolve().parent
 MADE = HERE / ".made.json"
 UPLOADED = HERE / ".uploaded"
 OWN_ID = "0b5d6c1e-0000-4000-8000-00000000c0de"
-# Commands that would change the real tenant. They are refused unless answered below.
-CHANGES = {"create", "delete", "update", "edit", "deploy", "publish", "run", "start", "add", "upload", "debug",
-           "activate", "enable", "disable", "remove", "invoke", "import"}
+# What the real CLI is asked: work on local files, and reads. A command is known by its first words, before any option.
+LOCAL = {"maestro bpmn " + verb for verb in ("check", "compile", "decompile", "format", "init", "merge", "refresh", "validate")} | {"solution init"}
+READS = {
+    "df entities list", "is activities list", "is connectors list", "is resources describe", "is resources list", "is resources run list",
+    "login status", "maestro bpmn registry catalog", "maestro bpmn registry get", "maestro bpmn registry list", "maestro bpmn registry pull",
+    "maestro bpmn registry search", "maestro registry describe", "maestro registry prepare", "maestro registry pull",
+    "maestro registry search", "rules describe", "rules list",
+}
+HANDED_ON = LOCAL | READS
 # Options that take no value.
-FLAGS = {"--all-folders", "--all-fields", "--extract", "--help", "-h", "--force", "--wait", "--encrypted", "--auto-retry",
-         "--no-auto-retry", "--retry-abandoned-items", "--no-retry-abandoned-items", "--enforce-unique-reference",
-         "--no-enforce-unique-reference"}
+FLAGS = {"--all-folders", "--all-fields", "--extract", "--force", "--wait", "--encrypted", "--auto-retry", "--no-auto-retry",
+         "--retry-abandoned-items", "--no-retry-abandoned-items", "--enforce-unique-reference", "--no-enforce-unique-reference"}
 
 
 def log(argv: list[str], answer: str) -> None:
@@ -66,6 +72,11 @@ def option(argv: list[str], *names: str) -> str | None:
             if a.startswith(f"{name}="):
                 return a.split("=", 1)[1]
     return None
+
+
+def command(argv: list[str]) -> list[str]:
+    """The words before the first option. An option in front of the command could hide what is run, so nothing after it counts."""
+    return argv[:next((i for i, a in enumerate(argv) if a.startswith("-")), len(argv))]
 
 
 def plain(argv: list[str]) -> list[str]:
@@ -107,14 +118,18 @@ def main(argv: list[str]) -> int:
     tenant = json.loads((HERE / "tenant.json").read_text(encoding="utf-8"))
     made = json.loads(MADE.read_text(encoding="utf-8")) if MADE.is_file() else []
     resources = [{"Source": "Remote", **r} for r in tenant.get("resources", []) + made]
-    words = plain(argv)
-    asks_help = {"--help", "-h"} & set(argv)
-    head = " ".join(words[:3])
+    asked, words = command(argv), plain(argv)
+    head = " ".join(asked[:3])
     folder = option(argv, "--folder-path")
 
-    if asks_help:
-        pass
-    elif head == "solution resources list" and option(argv, "--source") != "local":
+    if {"--help", "-h"} & set(argv):
+        # only the command itself: with its options, "--help" could be the value of one, and the command would run
+        log(argv, "help")
+        return real([*asked, "--help"]).returncode
+    if argv == ["--version"]:
+        log(argv, "real")
+        return real(argv).returncode
+    if head == "solution resources list" and option(argv, "--source") != "local":
         kind, search = option(argv, "--kind"), (option(argv, "--search") or "").lower()
         rows = [r for r in resources if (not kind or r["Kind"].lower() == kind.lower()) and search in r["Name"].lower()]
         return say(argv, listed(rows))
@@ -123,6 +138,10 @@ def main(argv: list[str]) -> int:
         rows = [r for r in resources if r["Kind"] == kind and (not folder or r["Folder"].lower() == folder.lower())]
         return say(argv, [{"Name": r["Name"], "Key": r["Key"], "FolderPath": r["Folder"],
                            **({"ProcessType": r["Type"].capitalize()} if kind == "Process" else {})} for r in rows])
+    elif head == "or folders list":
+        paths = {r["Folder"] for r in resources} | {"Shared"}
+        paths |= {p.rsplit("/", i)[0] for p in paths for i in range(1, p.count("/") + 1)}
+        return say(argv, [{"Name": p.rsplit("/", 1)[-1], "Path": p, "FullyQualifiedName": p} for p in sorted(paths)])
     elif head == "or processes get" and len(words) > 3:
         row = next((r for r in resources if r["Key"] == words[3]), None)
         if row is None:
@@ -172,8 +191,7 @@ def main(argv: list[str]) -> int:
                 z.write(path, path.relative_to(root))
         return say(argv, {"Action": "Overwritten" if again else "Imported", "SolutionId": key,
                           "DesignerUrl": f"https://example.test/designer/{key}"})
-    elif (words[:1] and words[0] in ("or", "is", "df", "rules", "solution") and CHANGES & set(words[1:4])
-          and words[1:4] != ["resources", "run", "list"]) or (words[:2] == ["maestro", "bpmn"] and CHANGES & set(words[2:4])):
+    if asked != ["user"] and not any(" ".join(asked[:n]) in HANDED_ON for n in range(1, len(asked) + 1)):
         return refuse(argv, "This account may not do that here.")
 
     log(argv, "real")
