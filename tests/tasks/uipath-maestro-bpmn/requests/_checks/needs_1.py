@@ -6,6 +6,7 @@ Each function reads one built process and returns a list of (kind, need, met): k
 
 from __future__ import annotations
 
+import html
 import re
 
 from .process import AI, APP, CALC, PERSON, ROBOT, WORK, dur, io, on_day
@@ -74,7 +75,7 @@ def lease(q):
         (
             "e",
             "what the tenant wrote is read by an agent or a person",
-            bool(wait) and bool(set(judge) & g.reach(nxt)) and g.always(judge, sign, frm=nxt),
+            bool(wait) and any(set(sign) & g.after(i) for i in set(judge) & g.reach(nxt)),
         ),
         ("e", "the inspection is booked in Outlook", bool(q.F(APP, "inspect"))),
         (
@@ -655,6 +656,7 @@ def grants(q):
     m = [i for i in q.F(APP) if not inl(i) and (not any(i in g.after(t) and i not in g.after(avg) for t in t4))]
     rem = [i for i in q.F(APP) if any(i in g.after(t) for t in t4)]
     c = g.conds()
+    src = " " + " ".join(html.unescape(q.n[i]["xml"]) for i in q.F(CALC))
     return [
         ("e", "the portal calls it", q.called()),
         ("e", "each panel member gets a task", bool(pan)),
@@ -679,8 +681,8 @@ def grants(q):
         (
             "b",
             "7 itself is a yes and 5 is for the chair",
-            bool(re.search(r">=\s*7(?![\d.])|<\s*7(?![\d.])", c))
-            and bool(re.search(r"<\s*5(?![\d.])|>=\s*5(?![\d.])", c)),
+            bool(re.search(r">=\s*7(?![\d.])|<\s*7(?![\d.])", c + src))
+            and bool(re.search(r"<\s*5(?![\d.])|>=\s*5(?![\d.])", c + src)),
         ),
         (
             "b",

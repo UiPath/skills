@@ -192,6 +192,7 @@ def fines(q):
     let = [i for i in q.F(ROBOT, "letter|print") if i not in plate]
     hu = q.F(PERSON)
     er = [e for i in plate for e in q.errs(i)]
+    er = [e for e in er if q.n[e]["k"] == "boundaryEvent"] or er
     x = " ".join(q.n[i]["xml"] for i in plate)
     built = bool(re.search("retr", x, re.I)) and bool(re.search(r"\b3\b", x))
     loop = any(i in g.after(i) for i in plate) and bool(re.search(r"(<=?|>=?|==+)\s*[34]\b", g.conds()))

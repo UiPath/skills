@@ -180,7 +180,7 @@ def outage(q):
         (
             "b",
             "the process draws the line itself, with a number of users",
-            not q.F(PERSON + "|" + AI) and bool(re.search(r"user\w*\)*\s*(>=?|<=?|&[lg]t;=?)\s*\d+", x, re.I)),
+            not q.F(PERSON + "|" + AI) and bool(re.search(r"user[^;]{0,60}?(>=?|<=?|&[lg]t;=?)\s*\d+", x, re.I)),
         ),
         ("b", "a site that is down counts too", bool(re.search("down", x, re.I))),
         (

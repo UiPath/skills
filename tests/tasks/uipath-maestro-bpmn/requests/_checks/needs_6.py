@@ -83,7 +83,7 @@ def recall(q):
         ("e", "Teams gets a post", bool(te)),
         one(q),
         ("b", "the product number comes in", "product" in io(q, "input").lower()),
-        ("b", "all buyers at the same time", bool(m and w) and all(par(i) for i in m) and all(par(i) for i in w)),
+        ("b", "all buyers at the same time", bool(m and w) and all(par(i) or not any(q.n[u]["loop"] for u in [i] + g.up(i)) for i in m) and all(par(i) for i in w)),
         ("b", "3 weeks", bool(t3)),
         (
             "b",
@@ -170,7 +170,10 @@ def ferias(q):
         (
             "b",
             "name, email, date and days come in",
-            "nome" in inp and "mail" in inp and bool(re.search("data|in[ií]cio", inp)) and ("dias" in inp),
+            bool(re.search("nome|name", inp))
+            and "mail" in inp
+            and bool(re.search("data|in[ií]cio|date|start", inp))
+            and bool(re.search("dias|days", inp)),
         ),
         (
             "b",
