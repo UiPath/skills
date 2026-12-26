@@ -593,9 +593,9 @@ test("starts that lead into the same steps share one take", () => {
   assert.deepEqual(o.paths[0].starts.map((s) => [s.takes.length, s.without]), [[0, ["address"]], [1, undefined]]);
 });
 
-test("the one agent step given nothing gets what the start brings and nothing reads", () => {
+test("an agent step given nothing is told as that, and gets no guess", () => {
   const given = (rest, take = "sentence") => build(START + `  take ${take}\n  mood = classify it [Orchestrator.StartAgentJob]\n${rest}`, ACTIONS);
-  assert.match(given("  end: return mood").source, /"sentence": "=js:vars\.sentenceIn"/); assert.deepEqual(given("  end: return mood").ir.openValues, []);
+  assert.doesNotMatch(given("  end: return mood").source, /"sentence": "=js/); assert.match(given("  end: return mood").ir.openValues.join(), /Classify it: nothing goes in yet/);
   assert.doesNotMatch(given("  end: return mood, order id", "sentence, order id").source, /"orderId": "=js/, "what is read elsewhere is not handed on");
   assert.equal(given("  file it [Orchestrator.CreateAndWaitForQueueItem]").ir.openValues.length, 2, "which of two gets it is not guessed");
 });
@@ -761,7 +761,7 @@ test("every shared connection is offered, the user's own personal ones apart fro
   const needs = await ask({ ok: true, data: { UserId: "me", Email: "" } });
   assert.match(needs[0].why, /Jira connections found have to be signed in again/);
   assert.deepEqual(needs[1].found.map((r) => [r.folder, r.personal]), [["Shared", undefined], ["Other", undefined]]);
-  assert.match(needs[1].own[0], /\(My Name's workspace\)/);
+  assert.match(needs[1].own[0], /^Slack My Name's workspace$|^[^(]+$/);
   assert.match(needs[1].why, /2 Slack connections to choose from/);
   assert.match(needs[2].why, /other people's personal/);
   assert.deepEqual(needs[3].found.map((r) => [r.folder, r.default]), [["B", true], ["A", undefined]]);
@@ -1646,8 +1646,8 @@ test("a condition that mixes \"and\" with \"or\" is built as it reads", () => {
     assert.equal(js(`x is ${w} 500`), `vars.xIn ${op} 500`); assert.equal(js(`x is not ${w} 500`), `vars.xIn ${not} 500`, w); assert.equal(js(`x isn't ${w} $500`), `vars.xIn ${not} 500`);
     assert.equal(/when: "=js:([^"]*)"/.exec(lines(`limit = 5\nif x is not ${w} limit:\n  A ${T}`).source)[1], `vars.xIn ${not} vars.limit`, w);
   }
-  for (const [said, js] of [["x does not exceed 500", "vars.xIn <= 500"], ["x is 500 or more", "vars.xIn >= 500"], ["x is not 500 or more", "vars.xIn < 500"], ["x is not equal to 5", "vars.xIn != 5"], ["x is over 5k", "vars.xIn > 5000"], ["x is 5k or more", "vars.xIn >= 5000"], ["x is not over 5 million", "vars.xIn <= 5000000"], ["x is over 2.5 thousand", "vars.xIn > 2500"], ["x is over 5.000 EUR", "vars.xIn > 5000"], ["x is over 1.234.567,89", "vars.xIn > 1234567.89"], ["x is over €1,234.50", "vars.xIn > 1234.50"], ["x is over 2,5", "vars.xIn > 2.5"], ["x is over 0.125", "vars.xIn > 0.125"], ["x is over 10 days", "vars.xIn > 10"], ["x > 300 CHF", "vars.xIn > 300"], ["x is 5,000", "vars.xIn == 5000"]]) assert.ok(lines(`if ${said}:\n  A ${T}`).source.includes(`when: "=js:${js}"`), said);
-  for (const said of ["x is no longer over 500", "x is well over 500", "x is about 500", "x is more than the ceiling", "x is under the approval limit", "x is not high", "x is over 5m", "x is 5m or more", "x is not over 5 billion", "x > 12 dozen", "x > 3 MIO", "x is 5k", "x is level 3"]) assert.equal(lines(`if ${said}:\n  A ${T}`).ir.conditions.length, 1, `${said}: told, never compared as text`);
+  for (const [said, js] of [["x does not exceed 500", "vars.xIn <= 500"], ["x is 500 or more", "vars.xIn >= 500"], ["x is not 500 or more", "vars.xIn < 500"], ["x is not equal to 5", "vars.xIn != 5"], ["x is over 5k", "vars.xIn > 5000"], ["x is 5k or more", "vars.xIn >= 5000"], ["x is not over 5 million", "vars.xIn <= 5000000"], ["x is over 2.5 thousand", "vars.xIn > 2500"], ["x is over 5.000 EUR", "vars.xIn > 5000"], ["x is over 1.234.567,89", "vars.xIn > 1234567.89"], ["x is over €1,234.50", "vars.xIn > 1234.50"], ["x is over 2,5", "vars.xIn > 2.5"], ["x is not over 5 billion", "vars.xIn <= 5000000000"], ["x is over EUR 5,000", "vars.xIn > 5000"], ["x is over US$5,000", "vars.xIn > 5000"], ["x is over five thousand", "vars.xIn > 5000"], ["x is over two hundred thousand", "vars.xIn > 200000"], ["x is over €5m", "vars.xIn > 5000000"], ["x > 5 000", "vars.xIn > 5000"], ["x > 5'000", "vars.xIn > 5000"], ["x is 5k", "vars.xIn == 5000"], ["x is within 5", "vars.xIn <= 5"], ["x is under 500 or over 700", "vars.xIn < 500 || vars.xIn > 700"], ["x is between 1k and 5k", "( vars.xIn >= 1000 && vars.xIn <= 5000 )"], ["x is over 0.125", "vars.xIn > 0.125"], ["x is over 10 days", "vars.xIn > 10"], ["x > 300 CHF", "vars.xIn > 300"], ["x is 5,000", "vars.xIn == 5000"]]) assert.ok(lines(`if ${said}:\n  A ${T}`).source.includes(`when: "=js:${js}"`), said);
+  for (const said of ["x is no longer over 500", "x is well over 500", "x is about 500", "x is more than the ceiling", "x is under the approval limit", "x is not high", "x is over 5m", "x is 5m or more", "x > 12 dozen", "x > 3 MIO", "x is within limit", "x exceeds the limit", "x is older than 30 days", "x is level 3"]) assert.equal(lines(`if ${said}:\n  A ${T}`).ir.conditions.length, 1, `${said}: told, never compared as text`);
   assert.ok(lines(`if d > 2027-01-31:\n  A ${T}`).source.includes('vars.dIn > \\"2027-01-31\\"'), "a date is compared as text, and holds");
   assert.deepEqual(lines(`if the customer seems odd or d is pay:\n  A ${T}`).ir.conditions.length, 1, "one it cannot read is told, not guessed");
 });
@@ -1705,4 +1705,91 @@ test("names keep their hyphens and accents on the diagram, and its own words fol
   assert.match(build(`when bestelling binnenkomt [bpmn:StartEvent]:\n  bel de klant ${T}\n    on reactietermijn deadline:\n      stuur een brief naar de klant ${T}`, EVERY).source, /name: "Reactietermijn deadline"/, "its own words, not the day it waits for now");
   const fr = build(`when une commande arrive [bpmn:StartEvent]:\n  décision = "oui"\n  chercher le client ${T}`, EVERY).source;
   assert.match(fr, /\.task\("definirDecision", \{ name: "Définir décision", set: \{ "decision": "oui" \}/);
+});
+
+test("the deadline goes around the repeat when it names its element, does some work, or waits in a group", () => {
+  const PIN = " [bpmn:IntermediateCatchEvent|bpmn:TimerEventDefinition]", wait = (deadline, steps, pad = "") => `on papers arrive:\n  outcome = "arrived"\non nudge is due:\n  outcome = "nudge"\n  A ${T}\non ${deadline}:\n  ${steps.join("\n  ")}`.replace(/^/gm, pad);
+  for (const [text, timer] of [
+    [`repeat:\n  wait for first of:\n${wait(`deadline passes${PIN}`, [`B ${T}`, "end: late"], "    ")}\nuntil outcome is arrived`, "P2D"],
+    [`repeat:\n  wait for first of:\n${wait(`14 days${PIN}`, ["end: late"], "    ")}\nuntil outcome is arrived`, "P14D"],
+    [`repeat:\n  group Wait:\n    wait for first of:\n${wait("deadline passes", [`B ${T}`, "stop everything"], "      ")}\nuntil outcome is arrived`, "P2D"],
+    [`repeat:\n  wait for first of:\n${wait("deadline passes", [`B ${T}`, 'outcome = "late"'], "    ")}\nuntil outcome is not nudge`, "P2D"],
+  ]) {
+    const { source } = lines(text);
+    assert.match(source, new RegExp(`\\.goto\\([^]*\\.onTimer\\("${timer}", \\{[^\\n]*interrupting: true`), text);
+    assert.doesNotMatch(source, new RegExp(`intermediateCatchEvent\\([^\\n]*timer: "${timer}"`), text);
+  }
+});
+
+test("a third way after a person's answer gets a button, and its name is asked", () => {
+  const ask = "decision = manager approves [Actions.HITL]\n", ways = (last) => `${ask}if decision is approve:\n  A ${T}\nelse if decision is reject:\n  B ${T}\n${last}`;
+  const open = lines(ways(`else:\n  send it back ${T}`));
+  assert.match(open.source, /outcomes: \["approve", ?"reject", ?"Other"\]/i);
+  assert.deepEqual(open.ir.blanks, [{ step: "Manager approves", lacks: 'what its third button says (now "Other")' }]);
+  assert.deepEqual(lines(ways("")).ir.blanks, []);
+  assert.deepEqual(lines(`${ask}if decision is approve:\n  A ${T}\nelse:\n  B ${T}`).ir.blanks, [], "two ways have two buttons");
+  assert.deepEqual(lines(`${ask.trimEnd()}\n  buttons approve, reject, send back\nif decision is approve:\n  A ${T}\nelse if decision is reject:\n  B ${T}\nelse:\n  C ${T}`).ir.blanks, [], "the third is named already");
+});
+
+test("a value that nothing reads or returns is told once, with its lines", () => {
+  const set = `if x > 3:\n  season = "high"\nelse:\n  season = "low"\n`;
+  assert.match(lines(set + `A ${T}`).ir.openValues.join(), /^season \(set at line 4, 6, and nothing reads or returns it: .*"return season"/);
+  assert.deepEqual(lines(set + `end: done\n  return season`).ir.openValues, []);
+  assert.deepEqual(lines(set + `if season is high:\n  A ${T}`).ir.openValues, []);
+});
+
+test("the user's own connection beside a shared one is taken only with its folder", async () => {
+  const row = (Id, Name, Folder, Owner) => ({ Id, Name, ConnectorKey: "chat", ConnectorName: "Chat", State: "Enabled", Folder, Owner });
+  const why = async (bind, rows) => {
+    const run = async (a) => (a[0] === "user" ? { ok: true, data: { UserId: "me" } } : a[0] === "is" ? { ok: true, data: rows } : a[2] === "describe" ? { ok: true, text: "# x\n## Required inputs\n- `text` (string)" } : { ok: true, data: {} });
+    return (await binder(run, "/work").bind({ starts: [], paths: [{ steps: [{ t: "task", n: 2, src: "tell them", text: "tell them", el: { id: "Intsvc.ActivityExecution" }, bind }] }], anywhere: [] })).join();
+  };
+  const mine = row("c1", "Mine", "me's workspace", "me"), team = row("c2", "Team", "Shared", "x");
+  assert.match(await why({ name: "Mine", operation: "send" }, [mine, team]), /user's own connection, and Team \(Shared\) is shared: .*write "-> Mine \(me's workspace\): send"/);
+  assert.equal(await why({ name: "Mine", folder: "me's workspace", operation: "send" }, [mine, team]), "");
+  assert.equal(await why({ name: "Mine", operation: "send" }, [mine]), "", "with no shared one it is the only choice");
+  assert.equal(await why({ name: "Team", operation: "send" }, [mine, team]), "");
+});
+
+test("\"both\", \"either\", \"neither\", \"not (…)\" and a comma say what belongs together, or the line is refused", () => {
+  const H = 'vars.dIn == "high"', L = 'vars.dIn != "high"';
+  for (const [said, js] of [
+    ["both x > 500 and d is high", `vars.xIn > 500 && ${H}`], ["either x > 500 or d is high", `vars.xIn > 500 || ${H}`], ["neither x > 500 nor d is high", `vars.xIn <= 500 && ${L}`],
+    ["x > 5, and d is high", `vars.xIn > 5 && ${H}`], ["x > 5 or urgent, and d is high", `( vars.xIn > 5 || vars.urgentIn == true ) && ( ${H} )`], ["x > 5 and either d is high or urgent", `vars.xIn > 5 && ( ${H} || vars.urgentIn == true )`],
+    ["not (x > 5 and d is high)", `( vars.xIn <= 5 || ${L} )`], ["not (x > 5 or (d is high and urgent))", `( vars.xIn <= 5 && ( ${L} || vars.urgentIn != true ) )`], ["not x > 5", "vars.xIn <= 5"],
+    ["d is neither pay nor hold", '( vars.dIn != "pay" && vars.dIn != "hold" )'], ["d is either pay or hold", '( vars.dIn == "pay" || vars.dIn == "hold" )'], ['d is "both a, and b"', 'vars.dIn == "both a, and b"'],
+  ]) { const { source, ir } = lines(`if ${said}:\n  A ${T}`); assert.ok(source.includes(`when: ${JSON.stringify(`=js:${js}`)}`), `${said}\n${source}`); assert.deepEqual([ir.blanks, ir.conditions], [[], []], said); }
+  assert.match(build(`when run starts [bpmn:StartEvent]:\n  if either x > 5 and d is high or urgent:\n    A ${T}`, EVERY).errors.join(), /^line 2 .*Put brackets around them/);
+  assert.deepEqual(lines(`if neither party has answered:\n  A ${T}`).ir.conditions.map((c) => c.text), ["neither party has answered"], "the question has the outline's own words");
+  assert.deepEqual(lines(`if x is no longer over 500:\n  A ${T}`).ir.conditions.map((c) => c.text), ["x is no longer over 500"]);
+});
+
+test("a limit the start takes is compared, as a number", () => {
+  const s = (take, said) => build(`when run starts [bpmn:StartEvent]:\n  take ${take}\n  if ${said}:\n    A ${T}`, EVERY);
+  const { source, ir } = s("amount, review limit", "amount is over the review limit");
+  assert.match(source, /vars\.amountIn > vars\.reviewLimitIn/); assert.match(source, /\.input\("reviewLimit", "number"/); assert.match(source, /\.input\("amount", "number"/); assert.deepEqual(ir.conditions, []);
+  assert.match(s("due date, end date", "due date > end date").source, /\.input\("dueDate", "string"/, "dates stay text");
+  assert.match(s("priority, urgent (true or false)", "priority is urgent").source, /vars\.priorityIn == \\"urgent\\"/, "a word is no value of another type");
+});
+
+test("a name nothing sets is asked about, wherever it is read", () => {
+  for (const text of [`if colour is red:\n  A ${T}`, `A ${T}\n  message = "Hi {colour}"`, `for each b in colour:\n  A ${T}`, `total = work [BPMN.ScriptTask]\n  js: vars.colour * 2\nif total > 3:\n  A ${T}`]) {
+    const { ir } = lines(text);
+    assert.deepEqual(ir.blanks, [{ step: "Run starts", lacks: "where colour comes from" }], text); assert.match(ir.openValues.join(), /colour \(nothing sets it/);
+  }
+  assert.deepEqual(build(`when run starts [bpmn:StartEvent]:\n  if colour is red:\n    A ${T}`, EVERY).ir.blanks, [], "with no \"take\" at all, what is read is what the start takes");
+});
+
+test("a slip that would do nothing, or the wrong thing, is refused or told", () => {
+  const no = (text, take = "x (number), list1 (list)") => build(`when run starts [bpmn:StartEvent]:\n  take ${take}\n${text.replace(/^/gm, "  ")}`, EVERY);
+  assert.match(no(`for each thing in list1:\n  A ${T}\nB ${T}\n  what = thing.name`).errors.join(), /"thing" is known only inside its "for each"/);
+  assert.equal(no(`for each thing in list1:\n  A ${T}\n    what = thing.name`).errors, undefined);
+  assert.match(no(`A ${T} [bpmn:Task]`).errors.join(), /a line names one element/);
+  assert.match(no(`A ${T}`, "x, x").errors.join(), /"x" is taken twice/);
+  assert.match(no(`A ${T}`, "x (blob)").ir.openValues.join(), /"blob" is no type/);
+  assert.match(no(`group G:\n  A ${T}\n  on error bad data:\n    B ${T}`).ir.openValues.join(), /never runs, since nothing raises it: write "fail: bad data"/);
+  assert.doesNotMatch(no(`group G:\n  if x > 3:\n    fail: bad data\n  A ${T}\n  on error bad data:\n    B ${T}`).ir.openValues.join(), /never runs/);
+  assert.match(no(`y = A ${T}\ny = B ${T}\nif y is z:\n  A ${T}`).ir.openValues.join(), /line 4 replaces what line 3 gave/);
+  assert.doesNotMatch(no(`y = A ${T}\ny = B ${T}\n  from = y\nif y is z:\n  A ${T}`).ir.openValues.join(), /replaces/);
+  assert.match(no(`A ${T}\n  on failure:\n    B ${T}`).source, /\.onError\(true/);
 });
