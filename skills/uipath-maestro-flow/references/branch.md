@@ -2,8 +2,9 @@
 
 Branch makes a two-way runtime decision.
 
-Signature: `.branch(name, condition, thenFn, elseFn?)`. Each callback receives a
-sub-builder and may use `.label(text)` for its edge label.
+Signature: `.branch(name, condition, thenFn, elseFn?, options?)`. Each callback receives a
+sub-builder and may use `.label(text)` for its edge label. `options` holds the decision's own
+`label`; with no else arm, pass `undefined` before it.
 
 ```ts
 .branch('large', js`${input('amount')} > 1000`,

@@ -66,7 +66,7 @@ Wire every outcome:
 
 | Shape | Behavior |
 | --- | --- |
-| `.stepSwitch(name, hitl({…}), arms)` | One arm per outcome, `value` naming it; no tacit exit; arms converge; missing arms warn `STEP_SWITCH_EXIT_UNROUTED`. |
+| `.stepSwitch(name, hitl({…}), arms, options?)` | One arm per outcome, `value` naming it; no tacit exit; arms converge; missing arms warn `STEP_SWITCH_EXIT_UNROUTED`. |
 | `.step()` + `.stepToList('outcome-<slug>', …)` on a per-outcome task | FIRST outcome is the main path; other arms do not converge and each gets its own End, mapping every output from its variable (`NO_RETURN` warns if an arm leaves one unset). |
 | `.step()` on a non-per-outcome task | Every outcome continues to the next step on its own edge; route later with `out('<step>', 'Action')`. |
 
