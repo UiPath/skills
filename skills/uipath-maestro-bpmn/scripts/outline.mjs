@@ -135,7 +135,7 @@ export function condition(text) {
     const num = raw.trim()[0] !== '"' && (/^[<>]/.test(as) || /^[^a-z]*(?:(?:USD|EUR|GBP|CHF|US\$)\s*)?\d[\d.,'’ ]*(?:\s*(?:k|thousand|million|billion|bn))?$/i.test(rhs)) ? numberIn(rhs) : null, bool = /^(true|false)$/i.test(rhs) ? rhs.toLowerCase() : null;
     reads.add(lhs.split('.')[0]);
     if (num === null && bool === null) (values[lhs] ??= []).push(rhs);
-    return { lhs, op: as, rhs: num ?? bool ?? JSON.stringify(rhs) };
+    return { lhs, op: as, rhs: num ?? bool ?? JSON.stringify(rhs), ...(/^["']/.test(raw.trim()) ? { quoted: true } : {}) };
   };
   // "decision is pay or reject" and "decision is (pay or reject)" name the thing once; "is not a or b" is neither of them
   if (/\s(and|or)\s*$/i.test(text)) return null;
@@ -389,8 +389,16 @@ export function parse(text) {
   const named = (text) => (phrases.size ? text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x.replace(/\{([^{}]+)\}/g, (all, p) => (phrases.has(p.trim()) ? `{${phrases.get(p.trim())}}` : all)) : [...phrases].sort((a, b) => b[0].length - a[0].length).reduce((t, [p, n]) => t.replace(new RegExp(`\\b${p}\\b`, 'g'), n), x))).join('') : text);
   // "if all approved": a name that holds true or false says it all by itself. A person's answer is a button, which it is not.
   const pressed = new Set(lines.filter((l) => /\[Actions\.HITL/i.test(l.s)).map((l) => inWords(l.s)?.[1]).filter(Boolean).map(join));
-  // "amount is over limit", where the process holds a limit: a measure, not a state it is in
-  const against = (text) => text.replace(/\b(over|above|exceeds?|under|below|at least|at most|up to|within)\s+(?:the\s+)?([A-Za-z_][\w.]*)(?=\s+(?:and|or)\b|\s*[)]|\s*$)/gi, (all, w, n) => (holds.has(n.split('.')[0]) ? `${{ over: 'more than', above: 'more than', exceed: 'more than', exceeds: 'more than', under: 'less than', below: 'less than', 'at least': 'no less than' }[w.toLowerCase()] ?? 'no more than'} ${n}` : all));
+  // "amount is over limit" compares sizes only when both are known to be numbers. "policy.result is within policy" is the
+  // answer of the step that judged it, so it stays text. Anything else that could be either is asked about, never built as a guess.
+  const judges = new Set(lines.filter((l) => /\[(Actions\.HITL|Orchestrator\.(BusinessRules|StartAgentJob))/i.test(l.s)).map((l) => inWords(l.s)?.[1]).filter(Boolean).map(join));
+  const root = (n) => n.split('.')[0], fixed = new Set(lines.map((l) => /^([^="<>]+?)\s*=\s*-?\d+(?:\.\d+)?$/.exec(l.s)?.[1]).filter(Boolean).map(join)), isNumber = (n) => fixed.has(n) || typed.some((x) => join(x[0]) === n && x[1] === 'number');
+  const against = (text) => text.replace(/([A-Za-z_][\w.]*)\s+(is\s+(?:not\s+)?|(?:does\s+not\s+)?(?=exceed))(over|above|exceeds?|under|below|at least|at most|up to|within)\s+((?:the\s+)?([A-Za-z_][\w.]*)(?:\s+(?!and\b|or\b)[A-Za-z_]\w*)*)(?=\s+(?:and|or)\b|\s*[)]|\s*$)/gi, (all, lhs, is, w, said, n) => {
+    const one = said.replace(/^the\s+/i, '') === n, own = one && [lhs, root(lhs)].includes(n), other = one && !own && holds.has(root(n)), verb = /^exceed/i.test(w), sure = other && isNumber(lhs) && isNumber(n);
+    if (sure) return `${lhs} is ${/not/i.test(is) ? 'not ' : ''}${{ over: 'more than', above: 'more than', exceed: 'more than', exceeds: 'more than', under: 'less than', below: 'less than', 'at least': 'no less than' }[w.toLowerCase()] ?? 'no more than'} ${n}`;
+    if (!verb && (own || (judges.has(root(lhs)) && !other))) return `${lhs} ${is.trim()} "${w} ${said}"`;
+    return other || own ? `${lhs} is measured than ${n}` : all;
+  });
   const asked = (text) => (/^(?:.+?,\s*)?js:/.test(text) ? text : pieces(spans(against(named(spans(text))))).map((b) => { const m = /^(not\s+)?([A-Za-z_]\w*(?:\.\w+)*)$/i.exec(b.trim()), name = m?.[2], type = name && typed.find((x) => join(x[0]) === name)?.[1];
     if (!m || !(flags.has(name) || holds.has(name.split('.')[0])) || pressed.has(name)) return b;
     return type && type !== 'boolean' ? `${name} is ${m[1] ? '' : 'not '}null` : `${name} is ${!m[1] ? 'true' : flags.has(name) ? 'false' : 'not true'}`; }).join(''));
