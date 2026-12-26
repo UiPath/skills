@@ -16,6 +16,7 @@ from _shared.bpmn_assertions import assert_openable_package  # noqa: E402
 from _shared.bpmn_check import (  # noqa: E402
     elements,
     fail,
+    made_of,
     parse_bpmn,
     require_di_for_visible_elements,
     require_no_private_connector_values,
@@ -46,7 +47,7 @@ def main() -> None:
     if ends[True] & ends[False]:
         fail(f"escalated and ticketed requests both end at {sorted(ends[True] & ends[False])}")
     if not elements(root, "userTask"):
-        fail("the specialist's step is not a person's step (bpmn:userTask)")
+        fail("the specialist's step is not a person's step (bpmn:userTask)" + made_of(root))
 
     require_sequence_integrity(root)
     require_di_for_visible_elements(root)

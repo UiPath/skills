@@ -19,6 +19,7 @@ from _shared.bpmn_check import (  # noqa: E402
     elements,
     fail,
     has_type,
+    made_of,
     parse_bpmn,
     require_di_for_visible_elements,
     require_no_private_connector_values,
@@ -39,7 +40,7 @@ def main() -> None:
 
     rpa_tasks = [t for t in elements(root, "serviceTask") if has_type(t, TYPE_TOKEN)]
     if not rpa_tasks:
-        fail(f"missing bpmn:serviceTask with {TYPE_TOKEN} wrapper")
+        fail(f"missing bpmn:serviceTask with {TYPE_TOKEN} wrapper" + made_of(root))
     task = rpa_tasks[0]
 
     # Wrong-wrapper guard: StartJob must not ride a non-serviceTask host.

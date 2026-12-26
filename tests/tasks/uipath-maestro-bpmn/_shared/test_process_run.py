@@ -123,6 +123,18 @@ def test_a_run_that_never_ends_is_stopped() -> None:
     assert "does not end" in run(START + '<b:task id="a"/>' + flow("s", "a") + flow("a", "a"))["failed"]
 
 
+@pytest.mark.parametrize("read, kept", [("JSON.parse(vars.caught).code", "REFUSED"), ("vars.caught.code", None)])
+def test_a_handler_for_the_whole_process_gets_the_error_as_text(read: str, kept: str | None) -> None:
+    net = (
+        '<b:subProcess id="net" name="On error" triggeredByEvent="true"><b:startEvent id="ns"><b:extensionElements><u:mapping>'
+        '<u:output name="Error" source="=Error" var="caught"/></u:mapping></b:extensionElements><b:errorEventDefinition/></b:startEvent>'
+        + script("tell", f"return {read}") + '<b:endEvent id="ne" name="Escalated"/>' + flow("ns", "tell") + flow("tell", "ne") + "</b:subProcess>"
+    )
+    got = run(START + CALL + END + net + flow("s", "call") + flow("call", "e"), steps={"bank": "fail('REFUSED')"})
+    assert got["ends"] == ["Escalated"], got
+    assert got["outputs"] == {"total": kept}
+
+
 def person(*buttons: str) -> ET.Element:
     form = ",".join(f'{{"id":"{b.lower()}","name":"{b}"}}' for b in buttons)
     return ET.fromstring(

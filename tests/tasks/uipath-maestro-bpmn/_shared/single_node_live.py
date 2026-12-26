@@ -303,12 +303,16 @@ def lookup(record: Any, key: str) -> tuple[bool, Any]:
 def end_output(process: ET.Element, debug_data: Any, variables_data: Any, name: str) -> tuple[str, Any]:
     """(end event id, value) of the process output `name`, as a caller receives it:
     what the one completed top-level end event returned, in its runtime JSON type.
-    A global the end event does not return, or a string holding JSON, is not it."""
+    A global the end event does not return, or a string holding JSON, is not it.
+    The run lists it under the output's id, which Studio Web makes up; callers see its name."""
     end_id = finished_end(process, debug_data)
+    ids = [d.attrib["id"] for d in declarations(process)
+           if _local(d.tag) == "output" and d.attrib.get("name") == name and d.attrib.get("id")]
     for record in element_output_records(variables_data, end_id):
-        found, value = lookup(record, name)
-        if found and value is not None:
-            return end_id, value
+        for key in dict.fromkeys([*ids, name]):
+            found, value = lookup(record, key)
+            if found and value is not None:
+                return end_id, value
     raise CheckFailure(f"end event {end_id!r} returned no {name!r} output; {explain(process, variables_data, end_id)}")
 
 

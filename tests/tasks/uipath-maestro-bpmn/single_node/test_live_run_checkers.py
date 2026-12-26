@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import re
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -172,6 +173,22 @@ def _fails(task: str, runs: list[dict], match: str, tmp_path, monkeypatch) -> li
     with pytest.raises(CheckFailure, match=match):
         CHECKERS[task].main()
     return calls
+
+
+def test_output_is_read_under_its_id(tmp_path, monkeypatch):
+    """Studio Web and the skill give an output an id of its own; the run lists the value under that id."""
+    runs = copy.deepcopy(_runs("script_task_map"))
+    _workspace(tmp_path, "script_task_map", "nested")
+    path = next(tmp_path.rglob("ScriptTaskMapDemo.bpmn"))
+    text = path.read_text(encoding="utf-8")
+    renamed = re.sub(r'(<uipath:output id=")upperPeople(" name="upperPeople")', r"\1upperPeopleOut\2", text)
+    assert renamed != text
+    path.write_text(renamed, encoding="utf-8")
+    outputs = _end_outputs(runs[0], "done")
+    outputs["UpperPeopleOut"] = outputs.pop("UpperPeople")
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "script_task_map", runs)
+    CHECKERS["script_task_map"].main()
 
 
 def test_output_only_in_a_global_fails(tmp_path, monkeypatch):

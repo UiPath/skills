@@ -296,6 +296,19 @@ def tag_case_hint(root: ET.Element, local_name: str) -> str:
     return f" (found bpmn:{found[0]}; tags are case-sensitive, expected bpmn:{local_name})"
 
 
+def made_of(root: ET.Element) -> str:
+    """What the process has instead: each step and event by name, with its element. CI keeps no copy of the file."""
+    found = []
+    for el in root.iter():
+        tag = el.tag.rsplit("}", 1)[-1]
+        if tag.endswith(("Task", "Event")) or tag in ("task", "callActivity"):
+            kinds = [t.get("value") or "" for t in el.iter(f"{{{NS['uipath']}}}type")]
+            kinds += [t.text or "" for t in el.iter(f"{{{NS['uipath']}}}tag") if t.get("key") == "unboundType"]
+            kind = next((k for k in kinds if k != "BPMN.Variables"), "")
+            found.append(f"{el.get('name') or el.get('id')!r} is {tag}" + (f" {kind}" if kind else ""))
+    return "; the process has: " + ", ".join(found)
+
+
 def one_or_more(root: ET.Element, local_name: str) -> list[ET.Element]:
     found = elements(root, local_name)
     if not found:

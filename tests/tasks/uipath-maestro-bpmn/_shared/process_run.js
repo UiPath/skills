@@ -122,7 +122,8 @@ function scope(container, at) {
     if (++moves > MAX_MOVES) broken('the run does not end');
     visited.push(label(n));
     switch (n.tag) {
-      case 'startEvent': apply(n, base(at)); return leave(n);
+      // a handler for a whole scope gets the error as text, a handler on a step gets the error itself
+      case 'startEvent': apply(n, { ...base(at), ...(container.attrs.triggeredByEvent === 'true' && at.error ? { Error: JSON.stringify(at.error) } : {}) }); return leave(n);
       case 'endEvent': case 'intermediateThrowEvent': {
         apply(n, base(at));
         if (n.tag === 'intermediateThrowEvent') return leave(n);
