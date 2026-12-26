@@ -2167,7 +2167,7 @@ test("a first look is only saved, and uploaded by a command of its own", posix, 
   const first = s.plain(["--name", "Claims", "--model-only", "--studio-web", "--outline", "-"], env, o).json();
   assert.equal(first.url, undefined); assert.equal(uploads(), 0); assert.match(first.say, /^Model saved: /);
   assert.match(first.next, /^Nothing is uploaded yet\. Read the user's request again/);
-  const [, solution] = /upload\.mjs" --solution "([^"]+)" --model-only$/.exec(first.next);
+  const [, solution] = /upload\.mjs' --solution '([^']+)' --model-only$/.exec(first.next);
   const up = s.plain(["--solution", solution, "--model-only"], env, "", "upload.mjs").json();
   assert.equal(up.say, "Model uploaded: https://example.test/designer"); assert.match(up.next, /^Your whole reply is/); assert.equal(uploads(), 1);
   const on = s.plain(["--name", "Claims", "--studio-web", "--outline", "-"], { ...env, FAKE_CLOUD: "<one/>" }, o).json();
@@ -2175,4 +2175,7 @@ test("a first look is only saved, and uploaded by a command of its own", posix, 
   const said = sandbox(t), kept = said.plain(["--name", "Claims", "--model-only", "--no-upload", "--outline", "-"], env, o).json();
   assert.match(kept.next, /^The file is what the user asked to see/); assert.doesNotMatch(kept.next, /upload\.mjs/);
   assert.equal(said.plain(["--solution", solution], { FAKE_LOGIN: "Not logged in" }, "", "upload.mjs").json().stage, "sign-in");
+  const odd = "a'$(touch hit)`touch hit`\"b", o2 = said.plain(["--name", "Claims2", "--model-only", "--studio-web", "--out", odd, "--profile", "x'; touch hit", "--outline", "-"], env, o).json().next;
+  const args = spawnSync("bash", ["-c", `printf '%s\\n' ${o2.slice(o2.indexOf("node '"))}`], { cwd: said.work, encoding: "utf8" }).stdout.split("\n");
+  assert.ok(args[3].includes(odd), args[3]); assert.equal(args[6], "x'; touch hit"); assert.equal(existsSync(join(said.work, "hit")), false);
 });
