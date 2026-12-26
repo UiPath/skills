@@ -1,19 +1,15 @@
-"""Compile every complete BPMN pattern, and the variable-update examples, on the released SDK.
+"""Compile every complete BPMN example in the references on the released SDK.
 
 `uip maestro bpmn validate` is what an agent runs on a copied snippet. A fence
 that only typechecks, or a one-liner whose source the validator rejects, still
-ships. This runs each complete `export default bpmn` program under
-`references/patterns/`, plus the plain-task, script-task, and business-rule
-`outputRows` examples, the payload example in `bpmn-runtime.md` and the
+ships. This runs the plain-task, script-task, and business-rule `outputRows`
+examples and the payload example in `bpmn-runtime.md`, and the
 `minimal-shape.md` programs, against published
 `@uipath/maestro-builder-sdk` 6.129.2. `Status == Valid` is not enough: a
-runtime example may emit only the warning its text says it keeps, and a pattern
-sketch only the warnings its placeholder send tasks produce. Every program under
+runtime example may emit only the warning its text says it keeps. Every program under
 `examples/` validates, apart from MISSING_BINDING on placeholder connections,
 with no warning beyond the one it keeps and PLATFORM_BINDINGS_UNVERIFIED, which
 says the connections were not checked against a tenant.
-The decision-review pattern's compiled "High confidence" condition is also
-evaluated in node against sample rule responses.
 
 Fragments (a gateway arm, a call with placeholders) are not programs and are
 left out. The fixture installs exact versions of public `@uipath/cli` 1.207.0,
@@ -33,14 +29,12 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
-from xml.etree import ElementTree
 
 import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILL = ROOT / "skills" / "uipath-maestro-bpmn"
-PATTERNS = SKILL / "references" / "patterns"
 EXAMPLES = SKILL / "examples"
 RUNTIME = SKILL / "references" / "bpmn-runtime.md"
 SDK = "6.129.2"
@@ -64,7 +58,7 @@ CALL = re.compile(r"(\.(?:task|scriptTask)\('sum')")
 
 def _programs() -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
-    docs = sorted(PATTERNS.glob("*.md")) + [RUNTIME, SKILL / "references" / "minimal-shape.md"]
+    docs = [RUNTIME, SKILL / "references" / "minimal-shape.md"]
     for path in docs:
         text = path.read_text(encoding="utf-8")
         for index, block in enumerate(FENCE.findall(text)):
@@ -175,8 +169,7 @@ def _warning_lines(payload: dict) -> list[str]:
     return [line.strip()[2:].strip() for line in warnings.splitlines() if line.strip().startswith("- ")]
 
 
-# A placeholder send task in a pattern sketch may warn that it invokes nothing. A
-# runtime example emits no warnings, except that `rule-rows` keeps the user's
+# A runtime example emits no warnings, except that `rule-rows` keeps the user's
 # untouched `auditId` row and its one UNMARKED_VARIABLE_UPDATE.
 _KEPT_WARNING = {"rule-rows": ("UNMARKED_VARIABLE_UPDATE", "'auditId'")}
 _PROGRAM_ID = re.compile(r"bpmn\('([^']+)'\)")
@@ -188,8 +181,6 @@ def _program_id(source: str) -> str:
 
 
 def _unexpected_warnings(name: str, program: str, lines: list[str]) -> list[str]:
-    if "/patterns/" in name:
-        return [line for line in lines if "has no uipath:activity payload" not in line]
     kept = _KEPT_WARNING.get(program)
     if kept is None:
         return lines
@@ -233,8 +224,6 @@ def _validate(sdk_dir: Path, slug: str, source: str, case: str) -> None:
     assert manifest["dependencies"] == DEPENDENCIES, f"uip installed a package at run time: {manifest['dependencies']}"
     unexpected = _unexpected_warnings(case, _program_id(source), _warning_lines(payload))
     assert unexpected == [], unexpected
-    if _program_id(source) == "claims-review":
-        _check_review_gate(bpmn)
     if _program_id(source) == "rule-rows":
         artifact = bpmn.read_text(encoding="utf-8")
         for needle in (
@@ -250,46 +239,11 @@ def _validate(sdk_dir: Path, slug: str, source: str, case: str) -> None:
         assert artifact.count('var="auditId"') == 1
 
 
-# Rule responses the compiled "High confidence" condition sees, and whether it
-# takes the automatic route. A missing response or decision must not throw, and
-# a string "true" or a number 1 is not a pass.
-_GATE_CASES = [
-    ({"aiConfidenceLevel": 0.9, "validate_businessRuleResponse": {"decision1": {"passed": True}}}, True),
-    ({"aiConfidenceLevel": 0.5, "validate_businessRuleResponse": {"decision1": {"passed": True}}}, False),
-    ({"aiConfidenceLevel": 0.9, "validate_businessRuleResponse": {"decision1": {"passed": "true"}}}, False),
-    ({"aiConfidenceLevel": 0.9, "validate_businessRuleResponse": {"decision1": {"passed": 1}}}, False),
-    ({"aiConfidenceLevel": 0.9, "validate_businessRuleResponse": {"decision1": {"passed": False}}}, False),
-    ({"aiConfidenceLevel": 0.9, "validate_businessRuleResponse": {}}, False),
-    ({"aiConfidenceLevel": 0.9}, False),
-]
-
-
-def _check_review_gate(bpmn: Path) -> None:
-    ns = {"bpmn": "http://www.omg.org/spec/BPMN/20100524/MODEL"}
-    flows = ElementTree.parse(bpmn).getroot().findall(".//bpmn:sequenceFlow[@name='High confidence']", ns)
-    assert len(flows) == 1, "no single 'High confidence' flow"
-    condition = flows[0].findtext("bpmn:conditionExpression", default="", namespaces=ns)
-    assert condition.startswith("=js:"), condition
-    script = (
-        "const expr = process.argv[1];"
-        "const cases = JSON.parse(process.argv[2]);"
-        "const gate = new Function('vars', 'return (' + expr + ');');"
-        "console.log(JSON.stringify(cases.map((vars) => Boolean(gate(vars)))));"
-    )
-    evaluated = subprocess.run(
-        ["node", "-e", script, condition[len("=js:"):], json.dumps([vars for vars, _taken in _GATE_CASES])],
-        capture_output=True,
-        text=True,
-    )
-    assert evaluated.returncode == 0, evaluated.stderr
-    assert json.loads(evaluated.stdout) == [taken for _vars, taken in _GATE_CASES], condition
-
-
 def test_snippet_set_is_nonempty() -> None:
-    assert len(_programs()) >= 10
+    assert len(_programs()) >= 6
     assert len(_inline_calls()) == 2
     ids = {_program_id(source) for _name, source in _programs()}
-    assert {"rule-rows", "payloads", "claims-review"} <= ids, ids
+    assert {"rule-rows", "payloads", "invoice-batch", "vendor-document"} <= ids, ids
 
 
 _AGE_BYPASS = "--safe-chain-skip-minimum-package-age"
@@ -335,13 +289,6 @@ def test_warning_check_allows_only_the_documented_warnings() -> None:
     assert _unexpected_warnings(runtime, "rule-rows", []) != []
     assert _unexpected_warnings(runtime, "payloads", [audit]) == [audit]
     assert _unexpected_warnings(runtime, "payloads", []) == []
-    sketch = "skills/uipath-maestro-bpmn/references/patterns/ai-decision-review-guide.md#0"
-    send = '[bpmn:sendTask#notify "Tell requester"] sendTask has no uipath:activity payload, so it invokes nothing'
-    unmarked = "[analyze] UNMARKED_VARIABLE_UPDATE: 'Score claim' writes 'aiDecision' without a variable update"
-    assert _unexpected_warnings(sketch, "claims-review", [send]) == []
-    assert _unexpected_warnings(sketch, "claims-review", [unmarked, send]) == [unmarked]
-    fresh = "[start] VARIABLE_NOT_SET: vars.claim"
-    assert _unexpected_warnings(sketch, "claims-review", [fresh]) == [fresh]
 
 
 @pytest.mark.parametrize("name,source", _CASES, ids=[name for name, _source in _CASES])

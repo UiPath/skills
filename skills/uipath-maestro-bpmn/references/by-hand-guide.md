@@ -15,7 +15,7 @@ For what the scripts can't do: any change to an existing process other than addi
 
 ## Copy a given design
 
-An image, a diagram or an approved design document is copied exactly: every item is a step, every arrow a path, each rule stays on the step it names, and every stated default stays as it is. Never merge, drop or invent one. A step the design draws once and reaches from several paths is built once ([Shared joins](patterns/composing-guide.md#shared-joins-the-mechanism-nesting-hides)).
+An image, a diagram or an approved design document is copied exactly: every item is a step, every arrow a path, each rule stays on the step it names, and every stated default stays as it is. Never merge, drop or invent one. A step the design draws once and reaches from several paths is built once ([Structure by nesting](#structure-by-nesting)).
 
 1. For an image, first [list what it shows](image-transcription-guide.md).
 2. Write the design as pseudocode, one step per item in the design's own words, then model and connect it (steps [1](../SKILL.md#step-1-write-the-process-as-pseudocode) to [3](../SKILL.md#step-3-connect-the-steps)). A gap in the design is a question to the user. When nobody will answer, take the most literal reading and say which in one line after the message.
@@ -132,7 +132,7 @@ Without `bpmn-api.md`, use `dist/api-members.md` by field/method and `dist/api-i
 | Data Fabric | `dataService` | [Connections](bpmn-runtime.md#connectors-and-bindings) | `examples/ContractRegistry.bpmn.ts` |
 | Any registry type, typed method or not | `activity` | [Registry extension types](bpmn-registry.md#registry-extension-types) | `examples/InvoiceApproval.bpmn.ts` |
 | Metadata/package/layout | `metadata`, project metadata, `bpmn format` | [Contract metadata](bpmn-packaging.md#contract-metadata) | `examples/NotifyChannel.bpmn.ts` |
-| Recurring shapes | `choose`, `race`, `subProcess` with `loop`, `eventSubProcess` | [Patterns](#patterns) | — |
+| Recurring shapes | `choose`, `race`, `subProcess` with `loop`, `eventSubProcess` | [Loops, waits, failures and queues](#loops-waits-failures-and-queues) | — |
 
 ## Structure by nesting
 
@@ -144,24 +144,44 @@ Use nesting wherever it expresses a relationship; it lowers to the same elements
 - An event sub-process guards its containing scope and catches what closer handlers did not; a boundary handler guards one activity. Put it inside a multi-instance sub-process to fail one iteration rather than the whole run. An error net's start captures the caught error by default into `vars.<net>_Error` (for `eventSubProcess('failures', { error: true }, …)`, `vars.failures_Error`), a JSON string read with `JSON.parse(vars.failures_Error)` ([Events and timers](bpmn-runtime.md#events-and-timers)). Each net id is unique; display names may be `Error`, but the default capture is never bare `vars.Error`. The `Error` spelling that IS fixed is the capture row's `source="=Error"`, the key the engine seeds the payload under, which the SDK writes for you. `errorVar` names the variable something else; `errorVar: false` omits the capture. Boundary handlers capture nothing by default; `errorVar` makes it readable as `=js:vars.<errorVar>.code`.
 - `check` warns `NO_DEFAULT_FLOW` for an exclusive gateway whose flows are all conditioned; add `otherwise` or a default.
 - Call `.flowMode('sequence')` before the first element to connect consecutive elements in scope; sub-processes inherit it and may override it. An explicit outgoing flow replaces the implied one; a bare gateway gets the implied incoming flow but no outgoing ones. Elements with no incoming flow or unfinished paths are refused at build.
-- Write shared downstream steps once after `choose`; let reaching arms fall through; never repeat the step, or a decision after it, inside each arm. The repeated form passes `check`, `compile` and `validate`; it is the most common pattern error. If fall-through cannot reach it, name the join: `.exclusiveGateway(id)`, `.goto(id)` from every route, and `.sequenceFlow(id, next)`. See [Shared joins](patterns/composing-guide.md#shared-joins-the-mechanism-nesting-hides).
+- Write shared downstream steps once after `choose`; let reaching arms fall through; never repeat the step, or a decision after it, inside each arm. The repeated form passes `check`, `compile` and `validate`; it is the most common pattern error. If fall-through cannot reach it, name the join: `.exclusiveGateway(id)`, `.goto(id)` from every route, and `.sequenceFlow(id, next)`. A bare gateway's way out is never implied.
 - After structural edits in a sequence scope, read `uip maestro bpmn check <Name>.bpmn.ts --graph` (inserting a line there changes the paths): `~>` means implied, `->` explicit, and `[NO INCOMING]`/`[NO OUTGOING]` mark gaps.
 
-## Patterns
+## Loops, waits, failures and queues
 
-How each recurring shape is built in `<Name>.bpmn.ts`. Read only the guides you need. Its node table marks **Entry** (omit when inserting into a running process), **Mechanism** (changing it changes the pattern), and **Placeholder** (connect it, or skip it when it is already there).
+What `check`, `compile` and `validate` don't tell you about these. The code for a loop and a wait: [Loop over items](minimal-shape.md#loop-over-items), [Wait with a reminder and a deadline](minimal-shape.md#wait-with-a-reminder-and-a-deadline).
 
-| Pattern | Use when | Guide |
-|---|---|---|
-| `ai-decision-review` | AI makes one call and acts or gets human review | [ai-decision-review-guide.md](patterns/ai-decision-review-guide.md) |
-| `approval-chain` | Several sign-offs are needed | [approval-chain-guide.md](patterns/approval-chain-guide.md) |
-| `smart-triage` | Inbound work is categorized and handled elsewhere | [smart-triage-guide.md](patterns/smart-triage-guide.md) |
-| `external-wait` | Waiting on an outside party under an SLA | [external-wait-guide.md](patterns/external-wait-guide.md) |
-| `high-volume-batch` | Many independent items run in one process | [high-volume-batch-guide.md](patterns/high-volume-batch-guide.md) |
-| `failure-escalation` | Unhandled failures must not disappear | [failure-escalation-guide.md](patterns/failure-escalation-guide.md) |
-| `queue-distribution` | An Orchestrator queue distributes work across runtimes | [queue-distribution-guide.md](patterns/queue-distribution-guide.md) |
+**Loops** (`loop` on a `.subProcess()`)
 
-Use none for a change that introduces none of these shapes. For multiple patterns first read [references/patterns/composing-guide.md](patterns/composing-guide.md): retained start event, four joining methods, variable crossing of nesting boundaries, and two engine-constrained placements.
+- Name the loop the way Studio Web does: `itemVar: 'iterator[0]'`, then `iterator[1]` for the next loop, nested or beside it: every connected loop has its own index. Read the item as `iterator[0].item` and its 1-based position as `iterator[0].loopCounter`.
+- With any other `itemVar`, such as `'invoice'`, the outer key is that name and the inner key stays `item`: `iterator["invoice"]["item"]`. A looped task outside a looped sub-process reads `iterator.item`. A wrong read fails nothing: it gives `null`. Prove a loop on a real run with `debug-instances variables-all`.
+- A script sees only what it is passed: `inputs: { 'iterator[0]': '=iterator[0]' }`. `validate` then still warns that `iterator` is undefined; ignore that one.
+- `loop` takes only `collection`, `itemVar`, `sequential` and `completion`, with no output list. To collect results, declare an `array` with default `[]` (a `jsonSchema` default doesn't arrive as a list) and append to it with `set`, as the last step of the body and in the body's failure handler. Do that only with `sequential: true`: items running at once overwrite each other's appends. When they must run at once, write one record per item to a store the user named and read them back after the loop. A Data Fabric query stops at 100 records unless `limit` says more, and the response is a bare array of records, `[]` when none.
+- One item's failure ends the whole loop unless a failure handler sits directly inside the body.
+
+**Waits** (`.race()`)
+
+- Each arm starts with something that waits: `.receiveMessage()`, `.waitForEvent()`, or an `.intermediateCatchEvent()` with a timer or message.
+- Going back to the race, as a reminder does with `.goto('<race id>')`, starts all its timers again. So a deadline beside a reminder is a date computed once before the race (`timer: { date: '=js:vars.dueAt' }`), never a duration.
+- A reply finds its waiting process only through a `reference` that went out with the request: `.receiveMessage(id, { message, reference })`. A plain message catch has none.
+- When several arms write one variable, the first owns it through `outputVar` and the others write it with `updates` ([Variable owners](bpmn-runtime.md#variables-and-the-process-contract)).
+
+**Failures** (`.eventSubProcess(id, { error: true }, …)`)
+
+- It has no line in or out, and catches what fails in the part it sits in, nested parts included. It catches activities only, not a gateway whose condition fails.
+- The process ends as Completed after it runs, not Faulted, so name its end event for what happened.
+- It can't go back to the interrupted work. To carry on, use `onError` on the step.
+- One for a known error (`error: { name, code }`) can sit beside the one for everything else, and is matched first.
+
+**Queues**
+
+- A process that handles queue items is started by the queue, one instance per item: no loop and no get-next step.
+- Every way out first marks the item with `.activity(id, 'Orchestrator.SetTransactionStatus', …)` or `'Orchestrator.PostponeTransactionItem'`, the failure handler included. An unmarked item stays in progress in the queue.
+
+**Shared steps and names**
+
+- Never `.goto()` one activity from two places: `check` warns `FAKE_JOIN` and `validate` says nothing. Going back to a person's task to redo it is fine.
+- Variables are one flat list, whatever part declares them. Two values need two names; a repeated id is refused (`DUPLICATE_DOCUMENT_ID`).
 
 ## What `check` reads
 

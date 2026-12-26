@@ -145,12 +145,12 @@ REQUIRED = [
     ("references/bpmn-runtime.md", "RULE:bpmn.expression.js-everywhere"),
     ("references/bpmn-runtime.md", "Write every expression you author as `=js:` JavaScript, in any field"),
     ("references/bpmn-runtime.md", "RULE:bpmn.hitl.no-completer-identity"),
-    ("references/patterns/high-volume-batch-guide.md", "Name the loop the way Studio Web does: `itemVar: 'iterator[0]'`"),
-    ("references/patterns/high-volume-batch-guide.md", "the inner key stays `item`"),
+    ("references/by-hand-guide.md", "Name the loop the way Studio Web does: `itemVar: 'iterator[0]'`"),
+    ("references/by-hand-guide.md", "the inner key stays `item`"),
     ("references/by-hand-guide.md", "The process returns only what its end events map"),
     ("references/operate.md", "not by `Globals`"),
-    ("references/patterns/high-volume-batch-guide.md", "1-based"),
-    ("references/patterns/high-volume-batch-guide.md", "the response is a bare array of records, `[]` when none"),
+    ("references/by-hand-guide.md", "1-based"),
+    ("references/by-hand-guide.md", "the response is a bare array of records, `[]` when none"),
     ("references/connectors.md", "A connection is a sender's identity"),
     ("references/connectors.md", "belongs to the team whoever its `Owner` is, even when its Name is an email"),
     ("references/bpmn-runtime.md", "RULE:bpmn.script.ts-string-escapes"),
@@ -162,7 +162,7 @@ REQUIRED = [
 def test_loop_examples_name_the_iterator_the_way_the_canvas_does() -> None:
     # Studio Web writes inputElement="iterator[N]" and reads iterator[N].item. With any other
     # itemVar, `iterator[0]` reads null (debug run, itemVar 'item' and 'invoice').
-    text = _read("references/patterns/high-volume-batch-guide.md") + _read("references/patterns/composing-guide.md")
+    text = _read("references/minimal-shape.md")
     item_vars = re.findall(r"loop: \{[^}]*itemVar: '([^']+)'", text)
     assert item_vars, "the loop examples no longer declare an itemVar"
     assert all(re.fullmatch(r"iterator\[\d+\]", v) for v in item_vars), item_vars
