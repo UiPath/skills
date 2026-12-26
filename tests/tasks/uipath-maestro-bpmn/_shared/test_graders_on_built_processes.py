@@ -8,6 +8,7 @@ takes the sentence and passes it on.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -30,6 +31,7 @@ GRADERS = {
     "SlackDigestBoundaryBpmn": "_shared/check_integration_service_boundary.py",
     "ClaimsNightly": "patterns/composition/check_nested_review.py",
     "ApproverCountAgent": "_shared/check_agent_job.py",
+    "LeaveRequestBpmn": "_shared/check_smoke_multi_outcome_routing.py",
     "VendorDocs": "patterns/external_wait/check_greenfield.py",
     "PayrollRun": "patterns/failure_escalation/check_greenfield.py",
 }
@@ -71,6 +73,7 @@ BROKEN = {
     ),
     "the agent never gets the sentence": ("ApproverCountAgent", '{"sentence":"=vars.sentence"}', "{}", "never gets the sentence"),
     "the count is not returned": ("ApproverCountAgent", 'id="approverCountOut" name="approverCount"', 'id="approverCountOut" name="note"', "does not return approverCount"),
+    "a rejected request goes to HR too": ("LeaveRequestBpmn", 'vars.decision == "reject"', 'vars.decision == "refuse"', "do not each get their own"),
     "each bad reply restarts the deadline": ("VendorDocs", 'attachedToRef="waitForTheDocument"', 'attachedToRef="waitForVendorReply"', "starts over"),
     "the decision never sees the error": ("PayrollRun", "=vars.onError_Error", "=vars.runId", "depends on what went wrong"),
 }
@@ -91,3 +94,25 @@ def test_a_claim_step_with_no_handler_is_refused(tmp_path: Path) -> None:
     result = grade(tmp_path, "ClaimsNightly", ((text[at:end], "<bpmn:escalationEventDefinition />"),))
     assert result.returncode == 1
     assert "nothing inside the iteration catches a failure" in result.stdout + result.stderr
+
+
+def test_a_trigger_named_only_by_its_message_is_still_open(tmp_path: Path) -> None:
+    """An event has no unbound tag, so the skill writes the element at the end of its message's name."""
+    from _shared.bpmn_check import has_type, open_events, parse_bpmn
+
+    path = tmp_path / "Inbox.bpmn"
+    path.write_text(
+        '<b:definitions xmlns:b="http://www.omg.org/spec/BPMN/20100524/MODEL"><b:message id="m" name="Email arrives (Intsvc.EventTrigger)"/>'
+        '<b:message id="n" name="order-ready"/><b:process id="p"><b:startEvent id="s"><b:messageEventDefinition messageRef="m"/></b:startEvent>'
+        '<b:intermediateCatchEvent id="w"><b:messageEventDefinition messageRef="n"/></b:intermediateCatchEvent></b:process></b:definitions>',
+        encoding="utf-8",
+    )
+    here = Path.cwd()
+    os.chdir(tmp_path)
+    try:
+        _, root = parse_bpmn("Inbox")
+    finally:
+        os.chdir(here)
+    assert [(e.get("id"), kind) for e, kind in open_events(root).items()] == [("s", "Intsvc.EventTrigger")]
+    start = next(e for e in root.iter() if e.get("id") == "s")
+    assert has_type(start, "Intsvc.EventTrigger")
