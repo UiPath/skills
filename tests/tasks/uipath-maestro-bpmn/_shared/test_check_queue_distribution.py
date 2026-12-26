@@ -46,6 +46,7 @@ def _load():
 
 
 checker = _load()
+UIPATH_NS = checker.UIPATH_NS
 
 
 def _write(tmp_path: Path, flows: list[tuple[str, str]]) -> None:
@@ -120,3 +121,51 @@ def test_only_the_process_starts_count(tmp_path, monkeypatch, inside, code) -> N
     with pytest.raises(SystemExit) as exc:
         checker.main()
     assert "exactly one start event" in str(exc.value)
+
+
+TYPE = '<uipath:activity><uipath:type value="{}" /></uipath:activity>'
+OPEN = '<uipath:tags><uipath:tag key="unboundType">{}</uipath:tag></uipath:tags>'
+
+
+def _typed(tmp_path, flows, kinds, default=True, shape=TYPE) -> None:
+    """The flows with each step's queue activity, and the way of the last decision to `EndNone` as its default."""
+    _write(tmp_path, flows)
+    path = tmp_path / "ClaimWorker" / "ClaimWorker.bpmn"
+    xml = path.read_text(encoding="utf-8")
+    for step, kind in kinds.items():
+        xml = xml.replace(f'<bpmn:serviceTask id="{step}" />',
+                          f'<bpmn:serviceTask id="{step}"><bpmn:extensionElements>{shape.format(kind)}'
+                          "</bpmn:extensionElements></bpmn:serviceTask>")
+    last = f'F{flows.index(("Last", "EndNone"))}'
+    attribute = f' default="{last}"' if default else ""
+    xml = xml.replace("</bpmn:process>", f'<bpmn:exclusiveGateway id="Last"{attribute} /><bpmn:endEvent id="EndNone" /></bpmn:process>')
+    path.write_text(xml.replace("<bpmn:definitions ", f'<bpmn:definitions xmlns:uipath="{UIPATH_NS}" ', 1), encoding="utf-8")
+
+
+# "Succeeded?", else "failed?", else "later?", and an end for anything else.
+THREE_THEN_NONE = [
+    ("Start", "Work"), ("Work", "Gate"), ("Gate", "SetOk"), ("SetOk", "EndOk"), ("Gate", "FailJoin"),
+    ("FailJoin", "SetFailed"), ("SetFailed", "EndFailed"), ("FailJoin", "Last"),
+    ("Last", "Postpone"), ("Postpone", "EndLater"), ("Last", "EndNone"),
+]
+STATUS, LATER = "Orchestrator.SetTransactionStatus", "Orchestrator.PostponeTransactionItem"
+TOLD = {"SetOk": STATUS, "SetFailed": STATUS, "Postpone": LATER}
+
+
+@pytest.mark.parametrize("shape", [TYPE, OPEN], ids=["connected", "no-queue-yet"])
+def test_none_of_the_three_may_end(tmp_path, monkeypatch, shape) -> None:
+    _typed(tmp_path, THREE_THEN_NONE, TOLD, shape=shape)
+    monkeypatch.chdir(tmp_path)
+    checker.main()
+
+
+@pytest.mark.parametrize("kinds, default", [
+    ({**TOLD, "Postpone": "Orchestrator.StartJob"}, True),
+    (TOLD, False),
+], ids=["later-is-not-told", "a-fourth-outcome-is-not-told"])
+def test_an_untold_outcome_is_rejected(tmp_path, monkeypatch, kinds, default) -> None:
+    _typed(tmp_path, THREE_THEN_NONE, kinds, default)
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit) as exc:
+        checker.main()
+    assert "outcome branches start with an activity" in str(exc.value)
