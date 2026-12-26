@@ -800,7 +800,9 @@ test("a step whose resource is still open already hands on its result", () => {
 
 test("an open agent or queue step that is given nothing is told, once the process has something to give", () => {
   const nothing = (o) => build(o, ACTIONS).ir.openValues.filter((x) => /nothing goes in/.test(x));
-  assert.equal(nothing(START + "  take order id\n  judge it [Orchestrator.StartAgentJob]\n  file it [Orchestrator.CreateAndWaitForQueueItem]\n  clean up [Orchestrator.StartJob]").length, 2);
+  assert.equal(nothing(START + "  take order id\n  judge it [Orchestrator.StartAgentJob]\n  file it [Orchestrator.CreateAndWaitForQueueItem]\n  clean up [Orchestrator.StartJob]").filter((x) => !/the start takes/.test(x)).length, 2);
+  assert.deepEqual(nothing(START + "  take order id, note\n  clean up [Orchestrator.StartJob]\n  judge it [Orchestrator.StartAgentJob]\n    orderId = order id"), ['note (the start takes it and nothing reads it, while nothing goes into "Clean up": write under a step what it works on)']);
+  assert.deepEqual(nothing(START + "  take order id\n  clean up [Orchestrator.StartJob]\n  judge it [Orchestrator.StartAgentJob]\n    orderId = order id"), [], "a robot may take nothing");
   assert.deepEqual(nothing(START + "  take order id\n  judge it [Orchestrator.StartAgentJob]\n    orderId = orderId"), []);
   assert.deepEqual(nothing(START + "  judge it [Orchestrator.StartAgentJob]"), []);
 });
@@ -1869,4 +1871,30 @@ test("a name of several words is kept and read as one, also as a field", () => {
   const { source, ir } = build(`when run starts [bpmn:StartEvent]:\n  parcel = send it ${T}\n    tracking number <- trackingNumber\n  B ${T}\n    code = tracking number\n    english text = parcel.translated text\n  if tracking number is x:\n    A ${T}`, EVERY);
   assert.match(source, /vars\.trackingNumber == \\"x\\"/); assert.doesNotMatch(ir.openValues.join(), /write the name of the value/);
   const step = ir.paths[0].steps[1]; assert.deepEqual(step.values.map((x) => x.value), [{ name: "trackingNumber" }, { name: "parcel.translatedText" }]);
+});
+
+test("code that names the error, or a value of the process, reads it as the engine holds it", () => {
+  const start = "when run starts [bpmn:StartEvent]:\n  take z\n", code = (js) => `note = explain it [BPMN.ScriptTask]\n      js: ${js}`;
+  for (const js of ["const e = JSON.parse(vars.Error); return e.message", "const e = JSON.parse(vars.error); return e.message", "const e = JSON.parse(String(vars.error)); return e.message", 'const e = JSON.parse(vars.error || "{}"); return e.message', "const e = error; return e.message"]) {
+    assert.match(build(`${start}  A ${T}\n    on error:\n      ${code(js).replace(/\n/g, "\n  ")}`, EVERY).source, /script: "const e = vars\.failure; return e\.message"/, js);
+    assert.match(build(`${start}  A ${T}\non error anywhere:\n    ${code(js)}`, EVERY).source, /script: "const e = JSON\.parse\(vars\.onError_Error\); return e\.message"/, js);
+  }
+  assert.match(build(`${start}  if js: z.length > 1000:\n    A ${T}`, EVERY).source, /when: "=js:vars\.zIn\.length > 1000", label: "Z\.length > 1000"/);
+  assert.match(build(`${start}  A ${T}\n  n = js: z * 2\n  end: done\n    return n`, EVERY).source, /"=js:vars\.zIn \* 2"/);
+  assert.match(build(`${start}  if big, js: z.some((i) => i.total > 5 && Math.abs(i.n) > 1 && i.kind === "q"):\n    A ${T}`, EVERY).source, /vars\.zIn\.some\(\(i\) => i\.total > 5/);
+  assert.match(build(`${start}  if js: qq > 1000:\n    A ${T}`, EVERY).errors.join(), /^line 3 .*the process holds no "qq"/);
+});
+
+test("an object the code gives is read by its fields", () => {
+  const start = "when run starts [bpmn:StartEvent]:\n  take z\n", s = (name, js, use) => build(`${start}  ${name} = work it out [BPMN.ScriptTask]\n    js: ${js}\n  if ${use}:\n    A ${T}`, EVERY);
+  assert.match(s("urgent", 'return { urgent: vars.z > 3, why: "x" }', "urgent is true").source, /outputs: \{ "urgent": "=result\.response\.urgent" \}/);
+  assert.match(s("sum", "return { total: 3, n: 1 }", "sum > 5").errors.join(), /"sum" is all its code gives \(total, n\).*sum\.total/);
+  assert.match(s("b", "return { startRow: 3 }", "b.start > 5").errors.join(), /gives no "start"; it gives startRow/);
+  for (const [js, use] of [["return { a: 1 }", "b is missing"], ["return { ...vars.z }", "b.start > 5"], ["const r = [1].map((x) => { return { a: x } }); return { n: r.length }", "b.n > 5"], ["return vars.z ? 1 : 2", "b > 1"]]) assert.equal(s("b", js, use).errors, undefined, js);
+});
+
+test("two conditions of which one always holds set a value on every way", () => {
+  const told = (a, b, more = "") => /only some of the ways/.test(build(`when run starts [bpmn:StartEvent]:\n  take z, y\n  if ${a}:\n    band = "a"${more}\n  ${b}:\n    band = "b"\n  end: done\n    return band`, EVERY).ir.openValues.join());
+  for (const [a, b] of [["z >= 1000", "if z < 1000"], ["z >= 1000", "else if z < 1000"], ["z is x", "if z is not x"], ["z", "if not z"]]) assert.equal(told(a, b), false, `${a} / ${b}`);
+  for (const [a, b, more] of [["z > 1000", "if z < 1000"], ["z >= 1000", "if y < 1000"], ["z >= 1000", "if z < 1000", "\n    z = 3"]]) assert.equal(told(a, b, more), true, `${a} / ${b}`);
 });

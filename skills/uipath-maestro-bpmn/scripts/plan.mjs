@@ -2,7 +2,7 @@
 import { all, ended, flat } from './elements.mjs';
 import { isActivity, takesGiven } from './recipes.mjs';
 import { condition, valueReads, pieces, short } from './outline.mjs';
-import { bare } from './code.mjs';
+import { bare, gives, ofError, strays } from './code.mjs';
 
 const typeOf = (s) => s.el?.variantOf ?? s.el?.id;
 const isForm = (s) => typeOf(s) === 'Actions.HITL', isScript = (s) => typeOf(s) === 'BPMN.ScriptTask' || s.target?.element === 'bpmn:ScriptTask', isHttp = (s) => typeOf(s) === 'Intsvc.UnifiedHttpRequest';
@@ -37,9 +37,25 @@ export function misread(ir, held = new Map()) {
   const failing = new Set([...ir.anywhere, ...every.flatMap((s) => s.handlers ?? [])].filter((h) => h.kind === 'error').flatMap((h) => flat(h.steps))), holds = [...held.keys(), ...takes(ir), ...(ir.events?.keys() ?? []), ...every.flatMap((s) => [...setsOf(s), ...(s.t === 'loop' ? [s.item] : [])])];
   for (const s of every) if (s.t === 'task' && isScript(s) && !s.bind) errors.push(...code(s));
   for (const s of every) if (s.script) s.script = bare(s.script, new Set([...holds.filter((n) => n !== s.out), ...(failing.has(s) ? ['error'] : [])]));
+  // a condition or a value written as code reads the process the way a script does
+  const names = new Set(holds), own = names.has('error');
+  for (const s of every) for (const [x, k, line] of [...(s.arms ?? []).map((a) => [a, 'text']), [s, 'until'], ...[...(s.values ?? []), { value: s.assign }].filter((v) => v.value?.js && !v.value.type).map((v) => [v.value, 'js', v])]) {
+    const m = k === 'js' ? [x.js, '', x.js] : /^((?:.+?,\s*)?js:\s*)(.+)$/s.exec(x[k] ?? ''); if (!m) continue;
+    const code = bare(m[2], failing.has(s) ? new Set([...names, 'error']) : names), lost = strays(code);
+    x[k] = m[1] + code;
+    if (lost.length) errors.push(`line ${(line ?? x).n ?? s.n} "${(line ?? x).src ?? s.src ?? x[k]}": the process holds no ${lost.map((n) => `"${n}"`).join(' or ')}. Write a name the process holds, or "vars.<name>" for one its start brings`);
+  }
+  // in an "on error", `error` is what went wrong there, however the code spells it
+  if (!own) for (const s of failing) {
+    const fix = (o, k) => { if (o?.[k] && !names.has('Error')) o[k] = ofError(o[k]); };
+    fix(s, 'script'); for (const x of s.values ?? []) fix(x.value, 'js'); fix(s.assign, 'js');
+    for (const a of s.arms ?? []) if (/\bjs:/.test(a.text ?? '')) fix(a, 'text');
+    if (/\bjs:/.test(s.until ?? '')) fix(s, 'until');
+  }
   given(ir, every);
   buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
   absent(every);
+  errors.push(...whole(ir, every));
   errors.push(...asText(ir, every, held), ...judged(ir));
   if (errors.length) return errors;
   errors.push(...handBack(ir, every, held));
@@ -225,19 +241,31 @@ function handBack(ir, every, held) {
   const said = new Set(), check = (s, has) => { for (const n of s.returns ?? []) { const root = n.split('.')[0]; if (!has.has(root) && set.has(root) && !said.has(root)) { said.add(root); (ir.maybeEmpty ??= []).push(`${root} (returned at line ${s.n} and set on only some of the ways there, so it comes back empty on the others: set it before the ways part, unless the request means it to be empty)`); } } };
   const walk = (steps, before) => {
     let has = new Set(before);
+    const halves = []; // an "if" with no "else", and what it sets: "if x < 5" after "if x >= 5" is its other half
     for (const s of steps ?? []) {
       check(s, has);
       for (const h of s.handlers ?? []) walk(h.steps, has);
       const ways = (lists, all_) => { const out = lists.map((l) => [walk(l, has), ended(l)]).filter(([, e]) => !e).map(([x]) => x); if (out.length) has = all_ ? new Set(out.flatMap((x) => [...x])) : new Set([...out[0]].filter((n) => out.every((x) => x.has(n)))); };
-      if (s.t === 'choose') ways([...s.arms.map((a) => a.steps), ...(s.inclusive || !s.arms.some((a) => a.kw === 'else') ? [[]] : [])]);
+      if (s.t === 'choose') ways([...s.arms.map((a) => a.steps), ...(s.inclusive || !(s.arms.some((a) => a.kw === 'else') || s.arms.some((a, i) => s.arms.some((b, j) => j > i && opposite(a.text, b.text)))) ? [[]] : [])]);
       else if (s.t === 'race') ways(s.arms.map((a) => a.steps)); else if (s.t === 'fork') ways(s.branches, true); else if (s.steps && s.t !== 'handler') has = walk(s.steps, has);
       setsOf(s).forEach((n) => has.add(n));
+      const only = s.t === 'choose' && s.arms.length === 1 && s.arms[0].kw !== 'else' ? s.arms[0] : null;
+      const sets = only && new Set(only.steps.flatMap((k) => (ended(only.steps) ? [] : setsOf(k)))), changed = new Set(flat([s]).flatMap(setsOf));
+      if (only) { for (const h of halves) if (opposite(h.text, only.text)) for (const n of sets) if (h.sets.has(n)) has.add(n); }
+      for (let i = halves.length; i--; ) if (condition(halves[i].text).parts.some((p) => changed.has(p.lhs?.split('.')[0]))) halves.splice(i, 1);
+      if (only && condition(only.text)?.parts?.length === 1 && !changed.has(condition(only.text).parts[0].lhs?.split('.')[0])) halves.push({ text: only.text, sets });
     }
     return has;
   };
   const base = new Set([...held.keys(), ...(ir.events?.keys() ?? [])]);
   for (const p of ir.paths) walk(p.steps, new Set([...base, ...(p.starts.length ? p.starts[0].takes.map((x) => x.name).filter((n) => p.starts.every((s) => s.takes.some((x) => x.name === n))) : [])]));
   return errors;
+}
+// "x >= 5" and "x < 5": one of the two always holds.
+const OTHER = { '==': '!=', '!=': '==', '>': '<=', '<=': '>', '<': '>=', '>=': '<' };
+function opposite(a, b) {
+  const [x, y] = [a, b].map((t) => { const c = t && condition(t); return !c?.js && c?.parts?.length === 1 ? c.parts[0] : null; });
+  return !!x?.lhs && x.lhs === y?.lhs && ((x.rhs === y.rhs && OTHER[x.op] === y.op) || (x.op === y.op && /^[=!]=$/.test(x.op) && [x.rhs, y.rhs].sort().join() === 'false,true'));
 }
 // What an "on" line that stops a step leads to ends there. One that only sets values is something to go on with:
 // "on error: score = 0", so that path goes on with the next step.
@@ -249,6 +277,22 @@ function goesOn(ir) {
     h.rejoins = true;
     if (!after.some((k) => readsOf(k).some((n) => names.has(n.split('.')[0])))) (ir.maybeEmpty ??= []).push(`${[...names].join(', ')} (line ${h.n ?? s.n} "${h.src ?? s.src}" sets it and nothing reads it: read it in a later step, or leave it out)`);
   }
+}
+
+// Code that gives an object: comparing all of it with one value never holds, and a field it doesn't give is always empty.
+function whole(ir, every) {
+  const errors = [], used = reads(ir);
+  for (const s of every) {
+    const has = s.script && s.out && every.filter((k) => setsOf(k).includes(s.out)).length === 1 ? gives(s.script) : null;
+    if (!has || s.sets?.some((x) => x.name === s.out)) continue;
+    const at = `line ${s.n} "${s.src}"`, list_ = [...has].join(', '), dotted = used.filter((n) => n.startsWith(`${s.out}.`)).map((n) => n.split('.')[1]);
+    const compared = every.flatMap((k) => [...(k.arms ?? []).map((a) => a.text), k.until]).some((t) => { const c = t && condition(t); return c?.js ? new RegExp(`\\bvars\\.${s.out}\\s*(?:[=!]==?|[<>]=?)(?!\\s*(?:null|undefined)\\b)`).test(c.js) : c?.parts?.some((p) => p.lhs === s.out && p.rhs !== 'null'); });
+    if (compared && has.has(s.out) && !dotted.length) { (s.sets ??= []).push({ name: s.out, from: s.out, n: s.n, src: s.src }); continue; }
+    if (compared) errors.push(`${at}: "${s.out}" is all its code gives (${list_}), so comparing it with one value never holds. Compare a field of it: ${s.out}.${has.has(s.out) ? s.out : [...has][0]}`);
+    const none = [...new Set(dotted)].filter((f) => !has.has(f));
+    if (none.length) errors.push(`${at}: its code gives no "${none.join('", "')}"; it gives ${list_}`);
+  }
+  return errors;
 }
 
 // A value the steps set and nothing reads or returns is lost when the process ends.
