@@ -103,7 +103,7 @@ const NOTED = /^(.+?)\s*\(([^()]*)\)$/;
 // A message goes by its own name when the line gives one in quotes, else by the line's words.
 const messageIn = (s) => /"([^"]+)"/.exec(s)?.[1] ?? s;
 const PHRASE = /^[\p{L}][\p{L}\p{N}_'-]*(?: [\p{L}\p{N}_'-]+){1,13}$/u;
-const PICK = /^ask\s+([A-Za-z_]\w*(?: [A-Za-z_]\w*){0,3})\s*:\s*([^:]*(?:,|\bor\b)[^:]*)$/i;
+const PICK = /^ask\s+([A-Za-z_]\w*(?: \w+){0,3})\s*:\s*([^:]*(?:,|\bor\b)[^:]*)$/i;
 const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <duration>, meanwhile", "every <duration>, meanwhile", "on message <name>", or "on <event> [element id]"';
 
 // Other ways of writing what the language already says, put into its own words before anything is read. `typed` gets the types noted.
@@ -155,7 +155,7 @@ function tidy(lines, typed) {
     // what a person's step takes is what they fill in; any other step is given it
     if (under && (m = /^take\s+(.+)$/i.exec(l.s))) { if (/Actions\.HITL/i.test(parent.s)) l.s = `ask ${m[1]}`; else { put(k, ...parts(m[1]).map((x) => ({ s: `${x} = ${x.replace(NOTED, '$1')}` }))); k--; continue; } }
     // "result (within policy or outside policy), reason" under a step names what it gives, or, when the process holds it, what it gets
-    if (under && !kid && !/[:"=<>[\]]/.test(l.s) && !/^(show|ask|retry|return|end|stop|fail|wait|take)\b/i.test(l.s) && parts(l.s).every((x) => /^[A-Za-z_]\w*( [A-Za-z_]\w*){0,2}(\s*\([^()]*\))?$/.test(x)) && (/[,(]/.test(l.s) || /^\w+$/.test(l.s))) {
+    if (under && !kid && !/[:"=<>[\]]/.test(l.s) && !/^(show|ask|retry|return|end|stop|fail|wait|take)\b/i.test(l.s) && parts(l.s).every((x) => /^[A-Za-z_]\w*( \w+){0,2}(\s*\([^()]*\))?$/.test(x)) && (/[,(]/.test(l.s) || /^\w+$/.test(l.s))) {
       const own = /^([A-Za-z_]\w*)\s*=/.exec(parent.s)?.[1], at = lines.indexOf(parent), camel = (x) => x.split(' ').map((w, j) => (j ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
       const rows = parts(l.s).flatMap((x) => {
         const p = NOTED.exec(x), name = camel(p ? p[1] : x), type = p && typeIn(p[2]);
@@ -198,7 +198,7 @@ export function parse(text) {
   const typed = []; // [name, type] of the values whose line says what they are
   tidy(lines, typed);
   // a name may be written in words: "review limit = 1000" is read as reviewLimit wherever a line reads a value
-  const inWords = (s) => /^([A-Za-z_]\w*(?: [A-Za-z_]\w*){0,3})\s*=(?!=)\s*(.+)$/.exec(s.replace(/^(?:set|let)\s+(?=\S+(?: \S+)*\s*=)/i, '')), join = (s) => s.split(' ').map((w, k) => (k ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
+  const inWords = (s) => /^([A-Za-z_]\w*(?: \w+){0,3})\s*=(?!=)\s*(.+)$/.exec(s.replace(/^(?:set|let)\s+(?=\S+(?: \S+)*\s*=)/i, '')), join = (s) => s.split(' ').map((w, k) => (k ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
   const phrases = new Map(), above = [];
   // names written in letters an id cannot hold get ones it can, wherever a line reads or sets them; `spelled` keeps how they were
   const spelled = new Map();
@@ -235,7 +235,7 @@ export function parse(text) {
     const w = /^(?:on(?: message)?|wait for)\s+([A-Za-z_][\w ]*?)(?:,\s*meanwhile)?\s*(?:\[[^\]]*\])?:?$/i.exec(l.s)?.[1];
     if (w && !/^(error|timeout|first of)\b/i.test(w) && !duration(w) && new RegExp(`(?:=|\\{|\\bif|\\band|\\bor|\\bshow|,)\\s*(?:the )?${w}\\.\\w`, 'i').test(text)) { events.set(join(w), w); if (w.includes(' ')) phrases.set(w, join(w)); }
   }
-  const spaced = (text) => text.split(',').map((x) => x.trim()).filter((x) => /^[A-Za-z_]\w*(?: [A-Za-z_]\w*){1,5}$/.test(x)), flags = new Set();
+  const spaced = (text) => text.split(',').map((x) => x.trim()).filter((x) => /^[A-Za-z_]\w*(?: \w+){1,5}$/.test(x)), flags = new Set();
   for (const l of lines) {
     while (above.length && above[above.length - 1].ind >= l.ind) above.pop();
     const m = above[above.length - 1]?.s.endsWith(':') && inWords(l.s);
@@ -250,7 +250,7 @@ export function parse(text) {
   // "if years with us >= 3" reads a name in words too, unless it starts with something the process holds: "invoice total > 5"
   const whole = lines.map((l) => l.s).join('\n');
   for (const l of lines) for (const p of (/^(?:(?:else\s+)?if|until)\s+(.+?):?$/i.exec(l.s)?.[1] ?? '').split(/\s+(?:and|or)\s+/i)) {
-    const name = /^([A-Za-z_]\w*(?: [A-Za-z_]\w*){1,3})\s*(?:[<>]=?|[=!]=)/.exec(p)?.[1], first = name?.split(' ')[0];
+    const name = /^([A-Za-z_]\w*(?: \w+){1,3})\s*(?:[<>]=?|[=!]=)/.exec(p)?.[1], first = name?.split(' ')[0];
     if (name && !/\b(is|are|has|have|not|than|the|a|an|any|all|no|every)\b/i.test(name) && !new RegExp(`(^|\\n)${first}\\s*=|\\b${first}\\.\\w|for each ${first}\\b`).test(whole)) phrases.set(name, join(name));
   }
   const named = (text) => (phrases.size ? text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x.replace(/\{([^{}]+)\}/g, (all, p) => (phrases.has(p.trim()) ? `{${phrases.get(p.trim())}}` : all)) : [...phrases].sort((a, b) => b[0].length - a[0].length).reduce((t, [p, n]) => t.replace(new RegExp(`\\b${p}\\b`, 'g'), n), x))).join('') : text);
@@ -414,7 +414,7 @@ export function parse(text) {
       } else if ((m = PICK.exec(k.s))) {
         // "ask choice: retry, reclassify or stop": something the person picks, not types
         i++; picks.push({ name: join(m[1]), of: [...new Set(m[2].split(/\s*,\s*(?:or\s+)?|\s+or\s+/).map((x) => x.trim().replace(/^["']|["']$/g, '')).filter(Boolean))] });
-      } else if ((m = /^(show|ask)\s+([A-Za-z_][\w.]*(?: [A-Za-z_][\w.]*){0,5}(?:\s*,\s*[A-Za-z_][\w.]*(?: [A-Za-z_][\w.]*){0,5})*)$/.exec(k.s))) {
+      } else if ((m = /^(show|ask)\s+([A-Za-z_][\w.]*(?: \w[\w.]*){0,5}(?:\s*,\s*[A-Za-z_][\w.]*(?: \w[\w.]*){0,5})*)$/.exec(k.s))) {
         i++; (m[1] === 'show' ? shows : asks).push(...named(m[2]).split(/\s*,\s*/).map(join));
       } else if ((m = /^([A-Za-z_]\w*)\s*<-\s*(\S.*)$/.exec(k.s))) { i++; sets.push({ name: m[1], from: m[2].trim(), n: k.n, src: k.s }); }
       else if (!k.s.endsWith(':') && (m = /^"?([A-Za-z_$][^="]*?)"?\s*=\s*(.+)$/.exec(k.s)) && (/^(js:|"|[[{])/.test(m[2]) || !TAG.test(m[2]))) {
@@ -469,7 +469,7 @@ export function parse(text) {
   function taken(l) {
     const out = [];
     for (let m; lines[i]?.ind > l.ind && !TAG.test(lines[i].s) && (m = /^take\s+(.+)$/i.exec(lines[i].s)); i++) for (const x of parts(m[1])) {
-      const p = /^([A-Za-z_]\w*(?: [A-Za-z_]\w*){0,5})(?:\s*\(([^()]*)\))?$/i.exec(x), type = p?.[2] && typeIn(p[2]);
+      const p = /^([A-Za-z_]\w*(?: \w+){0,5})(?:\s*\(([^()]*)\))?$/i.exec(x), type = p?.[2] && typeIn(p[2]);
       if (p) { out.push({ name: join(p[1]), type }); if (type) typed.push([join(p[1]), type]); } else bad(lines[i], `write "take" with names separated by commas, each with its type after it when the request gives one: ${Object.keys(TYPES).slice(0, 5).map((t) => `(${t})`).join(', ')}`);
     }
     return out;

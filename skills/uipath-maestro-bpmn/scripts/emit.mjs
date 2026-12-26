@@ -79,7 +79,7 @@ function fields(code, known) {
 }
 
 // a step's own gap, as the user is asked about it
-const LACKS = { 'no script yet': 'what it should work out', 'no URL yet': 'the address it calls', 'no correlation reference yet': 'what tells the message for this case from the others, such as an order number', 'no time yet': 'when it runs; until then it runs every day' };
+const LACKS = { 'no script yet': 'what it should work out', 'no URL yet': 'the address it calls', 'no correlation reference yet': 'what tells the message for this case from the others, such as an order number' };
 // The names the scripts made up, in the language of the outline's own.
 function translate(ir, T) {
   if (ir.end === 'Done') ir.end = T.done;
@@ -269,7 +269,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // an action with no resource yet: the user is told, and connecting it gives it one
   const unbound = (step, el, id, sets, given) => ir.unbound.push({ step: short(step), id, type: el.variantOf ?? el.id, ...(sets?.length ? { sets } : {}), ...(given ? { given } : {}) });
   // a timer whose text names no duration it can read waits 1 day, and the user is told
-  const timed = (n, label, items) => { if (n.target?.def !== 'bpmn:TimerEventDefinition') return; if (n.timer?.name) { const x = give({ name: n.timer.name }, items).slice(4); n.timer = { date: `=js:new Date(${n.timer.away ? `new Date(${x}).getTime() ${n.timer.away < 0 ? '-' : '+'} ${Math.abs(n.timer.away)}` : x}).toISOString()` }; } else if (!n.timer) { ir.times.push(`"${short(label)}" waits 1 day`); ir.openValues.push(`${short(label)} (no date or duration in it that can be read, so it waits 1 day)`); } else if (n.timer.day) ir.times.push(`"${short(label)}" is ${n.timer.date}, the start of that day`); else if (typeof n.timer === 'string' && /\bmonths?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" waits ${n.timer.slice(1, -1)} days`); };
+  const timed = (n, label, items) => { if (n.target?.def !== 'bpmn:TimerEventDefinition') return; if (n.timer?.name) { const x = give({ name: n.timer.name }, items).slice(4); n.timer = { date: `=js:new Date(${n.timer.away ? `new Date(${x}).getTime() ${n.timer.away < 0 ? '-' : '+'} ${Math.abs(n.timer.away)}` : x}).toISOString()` }; } else if (!n.timer) { ir.times.push(`"${short(label)}" waits 1 day`); ir.openValues.push(`${short(label)} (no date or duration in it that can be read, so it waits 1 day)`); ir.timeless.push({ step: short(label), does: 'waits 1 day' }); } else if (n.timer.day) ir.times.push(`"${short(label)}" is ${n.timer.date}, the start of that day`); else if (typeof n.timer === 'string' && /\bmonths?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" waits ${n.timer.slice(1, -1)} days`); };
   // Where a step's results go: a variable the step owns takes the result as an output; one that another step also sets, or that
   // outlives the group or loop the step is in, belongs to the process and is updated.
   const outputs = (s, sid) => {
@@ -395,9 +395,9 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (!s.arms.some((a) => a.kw === 'else')) arms.push(`${pad}  { otherwise: true, label: ${q(T.otherwise)}, body: (b) => b },`);
     return `${pad}.choose(${q(gid)}, [\n${arms.join('\n')}\n${pad}], { name: ${q(short(s.arms[0]?.says ?? s.arms[0]?.text ?? 'Decision') + '?')}${s.inclusive ? ', inclusive: true' : ''} })`;
   }).filter(Boolean).join('\n'); }
-  ir.unbound = []; ir.openValues = [...(ir.maybeEmpty ?? [])]; ir.conditions = []; ir.blanks = []; ir.times = [...ir.startTimes];
+  ir.unbound = []; ir.openValues = [...(ir.maybeEmpty ?? [])]; ir.conditions = []; ir.blanks = []; ir.timeless = []; ir.times = [...ir.startTimes];
   for (const s of ir.starts) if (needsResource(s.el)) unbound(s.label, s.el, s._id);
-  for (const s of ir.starts) if (s.untimed) { ir.openValues.push(`${s.label} (no time given, so it runs every day for now)`); ir.blanks.push({ step: s.label, lacks: LACKS['no time yet'] }); }
+  for (const s of ir.starts) if (s.untimed) { ir.openValues.push(`${s.label} (no time given, so it runs every day for now)`); ir.timeless.push({ step: s.label, does: 'runs every day' }); }
   for (const name of new Set(ir.starts.flatMap((s) => s.takes.map((x) => x.name)))) { const by = ir.starts.filter((s) => s.takes.some((x) => x.name === name)), own = by.filter(plain); if (own.length) input(name, own, by.length > 1); by.filter((s) => !plain(s)).forEach((s) => arrives(name, s)); }
   // each path with the start it opens on; other starts of it lead into the same place, through a merge
   const parts = ir.paths.map((p) => {

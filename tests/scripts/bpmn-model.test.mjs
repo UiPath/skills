@@ -792,7 +792,7 @@ test("a schedule the request gives no time for is built, and its time stays open
   const s = { n: 1, src: "x", trigger: "payroll day arrives" };
   assert.equal(unreadable(s), null); assert.equal(untimed(s), true); assert.equal(untimed({ trigger: "every Monday" }), false);
   const o = parse("when payroll day arrives [bpmn:StartEvent|bpmn:TimerEventDefinition]:\n  run it [bpmn:Task]"), ir = tree(o, "P"); checkOutline(ir, normalize(WIDER)); misread(ir); ir.starts[0].untimed = true; emit(ir);
-  assert.match(ir.openValues.join(), /no time given/); assert.match(ir.blanks[0].lacks, /when it runs/);
+  assert.match(ir.openValues.join(), /no time given/); assert.deepEqual(ir.timeless, [{ step: "Payroll day arrives", does: "runs every day" }]);
 });
 
 test("what comes with a message is read by the names its \"take\" line gives", () => {
@@ -842,6 +842,29 @@ test("a value an error path sets and nothing reads is told, and one that is read
   const told = (rest) => build(START + `  book it [Orchestrator.StartJob]\n    on error:\n      note = "failed"${rest}`, { Entries: [...ACTIONS.Entries, ...TIMED.Entries, el("bpmn:BoundaryEvent|bpmn:ErrorEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:ErrorEventDefinition", { Interrupting: true })])] }).ir.openValues.join();
   assert.match(told(""), /note \(line \d+ "on error:" sets it, that path ends there/);
   assert.equal(told("\n  if note is failed:\n    look [bpmn:Task]"), "");
+});
+
+test("a name may end in a number of its own", () => {
+  const s = build("when run starts [bpmn:StartEvent]:\n  take line 1 (number)\n  first = one reviews [Actions.HITL]\n    show line 1\n    ask comment 1\n  second = two reviews [Actions.HITL]\n    show comment 1\n  if comment 1 is missing and line 1 > 3:\n    note [bpmn:Task]").source;
+  assert.match(s, /"id":"comment1"[^}]*"direction":"output"/); assert.match(s, /"id":"comment1"[^}]*"value":"=js:vars.comment1"/);
+  assert.match(s, /vars\.comment1 == null/); assert.match(s, /vars\.line1In > 3/);
+});
+
+test("a schedule or wait with no time yet is always told, first and never cut", posix, (t) => {
+  const run = (outline, ...more) => {
+    const s = sandbox(t), list = join(s.work, "list.json");
+    writeFileSync(list, JSON.stringify({ Data: { Entries: [...new Map([...WIDER.Entries, ...TIMERS.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")])].map((e) => [e.Id, e])).values()] } }));
+    return s.run(["--name", "Pay", "--no-upload", ...more], { ...ON, ELEMENT_LIST_FILE: list }, outline).json();
+  };
+  const steps = [1, 2, 3, 4, 5, 6, 7].map((n) => `  job ${"abcdefg"[n - 1]} [Orchestrator.StartJob]`).join("\n");
+  const outline = `when payroll day arrives [bpmn:StartEvent|bpmn:TimerEventDefinition]:\n${steps}\n  wait until the bank opens`;
+  const daily = /^"Payroll day arrives" has no time yet, so for now it runs every day\. .*\n\n"Wait until the bank opens" has no time yet, so for now it waits 1 day\./;
+  const full = run(outline);
+  assert.match(full.ask, daily); assert.match(full.ask, /and 2 more/);
+  const only = run(outline, "--model-only");
+  assert.match(only.ask, daily); assert.doesNotMatch(only.ask, /Still to connect/); assert.match(only.next, /`say`, an empty line, then the text in `ask`/);
+  const timed = run(outline.replace("payroll day arrives", "every day at 08:00").replace("until the bank opens", "2 hours"), "--model-only");
+  assert.equal(timed.ok, true); assert.equal(timed.ask, undefined);
 });
 
 test("code that reads a value by its bare name gets it", () => {
