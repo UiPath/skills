@@ -53,7 +53,7 @@
 | `Add Queue Item` | Adds item to Orchestrator queue |
 | `Add Transaction Item` | Adds item and sets status to InProgress |
 | `Get Transaction Item` | Gets next available queue item for processing |
-| `Set Transaction Status` | Sets queue item status (Success/Failed/Abandoned) |
+| `Set Transaction Status` | Sets queue item status (Successful/Failed) |
 | `Set Transaction Progress` | Updates progress info on transaction |
 | `Get Queue Items` | Retrieves queue items with filtering |
 | `Bulk Add Queue Items` | Adds DataTable rows to queue |
