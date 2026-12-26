@@ -147,6 +147,7 @@ Schema notes:
 
 - Test-case array is `evaluations[]` — **not** `testCases[]`. Read the key from the file or `uip agent eval list --set "<eval_set_name>" --path <agent_dir> --output json`; don't guess.
 - Studio Web names eval set files `evaluation-set-<unix-ms>.json` (e.g. `evaluation-set-1778230599547.json`); CLI-created sets may use readable names (`evaluation-set-default.json`). `fileName` mirrors the actual filename — match sets by `name` or `id`, not filename pattern.
+- `modelSettings[]` holds model overrides for Studio Web runs. Each entry needs `id`, `modelName` and `temperature`, all **strings**: `{"id": "<uuid>", "modelName": "<model_id>", "temperature": "0.2"}`. Either value can be `"same-as-agent"`. A numeric `temperature` fails `uip agent validate` with `modelSettings[0].temperature: Invalid input: expected string, received number` (in `agent.json`, `settings.temperature` is a number). Runs started from the CLI ignore this list and always use the agent's own model and temperature.
 
 The `source` field indicates how the test case was created. CLI-added test cases are always `"manual"` (verified). Other observed values from Studio Web include `"debugRun"`, `"runtimeRun"`, `"simulatedRun"`, and `"autopilotUserInitiated"` — treat the `source` field as an enum but do not set it manually; the CLI and Studio Web own this value.
 
