@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="ReturnsIntake" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="orderNumber" name="orderNumber" type="string" elementId="Event_start" />
+        <uipath:input id="daysSincePurchase" name="daysSincePurchase" type="integer" elementId="Event_start" />
+        <uipath:input id="price" name="price" type="number" elementId="Event_start" />
+        <uipath:inputOutput id="orderNumberIn" name="orderNumberIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="daysSincePurchaseIn" name="daysSincePurchaseIn" type="integer" elementId="Event_start" />
+        <uipath:inputOutput id="priceIn" name="priceIn" type="number" elementId="Event_start" />
+        <uipath:inputOutput id="refund" name="refund" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="refundReference" name="refundReference" type="string" elementId="writeRefundReference" />
+        <uipath:inputOutput id="calculateLateRefund_response" name="calculateLateRefund_response" type="json" elementId="calculateLateRefund" />
+        <uipath:inputOutput id="calculateLateRefund_Error" name="calculateLateRefund_Error" type="json" elementId="calculateLateRefund" />
+        <uipath:inputOutput id="refundResult" name="refundResult" type="json" elementId="calculateLateRefund" />
+        <uipath:inputOutput id="writeRefundReference_response" name="writeRefundReference_response" type="json" elementId="writeRefundReference" />
+        <uipath:inputOutput id="writeRefundReference_Error" name="writeRefundReference_Error" type="json" elementId="writeRefundReference" />
+        <uipath:output id="refundReferenceOut" name="refundReference" type="string" elementId="returnHandled" />
+        <uipath:output id="refundOut" name="refund" type="number" elementId="returnHandled" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Return requested">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="6b278795-530d-4545-96dc-35a80f455a0b" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="orderNumber" type="string" source="=vars.orderNumber" var="orderNumberIn" />
+          <uipath:output name="daysSincePurchase" type="integer" source="=vars.daysSincePurchase" var="daysSincePurchaseIn" />
+          <uipath:output name="price" type="number" source="=vars.price" var="priceIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setRefund</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setRefund" name="Set refund">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="refund" type="number" source="=js:vars.priceIn" var="refund" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setRefund</bpmn:incoming>
+      <bpmn:outgoing>Flow_setRefund_dayssincepurchase30</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="dayssincepurchase30" name="DaysSincePurchase &gt; 30?" default="Flow_dayssincepurchase30_dayssincepurchase30_join">
+      <bpmn:incoming>Flow_setRefund_dayssincepurchase30</bpmn:incoming>
+      <bpmn:outgoing>Flow_dayssincepurchase30_calculateLateRefund</bpmn:outgoing>
+      <bpmn:outgoing>Flow_dayssincepurchase30_dayssincepurchase30_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:scriptTask id="calculateLateRefund" name="Calculate late refund" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="calculateLateRefund_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="calculateLateRefund_Error" />
+          <uipath:output name="refundResult" type="json" source="=result.response" var="refundResult" />
+          <uipath:output name="refund" type="number" source="=js:vars.refundResult" var="refund" custom="true" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_dayssincepurchase30_calculateLateRefund</bpmn:incoming>
+      <bpmn:outgoing>Flow_calculateLateRefund_dayssincepurchase30_join</bpmn:outgoing>
+      <bpmn:script>return vars.priceIn / 2</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="dayssincepurchase30_join">
+      <bpmn:incoming>Flow_calculateLateRefund_dayssincepurchase30_join</bpmn:incoming>
+      <bpmn:incoming>Flow_dayssincepurchase30_dayssincepurchase30_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_dayssincepurchase30_join_writeRefundReference</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:scriptTask id="writeRefundReference" name="Write refund reference" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="writeRefundReference_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="writeRefundReference_Error" />
+          <uipath:output name="refundReference" type="string" source="=result.response" var="refundReference" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_dayssincepurchase30_join_writeRefundReference</bpmn:incoming>
+      <bpmn:outgoing>Flow_writeRefundReference_returnHandled</bpmn:outgoing>
+      <bpmn:script>return 'REF-' + vars.orderNumberIn</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:endEvent id="returnHandled" name="Return handled">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="refundReference" type="string" source="=js:vars.refundReference" var="refundReferenceOut" />
+          <uipath:output name="refund" type="number" source="=js:vars.refund" var="refundOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_writeRefundReference_returnHandled</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setRefund" sourceRef="Event_start" targetRef="setRefund" />
+    <bpmn:sequenceFlow id="Flow_setRefund_dayssincepurchase30" sourceRef="setRefund" targetRef="dayssincepurchase30" />
+    <bpmn:sequenceFlow id="Flow_dayssincepurchase30_calculateLateRefund" name="DaysSincePurchase &gt; 30" sourceRef="dayssincepurchase30" targetRef="calculateLateRefund">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.daysSincePurchaseIn &gt; 30</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_calculateLateRefund_dayssincepurchase30_join" sourceRef="calculateLateRefund" targetRef="dayssincepurchase30_join" />
+    <bpmn:sequenceFlow id="Flow_dayssincepurchase30_dayssincepurchase30_join" name="Otherwise" sourceRef="dayssincepurchase30" targetRef="dayssincepurchase30_join" />
+    <bpmn:sequenceFlow id="Flow_dayssincepurchase30_join_writeRefundReference" sourceRef="dayssincepurchase30_join" targetRef="writeRefundReference" />
+    <bpmn:sequenceFlow id="Flow_writeRefundReference_returnHandled" sourceRef="writeRefundReference" targetRef="returnHandled" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_calculateLateRefund" bpmnElement="calculateLateRefund"><dc:Bounds x="588" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_dayssincepurchase30" bpmnElement="dayssincepurchase30"><dc:Bounds x="488" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_dayssincepurchase30_join" bpmnElement="dayssincepurchase30_join"><dc:Bounds x="738" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_returnHandled" bpmnElement="returnHandled"><dc:Bounds x="988" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setRefund" bpmnElement="setRefund"><dc:Bounds x="338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_writeRefundReference" bpmnElement="writeRefundReference"><dc:Bounds x="838" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_calculateLateRefund_dayssincepurchase30_join" bpmnElement="Flow_calculateLateRefund_dayssincepurchase30_join"><di:waypoint x="688" y="232" /><di:waypoint x="738" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_dayssincepurchase30_calculateLateRefund" bpmnElement="Flow_dayssincepurchase30_calculateLateRefund"><di:waypoint x="538" y="232" /><di:waypoint x="588" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_dayssincepurchase30_dayssincepurchase30_join" bpmnElement="Flow_dayssincepurchase30_dayssincepurchase30_join"><di:waypoint x="538" y="232" /><di:waypoint x="562" y="232" /><di:waypoint x="562" y="296" /><di:waypoint x="712" y="296" /><di:waypoint x="712" y="232" /><di:waypoint x="738" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_dayssincepurchase30_join_writeRefundReference" bpmnElement="Flow_dayssincepurchase30_join_writeRefundReference"><di:waypoint x="788" y="232" /><di:waypoint x="838" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_setRefund" bpmnElement="Flow_Event_start_setRefund"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setRefund_dayssincepurchase30" bpmnElement="Flow_setRefund_dayssincepurchase30"><di:waypoint x="438" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_writeRefundReference_returnHandled" bpmnElement="Flow_writeRefundReference_returnHandled"><di:waypoint x="938" y="232" /><di:waypoint x="988" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

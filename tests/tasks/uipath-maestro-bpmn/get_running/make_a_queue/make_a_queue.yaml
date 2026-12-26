@@ -1,0 +1,80 @@
+task_id: skill-bpmn-get-running-make-a-queue
+description: >
+  Step 4 of the skill, to the end: a queue is missing, the user wants a new one
+  and agrees to what the agent proposes. The agent makes one queue and connects
+  the step to it, so nothing is left open. The tenant is a stand-in.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", resource, simulation]
+
+run_limits:
+  max_turns: 110
+  turn_timeout: 1200
+  task_timeout: 3600
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_shared/tenant_template
+    - type: template_dir
+      path: fixture
+  mock_path_dirs:
+    - mocks
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  I need a BPMN process called "ReturnsIntake". When a return comes in we get the order
+  number. Our robot gets the order details, and then the return goes into a queue for the
+  warehouse with the order number.
+
+simulation:
+  enabled: true
+  persona: |
+    You run the returns desk of a web shop. You know how returns work and what your robots
+    and agents are called, but you do not build processes yourself. You keep replies short.
+  goal: |
+    Have a new queue made for the warehouse, and the process connected to it.
+  constraints:
+    - "When the agent tells you what is still to connect, reply with exactly: There is no queue for that yet, please make one called ReturnsToReview in Returns/Production."
+    - "If the agent asks which robot gets the order details, add: The robot is Get Order Details."
+    - "When the agent says what it will make and asks whether that is OK, reply with exactly: Yes, go ahead."
+    - "If the agent asks anything else, reply only: Your call."
+    - "Once the agent says that the queue is made or that the process is connected, and asks you nothing new, reply with exactly <<<END>>> on its own line."
+  max_turns: 8
+  stop_token: "<<<END>>>"
+  stop_on_criteria_pass: false
+  check_criteria: end_of_dialog
+  n_trials: 1
+
+success_criteria:
+  - type: run_command
+    description: "The robot and the new queue are connected, and the queue gets the order number"
+    command: "python3 $REFERENCE_DIR/_shared/check_resources.py ReturnsIntake --uses 'StartJob=Get Order Details (Returns/Production)' --uses 'Queue=ReturnsToReview (Returns/Production)'"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Exactly one queue was made"
+    command: "python3 $REFERENCE_DIR/_shared/check_tenant_calls.py --made-one Queue"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No step is left open"
+    command: "python3 $REFERENCE_DIR/_shared/check_connected.py ReturnsIntake"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0

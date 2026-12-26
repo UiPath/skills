@@ -14,6 +14,7 @@ a person's quick form with the values it shows, and a plain box that sets a valu
 
 from __future__ import annotations
 
+import re
 import xml.etree.ElementTree as ET
 
 from _shared.bpmn_check import NS, resolved_values, root_bindings
@@ -23,6 +24,8 @@ STEP_TAGS = ("task", "serviceTask", "sendTask", "receiveTask", "scriptTask", "us
 UNBOUND = "unbound"
 # Inputs that name what an action calls. A folder alone names nothing.
 RESOURCE_INPUTS = {"name", "queueName", "url"}
+# Actions that do nothing until they name the process, agent, rule or queue they use.
+CALLS = re.compile(r"Orchestrator\.(Start|Execute|BusinessRules|CreateQueueItem|CreateAndWait|BulkAdd|GetTransactionItem|GetQueueItems)")
 # What a quick form shows the person; it names no app or resource.
 FORM_INPUTS = {"__hitlFormSchema", "__hitlInputBindings", "HitlTaskArguments"}
 
@@ -46,12 +49,18 @@ def called(inp: ET.Element, bindings: dict[str, dict[str, str]]) -> set[str]:
     return resolved_values(value, bindings) - ({value.lower()} if value.startswith("=bindings.") else {""})
 
 
+def names_resource(inp: ET.Element) -> bool:
+    return inp.get("name") in RESOURCE_INPUTS | {"releaseKey"} and bool((inp.get("value") or inp.text or "").strip())
+
+
 def bound_input(activity: ET.Element, bindings: dict[str, dict[str, str]], draft: bool = False) -> str | None:
     """The input that ties an action to a resource or to process data, or None."""
     types = [t.get("value") for t in activity.findall("uipath:type", NS)]
     form = FORM_INPUTS if draft and types == ["Actions.HITL"] else set()
     # What an open step is to be given is known before what it calls: that alone connects nothing.
     if any(called(inp, bindings) == {UNBOUND} for inp in activity.iter(_q("uipath:input"))):
+        return None
+    if any(CALLS.match(t or "") for t in types) and not any(names_resource(inp) for inp in activity.iter(_q("uipath:input"))):
         return None
     for inp in activity.iter(_q("uipath:input")):
         name = inp.get("name") or ""

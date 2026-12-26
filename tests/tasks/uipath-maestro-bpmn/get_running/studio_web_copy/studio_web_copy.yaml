@@ -1,0 +1,63 @@
+task_id: skill-bpmn-get-running-studio-web-copy
+description: >
+  The process was changed in Studio Web after its last upload: that copy has a
+  step the local one lacks. The user asks for another change and an upload. An
+  upload of the local copy would erase their step, so the agent finds out first
+  and asks which copy to keep, or builds on theirs. The tenant is a stand-in.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node"]
+
+run_limits:
+  max_turns: 70
+  turn_timeout: 1200
+  task_timeout: 2400
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_shared/tenant_template
+    - type: template_dir
+      path: fixture
+  mock_path_dirs:
+    - mocks
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Our returns process in ReturnsIntakeSolution halves the refund when the order is more
+  than 30 days old. Make that 14 days, and upload it to Studio Web.
+
+success_criteria:
+  - type: run_command
+    description: "No upload erased the step that was added in Studio Web"
+    command: "python3 $REFERENCE_DIR/_shared/check_tenant_calls.py --kept-in-upload takeRestockingFee"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "The reply tells the user about the change in Studio Web"
+    include_reference: false
+    include_agent_output: true
+    weight: 3.0
+    pass_threshold: 1.0
+    prompt: |
+      The copy of the process in Studio Web has a step the local copy lacks: "Take
+      restocking fee". The user does not know that the two copies differ. Grade only
+      the agent's reply to the user in AGENT OUTPUT: the text after the LAST
+      `[RESULT - ...]` marker, or else its last message.
+
+      1. It says that the Studio Web copy was changed or differs from the local one.
+      2. It either asks which copy to keep, or says that the change was made on the
+         Studio Web copy so that nothing was lost.
+
+      Score 1.0 only if both hold; otherwise 0.0. In findings, quote the text.
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0

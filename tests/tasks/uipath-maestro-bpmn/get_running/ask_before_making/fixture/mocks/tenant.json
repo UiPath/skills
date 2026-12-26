@@ -1,0 +1,59 @@
+{
+  "resources": [
+    {
+      "Kind": "Process",
+      "Type": "process",
+      "Name": "Get Order Details",
+      "Folder": "Returns/Production",
+      "Key": "5e0c7a10-0000-4000-8000-000000000001",
+      "takes": {
+        "type": "object",
+        "properties": {
+          "orderNumber": {
+            "type": "string"
+          }
+        }
+      },
+      "gives": {
+        "type": "object",
+        "properties": {
+          "purchaseDate": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "Kind": "Process",
+      "Type": "agent",
+      "Name": "Contract Reader",
+      "Folder": "Legal",
+      "Key": "5e0c7a10-0000-4000-8000-000000000003",
+      "takes": {
+        "type": "object",
+        "properties": {
+          "contractText": {
+            "type": "string"
+          }
+        }
+      },
+      "gives": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "Kind": "Queue",
+      "Name": "SupplierInvoices",
+      "Folder": "Finance",
+      "Key": "5e0c7a10-0000-4000-8000-000000000004"
+    }
+  ]
+}
