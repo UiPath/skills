@@ -64,6 +64,8 @@ export function misread(ir, held = new Map()) {
     for (const n of unheld(s.script)) errors.push(`line ${s.n} "${s.src}": its code reads "${n}", and nothing sets that. When a step gives it, write "${n} = " in front of that step; when the start brings it, add it to the "take" line`);
   }
   for (const s of every) if (isHttp(s) && s.sets) errors.push(...answered(s, every));
+  const answers = every.filter((s) => isHttp(s) && !s.uses).flatMap(setsOf).filter((n) => every.filter((s) => setsOf(s).includes(n)).length === 1);
+  for (const s of every) if (s.script) s.script = opened(s.script, answers);
   // a condition or a value written as code reads the process the way a script does
   const names = new Set(holds), own = names.has('error');
   for (const s of every) for (const [x, k, line] of [...(s.arms ?? []).map((a) => [a, 'text']), [s, 'until'], ...[...(s.values ?? []), { value: s.assign }].filter((v) => v.value?.js && !v.value.type).map((v) => [v.value, 'js', v])]) {
@@ -413,12 +415,22 @@ function kept(s) {
 // name is a field, "result" too. Kept alone, "weather <- weather" with "weather.current" read later may mean that field or all
 // of it, and the wrong one stops the run.
 function answered(s, every) {
-  const unsure = s.sets.length > 1 ? [] : s.sets.filter((x) => (x.from === x.name || /^(content|result|output)$/.test(x.from)) && every.some((k) => readsOf(k).some((n) => n.startsWith(`${x.name}.`))));
+  const unsure = s.sets.length > 1 ? [] : s.sets.filter((x) => (x.from === x.name || /^(content|result|output)$/.test(x.from)) && every.some((k) => readsOf(k).some((n) => n.startsWith(`${x.name}.`)) || new RegExp(`\\bJSON\\.parse\\(\\s*vars\\.${x.name}\\s*\\)`).test(k.script ?? '')));
   if (unsure.length) return unsure.map((x) => `line ${x.n} "${x.src}": say which is meant: "${x.name} <- body" for all the request gets back, or "${x.name} <- body.${x.from}" for the field "${x.from}" in it`);
   for (const x of s.sets) if (x.from) x.from = x.from.replace(/^(?:(?:result\.)?response(?:\.|$))?(?:body(?:\.|$))?/i, '') || null;
   const all_ = !s.out && s.sets.find((x) => x.from === null);
   if (all_) { s.out = all_.name; s.keep = null; s.sets = s.sets.filter((x) => x !== all_); }
   return [];
+}
+// What a web request gives back is an object by the time code reads it: parsing it again stops the run, and "answer.body" is
+// not in it. Where the answer does hold a text, or a field called "body", that still counts.
+function opened(code, names) {
+  for (const n of names) {
+    const part = (k) => `(vars.${n}.${k} !== undefined ? vars.${n}.${k} : vars.${n})`, read = (x) => `(typeof ${x} === "string" ? JSON.parse(${x}) : ${x})`;
+    code = code.replace(new RegExp(`\\bJSON\\.parse\\(\\s*vars\\.${n}(?:\\??\\.(body|content))?\\s*\\)`, 'g'), (_, k) => read(k ? part(k) : `vars.${n}`))
+      .replace(new RegExp(`(?<![\\w$.])vars\\.${n}\\??\\.body(?=\\??\\.\\w)`, 'g'), part('body'));
+  }
+  return code;
 }
 const takes = (ir) => ir.starts.flatMap((s) => s.takes.map((x) => x.name));
 // Everything the outline reads, as written: "claim", "triage.rationale".

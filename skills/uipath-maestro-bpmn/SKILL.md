@@ -21,7 +21,7 @@ Turn a request into a working BPMN process, in the four steps [below](#step-1-wr
 ## Critical Rules
 
 1. Start writing at once. Read, look up and ask nothing first. When the user wants to see the process before it is built, as an outline, a draft or a sketch, the model from step 2 is the answer, never a description or a question.
-2. Up to step 4, a `message` block is your whole reply, copied exactly. Write nothing before or after it: no progress notes, no description of the process, no assumptions, no offer.
+2. Up to step 4, a `message` block is your whole reply, copied exactly. Write nothing before or after it, also not before the first command: no progress notes, no description of the process, no assumptions, no offer.
 <!--skill-flavor:messages-filled:start-->
    The scripts fill in the `{braces}`, leave out a `[bracketed]` part with nothing in it, and return the text as `say` and `ask`.
 <!--skill-flavor:messages-filled:end-->
@@ -46,7 +46,7 @@ Say what each step does and end its line with the [element](#elements) that does
 ## Step 2: Model it
 
 <!--skill-flavor:step-model:start-->
-The script builds the process and checks it. `<WHERE>` is `--no-upload` when the user says not to upload, publish or run anything, or not yet. Otherwise it is `--studio-web`, which also uploads the model.
+The script builds the process and checks it. `<WHERE>` is `--no-upload` when the user says not to upload, publish or run anything, for now or at all. Otherwise it is `--studio-web`, which also uploads the model: the link is how a user who asks to see it first sees it.
 
 ```bash
 node "<SKILL_DIR>/scripts/model.mjs" --name <PascalCaseName> <WHERE> --outline - <<'END'
