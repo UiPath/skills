@@ -466,7 +466,9 @@ export function parse(text) {
       if (/[\s,]+anywhere$/i.test(e)) { anywhere = true; e = e.replace(/[\s,]+anywhere$/i, ''); }
       if (/,\s*meanwhile$/i.test(e)) { meanwhile = true; e = e.replace(/,\s*meanwhile$/i, ''); }
     }
-    const base = { t: 'handler', n: l.n, src: l.s, anywhere, meanwhile, event: e, pin, at: anywhere ? 'eventStart' : 'boundary' };
+    // "on timeout 3 days, each round" or ", in all": what the deadline covers when the wait is in a "repeat:"
+    const cover = /^on timeout\b/i.test(e) && /,?\s+(?:(each round|per round)|in all|in total)$/i.exec(e); if (cover) e = e.slice(0, cover.index);
+    const base = { t: 'handler', n: l.n, src: l.s, ...(cover ? { span: cover[1] ? 'round' : 'all' } : {}), anywhere, meanwhile, event: e, pin, at: anywhere ? 'eventStart' : 'boundary' };
     let m;
     if ((m = /^on error\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'error', code: m[1].trim() || null };
     if ((m = /^on timeout\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'timer', ...soon(due(m[1]), m[1], true) };
@@ -510,7 +512,7 @@ export function parse(text) {
       if (race) {
         const arms = only(l, kids(), (k) => k.t === 'handler' && !k.anywhere && !k.meanwhile && k.kind !== 'error', '"wait for first of" holds only "on <event>:" blocks');
         // an arm is the event it waits for: its tag, else a timer when it names a duration, else a message
-        return { t: 'race', n: l.n, src: l.s, arms: arms.map((k) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', ...(k.goesOn ? { goesOn: true } : {}), steps: k.steps })) };
+        return { t: 'race', n: l.n, src: l.s, arms: arms.map((k) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', ...(k.goesOn ? { goesOn: true } : {}), ...(k.span ? { span: k.span } : {}), steps: k.steps })) };
       }
       if ((m = EACH.exec(head))) return { t: 'loop', n: l.n, src: l.s, item: join(m[1]), list: named(m[2].trim()), sequential: !!m[3], label: `For each ${m[1]}`, ...split(kids()) };
       if ((m = /^group\s+(.+)$/i.exec(head))) return { t: 'block', n: l.n, src: l.s, label: m[1].trim(), ...split(kids()) };
@@ -563,7 +565,7 @@ export function parse(text) {
     if (!hs.length) return s;
     const inner = { ...s, handlers: [] };
     if (s.out || s.values || s.sets || hs.some((h) => h.meanwhile || h.kind === 'error')) return { t: 'block', waits: true, n: l.n, src: l.s, label: s.label, steps: [inner], handlers: hs };
-    const arm = (k, steps) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+(timeout\s+)?/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', steps });
+    const arm = (k, steps) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+(timeout\s+)?/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', ...(k.span ? { span: k.span } : {}), steps });
     return { t: 'race', n: l.n, src: l.s, arms: [arm({ ...inner, event: s.label }, []), ...hs.map((h) => ({ ...arm(h, h.steps), cuts: true }))] };
   }
   function step(l, head, pin, bind) {
