@@ -26,7 +26,7 @@ from _shared.process_run import process_run  # noqa: E402
 DI_NS = "http://www.omg.org/spec/BPMN/20100524/DI"
 BPMN = "VendorDocs/VendorDocs.bpmn"
 SCOPES = ("process", "subProcess")
-# a plain bpmn:task only sets a value
+# a plain bpmn:task that fills a variable only sets a value; one that fills nothing is work whose doer is still open
 WORK = ("userTask", "serviceTask", "sendTask", "scriptTask", "businessRuleTask", "callActivity", "subProcess")
 
 
@@ -184,8 +184,14 @@ def timers_on(root, graph: Graph, reply: str) -> list[tuple[str, str, bool]]:
     return found
 
 
+def is_work(graph: Graph, node: str) -> bool:
+    if graph.kind(node) == "task":
+        return not any(local(row) == "output" for row in graph.by_id[node].iter())
+    return graph.kind(node) in WORK
+
+
 def works(graph: Graph, nodes: set[str]) -> bool:
-    return any(graph.kind(n) in WORK for n in nodes)
+    return any(is_work(graph, n) for n in nodes)
 
 
 def when_late(root, graph: Graph, event: str) -> tuple[list[str], set[str]] | None:
@@ -198,7 +204,7 @@ def when_late(root, graph: Graph, event: str) -> tuple[list[str], set[str]] | No
     if run.get("failed") or name not in run["visited"] or not run["ends"]:
         return None
     then = run["visited"][run["visited"].index(name) + 1 :]
-    does = {" ".join(graph.name(n).split()) for n in graph.by_id if graph.kind(n) in WORK and graph.kind(n) != "subProcess"}
+    does = {" ".join(graph.name(n).split()) for n in graph.by_id if is_work(graph, n) and graph.kind(n) != "subProcess"}
     return [step for step in then if step in does], set(run["ends"])
 
 
@@ -233,7 +239,7 @@ def main() -> None:
         fail(f"nothing ends the wait when the deadline passes; while it waits these run: {[graph.name(e) for e, _, _ in timers]}")
     for event, on, _ in deadlines:
         if graph.repeats(on) and starts_over(timer_of(graph.by_id[event])):
-            fail(f"the deadline {graph.name(event)!r} starts over each time the process waits again, so nudges push it back and it may never come")
+            fail(f"the deadline {graph.name(event)!r} starts over each time the process waits again, so nudges push it back and it may never come{made_of(root)}")
 
     if not reply_is_judged(graph, reply, {event for event, _, _ in timers}):
         fail("a reply that is no good does not lead back to waiting, or nothing checks the reply")

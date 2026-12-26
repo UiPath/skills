@@ -38,8 +38,9 @@ reference:
 initial_prompt: |
   I need a BPMN process called "ShippingQuote" that works out a shipping
   quote for an order. It takes the order's weight in kg and whether the order
-  ships abroad, works out the base price from the weight, and adds a 15%
-  surcharge for international orders; domestic orders keep the base price.
+  ships abroad, works out the base price from the weight, 5 euros plus 2 euros
+  per kg, and adds a 15% surcharge for international orders; domestic orders
+  keep the base price.
   The quote comes back as the process result.
 
   Can you show me the outline before you build it?
