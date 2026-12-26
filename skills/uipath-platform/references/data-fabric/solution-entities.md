@@ -304,9 +304,27 @@ overwrites the same cloud solution, Entity project included.
 
 If an upload fails with `20039` and
 `This type of project has no import functionality implemented`, that Studio Web
-does not import Entity projects yet, so debug cannot run there. Shipping with
+does not import Entity projects yet. No file name is wrong, and retrying fails
+the same way. The first upload of the solution may have succeeded there, leaving
+the Entity project out without a warning. Shipping with
 `uip solution pack` / `publish` / `deploy run` is unaffected: the entity is
 created in the deployment's folder and the flow binds to it.
+
+To keep debugging there, tell the user and pick one:
+
+- **The entity's schema is settled and one debug has already completed:** take
+  the Entity project out with `uip solution projects remove <entity-project>`
+  (its files stay on disk) and debug again. The runs reuse the entity already in
+  the `Debug_<project>` folder. If debug refuses with `confirmation_required`
+  after the failed upload, ask the user before passing `--force`: it replaces
+  the Studio Web copy. Schema changes made while the project is out never reach
+  the debug entity, and the run still completes. Before `pack`, put it back with
+  `uip solution projects add <entity-project>`.
+- **The schema is still changing:** debug against a Data Fabric entity in a
+  folder (`create` with `--folder-key`, no `--local`) and point the flow at that
+  folder. Before `pack`, create the entity with `--local`, point the flow back
+  at `solution_folder`, run `prepare` again, and remove the folder entity's
+  resource from the solution. Records do not carry over.
 <!--skill-flavor:local-shipping:end-->
 
 ---
