@@ -296,6 +296,7 @@ If a later stage was requested but skipped (e.g., user asked to deploy but only 
 
 These pitfalls are not already covered by the Critical Rules. For rules stated as positive requirements, see the **Critical Rules** section at the top.
 
+- **Don't rely on the deploy folder to restrict who opens a web app** — see [pack-publish-deploy.md](references/pack-publish-deploy.md#the-folder-does-not-restrict-who-can-open-a-web-app).
 - **Don't import service classes from the package root** — use the subpath (e.g., `@uipath/uipath-typescript/assets`).
 - **Don't use the deprecated dot-chain `sdk.entities.getAll()`** — use constructor DI: `new Entities(sdk)`.
 - **Don't delete `.uipath/` between `publish` and `deploy`** — `deploy` reads `app.config.json` written by `publish`.
