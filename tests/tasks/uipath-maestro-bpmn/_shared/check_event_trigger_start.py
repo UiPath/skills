@@ -22,6 +22,7 @@ from _shared.bpmn_check import (  # noqa: E402
     elements,
     fail,
     has_type,
+    made_of,
     parse_bpmn,
     require_di_for_visible_elements,
     require_no_private_connector_values,
@@ -48,7 +49,7 @@ def main() -> None:
         and s.find(f"{{{BPMN_NS}}}messageEventDefinition") is not None
     ]
     if not trigger_starts:
-        fail("no bpmn:startEvent with Intsvc.EventTrigger + messageEventDefinition")
+        fail("no bpmn:startEvent with Intsvc.EventTrigger + messageEventDefinition" + made_of(root))
     start = trigger_starts[0]
 
     # No manual start: the connector trigger must be the sole start (replaced,

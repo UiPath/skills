@@ -24,7 +24,7 @@ from _shared.single_node_live import (  # noqa: E402
 
 NAME = "TerminateParallel"
 LIVE_RUN_DIR = Path("terminate-parallel-live")
-NODES = {"startEvent", "parallelGateway", "intermediateCatchEvent", "task", "scriptTask", "endEvent"}
+NODES = {"startEvent", "parallelGateway", "intermediateCatchEvent", "intermediateThrowEvent", "task", "scriptTask", "endEvent"}
 WAIT_SECONDS = 600
 
 

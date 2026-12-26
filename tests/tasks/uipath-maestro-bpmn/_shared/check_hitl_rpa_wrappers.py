@@ -8,6 +8,7 @@ from _shared.bpmn_check import (  # noqa: E402
     elements,
     fail,
     has_uipath_extension,
+    made_of,
     parse_bpmn,
     require_di_for_visible_elements,
     require_no_private_connector_values,
@@ -31,7 +32,7 @@ def main() -> None:
     if not rpa:
         fail(
             "missing bpmn:serviceTask with Orchestrator.StartJob uipath:activity shell"
-            + tag_case_hint(root, "serviceTask")
+            + tag_case_hint(root, "serviceTask") + made_of(root)
         )
     require_no_private_connector_values(root)
     require_sequence_integrity(root)
