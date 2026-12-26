@@ -192,7 +192,7 @@ In step 3, a step also names its resource and what goes in and out:
   supplier = check supplier [Orchestrator.StartJob -> Supplier Check (Finance/Shared)]
     supplierName = invoice.supplier                         # a value the process holds
     risk <- riskLevel                                       # keep one result under another name
-  tell finance on Teams [Intsvc.ActivityExecution -> Finance Teams (Shared): send-message]
+  tell finance on Teams [Intsvc.ActivityExecution -> Finance Teams (Shared): <operation>]  # one the script lists for the step
     channel = "invoices"
     message = "Invoice {invoice.number} is late"
   total = add up lines [BPMN.ScriptTask]
