@@ -358,28 +358,17 @@ using UiPath.CodedWorkflows;
 namespace {{PROJECT_NAME}}
 {
     // Name CodedWorkflowBase on every partial part, or build compiles CodedWorkflow without a base
+    // Before and After also run around each coded workflow a file invokes: only what may repeat goes here
     public partial class CodedWorkflow : CodedWorkflowBase, IBeforeAfterRun
     {
         public void Before(BeforeRunContext context)
         {
             Log($"[BEFORE] Execution started for {context.RelativeFilePath}");
-
-            // Example: Open application
-            // var app = uiAutomation.Open("myApp");
-
-            // Example: Log in
-            // Login("testuser", "password");
         }
 
         public void After(AfterRunContext context)
         {
             Log($"[AFTER] Execution finished for {context.RelativeFilePath}");
-
-            // Example: Close application
-            // uiAutomation.Close(app);
-
-            // Example: Clean up test data
-            // DeleteTestData();
         }
     }
 }

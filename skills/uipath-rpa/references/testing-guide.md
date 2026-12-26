@@ -363,7 +363,7 @@ Execution templates wrap test cases at runtime with predefined execution conditi
    - Arguments with matching names are **linked** — template values override test case defaults
    - Variables with matching names are **linked** — template values take precedence
    - Non-overlapping arguments/variables from both files are included as-is
-4. `uip rpa pack` writes `.generated\<case path>.xaml` for each bound case: the template with its Placeholder replaced by an Invoke Workflow File of the case. These generated files are the package's entry points (each `uniqueId` is the case's `testCaseId`), so Orchestrator and Test Manager runs execute each bound case inside its template. In the generated file only arguments reach the case, by name; a template variable does not — state the template sets up for the cases goes through global variables ([xaml/xaml-editing-catalog.md § Global Variables](xaml/xaml-editing-catalog.md#global-variables)).
+4. `uip rpa pack` writes `.generated\<case path>.xaml` for each bound case: the template with its Placeholder replaced by an Invoke Workflow File of the case. These generated files are the package's entry points (each `uniqueId` is the case's `testCaseId`), so Orchestrator and Test Manager runs execute each bound case inside its template, as `run` and `debug start` do locally, for XAML and coded cases alike. In the generated file only arguments reach the case, by name; a template variable does not — state the template sets up for the cases goes through global variables ([xaml/xaml-editing-catalog.md § Global Variables](xaml/xaml-editing-catalog.md#global-variables)).
 
 ### Test Automation Framework
 

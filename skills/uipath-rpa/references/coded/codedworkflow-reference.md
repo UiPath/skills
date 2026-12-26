@@ -121,7 +121,7 @@ The generated `CodedWorkflow` is a `partial class`; a Coded Source File can exte
 | setup/teardown for every file | `public partial class CodedWorkflow : CodedWorkflowBase, IBeforeAfterRun` (e.g. `CodedWorkflowHooks.cs`) |
 | shared helpers, properties, constants | `public partial class CodedWorkflow : CodedWorkflowBase` |
 
-`Before(BeforeRunContext)` runs before the entry method and `After(AfterRunContext)` after it, even on failure; both contexts carry `RelativeFilePath` and `WorkflowFilePath`.
+`Before(BeforeRunContext)` runs before the entry method and `After(AfterRunContext)` after it, even on failure; both contexts carry `RelativeFilePath` and `WorkflowFilePath`. The every-file pair runs again around each coded workflow the file invokes, so it holds only what may repeat, such as a log line: a sign-in there repeats, and closing the application there closes it mid-run. Steps several test cases share: SKILL.md Rule 11.
 
 ```csharp
 using UiPath.CodedWorkflows;
