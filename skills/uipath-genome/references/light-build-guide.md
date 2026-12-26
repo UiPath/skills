@@ -11,10 +11,12 @@ A light genome says what the automation does and how it is set up on UiPath, wit
 | this session, start | `State` is `before the build`, the automation acts on screens, and no complete target catalog is on disk | the pack's source guide § UI Target Locators, whose command writes the catalog. A locator it leaves open, because the source reads it from a settings table, a constant or an argument, is looked up there and written into the catalog |
 | builder | — | what its brief names (§ 2) |
 | builder | a real application is in reach (For the build); a stand-in is none | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md), before the first target |
+| builder | a project is a REFramework consumer (Projects) | [reframework-build-guide.md](reframework-build-guide.md), before that project's first file |
+| this session, once every project builds | For the build names resources that may be created in the tenant | [platform-resources-guide.md](platform-resources-guide.md) § Creating the resources |
 | an agent of its own, after the two that check (§ 3) | For the build names a system to stand in for | [stand-ins-guide.md](stand-ins-guide.md) |
 | this session, once every correction is in the projects | the automation is to run on a stand-in | [stand-ins-guide.md](stand-ins-guide.md) § The automation on the stand-in, step 3, and § Running the cases |
 | this session, before the live checks | they are to be done on a system that can be reached now, in a first build or later | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md) § Live healing pass |
-| builder | `State` is `as built` | the projects and workflows the change touches, in place of the renderings; [existing-project-guide.md](existing-project-guide.md) § Building into an existing project |
+| builder | `State` is `as built` | the projects and workflows the change touches, in place of the renderings, the target catalog and the pack's guides; [existing-project-guide.md](existing-project-guide.md) § Building into an existing project |
 | this session, end | — | [ui-target-migration-guide.md § Verifying targets](ui-target-migration-guide.md), for the live checks' rows and columns; [open-items-guide.md](open-items-guide.md) by sections: each headed "every file", those of the UiPath services the automation uses, and § Cutover where the old automation is still in use |
 | this session, end | the user wants it deployed | [deploy-guide.md](deploy-guide.md) |
 
@@ -32,9 +34,9 @@ The approved genome answers the configuration questions; none is asked again, an
 
 `prepare` ends here, with what is still missing.
 
-**`State` is `as built`:** the finished projects hold the steps, and the export is not needed. Build into them the rows of Decided dated after it; Step 3 then covers what they touch, to the end of the run, with the projects as they were in the export's place. Where `State` names a place the automation runs, the setup list then holds its upgrade ([open-items-guide.md](open-items-guide.md) rule 11); where nothing is deployed yet, its steps are corrected in place. The live checks gain the rows of what changed and keep every row still open.
+**`State` is `as built`:** the finished projects hold the steps, and the export is not needed. Build into them the rows of Decided after the last decision it names; Step 3 then covers what they touch, to the end of the run, with the projects as they were in the export's place. Where `State` names a place the automation runs, the setup list then holds its upgrade ([open-items-guide.md](open-items-guide.md) rule 11); where nothing is deployed yet, its steps are corrected in place. The live checks gain the rows of what changed and keep every row still open.
 
-**A system can be reached now that could not during the build,** and the user wants the live checks done: ask which instance it is, whether the robot may run there and with which data, or only be looked at. In place of Steps 2 and 3, close the open rows on it as [live-migration-guide.md § Live healing pass](live-migration-guide.md) says, an element of the Object Repository standing for its spec entry: the read-only rows first, then the `run` rows the answer covers, once the steps of the setup list they need are done. The projects already name the real system, so nothing in them is switched over; a stand-in's copy takes no part. Corrections go into the projects, with the new versions and packages Step 3 asks for. Where the system does something neither the export nor the genome knows, and it decides what is written, sent, paid or skipped, the user says what follows, with a dated row in Decided. The Record of the Build then says what was confirmed, on which instance and when.
+**A system can be reached now that could not during the build,** and the user wants the live checks done: ask which instance it is, whether the robot may run there and with which data, or only be looked at. In place of Steps 2 and 3, close the open rows on it as [live-migration-guide.md § Live healing pass](live-migration-guide.md) says, an element of the Object Repository standing for its spec entry: the read-only rows first, then the `run` rows the answer covers, once the steps of the setup list they need are done. The projects already name the real system, so nothing in them is switched over; a stand-in's copy takes no part. Corrections go into the projects, with the new versions and packages Step 3 asks for. Where the system does something neither the export nor the genome knows, and it decides what is written, sent, paid or skipped, the user says what follows, with a dated row in Decided. The Record of the Build then says what was confirmed, on which instance and when, and `State` names the last decision the projects now hold.
 
 ### 2. Build
 
@@ -56,8 +58,9 @@ Read in one message:
   -desktop-guide.md: those of the applications>, offline-definition-workarounds-guide.md
 - <an application is in reach (For the build), a stand-in is none: there, whole, live-application-guide.md and
   live-migration-guide.md; explore <INSTANCE> before the first target, within <what the user allowed there>>
-- <`State` is `as built`: <WORKFLOWS the change touches>, in place of the renderings, and there
-  existing-project-guide.md § Building into an existing project>
+- <`State` is `as built`: <WORKFLOWS the change touches>, in place of the renderings, <TARGET_CATALOG> and the pack's
+  guides, and there existing-project-guide.md § Building into an existing project>
+- <a project is a REFramework consumer: there, whole, reframework-build-guide.md>
 - there, by section: execution-guide.md § 2.2; source-migration-guide.md § Credentials and § Source steps that are not UI
   actions; configuration-questions-guide.md § Guarding empty settings
 - <PACK_DIR>/<FRAMEWORK>/selectors-guide.md (its rules and the sections of <TECHNOLOGIES>), and of
@@ -65,8 +68,9 @@ Read in one message:
   empty value there is not always what the same word is in .NET
 The guides also serve a build from a full genome. Here an object's rendering stands for the step table and the table of
 source facts, <TARGET_CATALOG> for the target catalog, the light genome for every component genome, its Decided for the
-configuration answers, its From Old to New for the correspondence table, <LIVE_CHECKS_FILE> for the live-checks file of
-every project, and what you return for every other report. The Source fidelity answer is the one that keeps
+configuration answers, its Work Items for the store and split answers, its Rules and its Bad Input and Failures for the
+outcomes table, its From Old to New for the correspondence table, <LIVE_CHECKS_FILE> for the live-checks file of every
+project, and what you return for every other report. The Source fidelity answer is the one that keeps
 the source's names and shape where UiPath's way does not differ, unless the genome says otherwise. Keep a target spec, a
 link table or a registry only where it helps you. Follow no link from them to a guide that is not listed here.
 Then invoke <OWNING_SKILLS> and build as each says: what to read of a skill and of the package docs, and when, is the
@@ -154,7 +158,7 @@ Three files, each read alone by its own reader. The genome says what there is an
 
 - a line the build did otherwise is rewritten where it stands, and Different or Dropped says why; a rule, a recipient or an outcome changes only on the user's yes;
 - Record of the Build: every old part in From Old to New, the parts not rebuilt included; what was checked, with the result, a run on stand-ins case by case under that name;
-- `State: as built` with the date and the path, and `Hand-off` with the paths of the two lists.
+- `State: as built` with the date, the number of the last decision the projects hold and the path, and `Hand-off` with the paths of the two lists.
 
 **`open-items.md`, for whoever sets up the environment** and has not read the genome: every step before the first run, as [open-items-guide.md](open-items-guide.md) states, its Cutover from the answer on when the old automation stops.
 
@@ -168,7 +172,7 @@ The two lists stand in `<slug>-handoff/`, beside the projects and never inside o
 
 The final message: what was built and where, what differs from today, what was not tested, the paths of the genome, the setup list and the live checks, and what in them cannot wait. It ends with two questions, each skipped when the request answers it:
 
-1. **Deploy it, with its triggers off or started, or not now?** Only the user's answer deploys anything; `State` then also names where it runs. Offer started triggers only once the user has said that the old automation is switched off, or that what keeps the two apart is in place.
+1. **Deploy it, with its triggers off or started, or not now?** Only the user's answer deploys anything; `State` then also names where it runs. Offer started triggers only when the setup list leaves no sign-in or password to a person and the user has said that the old automation is switched off, or that what keeps the two apart is in place.
 2. **Do you also want the full genome?** It describes every step of the finished robot. It is worth having when others will maintain the robot, or when its documentation or a process map is to be made from it; otherwise the light genome is enough.
 
 **On a yes to the full genome:** it is written with `uipath-planner`, `extract "<PROJECTS_DIR>"`, naming the light genome and quoting the yes. Where the host has subagents, start one on your own model for it, since this session's context is full of the build: it invokes the skill, asks nobody, and returns the genome's path, its `CHECK` files, its open questions and where the light genome differs from the projects. An agent that was started cannot start others, so start the reader of each `CHECK` file yourself, on the builder's model, with this prompt alone: "Follow the instructions at the top of `<CHECK file>`." Hand what they return, and the user's answers to the open questions, back to it. Without subagents, invoke the skill here. `uipath-planner` not installed → say the full genome needs it.

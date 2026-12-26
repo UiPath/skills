@@ -4,6 +4,8 @@
 
 **Goal:** a genome that says what you want built, before anything is built from it.
 
+A [light genome](existing-automations.md#light-or-full-genome) you approve from one message; this step is for a full one.
+
 This is your main decision point. The build follows the genome, the agent never changes it while building, and every acceptance criterion is judged against it. A wrong reading fixed here costs an edit to a text file; found after go-live, it costs a fix in production.
 
 ## Read it in this order
@@ -36,7 +38,7 @@ For the people outside the session, such as the process owner, the SDD is the re
 
 Say what is wrong ("step 4 is wrong: it should also check the due date") and the agent edits the genome, checks it, and writes any SDD again, keeping the answers already in it. The step, its rules and its criteria change together.
 
-Only `uipath-planner` changes a genome; the build never does. Ask for the change rather than editing the file by hand: the agent keeps the numbering, the *[Inferred]* marks and the SDD in step. If someone did edit it by hand, say "Check `<name>-genome.md`" to find what the edit broke.
+Only `uipath-planner` changes a full genome; the build never does. Ask for the change rather than editing the file by hand: the agent keeps the numbering, the *[Inferred]* marks and the SDD in step. If someone did edit it by hand, say "Check `<name>-genome.md`" to find what the edit broke.
 
 ## Reshape it before the build
 

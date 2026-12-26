@@ -8,9 +8,9 @@ Build it with `uipath-genome`. Change it with `uipath-planner`. -->
 |---|---|
 | Source | {framework}, {release or export name, version, date}: `{path}` |
 | Other documents | {each with what it settled, or "none"} |
-| For the build | {the migration pack read; where the robot runs; the project folder; the applications in reach, and whether and with which data it may run on them, and for each of the others whether it may make a stand-in: for a run, for the selectors alone, or not; what it may create in the tenant; when the old automation stops, and what keeps the two apart while both run; the robot accounts, machines and rights the answers name} |
+| For the build | {the migration pack read; where the robot runs; the package versions; the project folder; the applications in reach, and whether and with which data it may run on them, and for each of the others whether it may make a stand-in: for a run, for the selectors alone, or not; what it may create in the tenant; when the old automation stops, and what keeps the two apart while both run; the robot accounts, machines and rights the answers name} |
 | Approved | {"not yet", or YYYY-MM-DD by role} |
-| State | {"before the build", or "as built YYYY-MM-DD": `path to the projects`} |
+| State | {"before the build", or "as built YYYY-MM-DD, decisions 1 to {last # the projects hold}": `path to the projects`} |
 | Hand-off | {"written by the build" until then; after it, the paths of `open-items.md`, what has to exist before the first run, and `live-checks.md`, what only the real applications can show} |
 
 ## What It Does

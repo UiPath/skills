@@ -27,7 +27,6 @@ The owning skill's contract reads the installed package's per-activity doc for e
 | Activity | Installed doc says | The activity does |
 |---|---|---|
 | Reply To Outlook Mail Message (`ReplyToOutlookMailMessage`) | `IsBodyHtml`: "When false, the body is treated as plain text" | It has no such property, and a workflow that sets it fails to load (`Cannot set unknown member`). The body is always sent as HTML, above the original message: encode a plain text and write its line breaks as `<br>` |
-| Get Outlook Mail Messages (`GetOutlookMailMessages`) | nothing on attachments | `GetAttachements` (spelled so) is `False` by default, and the messages then hold no attachments. Set it to `True` where a step counts, reads or saves them |
 
 ## `UiPath.MicrosoftOffice365.Activities` — docs shipped with 3.13.10 and earlier
 

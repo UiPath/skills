@@ -4,7 +4,7 @@ Read when the Stand-ins answer names a system ([configuration-questions-guide.md
 
 It says nothing about the system as it is today: how it looks, what it accepts, how fast it is. Every target stays `offline-unverified` and keeps its live checks ([ui-target-migration-guide.md § Verifying targets](ui-target-migration-guide.md)), and a result is written down as "ran on stand-ins", never as tested on the application.
 
-**What can stand in for a desktop application.** The controls the source recognises by what a program can give its own: a window's class, title and control ids; an accessible name and role; a UI Automation id, class, name and control type; a Java component's name and role. Not SAP GUI, whose ids come from SAP's own scripting, nor a terminal, a remote desktop, or a control known by a picture or a position alone.
+**What can stand in for a desktop application.** The controls the source recognises by what a program can give its own: a window's class, title and control ids; an accessible name and role; a UI Automation id, class, name and control type; a Java component's name and role. Not SAP GUI, whose ids come from SAP's own scripting, nor a terminal, a remote desktop, or a control known only by a picture or by a position, on the screen or in the window's tree.
 
 **Who does it.** An agent that built none of the automation, once every workflow validates: whoever misread the source would make the same mistake in the stand-in. It changes nothing in the projects. It tries the selectors itself; the runs it only prepares, for the session that runs the build (§ Running the cases). Without subagents, the session writes the pages and the cases from the source before it looks at a workflow again.
 

@@ -10,12 +10,32 @@ A genome can be read out of an automation you run today. You then choose what to
 | --- | --- | --- |
 | A document of what runs today | "Document `<folder>`: extract its genome" | A genome; add "and write the SDD" for the document people review. Nothing is built |
 | The same automation, rebuilt as it is | "Extract a genome from `<folder>`", then build | A rebuild that keeps the source's names and shape, with every difference listed. A UiPath project is rebuilt as a refactor instead |
+| The automation rebuilt on UiPath in one go, when it is not a UiPath project | "Migrate `<folder>` to UiPath" | A [light or a full genome](#light-or-full-genome), as you choose, then the build |
 | The automation on the UiPath products that fit it | "Refactor `<folder>`" | A rebuild re-authored per product, proven beside the source before the switch |
 | Ideas for a better shape first | "Extract a genome from `<folder>` and check the refactoring opportunities" | The genome, then a discussion of where the rebuild may be better shaped than the source ([Reshape it before the build](review-the-genome.md#reshape-it-before-the-build)) |
 
 A document request is one that asks for the automation to be documented, recorded as built, or catalogued to be built again without its source. "Extract a genome" with no purpose is not one: its refactor questions recommend a rebuild's answers rather than keeping the source as it is, and it stops before the build. Say what you want the genome for.
 
 Before you start, collect what sits beside the automation: its documents, the files it reads when it runs, its test data and its run history ([Gather what you know](gather-your-inputs.md)).
+
+## Light or full genome
+
+When you ask to rebuild an automation that is not a UiPath project, the agent first asks which genome you want:
+
+| | Light genome | Full genome |
+| --- | --- | --- |
+| It holds | What the automation does, every rule, and how it will be set up on UiPath. The build takes the steps from the export | Every step of the old automation as well |
+| Choose it when | You go on to the build in the same session | People will study or sign off the old automation step by step first, whoever builds it will not have the export, or the export is too large for one session to build |
+
+A test suite, a UiPath project and a request for a document always get the full genome, which is the one the other pages describe. With a light genome:
+
+1. **All questions come in one message,** before anything is written: what people do around the automation, what the export leaves open, what looks wrong, how it is set up on UiPath, and what the build may use. They take the place of the interview and of the build's own questions.
+2. **You approve the genome from one message.** It names the projects, what will differ from today, what is dropped, and what the agent decided itself. Nothing is built before your yes.
+3. **The result can be tried on stand-ins.** When a website, a web service or a desktop application cannot be reached from the build machine, the agent can write a small program that answers as the old automation expects, and run a copy of the new automation on it with invented data. This finds wrong selectors and wrongly handled answers. It does not show how the real system looks or behaves today. The agent asks you first.
+4. **The build updates the genome.** Afterwards it describes the finished automation and where each old part went. The hand-off folder holds two lists: `open-items.md`, the setup before the first run, and `live-checks.md`, what to check on the real applications. There is no completion report.
+5. **You can have the full genome afterwards.** The agent offers to write it from the finished robot. It is worth having when other people will maintain the robot or need its documentation.
+
+To change the automation later, say what should change, as with any genome. The agent asks what the change leaves open, writes it into the light genome for your approval, and the build changes the projects in place.
 
 ## What extraction asks
 
