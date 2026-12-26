@@ -35,6 +35,24 @@ const inside = (s) => { if (raise(s.steps)) (s.handlers ??= []).push({ kind: 'er
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// The numbers in what a script returns as an object: [name, 'number'] where every `return` agrees on it.
+// `code` has its texts emptied, and `known` says which process names hold numbers. Anything unclear is left out.
+function fields(code, known) {
+  const flat = (x) => { let y = x, z; do { z = y; y = y.replace(/\([^()]*\)/g, '\u0001'); } while (y !== z); return y.trim(); };
+  const local = new Map([...flat(code).matchAll(/\b(const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+)/g)].filter((m) => m[1] === 'const').map((m) => [m[2], m[3]]));
+  const number = (x, seen = []) => {
+    const e = x.trim();
+    if (/^-?\d+(\.\d+)?$/.test(e) || /^(Number|parseFloat|parseInt|Math\.\w+)\u0001$/.test(e)) return true;
+    if (/^vars\.[A-Za-z_]\w*$/.test(e)) return known(e.slice(5));
+    if (local.has(e)) return !seen.includes(e) && number(local.get(e), [...seen, e]);
+    if (/[?<>=!&|"'`[\]{}:%]/.test(e)) return false;
+    const terms = e.split('+');
+    return terms.length > 1 ? terms.every((t) => number(t, seen)) : /[^\s*/-]\s*[*/-]/.test(e);
+  };
+  const all_ = [...flat(code).matchAll(/\breturn\s*\{([^{}]*)\}/g)].map((m) => new Map(m[1].split(',').map((p) => /^\s*([A-Za-z_$][\w$]*)\s*(?::([^]*))?$/.exec(p)).filter(Boolean).map((p) => [p[1], number(p[2] ?? p[1])])));
+  return all_.length ? [...all_[0].keys()].filter((k) => all_.every((r) => r.get(k))).map((k) => [k, 'number']) : [];
+}
+
 // a step's own gap, as the user is asked about it
 const LACKS = { 'no script yet': 'what it should work out', 'no URL yet': 'the address it calls', 'no correlation reference yet': 'which message it waits for' };
 export function emit(ir, seed = {}, reserved = new Set()) {
@@ -83,6 +101,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     for (const m of code.matchAll(/(?:([*/-])\s*)?\bvars\.([A-Za-z_]\w*)(?![\w.[(])(?:\s*([*/-]))?/g)) if ((m[1] || m[3]) && !types.has(m[2])) types.set(m[2], 'number');
     const gives = new Set([...code.matchAll(/\breturn\s*(\S)/g)].map((m) => ({ '{': 'object', '[': 'array' })[m[1]]));
     if (s.out && gives.size === 1 && [...gives][0] && !types.has(s.out)) types.set(s.out, [...gives][0]);
+    if (s.out) for (const [k, t] of fields(code, (n) => types.get(n) === 'number')) if (!types.has(`${s.out}.${k}`)) types.set(`${s.out}.${k}`, t);
   }
   for (const s of all(ir)) for (const x of s.values ?? []) { const t = s.wire?.takes?.[x.name]?.type; if (x.value.name && !x.value.name.includes('.') && t && !types.has(x.value.name)) types.set(x.value.name, t); }
   for (const s of all(ir)) for (const x of [...(s.values ?? []).flatMap((x) => valueReads(x.value)), ...(s.shows ?? [])]) if (x.includes('.') && !types.has(x.split('.')[0])) types.set(x.split('.')[0], 'object');
