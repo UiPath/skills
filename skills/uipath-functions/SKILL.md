@@ -146,7 +146,7 @@ uip function init                    # Python only — entry-points.json, projec
 uip function serve [--port 7070] [--runtime node|deno]   # JS/TS only — local HTTP server, hot reload
 uip function run                     # both languages — one-shot local execution
 uip function pack [--nolock]         # build the .nupkg
-uip function publish [--feed-id <FEED_ID>]      # upload package to a process feed
+uip function publish [--feed-id <FEED_ID>]      # upload package to a process feed (--feed-id is JS/TS only; Python: -t tenant, -w personal workspace, -f <FOLDER_NAME>)
 uip function push --project-id <PROJECT_ID> [--ignore-resources]   # both languages — sync sources to Studio Web; Python also imports bindings.json resources (--ignore-resources skips)
 uip function runtime-install         # JS/TS — one-time runtime pre-install (otherwise downloaded on first serve/run)
 ```
