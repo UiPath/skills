@@ -44,6 +44,7 @@ export function misread(ir, held = new Map()) {
   errors.push(...handBack(ir, every, held));
   if (errors.length) return errors;
   goesOn(ir);
+  handOn(ir, every);
   const set = new Set([...held.keys(), ...takes(ir), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
   const pressed = new Set(every.filter((s) => s.out && isForm(s)).map((s) => s.out));
   for (const s of every) if (s.out && !isForm(s)) pressed.delete(s.out);
@@ -243,6 +244,14 @@ function goesOn(ir) {
     if (after.some((k) => readsOf(k).some((n) => names.has(n.split('.')[0])))) h.rejoins = true;
     else (ir.maybeEmpty ??= []).push(`${[...names].join(', ')} (line ${h.n ?? s.n} "${h.src ?? s.src}" sets it, that path ends there, and nothing reads it: say what happens next, or read it in a later step)`);
   }
+}
+
+// What the start brings and nothing reads goes to the one agent or queue step that is given nothing yet: it has to work on something.
+function handOn(ir, every) {
+  const empty = every.filter((s) => s.t === 'task' && s.el && !s.bind && !s.uses && /AgentJob|QueueItem/.test(s.el.id) && !s.values?.length && !s.tells?.length);
+  if (empty.length !== 1) return;
+  const used = new Set([...reads(ir), ...every.flatMap((s) => s.tells ?? [])].map((x) => x.split('.')[0])), left = [...new Set(takes(ir))].filter((n) => !used.has(n));
+  if (left.length) empty[0].values = left.map((name) => ({ name, value: { name }, n: empty[0].n, src: empty[0].src }));
 }
 
 const takes = (ir) => ir.starts.flatMap((s) => s.takes.map((x) => x.name));

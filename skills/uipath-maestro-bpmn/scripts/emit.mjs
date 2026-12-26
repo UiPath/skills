@@ -181,7 +181,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   let here = ir.paths[0].starts; // the starts of the path being written
   // what comes with an event that starts the process is kept in a variable, which connecting the start fills
   const brought = new Set();
-  const arrives = (name, start) => { brought.add(name); const x = taken.get(v(name)) ?? v(name), n = ir.unbound.find((k) => k.id === start._id); if (x === v(name)) declare(name); if (n) n.sets = [...new Set([...(n.sets ?? []), x])]; else ir.openValues.push(`${name} (comes with "${start.label}")`); };
+  const arrives = (name, start) => { brought.add(name); const x = taken.get(v(name)) ?? v(name), n = ir.unbound.find((k) => k.id === start._id); if (x === v(name)) declare(name); if (n) n.sets = [...new Set([...(n.sets ?? []), x])]; else { ir.openValues.push(`${name} (comes with "${start.label}")`); (start.brings ??= []).push(name.replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase()); } };
   // Only a start reads an input of the process, so it hands it on in a variable. Two starts that take the same thing, or a step that
   // changes it, share that variable.
   const input = (name, starts, shared = starts.length > 1) => {
@@ -396,9 +396,11 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     return `${pad}.choose(${q(gid)}, [\n${arms.join('\n')}\n${pad}], { name: ${q(short(s.arms[0]?.says ?? s.arms[0]?.text ?? 'Decision') + '?')}${s.inclusive ? ', inclusive: true' : ''} })`;
   }).filter(Boolean).join('\n'); }
   ir.unbound = []; ir.openValues = [...(ir.maybeEmpty ?? [])]; ir.conditions = []; ir.blanks = []; ir.timeless = []; ir.times = [...ir.startTimes];
+  for (const s of ir.starts) if (s.without) ir.openValues.push(`${s.without.join(', ')} (nothing brings ${s.without.length > 1 ? 'them' : 'it'} when "${s.label}" starts the process: find ${s.without.length > 1 ? 'them' : 'it'} in a step first)`);
   for (const s of ir.starts) if (needsResource(s.el)) unbound(s.label, s.el, s._id);
   for (const s of ir.starts) if (s.untimed) { ir.openValues.push(`${s.label} (no time given, so it runs every day for now)`); ir.timeless.push({ step: s.label, does: 'runs every day' }); }
   for (const name of new Set(ir.starts.flatMap((s) => s.takes.map((x) => x.name)))) { const by = ir.starts.filter((s) => s.takes.some((x) => x.name === name)), own = by.filter(plain); if (own.length) input(name, own, by.length > 1); by.filter((s) => !plain(s)).forEach((s) => arrives(name, s)); }
+  for (const s of ir.starts) if (s.brings) { ir.blanks.push({ step: s.label, lacks: `what sends it, with ${s.brings.join(', ').replace(/, ([^,]*)$/, ' and $1')}` }); delete s.brings; }
   // each path with the start it opens on; other starts of it lead into the same place, through a merge
   const parts = ir.paths.map((p) => {
     here = p.starts;

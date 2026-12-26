@@ -144,7 +144,7 @@ function tidy(lines, typed) {
     }
     const parent = lines.slice(0, k).reverse().find((x) => x.ind < l.ind), under = parent && TAG.test(parent.s), ends = parent && /^end\b/i.test(parent.s);
     // "end: return risk", and "return risk" with no "end:" above it
-    if ((m = /^end:?\s*return\s+(.+)$/i.exec(l.s)) && parts(m[1]).every((x) => /^[\p{L}_][\p{L}\p{N}_.]*(\s*(\(|=).*)?$/u.test(x) && (x.includes('=') || holds(x)))) { put(k, { s: 'end' }, { s: `return ${m[1]}`, ind: l.ind + 2 }); k--; continue; }
+    if ((m = /^end:?\s*return\s+(.+)$/i.exec(l.s)) && parts(m[1]).every((x) => /^[\p{L}_][\p{L}\p{N}_.]*( [\p{L}\p{N}_]+){0,3}(\s*(\(|=).*)?$/u.test(x)) && parts(m[1]).some((x) => x.includes('=') || holds(x))) { put(k, { s: 'end' }, { s: `return ${m[1]}`, ind: l.ind + 2 }); k--; continue; }
     if ((m = /^return\s+(.+)$/i.exec(l.s)) && !ends && !under && !TAG.test(l.s) && parent) { put(k, { s: 'end' }, { s: l.s, ind: l.ind + 2 }); k--; continue; }
     // "return result = "blocked"" sets it first
     if (m && ends && parts(m[1]).some((x) => /^[^"=]+=(?!=)/.test(x))) {
@@ -504,6 +504,11 @@ export function parse(text) {
   // the paths of the process: each has its steps, and one start or more that lead into them
   const paths = []; let starts = [];
   for (const w of whens) { const { steps, on, ...start } = w; starts.push(start); if (!on) { paths.push({ starts, steps: steps.filter((k) => !isHandler(k)) }); starts = []; } }
+  // starts that lead into the same steps share one "take": each brings those values, but for a schedule, which brings nothing
+  for (const p of paths) {
+    const said = p.starts.filter((s) => s.takes.length), names = said[0]?.takes.map((x) => x.name);
+    if (said.length === 1) for (const s of p.starts) if (!s.takes.length) { if (/TimerEventDefinition/.test(s.pin)) s.without = names; else s.takes = said[0].takes.map((x) => ({ ...x })); }
+  }
   // every handler, now that its place is known
   const walk = (list) => { for (const k of list) { if (isHandler(k)) settle(k); for (const x of ['steps', 'handlers']) if (k[x]) walk(k[x]); k.branches?.forEach(walk); k.arms?.forEach((a) => walk(a.steps)); } };
   paths.forEach((p) => walk(p.steps)); walk(anywhere);
