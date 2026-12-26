@@ -8,7 +8,7 @@ Build it with `uipath-genome`. Change it with `uipath-planner`. -->
 |---|---|
 | Source | {migration: {framework}, {release or export name, version, date}: `{path}`} {new automation: the request of YYYY-MM-DD: `{path of each file of it}`} |
 | Other documents | {each with what it settled, or "none"} |
-| For the build | {where the robot runs; the package versions; the project folder; the applications in reach, and whether and with which data it may run on them, and for each of the others whether it may make a stand-in: for a run, for the selectors alone, or not; what it may create in the tenant; the robot accounts, machines and rights the answers name} {migration: the pack read; when the old automation stops, and what keeps the two apart while both run} |
+| For the build | {where the robot runs; the package versions; the project folder; the applications in reach, and whether and with which data it may run on them, and for each of the others whether it may make a stand-in: for a run, for the selectors alone, or not; what it may create in the tenant, and run there for a test; the services and connections the tenant has; the robot accounts, machines and rights the answers name} {migration: the pack read; when the old automation stops, and what keeps the two apart while both run} |
 | Approved | {"not yet", or YYYY-MM-DD by role} |
 | State | {"before the build", or "as built YYYY-MM-DD, decisions 1 to {last # the projects hold}": `path to the projects`} |
 | Hand-off | {"written by the build" until then; after it, the paths of `open-items.md`, what has to exist before the first run, and `live-checks.md`, what only the real applications can show} |
@@ -51,8 +51,10 @@ Build it with `uipath-genome`. Change it with `uipath-planner`. -->
 
 ### Projects
 
-| Project | Kind | What it does and hands on | Takes over from the source {migration only} |
+| Project | Kind | What it does and hands on {new automation: with the numbers of its steps} | Takes over from the source {migration only} |
 |---|---|---|---|
+
+{several projects: the solution they are delivered in, or "separate packages"}
 
 ### Between the Projects
 

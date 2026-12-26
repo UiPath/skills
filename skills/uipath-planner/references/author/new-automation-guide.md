@@ -7,7 +7,7 @@ A new automation has no export, so its light genome holds the steps too: what is
 | Phase | Condition | Read |
 |---|---|---|
 | start | — | every file of the request; the [template](../../assets/templates/light-genome-template.md); [author-guide.md](author-guide.md) § Step 6, its item "What the description rules out", and § Step 8, its list of gaps; [genome-questions-guide.md](../shared/genome-questions-guide.md) § What settles an entry and § What no single step shows; [light-genome-guide.md](../extract/light-genome-guide.md) § 4. Get it approved |
-| start | a step reads documents, judges or classifies, waits for a person, calls an API or works in a SaaS system, or the request names a product other than a robot | [skill-mapping-guide.md](../shared/skill-mapping-guide.md) § Decision Tree for Ambiguous Steps |
+| start | a step reads documents, judges or classifies, decides by a table the business maintains, waits for a person, needs a page for people, calls an API or works in a SaaS system, or the request names a product other than a robot | [skill-mapping-guide.md](../shared/skill-mapping-guide.md) § Decision Tree for Ambiguous Steps |
 | start | the robot runs on Automation Suite or a standalone Orchestrator | [platform-availability-guide.md](../shared/platform-availability-guide.md) § Gating Rules and § Availability Matrix, the rows of the services used |
 
 ## Steps
@@ -23,7 +23,7 @@ Before anything is written, every question a person has to answer, in the words 
 1. **The gaps** of author-guide.md § Step 8, and what the run does on finding each state that its § Step 6 names.
 2. **What no single step shows:** the runs of that section, and what each leaves behind; where something waits for a person or for another system, what goes on meanwhile, and what the next run finds.
 3. **What people do around the automation:** who makes each input, what they do with each result, and what they do with an item the robot leaves or fails.
-4. **What the build needs, where the request does not say it:** where the robot runs; the applications the build can reach, and whether it may run the robot on them and with which data; who may receive what a test run sends; what it may create in the tenant, and which of the services and connections the parts need it has; the folder for the projects; the team's preferences file.
+4. **What the build needs, where the request does not say it:** where the robot runs; the applications the build can reach, and whether it may run the robot on them and with which data; who may receive what a test run sends; what it may create in the tenant, and whether a part that runs only there (a flow, an agent, a business rule) may be uploaded and run for a test; which of the services and connections the parts need the tenant has; the folder for the projects; the team's preferences file.
 
 What you are nearly sure of goes into one list of plain statements to confirm or correct. A technical choice the user leaves to you is no question: it is a decision, written with its reason. Answers are checked as § What settles an entry states, and what they open is asked again, until nothing is open.
 
@@ -47,6 +47,6 @@ As [light-genome-guide.md § 4. Get it approved](../extract/light-genome-guide.m
 
 ### 5. Hand over
 
-Invoke `uipath-genome` with `build "<GENOME_MD>"` and the user's request quoted verbatim, in the same session; it has the robot built by an agent that starts with the genome. Not installed → say the build needs it.
+Invoke `uipath-genome` with `build "<GENOME_MD>"` and the user's request quoted verbatim, in the same session; it has it built by agents that start with the genome. Not installed → say the build needs it.
 
 A change later, and the full genome for documentation once the robot is built: [light-genome-guide.md](../extract/light-genome-guide.md) § A Change Later and § The Full Genome After the Build, with the request in the place of the export.
