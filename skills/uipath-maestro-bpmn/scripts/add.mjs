@@ -34,7 +34,7 @@ const shift = (l) => l.replace(/^line (\d+)/, (_, n) => `line ${n - 1}`);
 const edited = join(temp, `${name}.bpmn.ts`);
 const [list] = await Promise.all([elementList(run), cli('Decompile', ['decompile', bpmn, '-o', edited, '--output', 'json'])]);
 const ir = { name: 'Added', start: 'Added', when: { n: o.n, src: o.src, pin: o.pin, at: 'start' }, steps: o.steps, anywhere: o.anywhere, end: 'Added end', startTimes: [] };
-const unknown = {}, errors = [...o.errors, ...checkOutline(ir, list, unknown), ...(o.anywhere.length ? ['an "anywhere" handler covers the whole process and cannot be added after a step'] : [])];
+const unknown = {}, errors = [...o.errors, ...checkOutline(ir, list, unknown), ...(o.anywhere.length ? ['an "anywhere" handler covers the whole process and cannot be added after a step'] : []), ...all(ir).filter((s) => s.returns).map((s) => `line ${s.n} "${s.src}": what the process returns is changed in its .bpmn.ts, not here`)];
 if (errors.length) fail('outline', FIX, { lines: errors.map(shift), ...(Object.keys(unknown).length ? { available: unknown } : {}) });
 if (ended(ir.steps)) fail('outline', 'Every path of the new steps ends, so nothing would reach the step after them. Let one path go on.');
 ir.startEl = ir.when.el; ir.startTarget = ir.when.target;

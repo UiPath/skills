@@ -14,7 +14,7 @@ const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
 const { moment, parse, schedule, short, uncomment, valueOf } = await load("outline.mjs");
 const { checkOutline, normalize } = await load("elements.mjs");
 const { emit } = await load("emit.mjs");
-const { misread, plan, uncaught } = await load("plan.mjs");
+const { misread, plan, returning, uncaught } = await load("plan.mjs");
 const { binder, operationPage } = await load("bind.mjs");
 const { insert, scan } = await load("splice.mjs");
 const { lookup, need, words } = await load("lookup.mjs");
@@ -42,7 +42,7 @@ const build = (outline, list = LIST) => {
   const o = parse(outline);
   const ir = { name: "P", start: short(o.trigger), when: { n: o.n, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: o.anywhere, end: "Done", startTimes: [] };
   const available = {};
-  const errors = [...o.errors, ...checkOutline(ir, normalize(list), available), ...misread(ir)];
+  const errors = [...o.errors, ...checkOutline(ir, normalize(list), available), ...misread(ir), ...returning(ir)];
   if (errors.length) return { errors, available };
   ir.startEl = ir.when.el;
   ir.startTarget = ir.when.target;
@@ -313,6 +313,31 @@ test("a fail in a loop has to be caught, in the loop or around it", () => {
   assert.match(said(loop + rest).join(), /^line 5 "fail: bad document": nothing catches this.*Add "on error bad document:"/);
   assert.match(said(loop + "    on error something else:\n      end: stopped\n" + rest).join(), /line 5/);
   for (const text of [loop + "    on error Bad document:\n      end: stopped\n" + rest, loop + "    on error:\n      fail: bad document\n" + rest, loop + rest + "on error bad document:\n  end: stopped", loop.replace("fail: bad document", "stop everything") + rest, "  if x is y:\n    fail: bad document\n" + rest]) assert.deepEqual(said(text), [], text);
+});
+
+test("code says which of its names are numbers, and whether it gives an object", () => {
+  const on = (js) => build(`when checkout starts [bpmn:StartEvent]:\n  result = work out price [BPMN.ScriptTask]\n    js: ${js}\n  end: done\n    return result`).source;
+  const price = build("when checkout starts [bpmn:StartEvent]:\n  result = work out price [BPMN.ScriptTask]\n    js: X\n  end: done\n    return result".replace("X", 'const saved = vars.total * (vars.tier === "gold - 1" ? 0.1 : 0.02); return { price: vars.total - saved, saved };')).source;
+  assert.match(price, /\.input\("total", "number"\)/);
+  assert.match(price, /\.input\("tier", "string"\)/);
+  assert.match(price, /\.output\("resultOut", "object"/);
+  assert.match(on("return [vars.name];"), /\.output\("resultOut", "array"/);
+  assert.match(on('return vars.name + "-" + vars.city;'), /\.input\("name", "string"\)[^]*\.output\("resultOut", "string"/);
+});
+
+test("the end of the process gives back what is named under it, and no other end does", () => {
+  const head = "when checkout starts [bpmn:StartEvent]:\n", two = "  if order total < 0:\n    final price = 0\n    end: refused\n      return final price\n  final price = order total\n  saved = 3\n  end: done\n    return final price, saved";
+  const { source } = build(head + two);
+  assert.match(source, /\.output\("finalPriceOut", "number", \{ name: "finalPrice" \}\)/, "two ends share it, so it belongs to neither");
+  assert.match(source, /\.output\("savedOut", "number", \{ name: "saved", elementId: "done" \}\)/);
+  assert.equal(source.match(/"var":"finalPriceOut"/g).length, 2);
+  assert.match(source, /"source":"=js:vars\.saved","var":"savedOut"/);
+  const { source: twice } = build(head + "  end: done\n    return price.total, tax.total");
+  assert.match(twice, /name: "priceTotal"[^]*name: "taxTotal"/);
+  const said = (text) => (build(head + text).errors ?? []).join();
+  assert.equal(said(two), "");
+  for (const text of ["  group Paying:\n    end: done\n      return a", "  for each x in xs:\n    end: done\n      return a", "  in parallel:\n    branch:\n      end: done\n        return a\n    branch:\n      b = 1"]) assert.match(said(text), /only a plain "end:" of the whole process/, text);
+  assert.match(said("  end: done\n    return a + 1"), /names of the values/);
 });
 
 test("a draft looks nothing up and answers with its one message, and is built on by the same command", posix, (t) => {

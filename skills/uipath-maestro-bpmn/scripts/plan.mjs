@@ -74,6 +74,7 @@ export function misread(ir, held = new Map()) {
   for (const s of every) {
     for (const x of s.values ?? []) value(x, x.value);
     if (s.shows) s.shows = s.shows.map((n) => typed(s, read(n)));
+    if (s.returns) s.returns = s.returns.map((n) => typed(s, read(n)));
     if (s.script) s.script = s.script.replace(/\bvars\.[\w.]+/g, (n) => typed(s, read(n.slice(5))).replace(/^/, 'vars.'));
     if (s.t === 'loop') s.list = typed(s, s.list);
     const lines = [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => [a, 'text', a]), ...(s.until ? [[s, 'until', s.untilAt]] : [])];
@@ -114,6 +115,13 @@ export function uncaught(ir) {
     }
   };
   walk(ir.steps, codes(ir.anywhere), false);
+  return errors;
+}
+// Only an end of the process itself gives something back: one in a stage, a loop or a branch ends that part alone.
+export function returning(ir) {
+  const errors = [], own = new Set(), walk = (steps) => { for (const s of steps ?? []) { own.add(s); if (s.t === 'choose' || s.t === 'race') s.arms.forEach((a) => walk(a.steps)); if (s.t === 'repeat') walk(s.steps); (s.handlers ?? []).forEach((h) => walk(h.steps)); } };
+  walk(ir.steps);
+  for (const s of all(ir)) if (s.returns && (!own.has(s) || s.target?.def || s.el?.kind === 'action')) errors.push(`line ${s.n} "${s.src}": only a plain "end:" of the whole process can return values. Keep them with "name = …" and return them where the process ends`);
   return errors;
 }
 // { step, who } of each task the user has to assign, in words.
@@ -158,7 +166,7 @@ function reads(ir, but = [], conditions = true) {
   const out = [];
   for (const s of all(ir)) {
     if (!but.includes(s)) for (const x of s.values ?? []) out.push(...valueReads(x.value));
-    out.push(...valueReads(s.assign), ...(s.shows ?? []), ...(s.script ? valueReads({ js: s.script }) : []));
+    out.push(...valueReads(s.assign), ...(s.shows ?? []), ...(s.returns ?? []), ...(s.script ? valueReads({ js: s.script }) : []));
     if (s.t === 'loop') out.push(s.list);
     if (conditions) for (const t of [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), ...(s.until ? [s.until] : [])]) {
       const c = condition(t);
