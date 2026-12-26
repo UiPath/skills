@@ -2195,5 +2195,18 @@ test("a path that only ends is pointed out without asking for a second run", pos
   const s = sandbox(t), o = "when leave asked [bpmn:StartEvent]:\n  take employee\n  decision = manager decides [Actions.HITL]\n  if decision is approve:\n    book leave [bpmn:Task]\n    end: booked\n  else:\n    end: rejected\n";
   const r = s.run(["--name", "Claims"], ON, o).json();
   assert.deepEqual(r.onlyEnds, ['"else" (line 8): nothing is done here, it only ends']); assert.equal(r.openValues, undefined);
+  const only = sandbox(t), look = only.run(["--name", "Claims", "--model-only"], ON, o).json();
+  assert.deepEqual(JSON.parse(readFileSync(resolve(only.work, look.result), "utf8")).onlyEnds, r.onlyEnds, "a first look keeps it in the result file");
   assert.match(r.next, /^When the request says something happens at a line in `onlyEnds`.* Otherwise change nothing: your whole reply is/);
+});
+
+test("code that parses a web request's answer reads it as it comes", () => {
+  const list = { Entries: [...LIST.Entries, el("Intsvc.UnifiedHttpRequest", [at("step", "bpmn:ServiceTask")])] };
+  const s = (js, step = "weather = get weather", keep = "") => build(`when run starts [bpmn:StartEvent]:\n  ${step} [Intsvc.UnifiedHttpRequest]\n    url = "https://example.com/a"\n${keep}  advice = work it out [BPMN.ScriptTask]\n    js: ${js}\n  end: done\n    return advice`, list);
+  const run = (js, weather) => new Function("vars", s(js).ir.paths[0].steps.find((k) => k.script).script)({ weather }), now = { current: { t: 7 } };
+  for (const js of ["return JSON.parse(weather).current.t", "return JSON.parse(weather.body).current.t", "return JSON.parse(weather.content).current.t", "return weather.body.current.t", "return JSON.parse(vars.weather).current.t", "const w = typeof weather === 'string' ? JSON.parse(weather) : weather; return w.current.t"]) assert.equal(run(js, now), 7, js);
+  assert.equal(run("return JSON.parse(weather).current.t", JSON.stringify(now)), 7, "an answer that is a text is parsed");
+  assert.equal(run("return JSON.parse(weather.body).current.t", { body: JSON.stringify(now) }), 7, "a field called body is kept");
+  assert.equal(run("return weather.body", { body: "text" }), "text");
+  assert.match(s("return JSON.parse(weather).current.t", "get weather", "    weather <- weather\n").errors.join(), /say which is meant/);
 });
