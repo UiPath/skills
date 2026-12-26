@@ -27,6 +27,15 @@ export function strays(code) {
 }
 // `error` is held as an object already, so parsing it again would fail.
 export const ofError = (code) => code.replace(/\bvars\.Error\b/g, 'vars.error').replace(/\bJSON\.parse\(\s*(?:String\(\s*vars\.error\s*\)|vars\.error)(?:\s*(?:\|\||\?\?)\s*(?:"[^"]*"|'[^']*'))?\s*\)/g, 'vars.error');
+// Whether every value the code gives back is plainly a list, a text or a number: one with no fields to keep apart.
+export function fieldless(code) {
+  let x = code.replace(/\/\/[^\n]*|\/\*[^]*?\*\//g, ' ').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, '""');
+  // what stands in brackets says nothing about what comes out, and holds the returns of inner functions
+  for (let was; was !== x;) { was = x; x = x.replace(/\([^()]*\)/g, '\u0001'); }
+  const inner = /(?:=>|\bfunction\b)/.test(x), is = (v) => /^(\[|""|-?\d)/.test(v) || /\.(map|filter|sort|concat|slice|splice|split|reverse|flatMap|flat|join|trim|toUpperCase|toLowerCase|toFixed|toString|toISOString|replace|replaceAll)\u0001$/.test(v) || /\.length$/.test(v);
+  const all = [...x.matchAll(/\breturn\b\s*([^;\n}]*)/g)].map((m) => m[1].trim()), made = (n) => new RegExp(`\\b(?:const|let|var)\\s+${n}\\s*=\\s*([^;\\n]*)`).exec(x)?.[1].trim() ?? '';
+  return !inner && all.length > 0 && all.every((v) => is(v) || (/^[A-Za-z_$][\w$]*$/.test(v) && is(made(v))));
+}
 // The fields of the object the code gives, when every `return` spells one out; else null.
 export function gives(code) {
   let x = code.replace(/\/\/[^\n]*|\/\*[^]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, (m) => (/^["']/.test(m) && /^[A-Za-z_$][\w$]*$/.test(m.slice(1, -1)) ? `"${m.slice(1, -1)}"` : m[0] === '/' ? ' ' : '""'));

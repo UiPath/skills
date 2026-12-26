@@ -2104,3 +2104,23 @@ test("the words of an operation that was asked for find the one that was meant",
   const { ir } = build("when run starts [bpmn:StartEvent]:\n  post late notice [Intsvc.ActivityExecution -> Team (Shared): send-message]"), wrong = await binder(run, ".", {}).bind(ir);
   assert.match(wrong.join(), /it has send-message-to-user \([^)]*\), send-reply/);
 });
+
+test("what a script gives is kept whole when the outline says so, and a field it doesn't give is refused", () => {
+  const s = (code, ...sets) => build(`when run starts [bpmn:StartEvent]:\n  take people (list)\n  sort them [BPMN.ScriptTask]\n    js: ${code}\n${sets.map((x) => `    ${x}\n`).join("")}  end: done\n    return ${sets[0].split(" ")[0]}`);
+  const list = "return people.map((p) => { return p.toUpperCase(); })", whole = /outputs: \{ "upper(Result)?": "=result\.response" \}/;
+  for (const x of ["result.response", "result", "response", "output", "upper"]) assert.match(s(list, `upper <- ${x}`).source, whole, x);
+  assert.match(s("const x = people.filter((p) => p); return x", "upper <- upper").source, whole);
+  assert.match(s(list, "upper <- names").errors.join(), /one value, with no fields/);
+  const object = "return { names: people, total: 1 }";
+  assert.match(s(object, "upper <- result.names").source, /"upper": "=result\.response\.names"/);
+  assert.match(s(object, "upper <- people").errors.join(), /gives no "people"; it gives names, total/);
+  assert.match(s("return { result: 1 }", "upper <- result").source, /=result\.response\.result"/);
+  assert.match(s("return people[0]", "upper <- name").source, /=result\.response\.name"/, "what isn't known is not refused");
+});
+
+test("a step still open after the user answered is to be settled, not only reported again", posix, (t) => {
+  const s = sandbox(t), o = "when a claim arrives [bpmn:StartEvent]:\n  post it [Intsvc.ActivityExecution]\n", args = ["--name", "Claims"];
+  s.run(args, { FAKE_LOGIN: "Logged in", FAKE_BUILT: "<one/>" }, o);
+  const next = s.run(args, { FAKE_LOGIN: "Logged in", FAKE_BUILT: "<one/>", FAKE_CLOUD: "<one/>" }, o).json().next;
+  assert.match(next, /told you to decide is never left open/); assert.match(next, /Otherwise your whole reply/);
+});
