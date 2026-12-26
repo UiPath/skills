@@ -142,7 +142,7 @@ def main() -> None:
     if not any(works(graph, graph.after(event, frozenset({reply}))) for event, _, _ in nudges):
         fail("no reminder goes out while the process keeps waiting")
     if not deadlines:
-        fail("nothing ends the wait when the deadline passes")
+        fail(f"nothing ends the wait when the deadline passes; while it waits these run: {[graph.name(e) for e, _, _ in timers]}")
     for event, on, _ in deadlines:
         if graph.repeats(on) and starts_over(timer_of(graph.by_id[event])):
             fail(f"the deadline {graph.name(event)!r} starts over each time the process waits again, so nudges push it back and it may never come")

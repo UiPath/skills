@@ -36,8 +36,10 @@ def registry() -> set[str]:
 def grade(text: str, known: set[str]) -> list[str]:
     wrong = [f"{name} does not exist" for name in sorted(set(NAME.findall(text)) - known)]
     lines = [line for line in text.splitlines() if NAME.search(line)]
-    for need, (about, right) in NEEDS.items():
-        named = {n for line in lines if re.search(about, line, re.IGNORECASE) for n in NAME.findall(line)}
+    # "one line for each": bare names in the order of the question say it too
+    bare = len(lines) == len(NEEDS) and not any(re.search(about, line, re.IGNORECASE) for about, _ in NEEDS.values() for line in lines)
+    for at, (need, (about, right)) in enumerate(NEEDS.items()):
+        named = {n for i, line in enumerate(lines) if (i == at if bare else re.search(about, line, re.IGNORECASE)) for n in NAME.findall(line)}
         if not named & right:
             wrong.append(f"{need}: expected {' or '.join(sorted(right))}, the line names {sorted(named) or 'nothing'}")
     return wrong

@@ -15,7 +15,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from _shared.bpmn_check import fail, parse_bpmn  # noqa: E402
+from _shared.bpmn_check import fail, open_events, parse_bpmn  # noqa: E402
 from _shared.check_no_outline_boxes import findings  # noqa: E402
 
 
@@ -26,6 +26,7 @@ def main() -> None:
     asked = parser.parse_args()
     path, root = parse_bpmn(asked.name)
     lost, left = findings(root)
+    left += [event.get("name") or event.get("id") or "?" for event in open_events(root)]
     still = [step for step in lost + left if not (asked.open and re.search(asked.open, step or "", re.IGNORECASE))]
     if still:
         fail(f"{path}: still to connect after the user answered: {', '.join(still)}")

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="LeaveRequestBpmn" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="name" name="name" type="string" elementId="Event_start" />
+        <uipath:input id="days" name="days" type="integer" elementId="Event_start" />
+        <uipath:inputOutput id="nameIn" name="nameIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="daysIn" name="daysIn" type="integer" elementId="Event_start" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="managerDecidesOnLeave" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Leave is asked for">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="48348c53-0b74-4931-bbee-26b5983c2410" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="name" type="string" source="=vars.name" var="nameIn" />
+          <uipath:output name="days" type="integer" source="=vars.days" var="daysIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_managerDecidesOnLeave</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="managerDecidesOnLeave" name="Manager decides on leave">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"17f1e896-130f-5895-a56e-4e34056e648c","fields":[{"id":"name","label":"Name","type":"string","direction":"input","binding":"vars.nameIn"},{"id":"days","label":"Days","type":"number","direction":"input","binding":"vars.daysIn"}],"outcomes":[{"id":"approve","name":"approve","type":"string","isPrimary":true,"action":"Continue"},{"id":"reject","name":"reject","type":"string","isPrimary":false,"action":"Continue"},{"id":"escalate","name":"escalate","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="17f1e896-130f-5895-a56e-4e34056e648c" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"name":"vars.nameIn","days":"vars.daysIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Manager decides on leave" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"name":{"type":"string","title":"Name"},"days":{"type":"number","title":"Days"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"name":"=js:vars.nameIn","days":"=js:vars.daysIn"}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_managerDecidesOnLeave</bpmn:incoming>
+      <bpmn:outgoing>Flow_managerDecidesOnLeave_decisionIsApprove</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsApprove" name="Decision is approve?" default="Flow_decisionIsApprove_decisionIsReject">
+      <bpmn:incoming>Flow_managerDecidesOnLeave_decisionIsApprove</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsApprove_bookLeave</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsApprove_decisionIsReject</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="bookLeave" name="Book leave">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsApprove_bookLeave</bpmn:incoming>
+      <bpmn:outgoing>Flow_bookLeave_leaveBooked</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="leaveBooked" name="Leave booked">
+      <bpmn:incoming>Flow_bookLeave_leaveBooked</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="decisionIsReject" name="Decision is reject?" default="Flow_decisionIsReject_passRequestToHr">
+      <bpmn:incoming>Flow_decisionIsApprove_decisionIsReject</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsReject_sendRequestBack</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsReject_passRequestToHr</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="sendRequestBack" name="Send request back">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsReject_sendRequestBack</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendRequestBack_requestReturned</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="requestReturned" name="Request returned">
+      <bpmn:incoming>Flow_sendRequestBack_requestReturned</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="passRequestToHr" name="Pass request to HR">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsReject_passRequestToHr</bpmn:incoming>
+      <bpmn:outgoing>Flow_passRequestToHr_passedToHr</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="passedToHr" name="Passed to HR">
+      <bpmn:incoming>Flow_passRequestToHr_passedToHr</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_managerDecidesOnLeave" sourceRef="Event_start" targetRef="managerDecidesOnLeave" />
+    <bpmn:sequenceFlow id="Flow_managerDecidesOnLeave_decisionIsApprove" sourceRef="managerDecidesOnLeave" targetRef="decisionIsApprove" />
+    <bpmn:sequenceFlow id="Flow_decisionIsApprove_bookLeave" name="Decision is approve" sourceRef="decisionIsApprove" targetRef="bookLeave">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "approve"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_bookLeave_leaveBooked" sourceRef="bookLeave" targetRef="leaveBooked" />
+    <bpmn:sequenceFlow id="Flow_decisionIsApprove_decisionIsReject" name="Otherwise" sourceRef="decisionIsApprove" targetRef="decisionIsReject" />
+    <bpmn:sequenceFlow id="Flow_decisionIsReject_sendRequestBack" name="Decision is reject" sourceRef="decisionIsReject" targetRef="sendRequestBack">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "reject"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_sendRequestBack_requestReturned" sourceRef="sendRequestBack" targetRef="requestReturned" />
+    <bpmn:sequenceFlow id="Flow_decisionIsReject_passRequestToHr" name="Otherwise" sourceRef="decisionIsReject" targetRef="passRequestToHr" />
+    <bpmn:sequenceFlow id="Flow_passRequestToHr_passedToHr" sourceRef="passRequestToHr" targetRef="passedToHr" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_bookLeave" bpmnElement="bookLeave"><dc:Bounds x="588" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_decisionIsApprove" bpmnElement="decisionIsApprove"><dc:Bounds x="488" y="445" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_decisionIsReject" bpmnElement="decisionIsReject"><dc:Bounds x="613" y="445" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="452" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_leaveBooked" bpmnElement="leaveBooked"><dc:Bounds x="738" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_managerDecidesOnLeave" bpmnElement="managerDecidesOnLeave"><dc:Bounds x="338" y="430" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_passedToHr" bpmnElement="passedToHr"><dc:Bounds x="888" y="452" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_passRequestToHr" bpmnElement="passRequestToHr"><dc:Bounds x="738" y="430" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_requestReturned" bpmnElement="requestReturned"><dc:Bounds x="888" y="322" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_sendRequestBack" bpmnElement="sendRequestBack"><dc:Bounds x="738" y="300" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_bookLeave_leaveBooked" bpmnElement="Flow_bookLeave_leaveBooked"><di:waypoint x="688" y="232" /><di:waypoint x="738" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsApprove_bookLeave" bpmnElement="Flow_decisionIsApprove_bookLeave"><di:waypoint x="538" y="470" /><di:waypoint x="562" y="470" /><di:waypoint x="562" y="232" /><di:waypoint x="588" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsApprove_decisionIsReject" bpmnElement="Flow_decisionIsApprove_decisionIsReject"><di:waypoint x="538" y="470" /><di:waypoint x="613" y="470" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsReject_passRequestToHr" bpmnElement="Flow_decisionIsReject_passRequestToHr"><di:waypoint x="663" y="470" /><di:waypoint x="738" y="470" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsReject_sendRequestBack" bpmnElement="Flow_decisionIsReject_sendRequestBack"><di:waypoint x="663" y="470" /><di:waypoint x="712" y="470" /><di:waypoint x="712" y="340" /><di:waypoint x="738" y="340" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_managerDecidesOnLeave" bpmnElement="Flow_Event_start_managerDecidesOnLeave"><di:waypoint x="288" y="470" /><di:waypoint x="338" y="470" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_managerDecidesOnLeave_decisionIsApprove" bpmnElement="Flow_managerDecidesOnLeave_decisionIsApprove"><di:waypoint x="438" y="470" /><di:waypoint x="488" y="470" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_passRequestToHr_passedToHr" bpmnElement="Flow_passRequestToHr_passedToHr"><di:waypoint x="838" y="470" /><di:waypoint x="888" y="470" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_sendRequestBack_requestReturned" bpmnElement="Flow_sendRequestBack_requestReturned"><di:waypoint x="838" y="340" /><di:waypoint x="888" y="340" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

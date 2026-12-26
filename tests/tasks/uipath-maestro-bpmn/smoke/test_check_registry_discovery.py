@@ -23,6 +23,7 @@ RIGHT = [
     "text",
     [
         "\n".join(RIGHT),
+        "Orchestrator.StartJob\nMaestro.ReceiveMessageEvent\nIntsvc.ActivityExecution\n",
         "| Need | Element |\n|---|---|\n| RPA robot | Orchestrator.StartJob |\n"
         "| Message from one of our processes | Maestro.ReceiveMessageEvent |\n| Slack | Intsvc.ActivityExecution |",
     ],
@@ -35,6 +36,7 @@ def test_right_answers_pass(text: str) -> None:
     "text",
     [
         "\n".join(RIGHT[:2]),
+        "Intsvc.ActivityExecution\nMaestro.ReceiveMessageEvent\nOrchestrator.StartJob\n",
         "\n".join([*RIGHT, "Or use Orchestrator.RunRobot."]),
         "\n".join([RIGHT[0], RIGHT[1].replace("Maestro.ReceiveMessageEvent", "Intsvc.WaitForEvent"), RIGHT[2]]),
         "Orchestrator.StartJob, Maestro.ReceiveMessageEvent and Intsvc.ActivityExecution all exist.",
