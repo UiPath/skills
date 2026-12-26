@@ -208,7 +208,7 @@ RUN --mount=type=secret,id=npm_auth_token \
       echo "Error: only ${installed} tools installed (< ${MIN_TOOLS}) — feed outage or wrong dist-tag?"; \
       exit 1; \
     fi && \
-    npm install --prefix /opt/element-list --no-audit --no-fund --userconfig "$npmrc" "@uipath/maestro-layout@1.58.1" && \
+    for try in 1 2 3 4; do npm install --prefix /opt/element-list --no-audit --no-fund --userconfig "$npmrc" "@uipath/maestro-layout@1.58.1" && break || sleep $((try * 10)); done; test -d /opt/element-list/node_modules/@uipath/maestro-layout && \
     rm -f "$npmrc" && \
     uip tools list && \
     # Gate: every installed tool must be on the CLI's line, or the CLI refuses
