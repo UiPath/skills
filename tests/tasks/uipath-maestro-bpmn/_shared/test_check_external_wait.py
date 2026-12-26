@@ -53,11 +53,18 @@ def test_a_race_with_a_deadline_that_holds_passes(tmp_path: Path, deadline: str)
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+def sets(ident: str, value: str) -> str:
+    return (
+        f'<b:task id="{ident}"><b:extensionElements><u:mapping xmlns:u="http://uipath.org/schema/bpmn">'
+        f"<u:output name='outcome' source='=js:{value}' var='outcome'/></u:mapping></b:extensionElements></b:task>"
+    )
+
+
 BROKEN = {
     "every nudge restarts the deadline": (race(DAYS), "starts over"),
     "the nudge does not go back to waiting": (race("<b:timeDate>=vars.dueDate</b:timeDate>").replace('sourceRef="nudge" targetRef="g"', 'sourceRef="nudge" targetRef="received"'), "no reminder"),
     "a bad reply is taken too": (race("<b:timeDate>=vars.dueDate</b:timeDate>").replace('sourceRef="ok" targetRef="g"', 'sourceRef="ok" targetRef="received"'), "no good"),
-    "no escalation": (race("<b:timeDate>=vars.dueDate</b:timeDate>").replace('<b:sendTask id="escalate"/>', '<b:task id="escalate"/>'), "no escalation"),
+    "no escalation": (race("<b:timeDate>=vars.dueDate</b:timeDate>").replace('<b:sendTask id="escalate"/>', sets("escalate", '"escalated"')), "no escalation"),
     "one ending for both": (race("<b:timeDate>=vars.dueDate</b:timeDate>").replace('targetRef="overdue"', 'targetRef="received"'), "not told apart"),
     "no deadline": (race(DAYS).replace('sourceRef="g" targetRef="late"', 'sourceRef="s" targetRef="late"'), "nothing ends the wait"),
 }
@@ -82,13 +89,6 @@ def test_a_timer_on_the_process_itself_is_a_deadline(tmp_path: Path) -> None:
     )
     result = grade(tmp_path, body)
     assert result.returncode == 0, result.stdout + result.stderr
-
-
-def sets(ident: str, value: str) -> str:
-    return (
-        f'<b:task id="{ident}"><b:extensionElements><u:mapping xmlns:u="http://uipath.org/schema/bpmn">'
-        f"<u:output name='outcome' source='=js:{value}' var='outcome'/></u:mapping></b:extensionElements></b:task>"
-    )
 
 
 def way(source: str, target: str, condition: str) -> str:
@@ -137,7 +137,7 @@ ERROR_NET = (
 )
 
 
-@pytest.mark.parametrize("kind, code", [("serviceTask", 0), ("task", 1)])
+@pytest.mark.parametrize("kind, code", [("serviceTask", 0), ("task", 0), ("intermediateThrowEvent", 1)])
 def test_a_deadline_that_raises_an_error_escalates_where_it_is_caught(tmp_path: Path, kind: str, code: int) -> None:
     body = (
         race("<b:timeDate>=vars.dueDate</b:timeDate>")
@@ -147,3 +147,8 @@ def test_a_deadline_that_raises_an_error_escalates_where_it_is_caught(tmp_path: 
     result = grade(tmp_path, body + ERROR_NET.replace("{kind}", kind))
     assert result.returncode == code, result.stdout + result.stderr
     assert code == 0 or "no escalation" in result.stdout + result.stderr
+
+
+def test_an_escalation_whose_doer_is_still_open_counts(tmp_path: Path) -> None:
+    result = grade(tmp_path, race("<b:timeDate>=vars.dueDate</b:timeDate>").replace('<b:sendTask id="escalate"/>', '<b:task id="escalate"/>'))
+    assert result.returncode == 0, result.stdout + result.stderr

@@ -10,10 +10,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "_shared"))
 
 from bpmn_assertions import elements, fail, load_bpmn  # noqa: E402
+from bpmn_check import made_of  # noqa: E402
 from graph import ids, reachable  # noqa: E402
 
 DI_NS = "http://www.omg.org/spec/BPMN/20100524/DI"
 BPMN = "SupportTriage/SupportTriage.bpmn"
+
+
+def handled_alike(root, conf_gates: list[str], manual_ids: set[str], end_ids: set[str]) -> bool:
+    """A person's pick leads to the very steps and ends a confident answer leads to, one end per category."""
+    steps = {node for node in reachable(root, set(conf_gates)) if len((reachable(root, node) | {node}) & end_ids) == 1}
+    confident = reachable(root, set(conf_gates), blocked=manual_ids) & steps
+    return confident == reachable(root, manual_ids) & steps and len(confident & end_ids) >= 3
 
 
 def main() -> None:
@@ -57,13 +65,14 @@ def main() -> None:
         if len(reachable(root, g, blocked=manual_ids) & end_ids) >= 3
         and any(g in reachable(root, c, blocked=manual_ids) for c in conf_gates)
     ]
-    if not route_candidates:
+    if not route_candidates and not handled_alike(root, conf_gates, manual_ids, end_ids):
         fail(
             "no gateway that leads to all three categories is reached from both the confidence "
             "gate and the human fallback — routing was duplicated rather than shared"
+            + made_of(root)
         )
 
-    route_gate = route_candidates[0]
+    route_gate = route_candidates[0] if route_candidates else "the same steps and ends"
     ends = elements(root, "endEvent")
     if len(ends) < 3:
         fail(f"expected a recorded outcome per category, found {len(ends)} end events")
