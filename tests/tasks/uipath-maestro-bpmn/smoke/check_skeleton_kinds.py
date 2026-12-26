@@ -190,6 +190,9 @@ def step_type(el: ET.Element) -> str | None:
     local = el.tag.rsplit("}", 1)[1]
     if local == "scriptTask":
         return SCRIPT_TYPE
+    # A plain box that sets a value is an element of its own (`name = value` in an outline).
+    if local == "task" and ext is not None and ext.find(f"{{{UIPATH_NS}}}mapping/{{{UIPATH_NS}}}output") is not None:
+        return "bpmn:Task"
     return None if local == "task" else f"bpmn:{local[0].upper()}{local[1:]}"
 
 
