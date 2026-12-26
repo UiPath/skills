@@ -66,8 +66,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The finished process validates with zero errors"
-    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    description: "The finished process validates; a connection nobody chose may stay open"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py --accept-unbound-connection any"
     timeout: 180
     expected_exit_code: 0
     weight: 3.0

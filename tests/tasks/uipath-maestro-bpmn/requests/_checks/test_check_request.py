@@ -102,6 +102,17 @@ def test_a_plain_box_is_no_element_but_still_does_its_work(tmp_path: Path) -> No
     assert [x["type"] for x in graph(tmp_path, box, lenient=True).n.values()] == ["Intsvc.ActivityExecution", "Actions.HITL"]
 
 
+def test_an_empty_box_that_only_sets_a_value_counts_by_its_name(tmp_path: Path) -> None:
+    empty = '<bpmn:extensionElements><uipath:mapping><uipath:type value="BPMN.Variables"/></uipath:mapping></bpmn:extensionElements>'
+    box = (
+        f'<bpmn:task id="a" name="Refund through Stripe (uipath-stripe-stripe / create-refund, unresolved)">{empty}</bpmn:task>'
+        f'<bpmn:task id="b" name="Refund the customer">{empty}</bpmn:task><bpmn:task id="c" name="Mark refund as done">{empty}</bpmn:task>'
+    )
+    strict, lenient = graph(tmp_path, box), graph(tmp_path, box, lenient=True)
+    assert strict.find(r"^Intsvc\.ActivityExecution", "refund") == ["a"]
+    assert lenient.find(r"^Intsvc\.ActivityExecution", "refund") == ["a", "b"]
+
+
 def test_an_event_that_names_its_connector_waits_for_that_app(tmp_path: Path) -> None:
     event = '<bpmn:startEvent id="s" name="New permit (uipath-bamboohr-bamboohr)"><bpmn:messageEventDefinition/></bpmn:startEvent>'
     assert "Wait for connector" in graph(tmp_path, event).n["s"]["name"]

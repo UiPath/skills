@@ -40,7 +40,9 @@ KINDS = (
     (r"\[Execute HTTP request\]", "Intsvc.UnifiedHttpRequest"),
 )
 CONNECTOR_EVENT = " (Wait for connector, not bound)"
-SENDS = r"\b(e-?mail|send|notify|post|message|tell|inform)"
+# What a box with nothing behind it may stand for when a check asks what the process does: work for a system or a person,
+# unless its name says that it only prepares or keeps a value.
+KEEPS = r"\b(set|mark|record|flag|init\w*|work out|calculate|compute|compose|prepare|count|reset|remember|store)\b"
 
 
 def _local(element: ET.Element) -> str:
@@ -113,17 +115,22 @@ class Graph:
             if re.search(r"\(Intsvc\.(EventTrigger|WaitForEvent)\b", x["message"]) or CONNECTOR_KEY.search(named):
                 if "Wait for connector" not in x["name"]:
                     x["name"] += CONNECTOR_EVENT
-        if x["type"] is None and x["k"].lower().endswith("task"):
+        # a box that only sets variables is as empty as one without a type, when its name says it is an app's step
+        empty = x["type"] is None or x["type"] == "BPMN.Variables"
+        if empty and x["k"].lower().endswith("task"):
             kind = next((t for pattern, t in KINDS if re.search(pattern, x["name"], re.I)), None)
             if CONNECTOR_KEY.search(named):
                 kind = "Intsvc.WaitForEvent" if x["k"] == "receiveTask" else "Intsvc.ActivityExecution"
-            x["type"] = kind
+            x["type"] = kind or x["type"]
+            empty = kind is None
         if not lenient:
             return
-        if x["type"] is None and x["k"] == "userTask":
+        if empty and x["k"] in ("userTask", "manualTask"):
             x["type"] = "Actions.HITL"
-        elif x["type"] is None and (x["k"] == "sendTask" or x["k"] in ("task", "serviceTask") and re.search(SENDS, x["name"], re.I)):
+        elif empty and x["k"] == "sendTask":
             x["type"] = "Intsvc.ActivityExecution"
+        elif empty and x["k"] in ("task", "serviceTask"):
+            x["any"] = not re.search(KEEPS, x["name"], re.I)
         waits = x["k"] in ("receiveTask", "intermediateCatchEvent", "boundaryEvent")
         if waits and (x["ev"] == "message" or x["k"] == "receiveTask") and "Wait for connector" not in x["name"]:
             x["name"] += CONNECTOR_EVENT
@@ -176,7 +183,7 @@ class Graph:
         return [
             i
             for i, x in self.n.items()
-            if (ty is None or re.search(ty, x["type"] or ""))
+            if (ty is None or re.search(ty, x["type"] or "") or name is not None and x.get("any"))
             and (name is None or re.search(name, x["name"], re.I))
             and (k is None or re.search(k, x["k"]))
             and (xml is None or re.search(xml, x["xml"], re.I))

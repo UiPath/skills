@@ -11,7 +11,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
+from _checks.process import CONNECTOR_KEY  # noqa: E402
 from check_request import REQUESTS, find_bpmn_file, judge, read_process, size  # noqa: E402
 
 TYPES = {
@@ -24,9 +25,13 @@ KINDS = {
     "startEvent": "S", "endEvent": "E", "boundaryEvent": "B", "intermediateCatchEvent": "C", "intermediateThrowEvent": "T",
     "exclusiveGateway": "X", "inclusiveGateway": "I", "parallelGateway": "P", "eventBasedGateway": "V", "subProcess": "G",
     "task": "t", "sendTask": "s", "userTask": "u", "receiveTask": "r", "scriptTask": "j", "serviceTask": "v",
-    "callActivity": "c", "businessRuleTask": "b",
+    "callActivity": "c", "manualTask": "m", "businessRuleTask": "b",
 }  # fmt: skip
 
+APPS = (
+    r"paypal|stripe|jira|opsgenie|pagerduty|slack|teams|outlook|airtable|twilio|salesforce|sap|xero|dhl|shopify|docusign|kronos|"
+    r"coupa|adyen|zendesk|amadeus|booking|hertz|netsuite|workday|sharepoint|calendar|chargebee|servicenow|bamboohr|sftp"
+)
 
 def main() -> None:
     request, what = sys.argv[1:]
@@ -40,6 +45,8 @@ def main() -> None:
         for x in graph.n.values():
             kind = next((t for t, p in TYPES.items() if re.search(p, x["type"] or "")), "OTHER")
             event = x["ev"] if x["ev"] in ("timer", "message", "error", "signal", "terminate", "escalation") else ""
+            if kind in ("NONE", "VARS") and x["k"].lower().endswith("task"):  # an empty box: does it name a connector, an app?
+                kind += "+key" if CONNECTOR_KEY.search(x["name"]) else "+app" if re.search(APPS, x["name"], re.I) else ""
             wait = "app" if "Wait for connector" in x["name"] else ""
             rows[KINDS.get(x["k"], "?") + event[:2] + wait + ("" if kind == "NONE" else "." + kind)] += 1
         print("stderr: MADE " + request + " " + " ".join(f"{k}{'' if n == 1 else n}" for k, n in sorted(rows.items())))
