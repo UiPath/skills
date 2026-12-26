@@ -600,7 +600,7 @@ jobs:
           arm = lambda name, root: f'  - variant_id: {name}\n    agent:\n      plugins:\n        - type: local\n          path: "{root}"\n'
           open(path, 'w', encoding='utf-8').write(text.replace(old, 'variants:\n' + arm('base', base) + arm('new', new)))
           PY
-          args=(-e "$seeded_experiment" --repeats 2)
+          args=(-e "$seeded_experiment" --repeats 1)
 
           # Tenant coordinates for live e2e graders (escalation_is.py
           # configured_target). Non-secret, read from ~/.uipath/.auth. The login
@@ -1054,6 +1054,8 @@ jobs:
           # TEST ONLY, not for main: why each task failed, from the scrubbed files the artifact holds.
           for p in sorted(pathlib.Path(sys.argv[1]).rglob('task.json')):
               r = json.loads(p.read_text(encoding='utf-8'))
+              probes = [c for c in r.get('success_criteria_results') or [] if str(c.get('description')).startswith('COMMAND: SECURITY')]
+              print(f"PROBED {r.get('variant_id')} {r.get('task_id')} {len(probes)} " + ' | '.join(str(c.get('description'))[19:] for c in probes if (c.get('score') or 0) >= 1))
               if r.get('final_status') == 'SUCCESS':
                   for c in r.get('success_criteria_results') or []:
                       if str(c.get('description')).startswith('COMMAND: ') and (c.get('score') or 0) >= 1:
