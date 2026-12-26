@@ -6,7 +6,64 @@ Read this when a request needs more than one answer, or when one answer feeds an
 
 ## When to split
 
-Split when the rule has to answer more than one question, or when one answer is an input to the next. The shape table in [SKILL.md step 2](../SKILL.md#2-design-and-review) decides which: one decision, one each, a decision several answers require, or a knowledge model. Each decision becomes an entry point a consumer can bind to, so every split is part of the rule's public shape. A long policy document is the one exception: its per-section guard decisions are entry points too, named for their section (see the [Extraction Guide](extraction-guide.md)).
+Split when the rule has to answer more than one question, or when one answer is an input to the next. The shape table in [SKILL.md step 2](../SKILL.md#2-design-and-review) decides which: one decision, one each, a decision several answers require, or a knowledge model. Each decision becomes an entry point a consumer can bind to, so every split is part of the rule's public shape. One answer is split in two cases only: [by route](#split-by-route), and by section for a long policy document (see the [Extraction Guide](extraction-guide.md)).
+
+### Split by route
+
+Split one answer when all three hold; otherwise keep one decision:
+
+1. The policy names the routes itself: a case type, a stage, a product line.
+2. Each route checks mostly facts the others never read.
+3. One table would need more than about 8 input columns.
+
+Shape, for a device return whose routes are phones and laptops:
+
+| Decision | Reads | Answers |
+|---|---|---|
+| `phoneAssessment` | The phone facts | The phone route's answer |
+| `laptopAssessment` | The laptop facts | The laptop route's answer |
+| `returnOutcome` | The device type and both assessments | The value the caller reads |
+
+- The final table (`FIRST`) has one row per route, whose output entry is that route's decision name: `phoneAssessment`, no quotes. Rows that override every route come first.
+- The type goes in the final table only. A route's table never tests it.
+- The engine evaluates every route on every request, so the routes not taken see `null` inputs. Guard what fails on `null` ([Structured inputs](#structured-inputs)).
+- A threshold two routes test is its own decision (Critical Rule 13).
+- Name each decision, its output column and its `label` for the route, in the policy's words. Only the final table's output carries the name the caller reads; a route never reuses it.
+
+## Structured inputs
+
+Use one structured input when the caller sends one object, or when about 10 or more inputs all describe one thing, such as a return request. Use separate inputs for a small rule. A structure still holds one field per fact; never bundle facts into one field.
+
+Declare the type after the `definitions` `extensionElements` and before the first `decision`, one `itemComponent` per field. A list field needs its own collection type:
+
+```xml
+<itemDefinition id="itemDefinition_tTextList" name="tTextList" isCollection="true">
+  <typeRef>string</typeRef>
+</itemDefinition>
+<itemDefinition id="itemDefinition_tReturn" name="tReturn">
+  <itemComponent id="itemComponent_tReturn_deviceType" name="deviceType">
+    <typeRef>string</typeRef>
+  </itemComponent>
+  <itemComponent id="itemComponent_tReturn_repairCost" name="repairCost">
+    <typeRef>number</typeRef>
+  </itemComponent>
+  <itemComponent id="itemComponent_tReturn_faults" name="faults">
+    <typeRef>tTextList</typeRef>
+  </itemComponent>
+</itemDefinition>
+```
+
+The input takes that type. Every decision that reads a field requires the one input, and its columns read `returnRequest.repairCost`:
+
+```xml
+<inputData id="inputData_returnRequest" name="returnRequest" label="Return request">
+  <variable id="variable_returnRequest" name="returnRequest" typeRef="tReturn" />
+</inputData>
+```
+
+- **Never type the input `Any`.** The contract then lists no fields, and a date field stays text: a comparison with a date never matches, so the rule returns a wrong answer and no error.
+- **The caller sends every field, `null` when unknown.** The engine rejects an object that leaves one out (`INPUT_VALIDATION_FAILED`), although `entry-points.json` marks none as required. `--inputs` and data points follow the same rule. Say this in your final reply. A separate input may be left out.
+- **Guard a list field.** `list contains()` on `null` fails the decision and every decision that reads it. Write the column's input expression as `if returnRequest.faults = null then null else list contains(returnRequest.faults, "screen")`, typed `boolean`.
 
 ## Skeleton
 
@@ -306,7 +363,8 @@ Never write the unsupported element.
 - Reading an upstream decision without counting its outputs first ([Reading an upstream decision](#reading-an-upstream-decision))
 - A table that reads a name with no requirement edge to what declares it
 - Changing a decision's `id` to tidy it up, after consumers have bound to it
-- Splitting one answer across two decisions so each table is shorter (a long document's per-section guard decisions, [Extraction Guide](extraction-guide.md), are the exception)
+- Splitting one answer across two decisions so each table is shorter, outside [Split by route](#split-by-route) and a long document's per-section guard decisions ([Extraction Guide](extraction-guide.md))
+- One flat table over several routes, each row blank in every other route's columns
 <!--skill-flavor:graph-anti-debug:start-->
 - Reading only the last decision in the `debug` result
 <!--skill-flavor:graph-anti-debug:end-->

@@ -8,9 +8,11 @@ description: >
   is its own decision both require, not a knowledge model or a condition
   repeated in one flat table. Row
   `model`: one calculation run on two different arguments is a knowledge
-  model each answer calls. Grades skill activation, `uip rules validate` and
+  model each answer calls. Row `routes`: one answer reached by three named
+  routes, each with its own facts, sent as one object, is a decision per
+  route over one typed structured input, not one wide table. Grades skill activation, `uip rules validate` and
   `uip rules format` run by the grader, the shape, and the values where the
-  offline evaluator can run them (rows `single` and `shared`).
+  offline evaluator can run them (rows `single`, `shared` and `routes`).
 tags: [uipath-rules, integration, "mode:build", "lifecycle:generate"]
 
 sandbox:
@@ -50,6 +52,36 @@ dataset:
         the delivery fee. The caller sends `itemPrice` and `deliveryFee` (both
         numbers) and reads `memberItemPrice` and `memberDeliveryFee` (both
         numbers).
+
+    - id: routes
+      project: ParcelIncidents
+      policy: |
+        The rule decides who handles a parcel incident.
+
+        Any incident with an injury or hazardous goods goes to "Safety team",
+        whatever its type. A parcel is high value when its declared value is
+        above 2000; the damaged and lost checks both use this limit, and
+        finance changes it once a year.
+
+        Damaged parcels. Without photos the answer is "Request photos". Then a
+        high value parcel gets "Inspector". Then intact packaging gets
+        "Reject". Then a repair cost above 150 gets "Replace". Otherwise
+        "Repair".
+
+        Late parcels. Perishable goods get "Refund". A guaranteed delivery that
+        is 1 or more days late gets "Refund". Then more than 10 days late gets
+        "Voucher". Otherwise "Apologize".
+
+        Lost parcels. A signature on file gets "Reject". Then active tracking
+        with a last scan fewer than 7 days ago gets "Wait". Then a high value
+        parcel gets "Investigate". Otherwise "Refund".
+
+        The caller sends one `incident` object with the fields `type` (string:
+        "Damaged", "Late" or "Lost"), `injury`, `hazardousGoods`,
+        `photosAttached`, `packagingIntact`, `perishable`,
+        `guaranteedDelivery`, `signatureOnFile`, `trackingActive` (all
+        boolean), `declaredValue`, `repairCost`, `daysLate` and
+        `daysSinceLastScan` (all numbers). It reads `handling` (string).
 
 initial_prompt: |
   Create a UiPath Business Rules project named ${row.project} for this policy:

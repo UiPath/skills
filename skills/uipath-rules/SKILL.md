@@ -21,7 +21,7 @@ A Business Rules project holds one `.dmn` rule of one or more decisions. DMN and
 2. **One `.dmn` per project.** `rules debug` evaluates only the project's first `.dmn`; `rules eval` refuses more.
 3. **A decision's logic is a decision table or a literal expression.** `<uipath:authoring surface="…" />` picks the editor: keep the `decision-table` surface `init` scaffolds while the rule is one table, and switch to `decision-graph` only when the file gains a second decision, a knowledge model, a knowledge source, or a text annotation; `validate` checks neither. Read the [Decision Graphs Guide](references/drd-guide.md) before authoring or editing a graph. A decision reads an upstream one by that one's name when it has one output, as `name.column` when it has several, never by a bare column name. Critical Rule 16 lists what a rule never holds.
 4. **No DOCTYPE, XML comments, or processing instructions.** Put notes in the annotation column, a `<description>` element, or a `<textAnnotation>` tied to the element it is about.
-5. **Use the designer's types.** `string`, `number`, `boolean`, `Any`, `date`, `time`, `date and time`, `days and time duration`, `years and months duration`, for both columns and input arguments.
+5. **Use the designer's types.** `string`, `number`, `boolean`, `Any`, `date`, `time`, `date and time`, `days and time duration`, `years and months duration`, for both columns and input arguments. An input that arrives as one object is typed by an `itemDefinition`, never `Any` ([Structured inputs](references/drd-guide.md#structured-inputs)).
 6. **Scaffold a new project with `init`; after every edit, `format`, `refresh` then `validate`.** An existing project needs no `init`: edit its `.dmn` and run `refresh`. Fix what `validate` reports, then recreate, never hand-edit, each `evals/rule/` data point the edit changes (Evaluate Guide step 3). Never hand-write or delete `project.uiproj`, `entry-points.json`, or `bindings_v2.json`; keep the scaffolded `.dmn` file and its root element.
 7. **A rule is done when `validate` passes and `debug` returns the reviewed design's outputs for every decision.** One run covers every decision; each case the request names gets at most one run. Never write a cases file. Never loop or script `debug`, or run it per row or decision (except the [Extraction Guide](references/extraction-guide.md)'s own cases, including the fuller tests it offers once the user accepts them, not other tests the user asked for); tests the user asks for are an evaluation set (Evaluate Guide), and a create or edit request asks for none. Never re-run `debug` to inspect a wrong or failed run: read the trace (`uip traces spans get <TRACE_ID>`), fix, run once more. Error retries follow Critical Rule 12. After 3 fix rounds, stop and show the user the tables and the failing inputs. When the request says there is no tenant or to stay local, skip `debug` and list the cases as not run.
 8. **Stop on a tenant without Business Rules; publish through `uip solution`.** When a `uip rules` command says Business Rules is not available on the tenant, or not enabled for the organization, stop and relay the CLI's instruction (its [Failure Modes Guide](references/failure-modes-guide.md) row). Pack, publish, and deploy belong to the uipath-solution skill.
@@ -58,9 +58,10 @@ Choose the shape first, from what the caller reads:
 | Two values the business decides separately, each from its own inputs — a room upgrade *and* a late-checkout fee | One decision each |
 | A term two answers read, or a value stated in terms of another answer | Its own decision (Critical Rule 13) |
 | One calculation run on *different* arguments — the same city tax on the room charge and on the spa charge | A [knowledge model](references/drd-guide.md#knowledge-models) each answer calls |
+| One value, reached by routes the policy names, each checking its own facts — a device return assessed one way for phones and another for laptops — and one table would need more than about 8 input columns | One decision per route, and a final decision that picks the route's answer ([Split by route](references/drd-guide.md#split-by-route)) |
 | A column the caller never reads, carried only to reach the next row | Still one decision; a column is not a decision |
 
-Never split one answer across tables to make each table smaller: each decision is an entry point a consumer can bind to. Exception: a document with more than about 40 criteria, see the [Extraction Guide](references/extraction-guide.md). More than one decision, or a knowledge model, needs the [Decision Graphs Guide](references/drd-guide.md); read it before authoring.
+Never split one answer anywhere else to make each table smaller: each decision is an entry point a consumer can bind to. A small policy stays one decision even when its text names a step on the way. Exception: a document with more than about 40 criteria, see the [Extraction Guide](references/extraction-guide.md). More than one decision, a knowledge model, or a structured input needs the [Decision Graphs Guide](references/drd-guide.md); read it before authoring.
 
 Then choose each table's hit policy from how its rows relate:
 
@@ -71,6 +72,13 @@ Then choose each table's hit policy from how its rows relate:
 | Every matching row answers, and the caller reads the list | `COLLECT` |
 
 A `-` entry matches every value in its column, so it overlaps any row that names a value there: `"Suite", "Weekend"` and `"Suite", -` both match a suite at the weekend. Before choosing `UNIQUE`, check each pair of rows. If one input can match both, use `FIRST` with the more specific row first, or write the `-` as the cases left over (`not("Weekend")`) and keep `UNIQUE`. Prefer `UNIQUE` when no pair overlaps; the engine then fails an input that matches two rows instead of silently taking the first.
+
+Then check that a business reader can follow and change the design. Fix each that fails:
+
+1. No table is mostly `-` cells because its rows belong to different routes: split by route.
+2. Each threshold or list is written once. One that several tables test is its own decision they read (Critical Rule 13).
+3. Cases are rows, never a nested `if` in a cell or a literal expression.
+4. Every decision, input and column has a `label` in the policy's words: `Repair cost`, not `repairCost`.
 
 Show each table as Markdown before authoring and after each change, upstream decisions first, each named. Ask what the request leaves open first (Critical Rule 15).
 
@@ -138,6 +146,7 @@ Binding a rule into a process, workflow, or case belongs to that artifact's skil
 ## Editing an Existing Rule
 
 - Keep the decision's `id` and `name` and the `.dmn` file name. Consumers bind to the entry point `/<file>.dmn#<decisionId>`, and renaming either points them at an entry point that no longer exists.
+- Keep the inputs' names and shape. Never regroup separate inputs into a structure, or split a table by route, unless the request asks: both change what consumers send or bind to.
 - Change only what the request names; every other row keeps its entries, annotation, and position. A row that only gains an entry for a new input keeps its annotation.
 - When the project has `evals/rule/`, never edit its files, even to fix one expected value: each data point keeps a copy per evaluator, and a hand edit leaves those stale. For each data point whose expected output the edit changes, `uip rules eval delete` it and `uip rules eval create` it again with the same name and inputs (Evaluate Guide step 3); leave the others alone. When the CLI has no `uip rules eval`, leave the eval files unchanged and name those data points in your final reply.
 
@@ -145,7 +154,7 @@ Binding a rule into a process, workflow, or case belongs to that artifact's skil
 
 | Reference | When to read |
 |---|---|
-| [Decision Graphs Guide](references/drd-guide.md) | The shape table in step 2 picks more than one decision or a knowledge model, or the rule already holds one |
+| [Decision Graphs Guide](references/drd-guide.md) | The shape table in step 2 picks more than one decision or a knowledge model, an input is an object, or the rule already holds one of these |
 | [Extraction Guide](references/extraction-guide.md) | The rule comes from a policy, guideline or checklist document: read it in full before you digitize, store or design anything; a PDF or image is digitized with its commands, never with the file reader, and not by loading `uipath-documents` first |
 | [Failure Modes Guide](references/failure-modes-guide.md) | A `uip rules` command reports an error — after Critical Rule 12. `uip rules eval` adds its own errors in the Evaluate Guide's Failures table |
 | [Evaluate Guide](references/evaluate-guide.md) | Writing, running, or reading a rule's evaluation sets (`uip rules eval`) |

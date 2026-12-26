@@ -12,7 +12,7 @@ import pytest
 
 CHECKER = Path(__file__).with_name("check_shape_judgement.py")
 TESTDATA = Path(__file__).parent.parent / "testdata"
-MODES = {"single": "ShippingRules", "shared": "ClaimsRules", "model": "MemberPrices"}
+MODES = {"single": "ShippingRules", "shared": "ClaimsRules", "model": "MemberPrices", "routes": "ParcelIncidents"}
 
 SPLIT_DECISION = """  <decision id="decision_oversized" name="oversized" label="oversized">
     <variable id="variable_oversized" name="oversized" typeRef="boolean" />
@@ -53,6 +53,12 @@ def test_reference_rule_passes(tmp_path: Path, mode: str) -> None:
     # The delivery fee inlines the calculation the model holds.
     ("model", "<text>memberPrice(deliveryFee)</text>", "<text>decimal(deliveryFee * 0.9, 2)</text>",
      "computes the discount itself"),
+    # The structure is untyped, so the contract lists no fields.
+    ("routes", 'name="incident" typeRef="tIncident"', 'name="incident" typeRef="Any"', "not by an itemDefinition"),
+    # The shared limit is repeated in a route instead of read from its decision.
+    ("routes", '<text>incident.repairCost</text>', '<text>if incident.declaredValue &gt; 2000 then 0 else incident.repairCost</text>',
+     "the high value limit is written in"),
+    ("routes", "<text>&quot;Voucher&quot;</text>", "<text>&quot;Refund&quot;</text>", "expected 'Voucher'"),
     # A wrong value on a correct shape.
     ("single", "<text>&quot;Courier&quot;</text>", "<text>&quot;Post&quot;</text>", "expected 'Courier'"),
 ])
@@ -97,3 +103,17 @@ def test_literal_expression_decision_passes(tmp_path: Path, mode: str, table: st
     dmn.write_text(text, encoding="utf-8")
     result = subprocess.run([sys.executable, str(CHECKER), mode], cwd=tmp_path, capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stdout
+
+
+def test_one_wide_table_fails(tmp_path: Path) -> None:
+    """Every route's columns in one table: the shape MST-19745 reports."""
+    shutil.copytree(TESTDATA / "ParcelIncidents", tmp_path / "ParcelIncidents")
+    dmn = tmp_path / "ParcelIncidents" / "Business rule.dmn"
+    text = dmn.read_text(encoding="utf-8")
+    column = '<input id="wide_{0}"><inputExpression typeRef="string"><text>incident.type</text></inputExpression></input>'
+    text, count = re.subn(r'(<decisionTable id="dt_handling"[^>]*>)',
+                          lambda m: m.group(1) + "".join(column.format(n) for n in range(9)), text)
+    assert count == 1
+    dmn.write_text(text, encoding="utf-8")
+    result = subprocess.run([sys.executable, str(CHECKER), "routes"], cwd=tmp_path, capture_output=True, text=True, check=False)
+    assert result.returncode != 0 and "input columns" in result.stdout, result.stdout
