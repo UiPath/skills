@@ -295,16 +295,16 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // outlives the group or loop the step is in, belongs to the process and is updated.
   const outputs = (s, sid) => {
     const job = s.uses?.kind === 'job' || (!s.uses && !done(s) && !/Queue/.test(s.el.id)), out = {}, up = {}, opts = [], own = (x, type) => vars.set(x, `  .var(${q(x)}, ${q(type ?? 'string')}, { elementId: ${q(sid)} })`);
-    const spare = (x) => { let y = `${x}Result`, n = 2; while (ids.has(y)) y = `${x}Result${n++}`; ids.add(y); return y; };
+    const whole = (l) => l.whole && !opts.some((o) => o.startsWith('outputVar: ')), spare = (x) => { let y = `${x}Result`, n = 2; while (ids.has(y)) y = `${x}Result${n++}`; ids.add(y); return y; };
     // a job's result is under one name: the variable that keeps all of it, when there is one
     const all_ = job && lands(s).find((l) => l.whole && !(shares(s, l.name) && s.uses?.kind !== 'rule')), from = all_ ? v(all_.name) : `${sid}_processResponse`;
     for (const l of lands(s)) {
       const x = v(l.name), at = l.from === null ? '' : field(l.from);
-      if (!shares(s, l.name) || s.uses?.kind === 'rule') { if (l.whole) { opts.push(`outputVar: ${q(x)}`); vars.set(x, ''); } else { own(x, l.type ?? types.get(l.name)); out[x] = source(l.base, l.from); } continue; }
+      if (!shares(s, l.name) || s.uses?.kind === 'rule') { if (whole(l)) { opts.push(`outputVar: ${q(x)}`); vars.set(x, ''); } else { own(x, l.type ?? types.get(l.name)); out[x] = source(l.base, l.from); } continue; }
       declare(l.name);
       if (job) { up[x] = `=js:vars.${from}${at}`; continue; }
       const y = spare(x);
-      if (l.whole) opts.push(`outputVar: ${q(y)}`); else out[y] = source(l.base, l.from);
+      if (whole(l)) opts.push(`outputVar: ${q(y)}`); else out[y] = source(l.base, l.from);
       up[x] = `=js:vars.${y}`;
     }
     const rows = (o) => `{ ${Object.entries(o).map(([k, e]) => `${q(k)}: ${q(e)}`).join(', ')} }`;
@@ -438,7 +438,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (!s.arms.some((a) => a.kw === 'else')) arms.push(`${pad}  { otherwise: true, label: ${q(T.otherwise)}, body: (b) => b },`);
     return `${pad}.choose(${q(gid)}, [\n${arms.join('\n')}\n${pad}], { name: ${q(short(s.arms[0]?.says ?? s.arms[0]?.text ?? 'Decision') + '?')}${s.inclusive ? ', inclusive: true' : ''} })`;
   }).filter(Boolean).join('\n'); }
-  ir.unbound = []; ir.openValues = [...(ir.maybeEmpty ?? [])]; ir.conditions = []; ir.blanks = []; ir.timeless = []; ir.times = [...ir.startTimes];
+  ir.unbound = []; ir.onlyEnds ??= []; ir.openValues = [...(ir.maybeEmpty ?? [])]; ir.conditions = []; ir.blanks = []; ir.timeless = []; ir.times = [...ir.startTimes];
   for (const s of ir.starts) if (s.without) ir.openValues.push(`${s.without.join(', ')} (nothing brings ${s.without.length > 1 ? 'them' : 'it'} when "${s.label}" starts the process: find ${s.without.length > 1 ? 'them' : 'it'} in a step first)`);
   for (const s of ir.starts) if (needsResource(s.el)) unbound(s.label, s.el, s._id);
   for (const s of ir.starts) if (s.untimed) { ir.openValues.push(`${s.label} (no time given, so it runs every day for now)`); ir.timeless.push({ step: s.label, does: 'runs every day' }); }
