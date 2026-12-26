@@ -34,7 +34,7 @@ const stop = (stage, r) => fail(stage, `${stage} failed.`, { detail: r.data?.Dia
 // The user may have edited the canvas since the last upload, which another upload would replace. Read while the source builds.
 const again = !opt.noUpload && ((was.uploads && !!was.url) || !!opt.upload);
 // With no note of the upload, the copy there may only be replaced when it is the one here.
-const checkingCloud = again ? timed('Compare with Studio Web', cloud(run, { solution: was.solution, uploaded: was.uploaded ?? fingerprint(bpmn) }, opt.name, temp)) : null;
+const checkingCloud = again ? timed('Compare with Studio Web', cloud(run, { solution: was.solution, uploaded: was.uploaded ?? fingerprint(bpmn), bpmn }, opt.name, temp)) : null;
 
 const built = join(temp, `${opt.name}.bpmn`);
 // compile reads what `prepare` recorded by itself; check has to be told
