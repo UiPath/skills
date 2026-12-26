@@ -11,8 +11,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SKILL = join(ROOT, "skills", "uipath-maestro-bpmn");
 const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
-const { language } = await load("language.mjs");
-const { parse, short, tree, uncomment, valueOf } = await load("outline.mjs");
+const { language, words: wordsOf } = await load("language.mjs");
+const { condition, joint, parse, short, tree, uncomment, valueOf } = await load("outline.mjs");
 const { cycle, moment, schedule, unreadable, untimed } = await load("times.mjs");
 const { bare } = await load("code.mjs");
 const { checkOutline, normalize } = await load("elements.mjs");
@@ -2266,4 +2266,39 @@ test("a loop that counts does not make everyone wait for one person in silence",
   assert.match(s("", asks).errors?.[0] ?? "", /^line 4 .*"total = total \+ person\.pay" \(line 7\).*one at a time:"$/);
   assert.match(s(", one at a time", asks).source, /sequential: true/);
   assert.match(s("", "").source, /sequential: true/);
+});
+
+test("every way to compare is shown in the outline's language, in all of them", () => {
+  const ways = ["dias is more than 15", "dias is at least 15", "dias at most 15", "dias is less than 15", "dias over 15", "dias is between 5 and 10", "dias is 15 or more", "dias exceeds 15", "dias equals 15", "tipo is not novo", "tipo is missing", "tipo is not empty", "tipo is one of novo, velho", "tipo is neither novo nor velho", "ativo is true", "ativo is not true", "not (dias > 5 and tipo is novo)", "tipo contains novo", "cliente has no email", "cliente does not contain x", "data is after inicio", "data is before inicio"];
+  for (const lang of ["de", "fr", "es", "pt", "it", "nl", "ja"]) for (const way of ways) {
+    const shown = wordsOf(lang).says(joint(way), condition(joint(way)));
+    assert.doesNotMatch(shown.replace(/^\w+ is (?=\S)/, lang === "nl" ? "" : "$&"), /\b(than|least|most|over|between|exceeds?|equals|not|missing|empty|one of|neither|nor|true|false|contains?|has no|after|before|and|or)\b/, `${lang}: ${way} -> ${shown}`);
+    if (lang !== "nl") assert.doesNotMatch(shown, / is /, `${lang}: ${way}`);
+  }
+  const pt = (x) => wordsOf("pt").says(joint(x), condition(joint(x)));
+  assert.equal(pt("dias is more than 15 and tipo is novo"), "dias > 15 e tipo é novo"); assert.equal(pt("ativo is not true"), "ativo: não"); assert.equal(pt("tipo is not missing"), "tipo não é vazio");
+});
+
+test("a button gets its name in the person's language, unless something else reads the answer", () => {
+  const s = (more, answer = "Reject") => build(`when funcionário pede férias [bpmn:StartEvent]:\n  decisao = chefe decide férias [Actions.HITL]\n  if decisao is ${answer}:\n    end: pedido recusado\n  end: férias aprovadas\n${more}`).source;
+  assert.match(s(""), /outcomes: \["Rejeitar","Aprovar"\]/); assert.match(s(""), /decisao == \\"Rejeitar\\"/); assert.match(s(""), /label: "Decisao é Rejeitar"/);
+  assert.match(s("    return decisao"), /decisao == \\"Reject\\"/);
+  assert.match(s("", "recusar"), /decisao == \\"recusar\\"/);
+});
+
+test("one of several values, and one date after another, are never held against the words themselves", () => {
+  const s = (c) => build(`when order arrives [bpmn:StartEvent]:\n  take kind, due (string), start (string)\n  if ${c}:\n    end: gone\n  end: done`);
+  for (const c of ["kind is one of new, old", "kind is one of new or old", 'kind is one of "new", "old"', "kind is any of (new, old)"]) assert.match(s(c).source, /kindIn == \\"new\\" \|\| vars\.kindIn == \\"old\\"/, c);
+  assert.match(s("kind is not one of new, old").source, /kindIn != \\"new\\" && vars\.kindIn != \\"old\\"/);
+  assert.match(s("kind is one of new, old and due is late").source, /old\\" \) && vars\.dueIn == \\"late\\"/);
+  assert.ok(s("due is after start").ir.openValues.some((x) => x.startsWith("due is after start")));
+});
+
+test("one form that two people fill in is one start, and work nobody is told of is said", () => {
+  const two = (a, b, el2 = "bpmn:StartEvent") => build(`when customer sends form [bpmn:StartEvent]:\n  take ${a}\nwhen assistant sends form [${el2}]:\n  take ${b}\n  check shoes [bpmn:Task]\n`);
+  assert.match(two("order, reason", "reason, order").errors?.[0] ?? "", /^line 3 .* same way as line 1 does/);
+  assert.ok(two("order", "phone").source, "it brings something else");
+  assert.ok(!two("order", "order", "bpmn:StartEvent|bpmn:MessageEventDefinition").errors?.some((x) => x.includes("same way")));
+  const { ir } = build("when tool is late [bpmn:StartEvent]:\n  shop calls customer [bpmn:ManualTask]\n", { Entries: [...LIST.Entries, el("bpmn:ManualTask", [at("step", "bpmn:ManualTask")])] });
+  assert.ok(ir.openValues.some((x) => /^Shop calls customer \(line 2\).*\[Actions\.HITL\]/.test(x)));
 });
