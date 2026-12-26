@@ -1063,6 +1063,9 @@ jobs:
               for c in r.get('success_criteria_results') or []:
                   if (c.get('score') or 0) < (c.get('pass_threshold') or 0):
                       print(f"MISSED {c.get('criterion_type')}: {c.get('description')}")
+                      if 'validates' in str(c.get('description')):
+                          text = json.dumps(c) + (p.with_name('task.log').read_text(encoding='utf-8', errors='replace') if p.with_name('task.log').is_file() else '')
+                          print('CODES ' + ' '.join(sorted(set(re.findall(r'\[error\][^\n]{0,80}?\b([A-Z]+(?:_[A-Z]+)+)\b', text)))))
               log = p.with_name('task.log')
               if log.is_file():
                   # The grading lines only, never the agent's own output. The prefix keeps a line from being read as a workflow command.
