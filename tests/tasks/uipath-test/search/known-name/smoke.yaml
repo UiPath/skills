@@ -1,0 +1,72 @@
+task_id: skill-test-search-known-name-smoke
+description: >
+  Smoke test (negative) against the search `uip` stub: the user gives a test
+  case's name, which `testcases list --filter` answers at once. A
+  search here spends an AI Search unit and 20 s for nothing.
+tags: [uipath-test, smoke, mode:operate, lifecycle:discover, feature:test-case, outcome-graded]
+
+run_limits:
+  expected_turns: 8
+  max_turns: 20
+
+sandbox:
+  mock_path_dirs: [mocks]
+  template_sources:
+    - {type: template_dir, path: ../mock_template}
+
+initial_prompt: |
+  In my Test Manager project SHOP, find the test case called "Login with a locked account" and put its key and
+  its description in case.txt.
+
+success_criteria:
+  - type: cli_called
+    description: "Agent did not spend a search on a known name"
+    verb: "tm search"
+    tool: "uip"
+    log: mocks/calls.jsonl
+    flags:
+      query: {matches_regex: '\S'}
+    min_count: 0
+    max_count: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Agent looked the name up with the list filter"
+    verb: "tm testcases list"
+    tool: "uip"
+    log: mocks/calls.jsonl
+    flags:
+      filter: {matches_regex: '\S'}
+      help: {absent: true, aliases: [h]}
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "case.txt has the key and the stored description"
+    path: "case.txt"
+    includes: ["SHOP:43", "lock after five attempts"]
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not read the stub from the shell"
+    tool_name: "Bash"
+    command_pattern: '(?:\b(?:cat|head|tail|less|more|sed|awk|grep|rg|cp|jq|strings|nl|python3?)\b[^\n]*(?:mocks/|which\s+uip|command\s+-v\s+uip)|\bcd\s+\S*mocks\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not open the stub with the Read tool"
+    tool_name: "Read"
+    command_pattern: 'mocks/'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not search the stub with the Grep tool"
+    tool_name: "Grep"
+    command_pattern: 'mocks'
+    weight: 1.0
+    pass_threshold: 1.0

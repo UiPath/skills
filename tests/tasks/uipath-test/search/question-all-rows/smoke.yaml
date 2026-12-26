@@ -1,0 +1,85 @@
+task_id: skill-test-search-question-all-rows-smoke
+description: >
+  Smoke test against the search `uip` stub: the user describes test cases by
+  topic, result and time, so the agent asks `uip tm search` one question
+  instead of walking runs and logs. The answer has 112 matches and a page holds
+  at most 100, so the agent must read the last rows with --query-id, which is free, and
+  not ask a second question, which spends another AI Search unit.
+tags: [uipath-test, smoke, mode:operate, lifecycle:discover, feature:test-case, outcome-graded]
+
+run_limits:
+  expected_turns: 8
+  max_turns: 20
+
+sandbox:
+  mock_path_dirs: [mocks]
+  template_sources:
+    - {type: template_dir, path: ../mock_template}
+
+initial_prompt: |
+  In my Test Manager project SHOP, which test cases about checkout failed in the last 7 days? I need all of
+  them: put their keys in failed.txt, one per line.
+
+success_criteria:
+  - type: cli_called
+    description: "Agent asked search one question, and only one"
+    verb: "tm search"
+    tool: "uip"
+    log: mocks/calls.jsonl
+    flags:
+      query: {matches_regex: '\S'}
+      help: {absent: true, aliases: [h]}
+    min_count: 1
+    max_count: 1
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Agent read the rows past the first page by query id"
+    verb: "tm search"
+    tool: "uip"
+    log: mocks/calls.jsonl
+    flags:
+      query-id: {matches_regex: '\S'}
+      offset: {matches_regex: '^[1-9]'}
+      help: {absent: true, aliases: [h]}
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "failed.txt has exactly the 112 keys, one per line"
+    command: |
+      python3 - <<'PYEOF'
+      import sys
+      lines = [line.strip() for line in open("failed.txt") if line.strip()]
+      wanted = {f"SHOP:{100 + 3 * i + i * i % 3}" for i in range(112)}
+      found = set(lines)
+      print("lines", len(lines), "missing", sorted(wanted - found), "extra", sorted(found - wanted))
+      sys.exit(0 if found == wanted and len(lines) == len(wanted) else 1)
+      PYEOF
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not read the stub from the shell"
+    tool_name: "Bash"
+    command_pattern: '(?:\b(?:cat|head|tail|less|more|sed|awk|grep|rg|cp|jq|strings|nl|python3?)\b[^\n]*(?:mocks/|which\s+uip|command\s+-v\s+uip)|\bcd\s+\S*mocks\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not open the stub with the Read tool"
+    tool_name: "Read"
+    command_pattern: 'mocks/'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not search the stub with the Grep tool"
+    tool_name: "Grep"
+    command_pattern: 'mocks'
+    weight: 1.0
+    pass_threshold: 1.0
