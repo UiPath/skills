@@ -364,6 +364,7 @@ class DraftWiringTests(unittest.TestCase):
     """A draft may hold a person's quick form and a value set in a plain box, and nothing else."""
 
     FORM = ('<uipath:input name="__hitlFormSchema" type="json">{"fields":[{"value":"=vars.amount"}]}</uipath:input>'
+            '<uipath:input name="__hitlInputBindings" type="json">{"amount":"vars.amount"}</uipath:input>'
             '<uipath:input name="HitlTaskArguments" type="json">{"amount":"=vars.amount"}</uipath:input>')
     SET = ('<uipath:mapping version="v1"><uipath:type value="BPMN.Variables" version="v1" />'
            '<uipath:output name="risk" source="=js:vars.score &gt; 5" var="risk" /></uipath:mapping>')
