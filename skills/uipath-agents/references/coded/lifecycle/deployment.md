@@ -23,7 +23,7 @@ uip codedagent deploy --my-workspace
 |--------|-------|-------------|
 | `--my-workspace` | `-w` | Personal workspace |
 | `--tenant` | `-t` | Tenant package feed |
-| `--folder <name>` | `-f` | Specific folder feed (e.g., `"Finance"`) |
+| `--folder <name>` | `-f` | Folder that has its own package feed (e.g., `"Finance"`). See [Folder without its own feed](#folder-without-its-own-feed) |
 | `root` | (positional) | Project root when deploying from a parent directory |
 
 If no target flag is provided the CLI prompts interactively, which fails in non-interactive shells — always pass one of `--my-workspace`, `--tenant`, or `--folder`.
@@ -43,6 +43,17 @@ uip codedagent deploy --folder "Finance"
 # Deploy a sibling project without cd'ing
 uip codedagent deploy ./my-agent --my-workspace
 ```
+
+### Folder without its own feed
+
+`--folder` matches package feeds, not folders. `Folder '<name>' not found` also appears for a folder that exists but has no feed of its own, which is the default for a new folder. Do not create the folder again. Publish to the feed the folder uses (`--tenant` instead of `--folder`), then create the process in the folder:
+
+```bash
+uip or processes create --folder-path "Finance" --name <PROCESS_NAME> \
+  --package-key <PACKAGE_NAME> --package-version <VERSION> --output json
+```
+
+`<PACKAGE_NAME>` and `<VERSION>` are `name` and `version` from `pyproject.toml`. A subfolder uses the feed of its root folder when that one has a feed: publish with `--folder "<ROOT_FOLDER>"` instead of `--tenant`.
 
 ## Invoke a Deployed Agent
 
