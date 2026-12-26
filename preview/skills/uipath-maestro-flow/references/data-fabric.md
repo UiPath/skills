@@ -161,7 +161,7 @@ Connector entity-operation body fields come from the entity, so the static libra
 
 ```bash
 uip maestro registry prepare uipath-uipath-dataservice --action get-entity-record-by-id \
-  -f tenantEntityName=ContractRegistry --connection <CONNECTION_NAME> --folder <FOLDER_NAME>
+  -f tenantEntityName=ContractRegistry --connection '<CONNECTION_NAME>' --folder '<FOLDER_NAME>'
 # → the entity's own fields are recorded in .flow-sdk/registry/ as inputs of the operation
 ```
 
@@ -184,7 +184,7 @@ File-record-field operations take a Flow file input ([`connector-params.md` § f
 ```bash
 uip maestro registry prepare uipath-uipath-dataservice \
   --action upload-file-to-record-field -f tenantEntityName=LoanApplication \
-  --connection <CONNECTION_NAME> --folder <FOLDER_NAME>
+  --connection '<CONNECTION_NAME>' --folder '<FOLDER_NAME>'
 ```
 
 ```ts

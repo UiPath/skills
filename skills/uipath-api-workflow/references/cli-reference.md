@@ -12,7 +12,7 @@ All `uip` commands relevant to authoring, running, packaging, and publishing API
 Scaffold a new API workflow project in the **correct Studio Web editable shape**. This is the canonical way to create a project — do NOT hand-assemble the files.
 
 ```bash
-uip api-workflow init <name> \
+uip api-workflow init '<name>' \
   [--force] \
   [--skip-solution-registration] \
   [--output json]
@@ -74,8 +74,8 @@ uip api-workflow pack <project-path> <output-path> \
   [--package-id <id>] \
   [--package-version <version>] \
   [--signing-certificate-path <path>] \
-  [--signing-certificate-password <password>] \
-  [--signing-timestamp-server <url>] \
+  [--signing-certificate-password '<password>'] \
+  [--signing-timestamp-server '<url>'] \
   [--output json]
 ```
 
@@ -98,7 +98,7 @@ Execute an API workflow JSON file locally using the Serverless Workflow executor
 ```bash
 uip api-workflow run <file> \
   [--input-arguments <json>] \
-  [--input-file <name>=<path>]... \
+  [--input-file '<name>=<path>']... \
   [--output-dir <dir>] \
   [--folder-key <guid>] \
   [--no-auth] \
@@ -182,7 +182,7 @@ Look up DAP / connector activities (StudioWeb TypeCache, `projectType=Api`) and 
 Search the API-workflow-compatible TypeCache by keyword. Returns candidate activities and triggers with the GUID, connector key, object name, and HTTP method or event needed for `stub`.
 
 ```bash
-uip api-workflow registry resolve <keyword> [--kind <kind>] [--limit <n>] --output json
+uip api-workflow registry resolve '<keyword>' [--kind <kind>] [--limit <n>] --output json
 ```
 
 | Argument / Flag | Required | Description |
@@ -235,7 +235,7 @@ For a trigger, enrichment comes from the IS **event** endpoints: no verb, path o
 ```bash
 uip api-workflow registry stub <activity-type-id> \
   --connection-id <uuid> \
-  [--object-name <name>] \
+  [--object-name '<name>'] \
   [--instance <n>] \
   [--slot-key <PascalCase>] \
   [--inputs <json>] \
@@ -325,7 +325,7 @@ uip api-workflow registry stub b1d06cc8-be7f-3d0f-b54c-cb54f0e0690a \
 
 # 5. (CONDITIONAL: IntSvc kind + Solutions-mode — skip for Http kind / ImplicitConnection / standalone projects)
 #     Emit bindings_v2.json next to the workflow, then sync the Solution catalogue + debug overwrites:
-uip api-workflow bindings sync --workflow Solution/<ProjectName>/Workflow.json --output json
+uip api-workflow bindings sync --workflow 'Solution/<ProjectName>/Workflow.json' --output json
 uip solution resources refresh --solution-folder Solution --output json
 
 # 6. Validate:
@@ -412,7 +412,7 @@ Lives in `solution-tool`, not `api-workflow-tool`. Full details in the uipath-so
 Read the IS Elements schema for one operation on one connector. **Run this before stubbing** (step 3a) — it tells you which `--inputs` the operation needs (required flags, value semantics, lookup hints, parent-field actions), so the stub runs once and complete. The stub then echoes the same schema (`Data.Parameters` / `Data.RequestFields`) and warns if a required field is still missing, as a final check.
 
 ```bash
-uip is resources describe <connector-key> <object-name> \
+uip is resources describe <connector-key> '<object-name>' \
   [--operation <operation>] \
   [--connection-id <uuid>] \
   --output json
@@ -454,7 +454,7 @@ For every entry with `required: true`, confirm the stub's emitted activity has a
 Initialize a new empty solution. Required before adding API workflow projects. (Formerly `uip solution new` — that verb was retired; `new` now errors `unknown command 'new'`.)
 
 ```bash
-uip solution init <solution-name> [--output json]
+uip solution init '<solution-name>' [--output json]
 ```
 
 | Argument | Description |
@@ -473,7 +473,7 @@ Pack a solution folder into a `.zip` containing one `.nupkg` per project. Auto-d
 
 ```bash
 uip solution pack <solution-path> [output-path] \
-  [--name <name>] \
+  [--name '<name>'] \
   [--version <version>] \
   [--login-validity <minutes>] \
   [--output json]
@@ -507,7 +507,7 @@ Upload a packed solution `.zip` to UiPath Pipelines for tenant deployment.
 
 ```bash
 uip solution publish <package-path> \
-  [--tenant <tenant-name>] \
+  [--tenant '<tenant-name>'] \
   [--login-validity <minutes>] \
   [--output json]
 ```

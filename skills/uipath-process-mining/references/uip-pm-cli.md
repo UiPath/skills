@@ -60,9 +60,9 @@ splits the commands into two groups — get this wrong and the command won't run
 | **The command reads and merges in one go** | `apps data-model add-table`, `apps model fields set\|remove` | **No `--etag`** — it guards with the ETag of the read it just did |
 
 ```bash
-uip pm apps model get <app> --destination model.json      # prints Data.ETag
+uip pm apps model get '<app>' --destination model.json      # prints Data.ETag
 #   ...edit model.json...
-uip pm apps model update <app> --file model.json --etag 'W/"3"'
+uip pm apps model update '<app>' --file model.json --etag 'W/"3"'
 ```
 
 - **Get the ETag from the `get`.** Every `get` of an editable resource returns

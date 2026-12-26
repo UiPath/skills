@@ -19,7 +19,7 @@ A rule's tests are evaluation sets of data points, each scored by exact match ag
 
 ```bash
 uip rules eval evaluators list --path <PROJECT_DIR> --output json
-uip rules eval evaluators create <EVALUATOR_NAME> --type exact-match --path <PROJECT_DIR> --output json
+uip rules eval evaluators create '<EVALUATOR_NAME>' --type exact-match --path <PROJECT_DIR> --output json
 uip rules eval evaluators delete <EVALUATOR_REF> --path <PROJECT_DIR> --output json
 ```
 
@@ -35,7 +35,7 @@ Reuse an existing exact-match evaluator when one fits. `--target-key` picks what
 
 ```bash
 uip rules eval sets list --path <PROJECT_DIR> --output json
-uip rules eval sets create <SET_NAME> --evaluators <EVALUATOR_REF> [<EVALUATOR_REF>...] --path <PROJECT_DIR> --output json
+uip rules eval sets create '<SET_NAME>' --evaluators <EVALUATOR_REF> [<EVALUATOR_REF>...] --path <PROJECT_DIR> --output json
 uip rules eval sets delete <SET_REF> --path <PROJECT_DIR> --output json
 ```
 
@@ -44,9 +44,9 @@ uip rules eval sets delete <SET_REF> --path <PROJECT_DIR> --output json
 ### 3. Data points
 
 ```bash
-uip rules eval create <DATA_POINT_NAME> --set <SET_NAME> --inputs '<INPUTS_JSON>' --expected '<EXPECTED_JSON>' --path <PROJECT_DIR> --output json
-uip rules eval list --set <SET_NAME> --path <PROJECT_DIR> --output json
-uip rules eval delete <DATA_POINT_REF> --set <SET_NAME> --path <PROJECT_DIR> --output json
+uip rules eval create '<DATA_POINT_NAME>' --set '<SET_NAME>' --inputs '<INPUTS_JSON>' --expected '<EXPECTED_JSON>' --path <PROJECT_DIR> --output json
+uip rules eval list --set '<SET_NAME>' --path <PROJECT_DIR> --output json
+uip rules eval delete <DATA_POINT_REF> --set '<SET_NAME>' --path <PROJECT_DIR> --output json
 ```
 
 - When the request names no cases, add one data point per row of each decision's table, named after the row's Annotation, plus one per boundary the policy names (e.g. `579`, `580`, `700` for `< 580` and `[580..700)`). Each data point gives every input and expects every decision (Critical Rule 2).
@@ -62,7 +62,7 @@ After authoring, run `uip rules eval list` and compare every data point with the
 
 <!--skill-flavor:run-command:start-->
 ```bash
-uip rules eval runs start --set <SET_NAME> --wait --path <PROJECT_DIR> --output json
+uip rules eval runs start --set '<SET_NAME>' --wait --path <PROJECT_DIR> --output json
 ```
 <!--skill-flavor:run-command:end-->
 
@@ -77,7 +77,7 @@ Without a folder flag the rule is evaluated in the personal workspace, which nee
 ```bash
 uip rules eval runs results <RUN_ID> --only-failed --verbose --path <PROJECT_DIR> --output json
 uip rules eval runs status <RUN_ID> --path <PROJECT_DIR> --output json
-uip rules eval runs list --set <SET_NAME> --path <PROJECT_DIR> --output json
+uip rules eval runs list --set '<SET_NAME>' --path <PROJECT_DIR> --output json
 uip rules eval runs compare <RUN_ID> --compare-to <OTHER_RUN_ID> --path <PROJECT_DIR> --output json
 ```
 

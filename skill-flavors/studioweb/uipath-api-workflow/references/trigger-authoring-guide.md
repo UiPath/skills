@@ -7,7 +7,7 @@
 <!--skill-flavor:trigger-schedule-scope:end-->
 
 <!--skill-flavor:trigger-authoring-steps:start-->
-1. `uip api-workflow registry resolve "<KEYWORD>" --kind trigger --output json` → trigger type id
+1. `uip api-workflow registry resolve '<KEYWORD>' --kind trigger --output json` → trigger type id
 2. `uip is connections list <connector-key> --output json` → connection UUID, then `uip is connections ping <CONNECTION_UUID> --output json` — REQUIRED
 3. `GenericTrigger` only: `uip is triggers objects <connector-key> <EVENT> --connection-id <CONNECTION_UUID> --output json` → object name
 4. `uip is triggers describe <connector-key> <EVENT> <OBJECT> --connection-id <CONNECTION_UUID> --output json` → event parameters

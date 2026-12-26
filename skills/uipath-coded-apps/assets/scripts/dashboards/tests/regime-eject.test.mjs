@@ -83,6 +83,21 @@ test('packTemplate stages source + template.json, strips tenant identity', () =>
   assert.ok(manifest.sdkFloor && manifest.requiredScopes.includes('Insights'))
 })
 
+// ── the pack command is an argument list: the app name stays one untouched argument ──
+test('packTemplate emits the pack command as arguments, whatever the app name holds', () => {
+  const P = tmp('packargs-')
+  const name = `Bob's $(touch pwned) "R&D" \`id\``
+  mkdirSync(join(P, '.dashboard'), { recursive: true })
+  mkdirSync(join(P, 'dist'), { recursive: true })
+  writeFileSync(join(P, '.dashboard', 'state.json'), JSON.stringify({
+    schemaVersion: 2, app: { name, routingName: 'x-1', semver: '2.1.0' }, widgets: {}, timeRange: '30d',
+  }))
+  const out = execFileSync('node', [SCRIPT, '--pack-template', P], { encoding: 'utf8' })
+  const event = out.split('\n').map(l => parseEvent(l)).find(e => e?.type === 'TEMPLATE_PACKED')
+  assert.deepEqual(event.payload.packArgs,
+    ['uip', 'codedapp', 'pack', 'dist', '-n', name, '--version', '2.1.0', '--output', 'json'])
+})
+
 // ── EJECT flips regime; the edit-script then refuses ────────────────────────────
 test('EJECT op flips regime to ejected, then structured edits are refused', () => {
   const P = tmp('eject-')

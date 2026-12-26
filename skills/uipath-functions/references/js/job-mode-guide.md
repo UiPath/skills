@@ -111,7 +111,7 @@ Only SDK `logger.*` reaches Orchestrator job logs ([SKILL.md](../../SKILL.md) JS
 `uip function run` executes the same one-shot code path the platform uses — same validation, same fault semantics, same StandardError rendering — with the exit code mirroring the job outcome (0 Successful, 1 Faulted):
 
 ```bash
-uip function run --function <FUNCTION_NAME> --input-file input.json --context-file ctx.json
+uip function run --function '<FUNCTION_NAME>' --input-file input.json --context-file ctx.json
 ```
 
 `--context-file` / `--context` inject a runtime-context JSON to simulate platform fields (`workloadAccessToken`, `baseUrl`, `orgId`, `tenantId`, `folderKey`, …). Flags, env fallbacks, and runtime selection → [local-dev-guide.md](local-dev-guide.md).

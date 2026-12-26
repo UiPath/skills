@@ -7,7 +7,7 @@ Evaluation sets group test cases and reference which evaluators to use. Each set
 ### Add an eval set
 
 ```bash
-uip agent eval set add <name> --path <agent_dir> --output json
+uip agent eval set add '<name>' --path <agent_dir> --output json
 ```
 
 **Options:**
@@ -38,8 +38,8 @@ Test cases live inside eval sets. Each test case defines an input, expected outp
 ### Add a test case
 
 ```bash
-uip agent eval add <name> \
-  --set "<eval_set_name>" \
+uip agent eval add '<name>' \
+  --set '<eval_set_name>' \
   --inputs '{"input":"hello"}' \
   --expected '{"content":"greeting response"}' \
   --path <agent_dir> \
@@ -63,13 +63,13 @@ uip agent eval add <name> \
 ### List test cases
 
 ```bash
-uip agent eval list --set "<eval_set_name>" --path <agent_dir> --output json
+uip agent eval list --set '<eval_set_name>' --path <agent_dir> --output json
 ```
 
 ### Remove a test case
 
 ```bash
-uip agent eval remove <id_or_name> --set "<eval_set_name>" --path <agent_dir> --output json
+uip agent eval remove <id_or_name> --set '<eval_set_name>' --path <agent_dir> --output json
 ```
 
 ## Test Case Design
@@ -145,7 +145,7 @@ Use these to expand test coverage without writing every input by hand.
 
 Schema notes:
 
-- Test-case array is `evaluations[]` — **not** `testCases[]`. Read the key from the file or `uip agent eval list --set "<eval_set_name>" --path <agent_dir> --output json`; don't guess.
+- Test-case array is `evaluations[]` — **not** `testCases[]`. Read the key from the file or `uip agent eval list --set '<eval_set_name>' --path <agent_dir> --output json`; don't guess.
 - Studio Web names eval set files `evaluation-set-<unix-ms>.json` (e.g. `evaluation-set-1778230599547.json`); CLI-created sets may use readable names (`evaluation-set-default.json`). `fileName` mirrors the actual filename — match sets by `name` or `id`, not filename pattern.
 
 The `source` field indicates how the test case was created. CLI-added test cases are always `"manual"` (verified). Other observed values from Studio Web include `"debugRun"`, `"runtimeRun"`, `"simulatedRun"`, and `"autopilotUserInitiated"` — treat the `source` field as an enum but do not set it manually; the CLI and Studio Web own this value.

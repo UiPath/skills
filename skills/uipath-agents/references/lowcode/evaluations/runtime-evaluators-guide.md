@@ -14,7 +14,7 @@ Command reference for every `uip eval` verb: [runtime-eval-run.md](runtime-eval-
 
 ```bash
 # Process key and folder key (GUIDs) of the published agent
-uip or processes list --folder-path "<folder path>" --process-type Agent --output json
+uip or processes list --folder-path '<folder path>' --process-type Agent --output json
 ```
 
 Use `Data[].Key` as `--process-key` and `Data[].FolderKey` as `--folder-key`. Use the process key again as `--workload-id`. Runtime evaluators, eval sets and runs for a deployed agent are keyed to the process, so the process key is the workload.
@@ -74,8 +74,8 @@ uip eval evaluator create \
   --process-key <process-key> \
   --workload-id <process-key> \
   --folder-key <folder-key> \
-  --name "<name>" \
-  --description "<what it scores>" \
+  --name '<name>' \
+  --description '<what it scores>' \
   --evaluator-type-id <type-id> \
   --evaluator-config '<config JSON>' \
   --output json
@@ -122,7 +122,7 @@ Rules for the config:
 ```bash
 uip eval evaluator list --process-key <process-key> --output json        # confirm they are there
 uip eval eval-set create --process-key <process-key> --workload-id <process-key> \
-  --folder-key <folder-key> --name "<set name>" \
+  --folder-key <folder-key> --name '<set name>' \
   --evaluator-refs <ExternalId> <ExternalId> --output json
 ```
 

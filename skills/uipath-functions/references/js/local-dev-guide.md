@@ -68,7 +68,7 @@ Local-only leniency: an empty or unparseable POST body becomes `{}` before schem
 Runs one function to completion with no server — the same code path a production job run uses. Job semantics, not an HTTP call ([SKILL.md](../../SKILL.md) JS Rule 13).
 
 ```bash
-uip function run --function <NAME> --input '{"key":"value"}'
+uip function run --function '<NAME>' --input '{"key":"value"}'
 uip function run --entrypoint functions/<FILE>.ts --input-file <INPUT_JSON_PATH>
 ```
 

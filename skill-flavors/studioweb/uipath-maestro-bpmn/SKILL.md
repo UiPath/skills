@@ -63,7 +63,7 @@ Some reference commands do not work in Studio Web:
 | `uip solution resources add`, `list` | Work. |
 | `uip solution resources refresh` | Fails: no local `.uipx`. Add connections with `resources add` (the [Validation loop](#validation-loop)). |
 | `uip solution publish`, `uip solution deploy run` | Work. Studio Web packages and signs in for `publish`. |
-| `uip maestro bpmn debug "<Project>" --inputs '{}'` | Works: a real run of the process open in the designer ([`references/operate.md`](references/operate.md)). |
+| `uip maestro bpmn debug '<Project>' --inputs '{}'` | Works: a real run of the process open in the designer ([`references/operate.md`](references/operate.md)). |
 | `uip maestro bpmn debug-instances variables`, `variables-all`, `incidents` | Work, with the `Trace ID` that `debug` prints. |
 | `uip maestro bpmn pack`, `uip solution pack`, `upload` | Not available. Studio Web owns the solution. |
 | `uip maestro bpmn eval` | Not available ([Evaluating a process](#evaluating-a-process)). |
@@ -199,7 +199,7 @@ Debug, publish, deploy, run a deployed process, inspect a job, and drive an
 instance's lifecycle; you are already signed in to the user's tenant.
 Before every publish or debug, run `uip maestro bpmn refresh .` and make sure
 each connection is in the solution ([Validation loop](#validation-loop)).
-Run the process with `uip maestro bpmn debug "<Project>" --inputs '{}'`; its
+Run the process with `uip maestro bpmn debug '<Project>' --inputs '{}'`; its
 `Trace ID` is the debug instance id: report a value read with
 `uip maestro bpmn debug-instances variables <Trace ID> --output json`, never
 one from the process logic.

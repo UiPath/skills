@@ -92,10 +92,10 @@ Use the shape above, with `availableTools` = your selected subset.
 
 ```bash
 # Refresh — regenerates entry-points.json + bindings_v2.json (writes the mcpServer binding).
-uip agent refresh "<AGENT_NAME>" --output json
+uip agent refresh '<AGENT_NAME>' --output json
 
 # Validate — strict, read-only. Confirm Status: "Valid" and Resources count includes the MCP resource.
-uip agent validate "<AGENT_NAME>" --output json
+uip agent validate '<AGENT_NAME>' --output json
 
 # Refresh solution resources — resolves the mcpServer binding against AgentHub and writes
 # the solution-level reference file + debug_overwrites entry.

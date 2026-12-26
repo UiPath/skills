@@ -55,7 +55,7 @@ The discovery commands are independent — run the ones you need (`auth-info get
 **Never block the publish on an owner lookup.** If you look the owner up at all, do a targeted search and treat a miss as no signal:
 
 ```bash
-uip ah users list --search "<owner-email>" --invite-status all
+uip ah users list --search '<owner-email>' --invite-status all
 ```
 
 Both flags: `--search` keeps it server-side and off the page limit; `--invite-status all` is required because the default filter hides users who can still own a process. Whatever it returns, use the `auth-info` email verbatim, submit, and let the API decide — only a real `Cannot identify owner by email` from the create is an owner problem (Step 5).
@@ -78,7 +78,7 @@ Only if none of these nodes fits, even broadly, the fallback is the matching bra
 
 **Answer from the material, one PDD at a time.** Record exactly the systems the PDD/SDD names — no more, no fewer:
 
-- **Named and in the inventory** → put their ids in the question's `value` array. Take each id from the `Id` of its `uip ah applications list` record (`--search "<name>"` per system keeps it exact), **never by counting positions** in the schema's `enum`/`enumNames` arrays: the inventory runs past 100 entries, and an off-by-one there attaches a neighbouring application (asking for `eTrail/Salesforce` and getting `Excel`).
+- **Named and in the inventory** → put their ids in the question's `value` array. Take each id from the `Id` of its `uip ah applications list` record (`--search '<name>'` per system keeps it exact), **never by counting positions** in the schema's `enum`/`enumNames` arrays: the inventory runs past 100 entries, and an off-by-one there attaches a neighbouring application (asking for `eTrail/Salesforce` and getting `Excel`).
 - **Named but not in the inventory** → add them in the same answer (below). A missing system is never a reason to stop, to ask the user, or to pick a look-alike.
 - **Nothing named** → if the schema does **not** flag the application question `required`, **omit it entirely** — a process with no applications is valid. Never pad the answer with inventory entries to "fill it in". Only when the tenant flags it `required` and the material names no system, ask the user with `AskUserQuestion` (inventory entries as options, plus free text for a system not in the list).
 - **"Thin applications used" is never padded, even when the schema flags it `required`.** It only marks which of the answered applications are thin clients, so its answer is the systems the material explicitly calls thin, Citrix or virtual-desktop clients, and nothing else. When the material calls none of them that, send `{ "value": [] }` if the question is flagged `required` (an empty answer is accepted) and omit it otherwise. Never copy the "Applications used" ids into it to satisfy the flag.
@@ -164,7 +164,7 @@ uip ah automations create --from-schema --idea-flow-id $IDEA_FLOW_ID --file ./ah
 
 The create can take 20–30 s. Run it as its own command, not chained behind the preflight checks, and wait for its envelope. If your shell hands back before the command finishes, wait on that same command; never start a second create and never read the silence as a failure.
 
-**Run `automations create` once per process, whatever happens next.** If you lost its envelope, find the record instead: `uip ah automations list --search "<reference code or 2–3 distinctive words>" --limit 20 --output json`. Don't search on the full title: punctuation such as `:` can make that search miss a record that exists, and a record created seconds ago may not be listed yet. An empty result is not proof the create failed. Search again with a shorter term after a few seconds; if the record still doesn't show, tell the user the create's outcome is unknown rather than creating again.
+**Run `automations create` once per process, whatever happens next.** If you lost its envelope, find the record instead: `uip ah automations list --search '<reference code or 2–3 distinctive words>' --limit 20 --output json`. Don't search on the full title: punctuation such as `:` can make that search miss a record that exists, and a record created seconds ago may not be listed yet. An empty result is not proof the create failed. Search again with a shorter term after a few seconds; if the record still doesn't show, tell the user the create's outcome is unknown rather than creating again.
 
 - `Result: Success` → **`Data.Id`** is the new process id. A success means it WAS created — never re-run on a confusing field read (that duplicates).
 - **A server error** (`status code 5xx`, `Service Unavailable`, a gateway timeout, or a raw SQL query ending in `The connection is broken`) **does not mean nothing was created**: the process may exist. Treat it as a lost envelope and follow **Run `automations create` once per process** above; never re-run the create.
@@ -184,7 +184,7 @@ Attach every supplied document — default to all; ask only when two files look 
 
 ```bash
 uip ah documents create $PROCESS_ID \
-  --title "PDD - <name>" --description "<desc>" \
+  --title 'PDD - <name>' --description '<desc>' \
   --document-type-id <n> --file "<path>" --output json
 ```
 

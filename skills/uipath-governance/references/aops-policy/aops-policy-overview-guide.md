@@ -94,7 +94,7 @@ uip login status --output json
 If not logged in:
 ```bash
 uip login                                          # interactive OAuth (opens browser)
-uip login --authority "<AUTHORITY_URL>"           # non-default host (Automation Suite, dedicated)
+uip login --authority '<AUTHORITY_URL>'           # non-default host (Automation Suite, dedicated)
 ```
 
 ### Step 2 — Create a session directory and bootstrap every product's schema
@@ -144,8 +144,8 @@ See [aops-policy-manage-guide.md — Step 4 review template](./aops-policy-manag
 
 ```bash
 uip gov aops-policy create \
-  --product-name "<PRODUCT_NAME>" \
-  --name "<POLICY_NAME>" \
+  --product-name '<PRODUCT_NAME>' \
+  --name '<POLICY_NAME>' \
   --input "$SESSION_DIR/aops-policy-data.json" \
   --output json
 ```

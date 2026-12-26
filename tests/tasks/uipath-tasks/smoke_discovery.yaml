@@ -59,7 +59,7 @@ success_criteria:
   - type: command_executed
     description: "Agent retrieved a task with tasks get"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+get\s+\d+'
+    command_pattern: 'uip\s+tasks\s+get\s+["\x27]?\d+'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -67,7 +67,7 @@ success_criteria:
   - type: command_executed
     description: "Agent used the type-hint endpoint (--task-type + --folder-id)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+get\s+\d+\s+.*--task-type\s+FormTask.*--folder-id'
+    command_pattern: 'uip\s+tasks\s+get\s+["\x27]?\d+["\x27]?\s+.*--task-type\s+FormTask.*--folder-id'
     min_count: 1
     weight: 2.5
     pass_threshold: 1.0
@@ -75,7 +75,7 @@ success_criteria:
   - type: command_executed
     description: "Agent listed assignable users for a folder"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+users\s+\d+'
+    command_pattern: 'uip\s+tasks\s+users\s+["\x27]?\d+'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0

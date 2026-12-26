@@ -14,8 +14,8 @@ Which verticals and packages a tenant can deploy comes from `uip vss deploy pack
 2. Read the user's live permissions. Reading them needs the Roles and Users view permissions. When that is refused, follow the `403` case in [Check the Access](../../SKILL.md#check-the-access):
 
    ```bash
-   uip or roles user-permissions list <USER_NAME> --output json
-   uip or roles user-permissions list <USER_NAME> --folder-path "<TARGET_FOLDER>" --output json
+   uip or roles user-permissions list '<USER_NAME>' --output json
+   uip or roles user-permissions list '<USER_NAME>' --folder-path '<TARGET_FOLDER>' --output json
    ```
 
    The first reads the tenant level, the second the folder level. `--folder-path` counts only the roles assigned on that one folder. When the target is a subfolder (`Shared/Production`), a role on a parent folder also applies. Check each parent folder too, or read `uip or roles user-roles list <USER_NAME> --output json`, before you report a folder line as missing.
@@ -31,7 +31,7 @@ The skill deploys a vertical with no file: `uip vss deploy packages` lists its p
 2. **Values.** For each package, run the dry run without `--yes`:
 
    ```bash
-   uip vss deploy --package-name <PACKAGE_NAME> --folder-path "<FOLDER_PATH>" --no-seed --no-interactive --output json
+   uip vss deploy --package-name '<PACKAGE_NAME>' --folder-path '<FOLDER_PATH>' --no-seed --no-interactive --output json
    ```
 
    Each `Configuration for ... is required` names a `--config` value, and each `<RESOURCE>.<PROPERTY> is declared required` warning names a `deploy-config.json` value. Say in plain words what each one is.

@@ -78,7 +78,7 @@ uip solution publish
 With one publish destination this publishes there directly. With several it publishes nothing and lists them — ask the user which destination to use (personal workspace vs shared location), then rerun with the choice:
 
 ```bash
-uip solution publish --location "<key or name>" [--description <text>] [--release-notes <text>] [--version <version>]
+uip solution publish --location '<key or name>' [--description '<text>'] [--release-notes '<text>'] [--version <version>]
 ```
 
 Supported bridge flags:

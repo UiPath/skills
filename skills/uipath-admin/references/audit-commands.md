@@ -192,10 +192,10 @@ Reads need audit-read permission. `create`, `update`, and `delete` need a user t
 
 ```bash
 uip admin audit org exclusions list --output json
-uip admin audit org exclusions get "<RULE>" --output json
-uip admin audit org exclusions create --name "<RULE_NAME>" --type <EVENT_TYPE_ID> --status Success --output json
-uip admin audit org exclusions update "<RULE>" --name "<RULE_NAME>" --type <EVENT_TYPE_ID> --status Success --output json
-uip admin audit org exclusions delete "<RULE>" --output json
+uip admin audit org exclusions get '<RULE>' --output json
+uip admin audit org exclusions create --name '<RULE_NAME>' --type <EVENT_TYPE_ID> --status Success --output json
+uip admin audit org exclusions update '<RULE>' --name '<RULE_NAME>' --type <EVENT_TYPE_ID> --status Success --output json
+uip admin audit org exclusions delete '<RULE>' --output json
 ```
 
 ### The `<rule>` positional

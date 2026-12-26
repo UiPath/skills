@@ -169,14 +169,14 @@ Only when `prepare` cannot reach the tenant may you use a hand-filled `.activity
 uip is connections list <CONNECTOR_KEY> --all-folders --output json      # the connection id
 uip is activities list <CONNECTOR_KEY> --output json                     # Name + ObjectName + MethodName + IsCurated
 uip maestro bpmn registry get Intsvc.ActivityExecution \
-    --connection-id <id> --object-name <ObjectName> --operation <Verb> \
+    --connection-id <id> --object-name '<ObjectName>' --operation <Verb> \
     --input-details '{}' --output json                                     # the V2 element (Data.V2.ElementXml), with the describe
 ```
 
 The identity comes from the catalog, never from the connector's OpenAPI document. Use catalog `objectName` (`UploadAttachment`, `TestSet`) and verb `method` (`POST`, `GETBYID`, `PATCH`, `DELETE`), not REST slugs; curated matching is exact. A node carrying `objectName="v2::attachment::upload"` validates and then dispatches to nothing. `check` holds a hand-filled task to the catalog (`INTSVC_*`), which `validate` does not; fix what it reports. Set the `.activity()` `path` to `Operation.Path` from this describe, saved from an earlier session or run now:
 
 ```bash
-uip is resources describe <CONNECTOR_KEY> <OBJECT_NAME> --operation <VERB> --output json
+uip is resources describe <CONNECTOR_KEY> '<OBJECT_NAME>' --operation <VERB> --output json
 ```
 
 Examples: `/curated_create_issue`, `/curated_get_issue/{issueId}`. It differs per operation and is not always `/<objectName>` (`issue_properties` is `/issue/{issueIdOrKey}/properties`), so never derive it.
@@ -212,7 +212,7 @@ Each picker takes `{ name, folder }` as on an [entity trigger](#6-connector-even
 
 ```bash
 uip is triggers objects <connector> <EVENT> --connection-id <id> --output json   # what a generic event can watch
-uip is triggers describe <connector> <EVENT> <object> --connection-id <id> --output json
+uip is triggers describe <connector> <EVENT> '<object>' --connection-id <id> --output json
 ```
 
 Payload/failure go to `outputVar` (default `<id>_result`) and `<id>_Error`; downstream payload fields use `=js:vars.<id>_result.subject`. `outputs` sources read under `response`, e.g. `outputs: { subject: '=response.subject' }`; bare `'=subject'` reads nothing. `folderPath` is deprecated and ignored: the task names its folder by the `folder` binding alone, so drop it. Test Manager (`uipath-uipath-testmanager`) has no usable event: the library has none and `uip is triggers` uppercases names (`Created` → 404 `Event operation 'CREATED' was not found`). Do not author `.eventTrigger()` or `.waitForEvent()` for it; tell the user and poll with an activity.

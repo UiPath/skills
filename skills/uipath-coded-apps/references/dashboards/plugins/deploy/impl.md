@@ -155,12 +155,12 @@ Resolve the chosen folder to `folderKey` and persist `deployment.folderKey`/`fol
 
 ```bash
 # 1. Plan (read-only): prints one "PLAN: grant ..." line, changes nothing
-node "<SKILL_BASE_DIR>/assets/scripts/dashboards/setup-admin-folder.mjs" "<FOLDER_PATH>" "<PROJECT_DIR>"
+node "<SKILL_BASE_DIR>/assets/scripts/dashboards/setup-admin-folder.mjs" '<FOLDER_PATH>' "<PROJECT_DIR>"
 # 2. Apply, only after the user confirms the plan
-node "<SKILL_BASE_DIR>/assets/scripts/dashboards/setup-admin-folder.mjs" "<FOLDER_PATH>" "<PROJECT_DIR>" --yes
+node "<SKILL_BASE_DIR>/assets/scripts/dashboards/setup-admin-folder.mjs" '<FOLDER_PATH>' "<PROJECT_DIR>" --yes
 ```
 
-**Free-text folder name** — resolve it to a full path before step 1: `uip or folders list --all --name "<NAME>" --limit 1000 --output json` (`--name` is a contains match, and the default page is short) and read `Path` from the rows whose `Name` equals `<NAME>`. A full page of 1000 rows may hide a match: ask the user for the full path instead. Otherwise: one match → use its `Path`. Several → ask the user which one. None → it is a new top-level folder.
+**Free-text folder name** — resolve it to a full path before step 1: `uip or folders list --all --name '<NAME>' --limit 1000 --output json` (`--name` is a contains match, and the default page is short) and read `Path` from the rows whose `Name` equals `<NAME>`. A full page of 1000 rows may hide a match: ask the user for the full path instead. Otherwise: one match → use its `Path`. Several → ask the user which one. None → it is a new top-level folder.
 
 `<FOLDER_PATH>` is the chosen governance folder's **full path** (`AdminDashboards` by default = the top-level folder; a nested folder is `Parent/AdminDashboards`). A same-named folder elsewhere in the tree is never matched. `<PROJECT_DIR>` is the dashboard project directory (e.g. `<cwd>/agent-health-x7k2`). The script reads `.dashboard/state.json` and exits immediately if already provisioned, or if the Administrators group already has Folder Administrator there.
 
@@ -191,7 +191,7 @@ Pick the `Data[]` row where `Type == "Personal"`, read its `Key`. Persist `folde
 **Existing folder by name** (standalone) — this flow persists `folderKey` in `state.json` and reuses it on upgrade, so resolve the key here rather than passing `--folder-path` at deploy time (see [pack-publish-deploy.md](../../../pack-publish-deploy.md#resolving-folder-name--folder-key)):
 
 ```bash
-uip or folders list --all --name "<FOLDER_NAME>" --output json
+uip or folders list --all --name '<FOLDER_NAME>' --output json
 ```
 
 Pick the exact-`Name` row as the linked section shows, read its `Key`, and persist it in `state.json`; do not fall back to `--folder-path`. Unlike the linked section, which errors out, this interactive flow asks the user: if no row matches exactly, show the list and ask; if several rows match exactly, show their `Path` values and ask which one.
@@ -199,7 +199,7 @@ Pick the exact-`Name` row as the linked section shows, read its `Key`, and persi
 **Create a new folder** (standalone) —
 
 ```bash
-uip or folders create "<FOLDER_NAME>" --output json
+uip or folders create '<FOLDER_NAME>' --output json
 ```
 
 Capture `Data.Key`. If it fails "already exists," resolve the existing folder's key as in **Existing folder by name** above. Persist.
@@ -235,7 +235,7 @@ If it prints `CONFIG_MISSING`, `uipath.json` lacked `orgName` at build time — 
 `-n` is the **friendly Title Case display name** (state.json `app.name`, e.g. `"Jobs Health Dashboard"`) — **never the routing slug.** The CLI sanitizes it to a slug (`jobshealthdashboard`) internally for package matching, but uses the friendly name as the display name in the catalog and Governance UI. Passing the slug makes the dashboard show up as `jobshealthdashboard`; the friendly name reads "Jobs Health Dashboard". Use the **same** `-n` for pack, publish, and deploy.
 
 ```bash
-cd <PROJECT_DIR> && uip codedapp pack dist -n "<APP_NAME>" --version "<NEXT_SEMVER>" --output json
+cd <PROJECT_DIR> && uip codedapp pack dist -n '<APP_NAME>' --version "<NEXT_SEMVER>" --output json
 ```
 
 ---
@@ -248,7 +248,7 @@ A **template** is a dashboard distributed in the ejected regime: one artifact ca
 cd <PROJECT_DIR> && node "${SKILL_BASE_DIR}/assets/scripts/dashboards/build-dashboard.mjs" --pack-template <PROJECT_DIR>
 ```
 
-This stages a **tenant-neutral** modify-face (`intent.json`, `src/`, config files, `uipath.json` with tenant identity blanked — only `scope` retained) plus `template.json` (scaffoldVersion, sdkFloor, requiredScopes, routingName, `ejected: true`) into `dist/_source/`, then emits `TEMPLATE_PACKED` with the `pack` command. It never stages `.dashboard/`, `node_modules`, or `dist`. Run the normal `pack` (above) afterward.
+This stages a **tenant-neutral** modify-face (`intent.json`, `src/`, config files, `uipath.json` with tenant identity blanked — only `scope` retained) plus `template.json` (scaffoldVersion, sdkFloor, requiredScopes, routingName, `ejected: true`) into `dist/_source/`, then emits `TEMPLATE_PACKED` with the `pack` command as an argument list (`packArgs`). To type it in a shell, single-quote each argument and write each `'` in it as `'\''` (PowerShell: `''`). It never stages `.dashboard/`, `node_modules`, or `dist`. Run the normal `pack` (above) afterward.
 
 > **Caveat — `dist/_source/*` is web-served.** The platform serves `dist`, so embedded source is publicly fetchable at the app URL. Ship it ONLY for shareable, tenant-neutral templates — never a customer's private dashboard.
 
@@ -261,7 +261,7 @@ This stages a **tenant-neutral** modify-face (`intent.json`, `src/`, config file
 ## Step 8 — Publish (silent)
 
 ```bash
-cd <PROJECT_DIR> && uip codedapp publish -n "<APP_NAME>" --version "<NEXT_SEMVER>" --output json
+cd <PROJECT_DIR> && uip codedapp publish -n '<APP_NAME>' --version "<NEXT_SEMVER>" --output json
 ```
 
 Read the JSON output (silent — no output shown until success or error):
@@ -289,10 +289,10 @@ Three flags differ from pack/publish — getting these wrong is the most common 
 
 ```bash
 cd <PROJECT_DIR> && uip codedapp deploy \
-  -n "<APP_NAME>" \
-  --path-name "<ROUTING_NAME>" \
+  -n '<APP_NAME>' \
+  --path-name '<ROUTING_NAME>' \
   --folder-key "<FOLDER_KEY>" \
-  --tags "<TAGS>" \
+  --tags '<TAGS>' \
   --output json
 ```
 
@@ -300,9 +300,9 @@ cd <PROJECT_DIR> && uip codedapp deploy \
 
 ```bash
 cd <PROJECT_DIR> && uip codedapp deploy \
-  -n "<APP_NAME>" \
+  -n '<APP_NAME>' \
   --folder-key "<FOLDER_KEY>" \
-  --tags "<TAGS>" \
+  --tags '<TAGS>' \
   --output json
 ```
 

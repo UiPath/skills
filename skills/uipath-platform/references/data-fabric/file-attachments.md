@@ -19,7 +19,7 @@ When creating a FILE field through the CLI, use only `{"name":"X","type":"FILE"}
 Run `files upload` as the only verb for writing a FILE field. It attaches an empty field or replaces an existing file in place — no `files delete` is needed first.
 
 ```bash
-uip df files upload <entity-id> <record-id> <field-name> \
+uip df files upload <entity-id> <record-id> '<field-name>' \
   --file /path/to/document.pdf \
   [--folder-key <folder-guid>] \
   --output json
@@ -32,7 +32,7 @@ Response: `{ Code: "FileUploaded", Data: { EntityId, RecordId, FieldName, FileNa
 ## Download a File
 
 ```bash
-uip df files download <entity-id> <record-id> <field-name> \
+uip df files download <entity-id> <record-id> '<field-name>' \
   --destination /path/to/save/document.pdf \
   [--folder-key <folder-guid>] \
   --output json
@@ -45,9 +45,9 @@ Response: `{ Code: "FileDownloaded", Data: { EntityId, RecordId, FieldName, Outp
 ## Delete a File
 
 ```bash
-uip df files delete <entity-id> <record-id> <field-name> \
+uip df files delete <entity-id> <record-id> '<field-name>' \
   [--folder-key <folder-guid>] \
-  --yes --reason "<why>" \
+  --yes --reason '<why>' \
   --output json
 ```
 

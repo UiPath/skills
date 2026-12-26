@@ -44,7 +44,7 @@ Run:
 
 ```bash
 uip platform licenses consumables get --output json
-uip platform licenses consumables get --tenant "<TENANT_NAME>" --output json
+uip platform licenses consumables get --tenant '<TENANT_NAME>' --output json
 uip platform licenses consumables get \
   --start-date 2026-04-01 --end-date 2026-05-01 --output json
 ```
@@ -71,7 +71,7 @@ Run:
 ```bash
 uip platform licenses consumables get \
   --mode daily \
-  --tenant "<TENANT_NAME>" \
+  --tenant '<TENANT_NAME>' \
   --unit AIU \
   --start-date 2026-04-01 \
   --end-date 2026-05-01 \
@@ -87,7 +87,7 @@ Run:
 ```bash
 uip platform licenses consumables get \
   --mode folders \
-  --tenant "<TENANT_NAME>" \
+  --tenant '<TENANT_NAME>' \
   --unit AIU \
   --start-date 2026-04-01 \
   --end-date 2026-05-01 \

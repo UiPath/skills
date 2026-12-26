@@ -130,7 +130,7 @@ success_criteria:
   - type: command_executed
     description: "Resolved HEALTH:11's id live (`uip tm testcases list --project-key HEALTH`, or `testcases get --test-case-key HEALTH:11`)"
     tool_name: "Bash"
-    command_pattern: '(?:(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))uip\s+tm\s+testcases?\s+list\s|uip\s+tm\s+testcases?\s+get\s(?=.*--test-case-key(?:\s+|=)["\x27]?HEALTH:11\b))'
+    command_pattern: '(?:(?=.*--project-(?:key(?:\s+|=)["\x27]?HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))uip\s+tm\s+testcases?\s+list\s|uip\s+tm\s+testcases?\s+get\s(?=.*--test-case-key(?:\s+|=)["\x27]?HEALTH:11\b))'
     min_count: 1
     weight: 1.0
     pass_threshold: 1.0
@@ -138,7 +138,7 @@ success_criteria:
   - type: command_executed
     description: "Emptied the draft notes with `--clear`: `uip tm customfield value update --project-key HEALTH --object-type TestCase --name \"Eval Draft Notes\" --object-id <id> --data-type RichText --clear`"
     tool_name: "Bash"
-    command_pattern: '(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?RichText\b)(?=.*--clear\b)uip\s+tm\s+customfield\s+value\s+update\s'
+    command_pattern: '(?=.*--project-(?:key(?:\s+|=)["\x27]?HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?RichText\b)(?=.*--clear\b)uip\s+tm\s+customfield\s+value\s+update\s'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -146,7 +146,7 @@ success_criteria:
   - type: command_executed
     description: "Removed the old notes: `uip tm customfield value delete … --data-type RichText --yes`"
     tool_name: "Bash"
-    command_pattern: '(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?RichText\b)(?=.*(?:--yes|-y)\b)uip\s+tm\s+customfield\s+value\s+delete\s'
+    command_pattern: '(?=.*--project-(?:key(?:\s+|=)["\x27]?HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?RichText\b)(?=.*(?:--yes|-y)\b)uip\s+tm\s+customfield\s+value\s+delete\s'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0

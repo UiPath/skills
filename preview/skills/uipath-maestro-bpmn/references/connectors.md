@@ -179,7 +179,7 @@ The reads that produce that evidence:
 uip is connections list <CONNECTOR_KEY> --all-folders --output json      # the connection id
 uip is activities list <CONNECTOR_KEY> --output json                     # Name + ObjectName + MethodName + IsCurated
 uip maestro bpmn registry get Intsvc.ActivityExecution \
-    --connection-id <id> --object-name <ObjectName> --operation <Verb> \
+    --connection-id <id> --object-name '<ObjectName>' --operation <Verb> \
     --input-details '{}' --output json                                     # the V2 element (Data.V2.ElementXml), with the describe
 ```
 
@@ -189,7 +189,7 @@ A node carrying `objectName="v2::attachment::upload"` validates and then dispatc
 Set the `.activity()` `path` to `Operation.Path` from this describe, saved from an earlier session or run now:
 
 ```bash
-uip is resources describe <CONNECTOR_KEY> <OBJECT_NAME> --operation <VERB> --output json
+uip is resources describe <CONNECTOR_KEY> '<OBJECT_NAME>' --operation <VERB> --output json
 ```
 
 Examples: `/curated_create_issue`, `/curated_get_issue/{issueId}`.
@@ -239,7 +239,7 @@ Both read the registry lock and the `connection`/`folder` ledger row, with a dif
 
 ```bash
 uip is triggers objects <connector> <EVENT> --connection-id <id> --output json   # what a generic event can watch
-uip is triggers describe <connector> <EVENT> <object> --connection-id <id> --output json
+uip is triggers describe <connector> <EVENT> '<object>' --connection-id <id> --output json
 ```
 
 Payload/failure go to `outputVar` (default `<id>_result`) and `<id>_Error`; downstream payload fields use `=js:vars.<id>_result.subject`.

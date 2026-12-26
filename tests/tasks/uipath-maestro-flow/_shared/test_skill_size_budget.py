@@ -66,7 +66,9 @@ STUDIOWEB_OVERRIDE = os.path.join(_REPO, "skill-flavors", "studioweb", "uipath-m
 # Critical Rule that every skill reading tenant or tool output carries, worded
 # the same in all of them. It is a standing rule for every turn, so it cannot
 # move to a reference the agent loads on demand.
-MAX_BYTES = 32_500
+# +~146 (32,563, ~57 tok): that rule's shell-quoting sentence. A tenant value can
+# reach any command the agent types, so it stays resident with the rule.
+MAX_BYTES = 32_650
 MAX_LINES = 320
 
 # Per H2, ported from flow-builder-sdk skill-router-docs.test.ts.
@@ -88,7 +90,8 @@ SECTION_BUDGETS = {
     "Supported node types": 9_400,  # the router: 53 rows (8,956)
     # 1,187 plus ~510 (~200 tok) in CA-182 for the untrusted-runtime-data rule
     # shared by every skill (1,698); see MAX_BYTES above for why it stays resident.
-    "Critical Rules": 1_750,
+    # +~146 for its shell-quoting sentence (1,844).
+    "Critical Rules": 1_900,
 }
 
 # The Studio Web Flow skill ships in @uipath/skills-studioweb. Its host rules

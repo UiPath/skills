@@ -27,5 +27,5 @@ so tell the user: Studio Web owns the SDK copy and the CLI.
   fields need no upgrade.
 <!--skill-flavor:event-entity-sdk-upgrade:end-->
 <!--skill-flavor:local-entity-debugging:start-->
-**Debugging:** `uip maestro flow debug "<Project>" --inputs '{}'` runs the open solution, Entity project included, so a flow that uses a local entity debugs as often as needed; there is no upload to overwrite.
+**Debugging:** `uip maestro flow debug '<Project>' --inputs '{}'` runs the open solution, Entity project included, so a flow that uses a local entity debugs as often as needed; there is no upload to overwrite.
 <!--skill-flavor:local-entity-debugging:end-->

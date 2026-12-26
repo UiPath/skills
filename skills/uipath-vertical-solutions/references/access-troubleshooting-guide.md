@@ -27,14 +27,14 @@ Reading a user's roles needs the Orchestrator **Roles** and **Users** view permi
 Role assignments, at tenant and folder level:
 
 ```bash
-uip or roles user-roles list <USER_NAME> --output json
+uip or roles user-roles list '<USER_NAME>' --output json
 ```
 
 Permissions, deduplicated across the user's roles. With `--folder-path`, only the roles assigned on that folder count:
 
 ```bash
-uip or roles user-permissions list <USER_NAME> --output json
-uip or roles user-permissions list <USER_NAME> --folder-path "<FOLDER_PATH>" --output json
+uip or roles user-permissions list '<USER_NAME>' --output json
+uip or roles user-permissions list '<USER_NAME>' --folder-path '<FOLDER_PATH>' --output json
 ```
 
 - Tenant level holds the `Solution*` permissions; folder level holds everything the solution installs.
@@ -81,7 +81,7 @@ An administrator fixes it in Orchestrator: **Tenant → Manage Access → Users 
 The solution folder inherits the roles on the target folder. Read the folder level of the target folder:
 
 ```bash
-uip or roles user-permissions list <USER_NAME> --folder-path "<TARGET_FOLDER>" --output json
+uip or roles user-permissions list '<USER_NAME>' --folder-path '<TARGET_FOLDER>' --output json
 ```
 
 If that comes back empty, the role may sit on a parent folder: check `uip or roles user-roles list <USER_NAME> --output json`. Then either add the user to a folder role that has the missing permission, on the target folder, or assign **Folder Administrator** there, then resume. Adding the permission to the user's existing role (`uip or roles update`) changes that role for every user who holds it: say so when you name the change.

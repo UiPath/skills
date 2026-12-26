@@ -9,8 +9,8 @@ Act as a **reviewer**: IXP generates predictions; validate every field against t
 Create `<work-dir>` first if this session has none (SKILL.md Critical Rule 4).
 
 ```bash
-uip ixp documents list <project-name> --output json
-uip ixp projects get-taxonomy <project-name> --output json
+uip ixp documents list '<project-name>' --output json
+uip ixp projects get-taxonomy '<project-name>' --output json
 ```
 
 Save the taxonomy as `<work-dir>/taxonomies/v1.json`, incrementing the version on each re-fetch. Review raw snake_case groups/fields under `Data.dataset.label_groups` and types under `Data.dataset.entity_defs`.
@@ -24,7 +24,7 @@ Process one document at a time: get predictions, download, review, then confirm.
 Run:
 
 ```bash
-uip ixp labellings get-predictions <project-name> <document-id> --output json
+uip ixp labellings get-predictions '<project-name>' <document-id> --output json
 ```
 
 The response is `Data: { ProjectName, TotalDocuments, DocumentsWithPredictions, Predictions[] }`; each `Predictions[]` entry is `{ DocumentId, Labels[] }` (use `Predictions[0]` for a single-document call), each label is `{ Name, Occurrence, Fields[] }`, and each field is `{ FieldId, FieldName, FormattedValue }`. `Occurrence` is the explicit 0-based index for `--occurrence`/`--updates-file`, valid **for this read only**; see [Occurrence numbers are read-scoped](#occurrence-numbers-are-read-scoped).
@@ -36,7 +36,7 @@ Record `ModelVersion` and pass it to `confirm --model-version` in step 2d so ret
 Reuse a file this session already downloaded to `<work-dir>/docs/`. Otherwise run:
 
 ```bash
-uip ixp documents download <project-name> <document-id> -o <work-dir>/docs/<document-id> --output json
+uip ixp documents download '<project-name>' <document-id> -o <work-dir>/docs/<document-id> --output json
 ```
 
 Pass `-o` without an extension; the CLI appends the server content-type extension (PDF, PNG, JPG, …). Read the response `Path` and use it. No extension means unknown content type (see [CLI Reference § Documents](cli-reference.md#documents)). Always pass `-o` into `<work-dir>/docs/`; never download to a shared or pre-existing folder (Critical Rule 4).
@@ -85,7 +85,7 @@ Line Items > Description (occurrence 3) | NOT CONFIRMED | Predicted "Widget D" b
 Submit all confirmed and missing fields for a document in one call. Add `-m <model_version>` (the `ModelVersion` from step 2a) to **every** `confirm` call, including narrowed `--occurrence`/`--updates-file` forms:
 
 ```bash
-uip ixp labellings confirm <project-name> <document-id> \
+uip ixp labellings confirm '<project-name>' <document-id> \
   --fields "<confirmed_id_1>,<confirmed_id_2>,<missing_id>" -m <model_version> --output json
 ```
 
@@ -94,7 +94,7 @@ uip ixp labellings confirm <project-name> <document-id> \
 After reviewing every predicted field and finding all correct, you can omit `--fields` to confirm every predicted field:
 
 ```bash
-uip ixp labellings confirm <project-name> <document-id> -m <model_version> --output json
+uip ixp labellings confirm '<project-name>' <document-id> -m <model_version> --output json
 ```
 
 Never run `confirm` without `<document-id>`: that confirms every project document without review. Wrong labels can make F1 report `1.00`; F1 alone never proves correctness (Critical Rule 14).
@@ -105,11 +105,11 @@ Run `labellings mark-missing <project-name> <document-id> --fields <ids>` to mar
 
 ```bash
 # All predicted fields in occurrence 0:
-uip ixp labellings confirm <project-name> <document-id> \
+uip ixp labellings confirm '<project-name>' <document-id> \
   --group "Line Items" --occurrence 0 -m <model_version> --output json
 
 # Just Quantity in occurrence 2:
-uip ixp labellings confirm <project-name> <document-id> \
+uip ixp labellings confirm '<project-name>' <document-id> \
   --group "Line Items" --occurrence 2 --fields c4e1907a3b8f25d6 -m <model_version> --output json
 ```
 
@@ -120,7 +120,7 @@ cat > <work-dir>/payloads/confirm_updates.json << 'EOF'
 [{"occurrence":0},{"occurrence":2,"fields":["c4e1907a3b8f25d6"]}]
 EOF
 
-uip ixp labellings confirm <project-name> <document-id> \
+uip ixp labellings confirm '<project-name>' <document-id> \
   --group "Line Items" --updates-file <work-dir>/payloads/confirm_updates.json \
   -m <model_version> \
   --output json
@@ -132,7 +132,7 @@ All indices in one call resolve against the same read. See [CLI Reference § Lab
 
 ```bash
 # Roll back only occurrence 2 of Line Items (every field in that line):
-uip ixp labellings unconfirm <project-name> <document-id> \
+uip ixp labellings unconfirm '<project-name>' <document-id> \
   --group "Line Items" --occurrence 2 --output json
 ```
 
@@ -157,7 +157,7 @@ An occurrence is valid only for its producing read, and any group write invalida
 Never confirm unusable (wrong type, corrupted, or duplicate) documents, and never delete them on your own: leave them unconfirmed and list each in your report as a deletion candidate with its `DocumentId`, filename, and reason. Delete one only after the user approves that `DocumentId` (SKILL.md Critical Rule 24); approval for one document does not cover another:
 
 ```bash
-uip ixp documents delete <project-name> <document-id> -y --output json
+uip ixp documents delete '<project-name>' <document-id> -y --output json
 ```
 
 `-y/--yes` is required; the CLI never prompts. Use the whole `DocumentId` from `documents list` (e.g., `3453547f3538febd.1fc885607f2aac621f8f2d3ef1847f22`), not AttachmentRef or Filename. Deletion is irreversible and triggers model retraining.

@@ -63,15 +63,15 @@ When asked to CREATE a coded agent in this solution, scaffold it as a sibling pr
 
 ```bash
 # create the solution "<SolutionName>" for a Flow project with the uipath-solution skill, then:
-( cd <SolutionName> && uip maestro flow init <FlowName> --output json )
+( cd '<SolutionName>' && uip maestro flow init '<FlowName>' --output json )
 # register the Flow project <FlowName> with the uipath-solution skill
 
-mkdir -p <SolutionName>/<AgentProject>
-( cd <SolutionName>/<AgentProject> \
+mkdir -p '<SolutionName>/<AgentProject>'
+( cd '<SolutionName>/<AgentProject>' \
   && uv venv --python 3.13 \
   && uv pip install <framework-package> \
   && uip codedagent setup --force --output json \
-  && uip codedagent new <AgentName> )
+  && uip codedagent new '<AgentName>' )
 ```
 
 **Install the framework package BEFORE `new`.** `new` defaults to `--type auto` and selects the template from the active venv; without an installed framework it scaffolds a coded FUNCTION.

@@ -57,7 +57,7 @@ What to look for:
 
    ```bash
    uip gov aops-policy deployed-policy resolve \
-     --product AITrustLayer --license-type <type> --tenant <name> --output json
+     --product AITrustLayer --license-type <type> --tenant '<name>' --output json
    ```
 
    If a deployed policy blocks the vendor or model the BYO record references, the gateway will fall back to default. Route to [`uipath-governance`](/uipath:uipath-governance) for full AOps policy investigation.

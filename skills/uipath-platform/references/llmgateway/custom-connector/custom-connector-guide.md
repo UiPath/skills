@@ -112,7 +112,7 @@ export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'      # Git Bash only
 mkdir <WORK_DIR> && cd <WORK_DIR>                      # fresh, empty directory
 uip is connectors builder init --name '<CONNECTOR_NAME>' \
   --description '<ONE_LINE_DESCRIPTION>' --categories 'Generative AI' \
-  --base-url <VENDOR_BASE_URL> \
+  --base-url '<VENDOR_BASE_URL>' \
   --auth customApiKey --api-key-param-name Authorization --api-key-prefix 'Bearer ' \
   --output json
 uip is connectors builder activity create --name chat_completions \

@@ -21,8 +21,8 @@ This guide covers the digitize commands, the engines and the digitize result. Wh
 | "The PDF's text is garbled" / "OCR the PDF instead of its text layer" | Digitize with `--apply-ocr-on-pdf always`. `never` reads the text layer only, so a scanned page yields no text. |
 | "The reading order is wrong" / "The table's rows or columns are wrong" / "Keep the merged cells" / "I need the form structure" | Digitize with `--layout-engine uipath --apply-ocr-on-pdf always` (off by default; pass it with `always`, for an image too). Use it when the words are right but the layout is not: reading order, table rows and columns, merged cells (`rowspan`, `colspan`), forms (written as tables), page numbers mixed into the text. When the words themselves are wrong, change the OCR instead (the two rows above). |
 | "Only pages 2 to 4" | Add `--page-range 2-4` (syntax `1-3,5,8-`; the order given is the order digitized). |
-| "Plain text of the whole document" / "The DOM of every page" / "Save it to a file" | `uip documents digitize get "<RUN_ID>" --format <text\|markdown\|dom> [--folder-path "<FOLDER_PATH>"] [--output-file "<OUTPUT_PATH>"] --output json`. `markdown` is the run's `Result.Markdown`. |
-| "Give me page 3" / "Where is this word on the page?" | `uip documents digitize pages get 3 --run-id "<RUN_ID>" --format <text\|markdown\|dom> [--folder-path "<FOLDER_PATH>"] --output json`. `dom` holds the page's sections (paragraphs, tables) and each word with its box; how to read a box is in [Document and page formats](#document-and-page-formats). |
+| "Plain text of the whole document" / "The DOM of every page" / "Save it to a file" | `uip documents digitize get "<RUN_ID>" --format <text\|markdown\|dom> [--folder-path '<FOLDER_PATH>'] [--output-file "<OUTPUT_PATH>"] --output json`. `markdown` is the run's `Result.Markdown`. |
+| "Give me page 3" / "Where is this word on the page?" | `uip documents digitize pages get 3 --run-id "<RUN_ID>" --format <text\|markdown\|dom> [--folder-path '<FOLDER_PATH>'] --output json`. `dom` holds the page's sections (paragraphs, tables) and each word with its box; how to read a box is in [Document and page formats](#document-and-page-formats). |
 
 ## Engines
 
@@ -35,7 +35,7 @@ uip documents discovery digitization-engines get [--kind <ocr|layout>] --output 
 ## digitize start
 
 ```bash
-uip documents digitize start --document-id "<DOCUMENT_ID>" [--folder-path "<FOLDER_PATH>"] [--page-range <RANGE>] [--ocr-engine <ENGINE>] [--apply-ocr-on-pdf <auto|always|never>] [--layout-engine uipath] [--wait] [--timeout <SECONDS>] --output json
+uip documents digitize start --document-id "<DOCUMENT_ID>" [--folder-path '<FOLDER_PATH>'] [--page-range <RANGE>] [--ocr-engine <ENGINE>] [--apply-ocr-on-pdf <auto|always|never>] [--layout-engine uipath] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 Starts one run and prints the run envelope ([Results Guide § Run envelope](results-guide.md#run-envelope)). Start it with `--wait` (SKILL.md Critical Rule 5).
@@ -68,8 +68,8 @@ Starts one run and prints the run envelope ([Results Guide § Run envelope](resu
 ## Read the document or a page
 
 ```bash
-uip documents digitize get "<RUN_ID>" --format <text|markdown|dom> [--folder-path "<FOLDER_PATH>"] [--output-file "<OUTPUT_PATH>"] [--wait] [--timeout <SECONDS>] --output json
-uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format <text|markdown|dom> [--folder-path "<FOLDER_PATH>"] [--output-file "<OUTPUT_PATH>"] --output json
+uip documents digitize get "<RUN_ID>" --format <text|markdown|dom> [--folder-path '<FOLDER_PATH>'] [--output-file "<OUTPUT_PATH>"] [--wait] [--timeout <SECONDS>] --output json
+uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format <text|markdown|dom> [--folder-path '<FOLDER_PATH>'] [--output-file "<OUTPUT_PATH>"] --output json
 ```
 
 **`digitize get`** reads the whole digitized document; **`digitize pages get`** reads one page of it. Both only read: neither starts a run.

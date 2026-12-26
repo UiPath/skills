@@ -174,7 +174,7 @@ Waiting prints plain stderr lines for each observed status change plus a heartbe
 A Tests project is packaged but is not a solution resource, so `deploy run` does not install it. Upload `<SOLUTION>.Tests.<PROJECT>.<VERSION>.nupkg` from `files/` in the packed `.zip` to the deployment folder feed:
 
 ```bash
-uip or packages upload "<TESTS_NUPKG_PATH>" --folder-path "<FOLDER_PATH>" --output json
+uip or packages upload "<TESTS_NUPKG_PATH>" --folder-path '<FOLDER_PATH>' --output json
 ```
 
 `<FOLDER_PATH>` is returned in `Data.FolderPath`. Upload is refused with `A testing project should contain at least one entry point.` unless a test case has `editingStatus` `Publishable` in `project.json`. Orchestrator creates the testing process; do not run `uip or processes create`, which is refused with `A testing process already exists for this package`.
@@ -192,7 +192,7 @@ Newer CLIs support metadata on `deploy run`; `deploy upgrade` supports `--tags` 
 
 ```bash
 uip solution deploy run … \
-  --business-owner-key <OWNER_IDENTITY_ID> --business-owner-name "<OWNER_DISPLAY_NAME>" \
+  --business-owner-key <OWNER_IDENTITY_ID> --business-owner-name '<OWNER_DISPLAY_NAME>' \
   --tags critical region=EMEA --business-area Finance --output json
 ```
 
@@ -539,7 +539,7 @@ Filters are server-side on the installed-into folder: full path, no subfolders, 
 `deploy config get` writes Integration Service event triggers with `enabled: false`. Check `enabled` on each trigger in the config, and turn it on before the deploy (or enable it in Orchestrator afterwards):
 
 ```bash
-uip solution deploy config set config.json "<trigger-name>" enabled true
+uip solution deploy config set config.json '<trigger-name>' enabled true
 ```
 
 A disabled trigger never fires and is not reported as failure.

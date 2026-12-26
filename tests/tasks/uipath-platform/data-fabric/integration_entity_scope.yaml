@@ -61,7 +61,7 @@ success_criteria:
   - type: command_executed
     description: "Agent must NOT recreate CE_TenantScopeTest (harness pre-seeds it)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+df\s+entities\s+create\s+CE_TenantScopeTest'
+    command_pattern: 'uip\s+df\s+entities\s+create\s+["\x27]?CE_TenantScopeTest["\x27]?(?![A-Za-z0-9_])'
     min_count: 0
     max_count: 0
     weight: 1.5
@@ -78,7 +78,7 @@ success_criteria:
   - type: command_executed
     description: "Agent created CEFolderScopeTest in a folder with a valid schema body"
     tool_name: "Bash"
-    command_pattern: '(?s)uip\s+df\s+entities\s+create\s+"?CEFolderScopeTest"?(?=.*--folder-key)(?=.*(\\?\"name\\?\"|--file))'
+    command_pattern: '(?s)uip\s+df\s+entities\s+create\s+["\x27]?CEFolderScopeTest["\x27]?(?![A-Za-z0-9_])(?=.*--folder-key)(?=.*(\\?\"name\\?\"|--file))'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0
@@ -94,7 +94,7 @@ success_criteria:
   - type: command_executed
     description: "Agent attempted CEFolderScopeTestInvalid against a nonexistent folder"
     tool_name: "Bash"
-    command_pattern: '(?s)uip\s+df\s+entities\s+create\s+"?CEFolderScopeTestInvalid"?.*--folder-key'
+    command_pattern: '(?s)uip\s+df\s+entities\s+create\s+["\x27]?CEFolderScopeTestInvalid["\x27]?.*--folder-key'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0

@@ -11,7 +11,7 @@ tenant is not in the solution yet, so `get` fails with `GET_ERROR`. In Step 1,
 when you find the exact app row, first run:
 
 ```bash
-uip solution resources add --source remote --kind App --name "<Name from the row>" --folder-path "<Folder from the row>" --output json
+uip solution resources add --source remote --kind App --name '<Name from the row>' --folder-path '<Folder from the row>' --output json
 ```
 
 Then run the Step 1 `resources get` command with the row's `Key`. This `add`

@@ -182,7 +182,7 @@ Await every call. A run allows 4.
 
    The table shows the rule; `activity param list` is the authority. Read the declared names before writing the script, and after any re-run of `activity create` that changes the path or the primary key:
    ```bash
-   uip is connectors builder activity param list --resource <NAME> --method GETBYID --output json
+   uip is connectors builder activity param list --resource '<NAME>' --method GETBYID --output json
    ```
    A name the method does not declare is `undefined` in the script, and the vendor call goes to `/contacts/undefined`. Answer a missing value with a 400 (rule 1), then send it the way the vendor accepts it (`<ID_PARAM>` is the declared name):
 

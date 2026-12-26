@@ -476,7 +476,7 @@ For the generic debug_overwrites shape (capability-agnostic), see [../../solutio
 ### Step 1: Discover the process and its folder
 
 ```bash
-uip solution resources list --kind Process --source remote --search "<NAME>" --output json
+uip solution resources list --kind Process --source remote --search '<NAME>' --output json
 ```
 
 Returns, for each match:

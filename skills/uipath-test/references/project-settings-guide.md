@@ -2,7 +2,7 @@
 
 ```bash
 uip tm project settings get    --project-key <KEY> --output json
-uip tm project settings update --project-key <KEY> [--time-zone <IANA_NAME>] [--execution-name-format "<TEMPLATE>"] --output json
+uip tm project settings update --project-key <KEY> [--time-zone '<IANA_NAME>'] [--execution-name-format '<TEMPLATE>'] --output json
 ```
 
 **Only the time zone and the execution name format can be changed.** `MaxNumberOfTestSteps` (fixed at 250), `GovernanceEnabled` and `GovernanceSettings` cannot be changed by any command — say so; do not invent a flag. `FolderKey` is set with `uip tm project set-default-folder` / `clear-default-folder`.

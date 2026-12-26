@@ -827,7 +827,7 @@ test("the studioweb Case skill names no terminal-only command", (t) => {
 
   assert.deepEqual(caseLinesNaming(skillRoot), []);
   assert.deepEqual(debugHits, []);
-  assert.match(readFileSync(join(skillRoot, "SKILL.md"), "utf8"), /uip maestro case debug "<Project>"/);
+  assert.match(readFileSync(join(skillRoot, "SKILL.md"), "utf8"), /uip maestro case debug '<Project>'/);
 });
 
 test("the default Case skill keeps its terminal commands (the guard is not vacuous)", () => {

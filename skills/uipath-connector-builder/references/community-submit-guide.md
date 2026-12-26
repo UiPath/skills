@@ -32,22 +32,22 @@ Ask the user which node id to use. Do not guess the publisher.
 # 1. Once per connector: write uipath-extensions.json.
 #    The catalog icon is app/element/image.svg (icon.md). A connector has no assets/ folder and no PNG.
 #    The connector's key and version are not changed.
-uip extension init <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> --yes
+uip extension init '<PUBLISHER>.<NAME>' --path <CONNECTOR_DIR> --yes
 
 # 2. Run the catalog's gates. Pass the node id for a fork; without it the
 #    folder is checked as the shared connector uipath.<name>.
-uip extension validate <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> --output json
+uip extension validate '<PUBLISHER>.<NAME>' --path <CONNECTOR_DIR> --output json
 
 # 3. Preview: prints the key, the version and the pull request. Opens nothing.
-uip extension submit <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> --dry-run --output json
+uip extension submit '<PUBLISHER>.<NAME>' --path <CONNECTOR_DIR> --dry-run --output json
 
 # 4. Submit. The first registration of a node needs --security-contact.
-uip extension submit <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> \
-  --security-contact <EMAIL> --output json
+uip extension submit '<PUBLISHER>.<NAME>' --path <CONNECTOR_DIR> \
+  --security-contact '<EMAIL>' --output json
 
 # A later version of a node the catalog already holds needs --bump.
 # Pick the level with "Choosing the bump" below, and confirm it with the user.
-uip extension submit <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> --bump <LEVEL> --output json
+uip extension submit '<PUBLISHER>.<NAME>' --path <CONNECTOR_DIR> --bump <LEVEL> --output json
 ```
 
 If `init` writes `<CONNECTOR_DIR>/assets/icon.png`, the CLI is too old to check a connector. Stop and tell the user to update `uip` to a build with gate library 0.1.32 or later, such as `1.209.0-dev.10414`. `init` on the new CLI leaves what the old one wrote, so the user also deletes `<CONNECTOR_DIR>/assets/` and `display.icon` in `uipath-extensions.json`, then runs `init` again.

@@ -33,7 +33,7 @@ Headless Studio needs no `--studio-dir`; pass it only when Studio Desktop is for
 
 | User says | Action |
 |---|---|
-| a template name ("REFramework", "SAP template", "based on X template") or a domain pattern (SAP, ERP, banking, mainframe) | `uip rpa templates search --query "<term>" --output json`, then the rules below |
+| a template name ("REFramework", "SAP template", "based on X template") or a domain pattern (SAP, ERP, banking, mainframe) | `uip rpa templates search --query '<term>' --output json`, then the rules below |
 | "library", "library project" | `--template-id LibraryProcessTemplate` |
 | "test project", "test automation" | search `"Test Automation Framework"` and create from the Official template ([testing-guide.md § Test Automation Framework](testing-guide.md#test-automation-framework)); `--template-id TestAutomationProjectTemplate` only when the user asks for a blank test project |
 | nothing template-related | `--template-id BlankTemplate` |

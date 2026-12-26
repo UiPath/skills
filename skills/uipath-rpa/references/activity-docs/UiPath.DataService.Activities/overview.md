@@ -37,7 +37,7 @@ Activity patterns for `UiPath.DataService.Activities`. All activities are generi
 a. Resolve the entity name from context (user's request or workflow intent). If no entity name is known from context, ask the user *which entity* to use — not to manually import.
 b. Run:
    ```bash
-   uip rpa data-fabric-entities install --add "<ENTITY_NAME>" --project-dir "<PROJECT_DIR>" --output json
+   uip rpa data-fabric-entities install --add '<ENTITY_NAME>' --project-dir "<PROJECT_DIR>" --output json
    ```
 c. On success, re-run `data-fabric-entities list` to confirm `installed: true`, then read `EntitiesStore.json` for metadata and proceed.
 d. On failure, apply error mitigations below. Escalate to the user only for errors marked **Yes** that the mitigation cannot resolve.
@@ -62,7 +62,7 @@ Only entities explicitly imported via Studio are available as CLR types in the g
 
 ### Entity Lookup Scope
 
-**Only read `EntitiesStore.json` from the current project.** Resolve the path via `project.json` → `entitiesStores[0].serviceDocument`. Do not search for `EntitiesStore.json` in sibling directories, parent folders, or other projects — even if multiple projects are open in Studio. If the entity you need does not appear with `installed: true` in `data-fabric-entities list` output, run `uip rpa data-fabric-entities install --add "<ENTITY_NAME>" --project-dir "<PROJECT_DIR>" --output json`. Only if the CLI fails should you ask the user to import via Studio > Data Service tab > "Import Entities". Do not search other projects' `EntitiesStore.json` files.
+**Only read `EntitiesStore.json` from the current project.** Resolve the path via `project.json` → `entitiesStores[0].serviceDocument`. Do not search for `EntitiesStore.json` in sibling directories, parent folders, or other projects — even if multiple projects are open in Studio. If the entity you need does not appear with `installed: true` in `data-fabric-entities list` output, run `uip rpa data-fabric-entities install --add '<ENTITY_NAME>' --project-dir "<PROJECT_DIR>" --output json`. Only if the CLI fails should you ask the user to import via Studio > Data Service tab > "Import Entities". Do not search other projects' `EntitiesStore.json` files.
 
 ## Entity Kinds per Activity
 
@@ -355,7 +355,7 @@ Do NOT check for Studio Desktop vs Studio Web to decide scope. The only factor i
 - **An entity's kind decides the activity:** federated entities only through `QueryEntityRecords`, hybrid ones write local fields only, folder-scoped ones through a solution's Folder scope — see [Entity Kinds per Activity](#entity-kinds-per-activity). Check before generating XAML.
 - `x:TypeArguments` must be a concrete entity type — `udd:IEntity` is rejected at validation
 - The `local` xmlns must include the full `assembly=DataService.<ProjectName>` qualifier
-- `EntitiesStore.json` contains all tenant entities, but only explicitly imported ones have CLR types in the generated DLL. If build returns `Cannot create unknown type '{clr-namespace:...}EntityName'` (per-file validate reports nothing for it, [cli-reference.md § validate](../../cli-reference.md#validate)) — run `uip rpa data-fabric-entities install --add "<EntityName>" --project-dir "<PROJECT_DIR>" --output json` to install the missing entity type, then build again. Only if the CLI fails should you ask the user to import via Studio > Data Service tab > "Import Entities". Do not attempt to fix this by changing namespaces or assembly references.
+- `EntitiesStore.json` contains all tenant entities, but only explicitly imported ones have CLR types in the generated DLL. If build returns `Cannot create unknown type '{clr-namespace:...}EntityName'` (per-file validate reports nothing for it, [cli-reference.md § validate](../../cli-reference.md#validate)) — run `uip rpa data-fabric-entities install --add '<EntityName>' --project-dir "<PROJECT_DIR>" --output json` to install the missing entity type, then build again. Only if the CLI fails should you ask the user to import via Studio > Data Service tab > "Import Entities". Do not attempt to fix this by changing namespaces or assembly references.
 - For Create/Update activities, set `IsInRecordView="[False]"` and populate two things:
   1. **`InputEntityInFieldView`** — object-initializer expression (runtime reads this)
   2. **`RecordState.SelectedFields`** — field GUIDs and values (Studio card UI reads this)

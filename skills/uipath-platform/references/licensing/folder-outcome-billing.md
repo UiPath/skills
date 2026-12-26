@@ -42,7 +42,7 @@ Both positional arguments are GUIDs. The setting is stored per (organization, te
 ```bash
 uip login status --output json                 # current tenant, or N/A
 uip login tenant list --output json            # TenantName + TenantId (GUID)
-uip login tenant set <tenant-name>             # select the tenant that owns the folder
+uip login tenant set '<tenant-name>'             # select the tenant that owns the folder
 
 uip or folders list --all --output json        # Key (GUID), Name, Path, Type for every folder
 ```

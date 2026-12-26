@@ -21,7 +21,7 @@ Every `uip mobile` command with its options, limits and output fields. Rules for
 | --- | --- | --- |
 | `--output json` | Every command | JSON result on stdout. |
 | `--session <SESSION_NAME>` | Every command but `sessions` | Required. The session the command acts on. |
-| `--description "<DESCRIPTION>"` | Every action | Required. What the action does for the task or the test step. |
+| `--description '<DESCRIPTION>'` | Every action | Required. What the action does for the task or the test step. |
 | `--state-dir <STATE_DIR>` | Every command | Optional. Folder that holds one folder per session; default `~/.uipath/mobile`. Pass the same one on every command of a session. |
 
 A session name is up to 64 letters, digits, `-` and `_`, matched in exact case.
@@ -63,7 +63,7 @@ Result shape:
 ### sessions create
 
 ```bash
-uip mobile sessions create <SESSION_NAME> --server-url <APPIUM_SERVER_URL> --input <CAPABILITIES_FILE> --output json
+uip mobile sessions create '<SESSION_NAME>' --server-url '<APPIUM_SERVER_URL>' --input <CAPABILITIES_FILE> --output json
 ```
 
 | Option | Required | Meaning |
@@ -81,7 +81,7 @@ uip mobile sessions create <SESSION_NAME> --server-url <APPIUM_SERVER_URL> --inp
 ### sessions get
 
 ```bash
-uip mobile sessions get <SESSION_NAME> --output json
+uip mobile sessions get '<SESSION_NAME>' --output json
 ```
 
 Reads the state folder only. `Data`: as `sessions create`, with `ClosedAt` on a closed session. `Status: Open` says what the state folder holds: a session the server ended still shows `Open` until `sessions delete` closes it here.
@@ -97,7 +97,7 @@ Reads the state folder only. Newest first, open and closed; 20 a page. Each row:
 ### sessions delete
 
 ```bash
-uip mobile sessions delete <SESSION_NAME> --yes --output json
+uip mobile sessions delete '<SESSION_NAME>' --yes --output json
 ```
 
 | Option | Required | Meaning |
@@ -116,7 +116,7 @@ uip mobile sessions delete <SESSION_NAME> --yes --output json
 ### screens get
 
 ```bash
-uip mobile screens get --session <SESSION_NAME> --output json
+uip mobile screens get --session '<SESSION_NAME>' --output json
 ```
 
 | Option | Required | Meaning |
@@ -130,7 +130,7 @@ When `HiddenRows` is above 0, `Instructions` says how to list the rest. Prefer `
 ### elements tap
 
 ```bash
-uip mobile elements tap <REF> --session <SESSION_NAME> --description "<DESCRIPTION>" --output json
+uip mobile elements tap <REF> --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
 ```
 
 One kind of target per command:
@@ -138,7 +138,7 @@ One kind of target per command:
 | Target | Form |
 | --- | --- |
 | Ref | `<REF>` before the options |
-| Locator | `--locator "<LOCATOR>" --strategy <STRATEGY>` |
+| Locator | `--locator '<LOCATOR>' --strategy <STRATEGY>` |
 | Point | `--x <X> --y <Y>`, in the units of the `X` and `Y` columns, inside the latest screen |
 
 | Option | Meaning |
@@ -153,21 +153,21 @@ One kind of target per command:
 ### elements set-text
 
 ```bash
-uip mobile elements set-text <REF> --text "<TEXT>" --session <SESSION_NAME> --description "<DESCRIPTION>" --output json
+uip mobile elements set-text <REF> --text '<TEXT>' --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
 ```
 
-Replaces the text of a field. Exactly one of `--text "<TEXT>"` and `--text-file <SECRET_FILE>`, at most 10,000 characters. `--text` on a password field is refused (exit 3). Text from a file shows as `<masked>` in this command's output; a line break at the end of the file is dropped.
+Replaces the text of a field. Exactly one of `--text '<TEXT>'` and `--text-file <SECRET_FILE>`, at most 10,000 characters. `--text` on a password field is refused (exit 3). Text from a file shows as `<masked>` in this command's output; a line break at the end of the file is dropped.
 
 ### elements clear
 
 ```bash
-uip mobile elements clear <REF> --session <SESSION_NAME> --description "<DESCRIPTION>" --output json
+uip mobile elements clear <REF> --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
 ```
 
 ### elements get
 
 ```bash
-uip mobile elements get <REF> --session <SESSION_NAME> --output json
+uip mobile elements get <REF> --session '<SESSION_NAME>' --output json
 ```
 
 `Data`: `Ref`, `Attribute`, `Value`. Without `--attribute` the value is the element's whole text. `--attribute <ATTRIBUTE_NAME>` reads one attribute, as the driver names it (`enabled`, `content-desc`). A password field answers `<masked>`.
@@ -175,7 +175,7 @@ uip mobile elements get <REF> --session <SESSION_NAME> --output json
 ### elements list
 
 ```bash
-uip mobile elements list --search "<TEXT>" --session <SESSION_NAME> --output json
+uip mobile elements list --search '<TEXT>' --session '<SESSION_NAME>' --output json
 ```
 
 Reads the screen again, so its refs replace the earlier ones. `--search` keeps the elements whose text, description or id holds the text, in any case; without it, every element. 50 a page. Each row is an object with the table's columns as keys. No match: `Data` is `[]` and `Instructions` says so.
@@ -185,7 +185,7 @@ Reads the screen again, so its refs replace the earlier ones. `--search` keeps t
 ### keys type
 
 ```bash
-uip mobile keys type --text "<TEXT>" --session <SESSION_NAME> --description "<DESCRIPTION>" --output json
+uip mobile keys type --text '<TEXT>' --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
 ```
 
 Types into the field that has the focus. `--ref <REF>` taps an element first to give it the focus; on a page it types into that element with no tap. Exactly one of `--text` and `--text-file <SECRET_FILE>`; `--text` into a password field is refused.
@@ -193,7 +193,7 @@ Types into the field that has the focus. `--ref <REF>` taps an element first to 
 ### keys press
 
 ```bash
-uip mobile keys press --key <KEY> --session <SESSION_NAME> --description "<DESCRIPTION>" --output json
+uip mobile keys press --key <KEY> --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
 ```
 
 `<KEY>`: `back`, `home`, `enter`, `app-switch`, `del`. Android has all five. iOS has `home` and `enter`; the other three fail with `not_supported`. On a page `back` is a step back in its history, on iOS too, and `enter` presses Enter in the field that has the focus.
@@ -201,7 +201,7 @@ uip mobile keys press --key <KEY> --session <SESSION_NAME> --description "<DESCR
 ### keys hide-keyboard
 
 ```bash
-uip mobile keys hide-keyboard --session <SESSION_NAME> --description "<DESCRIPTION>" --output json
+uip mobile keys hide-keyboard --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
 ```
 
 On iOS it fails with `execution_failed` when the keyboard has no key that hides it: tap outside the field, above the keyboard, or use the app's own control.
@@ -211,7 +211,7 @@ On iOS it fails with `execution_failed` when the keyboard has no key that hides 
 ### gestures swipe
 
 ```bash
-uip mobile gestures swipe --direction <DIRECTION> --session <SESSION_NAME> --description "<DESCRIPTION>" --output json
+uip mobile gestures swipe --direction <DIRECTION> --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
 ```
 
 `<DIRECTION>` is the way the finger moves: `up`, `down`, `left`, `right`. `up` shows what is further down. A swipe covers 65% of the screen through its centre; `<REF>` before the options swipes inside that element. `Data.Action`: `Direction`, `FromX`, `FromY`, `ToX`, `ToY`; on a page `ScrollX`, `ScrollY`. When the new screen lists the same elements as before, `Instructions` says what to try.
@@ -221,7 +221,7 @@ uip mobile gestures swipe --direction <DIRECTION> --session <SESSION_NAME> --des
 ### links open
 
 ```bash
-uip mobile links open "<URL>" --session <SESSION_NAME> --description "<DESCRIPTION>" --output json
+uip mobile links open '<URL>' --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
 ```
 
 App session: sends the link to the device as a deep link, for the session's app or the app `--app-id <APP_ID>` names. Browser session: loads the link in the page; the session must be in the page's context, in `NATIVE_APP` it fails with `not_supported`. The link is never printed, and is masked where the new screen shows it.
@@ -231,7 +231,7 @@ App session: sends the link to the device as a deep link, for the session's app 
 ### apps activate
 
 ```bash
-uip mobile apps activate --session <SESSION_NAME> --description "<DESCRIPTION>" --output json
+uip mobile apps activate --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
 ```
 
 Brings the session's app to the front and starts it when it does not run. `<APP_ID>` before the options names another app: an Android package or an iOS bundle id.
@@ -239,7 +239,7 @@ Brings the session's app to the front and starts it when it does not run. `<APP_
 ### apps terminate
 
 ```bash
-uip mobile apps terminate --session <SESSION_NAME> --description "<DESCRIPTION>" --output json
+uip mobile apps terminate --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
 ```
 
 Stops the session's app, or the app `<APP_ID>` names. Terminate then activate starts the app fresh.
@@ -249,7 +249,7 @@ Stops the session's app, or the app `<APP_ID>` names. Terminate then activate st
 ### contexts list
 
 ```bash
-uip mobile contexts list --session <SESSION_NAME> --output json
+uip mobile contexts list --session '<SESSION_NAME>' --output json
 ```
 
 Each row: `Name`, `Current`. `NATIVE_APP` is the native screen; every other name is the page of a web view or a browser. A web view is listed only while the app shows it.
@@ -257,7 +257,7 @@ Each row: `Name`, `Current`. `NATIVE_APP` is the native screen; every other name
 ### contexts switch
 
 ```bash
-uip mobile contexts switch <CONTEXT_NAME> --session <SESSION_NAME> --output json
+uip mobile contexts switch '<CONTEXT_NAME>' --session '<SESSION_NAME>' --output json
 ```
 
 Not an action: takes no `--description` and returns no screen. `Data`: `Session`, `Context`. The earlier refs no longer apply: read the screen next. A name the session does not have fails with `not_found`.
@@ -267,7 +267,7 @@ Not an action: takes no `--description` and returns no screen. `Data`: `Session`
 ### traces start
 
 ```bash
-uip mobile traces start --session <SESSION_NAME> --input <TRACE_INPUT_FILE> --output json
+uip mobile traces start --session '<SESSION_NAME>' --input <TRACE_INPUT_FILE> --output json
 ```
 
 The input file:
@@ -284,21 +284,21 @@ Needs an open session. `Data`: `TraceId`, `Title`, `StepCount`, `OpenStep` (1), 
 ### traces checkpoint
 
 ```bash
-uip mobile traces checkpoint --session <SESSION_NAME> --step <STEP_NUMBER> --result <Passed|Failed> --comment "<COMMENT>" --output json
+uip mobile traces checkpoint --session '<SESSION_NAME>' --step <STEP_NUMBER> --result <Passed|Failed> --comment '<COMMENT>' --output json
 ```
 
 | Option | Required | Meaning |
 | --- | --- | --- |
 | `--step <STEP_NUMBER>` | Yes | The open step, from 1. Another number is refused (exit 3). |
 | `--result <Passed\|Failed>` | Yes | Result of the step. |
-| `--comment "<COMMENT>"` | No | Why it passed or failed; up to 2,000 characters. |
+| `--comment '<COMMENT>'` | No | Why it passed or failed; up to 2,000 characters. |
 
 `Data`: `Step`, `Result`, `Comment`, `Actions` (actions recorded in the step), `StepFile`, `OpenStep` (the next step), `StepCount`. Works on a session that has ended.
 
 ### traces finish
 
 ```bash
-uip mobile traces finish --session <SESSION_NAME> --output json
+uip mobile traces finish --session '<SESSION_NAME>' --output json
 ```
 
 `Data`: `StepCount`, `ActionCount`, `UnassignedActions` (actions sent after the last step closed), `Steps` (each closed step with `Result` and `StepFile`), `Manifest`, `FinishedAt`. Run it before or after `sessions delete`. A second finish writes nothing and answers the same.

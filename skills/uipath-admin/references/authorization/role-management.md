@@ -22,7 +22,7 @@ The Authorization Service leaves the roles and role assignments of four services
 
 | Service | `uip admin authorization` lists | Effective roles of one principal | List roles and who holds them | Assign or remove roles | Create or change role definitions |
 |---|---|---|---|---|---|
-| Orchestrator (`orchestrator`) | No roles; assignments 403 | `check-access "<PRINCIPAL>" --service orchestrator` | `uip or roles list`; `uip or roles users list <ROLE_KEY>` (who holds a role); `uip or roles user-roles list "<PRINCIPAL_NAME>" --type <TYPE>` (the roles of one principal) | `uip or users assign-roles <USER_KEY> --role-keys <ROLE_KEYS>` (tenant roles); `uip or roles assign --user-key <USER_KEY> --role-keys <ROLE_KEYS> --folder-path "<FOLDER_PATH>"` (folder roles). Both replace the role list of the user at that scope, so include the roles to keep. | `uip or roles create`, `update`, `delete` |
+| Orchestrator (`orchestrator`) | No roles; assignments 403 | `check-access "<PRINCIPAL>" --service orchestrator` | `uip or roles list`; `uip or roles users list <ROLE_KEY>` (who holds a role); `uip or roles user-roles list '<PRINCIPAL_NAME>' --type <TYPE>` (the roles of one principal) | `uip or users assign-roles <USER_KEY> --role-keys <ROLE_KEYS>` (tenant roles); `uip or roles assign --user-key <USER_KEY> --role-keys <ROLE_KEYS> --folder-path '<FOLDER_PATH>'` (folder roles). Both replace the role list of the user at that scope, so include the roles to keep. | `uip or roles create`, `update`, `delete` |
 | Data Fabric (`dataservice`) | No roles; assignments 403 | `check-access "<PRINCIPAL>" --service dataservice` | `uip df roles list`; `uip df directory list` | `uip df directory assign-roles`; `uip df directory revoke-roles`. See [Data Fabric role assignments](role-assignment-management.md#data-fabric-role-assignments). | Data Fabric UI |
 | Test Manager (`testmanager`), Task Mining (`taskmining`) | No roles; assignments 403 | `check-access "<PRINCIPAL>" --service <svc>` | The UI of the service | The UI of the service | The UI of the service |
 | Insights (`insights`), Automation Ops (`automationops`), Case Management (`casemanagement`), Process Mining (`processmining`) | Roles and assignments | `check-access "<PRINCIPAL>" --service <svc>` | `roles list --service <svc>`; `roles assignments list --service <svc>` | See [Service-Managed and Platform Services](role-assignment-management.md#service-managed-and-platform-services) | The UI or API of the service |
@@ -161,7 +161,7 @@ Never silently downshift to a similar-looking permission.
 Propose one intent-derived name using `<Service><Scope>-<Capability>` in PascalCase or kebab-case, such as `OrchestratorTenant-ReadOnly` or `IdentityOrg-GroupAdmin`. Check collisions by running:
 
 ```bash
-uip admin authorization roles list --role-type Custom --filter "<SUGGESTED_NAME>" --output json
+uip admin authorization roles list --role-type Custom --filter '<SUGGESTED_NAME>' --output json
 ```
 
 If matched, append `-2`, `-3`, and so on, rechecking until unique. Present the final name and let the user accept or override it in one reply.
@@ -205,40 +205,40 @@ Run the shape-matching command:
 uip admin authorization roles create \
   --scope Tenant \
   --tenant-id <TENANT_ID> \
-  --name "<CONFIRMED_NAME>" \
+  --name '<CONFIRMED_NAME>' \
   --file ./actions.json --output json
 
 # Service-bound tenant role: scope inferred from registry
 uip admin authorization roles create \
   --service documentunderstanding \
   --tenant-id <TENANT_ID> \
-  --name "<CONFIRMED_NAME>" \
+  --name '<CONFIRMED_NAME>' \
   --file ./actions.json --output json
 
 # Organization: multi-service org role
 uip admin authorization roles create \
   --scope Organization \
-  --name "<CONFIRMED_NAME>" \
-  --description "<DESCRIPTION>" \
+  --name '<CONFIRMED_NAME>' \
+  --description '<DESCRIPTION>' \
   --file ./actions.json --output json
 
 # TenantGlobal: reusable template
 uip admin authorization roles create \
   --scope TenantGlobal \
-  --name "<CONFIRMED_NAME>" \
+  --name '<CONFIRMED_NAME>' \
   --file ./actions.json --output json
 
 # Service-inferred: studio → Tenant
 uip admin authorization roles create \
   --service studio \
-  --name "<CONFIRMED_NAME>" \
+  --name '<CONFIRMED_NAME>' \
   --file ./actions.json --output json
 
 # Project: service required
 uip admin authorization roles create \
   --scope Project \
   --service documentunderstanding \
-  --name "<CONFIRMED_NAME>" \
+  --name '<CONFIRMED_NAME>' \
   --file ./actions.json --output json
 ```
 
@@ -281,8 +281,8 @@ The endpoint is the same upsert. The CLI builds the body from positional `<ID>`,
    uip admin authorization roles update <ROLE_ID> \
      --scope Tenant \
      --tenant-id <TENANT_ID> \
-     --name "<NEW_NAME>" \
-     --description "<NEW_DESC>" \
+     --name '<NEW_NAME>' \
+     --description '<NEW_DESC>' \
      --file ./actions.json --output json
    ```
 

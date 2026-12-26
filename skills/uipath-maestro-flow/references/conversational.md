@@ -165,7 +165,7 @@ deployed or tested chat, then:
 ```bash
 uip conversational agents list --output json
 uip conversational conversations create --release-id <RELEASE_ID> --folder-id <FOLDER_ID> --output json
-uip conversational chat <CONVERSATION_ID> -m "<MESSAGE>"
+uip conversational chat <CONVERSATION_ID> -m '<MESSAGE>'
 uip conversational exchanges list <CONVERSATION_ID> --output json
 uip conversational conversations delete <CONVERSATION_ID> --yes --output json
 ```

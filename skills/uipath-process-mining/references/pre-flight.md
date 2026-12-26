@@ -59,11 +59,11 @@ A mapping mistake is **not** a reason to delete the app and start over. `apps
 data-mapping` reads and replaces the mapping of an existing app:
 
 ```bash
-uip pm apps data-mapping get <app> --destination ./mapping.json   # download the mapping + note Data.ETag
+uip pm apps data-mapping get '<app>' --destination ./mapping.json   # download the mapping + note Data.ETag
 #   ...edit: fix the DateTimeFormatString, move a column to the right TargetName, map one more column...
-uip pm apps data-mapping update <app> --file ./mapping.json --etag 'W/"639…"'   # --etag REQUIRED
-uip pm files upload <app> ./data.csv --input-table Event_log      # ONLY if the source columns changed
-uip pm ingestions create <app> --wait                             # the mapping applies to the NEXT ingestion
+uip pm apps data-mapping update '<app>' --file ./mapping.json --etag 'W/"639…"'   # --etag REQUIRED
+uip pm files upload '<app>' ./data.csv --input-table Event_log      # ONLY if the source columns changed
+uip pm ingestions create '<app>' --wait                             # the mapping applies to the NEXT ingestion
 ```
 
 `get` without `--destination` inlines the mapping in the envelope as `Data.Mapping`

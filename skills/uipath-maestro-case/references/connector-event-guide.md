@@ -8,7 +8,7 @@ calls the tenant.
 1. Find the connector and event:
 
    ```bash
-   uip maestro registry search "<QUERY>" --output json
+   uip maestro registry search '<QUERY>' --output json
    ```
 
    The key is `ConnectorKey`. The event is the last segment of `NodeType`

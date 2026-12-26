@@ -10,9 +10,9 @@ See [Key Concepts — Robot Accounts vs External Apps](key-concepts.md#robot-acc
 
 ## Create a Robot Account
 
-1. Run `uip admin robot-accounts list --search "<NAME>" --output json` to check for duplicates.
-2. Run `uip admin robot-accounts create "<NAME>" --display-name "<DISPLAY_NAME>" --output json`.
-3. Run `uip admin robot-accounts list --search "<NAME>" --output json` to verify.
+1. Run `uip admin robot-accounts list --search '<NAME>' --output json` to check for duplicates.
+2. Run `uip admin robot-accounts create '<NAME>' --display-name '<DISPLAY_NAME>' --output json`.
+3. Run `uip admin robot-accounts list --search '<NAME>' --output json` to verify.
 4. Assign the account to groups for role-based access, then configure machine connection in Orchestrator, which provisions robot credentials automatically.
 
 ## Update a Robot Account
@@ -20,7 +20,7 @@ See [Key Concepts — Robot Accounts vs External Apps](key-concepts.md#robot-acc
 Run:
 
 ```bash
-uip admin robot-accounts update <ROBOT_ACCOUNT_ID> --display-name "<NEW_DISPLAY_NAME>" --output json
+uip admin robot-accounts update <ROBOT_ACCOUNT_ID> --display-name '<NEW_DISPLAY_NAME>' --output json
 ```
 
 ## Delete a Robot Account

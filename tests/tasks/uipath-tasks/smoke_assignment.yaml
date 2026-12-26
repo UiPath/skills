@@ -32,7 +32,7 @@ success_criteria:
   - type: command_executed
     description: "Agent listed folder users with tasks users"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+users\s+\d+'
+    command_pattern: 'uip\s+tasks\s+users\s+["\x27]?\d+'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
@@ -40,7 +40,7 @@ success_criteria:
   - type: command_executed
     description: "Agent assigned a task by email (--user)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+assign\s+\d+\s+.*--user\s+\S+@\S+'
+    command_pattern: 'uip\s+tasks\s+assign\s+["\x27]?\d+["\x27]?\s+.*--user\s+\S+@\S+'
     min_count: 1
     weight: 2.5
     pass_threshold: 1.0
@@ -48,7 +48,7 @@ success_criteria:
   - type: command_executed
     description: "Agent assigned a task by user ID (--user-id)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+assign\s+\d+\s+.*--user-id\s+\d+'
+    command_pattern: 'uip\s+tasks\s+assign\s+["\x27]?\d+["\x27]?\s+.*--user-id\s+["\x27]?\d+'
     min_count: 1
     weight: 2.5
     pass_threshold: 1.0
@@ -56,7 +56,7 @@ success_criteria:
   - type: command_executed
     description: "Agent reassigned a task"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+reassign\s+\d+\s+.*--user\s+'
+    command_pattern: 'uip\s+tasks\s+reassign\s+["\x27]?\d+["\x27]?\s+.*--user\s+'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -64,7 +64,7 @@ success_criteria:
   - type: command_executed
     description: "Agent unassigned a task"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+unassign\s+\d+'
+    command_pattern: 'uip\s+tasks\s+unassign\s+["\x27]?\d+'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0

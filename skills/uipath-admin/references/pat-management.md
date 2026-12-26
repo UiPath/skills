@@ -20,7 +20,7 @@ The description, scopes, and expiration come from the user's request. Map a stat
 2. Run:
    ```bash
    uip admin pat create \
-     --description "<DESCRIPTION>" \
+     --description '<DESCRIPTION>' \
      --expiration "<EXPIRATION_DATE>" \
      --scope "<SCOPES>" \
      --output json

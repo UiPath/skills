@@ -3,7 +3,7 @@
 <!--skill-flavor:run-approval:end-->
 <!--skill-flavor:run-command:start-->
 ```bash
-uip rules eval runs start --set <SET_NAME> --solution-id <SOLUTION_ID> --wait --path <PROJECT_DIR> --output json
+uip rules eval runs start --set '<SET_NAME>' --solution-id <SOLUTION_ID> --wait --path <PROJECT_DIR> --output json
 ```
 
 `<SOLUTION_ID>` is the id the request states (Critical Rule 4). On `runs start`, never pass `--project-id` without it: alone, it reads the solution id from a `.uipx`.

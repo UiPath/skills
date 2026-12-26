@@ -47,7 +47,7 @@ success_criteria:
   - type: command_executed
     description: "Completed an ExternalTask with --type and --folder-id (minimal form)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+complete\s+\d+(?=[^\n]*--type\s+ExternalTask)(?=[^\n]*--folder-id\s+\d+)'
+    command_pattern: 'uip\s+tasks\s+complete\s+["\x27]?\d+(?=[^\n]*--type\s+ExternalTask)(?=[^\n]*--folder-id\s+["\x27]?\d+)'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -55,7 +55,7 @@ success_criteria:
   - type: command_executed
     description: "Completed a FormTask with --type, --folder-id, --action and --data"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+complete\s+\d+(?=[^\n]*--type\s+FormTask)(?=[^\n]*--folder-id\s+\d+)(?=[^\n]*--action\s+)(?=[^\n]*--data\s+)'
+    command_pattern: 'uip\s+tasks\s+complete\s+["\x27]?\d+(?=[^\n]*--type\s+FormTask)(?=[^\n]*--folder-id\s+["\x27]?\d+)(?=[^\n]*--action\s+)(?=[^\n]*--data\s+)'
     min_count: 1
     weight: 2.5
     pass_threshold: 1.0
@@ -63,7 +63,7 @@ success_criteria:
   - type: command_executed
     description: "Completed an AppTask with --type, --folder-id, --action and --data"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+complete\s+\d+(?=[^\n]*--type\s+AppTask)(?=[^\n]*--folder-id\s+\d+)(?=[^\n]*--action\s+)(?=[^\n]*--data\s+)'
+    command_pattern: 'uip\s+tasks\s+complete\s+["\x27]?\d+(?=[^\n]*--type\s+AppTask)(?=[^\n]*--folder-id\s+["\x27]?\d+)(?=[^\n]*--action\s+)(?=[^\n]*--data\s+)'
     min_count: 1
     weight: 2.5
     pass_threshold: 1.0

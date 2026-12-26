@@ -11,10 +11,10 @@
 
 ```bash
 # Refresh — regenerates entry-points.json and bindings_v2.json.
-uip agent refresh "<AGENT_NAME>" --output json
+uip agent refresh '<AGENT_NAME>' --output json
 
 # Validate — read-only check.
-uip agent validate "<AGENT_NAME>" --output json
+uip agent validate '<AGENT_NAME>' --output json
 
 # Declare the connection in the open solution. `uip solution resources refresh`
 # fails in Studio Web, so add it yourself with the connection `Id` from Step 3.

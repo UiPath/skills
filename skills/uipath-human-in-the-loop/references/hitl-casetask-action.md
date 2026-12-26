@@ -299,7 +299,7 @@ uip maestro case registry pull
 uip maestro case registry search --type action-apps --output json
 
 # Get a specific app by name (check action-apps-index.json if CLI search fails)
-uip maestro case registry get "<app-name>" --type action-apps --output json
+uip maestro case registry get '<app-name>' --type action-apps --output json
 ```
 
 > CLI search is known to fail for action-apps — always fall back to direct inspection of `~/.uipcli/case-resources/action-apps-index.json`. Use `id` (not `entityKey`), `deploymentTitle` (not `name`), and `deploymentFolder.fullyQualifiedName` for the folder path.

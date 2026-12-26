@@ -47,16 +47,16 @@ The default variant is app-backed: `app: { key, name, folderPath }`, naming the 
 Do not give `inlineAgent` a `memory`; `check` refuses it (`AGENT_MEMORY_NOT_AUTHORABLE`). Find the space, declare it in the solution, then attach it to the sidecar after the last `compile`. `add` attaches only an existing space; an empty list means stop and report it. `--field` takes a sidecar `inputSchema` key, e.g. `start__output__userQuestion`. `<MEMORY_SPACE_NAME>` and `<MEMORY_SPACE_FOLDER>` are the list row's `Name` and `Folder`:
 
 ```bash
-uip solution resources list --source remote --kind MemorySpace --search "<MEMORY_SPACE_NAME>" --output json
+uip solution resources list --source remote --kind MemorySpace --search '<MEMORY_SPACE_NAME>' --output json
 <!--skill-flavor:memory-space-declare:start-->
 # declare it in "<Solution>": a remote MemorySpace "<MEMORY_SPACE_NAME>" in folder
 # "<MEMORY_SPACE_FOLDER>", with the uipath-solution skill
 <!--skill-flavor:memory-space-declare:end-->
-uip agent memory add <FeatureName> --memory-space "<MEMORY_SPACE_NAME>" \
-  --folder-path "<MEMORY_SPACE_FOLDER>" --field <inputSchema-key>=1 \
-  --path "<Solution>/<Name>/<source>" --output json
-uip agent refresh "<Solution>/<Name>/<source>" --inline-in-flow \
-  --bindings-target "<Solution>/<Name>/bindings_v2.json" --output json
+uip agent memory add '<FeatureName>' --memory-space '<MEMORY_SPACE_NAME>' \
+  --folder-path '<MEMORY_SPACE_FOLDER>' --field <inputSchema-key>=1 \
+  --path '<Solution>/<Name>/<source>' --output json
+uip agent refresh '<Solution>/<Name>/<source>' --inline-in-flow \
+  --bindings-target '<Solution>/<Name>/bindings_v2.json' --output json
 ```
 
 If `memory add` reports `SolutionResource.Status: NotDeclared`, declare the space as above, then run `memory add` again. Check threshold, result count, and search mode with `uip agent memory add --help`. Do not add items: real runs add them after deploy (`uip agent memory item add --help`).

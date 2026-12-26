@@ -236,7 +236,7 @@ Write sequence: run `entities create` (FILE field, no refs), run `records insert
 Run:
 
 ```bash
-uip df entities delete <entity-id> [--folder-key <…>] --yes --reason "<why>" --output json
+uip df entities delete <entity-id> [--folder-key <…>] --yes --reason '<why>' --output json
 ```
 
 This is irreversible and deletes the entity and all records. Before invoking:
@@ -254,7 +254,7 @@ Run:
 uip df entities update <entity-id> \
   [--folder-key <…>] \
   --body '{"removeFields":[{"name":"<exact-field-name>"}]}' \
-  --yes --reason "<why>" \
+  --yes --reason '<why>' \
   --output json
 ```
 

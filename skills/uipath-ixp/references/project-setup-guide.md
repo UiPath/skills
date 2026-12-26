@@ -11,13 +11,13 @@ Use the user-provided name; otherwise generate a temporary name (for example, `i
 **Option A — Auto-suggest taxonomy (default):**
 
 ```bash
-uip ixp projects create "<name>" <folder-path> --output json
+uip ixp projects create '<name>' '<folder-path>' --output json
 ```
 
 When the user specifies what to extract, add `-d`:
 
 ```bash
-uip ixp projects create "<name>" <folder-path> -d "<what to extract>" --output json
+uip ixp projects create '<name>' '<folder-path>' -d '<what to extract>' --output json
 ```
 
 This uploads documents and suggests taxonomy from their content and, when provided, the description.
@@ -27,8 +27,8 @@ This uploads documents and suggests taxonomy from their content and, when provid
 When taxonomy comes from a user file or another project, run:
 
 ```bash
-uip ixp projects create "<name>" <folder-path> --skip-taxonomy --output json
-uip ixp projects import-taxonomy <project-name> <taxonomy-file> --output json
+uip ixp projects create '<name>' '<folder-path>' --skip-taxonomy --output json
+uip ixp projects import-taxonomy '<project-name>' <taxonomy-file> --output json
 ```
 
 The CLI accepts:
@@ -41,7 +41,7 @@ The CLI accepts:
 When the user requests a blank or empty project without documents, omit `<folder-path>` and run:
 
 ```bash
-uip ixp projects create "<name>" --output json
+uip ixp projects create '<name>' --output json
 ```
 
 Stop after Step 1; there are no documents to label.
@@ -53,8 +53,8 @@ Use `ProjectName` from the create output for all later commands. It is the lower
 Before labelling, inspect 2–3 sample document images. Run:
 
 ```bash
-uip ixp documents list <project-name> --output json
-uip ixp documents download <project-name> <document-id> -o <work-dir>/docs/<document-id> --output json
+uip ixp documents list '<project-name>' --output json
+uip ixp documents download '<project-name>' <document-id> -o <work-dir>/docs/<document-id> --output json
 ```
 
 View each with the **Read tool**, using one full Read per document and **no `pages` parameter**; it returns text and image natively. Choose:
@@ -69,7 +69,7 @@ View each with the **Read tool**, using one full Read per document and **no `pag
 Apply the selected configuration:
 
 ```bash
-uip ixp projects configure-model <project-name> \
+uip ixp projects configure-model '<project-name>' \
   --model gemini_2_5_flash \
   --preprocessing <none|table_mini|table> \
   --output json
@@ -82,7 +82,7 @@ uip ixp projects configure-model <project-name> \
 Use the Step 1 taxonomy to assign a descriptive title:
 
 ```bash
-uip ixp projects update-title <project-name> "Vendor Invoices" --output json
+uip ixp projects update-title '<project-name>' "Vendor Invoices" --output json
 ```
 
 Skip this step when the user supplied a meaningful name in Step 1.

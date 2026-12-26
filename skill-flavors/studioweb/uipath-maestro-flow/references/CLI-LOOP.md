@@ -37,7 +37,7 @@ SDK verbs run in the page — see
 <!--skill-flavor:product-cli-scaffold:end-->
 
 <!--skill-flavor:debug-flags:start-->
-In Studio Web the verb is `uip maestro flow debug "<Project>" --inputs '{}'`. `<Project>` is a
+In Studio Web the verb is `uip maestro flow debug '<Project>' --inputs '{}'`. `<Project>` is a
 project name in the open solution, not a path; it defaults to the open project.
 Each connection must be in the solution first. A `500` at `prepare-custom-debug` is
 transient: retry once. These are the flags the host takes:
@@ -92,7 +92,7 @@ take. Do not re-run the flow to read the reply again.
 For example, a direct-input claim:
 
 ```bash
-uip maestro flow debug "<Project>" --inputs '{"name":"value"}'
+uip maestro flow debug '<Project>' --inputs '{"name":"value"}'
 ```
 
 `Successful` or `Succeeded` on the status line is evidence for the

@@ -22,8 +22,8 @@ The app name, scopes, and redirect URI come from the user's request. Map a state
 1. Check for duplicates by running `uip admin external-apps list --output json`.
 2. Run:
    ```bash
-   uip admin external-apps create "<APP_NAME>" \
-     --app-scope "<APP_SCOPES>" \
+   uip admin external-apps create '<APP_NAME>' \
+     --app-scope '<APP_SCOPES>' \
      --output json
    ```
 3. Save the response immediately: `id` is the Client ID and `secret` is the Client Secret, shown only once.
@@ -32,10 +32,10 @@ The app name, scopes, and redirect URI come from the user's request. Map a state
 
 Run:
 ```bash
-uip admin external-apps create "<APP_NAME>" \
+uip admin external-apps create '<APP_NAME>' \
   --non-confidential \
-  --user-scope "<USER_SCOPES>" \
-  --redirect-uri "<REDIRECT_URI>" \
+  --user-scope '<USER_SCOPES>' \
+  --redirect-uri '<REDIRECT_URI>' \
   --output json
 ```
 
@@ -45,10 +45,10 @@ Public apps have no client secret, require `--redirect-uri`, and support only `-
 
 Run:
 ```bash
-uip admin external-apps create "<APP_NAME>" \
-  --app-scope "<APP_SCOPES>" \
-  --user-scope "<USER_SCOPES>" \
-  --redirect-uri "<REDIRECT_URI>" \
+uip admin external-apps create '<APP_NAME>' \
+  --app-scope '<APP_SCOPES>' \
+  --user-scope '<USER_SCOPES>' \
+  --redirect-uri '<REDIRECT_URI>' \
   --output json
 ```
 
@@ -58,7 +58,7 @@ Any app with `--user-scope` requires `--redirect-uri` for authorization-code flo
 
 Run the following to generate a secret; its value is shown only once:
 ```bash
-uip admin external-apps generate-secret <CLIENT_ID> --description "<DESCRIPTION>" --expiration "<EXPIRATION_DATE>" --output json
+uip admin external-apps generate-secret '<CLIENT_ID>' --description '<DESCRIPTION>' --expiration '<EXPIRATION_DATE>' --output json
 ```
 
 Confirm with the user first, then run the following to delete a secret; only the secret ID is required:
@@ -72,8 +72,8 @@ Provide at least one update flag. Scopes are replaced, not merged; provide the c
 
 ```bash
 uip admin external-apps update <CLIENT_ID> \
-  --name "<NEW_NAME>" \
-  --app-scope "<APP_SCOPES>" \
+  --name '<NEW_NAME>' \
+  --app-scope '<APP_SCOPES>' \
   --output json
 ```
 
@@ -96,10 +96,10 @@ The issuer and subject come from the user's request; ask for any part it does no
 
 ```bash
 uip admin external-apps federated-credentials create <CLIENT_ID> \
-  --name "<CREDENTIAL_NAME>" \
-  --issuer "<ISSUER>" \
-  --audience "<AUDIENCE>" \
-  --subject "<SUBJECT>" \
+  --name '<CREDENTIAL_NAME>' \
+  --issuer '<ISSUER>' \
+  --audience '<AUDIENCE>' \
+  --subject '<SUBJECT>' \
   --output json
 ```
 
@@ -119,10 +119,10 @@ All fields are required; updates are full replacements. Run `federated-credentia
 
 ```bash
 uip admin external-apps federated-credentials update <CLIENT_ID> <CREDENTIAL_ID> \
-  --name "<CREDENTIAL_NAME>" \
-  --issuer "<ISSUER>" \
-  --audience "<AUDIENCE>" \
-  --subject "<SUBJECT>" \
+  --name '<CREDENTIAL_NAME>' \
+  --issuer '<ISSUER>' \
+  --audience '<AUDIENCE>' \
+  --subject '<SUBJECT>' \
   --output json
 ```
 
@@ -137,7 +137,7 @@ uip admin external-apps federated-credentials delete <CLIENT_ID> <CREDENTIAL_ID>
 
 Give the user this command for their CI/CD pipeline, external API integration, service-to-service call, or automated script. Never run it in this session: it replaces the stored login that every other session on the machine shares (Critical Rule 4), and it puts the client secret on your command line. Leave `<CLIENT_SECRET>` as a placeholder, or write `env.<SECRET_VARIABLE>` so the CLI reads the pipeline's secret variable; never fill in the value, which would show the secret a second time (Critical Rule 7).
 ```bash
-uip login --client-id "<CLIENT_ID>" --client-secret "<CLIENT_SECRET>" --tenant "<TENANT_NAME>" --output json
+uip login --client-id "<CLIENT_ID>" --client-secret '<CLIENT_SECRET>' --tenant '<TENANT_NAME>' --output json
 ```
 
 ## Error Handling

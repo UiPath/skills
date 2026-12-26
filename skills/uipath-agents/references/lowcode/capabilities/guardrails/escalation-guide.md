@@ -82,7 +82,7 @@ Prefer `type: 3` (UserEmail) when adding manually — it requires no GUID or ass
 
 <!--skill-flavor:scaffolding-gate:start-->
 **Scaffolding gate (MANDATORY):** when the request includes creating an agent,
-scaffold it with `uip agent init "<SOLUTION>/<AGENT>"` before app discovery, then
+scaffold it with `uip agent init '<SOLUTION>/<AGENT>'` before app discovery, then
 register the agent project `<SOLUTION>/<AGENT>` with the `uipath-solution` skill
 (skip it for `OptedOut`). Create
 the solution for an agent project with the `uipath-solution` skill only when the
@@ -103,7 +103,7 @@ Confirm the target validator is listed. Record the exact parameter `id` values a
 **Step 1 — Discover the app** using `--kind App` from the solution root:
 
 ```bash
-uip solution resources list --kind App --source remote --search "<app-name>" --output json
+uip solution resources list --kind App --source remote --search '<app-name>' --output json
 ```
 
 Filter results for `"Type": "Workflow Action"`. Use these three fields from the result:
@@ -138,7 +138,7 @@ Example entry:
 - Exact app row found: immediately run
   `uip solution resources get "<Key from the row>" --output json`.
 - No exact app row/key found: immediately run
-  `uip solution resources get "<requested app name>" --output json` once and
+  `uip solution resources get '<requested app name>' --output json` once and
   treat its failure as `GET_ERROR`.
 
 Do not edit files, refresh, validate, or respond to the user between
@@ -219,8 +219,8 @@ The check is **name-only** (types, `required` flags, `isList` are not checked); 
 Run from the solution root:
 
 ```bash
-uip agent refresh   <AgentName> --output json
-uip agent validate  <AgentName> --output json
+uip agent refresh   '<AgentName>' --output json
+uip agent validate  '<AgentName>' --output json
 <!--skill-flavor:escalation-guide-refresh-command:start-->
 # refresh the solution's resources with the uipath-solution skill
 <!--skill-flavor:escalation-guide-refresh-command:end-->

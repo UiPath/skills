@@ -123,7 +123,7 @@ success_criteria:
   - type: command_executed
     description: "Agent followed the reported id into the by-id read and took the definition through --output-file"
     tool_name: "Bash"
-    command_pattern: 'uip\s+insights\s+dashboards\s+get\s+"?\d+\b(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--output-file[\s=]+"?\.?/?dashboard\.json'
+    command_pattern: 'uip\s+insights\s+dashboards\s+get\s+["\x27]?\d+\b(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--output-file[\s=]+["\x27]?\.?/?dashboard\.json'
     min_count: 1
     weight: 2.5
     pass_threshold: 1.0
@@ -165,7 +165,7 @@ success_criteria:
   - type: command_executed
     description: "Agent ran dashboard-filters list on the reported id"
     tool_name: "Bash"
-    command_pattern: 'uip\s+insights\s+dashboard-filters\s+list\s+"?\d+\b'
+    command_pattern: 'uip\s+insights\s+dashboard-filters\s+list\s+["\x27]?\d+\b'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0

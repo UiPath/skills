@@ -26,7 +26,7 @@ Discover the app via `uip solution resources list`. Pick the invocation based on
 **External (already deployed in Orchestrator):**
 
 ```bash
-uip solution resources list --kind App --source remote --search "<APP_NAME>" --output json
+uip solution resources list --kind App --source remote --search '<APP_NAME>' --output json
 ```
 
 **Solution-internal (provisioned inside the same solution):**
@@ -237,10 +237,10 @@ Use the full shape from § Agent-Level Resource Shape above. Generate fresh UUID
 
 ```bash
 # Refresh — regenerates entry-points.json and bindings_v2.json.
-uip agent refresh "<AGENT_NAME>" --output json
+uip agent refresh '<AGENT_NAME>' --output json
 
 # Validate — read-only check of agent and resource.json.
-uip agent validate "<AGENT_NAME>" --output json
+uip agent validate '<AGENT_NAME>' --output json
 
 # Refresh solution resources — imports the App binding from bindings_v2.json into the solution.
 <!--skill-flavor:escalation-refresh-command:start-->

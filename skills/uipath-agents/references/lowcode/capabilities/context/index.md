@@ -24,7 +24,7 @@ Run `uip login status --output json`. If a solution and agent do not yet exist, 
 ### Step 2 — Find the index (identity)
 
 ```bash
-uip solution resources list --kind Index --source remote --search "<INDEX_NAME>" --output json
+uip solution resources list --kind Index --source remote --search '<INDEX_NAME>' --output json
 ```
 
 Response wrapper: `{Result, Code: "ResourceList", Data: [...]}` — parse `.Data[]`.
@@ -49,7 +49,7 @@ Response wrapper: `{Result, Code: "ResourceConfiguration", Data: {...}}`. `Data.
 | `Data.spec` field | Confirms / Use as |
 |-------|------------------|
 | `dataSourceType` | MUST equal `"StorageBucket"`. Anything else (GoogleDrive / OneDrive / Dropbox / Confluence / Attachments) — refresh warns + skips. Hand-author solution-level files or escalate. |
-| `storageBucketReference.name` | Bucket display name. Refresh writes this as the bucket manifest's `name`. Optionally cross-check with `uip solution resources list --kind Bucket --source remote --search "<NAME>" --output json` to confirm the bucket is reachable. |
+| `storageBucketReference.name` | Bucket display name. Refresh writes this as the bucket manifest's `name`. Optionally cross-check with `uip solution resources list --kind Bucket --source remote --search '<NAME>' --output json` to confirm the bucket is reachable. |
 | `storageBucketReference.key` | Bucket GUID — refresh writes this verbatim as `key` in the bucket manifest and as `dependencies[].key` / `spec.storageBucketReference.key` in the index manifest. |
 | `storageBucketReference.folderKey` | Folder GUID containing the bucket. Matches the index's `FolderKey` from Step 2 (the bucket lives in the same folder as the index). |
 | `fileNameGlob` | File-extension filter on the index itself. Sanity-check — does not need to match the agent resource's `settings.fileExtension.value`. |
@@ -219,8 +219,8 @@ See § Agent-Level Resource Shape above for the full field reference, including 
 ### Step 5 — Refresh and validate
 
 ```bash
-uip agent refresh  "<AGENT_NAME>" --output json
-uip agent validate "<AGENT_NAME>" --output json
+uip agent refresh  '<AGENT_NAME>' --output json
+uip agent validate '<AGENT_NAME>' --output json
 ```
 
 Refresh writes the binding. Validate is read-only. Confirm `Validated.resources` includes the context, then inspect the emitted binding:

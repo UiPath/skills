@@ -43,14 +43,14 @@ Before `uip solution init`, run `find . -maxdepth 2 -name '*.uipx'`. If solution
 **A new automation is a new solution.** Maestro Automate shows one automation per solution, so a Flow added beside another project there is hidden. When the request asks for a new automation ("build a new automation", "another flow") and names no existing solution, put "Create a new solution" first in the question and mark it recommended; headless, create a new solution, never the only existing one. Create it beside existing solutions, never inside one: if the working directory holds a `.uipx`, run `init` from its parent.
 
 ```bash
-uip solution init "<Solution>"
-( cd "<Solution>" && uip maestro flow init <Name> --sdk-source )
+uip solution init '<Solution>'
+( cd '<Solution>' && uip maestro flow init '<Name>' --sdk-source )
 # edit <Solution>/<Name>/.flow-sdk/<Name>.flow.ts, then run the Lifecycle loop below
 ```
 
 Do not hand-write the skeleton. `--sdk-source` decompiles the trigger-only artifact into `.flow-sdk/<Name>.flow.ts` (its first line is the stamp: keep it), creates the folder, and preserves the product-assigned flow id/name; a hand-written `flow('<name>')` invents an id. The first `compile -o` overwrites the stub. `init` answering "already exists and is not empty. Use --force to overwrite" means it exists: never pass `--force`; edit it. An Extract document node is `dynamicExtract()` ([`references/document-pipeline.md`](references/document-pipeline.md)).
 
-When the request names **Maestro Automate** as the product, run `( cd "<Solution>" && uip maestro flow init <Name> --automate --sdk-source )`; bare "automate invoice intake" means a plain Flow. Nothing after `init` changes: it writes `runtimeOptions.profile` to `operate.json` and a `.maestro_automate` marker; `compile -o` rewrites only `.flow`, so both survive.
+When the request names **Maestro Automate** as the product, run `( cd '<Solution>' && uip maestro flow init <Name> --automate --sdk-source )`; bare "automate invoice intake" means a plain Flow. Nothing after `init` changes: it writes `runtimeOptions.profile` to `operate.json` and a `.maestro_automate` marker; `compile -o` rewrites only `.flow`, so both survive.
 
 When `<Solution>/<Name>/` existed before this turn, skip `init`; edit its `<Name>.flow` via [Editing an existing flow](#editing-an-existing-flow): `compile -o` onto a `.flow` that changed since its last write is refused, and names `merge` and `--force`. Keep `.flow-sdk/<Name>.flow.ts`, the `<Name>` directory, and `<Name>.flow` aligned. Exactly one `<Name>.flow` may exist at `<Solution>/<Name>/<Name>.flow`, never at the workspace root.
 
@@ -90,11 +90,11 @@ Choose one loop before any build command; never mix loops or use one as the othe
 `uip maestro flow` delegates to the installed SDK. Emit-only is project-scoped: the nearest upward `package.json` declaring `flowSdk.emitOnly` decides it; a nested file without `flowSdk` inherits, and `emitOnly: false` opts out. In emit-only mode `flow check` refuses (`EMIT_ONLY_CHECK_REFUSED`) and product `validate` verifies structure. A new flow's pass is emit, required artifact bindings, then validate:
 
 ```bash
-( cd "<Solution>/<Name>" && uip maestro flow compile .flow-sdk/<Name>.flow.ts -o <Name>.flow )
-uip maestro flow validate "<Solution>/<Name>/<Name>.flow" --output json
+( cd '<Solution>/<Name>' && uip maestro flow compile .flow-sdk/<Name>.flow.ts -o <Name>.flow )
+uip maestro flow validate '<Solution>/<Name>/<Name>.flow' --output json
 # Stated runtime claim; ask per references/operate.md
-( cd "<Solution>" && uip solution resources refresh --solution-folder . --output json )
-( cd "<Solution>" && uip maestro flow debug <Name> --log-level error \
+( cd '<Solution>' && uip solution resources refresh --solution-folder . --output json )
+( cd '<Solution>' && uip maestro flow debug '<Name>' --log-level error \
   --output-filter "{status:finalStatus,instance:instanceId,url:studioWebUrl,failed:elementExecutions[?status!='Completed'].{id:elementId,status:status},<Out>:variables.globals.<Out>,incidents:incidents}" \
   --output json )
 ```

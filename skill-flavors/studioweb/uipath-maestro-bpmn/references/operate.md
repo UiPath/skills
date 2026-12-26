@@ -30,7 +30,7 @@ the open solution's files.
 
 ```bash
 uip solution publish --output json
-uip solution publish --location "<key or name>" --output json
+uip solution publish --location '<key or name>' --output json
 uip solution publish --personal-workspace --output json
 ```
 
@@ -52,9 +52,9 @@ A debug run is two steps: run it, then read its values.
 1. **Run it.**
 
    ```bash
-   uip maestro bpmn debug "<Project>" --inputs '{}'
-   uip maestro bpmn debug "<Project>" --inputs '{"orderId": "O-1"}'
-   uip maestro bpmn debug "<Project>" --inputs '{}' --entry-point "/content/<File>.bpmn#<StartEventId>"
+   uip maestro bpmn debug '<Project>' --inputs '{}'
+   uip maestro bpmn debug '<Project>' --inputs '{"orderId": "O-1"}'
+   uip maestro bpmn debug '<Project>' --inputs '{}' --entry-point "/content/<File>.bpmn#<StartEventId>"
    ```
 
 2. **Read its values with the `Trace ID` it prints.** The `Trace ID` is the

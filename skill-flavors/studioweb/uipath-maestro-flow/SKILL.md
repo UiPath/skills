@@ -51,7 +51,7 @@ Commands that differ in Studio Web:
 | `uip solution resources add`, `list` | Work. |
 | `uip solution resources refresh` | Fails: no local `.uipx`. Add connections with `resources add` ([the connector loop](#the-connector-loop-in-studio-web), step 7). |
 | `uip solution publish`, `uip solution deploy run` | Work. Studio Web packages and signs in for `publish`. |
-| `uip maestro flow debug "<Project>" --inputs '{}'` | Works: a real run of the flow open in the designer. Without `--inputs` it waits on a dialog. |
+| `uip maestro flow debug '<Project>' --inputs '{}'` | Works: a real run of the flow open in the designer. Without `--inputs` it waits on a dialog. |
 | `uip solution pack`, `upload`, `init` | Not available. Studio Web owns the solution. |
 | `uip login` | Not available. You are already signed in to the user's tenant. |
 | `npm`, `node`, the `flow-sdk` bin, `uv`, `uip codedagent` | Not available. Studio Web cannot create a coded agent. |
@@ -126,7 +126,7 @@ Valid is top-level `Result` plus `Data.Status: "Valid"`. Treat `Data.Warnings` a
 - **A node `check` marks `(pre-existing)`** as a probable SDK defect: merge keeps it as saved. Tell the user (UiPath/builder-sdk#1402).
 - **A flow with connectors** needs each connection in the solution afterwards ([the connector loop](#the-connector-loop-in-studio-web), step 7).
 
-Run the flow only for a stated runtime-behavior claim. `uip maestro flow debug "<Project>" --inputs '{}'` is a real run: ask per references/operate.md. The reply is plain text and waits up to 120 s (`--timeout <s>`, max 130). `TimedOut` means the run is still going, not that it failed: do not re-run it. If it names the dialog, ask the user to click Save & Debug. First add each connection to the solution (connector loop, step 7). Do not run `uip solution resources refresh`: it fails in this host. Or ask the user to run it from the designer.
+Run the flow only for a stated runtime-behavior claim. `uip maestro flow debug '<Project>' --inputs '{}'` is a real run: ask per references/operate.md. The reply is plain text and waits up to 120 s (`--timeout <s>`, max 130). `TimedOut` means the run is still going, not that it failed: do not re-run it. If it names the dialog, ask the user to click Save & Debug. First add each connection to the solution (connector loop, step 7). Do not run `uip solution resources refresh`: it fails in this host. Or ask the user to run it from the designer.
 <!--skill-flavor:sdk-lifecycle:end-->
 
 <!--skill-flavor:sdk-editing:start-->
@@ -152,7 +152,7 @@ Debug, publish, deploy, trigger, inspect a job, and drive an instance's
 lifecycle. You are already signed in to the tenant of the user. Before every
 publish or debug, make sure each connection is in the solution; never run
 `uip solution resources refresh` here. Run the flow
-with `uip maestro flow debug "<Project>" --inputs '{}'`.
+with `uip maestro flow debug '<Project>' --inputs '{}'`.
 Publish the open solution with `uip solution publish` (the destination is the
 user's choice). `flow debug` is a REAL run, not a validation step: ask first, as it says. Read
 **[`references/operate.md`](references/operate.md)**.

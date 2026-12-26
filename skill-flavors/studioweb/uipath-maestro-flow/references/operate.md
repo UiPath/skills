@@ -29,7 +29,7 @@ packages the solution and signs in, so there is no pack or upload step:
 
 ```bash
 uip solution publish --output json
-uip solution publish --location "<key or name>" --output json
+uip solution publish --location '<key or name>' --output json
 uip solution publish --personal-workspace --output json
 ```
 
@@ -44,7 +44,7 @@ shared-location publish does not: deploy it with `uip solution deploy run`
 
 <!--skill-flavor:operate-debug:start-->
 ```bash
-uip maestro flow debug "<Project>" --inputs '{}'
+uip maestro flow debug '<Project>' --inputs '{}'
 ```
 
 `<Project>` is a project name in the open solution, not a path; it defaults to
@@ -97,7 +97,7 @@ letting a passing `validate` stand as the result. The reply is plain text:
 
 <!--skill-flavor:operate-debug-inputs:start-->
 ```bash
-uip maestro flow debug "<Project>" --inputs '{"numberA": 5, "numberB": 7}'
+uip maestro flow debug '<Project>' --inputs '{"numberA": 5, "numberB": 7}'
 ```
 <!--skill-flavor:operate-debug-inputs:end-->
 
@@ -107,7 +107,7 @@ a repeatable `--attachment`; the left side is the input name, and `--inputs`
 then carries only the other inputs:
 
 ```bash
-uip maestro flow debug "<Project>" --attachment <inputName>=<absolute path>
+uip maestro flow debug '<Project>' --attachment '<inputName>=<absolute path>'
 ```
 
 - **Where the file comes from.** A file the user attached in chat is under
@@ -134,7 +134,7 @@ For a flow that is `content/<file>.bpmn#<triggerNodeId>`; the `content/` prefix
 is optional:
 
 ```bash
-uip maestro flow debug "<Project>" --entry-point "content/<file>.bpmn#<triggerNodeId>" --inputs '{}'
+uip maestro flow debug '<Project>' --entry-point "content/<file>.bpmn#<triggerNodeId>" --inputs '{}'
 ```
 
 A wrong value fails and lists the valid paths. A bare trigger node id is not a
@@ -155,7 +155,7 @@ long reply, redirect it to a file as you start the run, then search the file:
 <!--skill-flavor:operate-debug-redirect:start-->
 ```bash
 cd /solution/<Project>
-uip maestro flow debug "<Project>" --inputs '{}' > .flow-sdk/flow-debug.txt
+uip maestro flow debug '<Project>' --inputs '{}' > .flow-sdk/flow-debug.txt
 ```
 <!--skill-flavor:operate-debug-redirect:end-->
 

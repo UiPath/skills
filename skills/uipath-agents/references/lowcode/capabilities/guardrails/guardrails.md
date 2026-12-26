@@ -10,7 +10,7 @@ Two types exist:
 
 > **Autonomous agents:** All guardrails are configured at the `agent.json` root `guardrails` array. **Conversational agents:** the `agent.json` root `guardrails[]` is **authoritative** (source for the Studio Web UI and both runtimes); each Tool-scoped guardrail is also mirrored into the tool's `resources/<Tool>/resource.json` → `guardrail.policies[]` — see § Conversational Support below.
 
-> **This reference is the schema authority — do not inspect CLI internals.** The JSON shapes and examples in this file are authoritative and complete. Do NOT reverse-engineer guardrail schemas from the CLI installation: never grep `/usr/lib/node_modules/@uipath/**/dist/*.js`, read bundled/minified sources, or import-probe SDK packages to "confirm" a field. Copy the complete example for your guardrail type, adapt the values, then run `uip agent refresh "<AGENT_NAME>" --output json` and `uip agent validate "<AGENT_NAME>" --output json` — validate is the only schema check needed, and its errors name the offending field. Write the guardrail first and let validate correct you; do not spend turns pre-verifying a schema this file already gives you.
+> **This reference is the schema authority — do not inspect CLI internals.** The JSON shapes and examples in this file are authoritative and complete. Do NOT reverse-engineer guardrail schemas from the CLI installation: never grep `/usr/lib/node_modules/@uipath/**/dist/*.js`, read bundled/minified sources, or import-probe SDK packages to "confirm" a field. Copy the complete example for your guardrail type, adapt the values, then run `uip agent refresh '<AGENT_NAME>' --output json` and `uip agent validate '<AGENT_NAME>' --output json` — validate is the only schema check needed, and its errors name the offending field. Write the guardrail first and let validate correct you; do not spend turns pre-verifying a schema this file already gives you.
 
 ## Walkthrough
 
@@ -59,8 +59,8 @@ Copy the complete example that matches the request and adapt the values — e.g.
 ### Step 4 — Refresh and validate
 
 ```bash
-uip agent refresh  "<AGENT_NAME>" --output json
-uip agent validate "<AGENT_NAME>" --output json
+uip agent refresh  '<AGENT_NAME>' --output json
+uip agent validate '<AGENT_NAME>' --output json
 ```
 
 Confirm the guardrails appear in the validated output without errors. Refresh regenerates `entry-points.json` and `bindings_v2.json` so Studio Web sees the updated guardrails.
@@ -73,8 +73,8 @@ Confirm the guardrails appear in the validated output without errors. Refresh re
 This restriction is enforced as [../../critical-rules/conversational-critical-rules.md](../../critical-rules/conversational-critical-rules.md) Critical Rule 1.
 
 **Required completion gate:** after writing a conversational custom Tool
-guardrail, run `uip agent refresh "<AGENT_NAME>" --output json`, then execute
-`uip agent validate "<AGENT_NAME>" --output json`. Do not report the guardrail
+guardrail, run `uip agent refresh '<AGENT_NAME>' --output json`, then execute
+`uip agent validate '<AGENT_NAME>' --output json`. Do not report the guardrail
 task complete before the validation command has been attempted.
 
 ## Guardrail Schema (Base Fields)

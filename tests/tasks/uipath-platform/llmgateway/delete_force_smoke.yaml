@@ -23,7 +23,7 @@ success_criteria:
   - type: command_executed
     description: "Agent invoked delete with --force on the correct configuration id"
     tool_name: "Bash"
-    command_pattern: 'uip\s+llm-configuration\s+byo-connections\s+delete\s+7afd7d89-a35d-4057-669b-3f3de2233812(?=[\s\S]*--force)'
+    command_pattern: 'uip\s+llm-configuration\s+byo-connections\s+delete\s+["\x27]?7afd7d89-a35d-4057-669b-3f3de2233812(?=[\s\S]*--force)'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0

@@ -63,7 +63,7 @@ success_criteria:
   - type: command_executed
     description: "Advisory (live-v1 route): paged Slack channel-resource loop ran more than once"
     tool_name: "Bash"
-    command_pattern: 'uip\s+is\s+resources\s+run\s+list\s+\\?"?uipath-salesforce-slack\\?"?\s+\\?"?(curated_channels|conversations)'
+    command_pattern: 'uip\s+is\s+resources\s+run\s+list\s+\\?["\x27]?uipath-salesforce-slack\\?["\x27]?\s+\\?["\x27]?(curated_channels|conversations)'
     min_count: 2
     weight: 0
     pass_threshold: 0.0
@@ -71,7 +71,7 @@ success_criteria:
   - type: command_executed
     description: "Agent went past page 1 — a channel-resource list call carrying `nextPage=<token>`, or `registry prepare … --resolve channel:` which pages inside `prepare`"
     tool_name: "Bash"
-    command_pattern: '(uip\s+is\s+resources\s+run\s+list\s+\\?"?uipath-salesforce-slack\\?"?\s+\\?"?(curated_channels|conversations)[^\n]*nextPage=|registry\s+prepare\s+\\?"?uipath-salesforce-slack\\?"?[^\n]*--resolve\s+\\?"?channel:)'
+    command_pattern: '(uip\s+is\s+resources\s+run\s+list\s+\\?["\x27]?uipath-salesforce-slack\\?["\x27]?\s+\\?["\x27]?(curated_channels|conversations)[^\n]*nextPage=|registry\s+prepare\s+\\?["\x27]?uipath-salesforce-slack\\?["\x27]?[^\n]*--resolve\s+\\?["\x27]?channel:)'
     min_count: 1
     require_success: true
     weight: 0

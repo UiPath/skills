@@ -46,7 +46,7 @@ uip traces decisions create \
   --trace-id <TRACE_ID> \
   --outcome "<ACCEPTED_OUTCOME>" \
   --actor <ACTOR_IDENTITY> \
-  --field <FIELD_NAME>=<VALUE> \
+  --field '<FIELD_NAME>=<VALUE>' \
   --folder-key <FOLDER_KEY> \
   --output json
 ```

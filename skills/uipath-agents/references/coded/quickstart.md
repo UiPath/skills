@@ -41,12 +41,12 @@ Use `uip codedagent <cmd>`, not `uv run uipath <cmd>`. The wrapper injects sessi
 - **Never switch an existing project's framework.** When `framework != none` (a `<framework>.json` is already present), the framework is fixed: do not migrate to another framework, swap the `<framework>.json`, or change framework dependencies in `pyproject.toml`. Work within the existing framework's capabilities; if a request cannot be met within them, tell the user the limitation and let them decide.
 - **Correct SDK import: `from uipath.platform import UiPath`** — not `from uipath import UiPath` (that path does not exist and will cause `ImportError`). Always instantiate `UiPath()` inside functions/nodes, never at module level.
 - **Refresh the CLI's Python executable path after venv changes.** If `uip codedagent` reports that the UiPath CLI/Python executable is not recognized, or any error indicates a stale `uipathExePath`, activate the project venv and run `uip codedagent setup --force`. This rewrites the CLI configuration to point at the current `.venv` executable.
-- **Auth check is one-shot.** Run `uip login status --output json` once, at step 5. If the user supplied environment + organization + tenant or explicitly asked to connect to a specific tenant, have the user run the matching one-shot `uip login --organization "<ORG>" --tenant "<TENANT>" --output json` in their own terminal after the status check, even if another session is already logged in — it is a browser sign-in (see the interactive-sign-ins rule in [../authentication.md](../authentication.md)); if you run it yourself, first tell the user a browser window is about to open. Otherwise, the wrapper auto-refreshes tokens on subsequent cloud calls (no `uip login refresh` exists); re-auth only on a real `401`.
+- **Auth check is one-shot.** Run `uip login status --output json` once, at step 5. If the user supplied environment + organization + tenant or explicitly asked to connect to a specific tenant, have the user run the matching one-shot `uip login --organization '<ORG>' --tenant '<TENANT>' --output json` in their own terminal after the status check, even if another session is already logged in — it is a browser sign-in (see the interactive-sign-ins rule in [../authentication.md](../authentication.md)); if you run it yourself, first tell the user a browser window is about to open. Otherwise, the wrapper auto-refreshes tokens on subsequent cloud calls (no `uip login refresh` exists); re-auth only on a real `401`.
 - **Use `uip codedagent run` from non-interactive shells.** `uip codedagent dev` auto-appends `--interactive`.
 - **Runtime captures only the last node's delta as output.** `Annotated[list, operator.add]` reducers accumulate inside the graph but vanish from `--output-file` JSON and eval trajectories. Carry aggregate fields forward in each node's return (`{"items": [*state.get("items", []), x]}`) — see [frameworks/langgraph-integration.md](frameworks/langgraph-integration.md) § Runtime Output Quirk.
 - **Verify the JSON, not the streamed display.** After `uip codedagent run --output-file out.json`, inspect `out.json` — the streamed view shows per-node deltas; the JSON is the runtime's actual final result. Mismatches expose the runtime quirk above.
 - **Use `uip codedagent deploy` for packaging/publishing.** `uip codedagent pack` and `uip codedagent publish` are filtered by the wrapper.
-- **NEVER run `uip login` without `--tenant`.** The interactive tenant picker does not work from Claude's Bash tool. Use the one-shot form `uip login --organization "<ORG>" --tenant "<TENANT>"`, adding `--authority` for a non-default host (see [../authentication.md](../authentication.md)).
+- **NEVER run `uip login` without `--tenant`.** The interactive tenant picker does not work from Claude's Bash tool. Use the one-shot form `uip login --organization '<ORG>' --tenant '<TENANT>'`, adding `--authority` for a non-default host (see [../authentication.md](../authentication.md)).
 - **Auth MUST be an interactive question only when needed and values are missing.** If the session check fails and the user did not provide all of environment / organization / tenant, your ENTIRE response must be a single direct question. Do NOT wrap it in bullet points, "Next Steps" headers, or status summaries. Just ask and stop:
 
   > What is your UiPath **environment** (cloud, or your custom host URL), **organization name**, and **tenant name**?
@@ -228,7 +228,7 @@ Then STOP and wait. On reply, hand the user the matching one-shot login from [..
    |---|---|---|
    | A | Personal workspace | Run `uip codedagent deploy --my-workspace`. |
    | B | Tenant feed | Run `uip codedagent deploy --tenant`. |
-   | C | Specific folder | Ask for the folder name, then run `uip codedagent deploy --folder "<Name>"`. |
+   | C | Specific folder | Ask for the folder name, then run `uip codedagent deploy --folder '<Name>'`. |
    | — | Skip deployment | Stop here. |
 
    On reply, run `uip codedagent deploy <target-flag>`. If re-deploying, bump the patch version in `pyproject.toml` first.
@@ -262,7 +262,7 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
 
    ```bash
    cd "<SolutionName>"
-   uip maestro flow init "<FlowName>" --output json
+   uip maestro flow init '<FlowName>' --output json
    ```
 
    This already registers the flow as a project in the `.uipx`. Right after it, still register the Flow project `<FlowName>` with the `uipath-solution` skill, so the solution skill can record it (on the CLI route this changes nothing). Whether it is already registered is that skill's call; an "already registered" or "already exists" answer means carry on.
@@ -279,7 +279,7 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
    source .venv/bin/activate        # .venv\Scripts\activate on Windows
    uv pip install <framework-package>   # e.g. uipath-langchain for LangGraph
    uip codedagent setup --force
-   uip codedagent new "<AgentName>"
+   uip codedagent new '<AgentName>'
    uv add uipath-dev --dev
    uv sync
    ```
@@ -338,8 +338,8 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
 8. **Validate and format:**
 
    ```bash
-   uip maestro flow validate "<FlowName>.flow" --output json
-   uip maestro flow format "<FlowName>.flow" --output json
+   uip maestro flow validate '<FlowName>.flow' --output json
+   uip maestro flow format '<FlowName>.flow' --output json
    ```
 
    Resolve any validation errors before declaring the scenario complete. Done when both commands return success and the flow file contains the wired agent node.

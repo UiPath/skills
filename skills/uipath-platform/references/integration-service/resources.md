@@ -73,8 +73,8 @@ Pass `--activity-version 4.0.0` only when the activity's `configuration` JSON re
 The resource argument follows the same rule: `4.0.0` activities are addressed by **object name** — pass the `objectName` from the `configuration` JSON.
 
 ```bash
-uip is resources describe <connector-key> <object-name> --output json
-uip is resources describe <connector-key> <object-name> --activity-version 4.0.0 --operation <METHOD> --output json
+uip is resources describe <connector-key> '<object-name>' --output json
+uip is resources describe <connector-key> '<object-name>' --activity-version 4.0.0 --operation <METHOD> --output json
 ```
 
 Pass `--operation` with the HTTP verb for `4.0.0` describes — without it the response is an operation summary with no `requestFields`. `4.0.0` reference fields carry `reference.scriptRef` instead of `objectName`; resolve them with `uip is resources run script --script-ref`, not `run list` — see [reference-resolution.md — 4.0.0 Activities — Script References](reference-resolution.md#400-activities--script-references-scriptref).
@@ -135,7 +135,7 @@ First run the describe without `-f` (same `--connection-id` and `--operation`) a
 uip is resources describe uipath-uipath-dataservice CreateEntityRecord_V3 \
   --connection-id "<id>" --operation Create \
   -f entityScope=folder \
-  -f folderEntityName="<entity-name>" \
+  -f folderEntityName='<entity-name>' \
   --solution-folder <solution-dir> \
   --output json
 # → RequestFields lists the entity's fields; a choice-set field's Enum holds the option NumberIds
@@ -150,7 +150,7 @@ Where the resource is looked up:
 | Situation | What to do |
 |-----------|-----------|
 | The catalog has the name in several folders → `ErrorCode: "invalid_argument"`, `Data.Candidates` lists every folder as `{ FolderPath, FolderKey }` | Add `-f <field>_folderKey=<FolderKey>` for the folder you mean (the same companion field the activity stores); `Instructions` names the field. This is a `-f` field, not the `--folder-key` option used for folder-scoped connections. |
-| No resource of that kind has the name → `ErrorCode: "not_found"`, `Message` names the value and the field | Check the name and kind — `uip solution resources list --kind <kind> --search "<name>"` (add `--source remote` for the tenant). |
+| No resource of that kind has the name → `ErrorCode: "not_found"`, `Message` names the value and the field | Check the name and kind — `uip solution resources list --kind <kind> --search '<name>'` (add `--source remote` for the tenant). |
 
 Do not drop the picker field and retry when the lookup fails: a design action with a body, sent without the graph, fails with `400 … Value for required parameter 'body' not found`. A `GET` design action that substitutes only the name (e.g. `FetchObjectMetadataTenant` over `tenantEntityName`) needs no lookup.
 
@@ -253,7 +253,7 @@ Expressions are evaluated against `Data`, so they start at `Data` and never carr
 
 ```bash
 # Extract only id, name, and email from a user list
-uip is resources run list "<CONNECTOR_KEY>" "<OBJECT_NAME>" \
+uip is resources run list "<CONNECTOR_KEY>" '<OBJECT_NAME>' \
   --connection-id "<CONNECTION_ID>" \
   --output json \
   --output-filter "items[].{id: id, name: name, email: profile.email}"
@@ -285,7 +285,7 @@ A tenant directory (Slack channels, Teams users, Drive files) runs to thousands 
 
    ```bash
    uip is resources run list "uipath-salesforce-slack" "users_lookupByEmail" \
-     --connection-id "<id>" --query "email=<address>" --output json --output-filter "items.id"
+     --connection-id "<id>" --query 'email=<address>' --output json --output-filter "items.id"
    ```
 
    Its `Data.items` is a single object rather than an array, so project `items.<field>`, not `items[?…]`. A miss arrives as a vendor 4xx instead of an empty list (Slack returns `400` with `"message":"users_not_found"` in `Instructions`), so read `Instructions` per [Execute Error Handling](#execute-error-handling) to tell a genuine miss from a broken call before reporting either.
@@ -310,7 +310,7 @@ Most IS connectors use the `elements-*` pagination protocol. The CLI returns pag
 - **`Data.Pagination.HasMore`**: `"true"` or `"false"` — indicates if more pages exist
 - **`Data.Pagination.NextPageToken`**: the token value to use for the next page
 
-**IMPORTANT:** The query parameter name is `nextPage` (NOT `nextPageToken`). Pass the value from `Data.Pagination.NextPageToken` as `--query "nextPage=<value>"`.
+**IMPORTANT:** The query parameter name is `nextPage` (NOT `nextPageToken`). Pass the value from `Data.Pagination.NextPageToken` as `--query 'nextPage=<value>'`.
 
 ```bash
 # First page (do not pass pageSize unless the user explicitly requests a specific page size)
@@ -320,7 +320,7 @@ uip is resources run list "<connector-key>" "<resource>" \
 
 # Subsequent pages — use nextPage as the query param name (NOT nextPageToken)
 uip is resources run list "<connector-key>" "<resource>" \
-  --connection-id "<id>" --query "nextPage=<value-from-NextPageToken>" --output json
+  --connection-id "<id>" --query 'nextPage=<value-from-NextPageToken>' --output json
 # → Continue until Data.Pagination.HasMore is "false" or target item is found
 ```
 
@@ -369,7 +369,7 @@ Never collapse the last three into "not found". Writing a display name or a reme
 Some resources support `offset`/`limit` via `--query`:
 
 ```bash
-uip is resources run list "<connector-key>" "<object>" \
+uip is resources run list "<connector-key>" '<object>' \
   --connection-id "<id>" --query "limit=50&offset=0" --output json
 # → next page: --query "limit=50&offset=50"
 ```

@@ -121,7 +121,7 @@ The following coded `evaluatorTypeId` strings have no legacy class — agents wo
 ### Add an evaluator
 
 ```bash
-uip agent eval evaluator add <name> --type <type> --path <agent_dir> --output json
+uip agent eval evaluator add '<name>' --type <type> --path <agent_dir> --output json
 ```
 
 **Options:**

@@ -58,12 +58,12 @@ Run the steps from the solution root (folder holding the `.uipx`) or pass `--sol
 
    | Declared as | Command |
    |---|---|
-   | Existing tenant resource (has `folderPath`) | `uip solution resources add --source remote --kind <KIND> --name "<NAME>" --folder-path "<FOLDER_PATH>" --output json` |
-   | Folder-scoped entity (created in a folder, e.g. `uip df entities create --folder-key`) | `uip solution resources add --source remote --kind Entity --name "<ENTITY_NAME>" --folder-path "<FOLDER_PATH>" --output json` |
+   | Existing tenant resource (has `folderPath`) | `uip solution resources add --source remote --kind <KIND> --name '<NAME>' --folder-path '<FOLDER_PATH>' --output json` |
+   | Folder-scoped entity (created in a folder, e.g. `uip df entities create --folder-key`) | `uip solution resources add --source remote --kind Entity --name '<ENTITY_NAME>' --folder-path '<FOLDER_PATH>' --output json` |
    | Tenant-scoped entity (created without a folder) | Do not add: it is not a solution resource. The destination tenant must already hold an entity with the same name and schema (fields and SQL types); the solution does not provision it. |
    | Connection | `uip solution resources add --source remote --kind Connection --cloud-key <CONNECTION_ID> --output json` |
 <!--skill-flavor:local-stub-row:start-->
-   | Resource the solution creates (asset/bucket/queue without `folderPath`) | `uip solution resources add --source local --kind <KIND> --name "<NAME>" --output json` (asset: add `--type <ASSET_TYPE>`) |
+   | Resource the solution creates (asset/bucket/queue without `folderPath`) | `uip solution resources add --source local --kind <KIND> --name '<NAME>' --output json` (asset: add `--type <ASSET_TYPE>`) |
 <!--skill-flavor:local-stub-row:end-->
 
    Remote `<KIND>`: `Asset`, `Bucket`, `Queue`, `Process`. Local `<KIND>`: `Asset`, `Bucket`, `Queue` — a process the solution creates is its own project, already listed. A local asset starts with an empty value, which deploy refuses: give it a value before deploy, or tell the user.

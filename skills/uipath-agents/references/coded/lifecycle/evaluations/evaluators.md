@@ -202,7 +202,7 @@ Two commands — run in order:
 
 ```bash
 # 1. Scaffold the evaluator class at evaluations/evaluators/custom/<name>.py
-uip codedagent add evaluator <EVALUATOR_NAME>
+uip codedagent add evaluator '<EVALUATOR_NAME>'
 
 # 2. Generate the evaluator JSON spec from the Python class
 uip codedagent register evaluator <EVALUATOR_NAME>.py

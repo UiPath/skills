@@ -8,7 +8,7 @@ Prompts can fix wrong values (precision), missed values (recall, with location h
 
 ## How prompt updates work
 
-Run `uip ixp projects update-prompt <project> --prompt "<text>"` to overwrite the full project **Overall extraction instructions** seen for every field; always submit the full text. Run `uip ixp groups update-prompts <project> --updates-file <path>` for label_def/group instructions, matching by label_def name. Run `uip ixp fields update-prompts <project> --updates-file <path>` for field instructions, matching by field group name + field name and failing if either is absent. Group and field updates change only supplied entries and preserve the rest; run commands back-to-back for multiple levels.
+Run `uip ixp projects update-prompt <project> --prompt '<text>'` to overwrite the full project **Overall extraction instructions** seen for every field; always submit the full text. Run `uip ixp groups update-prompts <project> --updates-file <path>` for label_def/group instructions, matching by label_def name. Run `uip ixp fields update-prompts <project> --updates-file <path>` for field instructions, matching by field group name + field name and failing if either is absent. Group and field updates change only supplied entries and preserve the rest; run commands back-to-back for multiple levels.
 
 ## Before Starting
 
@@ -52,7 +52,7 @@ If recent labelling, upload, or taxonomy edits triggered retraining, apply [Wait
 Create `<work-dir>` first if this session has none (SKILL.md Critical Rule 4).
 
 ```bash
-uip ixp projects get-metrics <project-name> --model-version latest --output json
+uip ixp projects get-metrics '<project-name>' --model-version latest --output json
 ```
 
 `--model-version latest` deliberately selects the latest trained version, not the `live` tag (Critical Rule 20: the version follows the question). Save its `ModelVersion`; later iterations require advancement after `fields update-prompts`, `groups update-prompts`, or `projects update-prompt` (2e). If it matches a known pre-labelling version, refetch under bounded wait and use the result.
@@ -64,7 +64,7 @@ Save the complete top-level `Fields` array as `baseline_metrics`. For a validate
 If many fields are low, inspect sample documents and determine whether configuration fits the document type (for example, table preprocessing for table-heavy documents). If not, run:
 
 ```bash
-uip ixp projects configure-model <project-name> \
+uip ixp projects configure-model '<project-name>' \
   --model gemini_2_5_flash \
   --preprocessing <none|table_mini|table> \
   --output json
@@ -75,7 +75,7 @@ See [Project Setup Guide](project-setup-guide.md) Step 2 for the decision table.
 ### 1c. Get taxonomy
 
 ```bash
-uip ixp projects get-taxonomy <project-name> --output json
+uip ixp projects get-taxonomy '<project-name>' --output json
 ```
 
 Save the raw snake_case response (`{ status, dataset: { entity_defs, label_groups } }`) to `<work-dir>/taxonomies/v1.json`; increment the version after each prompt update. `dataset.label_groups[]` contains `label_defs`, their fields, and current `instructions`. Pass the parent `label_def` name as `group` and field `name` as `name` to `fields update-prompts`.
@@ -83,10 +83,10 @@ Save the raw snake_case response (`{ status, dataset: { entity_defs, label_group
 ### 1d. Read sample documents (2-3 documents)
 
 ```bash
-uip ixp documents list <project-name> --output json
+uip ixp documents list '<project-name>' --output json
 
 # For each sample document:
-uip ixp documents download <project-name> <document-id> -o <work-dir>/docs/<document-id> --output json
+uip ixp documents download '<project-name>' <document-id> -o <work-dir>/docs/<document-id> --output json
 ```
 
 `download` appends the server content-type extension; read the resolved `Path`. Use the **Read tool**, one full Read per document, with **no `pages` parameter** (PDF/PNG/JPG returns text + image natively). Reuse files this session already downloaded to `<work-dir>/docs/`; never a file from an earlier session or another folder (Critical Rule 4).
@@ -148,7 +148,7 @@ cat > <work-dir>/payloads/field_updates.json << 'FIELDS_EOF'
 ]
 FIELDS_EOF
 
-uip ixp fields update-prompts <project-name> \
+uip ixp fields update-prompts '<project-name>' \
   --updates-file <work-dir>/payloads/field_updates.json \
   --output json
 
@@ -159,12 +159,12 @@ cat > <work-dir>/payloads/group_updates.json << 'GROUPS_EOF'
 ]
 GROUPS_EOF
 
-uip ixp groups update-prompts <project-name> \
+uip ixp groups update-prompts '<project-name>' \
   --updates-file <work-dir>/payloads/group_updates.json \
   --output json
 
 # Only if the project prompt needs changing
-uip ixp projects update-prompt <project-name> --prompt "<FULL_PROMPT_TEXT>" --output json
+uip ixp projects update-prompt '<project-name>' --prompt '<FULL_PROMPT_TEXT>' --output json
 ```
 
 Group and project commands are optional; skip each level needing no change. Save the full project prompt with each iteration's prompt files. Rollback must resubmit the prior saved prompt.
@@ -172,7 +172,7 @@ Group and project commands are optional; skip each level needing no change. Save
 After updating, refetch and save taxonomy, then verify unchanged field counts per label_def:
 
 ```bash
-uip ixp projects get-taxonomy <project-name> --output json > <work-dir>/taxonomies/v<N>.json
+uip ixp projects get-taxonomy '<project-name>' --output json > <work-dir>/taxonomies/v<N>.json
 ```
 
 If any updated label_def loses fields, **STOP immediately** and report taxonomy corruption for manual restoration; the previous taxonomy version preserves old instructions for rollback.
@@ -186,7 +186,7 @@ Apply [Label Documents Guide](label-documents-guide.md) after waiting for instru
 Wait for labelling-triggered retraining under [Waiting for retrain](#waiting-for-retrain), then run:
 
 ```bash
-uip ixp projects get-metrics <project-name> --model-version latest --output json
+uip ixp projects get-metrics '<project-name>' --model-version latest --output json
 ```
 
 If `ModelVersion` has not advanced, reread under the same bounded budget. When it expires, record available metrics and proceed to 2f; do not stall for a version bump.
@@ -220,7 +220,7 @@ cat > <work-dir>/payloads/rollback.json << 'FIELDS_EOF'
 [{"group": "Invoice", "name": "Vendor Address", "instructions": "previous instruction for this field only"}]
 FIELDS_EOF
 
-uip ixp fields update-prompts <project-name> \
+uip ixp fields update-prompts '<project-name>' \
   --updates-file <work-dir>/payloads/rollback.json \
   --output json
 ```

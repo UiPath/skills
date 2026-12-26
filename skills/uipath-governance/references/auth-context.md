@@ -28,7 +28,7 @@ When a profile is active (`--profile <name>`), pass the same flag to `uip login 
 
 Before any capability runs, verify that `uip login status --output json` returns `Data.Status == "Logged in"` and a non-empty `Data.TenantId`.
 
-If either fails, halt and ask the user to run `uip login` (or `uip login --authority "<AUTHORITY_URL>"` for a non-default host).
+If either fails, halt and ask the user to run `uip login` (or `uip login --authority '<AUTHORITY_URL>'` for a non-default host).
 
 ## Tenant-intent validation (Apply / Advise / Diagnose)
 
@@ -50,7 +50,7 @@ On mismatch, halt with:
 
   If you need a different org or authority:
     uip login                                   # interactive (cloud.uipath.com)
-    uip login --authority "<AUTHORITY_URL>"     # non-default host
+    uip login --authority '<AUTHORITY_URL>'     # non-default host
 
   Or, if this IS the tenant you meant, reply 'yes, continue on <currentTenantName>'.
 ```
@@ -69,7 +69,7 @@ uip login tenant list --output json
 # → returns Data[].TenantName
 
 # 2. Switch to the target tenant (no browser auth needed)
-uip login tenant set <TENANT_NAME> --output json
+uip login tenant set '<TENANT_NAME>' --output json
 
 # 3. Verify
 uip login status --output json
@@ -81,7 +81,7 @@ When the user needs a different **org** or **authority** (e.g. an Automation Sui
 ```bash
 # Full re-login — browser OAuth flow
 uip login                                       # cloud.uipath.com (default)
-uip login --authority "<AUTHORITY_URL>"         # non-default host (Automation Suite, dedicated)
+uip login --authority '<AUTHORITY_URL>'         # non-default host (Automation Suite, dedicated)
 ```
 
 **Show this to the user** when the mismatch block fires — the tenant set path is much faster than a full re-login when they're already in the right org.

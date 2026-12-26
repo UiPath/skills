@@ -191,10 +191,10 @@ Ask:
 **If the user says "create one":** Create it with the `uip admin external-apps` CLI — read [oauth-client-setup.md](oauth-client-setup.md) for prerequisites and full flags. Confirm `uip` is authenticated, then create with the scopes above, passing `<cloud-host>` as the redirect URI:
 
 ```bash
-uip admin external-apps create "<app name>" \
+uip admin external-apps create '<app name>' \
   --non-confidential \
-  --user-scope "<deduced-scopes>" \
-  --redirect-uri "<cloud-host>" \
+  --user-scope '<deduced-scopes>' \
+  --redirect-uri '<cloud-host>' \
   --output json
 ```
 
@@ -247,7 +247,7 @@ npm install @uipath/uipath-typescript --@uipath:registry=https://registry.npmjs.
 **In a solution** (a `.uipx` in the working folder or above): register the project, which also writes its React starter into its `source/` folder, for the reasons in [create-web-app.md](create-web-app.md) Step 3.2, *In a solution*. From the solution folder:
 
 ```bash
-uip codedapp init ./<app-name> --type Action --output json
+uip codedapp init './<app-name>' --type Action --output json
 ```
 
 Check the result and confirm the scaffold as create-web-app.md Step 3.2 describes: with `source/src/main.tsx` in `Data.Files`, run only its `SCAFFOLD_OK` check; when `Data.Files` lists `source/dist/index.html` instead, replace that static placeholder page with:
