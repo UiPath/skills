@@ -1,112 +1,58 @@
 #!/usr/bin/env python3
-"""Structural check for the customer_escalation BPMN e2e port.
-
-Enforces the ported intent: two classifier script tasks feed an exclusive
-gateway whose high-touch branch is a human user task and whose default branch is
-a ticket-generating script task, plus complete, consistent package metadata.
-Grades authored XML/JSON shape, not runtime output.
-"""
+"""Four requests are run: only an urgent one from a VIP reaches a person, every other one gets a ticket."""
 
 from __future__ import annotations
 
-import json
 import os
+import re
 import sys
-import xml.etree.ElementTree as ET
-from pathlib import Path
 
 _d = os.path.dirname(os.path.abspath(__file__))
 while _d != os.path.dirname(_d) and not os.path.isdir(os.path.join(_d, "_shared")):
     _d = os.path.dirname(_d)
 sys.path.insert(0, _d)
 
+from _shared.bpmn_assertions import assert_openable_package  # noqa: E402
 from _shared.bpmn_check import (  # noqa: E402
-    NS,
-    attr,
     elements,
     fail,
-    one_or_more,
+    parse_bpmn,
     require_di_for_visible_elements,
     require_no_private_connector_values,
     require_sequence_integrity,
-    resolve_bpmn_file,
 )
+from _shared.process_run import finished, process_run  # noqa: E402
 
-BPMN_NAME = "CustomerEscalation.bpmn"
-REQUIRED_FILES = [
-    "project.uiproj",
-    "bindings_v2.json",
-    "entry-points.json",
-    "operate.json",
-    "package-descriptor.json",
-]
-
-
-def load_json(project: Path, name: str):
-    p = project / name
-    if not p.is_file():
-        fail(f"{name} is missing beside {p}")
-    try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except Exception as exc:  # noqa: BLE001
-        fail(f"{name} is not valid JSON: {exc}")
+CASES = (
+    ("urgent, from a VIP", "URGENT: we cannot log in", "acme.com", True),
+    ("an outage, from a VIP", "Outage in the billing system", "acme.com", True),
+    ("urgent, not a VIP", "Urgent question", "example.org", False),
+    ("not urgent, from a VIP", "How do I change my logo?", "acme.com", False),
+    ("neither", "How do I change my logo?", "example.org", False),
+)
 
 
 def main() -> None:
-    bpmn_file = resolve_bpmn_file(BPMN_NAME)
-    project = bpmn_file.parent
-    try:
-        root = ET.parse(bpmn_file).getroot()
-    except Exception as exc:  # noqa: BLE001
-        fail(f"{bpmn_file} is not well-formed XML: {exc}")
-
-    for name in REQUIRED_FILES:
-        if not (project / name).is_file():
-            fail(f"{name} is missing beside {bpmn_file}")
-
-    process = one_or_more(root, "process")[0]
-
-    scripts = elements(root, "scriptTask")
-    if len(scripts) < 3:
-        fail(f"expected at least 3 script tasks (2 classifiers + ticket), found {len(scripts)}")
-
+    path, root = parse_bpmn("CustomerEscalation")
+    ends = {}
+    for case, subject, domain, person in CASES:
+        run = finished(process_run(root, {"subject": subject, "senderDomain": domain}), case)
+        escalated = any(re.search(r"escalate to specialist", step, re.IGNORECASE) for step in run["did"])
+        if escalated is not person:
+            fail(f"{case}: a specialist {'does not see it' if person else 'gets it'}; the run did {run['did']}")
+        if not person and not run["outputs"].get("ticketId"):
+            fail(f"{case}: no ticket id comes back; the process returns {run['outputs']}")
+        ends.setdefault(person, set()).update(run["ends"])
+    if ends[True] & ends[False]:
+        fail(f"escalated and ticketed requests both end at {sorted(ends[True] & ends[False])}")
     if not elements(root, "userTask"):
-        fail("no user task authored for the escalation path")
-
-    gateways = one_or_more(root, "exclusiveGateway")
-    flows = elements(root, "sequenceFlow")
-    routed = False
-    for gw in gateways:
-        gw_id = attr(gw, "id")
-        outgoing = [f for f in flows if attr(f, "sourceRef") == gw_id]
-        if len(outgoing) < 2:
-            continue
-        default_id = attr(gw, "default")
-        if not default_id:
-            fail(f"exclusive gateway {gw_id} has no default flow")
-        conditioned = [
-            f for f in outgoing
-            if attr(f, "id") != default_id and f.find("bpmn:conditionExpression", NS) is not None
-        ]
-        if not conditioned:
-            fail(f"exclusive gateway {gw_id} has no conditioned branch")
-        routed = True
-    if not routed:
-        fail("no exclusive gateway routing the combined escalation signal")
-
-    if len(elements(root, "endEvent")) < 2:
-        fail("expected an end event per escalation path")
+        fail("the specialist's step is not a person's step (bpmn:userTask)")
 
     require_sequence_integrity(root)
     require_di_for_visible_elements(root)
     require_no_private_connector_values(root)
-
-    # Package metadata references the BPMN file.
-    for name in ("entry-points.json", "operate.json", "package-descriptor.json"):
-        if bpmn_file.name not in json.dumps(load_json(project, name)):
-            fail(f"{name} must reference {bpmn_file.name}")
-
-    print(f"OK: {bpmn_file} classifies, routes, escalates via a user task, and ships consistent package metadata")
+    assert_openable_package(path, root)
+    print(f"OK: {path} sends urgent VIP requests to a specialist and gives the rest a ticket")
 
 
 if __name__ == "__main__":

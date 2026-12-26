@@ -1,10 +1,6 @@
 task_id: skill-bpmn-script-task-map
 description: >
-  Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to author a
-  Jint-safe script task that runs a map operation (uppercasing a field over a
-  collection). Script tasks are how BPMN processes reshape data. The agent only
-  authors; the grader imports the project into its own solution, debug-runs it
-  with a `people` list it picks, and asserts `upperPeople`.
+  A process writes names in capitals. Graded on what it returns.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", "node:script", outcome-graded]
 sandbox:
   template_sources:
@@ -22,34 +18,12 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "ScriptTaskMapDemo". It takes a list called `people`, with
+  rows like `{"id": "e1", "name": "alice"}`, and returns `upperPeople`: the same
+  rows in the same order with every name in capitals and nothing else changed.
 
-  Create a Maestro BPMN project in the working directory whose process file is
-  `ScriptTaskMapDemo.bpmn`, with the shape: start -> scriptTask -> end. The
-  script task maps a list of people, uppercasing each `name` field.
-
-  Process contract (the process will be run with other lists):
-  - Input `people` (array), rows like `{"id": "e1", "name": "alice"}`.
-  - Output `upperPeople` (array): the same rows in the same order, each `name`
-    uppercased and every other field unchanged, e.g.
-    `[{"id": "e1", "name": "ALICE"}]`.
-
-  Requirements:
-  - The scriptTask sets scriptFormat="JavaScript" and uipath:scriptVersion v3,
-    and its Jint-safe JavaScript uses a map operation (e.g. Array.prototype.map)
-    with an uppercase operation. No Node.js/browser/network/filesystem APIs.
-  - Map the `people` input into the script and map the script's result to the
-    `upperPeople` output, per the skill's BPMN.ScriptTask contract; do not
-    invent uipath:* XML from prose.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Validate the file locally before finishing by running
-    `uip maestro bpmn validate <file>` (or a well-formed-XML parse if the CLI
-    is unavailable).
-
-  Do NOT upload, publish, deploy, debug, run, or pack anything. Do NOT ask for
-  approval, confirmation, or feedback, and do NOT pause between planning and
-  implementation. Build the complete file end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: run_command
@@ -80,7 +54,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "BPMN has a Jint-safe scriptTask (v3, mapped I/O) implementing a map/uppercase operation, with full DI"
+    description: "The process returns every name in capitals, for three lists run on paper"
     command: "python3 $REFERENCE_DIR/single_node/script_task_map/check_script_task_map.py"
     timeout: 30
     expected_exit_code: 0

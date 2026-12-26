@@ -1,10 +1,7 @@
 task_id: skill-bpmn-message-send-receive-pair
 description: >
-  Structural advanced-event eval: agent uses the uipath-maestro-bpmn skill to
-  author a correlated internal-message pair — a Maestro.SendMessageEvent
-  (intermediateThrow) followed by a Maestro.ReceiveMessageEvent (intermediateCatch)
-  that share a consistent message reference. Exercises registry-driven authoring
-  of the Maestro internal-message wrappers. Authoring only — no cloud effects.
+  A process sends an internal message and waits for the answer under the same
+  name.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "feature:trigger"]
 
 run_limits:
@@ -18,37 +15,13 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "OrderCoordination". It prepares an order, then tells our
+  warehouse process, another Maestro process, that the order is ready, with the
+  internal message `order-ready`. The warehouse answers with the same message name
+  when it has taken over. Wait for that, then end.
 
-  Author a single Maestro BPMN file `OrderCoordination.bpmn` in the working
-  directory that signals and awaits an internal message:
-    - a manual start,
-    - a task that prepares an order packet,
-    - a Maestro.SendMessageEvent on a bpmn:intermediateThrowEvent that signals
-      the order is ready,
-    - a Maestro.ReceiveMessageEvent on a bpmn:intermediateCatchEvent that awaits
-      that same message,
-    - an end event.
-
-  Requirements:
-  - Resolve the Maestro.SendMessageEvent and Maestro.ReceiveMessageEvent types
-    and their payloads the way your skill prescribes; do not invent uipath:* XML
-    from prose. The send wrapper goes on an intermediateThrowEvent, the receive
-    wrapper on an intermediateCatchEvent, and each carries a
-    bpmn:messageEventDefinition.
-  - The two events MUST share a consistent message reference (the same message
-    name / correlation key) so the receive matches the send.
-  - Structural BPMN (sequence flows, the scaffold) is yours to author the way
-    your skill prescribes. The emitted `.bpmn` must carry a complete
-    bpmndi:BPMNDiagram — a shape for every node (including both message events)
-    and an edge for every sequence flow.
-  - Validate the file locally before finishing by running
-    `uip maestro bpmn validate <file>` (or a well-formed-XML parse plus the
-    structural checklist if the CLI is unavailable).
-
-  Do NOT upload, publish, deploy, debug, run, or pack anything. Do NOT ask for
-  approval, confirmation, or feedback, and do NOT pause between planning and
-  implementation. Build the complete file end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: run_command

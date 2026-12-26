@@ -1,11 +1,6 @@
 task_id: skill-bpmn-script-task-group-by
 description: >
-  Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to author a
-  Jint-safe script task that runs a group-by with aggregation (grouping rows by
-  a field and producing an aggregate value). Script tasks are how BPMN processes
-  reshape data. The agent only authors; the grader imports the project into its
-  own solution, debug-runs it with an `employees` list it picks, and asserts
-  `departmentCounts`.
+  A process counts people per department. Graded on what it returns.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", "node:script", outcome-graded]
 sandbox:
   template_sources:
@@ -23,35 +18,13 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "ScriptTaskGroupByDemo". It takes a list called
+  `employees`, with rows like `{"name": "ana", "department": "ops"}`, and returns
+  `departmentCounts`: how many people each department has, like
+  `{"ops": 2, "sales": 1}`.
 
-  Create a Maestro BPMN project in the working directory whose process file is
-  `ScriptTaskGroupByDemo.bpmn`, with the shape: start -> scriptTask -> end. The
-  script task groups a list of employees by department and counts each group.
-
-  Process contract (the process will be run with other lists):
-  - Input `employees` (array), rows like `{"name": "ana", "department": "ops"}`.
-  - Output `departmentCounts` (object): one key per department present in the
-    input, whose value is the number of employees in it, e.g.
-    `{"ops": 2, "sales": 1}`.
-
-  Requirements:
-  - The scriptTask sets scriptFormat="JavaScript" and uipath:scriptVersion v3,
-    and its Jint-safe JavaScript groups the rows by a field and produces an
-    aggregation (e.g. Array.prototype.reduce building groups plus a count/sum).
-    No Node.js/browser/network/filesystem APIs.
-  - Map the `employees` input into the script and map the grouped result to the
-    `departmentCounts` output, per the skill's BPMN.ScriptTask contract; do not
-    invent uipath:* XML from prose.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Validate the file locally before finishing by running
-    `uip maestro bpmn validate <file>` (or a well-formed-XML parse if the CLI
-    is unavailable).
-
-  Do NOT upload, publish, deploy, debug, run, or pack anything. Do NOT ask for
-  approval, confirmation, or feedback, and do NOT pause between planning and
-  implementation. Build the complete file end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: run_command
@@ -82,7 +55,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "BPMN has a Jint-safe scriptTask (v3, mapped I/O) implementing a group-by with aggregation, with full DI"
+    description: "The process returns the right count for each department, for three lists run on paper"
     command: "python3 $REFERENCE_DIR/single_node/script_task_group_by/check_script_task_group_by.py"
     timeout: 30
     expected_exit_code: 0

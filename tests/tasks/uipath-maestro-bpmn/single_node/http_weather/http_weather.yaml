@@ -1,13 +1,7 @@
 task_id: skill-bpmn-http-weather
 description: >
-  HTTP activity eval: agent uses the uipath-maestro-bpmn skill to model a
-  connectionless HTTP call to a public weather API (Open-Meteo) as a
-  bpmn:sendTask with the registry Intsvc.UnifiedHttpRequest wrapper in manual
-  mode, capturing the response into a declared variable. Ports the Flow
-  Open-Meteo weather single-node test to a connectionless BPMN HTTP node. The
-  agent only authors; the grader imports the project into its own solution,
-  debug-runs it once, and asserts `temperature` is a value the HTTP task's live
-  response returned.
+  The user asks for the current temperature from a public API. Grades a call
+  with no connection, and that a real run returns the temperature.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", "feature:http", outcome-graded]
 sandbox:
   template_sources:
@@ -25,32 +19,13 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "OpenMeteoWeatherHttp" that returns the current air
+  temperature in Bellevue, Washington, as a number called `temperature`. Get it
+  from Open-Meteo's public API (api.open-meteo.com), which needs no key or
+  account. It takes no input.
 
-  Create a local BPMN project named "OpenMeteoWeatherHttp" with the main file at
-  OpenMeteoWeatherHttp/OpenMeteoWeatherHttp.bpmn. Model this process:
-  manual start -> HTTP GET the current weather for Bellevue from the public
-  Open-Meteo API -> end.
-
-  Process contract (the process will be run, and its call made live):
-  - No inputs.
-  - Output `temperature` (number): the current air temperature from the
-    Open-Meteo response.
-
-  Requirements:
-  - Resolve the HTTP extension type and its payload the way your skill
-    prescribes; do not invent uipath:* XML from prose.
-  - This is a connectionless (manual) HTTP call — no Integration Service
-    connection. Model it as a bpmn:sendTask in manual mode with method GET and
-    a literal Open-Meteo forecast URL (host api.open-meteo.com), including
-    latitude, longitude, and current-weather query parameters.
-  - Capture the HTTP response into a declared process variable (BPMN.Variables).
-  - Do not invent or paste real tenant URLs, connection IDs, or connector keys —
-    the only external URL is the public Open-Meteo endpoint.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Do not upload, publish, deploy, debug, run, or pack anything, and do not
-    pause for approval or confirmation.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: run_command

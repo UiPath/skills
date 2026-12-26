@@ -1,7 +1,8 @@
 task_id: skill-bpmn-gateway-sequence-flows
 description: >
-  Authoring eval: agent creates a BPMN skeleton with gateway branching,
-  joining, default routing, sequence-flow conditions, and BPMN DI.
+  Invoices go to a manager or are approved by themselves, then two things
+  happen at the same time. Graded by running invoices on both sides of the
+  limit.
 tags: [uipath-maestro-bpmn, smoke, mode:build, lifecycle:generate, shape:multi-node, node:gateway]
 
 run_limits:
@@ -13,28 +14,20 @@ reference:
   directory: ..
 
 initial_prompt: |
-  Create a local BPMN project named "InvoiceTriageBpmn" for this process:
-  - Manual start with input variables `invoiceId` and `amount`
-  - Record invoice intake
-  - Exclusive gateway routes high-value invoices (`amount >= 1000`) to manager
-    review and all other invoices to auto approval
-  - Parallel gateway then starts two follow-up tasks: notify requester and
-    archive decision
-  - Parallel join flows to a single end event
+  Build a BPMN process called "InvoiceTriageBpmn". It starts with an `invoiceId` and an
+  `amount`. First the invoice is recorded. From 1000 up, a manager reviews it; below
+  that it's approved automatically. After either one, two things happen at the same
+  time: the requester is notified and the decision is archived. When both are done,
+  the process ends.
 
-  Build the BPMN skeleton first. The main BPMN file must be named
-  `InvoiceTriageBpmn.bpmn` directly inside the `InvoiceTriageBpmn/` project
-  directory. Include readable sequence-flow IDs, conditions, a default route on
-  the exclusive gateway, and BPMN DI shapes and waypoints for every visible node
-  and edge.
-
-  Do not upload, publish, deploy, debug, or run the process.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed
     description: "Agent ran no lifecycle command, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
 
@@ -55,7 +48,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Gateway and sequence-flow structure is valid"
+    description: "Invoices on both sides of the limit get the right check, then both follow-ups, then one end"
     command: "python3 $REFERENCE_DIR/_shared/check_gateway_sequence_flows.py"
     timeout: 30
     expected_exit_code: 0

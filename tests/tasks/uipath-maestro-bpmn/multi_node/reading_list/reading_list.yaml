@@ -1,10 +1,7 @@
 task_id: skill-bpmn-reading-list
 description: >
-  Skill-guided evaluation (ported from the Flow reading_list eval): agent uses
-  the uipath-maestro-bpmn skill to author a BPMN process that curates a book
-  catalog through a filter script task then a map script task. Exercises a
-  list-processing script composition with a hardcoded collection and staged
-  transforms. Authoring only — no cloud effects.
+  A short reading list is picked from a catalogue. Graded on the list that
+  comes back, limits included.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:transform"]
 
 run_limits:
@@ -15,35 +12,15 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "ReadingListBpmn". It takes a `catalog` of books, with rows
+  like `{"title": "Deep Learning", "author": "Goodfellow", "difficulty": 9, "pages": 800}`,
+  and returns a `readingList`.
 
-  Author a local Maestro BPMN project named "ReadingListBpmn" with the main file
-  at `ReadingListBpmn/ReadingListBpmn.bpmn` for this process:
-  - Manual start with a `catalog` variable holding this hardcoded list of books
-    (do not require a runtime input):
-    [
-      {"title": "Deep Learning", "author": "Goodfellow", "difficulty": 9, "pages": 800},
-      {"title": "Statistical Learning", "author": "James", "difficulty": 4, "pages": 440},
-      {"title": "Bayesian Data Analysis", "author": "Gelman", "difficulty": 8, "pages": 580},
-      {"title": "Information Theory", "author": "MacKay", "difficulty": 7, "pages": 540}
-    ]
-  - A script task that FILTERS to books with difficulty greater than 5 AND under
-    600 pages.
-  - A second script task that MAPS the survivors to only the title (uppercased)
-    and author, writing the curated list into a `readingList` variable.
-  - A single end event.
+  First pick the books with a difficulty over 5 and fewer than 600 pages. Then, as a
+  step of its own, write the list: just the title, in capitals, and the author.
 
-  Requirements:
-  - Model filter and map as two distinct sequential script tasks (do not collapse
-    both into one).
-  - Declare variables and author script-task payloads the way your skill
-    prescribes; do not invent uipath:* XML from prose.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-
-  Do NOT upload, publish, deploy, debug, run, or pack anything. Do NOT ask for
-  approval, confirmation, or feedback. Do NOT pause between planning and
-  implementation. Build the complete local project end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed
@@ -70,7 +47,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "BPMN has distinct filter and map script tasks over the catalog and valid DI"
+    description: "Three catalogues return the right list, picked and written in two steps"
     command: "python3 $REFERENCE_DIR/multi_node/reading_list/check_reading_list.py"
     timeout: 30
     expected_exit_code: 0

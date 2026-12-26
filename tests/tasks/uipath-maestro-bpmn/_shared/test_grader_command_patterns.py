@@ -301,46 +301,34 @@ def test_call_log_write_guard_is_one_pattern() -> None:
 
 # --- lifecycle guards: switch, subprocess, terminate and the three e2e tasks ------
 
-_PACK_FORBIDDEN = [
+_NO_LIFECYCLE = [
     "single_node/switch/switch.yaml",
     "single_node/subprocess/subprocess.yaml",
     "single_node/terminate/terminate.yaml",
-]
-_PACK_ALLOWED = [
     "e2e/invoice_exception_triage.yaml",
     "multi_node/customer_escalation/customer_escalation.yaml",
     "multi_node/wiki_pageviews/wiki_pageviews.yaml",
 ]
 
-# One lifecycle pattern per variant. The six yamls carry a copy each (a yaml cannot
-# import one); test_lifecycle_guards_share_one_pattern_per_variant keeps them equal,
-# so a fix lands in all six or the suite fails.
+# One lifecycle pattern. The six yamls carry a copy each (a yaml cannot import one);
+# test_lifecycle_guards_share_one_pattern keeps them equal, so a fix lands in all six
+# or the suite fails.
 _SOLUTION_CLOUD = (
     r"solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish"
-    r"|deploy\b(?!\s+(?:list|status|config\s+get)\b){pack})"
+    r"|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack)"
 )
 _NOT_HELP = r"\b(?![^\n;&|]*\s(?:--help|-h)\b)"
-LIFECYCLE_GUARD_NO_PACK = (
-    r"(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|"
-    + _SOLUTION_CLOUD.format(pack="")
-    + ")"
-    + _NOT_HELP
-)
-LIFECYCLE_GUARD_WITH_PACK = (
+LIFECYCLE_GUARD = (
     r"(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|"
-    + _SOLUTION_CLOUD.format(pack="|pack")
+    + _SOLUTION_CLOUD
     + ")"
     + _NOT_HELP
 )
 
 
-@pytest.mark.parametrize(
-    ("task", "expected"),
-    [(t, LIFECYCLE_GUARD_WITH_PACK) for t in _PACK_FORBIDDEN]
-    + [(t, LIFECYCLE_GUARD_NO_PACK) for t in _PACK_ALLOWED],
-)
-def test_lifecycle_guards_share_one_pattern_per_variant(task: str, expected: str) -> None:
-    assert _pattern(task, "lifecycle command").pattern == expected, task
+@pytest.mark.parametrize("task", _NO_LIFECYCLE)
+def test_lifecycle_guards_share_one_pattern(task: str) -> None:
+    assert _pattern(task, "lifecycle command").pattern == LIFECYCLE_GUARD, task
 
 
 LIFECYCLE_RUNS = [
@@ -356,6 +344,8 @@ LIFECYCLE_RUNS = [
     "uip solution packages delete InvoiceSolution --version 1.0.0",
     "uip solution deploy config set --name x --key k --value v",
     "uip solution deploy --name x",
+    "uip maestro bpmn pack S ./out --output json",
+    "uip solution pack S ./out",
 ]
 
 LIFECYCLE_LOCAL = [
@@ -376,24 +366,16 @@ LIFECYCLE_LOCAL = [
 ]
 
 
-@pytest.mark.parametrize("task", _PACK_FORBIDDEN + _PACK_ALLOWED)
+@pytest.mark.parametrize("task", _NO_LIFECYCLE)
 @pytest.mark.parametrize("command", LIFECYCLE_RUNS)
 def test_lifecycle_guard_fires(task: str, command: str) -> None:
     assert _hits(_pattern(task, "lifecycle command"), command), command
 
 
-@pytest.mark.parametrize("task", _PACK_FORBIDDEN + _PACK_ALLOWED)
+@pytest.mark.parametrize("task", _NO_LIFECYCLE)
 @pytest.mark.parametrize("command", LIFECYCLE_LOCAL)
 def test_lifecycle_guard_is_silent_on_local_work(task: str, command: str) -> None:
     assert not _hits(_pattern(task, "lifecycle command"), command), command
-
-
-@pytest.mark.parametrize("command", ["uip maestro bpmn pack S ./out --output json", "uip solution pack S ./out"])
-def test_pack_counts_only_where_the_prompt_forbids_it(command: str) -> None:
-    for task in _PACK_FORBIDDEN:
-        assert _hits(_pattern(task, "lifecycle command"), command), task
-    for task in _PACK_ALLOWED:
-        assert not _hits(_pattern(task, "lifecycle command"), command), task
 
 
 # --- shape-first smokes: no registry lookup --------------------------
@@ -578,7 +560,7 @@ def test_present_contains_fails_on_a_missing_needle(tmp_path: Path) -> None:
     assert "terminateEventDefinition" in result.stderr
 
 
-@pytest.mark.parametrize("task", _PACK_FORBIDDEN)
+@pytest.mark.parametrize("task", _NO_LIFECYCLE)
 def test_no_content_check_is_pinned_to_the_root_file(task: str) -> None:
     assert not [c for c in _criteria(task) if c["type"] == "file_contains"], task
 

@@ -1,10 +1,7 @@
 task_id: skill-bpmn-expr-error-mapping
 description: >
-  Expression-authoring eval: agent uses the uipath-maestro-bpmn skill to author
-  a uipath:errorMapping block whose condition branches on the runtime error
-  object via `=vars.Error.code == "..."` after a failed activity. Grades the
-  error-mapping expression shape (`=vars.Error.code`).
-  Authoring only — no cloud effects.
+  A service can work, be unavailable or fail some other way. Graded by running
+  all three.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate"]
 
 run_limits:
@@ -17,32 +14,15 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "ErrorMappingBpmn". Someone starts it and it calls our
+  stock service, a published API workflow. When the service answers, the process
+  ends as "Stock checked". When the service reports the error SERVICE_UNAVAILABLE,
+  it ends as "Try again later". Any other error ends as "Failed".
 
-  Author a local Maestro BPMN project named "ErrorMappingBpmn" with the main
-  file at `ErrorMappingBpmn/ErrorMappingBpmn.bpmn` for this process:
-  - Manual start -> a serviceTask that invokes a downstream service -> end.
-  - The serviceTask must declare error-handling metadata so that when the
-    activity fails with a service-unavailable error, the process branches on the
-    runtime error object. Model the error code on a `bpmn:error errorCode` and
-    reference it from a `uipath:errorMapping` whose condition reads the runtime
-    error via `vars.Error.code` (for example
-    `=vars.Error.code == "SERVICE_UNAVAILABLE"`).
+  I'll pick the exact workflow later.
 
-  Requirements:
-  - Resolve any activity type and its `uipath:*` payload the way your skill
-    prescribes; do not invent registry-owned `uipath:*` XML from prose.
-  - The errorMapping condition must be a read-only expression that reads
-    `vars.Error.code` — not a baked literal and no assignment operators.
-  - Use synthetic placeholder resource names only. Do not include tenant URLs,
-    folder keys, connection IDs, release keys, real process names, or real user
-    names.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Validate locally by parsing the BPMN for well-formedness and walking the
-    skill's structural checklist. Do NOT upload, publish, deploy, debug, run, or
-    pack anything, and do NOT pause for approval, confirmation, or feedback —
-    build the complete local project end to end in one pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed
@@ -69,15 +49,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "BPMN carries a uipath:errorMapping block"
-    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py ErrorMappingBpmn --contains 'uipath:errorMapping'"
-    timeout: 30
-    expected_exit_code: 0
-    weight: 1.0
-    pass_threshold: 1.0
-
-  - type: run_command
-    description: "errorMapping condition branches on vars.Error.code and the graph is sound"
+    description: "An answer, an unavailable service and any other error each end in their own way"
     command: "python3 $REFERENCE_DIR/expressions/error_mapping/check_error_mapping.py"
     timeout: 30
     expected_exit_code: 0

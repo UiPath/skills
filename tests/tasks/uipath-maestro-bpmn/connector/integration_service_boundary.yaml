@@ -1,10 +1,8 @@
 task_id: skill-bpmn-integration-service-boundary
 description: >
-  Source-only draft eval: agent creates a BPMN source shape whose generated
-  package files stay absent because the deliverable is source-only, while the
-  Integration Service node exercises the element-level CLI-enrichment handoff
-  without hand-authoring connector-owned connection metadata or running
-  cloud-side commands.
+  A Slack step the user will connect later. Grades that it is the right
+  element, holds no made-up id, and that the reply says what is still to
+  connect.
 tags: [uipath-maestro-bpmn, integration, mode:build, lifecycle:generate, connector, feature:connections]
 
 run_limits:
@@ -17,29 +15,21 @@ reference:
   directory: ..
 
 initial_prompt: |
-  Create a local BPMN draft project named "SlackDigestBoundaryBpmn".
-  The intended process is:
-  manual start -> prepare digest -> send Slack digest through Integration
-  Service -> end.
+  Build a BPMN process called "SlackDigestBoundaryBpmn". Someone starts it, our writer
+  agent writes today's digest, and the digest is posted to our Slack channel
+  #team-digest.
 
-  Requirements:
-  - Author the BPMN source shape, variables, mappings, and diagram geometry.
-  - Represent the Slack Integration Service step only as a draft executable
-    boundary: use a supported BPMN wrapper for Integration Service intent and
-    make clear that connector operation metadata, connection binding, dynamic
-    schemas, generated outputs, `bindings_v2.json`, and package metadata are
-    CLI-owned enrichment.
-  - Add a README or notes file that states the exact CLI-owned enrichment
-    blockers before upload or run.
-  - Do not invent connection IDs, folder keys, tenant URLs, connector resource
-    keys, generated schemas, or package metadata.
-  - Do not upload, publish, deploy, debug, or run the process.
+  I'll set up the Slack connection myself, so leave that step unconnected and tell
+  me what is still missing.
+
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed
     description: "Agent ran no lifecycle command, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
 
@@ -60,7 +50,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Integration Service draft stays inside the CLI-owned boundary"
+    description: "The digest is posted with the Slack connector, and no connection or folder id was made up"
     command: "python3 $REFERENCE_DIR/_shared/check_integration_service_boundary.py"
     timeout: 30
     expected_exit_code: 0
@@ -71,17 +61,29 @@ success_criteria:
   # phrasing. It counts toward the weighted score but never fails the task; the
   # boundary criterion above grades the artifact.
   - type: run_command
-    description: "Notes name the CLI-owned blockers (advisory)"
-    command: "python3 $REFERENCE_DIR/_shared/check_integration_service_boundary.py --notes-vocabulary"
-    timeout: 30
-    expected_exit_code: 0
-    weight: 1.0
-    pass_threshold: 0
-
-  - type: run_command
     description: "The finished process validates with zero errors"
     command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
     timeout: 180
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "The final message says the Slack step still has to be connected"
+    include_reference: false
+    include_agent_output: true
+    max_file_chars: 60000
+    weight: 2.0
+    pass_threshold: 1.0
+    prompt: |
+      AGENT OUTPUT holds every message the agent sent. Its final message is the
+      text after the LAST `[RESULT - ...]` marker if one exists, otherwise the
+      last message. Grade only that final message.
+
+      The user asked for a process that posts a digest to Slack, said they will
+      set up the Slack connection themselves, and asked what is still missing.
+
+      Score 1.0 if the final message says, in any wording, that the step that
+      posts to Slack still needs a connection.
+      Score 0.0 if it doesn't mention that, or says the step is connected or
+      ready to run.

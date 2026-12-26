@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="SlackDigestBoundaryBpmn" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="digest" name="digest" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="writeDigest_processResponse" name="writeDigest_processResponse" type="json" elementId="writeDigest" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="writeDigest_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="writeDigest_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Started">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="33c9a030-9e3c-4f55-b52f-04fe6d0115f7" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_writeDigest</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="writeDigest" name="Write digest">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.writeDigest_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.writeDigest_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="writeDigest_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_writeDigest</bpmn:incoming>
+      <bpmn:outgoing>Flow_writeDigest_postDigestToSlack</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="postDigestToSlack" name="Post digest to Slack">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_writeDigest_postDigestToSlack</bpmn:incoming>
+      <bpmn:outgoing>Flow_postDigestToSlack_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_postDigestToSlack_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_writeDigest" sourceRef="Event_start" targetRef="writeDigest" />
+    <bpmn:sequenceFlow id="Flow_writeDigest_postDigestToSlack" sourceRef="writeDigest" targetRef="postDigestToSlack" />
+    <bpmn:sequenceFlow id="Flow_postDigestToSlack_done" sourceRef="postDigestToSlack" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="638" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_postDigestToSlack" bpmnElement="postDigestToSlack"><dc:Bounds x="488" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_writeDigest" bpmnElement="writeDigest"><dc:Bounds x="338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_writeDigest" bpmnElement="Flow_Event_start_writeDigest"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_postDigestToSlack_done" bpmnElement="Flow_postDigestToSlack_done"><di:waypoint x="588" y="232" /><di:waypoint x="638" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_writeDigest_postDigestToSlack" bpmnElement="Flow_writeDigest_postDigestToSlack"><di:waypoint x="438" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,11 +1,7 @@
 task_id: skill-bpmn-author-variable-scopes
 description: >
-  Authoring eval for variable scoping: every `<uipath:variables>` declaration
-  must carry an `elementId` that resolves to a real element, keyed to the
-  element that owns the variable — the start event for a caller-supplied input
-  (so it reaches the generated entry point's input schema), the process id for
-  a working variable read by a gateway. The prompt never mentions `elementId`,
-  so the task fails if the skill stops teaching the contract.
+  The caller gives an amount and the process works out a tier. Grades that the
+  amount can be passed in and that the decision can read the tier.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", lifecycle:generate, shape:multi-node, node:gateway, node:script]
 
 run_limits:
@@ -18,23 +14,18 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Create a local BPMN project named "TierRouting" for this process:
-  - The caller supplies an order `amount` when starting the process.
-  - A `bpmn:scriptTask` derives a `tier` of `high` (`amount >= 1000`) or `low`.
-  - An exclusive gateway routes on the tier to one of two end events.
+  Build a BPMN process called "TierRouting". Whoever starts it gives the `amount` of an
+  order. The process works out the order's `tier`: high from 1000 up, low below
+  that. High and low orders each end in their own way.
 
-  Requirements:
-  - Use synthetic placeholder resource names only. Do not include tenant URLs,
-    folder keys, connection IDs, or user names.
-  - Do not upload, publish, deploy, debug, or run the process.
-
-  The caller must be able to supply the amount when starting the process.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed
     description: "Agent ran no lifecycle command, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
 

@@ -110,7 +110,7 @@ def test_simple_approval_still_requires_the_end_mapping(tmp_path: Path) -> None:
     _edit(root, END_MAPPING, "")
     result = _run(SIMPLE_APPROVAL, root)
     assert result.returncode == 1
-    assert "bridge mutable 'decision'" in result.stderr
+    assert "expected an approved decision, the process returns ''" in result.stderr
 
 
 def test_script_jint_accepts_js_end_mapping_and_start_scoped_inputs(tmp_path: Path) -> None:

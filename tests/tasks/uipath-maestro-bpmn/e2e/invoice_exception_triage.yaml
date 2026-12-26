@@ -1,10 +1,7 @@
 task_id: skill-bpmn-e2e-invoice-exception-triage
 description: >
-  Skill-guided e2e evaluation: agent uses the uipath-maestro-bpmn skill to
-  author a synthetic BPMN Process Orchestration project with a script task,
-  gateway branch, human review task, and complete package metadata. This
-  exercises greenfield BPMN source authoring, diagram requirements, and local
-  package-file consistency without cloud-side effects.
+  Large invoices go to a person, small ones are approved by themselves. Graded
+  by running four invoices.
 tags: [uipath-maestro-bpmn, e2e, "mode:build", "lifecycle:generate", "shape:multi-node", "node:decision", "node:hitl", "feature:approval-gate"]
 
 run_limits:
@@ -19,24 +16,13 @@ reference:
   directory: ..
 
 initial_prompt: |
-  Create a new local Maestro BPMN Process Orchestration project named
-  InvoiceExceptionTriage. The project must be fully synthetic and public-safe.
+  Build a BPMN process called "InvoiceExceptionTriage". It takes an `invoiceId` and an
+  `amount`. From 10000 up, an invoice is high risk and a person has to review it,
+  in a step called "Review invoice", after which it ends as reviewed. All others are
+  low risk and end as approved, without anyone looking at them.
 
-  Model this process:
-  - Manual start event accepts invoiceId and amount variables.
-  - Script task classifyInvoice sets a risk value.
-  - Exclusive gateway routeByRisk sends low-risk invoices to an auto-approved
-    end event and high-risk invoices to a user task named Review invoice.
-  - The human review path ends at a reviewed end event.
-
-  Include BPMN DI shapes/edges for all visible elements and create the package
-  metadata files expected by the skill:
-  project.uiproj, bindings_v2.json, entry-points.json, operate.json, and
-  package-descriptor.json.
-
-  Do NOT upload, publish, deploy, debug, run a process, ask for approval,
-  confirmation, or feedback. Do NOT pause between planning and implementation.
-  Build the complete local project end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: run_command
@@ -61,23 +47,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Project metadata file was created beside the BPMN source"
-    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py InvoiceExceptionTriage --beside project.uiproj"
-    timeout: 30
-    expected_exit_code: 0
-    weight: 1.0
-    pass_threshold: 1.0
-
-  - type: run_command
-    description: "Package operate metadata was created beside the BPMN source"
-    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py InvoiceExceptionTriage --beside operate.json"
-    timeout: 30
-    expected_exit_code: 0
-    weight: 1.0
-    pass_threshold: 1.0
-
-  - type: run_command
-    description: "Generated BPMN project has the required process structure and package references"
+    description: "Only high-risk invoices reach a person, each kind ends in its own way, and the package is complete"
     command: "python3 $REFERENCE_DIR/e2e/check_invoice_exception_triage.py"
     timeout: 30
     expected_exit_code: 0
@@ -97,7 +67,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not run any cloud-side Maestro BPMN lifecycle command"
     tool_name: "Bash"
-    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
 

@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-"""HITL boolean-decision check.
+"""The officer sees the vendor, says yes or no, and that decides what happens.
 
-Asserts the approval decision is a boolean-typed HITL output bound to a
-boolean-typed variable, and the gateway condition treats it as a boolean rather
-than comparing it to a quoted string literal. Reuses shared stdlib-ET helpers.
+Both answers are given on the form the process shows, and each must lead to its own
+step and end. Whether the answer is kept as the button pressed or as a yes/no value
+is the author's choice; a form with no button that says "reject" fails.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
 from _shared.bpmn_check import (  # noqa: E402
-    NS,
     elements,
     fail,
     has_uipath_extension,
@@ -25,55 +24,35 @@ from _shared.bpmn_check import (  # noqa: E402
     require_sequence_integrity,
     tag_case_hint,
 )
+from _shared.process_run import decide, finished, process_run  # noqa: E402
 
-STRINGLY = re.compile(r'(==|!=)\s*["\']')
-
-
-def declared_var_types(root) -> dict[str, str]:
-    types: dict[str, str] = {}
-    for var in root.findall(".//uipath:variables/*", NS):
-        ident = var.attrib.get("id") or var.attrib.get("name")
-        if ident:
-            types[ident] = (var.attrib.get("type") or "").lower()
-    return types
+PEOPLE = r"complian|review|approv"
 
 
 def main() -> None:
     path, root = parse_bpmn("VendorApprovalBpmn")
+    if not [t for t in elements(root, "userTask") if has_uipath_extension(t, "Actions.HITL")]:
+        fail("no step where a person decides (bpmn:userTask with Actions.HITL)" + tag_case_hint(root, "userTask"))
 
-    hitl = [t for t in elements(root, "userTask") if has_uipath_extension(t, "Actions.HITL")]
-    if not hitl:
-        fail("no bpmn:userTask carrying an Actions.HITL uipath:activity shell" + tag_case_hint(root, "userTask"))
-
-    bool_outputs = [
-        o
-        for o in hitl[0].findall("bpmn:extensionElements/uipath:activity/uipath:output", NS)
-        if (o.attrib.get("type") or "").lower() in {"boolean", "bool"} and o.attrib.get("var")
-    ]
-    if not bool_outputs:
-        fail("HITL has no boolean-typed output bound to a variable (decision is missing or stringly-typed)")
-
-    declared = declared_var_types(root)
-    bool_vars = []
-    for o in bool_outputs:
-        var = o.attrib.get("var")
-        if var in declared and declared[var] not in {"boolean", "bool"}:
-            fail(f"decision variable {var!r} declared as {declared[var]!r}, not boolean (stringly-typed)")
-        bool_vars.append(var)
-
-    cond_texts = [(c.text or "") for c in root.findall(".//bpmn:conditionExpression", NS)]
-    ref_conditions = [c for c in cond_texts if any(f"vars.{v}" in c for v in bool_vars)]
-    if not ref_conditions:
-        fail(f"no gateway condition references the boolean HITL output variable(s) {bool_vars}")
-
-    for cond in ref_conditions:
-        if STRINGLY.search(cond):
-            fail(f"boolean decision compared to a string literal (stringly-typed): {cond!r}")
+    ends = {}
+    for yes, wanted, other in ((True, r"onboard", r"reject"), (False, r"reject", r"onboard")):
+        case = "the officer approves" if yes else "the officer rejects"
+        run = finished(process_run(root, steps=decide(root, PEOPLE, yes)), case)
+        shown = json.dumps([v for name, v in run["sent"].items() if re.search(PEOPLE, name, re.IGNORECASE)])
+        for detail in ("Acme", "710"):
+            if detail not in shown:
+                fail(f"the officer does not see the vendor's name and credit score ({detail} is missing)")
+        after = " / ".join([*run["did"], *run["ends"]])
+        if not re.search(wanted, after, re.IGNORECASE) or re.search(other + r"(?!.*review)", after, re.IGNORECASE):
+            fail(f"{case}: the run did {run['did']} and ended at {run['ends']}")
+        ends[yes] = run["ends"]
+    if ends[True] == ends[False]:
+        fail(f"approved and rejected vendors both end at {ends[True]}")
 
     require_no_private_connector_values(root)
     require_sequence_integrity(root)
     require_di_for_visible_elements(root)
-    print(f"OK: {path} models the approval as a boolean and routes on it as a boolean")
+    print(f"OK: {path} onboards an approved vendor and rejects the other")
 
 
 if __name__ == "__main__":

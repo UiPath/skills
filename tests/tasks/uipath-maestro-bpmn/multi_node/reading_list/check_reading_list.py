@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Structural check for the reading_list BPMN port.
-
-Enforces the ported intent: two distinct sequential script tasks - one that
-filters the catalog (difficulty/pages predicate) and one that maps survivors to
-an uppercased title + author. Grades authored XML shape.
-"""
+"""The catalogue from the request, and two others, come back as the right short list, in separate steps."""
 
 from __future__ import annotations
 
@@ -17,41 +12,48 @@ while _d != os.path.dirname(_d) and not os.path.isdir(os.path.join(_d, "_shared"
 sys.path.insert(0, _d)
 
 from _shared.bpmn_check import (  # noqa: E402
-    elements,
     fail,
-    one_or_more,
     parse_bpmn,
     require_di_for_visible_elements,
     require_no_private_connector_values,
     require_sequence_integrity,
-    text_content,
 )
+from _shared.process_run import finished, process_run  # noqa: E402
+
+BOOKS = [
+    {"title": "Deep Learning", "author": "Goodfellow", "difficulty": 9, "pages": 800},
+    {"title": "Statistical Learning", "author": "James", "difficulty": 4, "pages": 440},
+    {"title": "Bayesian Data Analysis", "author": "Gelman", "difficulty": 8, "pages": 580},
+    {"title": "Information Theory", "author": "MacKay", "difficulty": 7, "pages": 540},
+]
+# at the limits: difficulty 5 is not over 5, and 600 pages is not under 600
+LIMITS = [
+    {"title": "Edge one", "author": "A", "difficulty": 5, "pages": 100},
+    {"title": "Edge two", "author": "B", "difficulty": 6, "pages": 600},
+    {"title": "Edge three", "author": "C", "difficulty": 6, "pages": 599},
+]
 
 
 def main() -> None:
     path, root = parse_bpmn("ReadingListBpmn")
-
-    one_or_more(root, "startEvent")
-    one_or_more(root, "endEvent")
-
-    scripts = elements(root, "scriptTask")
-    if len(scripts) < 2:
-        fail(f"expected at least 2 script tasks (filter + map), found {len(scripts)}")
-
-    bodies = [text_content(s).lower() for s in scripts]
-    has_filter = any(
-        ("difficulty" in b or "pages" in b or "filter" in b) for b in bodies
-    )
-    has_map = any(("touppercase" in b or "map" in b or "toupper" in b) for b in bodies)
-    if not has_filter:
-        fail("no script task applies the filter predicate (difficulty/pages)")
-    if not has_map:
-        fail("no script task maps survivors (expected an uppercase title transform)")
+    for catalog in (BOOKS, LIMITS, []):
+        case = f"a catalogue of {len(catalog)}"
+        run = finished(process_run(root, {"catalog": catalog}), case)
+        wanted = [
+            {"title": b["title"].upper(), "author": b["author"]}
+            for b in catalog
+            if b["difficulty"] > 5 and b["pages"] < 600
+        ]
+        got = run["outputs"].get("readingList")
+        if got != wanted:
+            fail(f"{case}: expected {wanted}, the process returns {got}")
+        if len(run["did"]) < 2:
+            fail(f"picking the books and writing the list are to be two steps; the run did {run['did']}")
 
     require_sequence_integrity(root)
     require_di_for_visible_elements(root)
     require_no_private_connector_values(root)
-    print(f"OK: {path} curates the catalog through distinct filter and map script tasks")
+    print(f"OK: {path} returns the right books, picked and written out in separate steps")
 
 
 if __name__ == "__main__":

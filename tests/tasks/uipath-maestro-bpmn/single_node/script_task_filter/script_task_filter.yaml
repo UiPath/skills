@@ -1,11 +1,6 @@
 task_id: skill-bpmn-script-task-filter
 description: >
-  Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to author a
-  Jint-safe script task that runs a filter operation (keeping rows whose
-  amount meets a threshold). Script tasks are how BPMN processes reshape data.
-  The agent only authors; the grader imports the project into its own
-  solution, debug-runs it with an `orders` list it picks, and asserts
-  `largeOrders`.
+  A process keeps the orders of 100 or more. Graded on what it returns.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", "node:script", outcome-graded]
 sandbox:
   template_sources:
@@ -23,36 +18,13 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "ScriptTaskFilterDemo". It takes a list called `orders`,
+  with rows like `{"id": "ord-1", "amount": 250, "customer": "acme"}`, and returns
+  `largeOrders`: the rows with an amount of at least 100, unchanged and in the
+  same order.
 
-  Create a Maestro BPMN project in the working directory whose process file is
-  `ScriptTaskFilterDemo.bpmn`, with the shape: start -> scriptTask -> end. The
-  script task filters a list of orders, keeping only rows whose `amount` is at
-  least 100.
-
-  Process contract (the process will be run with other lists):
-  - Input `orders` (array), rows like
-    `{"id": "ord-1", "amount": 250, "customer": "acme"}`.
-  - Output `largeOrders` (array): the input rows whose `amount` is at least
-    100, unchanged and in input order.
-
-  Requirements:
-  - The scriptTask sets scriptFormat="JavaScript" and uipath:scriptVersion v3,
-    and its Jint-safe JavaScript uses a filter operation (e.g.
-    Array.prototype.filter) with an `amount >= 100` comparison. No
-    Node.js/browser/network/filesystem APIs.
-  - Map the `orders` input into the script and map the filtered result to the
-    `largeOrders` output, per the skill's BPMN.ScriptTask contract; do not
-    invent uipath:* XML from prose.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Validate the file locally before finishing by running
-    `uip maestro bpmn validate <file>` (or a well-formed-XML parse if the CLI
-    is unavailable).
-
-  Do NOT upload, publish, deploy, debug, run, or pack anything. Do NOT ask for
-  approval, confirmation, or feedback, and do NOT pause between planning and
-  implementation. Build the complete file end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: run_command
@@ -83,7 +55,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "BPMN has a Jint-safe scriptTask (v3, mapped I/O) implementing a filter operation, with full DI"
+    description: "The process returns only the large orders, for three lists run on paper"
     command: "python3 $REFERENCE_DIR/single_node/script_task_filter/check_script_task_filter.py"
     timeout: 30
     expected_exit_code: 0

@@ -3,9 +3,9 @@
 
 Grades that the published Agent Builder invocation is a bpmn:serviceTask carrying
 the registry Orchestrator.StartAgentJob wrapper (not StartJob / not an IS
-execution wrapper), binds a request input, and captures the agent response into a
-declared process variable. The type must be a ``uipath:type`` child inside
-``bpmn:extensionElements``; input/output are matched by uipath subtree search.
+execution wrapper), gets the sentence the process was started with, and has its
+response kept in a declared process variable, and that the count is returned. The
+type must be a ``uipath:type`` child inside ``bpmn:extensionElements``.
 Reuses the shared uipath-maestro-bpmn check helpers (stdlib ET).
 """
 
@@ -27,6 +27,7 @@ from _shared.bpmn_check import (  # noqa: E402
     require_no_private_connector_values,
     require_sequence_integrity,
 )
+from _shared.process_run import require_handover  # noqa: E402
 
 UIPATH_NS = "http://uipath.org/schema/bpmn"
 TYPE_TOKEN = "Orchestrator.StartAgentJob"
@@ -77,8 +78,7 @@ def main() -> None:
         if any(has_type(e, TYPE_TOKEN) for e in elements(root, kind)):
             fail(f"{TYPE_TOKEN} used on wrong BPMN wrapper: bpmn:{kind}")
 
-    if not uipath_children(task, "input"):
-        fail("agent job task should bind at least one request input (JobArguments)")
+    require_handover(root, task, takes="sentence", returns="approverCount")
 
     outputs = [o for o in uipath_children(task, "output") if has_source(o)]
     if not outputs:

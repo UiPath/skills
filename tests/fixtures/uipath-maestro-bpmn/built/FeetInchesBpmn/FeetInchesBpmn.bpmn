@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="FeetInchesBpmn" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="value" name="value" type="string" elementId="Event_start" />
+        <uipath:input id="direction" name="direction" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="valueIn" name="valueIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="directionIn" name="directionIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="parsed" name="parsed" type="json" elementId="readTheRequest" />
+        <uipath:inputOutput id="converted" name="converted" type="string" elementId="convertValue" />
+        <uipath:inputOutput id="resultValue" name="resultValue" type="string" elementId="writeResult" />
+        <uipath:inputOutput id="readTheRequest_response" name="readTheRequest_response" type="json" elementId="readTheRequest" />
+        <uipath:inputOutput id="readTheRequest_Error" name="readTheRequest_Error" type="json" elementId="readTheRequest" />
+        <uipath:inputOutput id="convertValue_response" name="convertValue_response" type="json" elementId="convertValue" />
+        <uipath:inputOutput id="convertValue_Error" name="convertValue_Error" type="json" elementId="convertValue" />
+        <uipath:inputOutput id="writeResult_response" name="writeResult_response" type="json" elementId="writeResult" />
+        <uipath:inputOutput id="writeResult_Error" name="writeResult_Error" type="json" elementId="writeResult" />
+        <uipath:output id="resultOut" name="result" type="string" elementId="done" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Started">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="d3690651-88b9-4897-b679-79b436963171" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="value" type="string" source="=vars.value" var="valueIn" />
+          <uipath:output name="direction" type="string" source="=vars.direction" var="directionIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_readTheRequest</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="readTheRequest" name="Read the request" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="readTheRequest_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="readTheRequest_Error" />
+          <uipath:output name="parsed" type="json" source="=result.response" var="parsed" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_readTheRequest</bpmn:incoming>
+      <bpmn:outgoing>Flow_readTheRequest_convertValue</bpmn:outgoing>
+      <bpmn:script>return {value: Number(vars.valueIn), factor: vars.directionIn === "f2i" ? 12 : vars.directionIn === "i2f" ? 1/12 : 3}</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:scriptTask id="convertValue" name="Convert value" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="convertValue_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="convertValue_Error" />
+          <uipath:output name="converted" type="string" source="=result.response" var="converted" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_readTheRequest_convertValue</bpmn:incoming>
+      <bpmn:outgoing>Flow_convertValue_writeResult</bpmn:outgoing>
+      <bpmn:script>return vars.parsed.value * vars.parsed.factor</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:scriptTask id="writeResult" name="Write result" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="writeResult_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="writeResult_Error" />
+          <uipath:output name="resultValue" type="string" source="=result.response" var="resultValue" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_convertValue_writeResult</bpmn:incoming>
+      <bpmn:outgoing>Flow_writeResult_done</bpmn:outgoing>
+      <bpmn:script>return String(vars.converted)</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="result" type="string" source="=js:vars.resultValue" var="resultOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_writeResult_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_readTheRequest" sourceRef="Event_start" targetRef="readTheRequest" />
+    <bpmn:sequenceFlow id="Flow_readTheRequest_convertValue" sourceRef="readTheRequest" targetRef="convertValue" />
+    <bpmn:sequenceFlow id="Flow_convertValue_writeResult" sourceRef="convertValue" targetRef="writeResult" />
+    <bpmn:sequenceFlow id="Flow_writeResult_done" sourceRef="writeResult" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_convertValue" bpmnElement="convertValue"><dc:Bounds x="488" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="788" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_readTheRequest" bpmnElement="readTheRequest"><dc:Bounds x="338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_writeResult" bpmnElement="writeResult"><dc:Bounds x="638" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_convertValue_writeResult" bpmnElement="Flow_convertValue_writeResult"><di:waypoint x="588" y="232" /><di:waypoint x="638" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_readTheRequest" bpmnElement="Flow_Event_start_readTheRequest"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_readTheRequest_convertValue" bpmnElement="Flow_readTheRequest_convertValue"><di:waypoint x="438" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_writeResult_done" bpmnElement="Flow_writeResult_done"><di:waypoint x="738" y="232" /><di:waypoint x="788" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

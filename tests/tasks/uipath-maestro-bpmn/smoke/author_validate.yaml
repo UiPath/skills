@@ -1,9 +1,7 @@
 task_id: skill-bpmn-author-validate
 description: >
-  Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to author a
-  small registry-driven Maestro BPMN process (start -> exclusive gateway with
-  two conditioned branches -> end), with a BPMN diagram, then validates it with
-  a local well-formed-XML / structural check. Authoring only — no cloud effects.
+  Invoices take one of two paths by amount. Grades one decision with a path
+  for everything else.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate"]
 
 run_limits:
@@ -14,28 +12,12 @@ reference:
   directory: ..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "InvoiceApproval". It takes an `amount`. Invoices over 1000
+  end as "Needs approval", all others as "Approved". Call the decision "Amount
+  check".
 
-  Author a local Maestro BPMN project named `InvoiceApproval` for this process:
-    - a blank start event,
-    - an exclusive gateway "Amount check" with two outgoing branches:
-        - a conditioned branch (e.g. amount over a threshold),
-        - a default branch,
-    - each branch leads to its own end event.
-
-  Requirements:
-  - Resolve any UiPath extension node to its registered type the way your skill
-    prescribes; declare any variables in `<uipath:variables>`, each with an
-    `elementId`. Do not invent uipath:* XML from prose.
-  - Author the structural BPMN (definitions/process scaffold, sequence flows,
-    gateway conditions + default) the way your skill prescribes.
-  - The emitted `.bpmn` MUST carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Validate the file with an explicit Bash command before finishing: parse the
-    project's `.bpmn` as well-formed XML with Python's `xml.etree.ElementTree`
-    where `python3` exists, otherwise `uip maestro bpmn validate <file>`, which
-    reports malformed XML. A grep or regex check is not a parse.
-  - Do not upload, publish, deploy, debug, run, or pack anything.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -15,13 +16,13 @@ from _shared.bpmn_check import (  # noqa: E402
     fail,
     has_typed_uipath_extension,
     has_uipath_extension,
-    one_or_more,
     parse_bpmn,
     require_di_for_visible_elements,
     require_no_private_connector_values,
     require_sequence_integrity,
     vars_ref,
 )
+from _shared.process_run import finished, process_run  # noqa: E402
 
 
 def local_name(element: ET.Element) -> str:
@@ -131,22 +132,16 @@ def main() -> None:
     if not queue_sends:
         fail("missing bpmn:sendTask with Orchestrator.CreateQueueItem uipath:activity shell")
 
-    exclusive = one_or_more(root, "exclusiveGateway")
-    if not any(attr(gateway, "default") for gateway in exclusive):
-        fail("exclusive gateway missing a default sequence-flow reference")
-
-    flows = one_or_more(root, "sequenceFlow")
-    if not any(flow.find("bpmn:conditionExpression", NS) is not None for flow in flows):
-        fail("missing conditional sequence flow on the gateway branches")
-
-    scripts = elements(root, "scriptTask")
-    if not scripts:
-        fail("missing bpmn:scriptTask")
-    script_task = scripts[0]
-    if attr(script_task, "scriptFormat").lower() != "javascript":
-        fail('script task must set scriptFormat="JavaScript"')
-    if not has_uipath_extension(script_task, "scriptVersion"):
-        fail("script task missing uipath:scriptVersion metadata")
+    for amount, queued in ((250, False), (999.99, False), (1000, True), (50000, True)):
+        case = f"an expense of {amount}"
+        run = finished(process_run(root, {"expenseId": "E-1", "amount": amount}), case)
+        if any(re.search("queue", step, re.IGNORECASE) for step in run["did"]) is not queued:
+            fail(f"{case}: it {'should' if queued else 'should not'} go to the review queue; the run did {run['did']}")
+        decision = str(run["outputs"].get("decision") or "")
+        if not queued and not re.search("approv", decision, re.IGNORECASE):
+            fail(f"{case}: expected an approved decision, the process returns {decision!r}")
+        if queued and re.search("approved", decision, re.IGNORECASE):
+            fail(f"{case}: it waits in the queue, but the process returns {decision!r}")
 
     process = root.find("bpmn:process", NS)
     if process is None:

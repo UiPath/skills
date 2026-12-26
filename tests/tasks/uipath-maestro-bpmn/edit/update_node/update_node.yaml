@@ -1,9 +1,7 @@
 task_id: skill-bpmn-edit-update-node
 description: >
-  Brownfield edit: change one script task's logic (a threshold constant) in an
-  existing, valid Maestro BPMN without migrating its older ScriptTask contract,
-  restructuring the process, or touching sibling nodes, ids, or preserve-only
-  payloads.
+  The limit in one old script changes. Grades the new limit and that nothing
+  else changed, the old way the script is written included.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node"]
 
 run_limits:
@@ -19,22 +17,13 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  In `RiskScoring.bpmn`, the step "Score Risk" calls an amount high when it's over
+  500. Make that 1000.
 
-  A valid Maestro BPMN file `RiskScoring.bpmn` is in the working directory. The
-  "Score Risk" (Task_Score) script task classifies an amount as "high" when it
-  exceeds a threshold of 500.
+  The process is in use: nothing else may change.
 
-  Update ONLY the "Score Risk" script so the threshold is 1000 instead of 500.
-  Do not restructure the process or change any other node.
-
-  Make a SURGICAL edit: the sibling "Format Message" task, all element ids, the
-  uipath:* extension payloads, uipath:migrationVersion, and the process
-  variables must round-trip untouched.
-
-  Validate the edited file locally before finishing. Do not upload, publish,
-  deploy, debug, run, or pack anything, and do not pause for approval — make the
-  edit end to end in one pass.
+  Don't upload, publish, deploy, debug, run or pack anything. I'm away, so don't
+  wait for me.
 
 success_criteria:
   - type: command_not_executed

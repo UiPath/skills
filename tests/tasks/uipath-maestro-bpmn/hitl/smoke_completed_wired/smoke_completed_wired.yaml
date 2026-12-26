@@ -1,9 +1,7 @@
 task_id: skill-bpmn-hitl-completed-wired
 description: >
-  Smoke test (ported from flow hitl/smoke_02): agent places an Actions.HITL
-  user task and wires its completion outcome to a downstream step that reaches
-  an end event — the BPMN equivalent of wiring the flow HITL "completed" port
-  to the next node.
+  A purchase is approved by a person and the answer is recorded before the
+  process ends.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "shape:multi-node", "node:hitl", "feature:approval-gate"]
 
 run_limits:
@@ -16,30 +14,18 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Create a local BPMN project named "PurchaseApprovalBpmn" with this process:
-  manual start -> HITL approval -> a step that records the approval -> end.
+  Build a BPMN process called "PurchaseApprovalBpmn". Someone starts it with an amount
+  and a vendor. An approver sees both and approves or rejects. Their answer is
+  recorded, whichever it is, and then the process ends.
 
-  Requirements:
-  - This is a UiPath Maestro BPMN project authored with the uipath-maestro-bpmn
-    skill: `.bpmn` XML inside the generated `PurchaseApprovalBpmn` project.
-    Do NOT build a `.flow`.
-  - Model the approval as a `bpmn:userTask` using the documented `Actions.HITL`
-    activity type. Show the reviewer the purchase amount and vendor; outcomes
-    are Approve and Reject.
-  - The HITL completion must be wired to a downstream step (a script or service
-    task that records the approval), which then flows to the end event. Do not
-    wire the HITL task directly to the end event.
-  - Use synthetic placeholder resource names only. No tenant URLs, folder keys,
-    connection IDs, or real user names.
-  - Include BPMN DI for every visible node and sequence flow.
-  - Do not upload, publish, deploy, debug, or run the process. Do not pause for
-    approval, confirmation, or feedback.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed
     description: "Agent ran no lifecycle command, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
 

@@ -1,7 +1,7 @@
 task_id: skill-bpmn-script-jint-lifecycle
 description: >
-  Author a complete Maestro BPMN script-task project, covering the full
-  local lifecycle for the Jint-backed script path with package metadata.
+  A process tidies up a request in a script. Grades the script, what goes in
+  and out, and the package.
 tags: [uipath-maestro-bpmn, e2e, "mode:build", lifecycle:generate, "node:script", "feature:jint"]
 
 run_limits:
@@ -12,35 +12,18 @@ reference:
   directory: ..
 
 initial_prompt: |
-  Create a UiPath Maestro BPMN Process Orchestration project at:
-    ScriptNormalizer/ScriptNormalizer
+  Build a BPMN process called "ScriptNormalizer". It takes a `rawRequest` text, trims it,
+  turns it into lower case, and returns it as `normalizedRequest`. Do it in one
+  script step called "Normalize Request".
 
-  The main BPMN file must be:
-    ScriptNormalizer/ScriptNormalizer/ScriptNormalizer.bpmn
-
-  Model a public-safe request normalizer:
-  - Manual start with a rawRequest JSON/string input.
-  - A `bpmn:scriptTask` named "Normalize Request".
-  - Set `scriptFormat="JavaScript"` and include `uipath:scriptVersion`
-    value `v3`.
-  - Use deterministic Jint-compatible JavaScript only: no Node.js packages,
-    filesystem, network, browser globals, or long-running async behavior.
-  - Map input into the script and map the returned normalized response to a
-    declared output variable.
-  - End with a success end event and include BPMN DI for visible elements.
-
-  Also create the standard local package files next to the BPMN:
-    project.uiproj, operate.json, entry-points.json, bindings_v2.json,
-    package-descriptor.json
-
-  Do not upload, publish, deploy, debug, run, or call cloud-side UiPath
-  commands. Do not ask for approval or pause for feedback.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed
     description: "Agent ran no lifecycle command, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
 

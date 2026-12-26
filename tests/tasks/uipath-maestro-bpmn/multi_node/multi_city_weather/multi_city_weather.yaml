@@ -1,11 +1,7 @@
 task_id: skill-bpmn-multi-city-weather
 description: >
-  Skill-guided evaluation (ported from the Flow multi_city_weather eval): agent
-  uses the uipath-maestro-bpmn skill to author a BPMN process that classifies a
-  list of cities using a PARALLEL multi-instance marker over a per-item script
-  task. Exercises the multi-instance / loop-characteristics registry gap
-  (parallel fan-out with a collection output). Authoring only — no cloud effects
-  and no live connector (the per-item work is a script task).
+  Every city is handled at the same time and gets a message to match its
+  temperature. Graded by running three lists.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:loop"]
 
 run_limits:
@@ -16,33 +12,13 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "MultiCityWeatherBpmn". It takes a list called `readings`,
+  with rows like `{"city": "Seattle", "temperature": 52}` in Fahrenheit. Handle all
+  cities at the same time. When it's over 60 in a city, ask the facilities team by
+  email to cool the office there. Otherwise, ask them to heat it.
 
-  Author a local Maestro BPMN project named "MultiCityWeatherBpmn" with the main
-  file at `MultiCityWeatherBpmn/MultiCityWeatherBpmn.bpmn` for this process:
-  - Manual start with a `cities` variable holding ["Seattle", "Phoenix", "New
-    York"] and a `results` collection variable.
-  - A single script task that runs once per city under a PARALLEL multi-instance
-    marker: for each city it derives a temperature and classifies it as "warm"
-    (> 60F) or "cold", appending {city, temperature, verdict} to the results.
-  - A single end event.
-
-  Requirements:
-  - Model the per-item work as a script task (no live Integration Service
-    connector — keep it local and self-contained).
-  - Apply `bpmn:multiInstanceLoopCharacteristics` with `isSequential="false"` to
-    the script task, and bind the collection through the
-    `uipath:loopCharacteristics` extension (`inputCollection` and
-    `inputElement`) the way your skill prescribes. No registry template covers
-    the loop marker; author it from the canvas contract.
-  - Declare variables and author the script-task payload the way your skill
-    prescribes; do not invent uipath:* XML from prose.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-
-  Do NOT upload, publish, deploy, debug, run, or pack anything. Do NOT ask for
-  approval, confirmation, or feedback. Do NOT pause between planning and
-  implementation. Build the complete local project end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed
@@ -69,15 +45,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "BPMN uses a multi-instance loop marker"
-    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py MultiCityWeatherBpmn --contains 'multiInstanceLoopCharacteristics'"
-    timeout: 30
-    expected_exit_code: 0
-    weight: 1.0
-    pass_threshold: 1.0
-
-  - type: run_command
-    description: "BPMN has a parallel multi-instance marker with a bound cities collection and valid DI"
+    description: "Each city gets the right request, and all are handled at the same time"
     command: "python3 $REFERENCE_DIR/multi_node/multi_city_weather/check_multi_city_weather.py"
     timeout: 30
     expected_exit_code: 0

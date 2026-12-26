@@ -1,11 +1,7 @@
 task_id: skill-bpmn-event-trigger-start
 description: >
-  Connector trigger start-event eval: agent uses the uipath-maestro-bpmn skill to
-  start a process from an Integration Service connector event (e.g. an email
-  received) using the registry Intsvc.EventTrigger wrapper on a bpmn:startEvent,
-  kept as a public-safe draft because connection binding and trigger properties
-  are CLI-owned enrichment. Ports the Flow connector-trigger inbox test to a BPMN
-  connector-trigger start event. Authoring only — no cloud effects.
+  A process that starts when an email arrives. Grades a connector event start
+  with no manual start beside it.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", connector, "feature:trigger"]
 
 run_limits:
@@ -16,35 +12,14 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "InboxTriggerBpmn". It starts by itself whenever an email
+  arrives in our shared inbox. Take the sender and subject from the email, write
+  them as one line, and finish.
 
-  Create a local BPMN project named "InboxTriggerBpmn" with the main file at
-  InboxTriggerBpmn/InboxTriggerBpmn.bpmn. Model a process that is started when an
-  email is received in an inbox through an Integration Service connector:
-  connector event-trigger start -> handle the message -> end.
+  I'll connect the mailbox later.
 
-  Requirements:
-  - Resolve the connector event-trigger extension type and its payload the way
-    your skill prescribes; do not invent uipath:* XML from prose.
-  - The process start MUST be a bpmn:startEvent carrying the Intsvc.EventTrigger
-    wrapper (with its bpmn:messageEventDefinition). There must be NO manual start
-    event.
-  - This connector trigger requires discovery, so keep it a DRAFT: connection
-    binding, the concrete connector/object, dynamic trigger schemas, and package
-    metadata are CLI-owned enrichment. Do not invent or paste connection IDs,
-    folder keys, tenant URLs, connector resource keys, generated schemas, or
-    package metadata, and do not hand-author bindings_v2.json / entry-points.json
-    / operate.json / package-descriptor.json.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Validation: a well-formed-XML parse is sufficient for this draft, e.g.
-    `python3 -c "import xml.etree.ElementTree as ET; ET.parse('InboxTriggerBpmn/InboxTriggerBpmn.bpmn')"`.
-    The connector trigger legitimately stays a draft: do NOT invent a
-    connectionId / connection binding / connector key to satisfy an
-    enrichment-blocked validator, and do not loop on validation to clear that
-    CLI-owned blocker.
-  - Do not upload, publish, deploy, debug, run, or pack anything, and do not
-    pause for approval or confirmation.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: run_command
