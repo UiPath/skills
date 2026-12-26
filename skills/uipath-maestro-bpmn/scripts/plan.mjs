@@ -101,6 +101,21 @@ function given(ir, every) {
     delete s.values;
   }
 }
+// A `fail:` in a loop is meant to stop the loop. With nothing to catch it the whole process fails, so that has to be said.
+export function uncaught(ir) {
+  const errors = [], key = (x) => x.trim().toLowerCase(), codes = (list) => (list ?? []).filter((h) => h.kind === 'error').map((h) => (h.code ? key(h.code) : '*'));
+  const walk = (steps, caught, inLoop) => {
+    for (const s of steps ?? []) {
+      if (s.error && inLoop && !caught.some((c) => c === '*' || c === key(s.label))) errors.push(`line ${s.n} "${s.src}": nothing catches this, so it fails the whole process and what comes after the "for each" never runs. Add "on error ${s.label.toLowerCase()}:" in the "for each", with what happens then; when the whole process should fail, that is "${s.src}" again`);
+      const here = [...caught, ...(s.t === 'loop' || s.t === 'block' ? codes(s.handlers) : [])];
+      walk(s.steps, here, inLoop || s.t === 'loop');
+      for (const part of [...(s.arms ?? []), ...(s.branches ?? [])]) walk(Array.isArray(part) ? part : part.steps, here, inLoop);
+      for (const h of s.handlers ?? []) walk(h.steps, caught, inLoop);
+    }
+  };
+  walk(ir.steps, codes(ir.anywhere), false);
+  return errors;
+}
 // { step, who } of each task the user has to assign, in words.
 export const toAssign = (ir) => all(ir).filter((s) => s.assign).map((s) => ({ step: s.label, who: (s.assign.name ?? (s.assign.lit !== undefined ? String(s.assign.lit) : valueReads(s.assign).join(', '))).replace(/^(\w+(?:\.\w+)+)$/, (n) => n.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[._]/g, ' ').toLowerCase()) }));
 // What a person picks from is the step's buttons, kept under the name the process reads; a second list is a field.

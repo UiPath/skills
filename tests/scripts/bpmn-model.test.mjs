@@ -14,7 +14,7 @@ const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
 const { moment, parse, schedule, short, uncomment, valueOf } = await load("outline.mjs");
 const { checkOutline, normalize } = await load("elements.mjs");
 const { emit } = await load("emit.mjs");
-const { misread, plan } = await load("plan.mjs");
+const { misread, plan, uncaught } = await load("plan.mjs");
 const { binder, operationPage } = await load("bind.mjs");
 const { insert, scan } = await load("splice.mjs");
 const { lookup, need, words } = await load("lookup.mjs");
@@ -292,6 +292,27 @@ test("a first run that is cut short can be run again", posix, async (t) => {
   const again = s.run(["--name", "Claims", "--no-upload"]);
   assert.equal(again.code, 0, again.out);
   assert.equal(readFileSync(join(s.work, "ClaimsSolution", "Claims", "Claims.bpmn"), "utf8"), "<built/>");
+});
+
+test("a solution called after the process is asked about before it is used, and any other is not", posix, (t) => {
+  const s = sandbox(t), args = (dir) => ["--name", "Claims", "--no-upload", "--solution", dir];
+  for (const n of ["ClaimsSolution", "Theirs"]) { mkdirSync(join(s.work, n)); writeFileSync(join(s.work, n, `${n}.uipx`), "{}"); }
+  const asked = s.run(args("ClaimsSolution")).json();
+  assert.match(asked.say, /^Which solution should this go in: /);
+  assert.match(asked.next, /ClaimsSolution only shares the process's name/);
+  assert.doesNotMatch(asked.next, /Theirs only shares/);
+  assert.doesNotMatch(s.calls(), / init /);
+  assert.equal(s.run(args("ClaimsSolution")).code, 0, "after the question it is the user's answer");
+  const other = sandbox(t); mkdirSync(join(other.work, "Theirs")); writeFileSync(join(other.work, "Theirs", "Theirs.uipx"), "{}");
+  assert.equal(other.run(args("Theirs")).code, 0);
+});
+
+test("a fail in a loop has to be caught, in the loop or around it", () => {
+  const head = "when documents arrive [bpmn:StartEvent]:\n", loop = "  for each document in documents:\n    check it [bpmn:Task]\n    if document.ok is no:\n      fail: bad document\n", rest = "  welcome them [bpmn:Task]\n";
+  const said = (text) => uncaught(parse(head + text));
+  assert.match(said(loop + rest).join(), /^line 5 "fail: bad document": nothing catches this.*Add "on error bad document:"/);
+  assert.match(said(loop + "    on error something else:\n      end: stopped\n" + rest).join(), /line 5/);
+  for (const text of [loop + "    on error Bad document:\n      end: stopped\n" + rest, loop + "    on error:\n      fail: bad document\n" + rest, loop + rest + "on error bad document:\n  end: stopped", loop.replace("fail: bad document", "stop everything") + rest, "  if x is y:\n    fail: bad document\n" + rest]) assert.deepEqual(said(text), [], text);
 });
 
 test("a draft looks nothing up and answers with its one message, and is built on by the same command", posix, (t) => {
@@ -1028,7 +1049,7 @@ test("what is still open after connecting is asked, and nothing is when all is c
   assert.match(first.say, /^Model uploaded: \S+$/, "the message after modelling stays one line");
   assert.match(first.ask, /\n- Alert Slack channel: a connection\. I found .+\n\n/);
   assert.equal(first.needs[0].newOneFrom, "uipath-platform");
-  assert.match(first.next, /^Send the text in `say`, copied exactly.*your whole reply is the text in `ask`, copied exactly\. Write nothing before or after it, and end the turn\.$/s);
+  assert.match(first.next, /^Send the text in `say`, copied exactly.*as a progress update.*your whole reply is the text in `ask`, copied exactly\. Write nothing before or after it, and end the turn\.$/s);
   assert.match(s.run(["--name", "Claims"], ON, SEND).json().next, /Otherwise your whole reply is the text in `say`, an empty line, then the text in `ask`, copied exactly/);
   assert.equal(sandbox(t).run(["--name", "Claims"], ON).json().ask, undefined);
   assert.equal(sandbox(t).run(["--name", "Claims", "--no-upload"], {}, SEND).json().ask, undefined);
