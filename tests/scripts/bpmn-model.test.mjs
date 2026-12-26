@@ -440,6 +440,31 @@ test("what an open step is given is an input of the process when nothing sets it
   assert.doesNotMatch(s, /\.input\("(plan|note)"/);
 });
 
+test("a message with a name of its own is sent and waited for under that name", () => {
+  const list = { Entries: [...TIMED.Entries, el("bpmn:IntermediateThrowEvent|bpmn:MessageEventDefinition", [at("intermediate", "bpmn:IntermediateThrowEvent", "bpmn:MessageEventDefinition")])] };
+  const s = build(START + '  tell warehouse "order-ready" [Maestro.SendMessageEvent]\n  wait for "order-ready"\n  note it [bpmn:Task]\n    on message "order-gone":\n      end: gone', list).source;
+  assert.equal(s.match(/message: "order-ready"/g).length, 2);
+  assert.match(s, /name: "Wait for order-ready"/);
+  assert.match(s, /\.onMessage\("order-gone"/);
+});
+
+test("a result has the type the request gives it", () => {
+  const s = build(START + "  take days (whole number)\n  score = rate it [bpmn:ServiceTask]\n  end: done\n    return score (number), days").source;
+  assert.match(s, /\.output\("scoreOut", "number"/);
+  assert.match(s, /\.output\("daysOut", "integer"/);
+});
+
+test("--studio-web never replaces a solution the user named, however often it runs", (t) => {
+  const s = sandbox(t); mkdirSync(join(s.work, "Theirs")); writeFileSync(join(s.work, "Theirs", "Theirs.uipx"), "{}");
+  const env = { ...ON, FAKE_IN_SOLUTION: "1" }, args = ["--name", "Claims", "--solution", "Theirs", "--studio-web"];
+  assert.equal(s.plain(args, env).code, 0);
+  const file = join(s.work, "Claims.result.json"), again = s.plain(["--name", "Claims", "--studio-web"], env);
+  assert.equal(again.code, 0, again.out);
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), own: true, uploads: false }));
+  s.plain(["--name", "Claims", "--studio-web"], env);
+  assert.doesNotMatch(s.calls(), /solution upload/, "nor when the file beside the source says it may");
+});
+
 test("a value that is missing or empty is one that is not there, unless the process says that word", () => {
   const s = build(START + "  if phone is missing or files is not empty:\n    ask for it [bpmn:Task]\n  if email is not given:\n    write it [bpmn:Task]").source;
   assert.match(s, /\(vars\.phoneIn == null \|\| vars\.phoneIn\.length === 0\) \|\| !\(vars\.filesIn == null/);

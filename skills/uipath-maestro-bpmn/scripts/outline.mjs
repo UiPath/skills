@@ -147,7 +147,9 @@ export const says = (text) => { const m = /^(?:(.+?),\s*)?js:\s*(.+)$/.exec(text
 // a resource's name or folder may hold a pair of brackets of its own: [… -> Triage (Shared/[Fusion] Claims)]
 const TAG = /^(.*?\S)\s*\[((?:[^[\]]|\[[^[\]]*\])+)\]$/;
 const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(,?\s*one at a time)?$/i;
-const TYPES = { text: 'string', number: 'number', integer: 'integer', 'true or false': 'boolean', list: 'array', object: 'object', string: 'string', boolean: 'boolean', array: 'array', date: 'string' };
+const TYPES = { text: 'string', number: 'number', integer: 'integer', 'whole number': 'integer', 'true or false': 'boolean', list: 'array', object: 'object', string: 'string', boolean: 'boolean', array: 'array', date: 'string' };
+// A message goes by its own name when the line gives one in quotes, else by the line's words.
+const messageIn = (s) => /"([^"]+)"/.exec(s)?.[1] ?? s;
 const PHRASE = /^[\p{L}][\p{L}\p{N}_'-]*(?: [\p{L}\p{N}_'-]+){1,13}$/u;
 const PICK = /^ask\s+([A-Za-z_]\w*(?: [A-Za-z_]\w*){0,3})\s*:\s*([^:]*(?:,|\bor\b)[^:]*)$/i;
 const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <duration>, meanwhile", "every <duration>, meanwhile", "on message <name>", or "on <event> [element id]"';
@@ -253,8 +255,8 @@ export function parse(text) {
     if ((m = /^after\s+(.+)$/i.exec(e)) && meanwhile) return { ...base, kind: 'timer', timer: due(m[1]) };
     // "every 3 days, meanwhile": again and again while the step goes on
     if (/^every\s/i.test(e)) return { ...base, kind: 'timer', meanwhile: true, timer: schedule(e) && { cycle: `R/${schedule(e).period}` } };
-    if ((m = /^on message\s+(.+)$/i.exec(e))) return { ...base, kind: 'message', message: m[1].trim() };
-    if ((m = /^on\s+(.+)$/i.exec(e)) && !/^(error|timeout)\b/i.test(m[1])) return { ...base, kind: 'event', message: m[1].trim(), timer: due(m[1], !/TimerEvent/.test(pin ?? '')) };
+    if ((m = /^on message\s+(.+)$/i.exec(e))) return { ...base, kind: 'message', message: messageIn(m[1].trim()) };
+    if ((m = /^on\s+(.+)$/i.exec(e)) && !/^(error|timeout)\b/i.test(m[1])) return { ...base, kind: 'event', message: messageIn(m[1].trim()), timer: due(m[1], !/TimerEvent/.test(pin ?? '')) };
     return null;
   }
 
@@ -311,7 +313,7 @@ export function parse(text) {
     if (!pin) {
       if ((m = /^fail:\s*(.+)$/i.exec(head))) return { t: 'end', n: l.n, src: l.s, label: short(m[1]), error: true, pin: KEYWORD_ELEMENT.fail, at: 'end', ...noKids(l) };
       if (/^stop everything$/i.test(head)) return { t: 'end', n: l.n, src: l.s, label: 'Stopped', pin: KEYWORD_ELEMENT.stop, at: 'end', ...noKids(l) };
-      if ((m = /^wait for\s+(.+)$/i.exec(head))) return { t: 'task', n: l.n, src: l.s, label: short(`Wait for ${m[1]}`), message: m[1], pin: KEYWORD_ELEMENT.waitMessage, at: 'step', handlers: handlersOnly(l, kids()) };
+      if ((m = /^wait for\s+(.+)$/i.exec(head))) return { t: 'task', n: l.n, src: l.s, label: short(`Wait for ${m[1].replace(/"/g, '')}`), message: messageIn(m[1]), pin: KEYWORD_ELEMENT.waitMessage, at: 'step', handlers: handlersOnly(l, kids()) };
       if ((m = /^wait\s+(until\s+)?(.+)$/i.exec(head))) {
         const d = m[1] ? moment(m[2]) ?? due(m[2]) : clock(m[2]);
         if (!m[1] && !d) bad(l, 'no duration, such as "wait 3 days"');
@@ -332,7 +334,7 @@ export function parse(text) {
     if (/^when\b/i.test(head)) { bad(l, 'the "when" line ends with ":"'); kids(); return null; }
     // a step: [name =] what happens, who or what does it [element id]; "on …" handlers may sit under it
     const a = !/^(set|let|make|mark|update|calculate|compute)\s/i.test(head) && inWords(head), sentence = a ? a[2] : head;
-    return { t: 'task', n: l.n, src: l.s, label: short(sentence), text: sentence, out: a ? join(a[1]) : undefined, pin, at: 'step', timer: duration(sentence), message: sentence, ...(bind ? { bind } : {}), ...stepBody(l) };
+    return { t: 'task', n: l.n, src: l.s, label: short(sentence), text: sentence, out: a ? join(a[1]) : undefined, pin, at: 'step', timer: duration(sentence), message: messageIn(sentence), ...(bind ? { bind } : {}), ...stepBody(l) };
   }
   // "<element id> -> <resource> (<folder>)", with ": <operation>" after it for a connector
   function boundTo(l, tag) {
@@ -410,9 +412,9 @@ export function parse(text) {
   }
   // "return price, saved" under the end of the process: what whoever started it gets back
   function returns(l) {
-    const names = [];
-    for (let m; lines[i]?.ind > l.ind && (m = /^return\s+(.+)$/i.exec(lines[i].s)); i++) for (const n of named(m[1]).split(/\s*,\s*/).map(join)) { if (NAME.test(n)) names.push(n); else bad(lines[i], 'write "return" with the names of the values to give back, separated by commas; compute them in a step before'); }
-    return names.length ? { returns: names } : {};
+    const names = [], given = [];
+    for (let m; lines[i]?.ind > l.ind && (m = /^return\s+(.+)$/i.exec(lines[i].s)); i++) for (const x of named(m[1]).split(/\s*,\s*/)) { const p = /^(.+?)\s+\(([a-z ]+)\)$/i.exec(x), type = TYPES[p?.[2].toLowerCase()], n = join(type ? p[1] : x); if (type) given.push([n, type]); if (NAME.test(n)) names.push(n); else bad(lines[i], 'write "return" with the names of the values to give back, separated by commas; compute them in a step before'); }
+    return names.length ? { returns: names, ...(given.length ? { returnTypes: given } : {}) } : {};
   }
   // "take expense id, amount (number)" under a "when": what whoever starts the process hands over
   function taken(l) {

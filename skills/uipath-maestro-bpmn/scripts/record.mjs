@@ -26,7 +26,7 @@ export function earlier(opt) {
       const project = resolve(out, raw.project), solution = text(raw.solution) && resolve(out, raw.solution);
       // what was uploaded is known of the project and solution it was noted for, and of no other the record may name
       const same = kept && kept.project === real(project) && kept.solution === (solution && real(solution));
-      was = { project, solution, profile: kept?.profile, uploads: !!same && kept.uploads === true, uploaded: same ? kept.uploaded : undefined, url: same ? kept.url : undefined, says: { profile: text(raw.profile), uploads: raw.uploads === true }, written: raw.written ?? {}, seed: { processId, migrationVersion: text(migrationVersion) ?? null, entryPointId } };
+      was = { project, solution, profile: kept?.profile, uploads: !!same && kept.uploads === true, own: !!same && kept.own === true, uploaded: same ? kept.uploaded : undefined, url: same ? kept.url : undefined, says: { profile: text(raw.profile), uploads: raw.uploads === true }, written: raw.written ?? {}, seed: { processId, migrationVersion: text(migrationVersion) ?? null, entryPointId } };
     }
   } catch {}
   const bpmn = was && join(was.project, `${opt.name}.bpmn`);
@@ -44,6 +44,6 @@ export function earlier(opt) {
   // Whether the user was asked which solution this process goes in; `ask` notes that they are, and is false when it cannot.
   const mark = cache.replace(/json$/, 'asked'), asked = () => existsSync(mark);
   const ask = () => { try { mkdirSync(dirname(mark), { recursive: true, mode: 0o700 }); writeFileSync(mark, '', { mode: 0o600 }); return true; } catch { return false; } };
-  const keep = (r, seen) => { try { mkdirSync(dirname(cache), { recursive: true, mode: 0o700 }); writeFileSync(cache, JSON.stringify({ project: real(r.project), solution: r.solution && real(r.solution), profile: r.profile, uploads: r.uploads, uploaded: r.uploaded, url: r.url, ...seen }), { mode: 0o600 }); } catch {} };
+  const keep = (r, seen) => { try { mkdirSync(dirname(cache), { recursive: true, mode: 0o700 }); writeFileSync(cache, JSON.stringify({ project: real(r.project), solution: r.solution && real(r.solution), profile: r.profile, uploads: r.uploads, own: r.own ?? kept?.own, uploaded: r.uploaded, url: r.url, ...seen }), { mode: 0o600 }); } catch {} };
   return { out, source, file, copy, kept, raw, was, check, keep, asked, ask };
 }

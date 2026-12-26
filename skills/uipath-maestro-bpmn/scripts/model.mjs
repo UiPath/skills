@@ -43,7 +43,8 @@ if (was && (fingerprint(source) !== was.written.source || fingerprint(join(was.p
 // Where a new process goes is said each time, so an upload the user ruled out never happens because an option was forgotten.
 if (opt.noUpload && (opt.studioWeb || opt.upload)) fail('arguments', 'Pass --studio-web to upload the model, or --no-upload to keep it on this computer, not both. Nothing was built.');
 if (!was && !opt.studioWeb && !opt.noUpload && !opt.upload && !opt.project && !opt.solution) fail('arguments', 'Say where the model goes. Nothing was built.', { next: 'Run the same command again with --no-upload when the user said not to upload, publish or run anything yet, else with --studio-web.' });
-if (was && opt.studioWeb && !was.says.uploads) opt.upload = true;
+// Only a solution an earlier run made for this process: uploading one the user named replaces their copy, and takes `--upload`.
+if (was?.own && !was.says.uploads && opt.studioWeb) opt.upload = true;
 if (was) before.check();
 const run = runner(opt.profile ?? was?.profile);
 
@@ -63,7 +64,7 @@ async function signIn() {
   step('Sign in', t);
   return r.ok ? null : r.message ?? 'the sign-in did not finish';
 }
-const keep = async (made) => { try { const seen = binds.seen(); before.keep(made, seen.length ? { account: await account(), seen } : { seen: [] }); } catch {} };
+const keep = async (made) => { try { const seen = binds.seen(); before.keep({ ...made, own: was ? was.own : !solution && !project }, seen.length ? { account: await account(), seen } : { seen: [] }); } catch {} };
 // Who the tenant's answers were read as, so a later run under another account or tenant asks again.
 let who;
 const account = () => (who ??= run(['login', 'status', '--output', 'json']).then(({ data: d }) => (d.Status === 'Logged in' ? createHash('sha256').update(JSON.stringify([opt.profile ?? was?.profile, d.BaseUrl, d.Organization, d.OrganizationName, d.Tenant, d.TenantName, d.UserId, d.UserEmail])).digest('hex').slice(0, 16) : null)));

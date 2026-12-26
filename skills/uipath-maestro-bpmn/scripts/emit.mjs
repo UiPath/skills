@@ -127,6 +127,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // a variable's type is what its reads say: a list a "for each" walks, or a value compared with a number or true/false
   const types = new Map([...held].map(([k, h]) => [k, h.type]));
   for (const s of ir.starts) for (const x of s.takes) if (x.type) types.set(x.name, x.type);
+  for (const s of all(ir)) for (const [name, type] of s.returnTypes ?? []) types.set(name, type);
   const declare = (name, extra = '') => { if (held.has(name)) return; const x = v(name); if (!vars.has(x)) vars.set(x, `  .var(${q(x)}, ${q(types.get(name) ?? 'string')}${extra})`); };
   // values each variable is compared with, so a human task's outcomes are the ones the process branches on
   const compared = {};

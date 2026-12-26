@@ -172,14 +172,14 @@ when entered by hand [bpmn:StartEvent]:                     # only when the requ
   wait for first of:                                        # the first to happen wins
     on payment confirmed [Intsvc.WaitForEvent]:
       end: invoice paid                                     # ends this path; in a group only the group, in a "for each" only that item
-        return risk                                         # when asked to give results back; only at the end of the whole process
+        return risk                                         # when asked to give results back, with a type as in "take"; only at the end of the whole process
     on 5 days:
       tell finance on Teams [Intsvc.ActivityExecution]
         on error:
           open Jira ticket [Intsvc.ActivityExecution]
 ```
 
-That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path. An `on` line at the left margin covers the whole process.
+That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path. An `on` line at the left margin covers the whole process. A message with a name of its own keeps it, in quotes, where it is sent and where it is waited for: `tell warehouse "order-ready" [Maestro.SendMessageEvent]`, `wait for "order-ready"`.
 
 The process never learns who completed a person's task. When it matters who does it, such as an approver who may not be the submitter, choose that person in a step before the task, check them there, and write `assignee = <who>` under the task. The assignee is set in Studio Web, and the message tells the user so.
 
