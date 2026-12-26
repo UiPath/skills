@@ -15,12 +15,13 @@ The writing rules of [genome-format-guide.md § Writing Rules](../shared/genome-
 
 ## Read Plan
 
-Every row's files go out in one message, with the row's command where it has one.
+A row's files and its command go out in one message.
 
 | Phase | Condition | Read |
 |---|---|---|
 | start | — | [extracted-genome-guide.md](../shared/extracted-genome-guide.md) and [genome-questions-guide.md](../shared/genome-questions-guide.md) whole; [genome-format-guide.md](../shared/genome-format-guide.md) whole but § Design Links, read when the run has a preferences file or an agreed SDD; the [component template](../../assets/templates/component-genome-template.md) |
 | start | the source is a UiPath project or solution | [uipath-source-guide.md](uipath-source-guide.md) whole, and the inventory command (Step 2) |
+| start | a light genome of the automation is beside the UiPath projects, or the request names one | [light-genome-guide.md § The Full Genome After the Build](light-genome-guide.md#the-full-genome-after-the-build) |
 | start | the source is another framework's export | [source-frameworks-guide.md](source-frameworks-guide.md) whole, then the pack's source guide it names |
 | the inventory is printed | — | every reading (Step 4), with the rows below that apply |
 | the inventory is printed | it lists a XAML or coded C# project | [uipath-rpa-signals-guide.md](uipath-rpa-signals-guide.md), the § Signals sections of what the inventory holds, § REFramework projects with a `Framework/` folder or queue items only, § Signals — Test projects with registered test cases only |
@@ -114,7 +115,7 @@ State the plan in one message and go on without waiting, unless the reading runs
 | Hardcoded literals and configuration keys | Configuration Questions for the open ones; every other one in the step, rule or handler that uses it ([extracted-genome-guide.md § Open values](../shared/extracted-genome-guide.md)) |
 | Test cases, eval sets, assertions, a test of a copy of the shipped code included | Acceptance Criteria in behavioural wording, each with the inputs it fixes and every result it asserts — a run's date, counts, order and values |
 | Prompts and instructions | Business Rules, each prompt as the source spells it ([genome-format-guide.md § Provenance](../shared/genome-format-guide.md)) |
-| Selectors, object maps, XPaths | **Not written.** The control's type and the actions on it decide the substep's wording; counts go in the Source Map. A selector a test asserts as a value is a comparison literal, written verbatim in its step |
+| Selectors, object maps, XPaths, those a settings file or table holds included | **Not written**, as settings or Configuration Questions neither. The control's type and the actions on it decide the substep's wording; counts go in the Source Map. A selector a test asserts as a value is a comparison literal, written verbatim in its step |
 | Composite UI actions (type-ahead picks, menu paths, option lists, find-row-then-act, keystrokes to the focused element) | Substeps with the full interaction contract ([genome-format-guide.md § Workflow](../shared/genome-format-guide.md)); wording, for another framework: its source guide's § Composite actions |
 | Rows a run reads from outside its project | **Not written.** Literals are placed like hardcoded ones; row schemas feed Interface and test components' row tables. A data set the project's own code holds and reads is a table the logic ships, a source value |
 | Screen captures and log lines | The evidence policy below |
@@ -217,7 +218,7 @@ One run prints everything a script can find, the strict check of [SKILL.md § Ch
 
 In the first round, follow the runs of [genome-questions-guide.md § What no single step shows](../shared/genome-questions-guide.md#what-no-single-step-shows). Settle in the same round what no script sees of [genome-format-guide.md § Writing Rules](../shared/genome-format-guide.md): code wording, a rule that only repeats a substep, a rule with no criterion.
 
-**Fresh readers judge what no script can**: which statements are wrong, and what the lines mean together that no statement says. Where the host has subagents, start one per `CHECK` file, all in one message, on a smaller model of the lead agent's family, with this prompt alone: "Follow the instructions at the top of `<CHECK file>`." For another framework's export the prompt goes on: "First read the signal tables and the expression translation of `<SOURCE_GUIDE>`: an option's stored name does not always say what it does." Without subagents, read each `CHECK` file and judge it yourself. Confirm each point they return in the reading, or with `show`, before editing: a reader's verdict is a claim. An `UNSAID` point the lines prove goes into the step, rule or handler it belongs to, with its lines; one that turns on what a package or the platform does is written as its documentation states it, or `*[Inferred]*`. Wait for every reader's reply; a file nobody judged is named in the closing message.
+**Fresh readers judge what no script can**: which statements are wrong, and what the lines mean together that no statement says. Where the host has subagents, start one per `CHECK` file, all in one message, on a smaller model of the lead agent's family but never its smallest (none between: the lead agent's own), with this prompt alone: "Follow the instructions at the top of `<CHECK file>`." For another framework's export the prompt goes on: "First read the signal tables and the expression translation of `<SOURCE_GUIDE>`: an option's stored name does not always say what it does." Without subagents, read each `CHECK` file and judge it yourself. Confirm each point they return in the reading, or with `show`, before editing: a reader's verdict is a claim. An `UNSAID` point the lines prove goes into the step, rule or handler it belongs to, with its lines; one that turns on what a package or the platform does is written as its documentation states it, or `*[Inferred]*`. Wait for every reader's reply; a file nobody judged is named in the closing message.
 
 All of a round's edits go out in one message; a rewritten line keeps or updates its references. Run the command again and judge its `CHANGED` file. Step 12 follows once every returned point and every verdict on a suspected source defect is edited in. At most three rounds, counted from the first that writes `CHECK` files, after at most three that clear what keeps them from being written; a `FAIL` or `OPEN` left then sends you to judge the genome against the readings yourself. What the last round leaves is named in the closing message. An extraction in parts: [extraction-parts-guide.md § What Extraction Adds](../shared/extraction-parts-guide.md) item 9.
 
@@ -242,7 +243,7 @@ It ends on "Want to adjust anything?" ([genome-format-guide.md § Write, Then Of
 
 ### Step 13 — Hand the genome to `uipath-genome`
 
-A refactor or migration request continues from the written genome in the same session, after the refactor review when the request also asked for one:
+A refactor or migration request goes on in this session, after the refactor review if it asked for one:
 
-1. **Invoke `uipath-genome` with `build "<GENOME_MD>"`, or `prepare "<GENOME_MD>"` for a request to prepare the build, and the user's request quoted verbatim** once the user's edits are in; an unattended run hands it over without asking. While a question is open, because its answerer is not here or the run is unattended, it is `prepare`, whose readiness file puts it to its owner. Building a genome extracted from a UiPath source is a refactor there; Build With / Components, the `Requested change` row and the `Decided:` lines are its target design. The handover message adds nothing else the genome does not hold, and never a waiver of the build's questions the user did not write.
-2. **`uipath-genome` not installed** → stop after Step 12 and say that the build needs it.
+1. **Invoke `uipath-genome` with `build "<GENOME_MD>"`, or `prepare "<GENOME_MD>"` for a request to prepare the build, and the user's request quoted verbatim** once the user's edits are in; an unattended run does it without asking. While a question is open, because its answerer is not here or the run is unattended, it is `prepare`, whose readiness file puts it to its owner. The handover message adds nothing the genome does not hold, and never a waiver of the build's questions the user did not write.
+2. **`uipath-genome` not installed** → say that the build needs it.

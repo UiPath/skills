@@ -64,6 +64,7 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 | build | the build's estimate passes one context's ceiling ([execution-guide.md § 2.1](execution-guide.md)) | [execution-parts-guide.md](execution-parts-guide.md), before the groups are planned |
 | build | a one-session build resuming after a pause or a compaction | [execution-guide.md § 2.2a](execution-guide.md) |
 | build | Live application names a reachable application | [live-application-guide.md](live-application-guide.md), before the first UI group; a migration also [live-migration-guide.md](live-migration-guide.md), before the target spec is written |
+| build | Stand-ins answer names a system | [stand-ins-guide.md](stand-ins-guide.md), once every workflow validates |
 | build | a doc or tool [package-doc-errata-guide.md](package-doc-errata-guide.md) corrects | that doc's row with the doc; the § Tools rows for the tools in use |
 | end | the target environment needs setup | [open-items-guide.md](open-items-guide.md), by sections |
 | end | a deploy answer | [deploy-guide.md](deploy-guide.md) |

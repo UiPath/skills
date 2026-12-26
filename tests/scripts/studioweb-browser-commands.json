@@ -535,7 +535,13 @@
     }
   },
   "uipath-genome": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "references/stand-ins-guide.md",
+        "command": "rpa run",
+        "reason": "Stand-ins are programs on the user's own machine; the guide applies only where the build runs there."
+      }
+    ],
     "ceiling": {
       "codedagent run": 1,
       "login status": 1,

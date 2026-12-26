@@ -5,7 +5,7 @@ A genome is a plain-language blueprint of one automation, written in markdown. I
 Two skills work with a genome:
 
 - **`uipath-planner` writes it** from what you have: an idea, a process document, or an automation you already run. It also asks you the questions the genome leaves open, writes a solution design (SDD) when people need one, and makes every later change to the genome.
-- **`uipath-genome` builds it.** It asks what is still open, hands each part to the UiPath skill that builds that product, and gives every acceptance criterion a verdict. It never changes the genome.
+- **`uipath-genome` builds it.** It asks what is still open, hands each part to the UiPath skill that builds that product, and gives every acceptance criterion a verdict. It never changes the genome, except a [light one](working-with-uipath-genome/existing-automations.md#light-or-full-genome), which it updates to describe what was built.
 
 The genome says what to build. Each product's own skill knows how, and validates, builds and packs with the `uip` command line. Where the build can reach the real applications, it checks itself against them and fixes what fails.
 
@@ -55,6 +55,6 @@ Blue boxes are your turns. Answer the questions ahead, in the SDD and in the rea
 
 ## Three things hold in every run
 
-1. **Only `uipath-planner` changes a genome.** The build never does. When the build finds the genome wrong, it reports it and offers the edit, which is made on your yes.
+1. **Only `uipath-planner` changes what a full genome says.** When the build finds the genome wrong, it reports it and offers the edit, which is made on your yes. In a [light genome](working-with-uipath-genome/existing-automations.md#light-or-full-genome) the build records what it built, and a rule, a recipient or an outcome still changes only on your yes.
 2. **Nothing reaches a tenant unless an answer allows it.** The build creates the automation's resources in the connected tenant only when you answer yes to that question, and deploys only when you choose to once the hand-off is written. A build that takes the defaults creates nothing there unless the request allows it, and deploys nothing.
 3. **Nothing runs on a real application without your yes.**

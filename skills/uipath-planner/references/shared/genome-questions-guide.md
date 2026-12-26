@@ -58,11 +58,6 @@ A value a Configuration Question asks is that question, never an entry. Points o
 
 **An open entry holds the build:** `uipath-genome` builds a genome once every entry reads decided or withdrawn. Until then `Builds now:`, `Recommended:` and `Reading:` say what the genome describes, never what gets built. The build itself settles two kinds, which hold nothing: an SDD Build Assumption, by its skill, and a reading checked against the application.
 
-**What settles an entry** is the answer of the person its `answered by:` names, given knowing what the automation will then do:
-1. **The question is theirs to judge:** in their words, with what each option does to one real case from their files ("order 1042 has no delivery date: shipped with the others, or held until somebody gives one"). Each business outcome is a question of its own; readings and run behaviours go in one list of plain statements to confirm or correct. A technical choice (a timeout, a log level, how a locked file is retried) is no entry: the genome decides it.
-2. **The answer is checked** against the request, the files and the other answers; one that contradicts them goes back with both statements. An answer in the person's own words is said back as what the automation will do; an option taken as shown needs no saying back.
-3. **"I don't know", "you choose" and "use the defaults" settle nothing alone.** Name the option you would take and what it does to that real case, and ask for a yes. Without one, ask who knows; the entry stays open for that person.
-
 Every open entry is named where the genome states its point: a marked line (`*[Inferred: D3]*`), a defect's `(ruling open: D3)`, a defect index row or a Source Map row (`(D3)`), or, for a process genome's entry, a component's `process D3`. An entry nothing in the genome names is no question about it, and is not written.
 
 An entry is never removed, so its number stays the one every SDD and answer cites (`D3`), and a new entry goes at the end:
@@ -70,6 +65,13 @@ An entry is never removed, so its number stays the one every SDD and answer cite
 - **withdrawn**, once the genome no longer raises it: `N. {Question}? (withdrawn: {why})`.
 
 A trailer after the parenthesis, such as `— SDD Build Assumption A2`, stays in both forms.
+
+### What settles an entry
+
+The answer of the person its `answered by:` names settles it, given knowing what the automation will then do:
+1. **The question is theirs to judge:** in their words, with what each option does to one real case from their files ("order 1042 has no delivery date: shipped with the others, or held until somebody gives one"). Each business outcome is a question of its own; readings and run behaviours go in one list of plain statements to confirm or correct. A technical choice (a timeout, a log level, how a locked file is retried) is no entry: the genome decides it.
+2. **The answer is checked** against the request, the files and the other answers; one that contradicts them goes back with both statements. An answer in the person's own words is said back as what the automation will do; an option taken as shown needs no saying back.
+3. **"I don't know", "you choose" and "use the defaults" settle nothing alone.** Name the option you would take and what it does to that real case, and ask for a yes. Without one, ask who knows; the entry stays open for that person.
 
 ### What no single step shows
 

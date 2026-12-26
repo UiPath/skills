@@ -81,7 +81,7 @@ An SDD the planner did not write (no `## Planner Handoff`) counts as no SDD besi
 
 The readiness file's Architecture decisions and Build setup are the build's: none changes the genome.
 
-A reply's id is checked against what its item asks, and the answer settles its entry as [genome-questions-guide.md § Open Decisions](../shared/genome-questions-guide.md), What settles an entry, states. Two answers to one id go to the user with both, and so does a readiness answer whose `Context:` line no longer matches the genome section it rests on, since an edit changed that section after `prepare` wrote it. A readiness item of the build's that rests on a section this edit changes is named in the summary, for `prepare` to draw again.
+A reply's id is checked against what its item asks, and the answer settles its entry as [genome-questions-guide.md § What settles an entry](../shared/genome-questions-guide.md#what-settles-an-entry) states. Two answers to one id go to the user with both, and so does a readiness answer whose `Context:` line no longer matches the genome section it rests on, since an edit changed that section after `prepare` wrote it. A readiness item of the build's that rests on a section this edit changes is named in the summary, for `prepare` to draw again.
 
 Each is applied as the row of § Edits it is:
 - a ruling, a defect named under Defects the rebuild fixes, and a recommended option chosen that the genome does not build yet, as "Fix this defect in the rebuild" / "keep the source's behaviour";

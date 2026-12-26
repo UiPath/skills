@@ -14,6 +14,7 @@ Each use is a few requests in a row. The step pages say what each request does a
 | Try a product on a scenario of its own, for a demo or a workshop | "Propose a demo scenario with `<product>`" | Pick a scenario; its genome is reviewed and built like any other |
 | Document an automation you run | "Document `<folder>`: extract its genome" | A genome; add "and write the SDD" for the document people review. Review it; nothing is built |
 | Rebuild an existing automation as it is | "Extract a genome from `<folder>`" | Review, answer, build; the build asks how closely to follow the source ([Rebuilding an existing automation](existing-automations.md#rebuilding-an-existing-automation)) |
+| Rebuild an automation that is not a UiPath project, straight on to the build | "Migrate `<folder>` to UiPath" | Choose the light genome, answer its questions, approve it; the build follows ([Light or full genome](existing-automations.md#light-or-full-genome)) |
 | Rebuild an existing test suite | "Extract a genome from `<folder>`" | Review, answer, build: a test project whose cases assert each checkpoint the source checked, or list it as not asserted, with the reason |
 | Refactor a UiPath project | "Refactor `<folder>`" | Review, answer, build, with the plan, the tests written first and the cutover ([As a refactor](existing-automations.md#as-a-refactor)) |
 
