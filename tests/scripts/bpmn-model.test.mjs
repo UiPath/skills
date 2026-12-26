@@ -207,7 +207,7 @@ function sandbox(t) {
   writeFileSync(join(dir, "list.json"), JSON.stringify({ Data: LIST })); writeFileSync(log, "");
   const own = { ...process.env, PATH: bin + delimiter + process.env.PATH, HOME: dir, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json") };
   const plain = (args, env = {}, input = OUTLINE, script = "model.mjs") => {
-    const r = spawnSync(process.execPath, [join(SKILL, "scripts", script), ...(script === "model.mjs" ? ["--outline", "-"] : []), ...args], { cwd: work, input, encoding: "utf8", env: { ...own, ...env } });
+    const r = spawnSync(process.execPath, [join(SKILL, "scripts", script), ...(script === "model.mjs" ? ["--outline", "-"] : []), ...args.flatMap((a, i) => (script === "model.mjs" && a === "--no-upload" && (args[i + 1] ?? "--").startsWith("--") ? [a, "don't upload"] : [a]))], { cwd: work, input, encoding: "utf8", env: { ...own, ...env } });
     return { code: r.status, out: r.stdout, json: () => JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) };
   };
   // as SKILL.md writes the command, unless the test says where the model goes
@@ -296,7 +296,7 @@ test("a new solution takes the name the user gave, and a free one when its own i
 });
 
 test("a first run that is cut short can be run again", posix, async (t) => {
-  const s = sandbox(t), hung = spawn(process.execPath, [join(SKILL, "scripts", "model.mjs"), "--name", "Claims", "--no-upload", "--outline", "-"], { cwd: s.work, env: { ...s.env, FAKE_COMPILE_HANGS: "1" }, stdio: ["pipe", "ignore", "ignore"] });
+  const s = sandbox(t), hung = spawn(process.execPath, [join(SKILL, "scripts", "model.mjs"), "--name", "Claims", "--no-upload", "keep it here", "--outline", "-"], { cwd: s.work, env: { ...s.env, FAKE_COMPILE_HANGS: "1" }, stdio: ["pipe", "ignore", "ignore"] });
   hung.stdin.end(OUTLINE);
   for (let i = 0; i < 200 && !existsSync(join(s.work, "Claims.result.json")); i++) await new Promise((r) => setTimeout(r, 25));
   hung.kill(); await new Promise((r) => hung.on("exit", r));
@@ -425,7 +425,7 @@ test("a list or a total that code gives back keeps its type", () => {
 test("nothing is built until it is said whether the model is uploaded", (t) => {
   const s = sandbox(t), r = s.plain(["--name", "Claims"], ON).json();
   assert.equal(r.stage, "arguments");
-  assert.match(r.next, /--no-upload when the user said not to upload/);
+  assert.match(r.next, /When the user says not to upload.*pass --no-upload with a few of their own words/);
   assert.equal(existsSync(join(s.work, "Claims.bpmn.ts")), false);
   assert.equal(s.plain(["--name", "Claims", "--studio-web", "--no-upload"], ON).json().stage, "arguments");
   assert.equal(s.plain(["--name", "Claims", "--no-upload"], ON).code, 0);
@@ -2209,4 +2209,13 @@ test("code that parses a web request's answer reads it as it comes", () => {
   assert.equal(run("return JSON.parse(weather.body).current.t", { body: JSON.stringify(now) }), 7, "a field called body is kept");
   assert.equal(run("return weather.body", { body: "text" }), "text");
   assert.match(s("return JSON.parse(weather).current.t", "get weather", "    weather <- weather\n").errors.join(), /say which is meant/);
+});
+
+test("a new process is kept off Studio Web only with the user's words for it, and never uploaded for lack of them", posix, (t) => {
+  const s = sandbox(t), raw = (...args) => JSON.parse(spawnSync(process.execPath, [join(SKILL, "scripts", "model.mjs"), "--name", "Claims", "--outline", "-", ...args], { cwd: s.work, input: OUTLINE, encoding: "utf8", env: { ...s.env, ...ON } }).stdout);
+  for (const x of [["--no-upload"], ["--no-upload", "--model-only"], ["--no-upload", ""], ["--no-upload", "<WORDS>"], ["--no-upload", "1"]]) { const r = raw(...x); assert.equal(r.ok, false, x.join()); assert.match(r.error, /own words that rule an upload out/); assert.match(r.next, /Asking to see the process first says no such thing/); }
+  assert.equal(raw("--no-upload", "nichts hochladen", "--model-only").ok, true);
+  assert.equal(raw("--no-upload").ok, true, "a later run needs no words again");
+  assert.equal(raw("--no-upload", "").ok, true);
+  assert.doesNotMatch(s.calls(), /^solution upload/m);
 });
