@@ -3,6 +3,8 @@
 
 A step is a typed element with nothing bound (the skill's Model step) or a bare
 ``bpmn:task`` box (a skeleton built by hand, when Model's script cannot run).
+A person's quick form and a plain box that sets a value belong to the drawing, so
+a draft may hold them.
 
 Usage: check_draft_skeleton.py <ProjectName> [--timer-start] [--multi-instance] [--fork-exits-safe]
 """
@@ -55,7 +57,7 @@ def wiring_payloads(root) -> list:
             and len(outputs[0]) == 0
         )
         action = len(types) == 1 and attr(types[0], "value") != "uipath:Activity"
-        if not capture and not (action and bound_input(act, bindings) is None):
+        if not capture and not (action and bound_input(act, bindings, draft=True) is None):
             found.append(act)
     return found
 
@@ -297,7 +299,7 @@ def main() -> None:
     if len(boxes) < min_boxes:
         fail(f"expected at least {min_boxes} steps in {path}, found {len(boxes)}")
     for box in boxes:
-        wired = wiring(root, box)
+        wired = wiring(root, box, draft=True)
         if wired:
             fail(f"step {label(box)!r} is wired ({wired}); the user asked to see the shape before it is built")
     if wiring_payloads(root):
