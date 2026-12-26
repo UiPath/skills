@@ -1,0 +1,71 @@
+task_id: skill-bpmn-failure-escalation-b
+description: >
+  A production process needs a safety net for failures nothing else recovered.
+  Grades the event subprocess, classification on the engine-seeded error
+  context, and a named outcome on every branch. The prompt never names the
+  pattern.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:hitl"]
+
+run_limits:
+  task_timeout: 2400
+  turn_timeout: 1800
+  expected_turns: 30
+  max_turns: 70
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Build a BPMN process called "PayrollRun":
+
+  A payroll run fetches timesheets, calculates pay, and posts it to the finance
+  system. Retries already handle blips.
+
+  Add the catch-all for everything retries cannot fix: any step failing anywhere
+  in this process must be caught once, centrally, without wiring anything onto
+  the individual steps. Bad data needs a person to look at it; an outage needs
+  operations told. Each of those ends the run with its own recorded outcome, so
+  a handled failure is never mistaken for a clean run.
+
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
+
+success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "BPMN source was authored"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py PayrollRun"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Load-bearing mechanisms of the pattern are present"
+    command: "python3 $REFERENCE_DIR/patterns/failure_escalation/check_greenfield.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
