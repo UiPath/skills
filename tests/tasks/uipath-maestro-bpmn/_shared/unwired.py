@@ -24,7 +24,7 @@ UNBOUND = "unbound"
 # Inputs that name what an action calls. A folder alone names nothing.
 RESOURCE_INPUTS = {"name", "queueName", "url"}
 # What a quick form shows the person; it names no app or resource.
-FORM_INPUTS = {"__hitlFormSchema", "HitlTaskArguments"}
+FORM_INPUTS = {"__hitlFormSchema", "__hitlInputBindings", "HitlTaskArguments"}
 
 
 def _q(tag: str) -> str:
