@@ -1640,6 +1640,14 @@ test("a condition that mixes \"and\" with \"or\" is built as it reads", () => {
     ["x is not between 1 and 5 or urgent", "( vars.xIn < 1 || vars.xIn > 5 ) || vars.urgentIn == true"],
     ["d is late or empty", 'vars.dIn == "late" || (vars.dIn == null || vars.dIn.length === 0)'],
   ]) assert.ok(lines(`if ${said}:\n  A ${T}`).source.includes(`when: ${JSON.stringify(`=js:${js}`)}`), said);
+  // every word for a size, plain and with "not": a "not" that is lost lets everything through
+  for (const [op, not, ...words] of [[">", "<=", "more than", "greater than", "higher than", "larger than", "over", "above", ">"], ["<", ">=", "less than", "fewer than", "lower than", "smaller than", "under", "below", "<"], [">=", "<", "at least", "no less than", "greater than or equal to", ">="], ["<=", ">", "at most", "up to", "no more than", "less than or equal to", "<="]]) for (const w of words) {
+    const js = (said) => /when: "=js:([^"]*)"/.exec(lines(`if ${said}:\n  A ${T}`).source)[1];
+    assert.equal(js(`x is ${w} 500`), `vars.xIn ${op} 500`); assert.equal(js(`x is not ${w} 500`), `vars.xIn ${not} 500`, w); assert.equal(js(`x isn't ${w} $500`), `vars.xIn ${not} 500`);
+    assert.equal(/when: "=js:([^"]*)"/.exec(lines(`limit = 5\nif x is not ${w} limit:\n  A ${T}`).source)[1], `vars.xIn ${not} vars.limit`, w);
+  }
+  for (const [said, js] of [["x does not exceed 500", "vars.xIn <= 500"], ["x is 500 or more", "vars.xIn >= 500"], ["x is not 500 or more", "vars.xIn < 500"], ["x is not equal to 5", "vars.xIn != 5"]]) assert.ok(lines(`if ${said}:\n  A ${T}`).source.includes(`when: "=js:${js}"`), said);
+  for (const said of ["x is no longer over 500", "x is well over 500", "x is about 500", "x is more than the ceiling", "x is under the approval limit", "x is not high"]) assert.equal(lines(`if ${said}:\n  A ${T}`).ir.conditions.length, 1, `${said}: told, never compared as text`);
   assert.deepEqual(lines(`if the customer seems odd or d is pay:\n  A ${T}`).ir.conditions.length, 1, "one it cannot read is told, not guessed");
 });
 
