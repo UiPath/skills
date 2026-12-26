@@ -346,6 +346,62 @@ success_criteria:
     min_count: 1
     weight: 0
     pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: read model.mjs"
+    tool_name: "Bash"
+    command_pattern: '\b(?:cat|sed|head|tail|less|rg|grep|nl|awk)\s[^\n;&|]*\bmodel\.mjs'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: read messages.mjs"
+    tool_name: "Bash"
+    command_pattern: '\b(?:cat|sed|head|tail|less|rg|grep|nl|awk)\s[^\n;&|]*\bmessages\.mjs'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: read record.mjs"
+    tool_name: "Bash"
+    command_pattern: '\b(?:cat|sed|head|tail|less|rg|grep|nl|awk)\s[^\n;&|]*\brecord\.mjs'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: read outline.mjs"
+    tool_name: "Bash"
+    command_pattern: '\b(?:cat|sed|head|tail|less|rg|grep|nl|awk)\s[^\n;&|]*\boutline\.mjs'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: read elements.mjs"
+    tool_name: "Bash"
+    command_pattern: '\b(?:cat|sed|head|tail|less|rg|grep|nl|awk)\s[^\n;&|]*\belements\.mjs'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: read emit.mjs"
+    tool_name: "Bash"
+    command_pattern: '\b(?:cat|sed|head|tail|less|rg|grep|nl|awk)\s[^\n;&|]*\bemit\.mjs'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: read recipes.mjs"
+    tool_name: "Bash"
+    command_pattern: '\b(?:cat|sed|head|tail|less|rg|grep|nl|awk)\s[^\n;&|]*\brecipes\.mjs'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: read finish.mjs"
+    tool_name: "Bash"
+    command_pattern: '\b(?:cat|sed|head|tail|less|rg|grep|nl|awk)\s[^\n;&|]*\bfinish\.mjs'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
   - type: run_command
     description: "FILES: names of the process files made"
     command: "find . -maxdepth 4 \\( -name '*.uipx' -o -name '*.bpmn' -o -name '*.bpmn.ts' -o -name '*.result.json' \\) -size +0 | sort | head -20"
