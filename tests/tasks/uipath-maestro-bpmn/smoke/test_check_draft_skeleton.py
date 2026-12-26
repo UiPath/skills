@@ -360,5 +360,50 @@ class WiringTests(unittest.TestCase):
         self.assertIsNotNone(self.reason('<uipath:input name="url" value="https://example.com" />'))
 
 
+class DraftWiringTests(unittest.TestCase):
+    """A draft may hold a person's quick form and a value set in a plain box, and nothing else."""
+
+    FORM = ('<uipath:input name="__hitlFormSchema" type="json">{"fields":[{"value":"=vars.amount"}]}</uipath:input>'
+            '<uipath:input name="HitlTaskArguments" type="json">{"amount":"=vars.amount"}</uipath:input>')
+    SET = ('<uipath:mapping version="v1"><uipath:type value="BPMN.Variables" version="v1" />'
+           '<uipath:output name="risk" source="=js:vars.score &gt; 5" var="risk" /></uipath:mapping>')
+
+    @staticmethod
+    def action(rows: str, kind: str = "Actions.HITL") -> str:
+        return f'<uipath:activity version="v1"><uipath:type value="{kind}" version="v2" />{rows}</uipath:activity>'
+
+    @staticmethod
+    def draft_reason(rows: str, tag: str, draft: bool = True):
+        root = process(f'<bpmn:{tag} id="A"><bpmn:extensionElements>{rows}</bpmn:extensionElements></bpmn:{tag}>', "")
+        return skeleton.wiring(root, skeleton.steps(root)[0], draft=draft)
+
+    def test_quick_form_belongs_to_a_draft_only(self):
+        self.assertIsNone(self.draft_reason(self.action(self.FORM), "userTask"))
+        self.assertIsNotNone(self.draft_reason(self.action(self.FORM), "userTask", draft=False))
+
+    def test_quick_form_is_not_a_wired_payload(self):
+        root = process('<bpmn:userTask id="A"><bpmn:extensionElements>' + self.action(self.FORM)
+                       + "</bpmn:extensionElements></bpmn:userTask>", "")
+        self.assertEqual(skeleton.wiring_payloads(root), [])
+
+    def test_named_app_is_wired_beside_the_form(self):
+        rows = self.FORM + '<uipath:input name="name" value="Approval App" />'
+        self.assertIsNotNone(self.draft_reason(self.action(rows), "userTask"))
+
+    def test_form_input_on_another_action_is_wired(self):
+        self.assertIsNotNone(self.draft_reason(self.action(self.FORM, "Orchestrator.StartJob"), "serviceTask"))
+
+    def test_set_value_belongs_to_a_draft_only(self):
+        self.assertIsNone(self.draft_reason(self.SET, "task"))
+        self.assertIsNotNone(self.draft_reason(self.SET, "task", draft=False))
+
+    def test_values_set_on_a_typed_step_are_wiring(self):
+        self.assertIsNotNone(self.draft_reason(self.SET, "serviceTask"))
+
+    def test_script_is_wiring(self):
+        root = process('<bpmn:scriptTask id="A"><bpmn:script>return 1</bpmn:script></bpmn:scriptTask>', "")
+        self.assertIsNotNone(skeleton.wiring(root, skeleton.steps(root)[0], draft=True))
+
+
 if __name__ == "__main__":
     unittest.main()

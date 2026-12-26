@@ -7,6 +7,9 @@ one of these, and none of them can run yet:
 - a typed task with no payload, tagged ``unboundType`` when it stands for an action;
 - an action whose resource is blank or ``UNBOUND``;
 - a script task with no script.
+
+A draft may also hold what the drawing itself says (``wiring(..., draft=True)``):
+a person's quick form with the values it shows, and a plain box that sets a value.
 """
 
 from __future__ import annotations
@@ -20,6 +23,8 @@ STEP_TAGS = ("task", "serviceTask", "sendTask", "receiveTask", "scriptTask", "us
 UNBOUND = "unbound"
 # Inputs that name what an action calls. A folder alone names nothing.
 RESOURCE_INPUTS = {"name", "queueName", "url"}
+# What a quick form shows the person; it names no app or resource.
+FORM_INPUTS = {"__hitlFormSchema", "HitlTaskArguments"}
 
 
 def _q(tag: str) -> str:
@@ -33,11 +38,15 @@ def steps(root: ET.Element) -> list[ET.Element]:
     return [el for el in root.iter() if el.tag in tags]
 
 
-def bound_input(activity: ET.Element, bindings: dict[str, dict[str, str]]) -> str | None:
+def bound_input(activity: ET.Element, bindings: dict[str, dict[str, str]], draft: bool = False) -> str | None:
     """The input that ties an action to a resource or to process data, or None."""
+    types = [t.get("value") for t in activity.findall("uipath:type", NS)]
+    form = FORM_INPUTS if draft and types == ["Actions.HITL"] else set()
     for inp in activity.iter(_q("uipath:input")):
         name = inp.get("name") or ""
         value = (inp.get("value") or inp.text or "").strip()
+        if name in form:
+            continue
         if "vars." in value:
             return name
         if name == "folderPath" or not (name in RESOURCE_INPUTS or value.startswith("=bindings.")):
@@ -51,8 +60,11 @@ def bound_input(activity: ET.Element, bindings: dict[str, dict[str, str]]) -> st
     return None
 
 
-def wiring(root: ET.Element, step: ET.Element) -> str | None:
-    """What makes ``step`` more than its shape, or None when it is unwired."""
+def wiring(root: ET.Element, step: ET.Element, draft: bool = False) -> str | None:
+    """What makes ``step`` more than its shape, or None when it is unwired.
+
+    With ``draft``, a quick form and a value set in a plain box are part of the shape.
+    """
     if any((s.text or "").strip() for s in step.findall("bpmn:script", NS)):
         return "a script"
     ext = step.find("bpmn:extensionElements", NS)
@@ -60,9 +72,11 @@ def wiring(root: ET.Element, step: ET.Element) -> str | None:
         return None
     bindings = root_bindings(root)
     for activity in ext.iter(_q("uipath:activity")):
-        bound = bound_input(activity, bindings)
+        bound = bound_input(activity, bindings, draft)
         if bound is not None:
             return f"the input {bound!r}"
+    if draft and step.tag == _q("bpmn:task"):
+        return None
     # A blank script task keeps its two standard output rows; any other step's rows assign a value.
     if step.tag != _q("bpmn:scriptTask") and ext.find(".//uipath:mapping//uipath:output", NS) is not None:
         return "an assignment"

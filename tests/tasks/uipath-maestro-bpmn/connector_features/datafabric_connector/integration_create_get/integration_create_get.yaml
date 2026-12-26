@@ -144,7 +144,8 @@ success_criteria:
   - type: command_executed
     description: "BPMN file was validated"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+maestro\s+bpmn\s+validate'
+    # model.mjs, add.mjs and finish.mjs validate the file themselves.
+    command_pattern: '(uip|\$UIP)\s+maestro\s+bpmn\s+validate|node\s+\\?["'']?[^\s;&|]*scripts/(?:(?:model|add)\.mjs\b[\s\S]*?\s--outline\b|finish\.mjs\b[\s\S]*?\s--name\b)'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0
