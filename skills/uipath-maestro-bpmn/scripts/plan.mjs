@@ -241,6 +241,7 @@ function goesOn(ir) {
     if (h.interrupting === false || h.meanwhile || eachItem(s, h) || !h.steps.length || !h.steps.every((k) => k.t === 'set')) continue;
     const end = last(s), names = new Set(h.steps.map((k) => k.out)), after = every.filter((k) => k.n > end || (k.untilAt?.n ?? 0) > end);
     if (after.some((k) => readsOf(k).some((n) => names.has(n.split('.')[0])))) h.rejoins = true;
+    else (ir.maybeEmpty ??= []).push(`${[...names].join(', ')} (line ${h.n ?? s.n} "${h.src ?? s.src}" sets it, that path ends there, and nothing reads it: say what happens next, or read it in a later step)`);
   }
 }
 

@@ -823,6 +823,27 @@ test("a step may keep several results, and one that is only a sum works it out",
   assert.match(s, /script: "return vars\.quote \* 2"/);
 });
 
+test("a line of bare names under a step says what it gives, or gets when the process holds it", () => {
+  const { source: s, ir } = build(START + `  take amount (number)
+  check policy [Orchestrator.BusinessRules]
+    amount
+    result (within policy or outside policy), reason
+  score = rate it [Orchestrator.StartAgentJob]
+    level (number), why
+  if result is outside policy and score.level > 3 and reason is not missing:
+    note it [bpmn:Task]`, { Entries: [...ACTIONS.Entries, el("Orchestrator.BusinessRules", [at("step", "bpmn:BusinessRuleTask")], { Kind: "action", Executes: undefined })] });
+  assert.deepEqual(ir.unbound[0].sets, ["resultValue", "reason"].map((x) => (s.includes("vars.resultValue") ? x : x.replace("Value", ""))));
+  assert.deepEqual(ir.unbound[0].given, { amount: "=js:vars.amountIn" });
+  assert.match(s, /\.startAgent\([^\n]*outputs: \{ "why": "=result\.why" \}, outputVar: "score"/);
+  assert.doesNotMatch(s, /\.input\("(result|reason|why)/);
+});
+
+test("a value an error path sets and nothing reads is told, and one that is read is not", () => {
+  const told = (rest) => build(START + `  book it [Orchestrator.StartJob]\n    on error:\n      note = "failed"${rest}`, { Entries: [...ACTIONS.Entries, ...TIMED.Entries, el("bpmn:BoundaryEvent|bpmn:ErrorEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:ErrorEventDefinition", { Interrupting: true })])] }).ir.openValues.join();
+  assert.match(told(""), /note \(line \d+ "on error:" sets it, that path ends there/);
+  assert.equal(told("\n  if note is failed:\n    look [bpmn:Task]"), "");
+});
+
 test("code that reads a value by its bare name gets it", () => {
   const names = new Set(["total", "rate", "item"]);
   for (const [from, to] of [["return total * rate", "return vars.total * vars.rate"], ["return { total, rate: 2, x: [total, item] }", "return { total: vars.total, rate: 2, x: [vars.total, vars.item] }"],

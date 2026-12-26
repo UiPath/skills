@@ -181,7 +181,7 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first, and 
 
 That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path, except an `on` that only sets a value the later steps read: `on error:` with `score = 0` under it goes on with the next step. An `on` line at the left margin covers the whole process.
 
-A schedule is said in English with its time in UTC: `when every Monday to Friday at 07:30 [bpmn:StartEvent|bpmn:TimerEventDefinition]:`, `on the last working day of the month at 18:00`, `every hour between 9:00 and 17:00`. Only when the request has a second way to start does a second `when` line follow the first; the steps go under the last, or under each when they differ.
+A schedule is said in English with its time in UTC: `when every Monday to Friday at 07:30 [bpmn:StartEvent|bpmn:TimerEventDefinition]:`, `on the last working day of the month at 18:00`, `every hour between 9:00 and 17:00`. Never pick a day or time the request doesn't give: write `when payroll day arrives`, and the user is asked for it. Only when the request has a second way to start does a second `when` line follow the first; the steps go under the last, or under each when they differ.
 
 A message with a name of its own keeps it, in quotes, where it is sent and where it is waited for: `tell warehouse "order-ready" [Maestro.SendMessageEvent]`, `wait for "order-ready"`. Under one between two Maestro processes, on each side, `reference = <a value both know>` says which case it is about.
 

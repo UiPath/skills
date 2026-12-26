@@ -267,7 +267,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // a handler's name is its event: "Claim withdrawn" for "on message claim withdrawn", "After 3 days" for "after 3 days, meanwhile"
   const said = (h) => short(h.kind === 'message' || h.kind === 'event' ? h.message : h.event);
   // an action with no resource yet: the user is told, and connecting it gives it one
-  const unbound = (step, el, id, sets, given) => ir.unbound.push({ step: short(step), id, type: el.variantOf ?? el.id, ...(sets ? { sets: [sets] } : {}), ...(given ? { given } : {}) });
+  const unbound = (step, el, id, sets, given) => ir.unbound.push({ step: short(step), id, type: el.variantOf ?? el.id, ...(sets?.length ? { sets } : {}), ...(given ? { given } : {}) });
   // a timer whose text names no duration it can read waits 1 day, and the user is told
   const timed = (n, label, items) => { if (n.target?.def !== 'bpmn:TimerEventDefinition') return; if (n.timer?.name) { const x = give({ name: n.timer.name }, items).slice(4); n.timer = { date: `=js:new Date(${n.timer.away ? `new Date(${x}).getTime() ${n.timer.away < 0 ? '-' : '+'} ${Math.abs(n.timer.away)}` : x}).toISOString()` }; } else if (!n.timer) { ir.times.push(`"${short(label)}" waits 1 day`); ir.openValues.push(`${short(label)} (no date or duration in it that can be read, so it waits 1 day)`); } else if (n.timer.day) ir.times.push(`"${short(label)}" is ${n.timer.date}, the start of that day`); else if (typeof n.timer === 'string' && /\bmonths?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" waits ${n.timer.slice(1, -1)} days`); };
   // Where a step's results go: a variable the step owns takes the result as an output; one that another step also sets, or that
@@ -351,7 +351,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
         else if (!s.tells?.length && /AgentJob|QueueItem/.test(s.el.id) && vars.size) ir.openValues.push(`${s.label}: nothing goes in yet; add what it works on`);
         o.keeps = outputs(s, sid);
       }
-      if (needsResource(s.el)) unbound(s.label, s.el, sid, s.out && v(s.out), s.values?.length && !o.given ? Object.fromEntries(s.values.map((x) => [x.name, give(x.value, items)])) : undefined);
+      if (needsResource(s.el)) unbound(s.label, s.el, sid, setsOf(s).map(v), s.values?.length && !o.given ? Object.fromEntries(s.values.map((x) => [x.name, give(x.value, items)])) : undefined);
       const sends = (s.el.variantOf ?? s.el.id) === 'Maestro.SendMessageEvent', own = (n) => (sends || (s.el.variantOf ?? s.el.id) === 'Maestro.ReceiveMessageEvent') && s.values?.find((x) => x.name.toLowerCase() === n)?.value, key = own('reference');
       if (key) o.reference = String(give(key, items));
       // what is sent may have a `message` in it: only one word is the name it is sent under
