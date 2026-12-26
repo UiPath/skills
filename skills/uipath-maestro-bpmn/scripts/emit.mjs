@@ -260,7 +260,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const pointless = (c, items) => c.parts?.some((p) => p.rhs?.[0] === '"' && !/^"\d{4}-\d\d(-\d\d(T[\d:.]+(Z|[+-][\d:]+)?)?)?"$/.test(p.rhs) && value(p, items) === p.rhs && (/^[<>]/.test(p.op) || types.get(p.lhs) === 'number'));
   const when = (c, text, gid, items, said = text) => {
     if (c && !pointless(c, items)) { if (!c.js) c.reads.filter((r) => !items.includes(r)).forEach(read); return expr(c, items); }
-    const h = id(text, gid) + 'Holds'; vars.set(h, `  .var(${q(h)}, 'string')`); ir.openValues.push(said); ir.conditions.push({ text: said, var: h }); return `=js:vars.${h} == "true"`;
+    const h = id(said, gid) + 'Holds'; vars.set(h, `  .var(${q(h)}, 'string')`); ir.openValues.push(/\bmeasured than\b/.test(text) ? `${said} (with >, >=, < or <= when both are numbers; with the answer in quotes when it is one)` : said); ir.conditions.push({ text: said, var: h }); return `=js:vars.${h} == "true"`;
   };
   const handlers = (line, hs, ind, items) => {
     if (!hs?.length || !line) return line;

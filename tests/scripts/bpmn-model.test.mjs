@@ -1614,6 +1614,7 @@ const EVERY = { Entries: [
 ] };
 const lines = (text) => { const o = build(`when run starts [bpmn:StartEvent]:\n  take x (number), d, urgent (true or false)\n${text.replace(/^(?=.)/gm, "  ")}`, EVERY); assert.equal(o.errors, undefined, `${text}\n${o.errors}`); return o; };
 const T = "[bpmn:ServiceTask]";
+const JUDGED = { Entries: [...EVERY.Entries, el("Orchestrator.BusinessRules", [at("step", "bpmn:BusinessRuleTask")], "action")] };
 
 test("the same line written another way builds the same process", () => {
   const unnamed = (s) => s.replace(/, \{ name: "[^"]*\?" \}\)|(?:name|label): "[^"]*"/g, "").replace(/(\.(?:choose|onTimer|onMessage)\(|id: |goto\()"\w+"/g, "$1");
@@ -1770,8 +1771,9 @@ test("\"both\", \"either\", \"neither\", \"not (…)\" and a comma say what belo
 
 test("a limit the start takes is compared, as a number", () => {
   const s = (take, said) => build(`when run starts [bpmn:StartEvent]:\n  take ${take}\n  if ${said}:\n    A ${T}`, EVERY);
-  const { source, ir } = s("amount, review limit", "amount is over the review limit");
+  const { source, ir } = s("amount (number), review limit (number)", "amount is over the review limit");
   assert.match(source, /vars\.amountIn > vars\.reviewLimitIn/); assert.match(source, /\.input\("reviewLimit", "number"/); assert.match(source, /\.input\("amount", "number"/); assert.deepEqual(ir.conditions, []);
+  assert.match(s("amount, review limit", "amount > review limit").source, /vars\.amountIn > vars\.reviewLimitIn/, "a sign says it is a size");
   assert.match(s("due date, end date", "due date > end date").source, /\.input\("dueDate", "string"/, "dates stay text");
   assert.match(s("priority, urgent (true or false)", "priority is urgent").source, /vars\.priorityIn == \\"urgent\\"/, "a word is no value of another type");
 });
@@ -1827,4 +1829,20 @@ test("when uip refuses to read connections, the user is told what to pick in Stu
   assert.doesNotMatch(told.ask, /Still to connect/);
   assert.equal(told.needs[0].found, undefined); assert.match(told.needs[0].why, /naming it again changes nothing/);
   assert.match(told.say, /^Model uploaded: /);
+});
+
+test("an answer such as \"within policy\" stays text, whatever its result is called, and nothing is guessed to be a size", async () => {
+  const RULE = "[Orchestrator.BusinessRules]", s = (step, said, take = "claim (object)") => build(`when run starts [bpmn:StartEvent]:\n  take ${take}\n  ${step}\n  if ${said}:\n    A ${T}`, JUDGED);
+  for (const [step, said, js] of [
+    ["policy = check claim against policy", "policy.result is not within policy", 'vars.policy.result != "within policy"'],
+    ["policy check = check claim against policy", "policy check.result is not within policy", 'vars.policyCheck.result != "within policy"'],
+    ["budget = check budget", "budget.result is over budget", 'vars.budget.result == "over budget"'],
+    ["warranty = check warranty", "warranty.status is within warranty", 'vars.warranty.status == "within warranty"'],
+    ["limit = check limit", "limit is above limit", 'vars.limit == "above limit"'],
+  ]) { const { source, ir } = s(`${step} ${RULE}`, said); assert.ok(source.includes(`when: ${JSON.stringify(`=js:${js}`)}`), `${said}\n${source}`); assert.deepEqual(ir.conditions, []); }
+  for (const [take, said] of [["claim, policy", "verdict is not within policy"], ["claim, budget (number)", "verdict.result is over budget"], ["amount, limit", "amount is over limit"], ["amount (number), limit", "amount exceeds the limit"], ["order (object)", "order.total is over order.limit"]]) {
+    const { ir, source } = s(`verdict = check it ${RULE}`, said, take);
+    assert.deepEqual(ir.conditions.map((c) => c.text), [said], "asked, in the outline's own words"); assert.doesNotMatch(source, /when: "=js:[^"]* [<>]=? /);
+  }
+  assert.match(s(`verdict = check it ${RULE}`, "amount is not within limit", "amount (number), limit (number)").source, /vars\.amountIn > vars\.limitIn/);
 });
