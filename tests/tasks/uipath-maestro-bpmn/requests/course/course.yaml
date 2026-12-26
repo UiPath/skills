@@ -1,0 +1,72 @@
+task_id: skill-bpmn-request-course
+description: >
+  Emails three days before and one day after a course, and a cancellation that stops both.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", connector]
+
+run_limits:
+  task_timeout: 2400
+  turn_timeout: 1800
+  expected_turns: 20
+  max_turns: 70
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Build a BPMN process called "CourseBooking":
+
+  People book our cooking courses in Eventbrite. Three days before their course starts, email them
+  the address and what to bring. The day after the course, email them and ask how it was. If they
+  cancel their booking before the course starts, give them their money back through Stripe, and
+  then they shouldn't get any more emails from us.
+
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
+
+success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process was built under its name"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py CourseBooking"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each step is the right kind of element"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py course --kind elements"
+    timeout: 30
+    score_from_stdout: true
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process does what the request says"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py course --kind behavior"
+    timeout: 30
+    score_from_stdout: true
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

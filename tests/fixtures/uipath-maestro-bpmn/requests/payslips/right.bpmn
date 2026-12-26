@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="MonthlyPayslips" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="employees" name="employees" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="hours" name="hours" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="pay" name="pay" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="total" name="total" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="inesSignsOffTotal" />
+        <uipath:inputOutput id="addUpTotal_response" name="addUpTotal_response" type="json" elementId="addUpTotal" />
+        <uipath:inputOutput id="addUpTotal_Error" name="addUpTotal_Error" type="json" elementId="addUpTotal" />
+        <uipath:inputOutput id="runBankupload_processResponse" name="runBankupload_processResponse" type="json" elementId="runBankupload" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every month on the 25th at 07:00 UTC">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="2cd35d7c-8217-4156-a8c6-2a9c87b95415" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getHoursFromKronos</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2027-01-25T07:00:00Z/P1M</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="getHoursFromKronos" name="Get hours from Kronos">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getHoursFromKronos</bpmn:incoming>
+      <bpmn:outgoing>Flow_getHoursFromKronos_forEachEmployee</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:subProcess id="forEachEmployee" name="For each employee">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="hoursAnswer" name="hoursAnswer" type="string" elementId="managerFillsInHours" />
+          <uipath:inputOutput id="calculatePay_response" name="calculatePay_response" type="json" elementId="calculatePay" />
+          <uipath:inputOutput id="calculatePay_Error" name="calculatePay_Error" type="json" elementId="calculatePay" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getHoursFromKronos_forEachEmployee</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachEmployee_addUpTotal</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.employees" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachEmployee_start">
+        <bpmn:outgoing>Flow_forEachEmployee_start_employeeHoursIsEmpty</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:exclusiveGateway id="employeeHoursIsEmpty" name="Employee.hours is empty?" default="Flow_employeeHoursIsEmpty_employeeHoursIsEmpty_join">
+        <bpmn:incoming>Flow_forEachEmployee_start_employeeHoursIsEmpty</bpmn:incoming>
+        <bpmn:outgoing>Flow_employeeHoursIsEmpty_managerFillsInHours</bpmn:outgoing>
+        <bpmn:outgoing>Flow_employeeHoursIsEmpty_employeeHoursIsEmpty_join</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="managerFillsInHours" name="Manager fills in hours">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"f8c0aa31-c4f9-5633-ae44-7a7fd56aa04a","fields":[{"id":"employee_name","label":"Name","type":"string","direction":"input","binding":"=js:iterator[0].item.name"},{"id":"hours","label":"Hours","type":"string","direction":"output","variable":"vars.hoursAnswer"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="f8c0aa31-c4f9-5633-ae44-7a7fd56aa04a" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"employee_name":"=js:iterator[0].item.name"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Manager fills in hours" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"employee_name":{"type":"string","title":"Name"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"employee_name":"=js:iterator[0].item.name"}]]></uipath:input>
+            <uipath:output name="hoursAnswer" type="string" source="=hours" var="hoursAnswer" custom="true" />
+            <uipath:output name="hours" type="string" source="=js:vars.hoursAnswer" var="hours" custom="true" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_employeeHoursIsEmpty_managerFillsInHours</bpmn:incoming>
+        <bpmn:outgoing>Flow_managerFillsInHours_employeeHoursIsEmpty_join</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:exclusiveGateway id="employeeHoursIsEmpty_join">
+        <bpmn:incoming>Flow_managerFillsInHours_employeeHoursIsEmpty_join</bpmn:incoming>
+        <bpmn:incoming>Flow_employeeHoursIsEmpty_employeeHoursIsEmpty_join</bpmn:incoming>
+        <bpmn:outgoing>Flow_employeeHoursIsEmpty_join_calculatePay</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:scriptTask id="calculatePay" name="Calculate pay" scriptFormat="JavaScript">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:context>
+              <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+            <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="calculatePay_response" />
+            <uipath:output name="Error" type="jsonSchema" source="=Error" var="calculatePay_Error" />
+          </uipath:mapping>
+          <uipath:scriptVersion value="v3" />
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_employeeHoursIsEmpty_join_calculatePay</bpmn:incoming>
+        <bpmn:outgoing>Flow_calculatePay_forEachEmployee_end</bpmn:outgoing>
+        <bpmn:script></bpmn:script>
+      </bpmn:scriptTask>
+      <bpmn:endEvent id="forEachEmployee_end">
+        <bpmn:incoming>Flow_calculatePay_forEachEmployee_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachEmployee_start_employeeHoursIsEmpty" sourceRef="forEachEmployee_start" targetRef="employeeHoursIsEmpty" />
+      <bpmn:sequenceFlow id="Flow_employeeHoursIsEmpty_managerFillsInHours" name="Employee.hours is empty" sourceRef="employeeHoursIsEmpty" targetRef="managerFillsInHours">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:(iterator[0].item.hours == null || iterator[0].item.hours.length === 0)</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_managerFillsInHours_employeeHoursIsEmpty_join" sourceRef="managerFillsInHours" targetRef="employeeHoursIsEmpty_join" />
+      <bpmn:sequenceFlow id="Flow_employeeHoursIsEmpty_employeeHoursIsEmpty_join" name="Otherwise" sourceRef="employeeHoursIsEmpty" targetRef="employeeHoursIsEmpty_join" />
+      <bpmn:sequenceFlow id="Flow_employeeHoursIsEmpty_join_calculatePay" sourceRef="employeeHoursIsEmpty_join" targetRef="calculatePay" />
+      <bpmn:sequenceFlow id="Flow_calculatePay_forEachEmployee_end" sourceRef="calculatePay" targetRef="forEachEmployee_end" />
+    </bpmn:subProcess>
+    <bpmn:scriptTask id="addUpTotal" name="Add up total" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="addUpTotal_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="addUpTotal_Error" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_forEachEmployee_addUpTotal</bpmn:incoming>
+      <bpmn:outgoing>Flow_addUpTotal_inesSignsOffTotal</bpmn:outgoing>
+      <bpmn:script></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:userTask id="inesSignsOffTotal" name="Ines signs off total">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"6d72cf97-5fbc-57cd-aeaa-ea2e524e39af","fields":[{"id":"total","label":"Total","type":"string","direction":"input","binding":"vars.total"}],"outcomes":[{"id":"rejected","name":"rejected","type":"string","isPrimary":true,"action":"Continue"},{"id":"approved","name":"approved","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="6d72cf97-5fbc-57cd-aeaa-ea2e524e39af" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"total":"vars.total"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Ines signs off total" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"total":{"type":"string","title":"Total"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"total":"=js:vars.total"}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_addUpTotal_inesSignsOffTotal</bpmn:incoming>
+      <bpmn:outgoing>Flow_inesSignsOffTotal_decisionIsRejected</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsRejected" name="Decision is rejected?" default="Flow_decisionIsRejected_runBankupload">
+      <bpmn:incoming>Flow_inesSignsOffTotal_decisionIsRejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsRejected_emailHr</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsRejected_runBankupload</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailHr" name="Email HR">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsRejected_emailHr</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailHr_payRunStopped</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="payRunStopped" name="Pay run stopped">
+      <bpmn:incoming>Flow_emailHr_payRunStopped</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="runBankupload" name="Run BankUpload">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="runBankupload_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsRejected_runBankupload</bpmn:incoming>
+      <bpmn:outgoing>Flow_runBankupload_payFileSent</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="payFileSent" name="Pay file sent">
+      <bpmn:incoming>Flow_runBankupload_payFileSent</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getHoursFromKronos" sourceRef="Event_start" targetRef="getHoursFromKronos" />
+    <bpmn:sequenceFlow id="Flow_getHoursFromKronos_forEachEmployee" sourceRef="getHoursFromKronos" targetRef="forEachEmployee" />
+    <bpmn:sequenceFlow id="Flow_forEachEmployee_addUpTotal" sourceRef="forEachEmployee" targetRef="addUpTotal" />
+    <bpmn:sequenceFlow id="Flow_addUpTotal_inesSignsOffTotal" sourceRef="addUpTotal" targetRef="inesSignsOffTotal" />
+    <bpmn:sequenceFlow id="Flow_inesSignsOffTotal_decisionIsRejected" sourceRef="inesSignsOffTotal" targetRef="decisionIsRejected" />
+    <bpmn:sequenceFlow id="Flow_decisionIsRejected_emailHr" name="Decision is rejected" sourceRef="decisionIsRejected" targetRef="emailHr">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "rejected"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailHr_payRunStopped" sourceRef="emailHr" targetRef="payRunStopped" />
+    <bpmn:sequenceFlow id="Flow_decisionIsRejected_runBankupload" name="Otherwise" sourceRef="decisionIsRejected" targetRef="runBankupload" />
+    <bpmn:sequenceFlow id="Flow_runBankupload_payFileSent" sourceRef="runBankupload" targetRef="payFileSent" />
+  </bpmn:process>
+</bpmn:definitions>

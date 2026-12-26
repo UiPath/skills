@@ -1,0 +1,73 @@
+task_id: skill-bpmn-request-fridge
+description: >
+  A temperature is read every fifteen minutes, and a slow technician is reported without losing the
+  task.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:decision", "node:hitl", connector]
+
+run_limits:
+  task_timeout: 2400
+  turn_timeout: 1800
+  expected_turns: 20
+  max_turns: 70
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Build a BPMN process called "FridgeAlarm":
+
+  We keep vaccines in fridges. Every 15 minutes, ask https://api.coldwatch.io/v2/temperature how
+  warm it is in there. Above 8 degrees, a technician gets a task to go and look. If they haven't
+  finished within half an hour, let our head pharmacist know on Teams, but the technician still
+  has to finish the job. Below that nothing needs to happen.
+
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
+
+success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process was built under its name"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py FridgeAlarm"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each step is the right kind of element"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py fridge --kind elements"
+    timeout: 30
+    score_from_stdout: true
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process does what the request says"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py fridge --kind behavior"
+    timeout: 30
+    score_from_stdout: true
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

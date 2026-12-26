@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:error id="Error_1" name="Recipe refused" errorCode="Recipe refused" />
+  <bpmn:process id="Process_1" name="RecipeReview" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="title" name="title" type="string" elementId="Event_start" />
+        <uipath:input id="text" name="text" type="string" elementId="Event_start" />
+        <uipath:input id="authorEmail" name="authorEmail" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="titleIn" name="titleIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="textIn" name="textIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="authorEmailIn" name="authorEmailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="chef" name="chef" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="chefReason" name="chefReason" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="reason" name="reason" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="safety" name="safety" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="safetyReason" name="safetyReason" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="buyer" name="buyer" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="buyerReason" name="buyerReason" type="string" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Recipe sent in">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="a9fd992c-f30b-4b98-838e-18ba4f868b8b" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="title" type="string" source="=vars.title" var="titleIn" />
+          <uipath:output name="text" type="string" source="=vars.text" var="textIn" />
+          <uipath:output name="authorEmail" type="string" source="=vars.authorEmail" var="authorEmailIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_tasting</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:subProcess id="tasting" name="Tasting">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="chefReasonAnswer" name="chefReasonAnswer" type="string" elementId="headChefReviewsRecipe" />
+          <uipath:inputOutput id="safetyReasonAnswer" name="safetyReasonAnswer" type="string" elementId="foodSafetyOfficerReviewsRecipe" />
+          <uipath:inputOutput id="buyerReasonAnswer" name="buyerReasonAnswer" type="string" elementId="buyerReviewsRecipe" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_tasting</bpmn:incoming>
+      <bpmn:outgoing>Flow_tasting_addRecipeToSharepoint</bpmn:outgoing>
+      <bpmn:startEvent id="tasting_start">
+        <bpmn:outgoing>Flow_tasting_start_parallel</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:parallelGateway id="parallel">
+        <bpmn:incoming>Flow_tasting_start_parallel</bpmn:incoming>
+        <bpmn:outgoing>Flow_parallel_headChefReviewsRecipe</bpmn:outgoing>
+        <bpmn:outgoing>Flow_parallel_foodSafetyOfficerReviewsRecipe</bpmn:outgoing>
+        <bpmn:outgoing>Flow_parallel_buyerReviewsRecipe</bpmn:outgoing>
+      </bpmn:parallelGateway>
+      <bpmn:userTask id="headChefReviewsRecipe" name="Head chef reviews recipe">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"c4a13828-0de7-5576-a5bc-22cba2bc8417","fields":[{"id":"title","label":"Title","type":"string","direction":"input","binding":"vars.titleIn"},{"id":"text","label":"Text","type":"string","direction":"input","binding":"vars.textIn"},{"id":"chefReason","label":"Chef reason","type":"string","direction":"output","variable":"vars.chefReasonAnswer"}],"outcomes":[{"id":"no","name":"no","type":"string","isPrimary":true,"action":"Continue"},{"id":"yes","name":"yes","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="c4a13828-0de7-5576-a5bc-22cba2bc8417" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"title":"vars.titleIn","text":"vars.textIn"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Head chef reviews recipe" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"title":{"type":"string","title":"Title"},"text":{"type":"string","title":"Text"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"title":"=js:vars.titleIn","text":"=js:vars.textIn"}]]></uipath:input>
+            <uipath:output name="chefReasonAnswer" type="string" source="=chefReason" var="chefReasonAnswer" custom="true" />
+            <uipath:output name="chef" type="string" source="=Action" var="chef" custom="true" />
+            <uipath:output name="chefReason" type="string" source="=js:vars.chefReasonAnswer" var="chefReason" custom="true" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_parallel_headChefReviewsRecipe</bpmn:incoming>
+        <bpmn:outgoing>Flow_headChefReviewsRecipe_chefIsNo</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:exclusiveGateway id="chefIsNo" name="Chef is no?" default="Flow_chefIsNo_parallel_join">
+        <bpmn:incoming>Flow_headChefReviewsRecipe_chefIsNo</bpmn:incoming>
+        <bpmn:outgoing>Flow_chefIsNo_setReason</bpmn:outgoing>
+        <bpmn:outgoing>Flow_chefIsNo_parallel_join</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:task id="setReason" name="Set reason">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="reason" type="string" source="=js:vars.chefReason" var="reason" custom="true" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_chefIsNo_setReason</bpmn:incoming>
+        <bpmn:outgoing>Flow_setReason_recipeRefused</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:endEvent id="recipeRefused" name="Recipe refused">
+        <bpmn:incoming>Flow_setReason_recipeRefused</bpmn:incoming>
+        <bpmn:errorEventDefinition errorRef="Error_1" />
+      </bpmn:endEvent>
+      <bpmn:userTask id="foodSafetyOfficerReviewsRecipe" name="Food safety officer reviews recipe">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"bcf2dbb6-02ac-5a81-82f0-ff6872c138f8","fields":[{"id":"title","label":"Title","type":"string","direction":"input","binding":"vars.titleIn"},{"id":"text","label":"Text","type":"string","direction":"input","binding":"vars.textIn"},{"id":"safetyReason","label":"Safety reason","type":"string","direction":"output","variable":"vars.safetyReasonAnswer"}],"outcomes":[{"id":"no","name":"no","type":"string","isPrimary":true,"action":"Continue"},{"id":"yes","name":"yes","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="bcf2dbb6-02ac-5a81-82f0-ff6872c138f8" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"title":"vars.titleIn","text":"vars.textIn"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Food safety officer reviews recipe" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"title":{"type":"string","title":"Title"},"text":{"type":"string","title":"Text"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"title":"=js:vars.titleIn","text":"=js:vars.textIn"}]]></uipath:input>
+            <uipath:output name="safetyReasonAnswer" type="string" source="=safetyReason" var="safetyReasonAnswer" custom="true" />
+            <uipath:output name="safety" type="string" source="=Action" var="safety" custom="true" />
+            <uipath:output name="safetyReason" type="string" source="=js:vars.safetyReasonAnswer" var="safetyReason" custom="true" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_parallel_foodSafetyOfficerReviewsRecipe</bpmn:incoming>
+        <bpmn:outgoing>Flow_foodSafetyOfficerReviewsRecipe_safetyIsNo</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:exclusiveGateway id="safetyIsNo" name="Safety is no?" default="Flow_safetyIsNo_parallel_join">
+        <bpmn:incoming>Flow_foodSafetyOfficerReviewsRecipe_safetyIsNo</bpmn:incoming>
+        <bpmn:outgoing>Flow_safetyIsNo_setReason2</bpmn:outgoing>
+        <bpmn:outgoing>Flow_safetyIsNo_parallel_join</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:task id="setReason2" name="Set reason">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="reason" type="string" source="=js:vars.safetyReason" var="reason" custom="true" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_safetyIsNo_setReason2</bpmn:incoming>
+        <bpmn:outgoing>Flow_setReason2_recipeRefused2</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:endEvent id="recipeRefused2" name="Recipe refused">
+        <bpmn:incoming>Flow_setReason2_recipeRefused2</bpmn:incoming>
+        <bpmn:errorEventDefinition errorRef="Error_1" />
+      </bpmn:endEvent>
+      <bpmn:userTask id="buyerReviewsRecipe" name="Buyer reviews recipe">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"ef5c9260-92e2-56fa-ab1a-adbbe380269b","fields":[{"id":"title","label":"Title","type":"string","direction":"input","binding":"vars.titleIn"},{"id":"text","label":"Text","type":"string","direction":"input","binding":"vars.textIn"},{"id":"buyerReason","label":"Buyer reason","type":"string","direction":"output","variable":"vars.buyerReasonAnswer"}],"outcomes":[{"id":"no","name":"no","type":"string","isPrimary":true,"action":"Continue"},{"id":"yes","name":"yes","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="ef5c9260-92e2-56fa-ab1a-adbbe380269b" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"title":"vars.titleIn","text":"vars.textIn"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Buyer reviews recipe" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"title":{"type":"string","title":"Title"},"text":{"type":"string","title":"Text"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"title":"=js:vars.titleIn","text":"=js:vars.textIn"}]]></uipath:input>
+            <uipath:output name="buyerReasonAnswer" type="string" source="=buyerReason" var="buyerReasonAnswer" custom="true" />
+            <uipath:output name="buyer" type="string" source="=Action" var="buyer" custom="true" />
+            <uipath:output name="buyerReason" type="string" source="=js:vars.buyerReasonAnswer" var="buyerReason" custom="true" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_parallel_buyerReviewsRecipe</bpmn:incoming>
+        <bpmn:outgoing>Flow_buyerReviewsRecipe_buyerIsNo</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:exclusiveGateway id="buyerIsNo" name="Buyer is no?" default="Flow_buyerIsNo_parallel_join">
+        <bpmn:incoming>Flow_buyerReviewsRecipe_buyerIsNo</bpmn:incoming>
+        <bpmn:outgoing>Flow_buyerIsNo_setReason3</bpmn:outgoing>
+        <bpmn:outgoing>Flow_buyerIsNo_parallel_join</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:task id="setReason3" name="Set reason">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="reason" type="string" source="=js:vars.buyerReason" var="reason" custom="true" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_buyerIsNo_setReason3</bpmn:incoming>
+        <bpmn:outgoing>Flow_setReason3_recipeRefused3</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:endEvent id="recipeRefused3" name="Recipe refused">
+        <bpmn:incoming>Flow_setReason3_recipeRefused3</bpmn:incoming>
+        <bpmn:errorEventDefinition errorRef="Error_1" />
+      </bpmn:endEvent>
+      <bpmn:parallelGateway id="parallel_join">
+        <bpmn:incoming>Flow_chefIsNo_parallel_join</bpmn:incoming>
+        <bpmn:incoming>Flow_safetyIsNo_parallel_join</bpmn:incoming>
+        <bpmn:incoming>Flow_buyerIsNo_parallel_join</bpmn:incoming>
+        <bpmn:outgoing>Flow_parallel_join_tasting_end</bpmn:outgoing>
+      </bpmn:parallelGateway>
+      <bpmn:endEvent id="tasting_end">
+        <bpmn:incoming>Flow_parallel_join_tasting_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_tasting_start_parallel" sourceRef="tasting_start" targetRef="parallel" />
+      <bpmn:sequenceFlow id="Flow_parallel_headChefReviewsRecipe" sourceRef="parallel" targetRef="headChefReviewsRecipe" />
+      <bpmn:sequenceFlow id="Flow_headChefReviewsRecipe_chefIsNo" sourceRef="headChefReviewsRecipe" targetRef="chefIsNo" />
+      <bpmn:sequenceFlow id="Flow_chefIsNo_setReason" name="Chef is no" sourceRef="chefIsNo" targetRef="setReason">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.chef == "no"</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_setReason_recipeRefused" sourceRef="setReason" targetRef="recipeRefused" />
+      <bpmn:sequenceFlow id="Flow_parallel_foodSafetyOfficerReviewsRecipe" sourceRef="parallel" targetRef="foodSafetyOfficerReviewsRecipe" />
+      <bpmn:sequenceFlow id="Flow_foodSafetyOfficerReviewsRecipe_safetyIsNo" sourceRef="foodSafetyOfficerReviewsRecipe" targetRef="safetyIsNo" />
+      <bpmn:sequenceFlow id="Flow_safetyIsNo_setReason2" name="Safety is no" sourceRef="safetyIsNo" targetRef="setReason2">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.safety == "no"</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_setReason2_recipeRefused2" sourceRef="setReason2" targetRef="recipeRefused2" />
+      <bpmn:sequenceFlow id="Flow_parallel_buyerReviewsRecipe" sourceRef="parallel" targetRef="buyerReviewsRecipe" />
+      <bpmn:sequenceFlow id="Flow_buyerReviewsRecipe_buyerIsNo" sourceRef="buyerReviewsRecipe" targetRef="buyerIsNo" />
+      <bpmn:sequenceFlow id="Flow_buyerIsNo_setReason3" name="Buyer is no" sourceRef="buyerIsNo" targetRef="setReason3">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.buyer == "no"</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_setReason3_recipeRefused3" sourceRef="setReason3" targetRef="recipeRefused3" />
+      <bpmn:sequenceFlow id="Flow_chefIsNo_parallel_join" name="Otherwise" sourceRef="chefIsNo" targetRef="parallel_join" />
+      <bpmn:sequenceFlow id="Flow_safetyIsNo_parallel_join" name="Otherwise" sourceRef="safetyIsNo" targetRef="parallel_join" />
+      <bpmn:sequenceFlow id="Flow_buyerIsNo_parallel_join" name="Otherwise" sourceRef="buyerIsNo" targetRef="parallel_join" />
+      <bpmn:sequenceFlow id="Flow_parallel_join_tasting_end" sourceRef="parallel_join" targetRef="tasting_end" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent cancelActivity="true" id="onErrorRecipeRefused" name="On error recipe refused" attachedToRef="tasting">
+      <bpmn:outgoing>Flow_onErrorRecipeRefused_emailAuthorWhy</bpmn:outgoing>
+      <bpmn:errorEventDefinition errorRef="Error_1" />
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="emailAuthorWhy" name="Email author why">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onErrorRecipeRefused_emailAuthorWhy</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailAuthorWhy_stopped</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="stopped" name="Stopped">
+      <bpmn:incoming>Flow_emailAuthorWhy_stopped</bpmn:incoming>
+      <bpmn:terminateEventDefinition />
+    </bpmn:endEvent>
+    <bpmn:sendTask id="addRecipeToSharepoint" name="Add recipe to SharePoint">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_tasting_addRecipeToSharepoint</bpmn:incoming>
+      <bpmn:outgoing>Flow_addRecipeToSharepoint_recipeAdded</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="recipeAdded" name="Recipe added">
+      <bpmn:incoming>Flow_addRecipeToSharepoint_recipeAdded</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_tasting" sourceRef="Event_start" targetRef="tasting" />
+    <bpmn:sequenceFlow id="Flow_onErrorRecipeRefused_emailAuthorWhy" sourceRef="onErrorRecipeRefused" targetRef="emailAuthorWhy" />
+    <bpmn:sequenceFlow id="Flow_emailAuthorWhy_stopped" sourceRef="emailAuthorWhy" targetRef="stopped" />
+    <bpmn:sequenceFlow id="Flow_tasting_addRecipeToSharepoint" sourceRef="tasting" targetRef="addRecipeToSharepoint" />
+    <bpmn:sequenceFlow id="Flow_addRecipeToSharepoint_recipeAdded" sourceRef="addRecipeToSharepoint" targetRef="recipeAdded" />
+  </bpmn:process>
+</bpmn:definitions>

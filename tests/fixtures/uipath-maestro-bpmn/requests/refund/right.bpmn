@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Refund requested" />
+  <bpmn:process id="Process_1" name="WebsiteRefunds" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="request" name="request" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="sandraSTeamReviewsRefund" />
+        <uipath:inputOutput id="directorDecision" name="directorDecision" type="string" elementId="financeDirectorReviewsRefund" />
+        <uipath:inputOutput id="reason" name="reason" type="string" elementId="sandraSTeamReviewsRefund" />
+        <uipath:inputOutput id="directorReason" name="directorReason" type="string" elementId="financeDirectorReviewsRefund" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Refund requested">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="46727617-9120-4a7d-beb7-a7c7e37f3f50" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_requestAmount100</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="requestAmount100" name="Request.amount &gt;= 100?" default="Flow_requestAmount100_requestAmount100_join">
+      <bpmn:incoming>Flow_Event_start_requestAmount100</bpmn:incoming>
+      <bpmn:outgoing>Flow_requestAmount100_sandraSTeamReviewsRefund</bpmn:outgoing>
+      <bpmn:outgoing>Flow_requestAmount100_requestAmount100_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="sandraSTeamReviewsRefund" name="Sandra&apos;s team reviews refund">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"373c83c3-7da3-587b-b6e5-a33626df0777","fields":[{"id":"request_orderNumber","label":"Order number","type":"string","direction":"input","binding":"vars.request.orderNumber"},{"id":"request_amount","label":"Amount","type":"number","direction":"input","binding":"vars.request.amount"},{"id":"reason","label":"Reason","type":"string","direction":"output","variable":"vars.reason"}],"outcomes":[{"id":"rejected","name":"rejected","type":"string","isPrimary":true,"action":"Continue"},{"id":"approved","name":"approved","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="373c83c3-7da3-587b-b6e5-a33626df0777" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"request_orderNumber":"vars.request.orderNumber","request_amount":"vars.request.amount"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Sandra&apos;s team reviews refund" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"request_orderNumber":{"type":"string","title":"Order number"},"request_amount":{"type":"number","title":"Amount"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"request_orderNumber":"=js:vars.request.orderNumber","request_amount":"=js:vars.request.amount"}]]></uipath:input>
+          <uipath:output name="reason" type="string" source="=reason" var="reason" custom="true" />
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_requestAmount100_sandraSTeamReviewsRefund</bpmn:incoming>
+      <bpmn:outgoing>Flow_sandraSTeamReviewsRefund_decisionIsRejected</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsRejected" name="Decision is rejected?" default="Flow_decisionIsRejected_requestAmount100_join">
+      <bpmn:incoming>Flow_sandraSTeamReviewsRefund_decisionIsRejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsRejected_emailCustomerTheRefusal</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsRejected_requestAmount100_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailCustomerTheRefusal" name="Email customer the refusal">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsRejected_emailCustomerTheRefusal</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerTheRefusal_refundRefused</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="refundRefused" name="Refund refused">
+      <bpmn:incoming>Flow_emailCustomerTheRefusal_refundRefused</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="requestAmount100_join">
+      <bpmn:incoming>Flow_decisionIsRejected_requestAmount100_join</bpmn:incoming>
+      <bpmn:incoming>Flow_requestAmount100_requestAmount100_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_requestAmount100_join_requestAmount1000</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="requestAmount1000" name="Request.amount &gt; 1000?" default="Flow_requestAmount1000_requestAmount1000_join">
+      <bpmn:incoming>Flow_requestAmount100_join_requestAmount1000</bpmn:incoming>
+      <bpmn:outgoing>Flow_requestAmount1000_financeDirectorReviewsRefund</bpmn:outgoing>
+      <bpmn:outgoing>Flow_requestAmount1000_requestAmount1000_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="financeDirectorReviewsRefund" name="Finance director reviews refund">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"1c5ff6bd-12f2-5971-8f7f-f83dd76a984b","fields":[{"id":"request_orderNumber","label":"Order number","type":"string","direction":"input","binding":"vars.request.orderNumber"},{"id":"request_amount","label":"Amount","type":"number","direction":"input","binding":"vars.request.amount"},{"id":"directorReason","label":"Director reason","type":"string","direction":"output","variable":"vars.directorReason"}],"outcomes":[{"id":"rejected","name":"rejected","type":"string","isPrimary":true,"action":"Continue"},{"id":"approved","name":"approved","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="1c5ff6bd-12f2-5971-8f7f-f83dd76a984b" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"request_orderNumber":"vars.request.orderNumber","request_amount":"vars.request.amount"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Finance director reviews refund" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"request_orderNumber":{"type":"string","title":"Order number"},"request_amount":{"type":"number","title":"Amount"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"request_orderNumber":"=js:vars.request.orderNumber","request_amount":"=js:vars.request.amount"}]]></uipath:input>
+          <uipath:output name="directorReason" type="string" source="=directorReason" var="directorReason" custom="true" />
+          <uipath:output name="directorDecision" type="string" source="=Action" var="directorDecision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_requestAmount1000_financeDirectorReviewsRefund</bpmn:incoming>
+      <bpmn:outgoing>Flow_financeDirectorReviewsRefund_directordecisionIsRejected</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="directordecisionIsRejected" name="DirectorDecision is rejected?" default="Flow_directordecisionIsRejected_requestAmount1000_join">
+      <bpmn:incoming>Flow_financeDirectorReviewsRefund_directordecisionIsRejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_directordecisionIsRejected_emailCustomerDirectorRefusal</bpmn:outgoing>
+      <bpmn:outgoing>Flow_directordecisionIsRejected_requestAmount1000_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailCustomerDirectorRefusal" name="Email customer director refusal">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_directordecisionIsRejected_emailCustomerDirectorRefusal</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerDirectorRefusal_refundRefused2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="refundRefused2" name="Refund refused">
+      <bpmn:incoming>Flow_emailCustomerDirectorRefusal_refundRefused2</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="requestAmount1000_join">
+      <bpmn:incoming>Flow_directordecisionIsRejected_requestAmount1000_join</bpmn:incoming>
+      <bpmn:incoming>Flow_requestAmount1000_requestAmount1000_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_requestAmount1000_join_payBackCustomer</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="payBackCustomer" name="Pay back customer">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_requestAmount1000_join_payBackCustomer</bpmn:incoming>
+      <bpmn:outgoing>Flow_payBackCustomer_emailCustomerMoneyIsComing</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="emailCustomerMoneyIsComing" name="Email customer money is coming">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_payBackCustomer_emailCustomerMoneyIsComing</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerMoneyIsComing_refundPaid</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="refundPaid" name="Refund paid">
+      <bpmn:incoming>Flow_emailCustomerMoneyIsComing_refundPaid</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_requestAmount100" sourceRef="Event_start" targetRef="requestAmount100" />
+    <bpmn:sequenceFlow id="Flow_requestAmount100_sandraSTeamReviewsRefund" name="Request.amount &gt;= 100" sourceRef="requestAmount100" targetRef="sandraSTeamReviewsRefund">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.request.amount &gt;= 100</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_sandraSTeamReviewsRefund_decisionIsRejected" sourceRef="sandraSTeamReviewsRefund" targetRef="decisionIsRejected" />
+    <bpmn:sequenceFlow id="Flow_decisionIsRejected_emailCustomerTheRefusal" name="Decision is rejected" sourceRef="decisionIsRejected" targetRef="emailCustomerTheRefusal">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "rejected"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailCustomerTheRefusal_refundRefused" sourceRef="emailCustomerTheRefusal" targetRef="refundRefused" />
+    <bpmn:sequenceFlow id="Flow_decisionIsRejected_requestAmount100_join" name="Otherwise" sourceRef="decisionIsRejected" targetRef="requestAmount100_join" />
+    <bpmn:sequenceFlow id="Flow_requestAmount100_requestAmount100_join" name="Otherwise" sourceRef="requestAmount100" targetRef="requestAmount100_join" />
+    <bpmn:sequenceFlow id="Flow_requestAmount100_join_requestAmount1000" sourceRef="requestAmount100_join" targetRef="requestAmount1000" />
+    <bpmn:sequenceFlow id="Flow_requestAmount1000_financeDirectorReviewsRefund" name="Request.amount &gt; 1000" sourceRef="requestAmount1000" targetRef="financeDirectorReviewsRefund">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.request.amount &gt; 1000</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_financeDirectorReviewsRefund_directordecisionIsRejected" sourceRef="financeDirectorReviewsRefund" targetRef="directordecisionIsRejected" />
+    <bpmn:sequenceFlow id="Flow_directordecisionIsRejected_emailCustomerDirectorRefusal" name="DirectorDecision is rejected" sourceRef="directordecisionIsRejected" targetRef="emailCustomerDirectorRefusal">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.directorDecision == "rejected"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailCustomerDirectorRefusal_refundRefused2" sourceRef="emailCustomerDirectorRefusal" targetRef="refundRefused2" />
+    <bpmn:sequenceFlow id="Flow_directordecisionIsRejected_requestAmount1000_join" name="Otherwise" sourceRef="directordecisionIsRejected" targetRef="requestAmount1000_join" />
+    <bpmn:sequenceFlow id="Flow_requestAmount1000_requestAmount1000_join" name="Otherwise" sourceRef="requestAmount1000" targetRef="requestAmount1000_join" />
+    <bpmn:sequenceFlow id="Flow_requestAmount1000_join_payBackCustomer" sourceRef="requestAmount1000_join" targetRef="payBackCustomer" />
+    <bpmn:sequenceFlow id="Flow_payBackCustomer_emailCustomerMoneyIsComing" sourceRef="payBackCustomer" targetRef="emailCustomerMoneyIsComing" />
+    <bpmn:sequenceFlow id="Flow_emailCustomerMoneyIsComing_refundPaid" sourceRef="emailCustomerMoneyIsComing" targetRef="refundPaid" />
+  </bpmn:process>
+</bpmn:definitions>

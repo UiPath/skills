@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Course booked in Eventbrite (Intsvc.EventTrigger)" />
+  <bpmn:message id="Message_2" name="booking cancelled (Intsvc.WaitForEvent)" />
+  <bpmn:process id="Process_1" name="CourseBooking" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="booking" name="booking" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="reminderDate" name="reminderDate" type="string" elementId="workOut3DaysBefore" />
+        <uipath:inputOutput id="feedbackDate" name="feedbackDate" type="string" elementId="workOutDayAfterCourse" />
+        <uipath:inputOutput id="workOut3DaysBefore_response" name="workOut3DaysBefore_response" type="json" elementId="workOut3DaysBefore" />
+        <uipath:inputOutput id="workOut3DaysBefore_Error" name="workOut3DaysBefore_Error" type="json" elementId="workOut3DaysBefore" />
+        <uipath:inputOutput id="workOutDayAfterCourse_response" name="workOutDayAfterCourse_response" type="json" elementId="workOutDayAfterCourse" />
+        <uipath:inputOutput id="workOutDayAfterCourse_Error" name="workOutDayAfterCourse_Error" type="json" elementId="workOutDayAfterCourse" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Course booked in Eventbrite">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="022ab924-1728-4b82-b5c8-6d1f4d902a1e" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_workOut3DaysBefore</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="workOut3DaysBefore" name="Work out 3 days before course" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="workOut3DaysBefore_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="workOut3DaysBefore_Error" />
+          <uipath:output name="reminderDate" type="string" source="=result.response" var="reminderDate" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_workOut3DaysBefore</bpmn:incoming>
+      <bpmn:outgoing>Flow_workOut3DaysBefore_workOutDayAfterCourse</bpmn:outgoing>
+      <bpmn:script>return new Date(new Date(vars.booking.start) - 3 * 86400000).toISOString()</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:scriptTask id="workOutDayAfterCourse" name="Work out day after course" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="workOutDayAfterCourse_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="workOutDayAfterCourse_Error" />
+          <uipath:output name="feedbackDate" type="string" source="=result.response" var="feedbackDate" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_workOut3DaysBefore_workOutDayAfterCourse</bpmn:incoming>
+      <bpmn:outgoing>Flow_workOutDayAfterCourse_beforeCourse</bpmn:outgoing>
+      <bpmn:script>return new Date(+new Date(vars.booking.end) + 86400000).toISOString()</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:subProcess id="beforeCourse" name="Before course">
+      <bpmn:incoming>Flow_workOutDayAfterCourse_beforeCourse</bpmn:incoming>
+      <bpmn:outgoing>Flow_beforeCourse_waitUntilFeedbackdate</bpmn:outgoing>
+      <bpmn:startEvent id="beforeCourse_start">
+        <bpmn:outgoing>Flow_beforeCourse_start_waitUntilReminderdate</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:intermediateCatchEvent id="waitUntilReminderdate" name="Wait until reminderDate">
+        <bpmn:incoming>Flow_beforeCourse_start_waitUntilReminderdate</bpmn:incoming>
+        <bpmn:outgoing>Flow_waitUntilReminderdate_emailAddressAndWhatTo</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDate xsi:type="bpmn:tFormalExpression">=js:new Date(vars.reminderDate).toISOString()</bpmn:timeDate>
+        </bpmn:timerEventDefinition>
+      </bpmn:intermediateCatchEvent>
+      <bpmn:sendTask id="emailAddressAndWhatTo" name="Email address and what to bring">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_waitUntilReminderdate_emailAddressAndWhatTo</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailAddressAndWhatTo_waitUntilBookingStart</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:intermediateCatchEvent id="waitUntilBookingStart" name="Wait until booking.start">
+        <bpmn:incoming>Flow_emailAddressAndWhatTo_waitUntilBookingStart</bpmn:incoming>
+        <bpmn:outgoing>Flow_waitUntilBookingStart_beforeCourse_end</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDate xsi:type="bpmn:tFormalExpression">=js:new Date(vars.booking.start).toISOString()</bpmn:timeDate>
+        </bpmn:timerEventDefinition>
+      </bpmn:intermediateCatchEvent>
+      <bpmn:endEvent id="beforeCourse_end">
+        <bpmn:incoming>Flow_waitUntilBookingStart_beforeCourse_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_beforeCourse_start_waitUntilReminderdate" sourceRef="beforeCourse_start" targetRef="waitUntilReminderdate" />
+      <bpmn:sequenceFlow id="Flow_waitUntilReminderdate_emailAddressAndWhatTo" sourceRef="waitUntilReminderdate" targetRef="emailAddressAndWhatTo" />
+      <bpmn:sequenceFlow id="Flow_emailAddressAndWhatTo_waitUntilBookingStart" sourceRef="emailAddressAndWhatTo" targetRef="waitUntilBookingStart" />
+      <bpmn:sequenceFlow id="Flow_waitUntilBookingStart_beforeCourse_end" sourceRef="waitUntilBookingStart" targetRef="beforeCourse_end" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent cancelActivity="true" id="onBookingCancelled" name="Booking cancelled" attachedToRef="beforeCourse">
+      <bpmn:outgoing>Flow_onBookingCancelled_refundThroughStripe</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_2" />
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="refundThroughStripe" name="Refund through Stripe">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onBookingCancelled_refundThroughStripe</bpmn:incoming>
+      <bpmn:outgoing>Flow_refundThroughStripe_stopped</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="stopped" name="Stopped">
+      <bpmn:incoming>Flow_refundThroughStripe_stopped</bpmn:incoming>
+      <bpmn:terminateEventDefinition />
+    </bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="waitUntilFeedbackdate" name="Wait until feedbackDate">
+      <bpmn:incoming>Flow_beforeCourse_waitUntilFeedbackdate</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitUntilFeedbackdate_emailHowWasIt</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">=js:new Date(vars.feedbackDate).toISOString()</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="emailHowWasIt" name="Email how was it">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_waitUntilFeedbackdate_emailHowWasIt</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailHowWasIt_courseFinished</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="courseFinished" name="Course finished">
+      <bpmn:incoming>Flow_emailHowWasIt_courseFinished</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_workOut3DaysBefore" sourceRef="Event_start" targetRef="workOut3DaysBefore" />
+    <bpmn:sequenceFlow id="Flow_workOut3DaysBefore_workOutDayAfterCourse" sourceRef="workOut3DaysBefore" targetRef="workOutDayAfterCourse" />
+    <bpmn:sequenceFlow id="Flow_workOutDayAfterCourse_beforeCourse" sourceRef="workOutDayAfterCourse" targetRef="beforeCourse" />
+    <bpmn:sequenceFlow id="Flow_onBookingCancelled_refundThroughStripe" sourceRef="onBookingCancelled" targetRef="refundThroughStripe" />
+    <bpmn:sequenceFlow id="Flow_refundThroughStripe_stopped" sourceRef="refundThroughStripe" targetRef="stopped" />
+    <bpmn:sequenceFlow id="Flow_beforeCourse_waitUntilFeedbackdate" sourceRef="beforeCourse" targetRef="waitUntilFeedbackdate" />
+    <bpmn:sequenceFlow id="Flow_waitUntilFeedbackdate_emailHowWasIt" sourceRef="waitUntilFeedbackdate" targetRef="emailHowWasIt" />
+    <bpmn:sequenceFlow id="Flow_emailHowWasIt_courseFinished" sourceRef="emailHowWasIt" targetRef="courseFinished" />
+  </bpmn:process>
+</bpmn:definitions>

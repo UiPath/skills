@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Order found (Intsvc.EventTrigger)" />
+  <bpmn:message id="Message_2" name="guests changed" />
+  <bpmn:message id="Message_3" name="order cancelled" />
+  <bpmn:process id="Process_1" name="CateringOrder" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="sendInvoiceForHalf_processResponse" name="sendInvoiceForHalf_processResponse" type="json" elementId="sendInvoiceForHalf" />
+        <uipath:inputOutput id="sendBill_processResponse" name="sendBill_processResponse" type="json" elementId="sendBill" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Order found">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="339837ae-9403-41e3-81c6-2edfd94c905f" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_order</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:subProcess id="order" name="Order">
+      <bpmn:incoming>Flow_Event_start_order</bpmn:incoming>
+      <bpmn:outgoing>Flow_order_sendBill</bpmn:outgoing>
+      <bpmn:startEvent id="order_start">
+        <bpmn:outgoing>Flow_order_start_wait5Days</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:intermediateCatchEvent id="wait5Days" name="Wait 5 days">
+        <bpmn:incoming>Flow_order_start_wait5Days</bpmn:incoming>
+        <bpmn:outgoing>Flow_wait5Days_buyFood</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P5D</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:intermediateCatchEvent>
+      <bpmn:userTask id="buyFood" name="Buy food">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"85204f6e-28a2-574e-9717-adea0d1c297e","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="85204f6e-28a2-574e-9717-adea0d1c297e" />
+              <uipath:input name="taskTitle" type="string" value="Buy food" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_wait5Days_buyFood</bpmn:incoming>
+        <bpmn:outgoing>Flow_buyFood_wait3Days</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:intermediateCatchEvent id="wait3Days" name="Wait 3 days">
+        <bpmn:incoming>Flow_buyFood_wait3Days</bpmn:incoming>
+        <bpmn:outgoing>Flow_wait3Days_order_end</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P3D</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:intermediateCatchEvent>
+      <bpmn:endEvent id="order_end">
+        <bpmn:incoming>Flow_wait3Days_order_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_order_start_wait5Days" sourceRef="order_start" targetRef="wait5Days" />
+      <bpmn:sequenceFlow id="Flow_wait5Days_buyFood" sourceRef="wait5Days" targetRef="buyFood" />
+      <bpmn:sequenceFlow id="Flow_buyFood_wait3Days" sourceRef="buyFood" targetRef="wait3Days" />
+      <bpmn:sequenceFlow id="Flow_wait3Days_order_end" sourceRef="wait3Days" targetRef="order_end" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent cancelActivity="true" id="onMessageGuestsChanged" name="Guests changed" attachedToRef="order">
+      <bpmn:outgoing>Flow_onMessageGuestsChanged_sendQuote</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_2" />
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="sendQuote" name="Send quote">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onMessageGuestsChanged_sendQuote</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendQuote_onMessageGuestsChangedDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="onMessageGuestsChangedDone">
+      <bpmn:incoming>Flow_sendQuote_onMessageGuestsChangedDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent id="onMessageOrderCancelled" name="Order cancelled" cancelActivity="false" attachedToRef="order">
+      <bpmn:outgoing>Flow_onMessageOrderCancelled_sendInvoiceForHalf</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_3" />
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="sendInvoiceForHalf" name="Send invoice for half">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="sendInvoiceForHalf_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onMessageOrderCancelled_sendInvoiceForHalf</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendInvoiceForHalf_onMessageOrderCancelledDone</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="onMessageOrderCancelledDone">
+      <bpmn:incoming>Flow_sendInvoiceForHalf_onMessageOrderCancelledDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="sendBill" name="Send bill">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="sendBill_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_order_sendBill</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendBill_done</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_sendBill_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_order" sourceRef="Event_start" targetRef="order" />
+    <bpmn:sequenceFlow id="Flow_onMessageGuestsChanged_sendQuote" sourceRef="onMessageGuestsChanged" targetRef="sendQuote" />
+    <bpmn:sequenceFlow id="Flow_sendQuote_onMessageGuestsChangedDone" sourceRef="sendQuote" targetRef="onMessageGuestsChangedDone" />
+    <bpmn:sequenceFlow id="Flow_onMessageOrderCancelled_sendInvoiceForHalf" sourceRef="onMessageOrderCancelled" targetRef="sendInvoiceForHalf" />
+    <bpmn:sequenceFlow id="Flow_sendInvoiceForHalf_onMessageOrderCancelledDone" sourceRef="sendInvoiceForHalf" targetRef="onMessageOrderCancelledDone" />
+    <bpmn:sequenceFlow id="Flow_order_sendBill" sourceRef="order" targetRef="sendBill" />
+    <bpmn:sequenceFlow id="Flow_sendBill_done" sourceRef="sendBill" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

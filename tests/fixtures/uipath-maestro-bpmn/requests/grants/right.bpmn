@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Application received" />
+  <bpmn:process id="Process_1" name="GrantApplications" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="application" name="application" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="score" name="score" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="average" name="average" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="chairDecides" />
+        <uipath:inputOutput id="workOutAverage_response" name="workOutAverage_response" type="json" elementId="workOutAverage" />
+        <uipath:inputOutput id="workOutAverage_Error" name="workOutAverage_Error" type="json" elementId="workOutAverage" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Application received">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="076cfbbd-8162-4212-87a9-62c60258d48b" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_forEachMember</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:subProcess id="forEachMember" name="For each member">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="scoreAnswer" name="scoreAnswer" type="string" elementId="scoreApplication" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_forEachMember</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachMember_workOutAverage</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.application.members" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachMember_start">
+        <bpmn:outgoing>Flow_forEachMember_start_scoreApplication</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:userTask id="scoreApplication" name="Score application">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"547a4f64-2e7e-5fdc-9133-283c25f8852a","fields":[{"id":"application_text","label":"Text","type":"string","direction":"input","binding":"vars.application.text"},{"id":"score","label":"Score","type":"string","direction":"output","variable":"vars.scoreAnswer"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="547a4f64-2e7e-5fdc-9133-283c25f8852a" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"application_text":"vars.application.text"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Score application" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"application_text":{"type":"string","title":"Text"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"application_text":"=js:vars.application.text"}]]></uipath:input>
+            <uipath:output name="scoreAnswer" type="string" source="=score" var="scoreAnswer" custom="true" />
+            <uipath:output name="score" type="string" source="=js:vars.scoreAnswer" var="score" custom="true" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachMember_start_scoreApplication</bpmn:incoming>
+        <bpmn:outgoing>Flow_scoreApplication_forEachMember_end</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:boundaryEvent id="after4Days" name="After 4 days" cancelActivity="false" attachedToRef="scoreApplication">
+        <bpmn:outgoing>Flow_after4Days_emailMemberAReminder</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P4D</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:sendTask id="emailMemberAReminder" name="Email member a reminder">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_after4Days_emailMemberAReminder</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailMemberAReminder_after4DaysDone</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="after4DaysDone">
+        <bpmn:incoming>Flow_emailMemberAReminder_after4DaysDone</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:boundaryEvent cancelActivity="true" id="onTimeout7Days" name="On timeout 7 days" attachedToRef="scoreApplication">
+        <bpmn:outgoing>Flow_onTimeout7Days_notScored</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P7D</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:endEvent id="notScored" name="Not scored">
+        <bpmn:incoming>Flow_onTimeout7Days_notScored</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:endEvent id="forEachMember_end">
+        <bpmn:incoming>Flow_scoreApplication_forEachMember_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachMember_start_scoreApplication" sourceRef="forEachMember_start" targetRef="scoreApplication" />
+      <bpmn:sequenceFlow id="Flow_after4Days_emailMemberAReminder" sourceRef="after4Days" targetRef="emailMemberAReminder" />
+      <bpmn:sequenceFlow id="Flow_emailMemberAReminder_after4DaysDone" sourceRef="emailMemberAReminder" targetRef="after4DaysDone" />
+      <bpmn:sequenceFlow id="Flow_onTimeout7Days_notScored" sourceRef="onTimeout7Days" targetRef="notScored" />
+      <bpmn:sequenceFlow id="Flow_scoreApplication_forEachMember_end" sourceRef="scoreApplication" targetRef="forEachMember_end" />
+    </bpmn:subProcess>
+    <bpmn:scriptTask id="workOutAverage" name="Work out average" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="workOutAverage_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="workOutAverage_Error" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_forEachMember_workOutAverage</bpmn:incoming>
+      <bpmn:outgoing>Flow_workOutAverage_average7</bpmn:outgoing>
+      <bpmn:script></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="average7" name="Average &gt;= 7?" default="Flow_average7_average5">
+      <bpmn:incoming>Flow_workOutAverage_average7</bpmn:incoming>
+      <bpmn:outgoing>Flow_average7_emailApplicantYes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_average7_average5</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailApplicantYes" name="Email applicant yes">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_average7_emailApplicantYes</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailApplicantYes_approved</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="approved" name="Approved">
+      <bpmn:incoming>Flow_emailApplicantYes_approved</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="average5" name="Average &lt; 5?" default="Flow_average5_chairDecides">
+      <bpmn:incoming>Flow_average7_average5</bpmn:incoming>
+      <bpmn:outgoing>Flow_average5_emailApplicantNo</bpmn:outgoing>
+      <bpmn:outgoing>Flow_average5_chairDecides</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailApplicantNo" name="Email applicant no">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_average5_emailApplicantNo</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailApplicantNo_rejected</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="rejected" name="Rejected">
+      <bpmn:incoming>Flow_emailApplicantNo_rejected</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="chairDecides" name="Chair decides">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"18da85ab-44b6-5a36-8803-f93cd83a9dcf","fields":[{"id":"average","label":"Average","type":"number","direction":"input","binding":"vars.average"}],"outcomes":[{"id":"approved","name":"approved","type":"string","isPrimary":true,"action":"Continue"},{"id":"rejected","name":"rejected","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="18da85ab-44b6-5a36-8803-f93cd83a9dcf" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"average":"vars.average"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Chair decides" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"average":{"type":"number","title":"Average"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"average":"=js:vars.average"}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_average5_chairDecides</bpmn:incoming>
+      <bpmn:outgoing>Flow_chairDecides_decisionIsApproved</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsApproved" name="Decision is approved?" default="Flow_decisionIsApproved_emailApplicantChairNo">
+      <bpmn:incoming>Flow_chairDecides_decisionIsApproved</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsApproved_emailApplicantChairYes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsApproved_emailApplicantChairNo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailApplicantChairYes" name="Email applicant chair yes">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsApproved_emailApplicantChairYes</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailApplicantChairYes_chairApproved</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="chairApproved" name="Chair approved">
+      <bpmn:incoming>Flow_emailApplicantChairYes_chairApproved</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="emailApplicantChairNo" name="Email applicant chair no">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsApproved_emailApplicantChairNo</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailApplicantChairNo_chairRejected</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="chairRejected" name="Chair rejected">
+      <bpmn:incoming>Flow_emailApplicantChairNo_chairRejected</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_forEachMember" sourceRef="Event_start" targetRef="forEachMember" />
+    <bpmn:sequenceFlow id="Flow_forEachMember_workOutAverage" sourceRef="forEachMember" targetRef="workOutAverage" />
+    <bpmn:sequenceFlow id="Flow_workOutAverage_average7" sourceRef="workOutAverage" targetRef="average7" />
+    <bpmn:sequenceFlow id="Flow_average7_emailApplicantYes" name="Average &gt;= 7" sourceRef="average7" targetRef="emailApplicantYes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.average &gt;= 7</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailApplicantYes_approved" sourceRef="emailApplicantYes" targetRef="approved" />
+    <bpmn:sequenceFlow id="Flow_average7_average5" name="Otherwise" sourceRef="average7" targetRef="average5" />
+    <bpmn:sequenceFlow id="Flow_average5_emailApplicantNo" name="Average &lt; 5" sourceRef="average5" targetRef="emailApplicantNo">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.average &lt; 5</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailApplicantNo_rejected" sourceRef="emailApplicantNo" targetRef="rejected" />
+    <bpmn:sequenceFlow id="Flow_average5_chairDecides" name="Otherwise" sourceRef="average5" targetRef="chairDecides" />
+    <bpmn:sequenceFlow id="Flow_chairDecides_decisionIsApproved" sourceRef="chairDecides" targetRef="decisionIsApproved" />
+    <bpmn:sequenceFlow id="Flow_decisionIsApproved_emailApplicantChairYes" name="Decision is approved" sourceRef="decisionIsApproved" targetRef="emailApplicantChairYes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "approved"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailApplicantChairYes_chairApproved" sourceRef="emailApplicantChairYes" targetRef="chairApproved" />
+    <bpmn:sequenceFlow id="Flow_decisionIsApproved_emailApplicantChairNo" name="Otherwise" sourceRef="decisionIsApproved" targetRef="emailApplicantChairNo" />
+    <bpmn:sequenceFlow id="Flow_emailApplicantChairNo_chairRejected" sourceRef="emailApplicantChairNo" targetRef="chairRejected" />
+  </bpmn:process>
+</bpmn:definitions>

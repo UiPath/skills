@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Tavolo prenotato sul sito" />
+  <bpmn:process id="Process_1" name="PrenotazioneTavolo" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="nome" name="nome" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="eMail" name="eMail" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="data" name="data" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="numeroDiPersone" name="numeroDiPersone" type="integer" elementId="Process_1" />
+        <uipath:inputOutput id="decisione" name="decisione" type="string" elementId="responsabileDiSalaValutaLa" />
+        <uipath:inputOutput id="motivo" name="motivo" type="string" elementId="responsabileDiSalaValutaLa" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Tavolo prenotato sul sito">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="553610ac-0847-4ecc-9a01-968b5ff5ad0c" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_numeroDiPersone8</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="numeroDiPersone8" name="Numero di persone &gt; 8?" default="Flow_numeroDiPersone8_numeroDiPersone8_join">
+      <bpmn:incoming>Flow_Event_start_numeroDiPersone8</bpmn:incoming>
+      <bpmn:outgoing>Flow_numeroDiPersone8_responsabileDiSalaValutaLa</bpmn:outgoing>
+      <bpmn:outgoing>Flow_numeroDiPersone8_numeroDiPersone8_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="responsabileDiSalaValutaLa" name="Responsabile di sala valuta la prenotazione">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"74d90e9a-a232-55a3-94fe-3d45dcb82645","fields":[{"id":"nome","label":"Nome","type":"string","direction":"input","binding":"vars.nome"},{"id":"data","label":"Data","type":"string","direction":"input","binding":"vars.data"},{"id":"numeroDiPersone","label":"Numero di persone","type":"number","direction":"input","binding":"vars.numeroDiPersone"},{"id":"motivo","label":"Motivo","type":"string","direction":"output","variable":"vars.motivo"}],"outcomes":[{"id":"approva","name":"approva","type":"string","isPrimary":true,"action":"Continue"},{"id":"rifiuta","name":"rifiuta","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="74d90e9a-a232-55a3-94fe-3d45dcb82645" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"nome":"vars.nome","data":"vars.data","numeroDiPersone":"vars.numeroDiPersone"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Responsabile di sala valuta la prenotazione" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"nome":{"type":"string","title":"Nome"},"data":{"type":"string","title":"Data"},"numeroDiPersone":{"type":"number","title":"Numero di persone"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"nome":"=js:vars.nome","data":"=js:vars.data","numeroDiPersone":"=js:vars.numeroDiPersone"}]]></uipath:input>
+          <uipath:output name="motivo" type="string" source="=motivo" var="motivo" custom="true" />
+          <uipath:output name="decisione" type="string" source="=Action" var="decisione" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_numeroDiPersone8_responsabileDiSalaValutaLa</bpmn:incoming>
+      <bpmn:outgoing>Flow_responsabileDiSalaValutaLa_decisioneERifiuta</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisioneERifiuta" name="Decisione è rifiuta?" default="Flow_decisioneERifiuta_numeroDiPersone8_join">
+      <bpmn:incoming>Flow_responsabileDiSalaValutaLa_decisioneERifiuta</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisioneERifiuta_mandaAlClienteIlMotivo</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisioneERifiuta_numeroDiPersone8_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="mandaAlClienteIlMotivo" name="Manda al cliente il motivo per e-mail">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisioneERifiuta_mandaAlClienteIlMotivo</bpmn:incoming>
+      <bpmn:outgoing>Flow_mandaAlClienteIlMotivo_prenotazioneRifiutata</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="prenotazioneRifiutata" name="Prenotazione rifiutata">
+      <bpmn:incoming>Flow_mandaAlClienteIlMotivo_prenotazioneRifiutata</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="numeroDiPersone8_join">
+      <bpmn:incoming>Flow_decisioneERifiuta_numeroDiPersone8_join</bpmn:incoming>
+      <bpmn:incoming>Flow_numeroDiPersone8_numeroDiPersone8_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_numeroDiPersone8_join_aggiungiLaPrenotazioneAGoogle</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="aggiungiLaPrenotazioneAGoogle" name="Aggiungi la prenotazione a Google Calendar">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_numeroDiPersone8_join_aggiungiLaPrenotazioneAGoogle</bpmn:incoming>
+      <bpmn:outgoing>Flow_aggiungiLaPrenotazioneAGoogle_mandaLaConfermaAlCliente</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="mandaLaConfermaAlCliente" name="Manda la conferma al cliente per e-mail">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_aggiungiLaPrenotazioneAGoogle_mandaLaConfermaAlCliente</bpmn:incoming>
+      <bpmn:outgoing>Flow_mandaLaConfermaAlCliente_completato</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="completato" name="Completato">
+      <bpmn:incoming>Flow_mandaLaConfermaAlCliente_completato</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_numeroDiPersone8" sourceRef="Event_start" targetRef="numeroDiPersone8" />
+    <bpmn:sequenceFlow id="Flow_numeroDiPersone8_responsabileDiSalaValutaLa" name="Numero di persone &gt; 8" sourceRef="numeroDiPersone8" targetRef="responsabileDiSalaValutaLa">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.numeroDiPersone &gt; 8</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_responsabileDiSalaValutaLa_decisioneERifiuta" sourceRef="responsabileDiSalaValutaLa" targetRef="decisioneERifiuta" />
+    <bpmn:sequenceFlow id="Flow_decisioneERifiuta_mandaAlClienteIlMotivo" name="Decisione è rifiuta" sourceRef="decisioneERifiuta" targetRef="mandaAlClienteIlMotivo">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decisione == "rifiuta"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_mandaAlClienteIlMotivo_prenotazioneRifiutata" sourceRef="mandaAlClienteIlMotivo" targetRef="prenotazioneRifiutata" />
+    <bpmn:sequenceFlow id="Flow_decisioneERifiuta_numeroDiPersone8_join" name="Altrimenti" sourceRef="decisioneERifiuta" targetRef="numeroDiPersone8_join" />
+    <bpmn:sequenceFlow id="Flow_numeroDiPersone8_numeroDiPersone8_join" name="Altrimenti" sourceRef="numeroDiPersone8" targetRef="numeroDiPersone8_join" />
+    <bpmn:sequenceFlow id="Flow_numeroDiPersone8_join_aggiungiLaPrenotazioneAGoogle" sourceRef="numeroDiPersone8_join" targetRef="aggiungiLaPrenotazioneAGoogle" />
+    <bpmn:sequenceFlow id="Flow_aggiungiLaPrenotazioneAGoogle_mandaLaConfermaAlCliente" sourceRef="aggiungiLaPrenotazioneAGoogle" targetRef="mandaLaConfermaAlCliente" />
+    <bpmn:sequenceFlow id="Flow_mandaLaConfermaAlCliente_completato" sourceRef="mandaLaConfermaAlCliente" targetRef="completato" />
+  </bpmn:process>
+</bpmn:definitions>

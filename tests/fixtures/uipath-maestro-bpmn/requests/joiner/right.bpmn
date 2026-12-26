@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Contract signed in DocuSign (Intsvc.EventTrigger)" />
+  <bpmn:message id="Message_2" name="laptop arrived (Intsvc.WaitForEvent)" />
+  <bpmn:process id="Process_1" name="NewColleague" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="firstDay" name="firstDay" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="loanDate" name="loanDate" type="string" elementId="workOutLoanLaptopDate" />
+        <uipath:inputOutput id="laptopHere" name="laptopHere" type="boolean" elementId="Process_1" />
+        <uipath:inputOutput id="workOutLoanLaptopDate_response" name="workOutLoanLaptopDate_response" type="json" elementId="workOutLoanLaptopDate" />
+        <uipath:inputOutput id="workOutLoanLaptopDate_Error" name="workOutLoanLaptopDate_Error" type="json" elementId="workOutLoanLaptopDate" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Contract signed in DocuSign">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="1dac94be-297a-4c5b-937d-ae1fedc54031" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_workOutLoanLaptopDate</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="workOutLoanLaptopDate" name="Work out loan laptop date" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="workOutLoanLaptopDate_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="workOutLoanLaptopDate_Error" />
+          <uipath:output name="loanDate" type="string" source="=result.response" var="loanDate" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_workOutLoanLaptopDate</bpmn:incoming>
+      <bpmn:outgoing>Flow_workOutLoanLaptopDate_parallel</bpmn:outgoing>
+      <bpmn:script>const d = new Date(vars.firstDay); d.setDate(d.getDate() - 3); return d.toISOString()</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:parallelGateway id="parallel">
+      <bpmn:incoming>Flow_workOutLoanLaptopDate_parallel</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_itOrdersLaptop</bpmn:outgoing>
+      <bpmn:outgoing>Flow_parallel_parallel2</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="itOrdersLaptop" name="IT orders laptop">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"9e1b2adc-b4e7-5681-a8ff-2caa229cf2d8","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="9e1b2adc-b4e7-5681-a8ff-2caa229cf2d8" />
+            <uipath:input name="taskTitle" type="string" value="IT orders laptop" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_itOrdersLaptop</bpmn:incoming>
+      <bpmn:outgoing>Flow_itOrdersLaptop_waitForFirst</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:eventBasedGateway id="waitForFirst">
+      <bpmn:incoming>Flow_itOrdersLaptop_waitForFirst</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForFirst_laptopArrived</bpmn:outgoing>
+      <bpmn:outgoing>Flow_waitForFirst_loandate</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="laptopArrived" name="Laptop arrived">
+      <bpmn:incoming>Flow_waitForFirst_laptopArrived</bpmn:incoming>
+      <bpmn:outgoing>Flow_laptopArrived_setLaptophere</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_2" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="setLaptophere" name="Set laptopHere">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="laptopHere" type="boolean" source="=js:true" var="laptopHere" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_laptopArrived_setLaptophere</bpmn:incoming>
+      <bpmn:outgoing>Flow_setLaptophere_waitForFirst_join</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:intermediateCatchEvent id="loandate" name="LoanDate">
+      <bpmn:incoming>Flow_waitForFirst_loandate</bpmn:incoming>
+      <bpmn:outgoing>Flow_loandate_itHandsOutLoanLaptop</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">=js:new Date(vars.loanDate).toISOString()</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="itHandsOutLoanLaptop" name="IT hands out loan laptop">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"3bd60af2-85df-5245-abce-57c28035a9d3","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="3bd60af2-85df-5245-abce-57c28035a9d3" />
+            <uipath:input name="taskTitle" type="string" value="IT hands out loan laptop" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_loandate_itHandsOutLoanLaptop</bpmn:incoming>
+      <bpmn:outgoing>Flow_itHandsOutLoanLaptop_waitForFirst_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="waitForFirst_join">
+      <bpmn:incoming>Flow_setLaptophere_waitForFirst_join</bpmn:incoming>
+      <bpmn:incoming>Flow_itHandsOutLoanLaptop_waitForFirst_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForFirst_join_parallel_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:parallelGateway id="parallel2">
+      <bpmn:incoming>Flow_parallel_parallel2</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel2_facilitiesSetsUpDesk</bpmn:outgoing>
+      <bpmn:outgoing>Flow_parallel2_hrEntersColleagueInWorkday</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="facilitiesSetsUpDesk" name="Facilities sets up desk">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"33b6383b-1789-5b9e-8e52-577cb0d3b5fc","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="33b6383b-1789-5b9e-8e52-577cb0d3b5fc" />
+            <uipath:input name="taskTitle" type="string" value="Facilities sets up desk" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel2_facilitiesSetsUpDesk</bpmn:incoming>
+      <bpmn:outgoing>Flow_facilitiesSetsUpDesk_parallel2_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="hrEntersColleagueInWorkday" name="HR enters colleague in Workday">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"43960864-11a3-5402-aa29-d2b408cc7aae","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="43960864-11a3-5402-aa29-d2b408cc7aae" />
+            <uipath:input name="taskTitle" type="string" value="HR enters colleague in Workday" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel2_hrEntersColleagueInWorkday</bpmn:incoming>
+      <bpmn:outgoing>Flow_hrEntersColleagueInWorkday_parallel2_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="parallel2_join">
+      <bpmn:incoming>Flow_facilitiesSetsUpDesk_parallel2_join</bpmn:incoming>
+      <bpmn:incoming>Flow_hrEntersColleagueInWorkday_parallel2_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel2_join_emailWelcomePlan</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:sendTask id="emailWelcomePlan" name="Email welcome plan">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel2_join_emailWelcomePlan</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailWelcomePlan_parallel_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:parallelGateway id="parallel_join">
+      <bpmn:incoming>Flow_waitForFirst_join_parallel_join</bpmn:incoming>
+      <bpmn:incoming>Flow_emailWelcomePlan_parallel_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_join_colleagueReady</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:endEvent id="colleagueReady" name="Colleague ready">
+      <bpmn:incoming>Flow_parallel_join_colleagueReady</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_workOutLoanLaptopDate" sourceRef="Event_start" targetRef="workOutLoanLaptopDate" />
+    <bpmn:sequenceFlow id="Flow_workOutLoanLaptopDate_parallel" sourceRef="workOutLoanLaptopDate" targetRef="parallel" />
+    <bpmn:sequenceFlow id="Flow_parallel_itOrdersLaptop" sourceRef="parallel" targetRef="itOrdersLaptop" />
+    <bpmn:sequenceFlow id="Flow_itOrdersLaptop_waitForFirst" sourceRef="itOrdersLaptop" targetRef="waitForFirst" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_laptopArrived" sourceRef="waitForFirst" targetRef="laptopArrived" />
+    <bpmn:sequenceFlow id="Flow_laptopArrived_setLaptophere" sourceRef="laptopArrived" targetRef="setLaptophere" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_loandate" sourceRef="waitForFirst" targetRef="loandate" />
+    <bpmn:sequenceFlow id="Flow_loandate_itHandsOutLoanLaptop" sourceRef="loandate" targetRef="itHandsOutLoanLaptop" />
+    <bpmn:sequenceFlow id="Flow_setLaptophere_waitForFirst_join" sourceRef="setLaptophere" targetRef="waitForFirst_join" />
+    <bpmn:sequenceFlow id="Flow_itHandsOutLoanLaptop_waitForFirst_join" sourceRef="itHandsOutLoanLaptop" targetRef="waitForFirst_join" />
+    <bpmn:sequenceFlow id="Flow_parallel_parallel2" sourceRef="parallel" targetRef="parallel2" />
+    <bpmn:sequenceFlow id="Flow_parallel2_facilitiesSetsUpDesk" sourceRef="parallel2" targetRef="facilitiesSetsUpDesk" />
+    <bpmn:sequenceFlow id="Flow_parallel2_hrEntersColleagueInWorkday" sourceRef="parallel2" targetRef="hrEntersColleagueInWorkday" />
+    <bpmn:sequenceFlow id="Flow_facilitiesSetsUpDesk_parallel2_join" sourceRef="facilitiesSetsUpDesk" targetRef="parallel2_join" />
+    <bpmn:sequenceFlow id="Flow_hrEntersColleagueInWorkday_parallel2_join" sourceRef="hrEntersColleagueInWorkday" targetRef="parallel2_join" />
+    <bpmn:sequenceFlow id="Flow_parallel2_join_emailWelcomePlan" sourceRef="parallel2_join" targetRef="emailWelcomePlan" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_join_parallel_join" sourceRef="waitForFirst_join" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_emailWelcomePlan_parallel_join" sourceRef="emailWelcomePlan" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_parallel_join_colleagueReady" sourceRef="parallel_join" targetRef="colleagueReady" />
+  </bpmn:process>
+</bpmn:definitions>

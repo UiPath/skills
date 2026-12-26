@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Claim filed in Guidewire (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="ClaimHandling" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="fraud" name="fraud" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="investigatorsReviewClaim" />
+        <uipath:inputOutput id="claim" name="claim" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="payout" name="payout" type="string" elementId="runSmallClaims" />
+        <uipath:inputOutput id="scoreFraudInCrewai_response" name="scoreFraudInCrewai_response" type="json" elementId="scoreFraudInCrewai" />
+        <uipath:inputOutput id="runSmallClaims_processResponse" name="runSmallClaims_processResponse" type="json" elementId="runSmallClaims" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Claim filed in Guidewire">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="024a1603-2ceb-41d8-a357-d607333ba05f" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_scoreFraudInCrewai</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="scoreFraudInCrewai" name="Score fraud in CrewAI">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.AsyncExecution" version="v1" />
+          <uipath:output name="response" type="custom" source="." var="scoreFraudInCrewai_response" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_scoreFraudInCrewai</bpmn:incoming>
+      <bpmn:outgoing>Flow_scoreFraudInCrewai_fraudScore80</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="fraudScore80" name="Fraud.score &gt;= 80?" default="Flow_fraudScore80_fraudScore80_join">
+      <bpmn:incoming>Flow_scoreFraudInCrewai_fraudScore80</bpmn:incoming>
+      <bpmn:outgoing>Flow_fraudScore80_investigatorsReviewClaim</bpmn:outgoing>
+      <bpmn:outgoing>Flow_fraudScore80_fraudScore80_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="investigatorsReviewClaim" name="Investigators review claim">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"ebbda26e-79d4-5c20-98c4-b3261ed04c3b","fields":[{"id":"claim_number","label":"Number","type":"string","direction":"input","binding":"vars.claim.number"},{"id":"fraud_score","label":"Score","type":"number","direction":"input","binding":"vars.fraud.score"}],"outcomes":[{"id":"close","name":"close","type":"string","isPrimary":true,"action":"Continue"},{"id":"other","name":"Other","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="ebbda26e-79d4-5c20-98c4-b3261ed04c3b" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"claim_number":"vars.claim.number","fraud_score":"vars.fraud.score"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Investigators review claim" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"claim_number":{"type":"string","title":"Number"},"fraud_score":{"type":"number","title":"Score"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"claim_number":"=js:vars.claim.number","fraud_score":"=js:vars.fraud.score"}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_fraudScore80_investigatorsReviewClaim</bpmn:incoming>
+      <bpmn:outgoing>Flow_investigatorsReviewClaim_decisionIsClose</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsClose" name="Decision is close?" default="Flow_decisionIsClose_fraudScore80_join">
+      <bpmn:incoming>Flow_investigatorsReviewClaim_decisionIsClose</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsClose_claimClosed</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsClose_fraudScore80_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="claimClosed" name="Claim closed">
+      <bpmn:incoming>Flow_decisionIsClose_claimClosed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="fraudScore80_join">
+      <bpmn:incoming>Flow_decisionIsClose_fraudScore80_join</bpmn:incoming>
+      <bpmn:incoming>Flow_fraudScore80_fraudScore80_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_fraudScore80_join_claimAmount20000</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="claimAmount20000" name="Claim.amount &gt; 20000?" default="Flow_claimAmount20000_runSmallClaims">
+      <bpmn:incoming>Flow_fraudScore80_join_claimAmount20000</bpmn:incoming>
+      <bpmn:outgoing>Flow_claimAmount20000_openMajorLossCase</bpmn:outgoing>
+      <bpmn:outgoing>Flow_claimAmount20000_runSmallClaims</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:callActivity id="openMajorLossCase" name="Open Major Loss case">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartCaseMgmtProcessAsync" version="v2" />
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_claimAmount20000_openMajorLossCase</bpmn:incoming>
+      <bpmn:outgoing>Flow_openMajorLossCase_handedToMajorLoss</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:endEvent id="handedToMajorLoss" name="Handed to Major Loss">
+      <bpmn:incoming>Flow_openMajorLossCase_handedToMajorLoss</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:callActivity id="runSmallClaims" name="Run Small Claims">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgenticProcess" version="v2" />
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="runSmallClaims_processResponse" />
+          <uipath:output name="payout" type="string" source="=result.payout" var="payout" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_claimAmount20000_runSmallClaims</bpmn:incoming>
+      <bpmn:outgoing>Flow_runSmallClaims_writePayoutInGuidewire</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:sendTask id="writePayoutInGuidewire" name="Write payout in Guidewire">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_runSmallClaims_writePayoutInGuidewire</bpmn:incoming>
+      <bpmn:outgoing>Flow_writePayoutInGuidewire_claimPaid</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="claimPaid" name="Claim paid">
+      <bpmn:incoming>Flow_writePayoutInGuidewire_claimPaid</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_scoreFraudInCrewai" sourceRef="Event_start" targetRef="scoreFraudInCrewai" />
+    <bpmn:sequenceFlow id="Flow_scoreFraudInCrewai_fraudScore80" sourceRef="scoreFraudInCrewai" targetRef="fraudScore80" />
+    <bpmn:sequenceFlow id="Flow_fraudScore80_investigatorsReviewClaim" name="Fraud.score &gt;= 80" sourceRef="fraudScore80" targetRef="investigatorsReviewClaim">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.fraud.score &gt;= 80</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_investigatorsReviewClaim_decisionIsClose" sourceRef="investigatorsReviewClaim" targetRef="decisionIsClose" />
+    <bpmn:sequenceFlow id="Flow_decisionIsClose_claimClosed" name="Decision is close" sourceRef="decisionIsClose" targetRef="claimClosed">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "close"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_decisionIsClose_fraudScore80_join" name="Otherwise" sourceRef="decisionIsClose" targetRef="fraudScore80_join" />
+    <bpmn:sequenceFlow id="Flow_fraudScore80_fraudScore80_join" name="Otherwise" sourceRef="fraudScore80" targetRef="fraudScore80_join" />
+    <bpmn:sequenceFlow id="Flow_fraudScore80_join_claimAmount20000" sourceRef="fraudScore80_join" targetRef="claimAmount20000" />
+    <bpmn:sequenceFlow id="Flow_claimAmount20000_openMajorLossCase" name="Claim.amount &gt; 20000" sourceRef="claimAmount20000" targetRef="openMajorLossCase">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.claim.amount &gt; 20000</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_openMajorLossCase_handedToMajorLoss" sourceRef="openMajorLossCase" targetRef="handedToMajorLoss" />
+    <bpmn:sequenceFlow id="Flow_claimAmount20000_runSmallClaims" name="Otherwise" sourceRef="claimAmount20000" targetRef="runSmallClaims" />
+    <bpmn:sequenceFlow id="Flow_runSmallClaims_writePayoutInGuidewire" sourceRef="runSmallClaims" targetRef="writePayoutInGuidewire" />
+    <bpmn:sequenceFlow id="Flow_writePayoutInGuidewire_claimPaid" sourceRef="writePayoutInGuidewire" targetRef="claimPaid" />
+  </bpmn:process>
+</bpmn:definitions>

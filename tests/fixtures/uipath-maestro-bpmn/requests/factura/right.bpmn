@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Factura recibida por correo (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="FacturasProveedores" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="pdf" name="pdf" type="file" elementId="Process_1" />
+        <uipath:inputOutput id="remitente" name="remitente" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="factura" name="factura" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="aprobarFactura" />
+        <uipath:inputOutput id="comentario" name="comentario" type="string" elementId="aprobarFactura" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Factura recibida por correo">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="7b63d462-3cf0-440c-8591-6021d19ac6fe" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_extraerDatosDeLaFactura</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="extraerDatosDeLaFactura" name="Extraer datos de la factura">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">IXP.Extraction</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_extraerDatosDeLaFactura</bpmn:incoming>
+      <bpmn:outgoing>Flow_extraerDatosDeLaFactura_facturaImporte2000</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="facturaImporte2000" name="Factura.importe &gt; 2000?" default="Flow_facturaImporte2000_facturaImporte2000_join">
+      <bpmn:incoming>Flow_extraerDatosDeLaFactura_facturaImporte2000</bpmn:incoming>
+      <bpmn:outgoing>Flow_facturaImporte2000_aprobarFactura</bpmn:outgoing>
+      <bpmn:outgoing>Flow_facturaImporte2000_facturaImporte2000_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="aprobarFactura" name="Aprobar factura">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"eacfc289-796e-599e-b391-0063ae72d76a","fields":[{"id":"factura_numero","label":"Numero","type":"string","direction":"input","binding":"vars.factura.numero"},{"id":"factura_importe","label":"Importe","type":"number","direction":"input","binding":"vars.factura.importe"},{"id":"comentario","label":"Comentario","type":"string","direction":"output","variable":"vars.comentario"}],"outcomes":[{"id":"rechazar","name":"rechazar","type":"string","isPrimary":true,"action":"Continue"},{"id":"aprobar","name":"aprobar","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="eacfc289-796e-599e-b391-0063ae72d76a" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"factura_numero":"vars.factura.numero","factura_importe":"vars.factura.importe"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Aprobar factura" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"factura_numero":{"type":"string","title":"Numero"},"factura_importe":{"type":"number","title":"Importe"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"factura_numero":"=js:vars.factura.numero","factura_importe":"=js:vars.factura.importe"}]]></uipath:input>
+          <uipath:output name="comentario" type="string" source="=comentario" var="comentario" custom="true" />
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_facturaImporte2000_aprobarFactura</bpmn:incoming>
+      <bpmn:outgoing>Flow_aprobarFactura_decisionEsRechazar</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionEsRechazar" name="Decision es rechazar?" default="Flow_decisionEsRechazar_facturaImporte2000_join">
+      <bpmn:incoming>Flow_aprobarFactura_decisionEsRechazar</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionEsRechazar_avisarAlProveedor</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionEsRechazar_facturaImporte2000_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="avisarAlProveedor" name="Avisar al proveedor">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionEsRechazar_avisarAlProveedor</bpmn:incoming>
+      <bpmn:outgoing>Flow_avisarAlProveedor_detenido</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="detenido" name="Detenido">
+      <bpmn:incoming>Flow_avisarAlProveedor_detenido</bpmn:incoming>
+      <bpmn:terminateEventDefinition />
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="facturaImporte2000_join">
+      <bpmn:incoming>Flow_decisionEsRechazar_facturaImporte2000_join</bpmn:incoming>
+      <bpmn:incoming>Flow_facturaImporte2000_facturaImporte2000_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_facturaImporte2000_join_pagarEnSap</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="pagarEnSap" name="Pagar en SAP">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_facturaImporte2000_join_pagarEnSap</bpmn:incoming>
+      <bpmn:outgoing>Flow_pagarEnSap_facturaPagada</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="facturaPagada" name="Factura pagada">
+      <bpmn:incoming>Flow_pagarEnSap_facturaPagada</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_extraerDatosDeLaFactura" sourceRef="Event_start" targetRef="extraerDatosDeLaFactura" />
+    <bpmn:sequenceFlow id="Flow_extraerDatosDeLaFactura_facturaImporte2000" sourceRef="extraerDatosDeLaFactura" targetRef="facturaImporte2000" />
+    <bpmn:sequenceFlow id="Flow_facturaImporte2000_aprobarFactura" name="Factura.importe &gt; 2000" sourceRef="facturaImporte2000" targetRef="aprobarFactura">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.factura.importe &gt; 2000</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_aprobarFactura_decisionEsRechazar" sourceRef="aprobarFactura" targetRef="decisionEsRechazar" />
+    <bpmn:sequenceFlow id="Flow_decisionEsRechazar_avisarAlProveedor" name="Decision es rechazar" sourceRef="decisionEsRechazar" targetRef="avisarAlProveedor">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "rechazar"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_avisarAlProveedor_detenido" sourceRef="avisarAlProveedor" targetRef="detenido" />
+    <bpmn:sequenceFlow id="Flow_decisionEsRechazar_facturaImporte2000_join" name="En otro caso" sourceRef="decisionEsRechazar" targetRef="facturaImporte2000_join" />
+    <bpmn:sequenceFlow id="Flow_facturaImporte2000_facturaImporte2000_join" name="En otro caso" sourceRef="facturaImporte2000" targetRef="facturaImporte2000_join" />
+    <bpmn:sequenceFlow id="Flow_facturaImporte2000_join_pagarEnSap" sourceRef="facturaImporte2000_join" targetRef="pagarEnSap" />
+    <bpmn:sequenceFlow id="Flow_pagarEnSap_facturaPagada" sourceRef="pagarEnSap" targetRef="facturaPagada" />
+  </bpmn:process>
+</bpmn:definitions>

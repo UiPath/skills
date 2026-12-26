@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="ToolLoans" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="tools" name="tools" type="string" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every day at 08:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="444ad417-fb64-4720-98f6-f7089455fec2" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getOverdueToolsFromAirtable</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-26T08:00:00Z/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="getOverdueToolsFromAirtable" name="Get overdue tools from Airtable">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getOverdueToolsFromAirtable</bpmn:incoming>
+      <bpmn:outgoing>Flow_getOverdueToolsFromAirtable_textCustomerThroughTwilio</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="textCustomerThroughTwilio" name="Text customer through Twilio">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getOverdueToolsFromAirtable_textCustomerThroughTwilio</bpmn:incoming>
+      <bpmn:outgoing>Flow_textCustomerThroughTwilio_shopCallsCustomer</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="shopCallsCustomer" name="Shop calls customer">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"c52fc0a9-8def-567f-b961-ac9e18cff7cc","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="c52fc0a9-8def-567f-b961-ac9e18cff7cc" />
+            <uipath:input name="taskTitle" type="string" value="Shop calls customer" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_textCustomerThroughTwilio_shopCallsCustomer</bpmn:incoming>
+      <bpmn:outgoing>Flow_shopCallsCustomer_emailItDesk</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="emailItDesk" name="Email IT desk">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_shopCallsCustomer_emailItDesk</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailItDesk_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_emailItDesk_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getOverdueToolsFromAirtable" sourceRef="Event_start" targetRef="getOverdueToolsFromAirtable" />
+    <bpmn:sequenceFlow id="Flow_getOverdueToolsFromAirtable_textCustomerThroughTwilio" sourceRef="getOverdueToolsFromAirtable" targetRef="textCustomerThroughTwilio" />
+    <bpmn:sequenceFlow id="Flow_textCustomerThroughTwilio_shopCallsCustomer" sourceRef="textCustomerThroughTwilio" targetRef="shopCallsCustomer" />
+    <bpmn:sequenceFlow id="Flow_shopCallsCustomer_emailItDesk" sourceRef="shopCallsCustomer" targetRef="emailItDesk" />
+    <bpmn:sequenceFlow id="Flow_emailItDesk_done" sourceRef="emailItDesk" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="FridgeAlarm" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="reading" name="reading" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="askFridgeTemperature_response" name="askFridgeTemperature_response" type="json" elementId="askFridgeTemperature" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every hour">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="1919af62-1d50-4ec5-bc40-c3b41fb28aac" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_askFridgeTemperature</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/PT1H</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="askFridgeTemperature" name="Ask fridge temperature">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="mode" type="string" value="manual" />
+            <uipath:input name="method" type="string" value="GET" />
+            <uipath:input name="url" type="string" value="" />
+            <uipath:input name="headers" type="json"><![CDATA[{}]]></uipath:input>
+            <uipath:input name="parameters" type="json"><![CDATA[{}]]></uipath:input>
+            <uipath:input name="body" type="json"><![CDATA[{}]]></uipath:input>
+          </uipath:context>
+          <uipath:output name="response" type="jsonSchema" source="=response" var="askFridgeTemperature_response" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_askFridgeTemperature</bpmn:incoming>
+      <bpmn:outgoing>Flow_askFridgeTemperature_technicianChecksFridge</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="technicianChecksFridge" name="Technician checks fridge">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"5994396c-1b9a-5268-a0eb-0e1e226f62c1","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="5994396c-1b9a-5268-a0eb-0e1e226f62c1" />
+            <uipath:input name="taskTitle" type="string" value="Technician checks fridge" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_askFridgeTemperature_technicianChecksFridge</bpmn:incoming>
+      <bpmn:outgoing>Flow_technicianChecksFridge_done</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onTimeout30Minutes" name="On timeout 30 minutes" attachedToRef="technicianChecksFridge">
+      <bpmn:outgoing>Flow_onTimeout30Minutes_tellHeadPharmacistOnTeams</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT30M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="tellHeadPharmacistOnTeams" name="Tell head pharmacist on Teams">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onTimeout30Minutes_tellHeadPharmacistOnTeams</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellHeadPharmacistOnTeams_told</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="told" name="Told">
+      <bpmn:incoming>Flow_tellHeadPharmacistOnTeams_told</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_technicianChecksFridge_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_askFridgeTemperature" sourceRef="Event_start" targetRef="askFridgeTemperature" />
+    <bpmn:sequenceFlow id="Flow_askFridgeTemperature_technicianChecksFridge" sourceRef="askFridgeTemperature" targetRef="technicianChecksFridge" />
+    <bpmn:sequenceFlow id="Flow_onTimeout30Minutes_tellHeadPharmacistOnTeams" sourceRef="onTimeout30Minutes" targetRef="tellHeadPharmacistOnTeams" />
+    <bpmn:sequenceFlow id="Flow_tellHeadPharmacistOnTeams_told" sourceRef="tellHeadPharmacistOnTeams" targetRef="told" />
+    <bpmn:sequenceFlow id="Flow_technicianChecksFridge_done" sourceRef="technicianChecksFridge" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

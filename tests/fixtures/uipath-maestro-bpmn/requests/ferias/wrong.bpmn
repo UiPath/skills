@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Request made" />
+  <bpmn:process id="Process_1" name="PedidosDeFerias" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="nome" name="nome" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="dias" name="dias" type="integer" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Request made">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="10308186-4777-408d-af4f-c0f5a1455c32" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_dias15</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="dias15" name="Dias &gt;= 15?" default="Flow_dias15_dias15_join">
+      <bpmn:incoming>Flow_Event_start_dias15</bpmn:incoming>
+      <bpmn:outgoing>Flow_dias15_recursosHumanosAprovamFerias</bpmn:outgoing>
+      <bpmn:outgoing>Flow_dias15_dias15_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="recursosHumanosAprovamFerias" name="Recursos humanos aprovam férias">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"9d47dbf4-f285-504a-9a29-99d89cb6420d","fields":[],"outcomes":[{"id":"termin","name":"Terminé","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="9d47dbf4-f285-504a-9a29-99d89cb6420d" />
+            <uipath:input name="taskTitle" type="string" value="Recursos humanos aprovam férias" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_dias15_recursosHumanosAprovamFerias</bpmn:incoming>
+      <bpmn:outgoing>Flow_recursosHumanosAprovamFerias_dias15_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="dias15_join">
+      <bpmn:incoming>Flow_recursosHumanosAprovamFerias_dias15_join</bpmn:incoming>
+      <bpmn:incoming>Flow_dias15_dias15_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_dias15_join_chefeAprovaFerias</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="chefeAprovaFerias" name="Chefe aprova férias">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"d94f50a0-7fdd-586b-849e-8569857aba52","fields":[],"outcomes":[{"id":"termin","name":"Terminé","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="d94f50a0-7fdd-586b-849e-8569857aba52" />
+            <uipath:input name="taskTitle" type="string" value="Chefe aprova férias" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_dias15_join_chefeAprovaFerias</bpmn:incoming>
+      <bpmn:outgoing>Flow_chefeAprovaFerias_registarFeriasNoWorkday</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="registarFeriasNoWorkday" name="Registar férias no Workday">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_chefeAprovaFerias_registarFeriasNoWorkday</bpmn:incoming>
+      <bpmn:outgoing>Flow_registarFeriasNoWorkday_termine</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="termine" name="Terminé">
+      <bpmn:incoming>Flow_registarFeriasNoWorkday_termine</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_dias15" sourceRef="Event_start" targetRef="dias15" />
+    <bpmn:sequenceFlow id="Flow_dias15_recursosHumanosAprovamFerias" name="Dias &gt;= 15" sourceRef="dias15" targetRef="recursosHumanosAprovamFerias">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.dias &gt;= 15</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_recursosHumanosAprovamFerias_dias15_join" sourceRef="recursosHumanosAprovamFerias" targetRef="dias15_join" />
+    <bpmn:sequenceFlow id="Flow_dias15_dias15_join" name="Sinon" sourceRef="dias15" targetRef="dias15_join" />
+    <bpmn:sequenceFlow id="Flow_dias15_join_chefeAprovaFerias" sourceRef="dias15_join" targetRef="chefeAprovaFerias" />
+    <bpmn:sequenceFlow id="Flow_chefeAprovaFerias_registarFeriasNoWorkday" sourceRef="chefeAprovaFerias" targetRef="registarFeriasNoWorkday" />
+    <bpmn:sequenceFlow id="Flow_registarFeriasNoWorkday_termine" sourceRef="registarFeriasNoWorkday" targetRef="termine" />
+  </bpmn:process>
+</bpmn:definitions>

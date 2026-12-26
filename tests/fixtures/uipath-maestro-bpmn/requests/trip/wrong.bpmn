@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="TripBooking" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="chargeCustomer_processResponse" name="chargeCustomer_processResponse" type="json" elementId="chargeCustomer" />
+        <uipath:inputOutput id="emailItinerary_processResponse" name="emailItinerary_processResponse" type="json" elementId="emailItinerary" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Trip booked">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="7740e348-a6b4-4da2-9f3f-d8646decb845" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_chargeCustomer</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="chargeCustomer" name="Charge customer">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="chargeCustomer_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_chargeCustomer</bpmn:incoming>
+      <bpmn:outgoing>Flow_chargeCustomer_chargeCardWithStripe</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="chargeCardWithStripe" name="Charge card with Stripe">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_chargeCustomer_chargeCardWithStripe</bpmn:incoming>
+      <bpmn:outgoing>Flow_chargeCardWithStripe_emailItinerary</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:serviceTask id="emailItinerary" name="Email itinerary">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="emailItinerary_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_chargeCardWithStripe_emailItinerary</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailItinerary_reserveFlight</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="reserveFlight" name="Reserve flight">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_emailItinerary_reserveFlight</bpmn:incoming>
+      <bpmn:outgoing>Flow_reserveFlight_reserveHotel</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="reserveFlight">
+      <bpmn:outgoing>Flow_onError_cancelFlight</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="cancelFlight" name="Cancel flight">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError_cancelFlight</bpmn:incoming>
+      <bpmn:outgoing>Flow_cancelFlight_chargeCardAgain</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="chargeCardAgain" name="Charge card again">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_cancelFlight_chargeCardAgain</bpmn:incoming>
+      <bpmn:outgoing>Flow_chargeCardAgain_onErrorDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="onErrorDone">
+      <bpmn:incoming>Flow_chargeCardAgain_onErrorDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="reserveHotel" name="Reserve hotel">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_reserveFlight_reserveHotel</bpmn:incoming>
+      <bpmn:outgoing>Flow_reserveHotel_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError2" name="On error" attachedToRef="reserveHotel">
+      <bpmn:outgoing>Flow_onError2_cancelTheCar</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="cancelTheCar" name="Cancel the car">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError2_cancelTheCar</bpmn:incoming>
+      <bpmn:outgoing>Flow_cancelTheCar_onErrorDone2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="onErrorDone2">
+      <bpmn:incoming>Flow_cancelTheCar_onErrorDone2</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_reserveHotel_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_chargeCustomer" sourceRef="Event_start" targetRef="chargeCustomer" />
+    <bpmn:sequenceFlow id="Flow_chargeCustomer_chargeCardWithStripe" sourceRef="chargeCustomer" targetRef="chargeCardWithStripe" />
+    <bpmn:sequenceFlow id="Flow_chargeCardWithStripe_emailItinerary" sourceRef="chargeCardWithStripe" targetRef="emailItinerary" />
+    <bpmn:sequenceFlow id="Flow_emailItinerary_reserveFlight" sourceRef="emailItinerary" targetRef="reserveFlight" />
+    <bpmn:sequenceFlow id="Flow_onError_cancelFlight" sourceRef="onError" targetRef="cancelFlight" />
+    <bpmn:sequenceFlow id="Flow_cancelFlight_chargeCardAgain" sourceRef="cancelFlight" targetRef="chargeCardAgain" />
+    <bpmn:sequenceFlow id="Flow_chargeCardAgain_onErrorDone" sourceRef="chargeCardAgain" targetRef="onErrorDone" />
+    <bpmn:sequenceFlow id="Flow_reserveFlight_reserveHotel" sourceRef="reserveFlight" targetRef="reserveHotel" />
+    <bpmn:sequenceFlow id="Flow_onError2_cancelTheCar" sourceRef="onError2" targetRef="cancelTheCar" />
+    <bpmn:sequenceFlow id="Flow_cancelTheCar_onErrorDone2" sourceRef="cancelTheCar" targetRef="onErrorDone2" />
+    <bpmn:sequenceFlow id="Flow_reserveHotel_done" sourceRef="reserveHotel" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

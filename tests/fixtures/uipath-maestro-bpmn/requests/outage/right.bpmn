@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Something breaks" />
+  <bpmn:process id="Process_1" name="OutageAlerts" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="service" name="service" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="affectedUsers" name="affectedUsers" type="integer" elementId="Process_1" />
+        <uipath:inputOutput id="siteDown" name="siteDown" type="boolean" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Something breaks">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="992efe41-6659-4708-b36b-753e7339799d" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_siteDownIsTrueOr</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="siteDownIsTrueOr" name="Site down is true or affected users &gt;= 100?" default="Flow_siteDownIsTrueOr_createJiraTicket">
+      <bpmn:incoming>Flow_Event_start_siteDownIsTrueOr</bpmn:incoming>
+      <bpmn:outgoing>Flow_siteDownIsTrueOr_pageEngineerOnCallIn</bpmn:outgoing>
+      <bpmn:outgoing>Flow_siteDownIsTrueOr_createJiraTicket</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="pageEngineerOnCallIn" name="Page engineer on call in Opsgenie">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_siteDownIsTrueOr_pageEngineerOnCallIn</bpmn:incoming>
+      <bpmn:outgoing>Flow_pageEngineerOnCallIn_postIncidentInSlackChannel</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="postIncidentInSlackChannel" name="Post incident in Slack channel">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_pageEngineerOnCallIn_postIncidentInSlackChannel</bpmn:incoming>
+      <bpmn:outgoing>Flow_postIncidentInSlackChannel_siteDownIsTrueOr_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="createJiraTicket" name="Create Jira ticket">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_siteDownIsTrueOr_createJiraTicket</bpmn:incoming>
+      <bpmn:outgoing>Flow_createJiraTicket_siteDownIsTrueOr_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="siteDownIsTrueOr_join">
+      <bpmn:incoming>Flow_postIncidentInSlackChannel_siteDownIsTrueOr_join</bpmn:incoming>
+      <bpmn:incoming>Flow_createJiraTicket_siteDownIsTrueOr_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_siteDownIsTrueOr_join_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_siteDownIsTrueOr_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_siteDownIsTrueOr" sourceRef="Event_start" targetRef="siteDownIsTrueOr" />
+    <bpmn:sequenceFlow id="Flow_siteDownIsTrueOr_pageEngineerOnCallIn" name="Site down is true or affected users &gt;= 100" sourceRef="siteDownIsTrueOr" targetRef="pageEngineerOnCallIn">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.siteDown == true || vars.affectedUsers &gt;= 100</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_pageEngineerOnCallIn_postIncidentInSlackChannel" sourceRef="pageEngineerOnCallIn" targetRef="postIncidentInSlackChannel" />
+    <bpmn:sequenceFlow id="Flow_siteDownIsTrueOr_createJiraTicket" name="Otherwise" sourceRef="siteDownIsTrueOr" targetRef="createJiraTicket" />
+    <bpmn:sequenceFlow id="Flow_postIncidentInSlackChannel_siteDownIsTrueOr_join" sourceRef="postIncidentInSlackChannel" targetRef="siteDownIsTrueOr_join" />
+    <bpmn:sequenceFlow id="Flow_createJiraTicket_siteDownIsTrueOr_join" sourceRef="createJiraTicket" targetRef="siteDownIsTrueOr_join" />
+    <bpmn:sequenceFlow id="Flow_siteDownIsTrueOr_join_done" sourceRef="siteDownIsTrueOr_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

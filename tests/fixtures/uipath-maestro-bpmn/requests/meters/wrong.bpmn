@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Mail arrives (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="MeterReadings" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="readings" name="readings" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="getReadings_response" name="getReadings_response" type="json" elementId="getReadings" />
+        <uipath:inputOutput id="getReadings_Error" name="getReadings_Error" type="json" elementId="getReadings" />
+        <uipath:inputOutput id="emailNetworkTeam_processResponse" name="emailNetworkTeam_processResponse" type="json" elementId="emailNetworkTeam" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Mail arrives">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="349a2df0-02c0-4311-ade0-5cc6341062c3" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getReadings</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="getReadings" name="Get readings" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="getReadings_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="getReadings_Error" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getReadings</bpmn:incoming>
+      <bpmn:outgoing>Flow_getReadings_emailNetworkTeam</bpmn:outgoing>
+      <bpmn:script></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:serviceTask id="emailNetworkTeam" name="Email network team">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="emailNetworkTeam_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getReadings_emailNetworkTeam</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailNetworkTeam_forEachReading</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:subProcess id="forEachReading" name="For each reading">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="addReadingToQueue_response" name="addReadingToQueue_response" type="json" elementId="addReadingToQueue" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_emailNetworkTeam_forEachReading</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachReading_done</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="true">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.readings" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachReading_start">
+        <bpmn:outgoing>Flow_forEachReading_start_addReadingToQueue</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="addReadingToQueue" name="Add reading to queue">
+        <bpmn:extensionElements>
+          <uipath:activity version="v1">
+            <uipath:type value="Orchestrator.CreateAndWaitForQueueItem" version="v2" />
+            <uipath:input name="ItemData" type="json" target="body"><![CDATA[{}]]></uipath:input>
+            <uipath:output name="response" type="Orchestrator.CreateQueueItem" source="=result" var="addReadingToQueue_response" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachReading_start_addReadingToQueue</bpmn:incoming>
+        <bpmn:outgoing>Flow_addReadingToQueue_forEachReading_end</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="forEachReading_end">
+        <bpmn:incoming>Flow_addReadingToQueue_forEachReading_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachReading_start_addReadingToQueue" sourceRef="forEachReading_start" targetRef="addReadingToQueue" />
+      <bpmn:sequenceFlow id="Flow_addReadingToQueue_forEachReading_end" sourceRef="addReadingToQueue" targetRef="forEachReading_end" />
+    </bpmn:subProcess>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_forEachReading_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getReadings" sourceRef="Event_start" targetRef="getReadings" />
+    <bpmn:sequenceFlow id="Flow_getReadings_emailNetworkTeam" sourceRef="getReadings" targetRef="emailNetworkTeam" />
+    <bpmn:sequenceFlow id="Flow_emailNetworkTeam_forEachReading" sourceRef="emailNetworkTeam" targetRef="forEachReading" />
+    <bpmn:sequenceFlow id="Flow_forEachReading_done" sourceRef="forEachReading" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

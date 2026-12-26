@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="RentStatements" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="tenants" name="tenants" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="statement" name="statement" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="problem" name="problem" type="string" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every month on the 1st at 6:00 UTC">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="edc34791-289c-44b7-9ff7-ede9869d7b17" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getTenantsFromAirtable</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2027-01-01T06:00:00Z/P1M</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="getTenantsFromAirtable" name="Get tenants from Airtable">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getTenantsFromAirtable</bpmn:incoming>
+      <bpmn:outgoing>Flow_getTenantsFromAirtable_forEachTenant</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:subProcess id="forEachTenant" name="For each tenant">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="failure" name="Error" type="jsonSchema" elementId="onError">{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"detail":{"type":"string"},"category":{"type":"string"},"status":{"type":"number"},"element":{"type":"string"}}}</uipath:inputOutput>
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getTenantsFromAirtable_forEachTenant</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachTenant_emailJoanWhatWentWrong</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.tenants" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachTenant_start">
+        <bpmn:outgoing>Flow_forEachTenant_start_handleTenant</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:subProcess id="handleTenant" name="Handle tenant">
+        <bpmn:extensionElements>
+          <uipath:variables version="v1">
+            <uipath:inputOutput id="makeRentstatementPdf_processResponse" name="makeRentstatementPdf_processResponse" type="json" elementId="makeRentstatementPdf" />
+          </uipath:variables>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachTenant_start_handleTenant</bpmn:incoming>
+        <bpmn:outgoing>Flow_handleTenant_forEachTenant_end</bpmn:outgoing>
+        <bpmn:startEvent id="handleTenant_start">
+          <bpmn:outgoing>Flow_handleTenant_start_makeRentstatementPdf</bpmn:outgoing>
+        </bpmn:startEvent>
+        <bpmn:serviceTask id="makeRentstatementPdf" name="Make RentStatement PDF">
+          <bpmn:extensionElements>
+            <uipath:activity version="v1">
+              <uipath:type value="Orchestrator.StartJob" version="v2" />
+              <uipath:context>
+                <uipath:input name="folderPath" type="string" value="Shared" />
+                <uipath:input name="name" type="string" value="UNBOUND" />
+              </uipath:context>
+              <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+              <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="makeRentstatementPdf_processResponse" />
+              <uipath:output name="statement" type="string" source="=js:vars.makeRentstatementPdf_processResponse.statement" var="statement" custom="true" />
+            </uipath:activity>
+          </bpmn:extensionElements>
+          <bpmn:incoming>Flow_handleTenant_start_makeRentstatementPdf</bpmn:incoming>
+          <bpmn:outgoing>Flow_makeRentstatementPdf_emailStatementToTenant</bpmn:outgoing>
+        </bpmn:serviceTask>
+        <bpmn:sendTask id="emailStatementToTenant" name="Email statement to tenant">
+          <bpmn:extensionElements>
+            <uipath:tags>
+              <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+            </uipath:tags>
+          </bpmn:extensionElements>
+          <bpmn:incoming>Flow_makeRentstatementPdf_emailStatementToTenant</bpmn:incoming>
+          <bpmn:outgoing>Flow_emailStatementToTenant_handleTenant_end</bpmn:outgoing>
+        </bpmn:sendTask>
+        <bpmn:endEvent id="handleTenant_end">
+          <bpmn:incoming>Flow_emailStatementToTenant_handleTenant_end</bpmn:incoming>
+        </bpmn:endEvent>
+        <bpmn:sequenceFlow id="Flow_handleTenant_start_makeRentstatementPdf" sourceRef="handleTenant_start" targetRef="makeRentstatementPdf" />
+        <bpmn:sequenceFlow id="Flow_makeRentstatementPdf_emailStatementToTenant" sourceRef="makeRentstatementPdf" targetRef="emailStatementToTenant" />
+        <bpmn:sequenceFlow id="Flow_emailStatementToTenant_handleTenant_end" sourceRef="emailStatementToTenant" targetRef="handleTenant_end" />
+      </bpmn:subProcess>
+      <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="handleTenant">
+        <bpmn:extensionElements>
+          <uipath:activity version="v1">
+            <uipath:type value="uipath:Activity" version="v1" />
+            <uipath:output name="Error" type="jsonSchema" source="=Error" var="failure" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:outgoing>Flow_onError_setProblem</bpmn:outgoing>
+        <bpmn:errorEventDefinition />
+      </bpmn:boundaryEvent>
+      <bpmn:task id="setProblem" name="Set problem">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="problem" type="string" source="=js:&quot;&quot; + iterator[0].item.name + &quot;: &quot; + vars.failure.message" var="problem" custom="true" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_onError_setProblem</bpmn:incoming>
+        <bpmn:outgoing>Flow_setProblem_recordProblem</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:sendTask id="recordProblem" name="Record problem">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_setProblem_recordProblem</bpmn:incoming>
+        <bpmn:outgoing>Flow_recordProblem_onErrorDone</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="onErrorDone">
+        <bpmn:incoming>Flow_recordProblem_onErrorDone</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:endEvent id="forEachTenant_end">
+        <bpmn:incoming>Flow_handleTenant_forEachTenant_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachTenant_start_handleTenant" sourceRef="forEachTenant_start" targetRef="handleTenant" />
+      <bpmn:sequenceFlow id="Flow_onError_setProblem" sourceRef="onError" targetRef="setProblem" />
+      <bpmn:sequenceFlow id="Flow_setProblem_recordProblem" sourceRef="setProblem" targetRef="recordProblem" />
+      <bpmn:sequenceFlow id="Flow_recordProblem_onErrorDone" sourceRef="recordProblem" targetRef="onErrorDone" />
+      <bpmn:sequenceFlow id="Flow_handleTenant_forEachTenant_end" sourceRef="handleTenant" targetRef="forEachTenant_end" />
+    </bpmn:subProcess>
+    <bpmn:sendTask id="emailJoanWhatWentWrong" name="Email Joan what went wrong">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_forEachTenant_emailJoanWhatWentWrong</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailJoanWhatWentWrong_statementsSent</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="statementsSent" name="Statements sent">
+      <bpmn:incoming>Flow_emailJoanWhatWentWrong_statementsSent</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getTenantsFromAirtable" sourceRef="Event_start" targetRef="getTenantsFromAirtable" />
+    <bpmn:sequenceFlow id="Flow_getTenantsFromAirtable_forEachTenant" sourceRef="getTenantsFromAirtable" targetRef="forEachTenant" />
+    <bpmn:sequenceFlow id="Flow_forEachTenant_emailJoanWhatWentWrong" sourceRef="forEachTenant" targetRef="emailJoanWhatWentWrong" />
+    <bpmn:sequenceFlow id="Flow_emailJoanWhatWentWrong_statementsSent" sourceRef="emailJoanWhatWentWrong" targetRef="statementsSent" />
+  </bpmn:process>
+</bpmn:definitions>

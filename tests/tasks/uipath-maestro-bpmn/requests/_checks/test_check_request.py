@@ -1,0 +1,124 @@
+"""Every request has a process that is right and one that is wrong; the checks tell them apart.
+
+The processes in ``tests/fixtures/uipath-maestro-bpmn/requests`` were built from pseudocode written for the request. They
+hold no diagram, because no check here looks at one.
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+TASKS = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(TASKS), str(TASKS / "requests")]
+
+from _checks.check_request import KINDS, judge  # noqa: E402
+from _checks.process import Graph, read_process, size  # noqa: E402
+from _checks.requests import REQUESTS  # noqa: E402
+
+BUILT = TASKS.parents[1] / "fixtures" / "uipath-maestro-bpmn" / "requests"
+
+
+def missed(request: str, path: Path) -> list[str]:
+    return [f"{kind}: {need}" for kind, need, met in judge(request, path) if not met]
+
+
+@pytest.mark.parametrize("request_name", REQUESTS)
+def test_the_right_process_meets_every_need(request_name: str) -> None:
+    assert missed(request_name, BUILT / request_name / "right.bpmn") == []
+
+
+@pytest.mark.parametrize("request_name", REQUESTS)
+def test_the_wrong_process_is_refused(request_name: str) -> None:
+    assert len(missed(request_name, BUILT / request_name / "wrong.bpmn")) >= 3
+
+
+@pytest.mark.parametrize("request_name", REQUESTS)
+def test_every_need_can_fail(request_name: str) -> None:
+    """A need that every process meets says nothing: some process here, for this request or another, must miss it."""
+    needs = {f"{kind}: {need}" for kind, need, _ in judge(request_name, BUILT / request_name / "right.bpmn")}
+    for path in sorted(BUILT.glob("*/*.bpmn"), key=lambda p: p.parent.name != request_name):
+        needs -= set(missed(request_name, path))
+        if not needs:
+            return
+    assert not needs
+
+
+@pytest.mark.parametrize("request_name", REQUESTS)
+def test_the_eval_exists_and_names_the_process(request_name: str) -> None:
+    text = (TASKS / "requests" / request_name / f"{request_name}.yaml").read_text(encoding="utf-8")
+    name = REQUESTS[request_name][0]
+    assert text.count(name) >= 2, f"{name} is not in the request and its presence check"
+    kinds = {kind for kind, _, _ in judge(request_name, BUILT / request_name / "right.bpmn")}
+    for flag, kind in KINDS.items():
+        assert (f"check_request.py {request_name} --kind {flag}" in text) == (kind in kinds)
+
+
+def grade(tmp_path: Path, built: str, *args: str) -> list[str]:
+    folder = tmp_path / "ShoeReturns"
+    folder.mkdir()
+    shutil.copy(BUILT / "returns" / built, folder / "ShoeReturns.bpmn")
+    command = [sys.executable, str(Path(__file__).with_name("check_request.py")), "returns", *args]
+    done = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    return done.stdout.splitlines()
+
+
+def test_the_first_line_is_the_share_that_is_met(tmp_path: Path) -> None:
+    lines = grade(tmp_path, "right.bpmn")
+    assert lines[0] == "1.000" and lines[-1].endswith(" elements") and len(lines) == 2
+
+
+def test_what_is_not_met_is_named(tmp_path: Path) -> None:
+    lines = grade(tmp_path, "wrong.bpmn", "--kind", "behavior")
+    assert 0 <= float(lines[0]) < 1 and lines[1].startswith("not met: ")
+
+
+HEAD = (
+    '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn">'
+    '<bpmn:process id="p">'
+)
+TAIL = "</bpmn:process></bpmn:definitions>"
+
+
+def graph(tmp_path: Path, body: str, lenient: bool = False) -> Graph:
+    path = tmp_path / "x.bpmn"
+    path.write_text(HEAD + body + TAIL, encoding="utf-8")
+    return Graph(path, lenient=lenient)
+
+
+def test_a_box_that_names_its_connector_is_that_app(tmp_path: Path) -> None:
+    box = '<bpmn:task id="a" name="Send digest (uipath-salesforce-slack / send-message-to-channel, unresolved)"/>'
+    assert graph(tmp_path, box).n["a"]["type"] == "Intsvc.ActivityExecution"
+
+
+def test_a_plain_box_is_no_element_but_still_does_its_work(tmp_path: Path) -> None:
+    box = '<bpmn:sendTask id="a" name="Email the customer"/><bpmn:userTask id="b" name="Look at the shoes"/>'
+    assert [x["type"] for x in graph(tmp_path, box).n.values()] == [None, None]
+    assert [x["type"] for x in graph(tmp_path, box, lenient=True).n.values()] == ["Intsvc.ActivityExecution", "Actions.HITL"]
+
+
+def test_an_event_that_names_its_connector_waits_for_that_app(tmp_path: Path) -> None:
+    event = '<bpmn:startEvent id="s" name="New permit (uipath-bamboohr-bamboohr)"><bpmn:messageEventDefinition/></bpmn:startEvent>'
+    assert "Wait for connector" in graph(tmp_path, event).n["s"]["name"]
+
+
+def test_size_counts_boxes_events_and_choices_but_no_joins(tmp_path: Path) -> None:
+    body = (
+        '<bpmn:startEvent id="s"/><bpmn:exclusiveGateway id="g"/><bpmn:task id="a"/><bpmn:task id="b"/>'
+        '<bpmn:exclusiveGateway id="j"/><bpmn:subProcess id="u"><bpmn:task id="c"/></bpmn:subProcess><bpmn:endEvent id="e"/>'
+    )
+    arrows = ["s g", "g a", "g b", "a j", "b j", "j u", "u e"]
+    body += "".join(
+        f'<bpmn:sequenceFlow id="f{i}" sourceRef="{x.split()[0]}" targetRef="{x.split()[1]}"/>' for i, x in enumerate(arrows)
+    )
+    assert size(graph(tmp_path, body)) == 7
+
+
+def test_the_right_and_the_wrong_process_can_be_read(tmp_path: Path) -> None:
+    for path in BUILT.glob("*/*.bpmn"):
+        assert size(read_process(path)[0].g) >= 4

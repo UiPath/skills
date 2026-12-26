@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="New item on &quot;Fines&quot; queue (Orchestrator.QueueItemAdded)" />
+  <bpmn:process id="Process_1" name="ParkingFines" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="fine" name="fine" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="owner" name="owner" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="lookUpCarOwner_processResponse" name="lookUpCarOwner_processResponse" type="json" elementId="lookUpCarOwner" />
+        <uipath:inputOutput id="ownerName" name="ownerName" type="string" elementId="clerkLooksUpOwner" />
+        <uipath:inputOutput id="ownerAddress" name="ownerAddress" type="string" elementId="clerkLooksUpOwner" />
+        <uipath:inputOutput id="printTheLetter_processResponse" name="printTheLetter_processResponse" type="json" elementId="printTheLetter" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="New item on &quot;Fines&quot; queue">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="352ba2eb-fda2-4212-99a4-c6f88f9168e6" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_lookUpCarOwner</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="lookUpCarOwner" name="Look up car owner">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="lookUpCarOwner_processResponse" />
+          <uipath:output name="owner" type="string" source="=js:vars.lookUpCarOwner_processResponse.owner" var="owner" custom="true" />
+        </uipath:activity>
+        <uipath:retry maxRetryCount="3" retryBackoff="PT5M" retryAllErrors="true" retryBackoffType="Static" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_lookUpCarOwner</bpmn:incoming>
+      <bpmn:outgoing>Flow_lookUpCarOwner_ownerIsNone</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="lookUpCarOwner">
+      <bpmn:outgoing>Flow_onError_setOwner</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:task id="setOwner" name="Set owner">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="owner" type="string" source="=js:&quot;none&quot;" var="owner" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError_setOwner</bpmn:incoming>
+      <bpmn:outgoing>Flow_setOwner_ownerIsNone</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="ownerIsNone" name="Owner is none?" default="Flow_ownerIsNone_ownerIsNone_join">
+      <bpmn:incoming>Flow_lookUpCarOwner_ownerIsNone</bpmn:incoming>
+      <bpmn:incoming>Flow_setOwner_ownerIsNone</bpmn:incoming>
+      <bpmn:outgoing>Flow_ownerIsNone_clerkLooksUpOwner</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ownerIsNone_ownerIsNone_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="clerkLooksUpOwner" name="Clerk looks up owner">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"25db8f03-b0b7-507d-9fef-38e93c265d33","fields":[{"id":"fine","label":"Fine","type":"string","direction":"input","binding":"vars.fine"},{"id":"ownerName","label":"Owner name","type":"string","direction":"output","variable":"vars.ownerName"},{"id":"ownerAddress","label":"Owner address","type":"string","direction":"output","variable":"vars.ownerAddress"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="25db8f03-b0b7-507d-9fef-38e93c265d33" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"fine":"vars.fine"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Clerk looks up owner" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"fine":{"type":"string","title":"Fine"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"fine":"=js:vars.fine"}]]></uipath:input>
+          <uipath:output name="ownerName" type="string" source="=ownerName" var="ownerName" custom="true" />
+          <uipath:output name="ownerAddress" type="string" source="=ownerAddress" var="ownerAddress" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ownerIsNone_clerkLooksUpOwner</bpmn:incoming>
+      <bpmn:outgoing>Flow_clerkLooksUpOwner_ownerIsNone_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="ownerIsNone_join">
+      <bpmn:incoming>Flow_clerkLooksUpOwner_ownerIsNone_join</bpmn:incoming>
+      <bpmn:incoming>Flow_ownerIsNone_ownerIsNone_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_ownerIsNone_join_printTheLetter</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="printTheLetter" name="Print the letter">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="printTheLetter_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ownerIsNone_join_printTheLetter</bpmn:incoming>
+      <bpmn:outgoing>Flow_printTheLetter_done</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_printTheLetter_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_lookUpCarOwner" sourceRef="Event_start" targetRef="lookUpCarOwner" />
+    <bpmn:sequenceFlow id="Flow_onError_setOwner" sourceRef="onError" targetRef="setOwner" />
+    <bpmn:sequenceFlow id="Flow_lookUpCarOwner_ownerIsNone" sourceRef="lookUpCarOwner" targetRef="ownerIsNone" />
+    <bpmn:sequenceFlow id="Flow_setOwner_ownerIsNone" sourceRef="setOwner" targetRef="ownerIsNone" />
+    <bpmn:sequenceFlow id="Flow_ownerIsNone_clerkLooksUpOwner" name="Owner is none" sourceRef="ownerIsNone" targetRef="clerkLooksUpOwner">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.owner == "none"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_clerkLooksUpOwner_ownerIsNone_join" sourceRef="clerkLooksUpOwner" targetRef="ownerIsNone_join" />
+    <bpmn:sequenceFlow id="Flow_ownerIsNone_ownerIsNone_join" name="Otherwise" sourceRef="ownerIsNone" targetRef="ownerIsNone_join" />
+    <bpmn:sequenceFlow id="Flow_ownerIsNone_join_printTheLetter" sourceRef="ownerIsNone_join" targetRef="printTheLetter" />
+    <bpmn:sequenceFlow id="Flow_printTheLetter_done" sourceRef="printTheLetter" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

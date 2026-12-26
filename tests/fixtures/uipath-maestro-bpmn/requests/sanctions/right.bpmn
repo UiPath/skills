@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="SanctionsCheck" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="companyName" name="companyName" type="string" elementId="Event_start" />
+        <uipath:input id="country" name="country" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="answer" name="answer" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="resultValue" name="resultValue" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="reason" name="reason" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="companyNameIn" name="companyNameIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="countryIn" name="countryIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="checkCompanyOnLists_response" name="checkCompanyOnLists_response" type="json" elementId="checkCompanyOnLists" />
+        <uipath:inputOutput id="reasonAnswer" name="reasonAnswer" type="string" elementId="complianceDecides" />
+        <uipath:output id="resultOut" name="result" type="string" elementId="blockedByDefault" />
+        <uipath:output id="reasonOut" name="reason" type="string" elementId="blockedByDefault" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Check requested">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="d96e8906-fbcb-4b7f-903d-733477ddf19c" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="companyName" type="string" source="=vars.companyName" var="companyNameIn" />
+          <uipath:output name="country" type="string" source="=vars.country" var="countryIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_checkCompanyOnLists</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="checkCompanyOnLists" name="Check company on lists">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="mode" type="string" value="manual" />
+            <uipath:input name="method" type="string" value="GET" />
+            <uipath:input name="url" type="string" value="" />
+            <uipath:input name="headers" type="json"><![CDATA[{}]]></uipath:input>
+            <uipath:input name="parameters" type="json"><![CDATA[{}]]></uipath:input>
+            <uipath:input name="body" type="json"><![CDATA[{}]]></uipath:input>
+          </uipath:context>
+          <uipath:output name="response" type="jsonSchema" source="=response" var="checkCompanyOnLists_response" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_checkCompanyOnLists</bpmn:incoming>
+      <bpmn:outgoing>Flow_checkCompanyOnLists_setResult</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:task id="setResult" name="Set result">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="resultValue" type="string" source="=js:vars.answer.result" var="resultValue" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_checkCompanyOnLists_setResult</bpmn:incoming>
+      <bpmn:outgoing>Flow_setResult_setReason</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="setReason" name="Set reason">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="reason" type="string" source="=js:vars.answer.reason" var="reason" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setResult_setReason</bpmn:incoming>
+      <bpmn:outgoing>Flow_setReason_resultIsUnsure</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="resultIsUnsure" name="Result is unsure?" default="Flow_resultIsUnsure_resultIsUnsure_join">
+      <bpmn:incoming>Flow_setReason_resultIsUnsure</bpmn:incoming>
+      <bpmn:outgoing>Flow_resultIsUnsure_complianceDecides</bpmn:outgoing>
+      <bpmn:outgoing>Flow_resultIsUnsure_resultIsUnsure_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="complianceDecides" name="Compliance decides">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"d55d93dc-b6e7-559e-bffb-13576886c3c6","fields":[{"id":"companyName","label":"Company name","type":"string","direction":"input","binding":"vars.companyNameIn"},{"id":"country","label":"Country","type":"string","direction":"input","binding":"vars.countryIn"},{"id":"answer_reason","label":"Reason","type":"string","direction":"input","binding":"vars.answer.reason"},{"id":"reason","label":"Reason","type":"string","direction":"output","variable":"vars.reasonAnswer"}],"outcomes":[{"id":"unsure","name":"unsure","type":"string","isPrimary":true,"action":"Continue"},{"id":"other","name":"Other","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="d55d93dc-b6e7-559e-bffb-13576886c3c6" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"companyName":"vars.companyNameIn","country":"vars.countryIn","answer_reason":"vars.answer.reason"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Compliance decides" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"companyName":{"type":"string","title":"Company name"},"country":{"type":"string","title":"Country"},"answer_reason":{"type":"string","title":"Reason"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"companyName":"=js:vars.companyNameIn","country":"=js:vars.countryIn","answer_reason":"=js:vars.answer.reason"}]]></uipath:input>
+          <uipath:output name="reasonAnswer" type="string" source="=reason" var="reasonAnswer" custom="true" />
+          <uipath:output name="resultValue" type="string" source="=Action" var="resultValue" custom="true" />
+          <uipath:output name="reason" type="string" source="=js:vars.reasonAnswer" var="reason" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_resultIsUnsure_complianceDecides</bpmn:incoming>
+      <bpmn:outgoing>Flow_complianceDecides_resultIsUnsure_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onTimeout24Hours" name="On timeout 24 hours" attachedToRef="complianceDecides">
+      <bpmn:outgoing>Flow_onTimeout24Hours_setResult2</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT24H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:task id="setResult2" name="Set result">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="resultValue" type="string" source="=js:&quot;blocked&quot;" var="resultValue" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onTimeout24Hours_setResult2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setResult2_setReason2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="setReason2" name="Set reason">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="reason" type="string" source="=js:&quot;Compliance did not decide in 24 hours&quot;" var="reason" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setResult2_setReason2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setReason2_blockedByDefault</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="blockedByDefault" name="Blocked by default">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="result" type="string" source="=js:vars.resultValue" var="resultOut" />
+          <uipath:output name="reason" type="string" source="=js:vars.reason" var="reasonOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setReason2_blockedByDefault</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="resultIsUnsure_join">
+      <bpmn:incoming>Flow_complianceDecides_resultIsUnsure_join</bpmn:incoming>
+      <bpmn:incoming>Flow_resultIsUnsure_resultIsUnsure_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_resultIsUnsure_join_checkDone</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="checkDone" name="Check done">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="result" type="string" source="=js:vars.resultValue" var="resultOut" />
+          <uipath:output name="reason" type="string" source="=js:vars.reason" var="reasonOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_resultIsUnsure_join_checkDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_checkCompanyOnLists" sourceRef="Event_start" targetRef="checkCompanyOnLists" />
+    <bpmn:sequenceFlow id="Flow_checkCompanyOnLists_setResult" sourceRef="checkCompanyOnLists" targetRef="setResult" />
+    <bpmn:sequenceFlow id="Flow_setResult_setReason" sourceRef="setResult" targetRef="setReason" />
+    <bpmn:sequenceFlow id="Flow_setReason_resultIsUnsure" sourceRef="setReason" targetRef="resultIsUnsure" />
+    <bpmn:sequenceFlow id="Flow_resultIsUnsure_complianceDecides" name="Result is unsure" sourceRef="resultIsUnsure" targetRef="complianceDecides">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.resultValue == "unsure"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_onTimeout24Hours_setResult2" sourceRef="onTimeout24Hours" targetRef="setResult2" />
+    <bpmn:sequenceFlow id="Flow_setResult2_setReason2" sourceRef="setResult2" targetRef="setReason2" />
+    <bpmn:sequenceFlow id="Flow_setReason2_blockedByDefault" sourceRef="setReason2" targetRef="blockedByDefault" />
+    <bpmn:sequenceFlow id="Flow_complianceDecides_resultIsUnsure_join" sourceRef="complianceDecides" targetRef="resultIsUnsure_join" />
+    <bpmn:sequenceFlow id="Flow_resultIsUnsure_resultIsUnsure_join" name="Otherwise" sourceRef="resultIsUnsure" targetRef="resultIsUnsure_join" />
+    <bpmn:sequenceFlow id="Flow_resultIsUnsure_join_checkDone" sourceRef="resultIsUnsure_join" targetRef="checkDone" />
+  </bpmn:process>
+</bpmn:definitions>

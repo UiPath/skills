@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="ShoeReturns" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="orderNumber" name="orderNumber" type="string" elementId="Event_start" />
+        <uipath:input id="reason" name="reason" type="string" elementId="Event_start" />
+        <uipath:input id="worn" name="worn" type="boolean" elementId="Event_start" />
+        <uipath:inputOutput id="orderNumberIn" name="orderNumberIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="reasonIn" name="reasonIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="wornIn" name="wornIn" type="boolean" elementId="Event_start" />
+        <uipath:inputOutput id="look" name="look" type="string" elementId="warehouseChecksShoes" />
+        <uipath:inputOutput id="comment" name="comment" type="string" elementId="warehouseChecksShoes" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Return form filled in">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="5bad529e-a2f0-45de-8fe2-07922f6ca86e" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="orderNumber" type="string" source="=vars.orderNumber" var="orderNumberIn" />
+          <uipath:output name="reason" type="string" source="=vars.reason" var="reasonIn" />
+          <uipath:output name="worn" type="boolean" source="=vars.worn" var="wornIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_warehouseChecksShoes</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="warehouseChecksShoes" name="Warehouse checks shoes">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"29040f5b-69a0-521d-8554-ecdcc67733a6","fields":[{"id":"comment","label":"Comment","type":"string","direction":"output","variable":"vars.comment"}],"outcomes":[{"id":"approved","name":"approved","type":"string","isPrimary":true,"action":"Continue"},{"id":"rejected","name":"rejected","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="29040f5b-69a0-521d-8554-ecdcc67733a6" />
+            <uipath:input name="taskTitle" type="string" value="Warehouse checks shoes" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="comment" type="string" source="=comment" var="comment" custom="true" />
+          <uipath:output name="look" type="string" source="=Action" var="look" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_warehouseChecksShoes</bpmn:incoming>
+      <bpmn:outgoing>Flow_warehouseChecksShoes_lookIsApproved</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="lookIsApproved" name="Look is approved?" default="Flow_lookIsApproved_sendShoesBack">
+      <bpmn:incoming>Flow_warehouseChecksShoes_lookIsApproved</bpmn:incoming>
+      <bpmn:outgoing>Flow_lookIsApproved_refundThroughPaypal</bpmn:outgoing>
+      <bpmn:outgoing>Flow_lookIsApproved_sendShoesBack</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="refundThroughPaypal" name="Refund through PayPal">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_lookIsApproved_refundThroughPaypal</bpmn:incoming>
+      <bpmn:outgoing>Flow_refundThroughPaypal_refunded</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="refunded" name="Refunded">
+      <bpmn:incoming>Flow_refundThroughPaypal_refunded</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="sendShoesBack" name="Send shoes back">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"4cbd65a0-fe63-5de2-b0aa-01f22c910d71","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="4cbd65a0-fe63-5de2-b0aa-01f22c910d71" />
+            <uipath:input name="taskTitle" type="string" value="Send shoes back" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_lookIsApproved_sendShoesBack</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendShoesBack_emailCustomerWhy</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="emailCustomerWhy" name="Email customer why">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_sendShoesBack_emailCustomerWhy</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerWhy_shoesSentBack</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="shoesSentBack" name="Shoes sent back">
+      <bpmn:incoming>Flow_emailCustomerWhy_shoesSentBack</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_warehouseChecksShoes" sourceRef="Event_start" targetRef="warehouseChecksShoes" />
+    <bpmn:sequenceFlow id="Flow_warehouseChecksShoes_lookIsApproved" sourceRef="warehouseChecksShoes" targetRef="lookIsApproved" />
+    <bpmn:sequenceFlow id="Flow_lookIsApproved_refundThroughPaypal" name="Look is approved" sourceRef="lookIsApproved" targetRef="refundThroughPaypal">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.look == "approved"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_refundThroughPaypal_refunded" sourceRef="refundThroughPaypal" targetRef="refunded" />
+    <bpmn:sequenceFlow id="Flow_lookIsApproved_sendShoesBack" name="Otherwise" sourceRef="lookIsApproved" targetRef="sendShoesBack" />
+    <bpmn:sequenceFlow id="Flow_sendShoesBack_emailCustomerWhy" sourceRef="sendShoesBack" targetRef="emailCustomerWhy" />
+    <bpmn:sequenceFlow id="Flow_emailCustomerWhy_shoesSentBack" sourceRef="emailCustomerWhy" targetRef="shoesSentBack" />
+  </bpmn:process>
+</bpmn:definitions>

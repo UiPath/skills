@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="Translations" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="text" name="text" type="string" elementId="Event_start" />
+        <uipath:input id="language" name="language" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="textIn" name="textIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="languageIn" name="languageIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="englishText" name="englishText" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="personLooked" name="personLooked" type="boolean" elementId="Process_1" />
+        <uipath:inputOutput id="translation" name="translation" type="json" elementId="translateText" />
+        <uipath:inputOutput id="correctedText" name="correctedText" type="string" elementId="correctTheTranslation" />
+        <uipath:output id="englishTextOut" name="englishText" type="string" elementId="done" />
+        <uipath:output id="personLookedOut" name="personLooked" type="boolean" elementId="done" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="translateText_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="translateText_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Translation needed">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="5e1da55b-5787-40d9-a689-a16ccd487fe5" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="text" type="string" source="=vars.text" var="textIn" />
+          <uipath:output name="language" type="string" source="=vars.language" var="languageIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setEnglishText</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setEnglishText" name="Set english text">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="englishText" type="string" source="=js:vars.textIn" var="englishText" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setEnglishText</bpmn:incoming>
+      <bpmn:outgoing>Flow_setEnglishText_setPersonLooked</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="setPersonLooked" name="Set person looked">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="personLooked" type="boolean" source="=js:false" var="personLooked" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setEnglishText_setPersonLooked</bpmn:incoming>
+      <bpmn:outgoing>Flow_setPersonLooked_languageIsNotEnglish</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="languageIsNotEnglish" name="Language is not English?" default="Flow_languageIsNotEnglish_languageIsNotEnglish_join">
+      <bpmn:incoming>Flow_setPersonLooked_languageIsNotEnglish</bpmn:incoming>
+      <bpmn:outgoing>Flow_languageIsNotEnglish_translateText</bpmn:outgoing>
+      <bpmn:outgoing>Flow_languageIsNotEnglish_languageIsNotEnglish_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="translateText" name="Translate text">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.translateText_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.translateText_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="translation" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_languageIsNotEnglish_translateText</bpmn:incoming>
+      <bpmn:outgoing>Flow_translateText_setEnglishText2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:task id="setEnglishText2" name="Set english text">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="englishText" type="string" source="=js:vars.translation.text" var="englishText" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_translateText_setEnglishText2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setEnglishText2_translationConfidence90</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="translationConfidence90" name="Translation.confidence &lt; 90%?" default="Flow_translationConfidence90_translationConfidence90_join">
+      <bpmn:incoming>Flow_setEnglishText2_translationConfidence90</bpmn:incoming>
+      <bpmn:outgoing>Flow_translationConfidence90_correctTheTranslation</bpmn:outgoing>
+      <bpmn:outgoing>Flow_translationConfidence90_translationConfidence90_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="correctTheTranslation" name="Correct the translation">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"21f6cdb0-d59c-5369-8c97-0b017b4d9fdf","fields":[{"id":"text","label":"Text","type":"string","direction":"input","binding":"vars.textIn"},{"id":"translation_text","label":"Text","type":"string","direction":"input","binding":"vars.translation.text"},{"id":"correctedText","label":"Corrected text","type":"string","direction":"output","variable":"vars.correctedText"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="21f6cdb0-d59c-5369-8c97-0b017b4d9fdf" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"text":"vars.textIn","translation_text":"vars.translation.text"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Correct the translation" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"text":{"type":"string","title":"Text"},"translation_text":{"type":"string","title":"Text"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"text":"=js:vars.textIn","translation_text":"=js:vars.translation.text"}]]></uipath:input>
+          <uipath:output name="correctedText" type="string" source="=correctedText" var="correctedText" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_translationConfidence90_correctTheTranslation</bpmn:incoming>
+      <bpmn:outgoing>Flow_correctTheTranslation_setEnglishText3</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:task id="setEnglishText3" name="Set english text">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="englishText" type="string" source="=js:vars.correctedText" var="englishText" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_correctTheTranslation_setEnglishText3</bpmn:incoming>
+      <bpmn:outgoing>Flow_setEnglishText3_setPersonLooked2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="setPersonLooked2" name="Set person looked">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="personLooked" type="boolean" source="=js:true" var="personLooked" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setEnglishText3_setPersonLooked2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setPersonLooked2_translationConfidence90_join</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="translationConfidence90_join">
+      <bpmn:incoming>Flow_setPersonLooked2_translationConfidence90_join</bpmn:incoming>
+      <bpmn:incoming>Flow_translationConfidence90_translationConfidence90_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_translationConfidence90_join_languageIsNotEnglish_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="languageIsNotEnglish_join">
+      <bpmn:incoming>Flow_translationConfidence90_join_languageIsNotEnglish_join</bpmn:incoming>
+      <bpmn:incoming>Flow_languageIsNotEnglish_languageIsNotEnglish_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_languageIsNotEnglish_join_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="englishText" type="string" source="=js:vars.englishText" var="englishTextOut" />
+          <uipath:output name="personLooked" type="boolean" source="=js:vars.personLooked" var="personLookedOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_languageIsNotEnglish_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setEnglishText" sourceRef="Event_start" targetRef="setEnglishText" />
+    <bpmn:sequenceFlow id="Flow_setEnglishText_setPersonLooked" sourceRef="setEnglishText" targetRef="setPersonLooked" />
+    <bpmn:sequenceFlow id="Flow_setPersonLooked_languageIsNotEnglish" sourceRef="setPersonLooked" targetRef="languageIsNotEnglish" />
+    <bpmn:sequenceFlow id="Flow_languageIsNotEnglish_translateText" name="Language is not English" sourceRef="languageIsNotEnglish" targetRef="translateText">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.languageIn != "English"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_translateText_setEnglishText2" sourceRef="translateText" targetRef="setEnglishText2" />
+    <bpmn:sequenceFlow id="Flow_setEnglishText2_translationConfidence90" sourceRef="setEnglishText2" targetRef="translationConfidence90" />
+    <bpmn:sequenceFlow id="Flow_translationConfidence90_correctTheTranslation" name="Translation.confidence &lt; 90%" sourceRef="translationConfidence90" targetRef="correctTheTranslation">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.translation.confidence &lt; 90</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_correctTheTranslation_setEnglishText3" sourceRef="correctTheTranslation" targetRef="setEnglishText3" />
+    <bpmn:sequenceFlow id="Flow_setEnglishText3_setPersonLooked2" sourceRef="setEnglishText3" targetRef="setPersonLooked2" />
+    <bpmn:sequenceFlow id="Flow_setPersonLooked2_translationConfidence90_join" sourceRef="setPersonLooked2" targetRef="translationConfidence90_join" />
+    <bpmn:sequenceFlow id="Flow_translationConfidence90_translationConfidence90_join" name="Otherwise" sourceRef="translationConfidence90" targetRef="translationConfidence90_join" />
+    <bpmn:sequenceFlow id="Flow_translationConfidence90_join_languageIsNotEnglish_join" sourceRef="translationConfidence90_join" targetRef="languageIsNotEnglish_join" />
+    <bpmn:sequenceFlow id="Flow_languageIsNotEnglish_languageIsNotEnglish_join" name="Otherwise" sourceRef="languageIsNotEnglish" targetRef="languageIsNotEnglish_join" />
+    <bpmn:sequenceFlow id="Flow_languageIsNotEnglish_join_done" sourceRef="languageIsNotEnglish_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>
