@@ -48,12 +48,12 @@ END
 |---|---|
 | wants a draft or a sketch, or to see it first | `--draft` |
 | names the `.bpmn` path | `--project <ITS_FOLDER>`, with the file's name as `--name` |
-| names an existing solution | `--solution <DIR>` |
+| names an existing solution, not just a process with the same name | `--solution <DIR>` |
 | names a new solution | `--new-solution <NAME>` |
 | names a login profile | `--profile <NAME>` |
 | doesn't want an upload | `--no-upload` |
 
-**Message:** the one that fits. Fill in `cannot be built` yourself. After a `--draft`, stop here; when the user wants it built, run the same command without `--draft`.
+**Message:** the one that fits. Fill in `cannot be built` yourself. After a `--draft`, stop here, with that one line as the whole reply even when the user asked to see the process: they open the file for that. When the user wants it built, run the same command without `--draft`.
 
 ```message
 which solution:
