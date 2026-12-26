@@ -1,6 +1,6 @@
 // Outline tree -> `.bpmn.ts`. Every string goes through JSON.stringify; ids are [A-Za-z0-9_].
 // Also fills ir.unbound (steps that need a resource), ir.openValues (what the outline still has to give) and ir.times (times to check).
-import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceArmLine, needsResource, blank, connectedLine, isActivity } from './recipes.mjs';
+import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceArmLine, needsResource, blank, connectedLine, isActivity, takesGiven } from './recipes.mjs';
 import { ended, drops, all, flat } from './elements.mjs';
 import { condition, latin, says, short, valueReads } from './outline.mjs';
 import { days, language, opposite, words } from './language.mjs';
@@ -79,7 +79,7 @@ function fields(code, known) {
 }
 
 // a step's own gap, as the user is asked about it
-const LACKS = { 'no script yet': 'what it should work out', 'no URL yet': 'the address it calls', 'no correlation reference yet': 'which message it waits for' };
+const LACKS = { 'no script yet': 'what it should work out', 'no URL yet': 'the address it calls', 'no correlation reference yet': 'what tells the message for this case from the others, such as an order number' };
 // The names the scripts made up, in the language of the outline's own.
 function translate(ir, T) {
   if (ir.end === 'Done') ir.end = T.done;
@@ -262,7 +262,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // a handler's name is its event: "Claim withdrawn" for "on message claim withdrawn", "After 3 days" for "after 3 days, meanwhile"
   const said = (h) => short(h.kind === 'message' || h.kind === 'event' ? h.message : h.event);
   // an action with no resource yet: the user is told, and connecting it gives it one
-  const unbound = (step, el, id, sets) => ir.unbound.push({ step: short(step), id, type: el.variantOf ?? el.id, ...(sets ? { sets: [sets] } : {}) });
+  const unbound = (step, el, id, sets, given) => ir.unbound.push({ step: short(step), id, type: el.variantOf ?? el.id, ...(sets ? { sets: [sets] } : {}), ...(given ? { given } : {}) });
   // a timer whose text names no duration it can read waits 1 day, and the user is told
   const timed = (n, label, items) => { if (n.target?.def !== 'bpmn:TimerEventDefinition') return; if (n.timer?.name) { const x = give({ name: n.timer.name }, items).slice(4); n.timer = { date: `=js:new Date(${n.timer.away ? `new Date(${x}).getTime() ${n.timer.away < 0 ? '-' : '+'} ${Math.abs(n.timer.away)}` : x}).toISOString()` }; } else if (!n.timer) { ir.times.push(`"${short(label)}" waits 1 day`); ir.openValues.push(`${short(label)} (no date or duration in it that can be read, so it waits 1 day)`); } else if (n.timer.day) ir.times.push(`"${short(label)}" is ${n.timer.date}, the start of that day`); else if (typeof n.timer === 'string' && /\bmonths?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" waits ${n.timer.slice(1, -1)} days`); };
   // Where a step's results go: a variable the step owns takes the result as an output; one that another step also sets, or that
@@ -325,6 +325,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message, outcomes: [T.done] };
       if (s.out) {
         if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Map([...(compared[s.out] ?? []), ...(s.buttons ?? [])].map((x) => [x.toLowerCase(), x]).reverse()).values()].reverse(); o.outcomes = vals.length > 1 ? vals : [...vals, vals.length ? opposite(vals[0], T.lang) ?? T.other : T.done]; o.outcomeVar = v(s.out); o.shared = shares(s); declare(s.out, o.shared ? '' : `, { elementId: ${q(sid)} }`); }
+        else if ((s.el.variantOf ?? s.el.id) === 'Maestro.ReceiveMessageEvent' && !shares(s)) { o.outputVar = v(s.out); vars.set(o.outputVar, ''); }
         else if (!s.uses && !done(s)) { declare(s.out); if (!needsResource(s.el)) ir.openValues.push(`${s.out} (set by "${s.label}")`); }
       }
       if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL' && (s.shows || s.asks)) o.form = form(s, sid, items);
@@ -335,8 +336,13 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       for (const x of s.tells ?? []) ir.openValues.push(`${s.label}: has to say ${x}`);
       if (whole) for (const x of s.missing ?? []) ir.openValues.push(`${s.label}: ${x.says}`);
       if (whole) return handlers(again(whole, s.retry), s.handlers, ind, items);
-      if (needsResource(s.el)) unbound(s.label, s.el, sid, s.out && v(s.out));
-      const empty = blank(s.el, s.target); if (empty) { ir.openValues.push(`${s.label} (${empty})`); ir.blanks.push({ step: s.label, lacks: LACKS[empty] }); }
+      // what it is to be given stays with it: in the step where that has a place, else beside what it needs in the result file
+      if (s.values?.length && needsResource(s.el) && takesGiven(s.el)) o.given = object(s.values, items);
+      if (needsResource(s.el)) unbound(s.label, s.el, sid, s.out && v(s.out), s.values?.length && !o.given ? Object.fromEntries(s.values.map((x) => [x.name, give(x.value, items)])) : undefined);
+      const own = (n) => (s.el.variantOf ?? s.el.id) === 'Maestro.ReceiveMessageEvent' && s.values?.find((x) => x.name.toLowerCase() === n)?.value, key = own('reference');
+      if (key) o.reference = String(give(key, items));
+      if (own('message')?.lit) o.message = String(own('message').lit);
+      const empty = key ? null : blank(s.el, s.target); if (empty) { ir.openValues.push(`${s.label} (${empty})`); ir.blanks.push({ step: s.label, lacks: LACKS[empty] }); }
       return handlers(again(stepLine(s.el, s.target, o), s.retry), s.handlers, ind, items);
     }
     if (s.t === 'end') { s._id = id(s.label, 'end'); if (needsResource(s.el)) unbound(s.label, s.el, s._id + '_send'); return endLine(s.el, s.target, { id: s._id, name: s.label, pad, returns: s.returns?.map((n) => back(n, items, s._id, s.returns)) }); }
