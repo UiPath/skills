@@ -29,22 +29,24 @@ const unbound = (e, t, { id, name, pad = '  ' }) => `${pad}.plainTask(${q(id)}, 
 export const isUnbound = (e, t, at = 'step') => e.kind === 'action' && (at === 'end' || !native(e, t));
 const native = (e, t) => ['Actions.HITL', 'Orchestrator.StartJob', 'Orchestrator.StartAgentJob', 'BPMN.ScriptTask', 'Maestro.ReceiveMessageEvent'].includes(e.variantOf ?? e.id) || NATIVE.has(e.id);
 
-// A step: a task, a sub-process, or an intermediate event on the main path. o: { id, name, pad, outcomes, outcomeVar, timer, message }.
+// A step: a task, a sub-process, or an intermediate event on the main path. o: { id, name, pad, outcomes, outcomeVar, timer, message, given, reference, outputVar }.
+// `given` is what the outline gives a step whose resource is still open, as source text; `takesGiven` says where that has a place.
+export const takesGiven = (e) => /^Orchestrator\.(Start\w+|Execute\w+|CreateQueueItem|CreateAndWaitForQueueItem)$/.test(e.variantOf ?? e.id) && (NATIVE.has(e.id) || ['Orchestrator.StartJob', 'Orchestrator.StartAgentJob'].includes(e.variantOf ?? e.id));
 export function stepLine(e, t, o) {
   const { id, name, pad = '  ' } = o, i = q(id), n = `name: ${q(name)}`;
   if (e.kind === 'action') {
     switch (e.variantOf ?? e.id) {
-      case 'Orchestrator.StartAgentJob': return `${pad}.startAgent(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared' })`;
-      case 'Orchestrator.StartJob': return `${pad}.startProcess(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared' })`;
+      case 'Orchestrator.StartAgentJob': return `${pad}.startAgent(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared'${o.given ? `, input: ${o.given}` : ''} })`;
+      case 'Orchestrator.StartJob': return `${pad}.startProcess(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared'${o.given ? `, input: ${o.given}` : ''} })`;
       // the quick form is complete as written; the action-app variant keeps its type for connecting, which binds an app
       case 'Actions.HITL': {
         const up = { ...(o.outcomeVar && o.shared ? { [o.outcomeVar]: '=Action' } : {}), ...o.form?.updates }, rows = (m) => Object.entries(m).map(([k, x]) => `${q(k)}: ${q(x)}`).join(', ');
         return `${pad}.humanTask(${i}, { ${n}, form: { fields: ${q(o.form?.fields ?? [])}, outcomes: ${q(o.outcomes ?? ['Done'])} }${o.outcomeVar && !o.shared ? `, outputs: { ${q(o.outcomeVar)}: "=Action" }` : ''}${Object.keys(up).length ? `, updates: { ${rows(up)} }` : ''}${e.variantOf ? '' : `, tags: { unboundType: ${q(e.id)} }`} })`;
       }
       case 'BPMN.ScriptTask': return `${pad}.scriptTask(${i}, { ${n}, script: '' })`;
-      case 'Maestro.ReceiveMessageEvent': return `${pad}.receiveMessage(${i}, { ${n}, message: ${q(o.message ?? name)}, reference: '' })`;
+      case 'Maestro.ReceiveMessageEvent': return `${pad}.receiveMessage(${i}, { ${n}, message: ${q(o.message ?? name)}, reference: ${q(o.reference ?? '')}${o.outputVar ? `, outputVar: ${q(o.outputVar)}` : ''} })`;
     }
-    if (NATIVE.has(e.id)) return `${pad}.activity(${i}, ${q(e.id)}, { ${n}${e.version ? `, typeVersion: ${q(e.version)}` : ''} })`;
+    if (NATIVE.has(e.id)) return `${pad}.activity(${i}, ${q(e.id)}, { ${n}${e.version ? `, typeVersion: ${q(e.version)}` : ''}${o.given && takesGiven(e) ? `, inputs: ${o.given}` : ''} })`;
     return unbound(e, t, o);
   }
   if (PLAIN.has(t.element)) return `${pad}.plainTask(${i}, { ${n}, element: ${q(xml(t.element))} })`;

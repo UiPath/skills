@@ -465,6 +465,18 @@ test("--studio-web never replaces a solution the user named, however often it ru
   assert.doesNotMatch(s.calls(), /solution upload/, "nor when the file beside the source says it may");
 });
 
+test("what a step is given stays with it while its resource is open", () => {
+  const step = (id, element = "bpmn:ServiceTask") => el(id, [at("step", element)], { Kind: "action", Executes: undefined });
+  const list = { Entries: [...LIST.Entries.filter((x) => x.Id !== "Intsvc.ActivityExecution"), step("Orchestrator.StartAgentJob"), step("Orchestrator.CreateQueueItem", "bpmn:SendTask"), step("Intsvc.ActivityExecution", "bpmn:SendTask"),
+    el("Maestro.ReceiveMessageEvent", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:MessageEventDefinition")], { Kind: "action", Executes: undefined })] };
+  const { source: s, ir } = build(START + '  judge it [Orchestrator.StartAgentJob]\n    sentence = sentence\n  file it [Orchestrator.CreateQueueItem]\n    text = "For {sentence}"\n  tell them [Intsvc.ActivityExecution]\n    channel = "ops"\n  reply = await the answer "order-ready" [Maestro.ReceiveMessageEvent]\n    reference = orderId', list);
+  assert.match(s, /\.startAgent\([^\n]*input: \{ "sentence": "=js:vars\.sentenceIn" \}/);
+  assert.match(s, /\.activity\("fileIt"[^\n]*inputs: \{ "text": "=js:\\"For \\" \+ vars\.sentenceIn" \}/);
+  assert.deepEqual(ir.unbound.map((n) => n.given), [undefined, undefined, { channel: "ops" }], "where the step has no place for it, it is noted beside what the step needs");
+  assert.match(s, /\.receiveMessage\([^\n]*message: "order-ready", reference: "=js:vars\.orderIdIn", outputVar: "reply"/);
+  assert.deepEqual(ir.blanks, [], "nothing is left to ask about the message");
+});
+
 test("a value that is missing or empty is one that is not there, unless the process says that word", () => {
   const s = build(START + "  if phone is missing or files is not empty:\n    ask for it [bpmn:Task]\n  if email is not given:\n    write it [bpmn:Task]").source;
   assert.match(s, /\(vars\.phoneIn == null \|\| vars\.phoneIn\.length === 0\) \|\| !\(vars\.filesIn == null/);
