@@ -121,7 +121,7 @@ def test_staged_skill_directory_is_reported_with_the_source_path(tmp_path, capsy
     assert rc == 1
     assert "FAIL — 1 task(s) stage a skill directory into the sandbox:" in out
     assert "Task stages a skill directory (../../skills/uipath-rpa) via template_sources" in out
-    assert "Arm neutrality" in out
+    assert "Rules for prompts" in out
 
 
 def test_default_root_is_the_live_task_corpus(monkeypatch, tmp_path, capsys):

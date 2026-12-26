@@ -139,6 +139,11 @@ def test_a_person_answers_with_the_button_that_says_it() -> None:
     assert process_run(root, steps=decide(root, "manager", False))["outputs"] == {"total": "Reject"}
 
 
+def test_a_person_nobody_answers_for_presses_the_first_button() -> None:
+    assert process_run(person("Reject", "Approve"))["outputs"] == {"total": "Reject"}
+    assert process_run(person())["outputs"] == {"total": "Done"}
+
+
 def test_a_form_without_a_way_to_say_no_fails() -> None:
     with pytest.raises(SystemExit, match="no way to say no"):
         decide(person("Approve", "Other"), "manager", False)
