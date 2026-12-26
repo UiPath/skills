@@ -23,6 +23,35 @@ node is named after the CALLER — `<callerStepId>Start`. The script above emits
 would both be wrong and break the moment the parent step is renamed. See
 [`manual-trigger.md`](manual-trigger.md).
 
+## Parent values
+
+Pass a parent value in as a child input. The child stays reusable, and `check`
+verifies the binding.
+
+A child can also read these by name, at any nesting depth:
+
+- the output of a parent step that runs before the subflow: `out('prep', 'tag')`, or `$vars.prep.output.tag` in a script
+- a parent `.var()`: `v('note')`, or `$vars.note` in a script
+
+The child then works only under a parent that has that step or variable. `check`
+in `@uipath/maestro-builder-sdk` 6.141.16 and earlier reports the read as
+`UNKNOWN_REF` or `EXPR_UNDECLARED_REF`, although it resolves at run time:
+
+- In a flow you write, pass the value in, so that `check` is clean.
+- In an existing flow that already runs, do not rewrite the read only for this
+  error. Ignore it when the name is a parent step that runs before the subflow, or
+  a parent `.var()`.
+
+Always pass the value in when the child that calls a nested child is itself
+called more than once. The second copy's steps are renamed (`midprep` becomes
+`two_midprep`), and in 6.141.16 and earlier the nested child still reads the old
+name. An input is renamed correctly.
+
+A parent INPUT does not resolve: `input('x')` in the child reads the child's own
+start node.
+
+## When to use a subflow
+
 Use a child for a meaningful contract or a unit of reuse, not as a speed
 optimization or an arbitrary split. Local instrumentation observes the parent
 step's data path; it does not turn that boundary into a separate deployed job.
