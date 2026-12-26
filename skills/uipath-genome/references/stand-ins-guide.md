@@ -57,7 +57,7 @@ It works in a folder outside every project, and opens and closes only its own wi
 
 ## Running the cases
 
-By the session that runs the build, once its corrections and the checkers' are in the projects and these build: the cases then run on what is delivered, and a long run costs a session that waits for it less than an agent, which loads everything it carries again.
+By the session that runs the build, once its corrections and the check's are in the projects and these build: the cases then run on what is delivered, and a long run costs a session that waits for it less than an agent, which loads everything it carries again.
 
 1. **Make the copy again** with the script. Then make its search yourself, look at every step that reaches outside the stand-in, and see that every library with such steps is the copy's own version from its feed. While one is left that could reach a real system, nothing runs.
 2. **Run the good case first.** The others would meet its faults too, so those are corrected before the rest runs, with one command in the background. A run that cannot load the copy's library, although the copy builds, is served by a Studio host that was started before the library was installed: close the project in it and run again.

@@ -13,7 +13,7 @@ A light genome says what the automation does and how it is set up on UiPath, wit
 | builder | a real application is in reach (For the build); a stand-in is none | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md), before the first target |
 | builder | a project is a REFramework consumer (Projects) | [reframework-build-guide.md](reframework-build-guide.md), before that project's first file |
 | this session, once every project builds | For the build names resources that may be created in the tenant | [platform-resources-guide.md](platform-resources-guide.md) § Creating the resources |
-| an agent of its own, after the two that check (§ 3) | For the build names a system to stand in for | [stand-ins-guide.md](stand-ins-guide.md) |
+| an agent of its own, after the check (§ 3) | For the build names a system to stand in for | [stand-ins-guide.md](stand-ins-guide.md) |
 | this session, once every correction is in the projects | the automation is to run on a stand-in | [stand-ins-guide.md](stand-ins-guide.md) § The automation on the stand-in, step 3, and § Running the cases |
 | this session, before the live checks | they are to be done on a system that can be reached now, in a first build or later | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md) § Live healing pass |
 | builder | `State` is `as built` | the projects and workflows the change touches, in place of the renderings, the target catalog and the pack's guides; [existing-project-guide.md](existing-project-guide.md) § Building into an existing project |
@@ -34,7 +34,7 @@ The approved genome answers the configuration questions; none is asked again, an
 
 `prepare` ends here, with what is still missing.
 
-**`State` is `as built`:** the finished projects hold the steps, and the export is not needed. Build into them the rows of Decided after the last decision it names; Step 3 then covers what they touch, to the end of the run, with the projects as they were in the export's place. Where `State` names a place the automation runs, the setup list then holds its upgrade ([open-items-guide.md](open-items-guide.md) rule 11); where nothing is deployed yet, its steps are corrected in place. The live checks gain the rows of what changed and keep every row still open.
+**`State` is `as built`:** the finished projects hold the steps, and the export is not needed. Build into them the rows of Decided after the last decision it names; Step 3 then covers what they touch, to the end of the run, with the copy the builder made of the projects before it changed them in the export's place. Where `State` names a place the automation runs, the setup list then holds its upgrade ([open-items-guide.md](open-items-guide.md) rule 11); where nothing is deployed yet, its steps are corrected in place. The live checks gain the rows of what changed and keep every row still open.
 
 **A system can be reached now that could not during the build,** and the user wants the live checks done: ask which instance it is, whether the robot may run there and with which data, or only be looked at. In place of Steps 2 and 3, close the open rows on it as [live-migration-guide.md § Live healing pass](live-migration-guide.md) says, an element of the Object Repository standing for its spec entry: the read-only rows first, then the `run` rows the answer covers, once the steps of the setup list they need are done. The projects already name the real system, so nothing in them is switched over; a stand-in's copy takes no part. Corrections go into the projects, with the new versions and packages Step 3 asks for. Where the system does something neither the export nor the genome knows, and it decides what is written, sent, paid or skipped, the user says what follows, with a dated row in Decided. The Record of the Build then says what was confirmed, on which instance and when, and `State` names the last decision the projects now hold.
 
@@ -113,40 +113,50 @@ What the builder keeps to, libraries first, each packed for the projects that us
 
 The builder does the other two directions for its own part before it returns, and goes through `shared.md` once more: one search over the projects shows which value is still typed, and which piece of work still stands, in more than one workflow. Each goes to its home. It reads the Object Repository back too: every control the target catalog records for a step that was built has its element, every target slot, a verification's included, is linked to one (what the guides build without a target stays without) and holds the same text as it, and no address of the recorded environment is left in a selector or a screen.
 
-**Two fresh agents do the first direction and correct what they find.** Where the host has subagents, start both in one message, on the builder's model. Share the objects out so that each has about half of the text, every object is read whole by one, and a project is corrected by one of them where the objects allow it. Each holds its half of the export beside what was built from it, a fraction of what the builder carries, so the builder is not called back. The brief is this text, filled in; add no list of your own of what to look at.
+**A fresh agent does the first direction, corrects what it finds and closes the build.** Where the host has subagents, start one for what one builder wrote, on the builder's model. It holds the export beside what was built from it, a fraction of what the builder carries, so the builder is not called back. What two builders wrote is checked by two, started in one message, each with the objects one of them took over. The brief is this text, filled in; add no list of your own of what to look at.
 
 ```text
-You check half of a finished migration in <ROOT> against its export, then correct what differs. Work with absolute paths
-and write nothing outside <ROOT>.
+You check <ALL | PART> of a finished migration in <ROOT> against its export, then correct what differs. Work with absolute
+paths and write nothing outside <ROOT>.
 
-Read in one message: <GENOME_MD>, <OBJECT_RENDERINGS of your half>, the workflows and settings built from them in
+Read in one message: <GENOME_MD>, <OBJECT_RENDERINGS, one per object you check>, the workflows and settings built from them in
 <PROJECTS_DIR>, <SKILL_DIR>/references/source-migration-guide.md § Source steps that are not UI actions, <PACK_DIR>/<FRAMEWORK>/source-guide.md
 § Expression Translation and § Framework Pitfalls, and in <SKILL_DIR>/references/light-build-guide.md the list under
 "What the builder keeps to". Of that source guide open one more section only for a stock action or a line of a rendering
 that stays unclear.
+<`State` is `as built`: <COPY of the projects as they were before the change> stands for the renderings and the source
+guide, and the rows of Decided that were built say what may differ from it.>
 
 Compare before you change anything; what the genome decided is no difference:
 1. Object by object: every rule and condition, the order of the steps, every default, wait, count, computation and
-   failure path, and whether each value really travels from one workflow to the next.
+   failure path, and whether each value really travels from one workflow to the next. An activity whose package doc says
+   it does otherwise than the old step (which row it takes, what it counts, when it fails) is a difference too, not a
+   row for the live checks.
 2. Text by text: list every text your objects write or compare with, log lines included, and search the projects for all
    of them with one command. One that is missing, or stands at another point or level, is a difference.
-Write every difference to <WORK_DIR>/check-<HALF>.md, with both places and what it does to one real case.
+Write every difference to <WORK_DIR>/<check.md | check-1.md or check-2.md>, with both places and what it does to one real case.
 
-Then invoke <OWNING_SKILLS> and correct each one as they say, in <YOUR FILES> alone, and validate every file you changed.
+Then invoke <OWNING_SKILLS> and correct each one as they say<PART: , in <YOUR FILES> alone>, and validate every file you
+changed.
 A selector is corrected in its Object Repository element, and the activities linked to it are linked again: a run takes the
 element's text, so one typed into the workflow alone validates, builds and then fails.
-Another agent corrects <OTHER FILES> at the same time: a command refused because another project is loaded is repeated.
+Then close the build: compare every linked activity and card in the files you checked with its Object Repository element
+and screen (<SKILL_DIR>/references/ui-target-migration-guide.md § UI targets, linking rule 2)<ALL: , pack each library that
+changed under a new version, install it in the projects that use it, and analyze, build and pack every project that
+changed or installs one that did>.
+<PART: Another agent corrects <OTHER FILES> at the same time: a command refused because another project is loaded is
+repeated. Pack nothing.>
 Run no workflow: the settings hold the real addresses.
+What only a run or the real application can show is a row of <LIVE_CHECKS_FILE>, in the columns it has.
 Ask nobody. What the old automation does is no question: build it, or say what in UiPath stands in its way. Return: each
-difference with what you changed; each one in files that are not yours; each question that neither the export nor the
-genome answers and that decides what is written, sent, paid or skipped, with what each answer does to one real case; and
-each thing only a run or the real application can show, as a row for the live checks: Screen (or system) | Element or step |
-Check | Why | Needs (read-only, or run) | State (open).
+difference with what you changed; <PART: each one in files that are not yours;> each question that neither the export nor
+the genome answers and that decides what is written, sent, paid or skipped, with what each answer does to one real
+case<ALL: ; and each package with its version>.
 ```
 
-**Where For the build names a system to stand in for,** a third agent starts once both have returned, on the builder's model: at most two run at once, and it tries what they corrected. Its brief: "Follow <SKILL_DIR>/references/stand-ins-guide.md, for <SYSTEMS>, <the selectors alone | the selectors, and the runs prepared>. What was decided: <GENOME_MD>. The source: <OBJECT_RENDERINGS that work with them>, <TARGET_CATALOG>, and where it keeps and joins its locators and addresses: <PLACES>. Projects, read-only: <PROJECTS_DIR>; work on a copy. Your folder: <WORK_DIR>/stand-in. Invoke <OWNING_SKILLS> for the workflows you write. Work with absolute paths and write nothing outside your folder. Ask nobody." It alone uses the screen until it returns.
+**Where For the build names a system to stand in for,** an agent of its own starts once the check has returned, on the builder's model: it tries what was corrected, and at most two run at once. Its brief: "Follow <SKILL_DIR>/references/stand-ins-guide.md, for <SYSTEMS>, <the selectors alone | the selectors, and the runs prepared>. What was decided: <GENOME_MD>. The source: <OBJECT_RENDERINGS that work with them>, <TARGET_CATALOG>, and where it keeps and joins its locators and addresses: <PLACES>. Projects, read-only: <PROJECTS_DIR>; work on a copy. Your folder: <WORK_DIR>/stand-in. Invoke <OWNING_SKILLS> for the workflows you write. Work with absolute paths and write nothing outside your folder. Ask nobody." It alone uses the screen until it returns.
 
-**This session makes the changes that are left itself,** with the owning skills: what touches both halves, the selectors the stand-ins showed to be wrong (in the Object Repository and in every activity linked to the element), what the export, the genome or an earlier answer settles, and what the user's answers change, those given after the final message included. It then compares every linked activity and card with its element and screen ([ui-target-migration-guide.md § UI targets](ui-target-migration-guide.md), linking rule 2), packs each changed library under a new version, installs it in the projects that use it, analyzes, builds and packs every project, and runs of the projects as they stand only what reaches nothing outside this machine, or an application as For the build allows. Where an application is in reach, it then closes the live checks' open rows on it as [live-migration-guide.md § Live healing pass](live-migration-guide.md) says, the `run` rows only as For the build allows. On a stand-in it runs the cases that agent prepared, as [stand-ins-guide.md § Running the cases](stand-ins-guide.md) says. What either of them corrects is packed again in the same way: a changed library under a new version, installed where it is used, and every project it touches.
+**This session makes the changes that are left itself,** with the owning skills: the selectors the stand-ins showed to be wrong (in the Object Repository and in every activity linked to the element), what the export, the genome or an earlier answer settles, what the user's answers change, those given after the final message included, and with two checkers what touches both parts. It opens the files such a change needs and no other workflow, since the check has compared them. It then closes the build as the brief for all of it states: for what it changed and, after two checkers, for what they changed. After the final message it also corrects the record and the two lists (Step 4). Of the projects as they stand it runs only what reaches nothing outside this machine, or an application as For the build allows. Where an application is in reach, it then closes the live checks' open rows on it as [live-migration-guide.md § Live healing pass](live-migration-guide.md) says, the `run` rows only as For the build allows. On a stand-in it runs the cases that agent prepared, as [stand-ins-guide.md § Running the cases](stand-ins-guide.md) says. What either of them corrects is packed again in the same way: a changed library under a new version, installed where it is used, and every project it touches.
 
 Without subagents, this session does all three directions and the corrections.
 
@@ -162,7 +172,7 @@ Three files, each read alone by its own reader. The genome says what there is an
 
 **`open-items.md`, for whoever sets up the environment** and has not read the genome: every step before the first run, as [open-items-guide.md](open-items-guide.md) states, its Cutover from the answer on when the old automation stops.
 
-**`live-checks.md`, for whoever tries it on the real applications:** the builder's rows, those the checkers and the stand-in agent returned and your own, as [ui-target-migration-guide.md § Verifying targets](ui-target-migration-guide.md) states, then one section per system outside UiPath the build relied on and could not try (a mailbox, a workbook, a database, a web service), in the same columns. What no run showed of a UiPath service goes to the setup list where [open-items-guide.md](open-items-guide.md) rule 10 makes it a Verify first step.
+**`live-checks.md`, for whoever tries it on the real applications:** the rows the builder and the check wrote, those the stand-in agent returned and your own, as [ui-target-migration-guide.md § Verifying targets](ui-target-migration-guide.md) states, then one section per system outside UiPath the build relied on and could not try (a mailbox, a workbook, a database, a web service), in the same columns. What no run showed of a UiPath service goes to the setup list where [open-items-guide.md](open-items-guide.md) rule 10 makes it a Verify first step.
 
 The two lists stand in `<slug>-handoff/`, beside the projects and never inside one. No completion report is written.
 
