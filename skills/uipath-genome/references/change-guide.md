@@ -33,14 +33,13 @@ Find the steps and rules the request names in the genome, and in the projects th
 
 ### 2. Ask before the first file is changed
 
-One message always goes out first, also when the request looks complete:
+Send one message and end your turn on it. No file is changed, copied or created for the change before the user has replied, also when the request looks complete: what it leaves open shows only in what each run of Step 1 does. A line written between two tool calls is no message, since the user may never see it. The message holds:
 
 - **What will be different,** in the words of the work, with the later steps that change along, and that the genome is brought in line at the end.
-- **What the genome already decides about it,** as a fact with its date ("an order without a delivery address waits for the sales desk, as decided on <DATE>").
-- **Every effect of Step 1 that neither the request nor the genome settles, as a question,** and every entry still open in the genome on a step the change touches: what it does to one real case from the files, and what you would do. What is written, sent, paid, skipped or repeated is the user's to decide, also where the likely answer suggests itself. A technical choice is no question.
+- **What each run of Step 1 will then do, as a question:** its result on one real case from the files, and what you would do. What is written, sent, paid, skipped or repeated is the user's to decide, also where the likely answer suggests itself, and so is anything somebody has to prepare. A run whose result the request or the genome states in so many words is told as a fact, with where it says so ("an order without a delivery address waits for the sales desk, as decided on <DATE>"). An entry still open in the genome on a step the change touches is asked too.
 - **What the work may touch, where neither the request nor the genome says it:** whether the changed robot and its tests may run on the applications the change touches, and with which data; what may be created in the tenant, when the change needs something there.
 
-With a question in it, nothing is changed until every one is answered; an answer that opens another is followed up the same way. With none, say so and go on. Nobody there to answer an open question → name each with who answers it, and stop.
+A technical choice is no question. An answer that opens another question is followed up the same way, until none is open. In a run nobody can reply to, the change goes on only when every run's result is stated by the request or the genome; otherwise name each question with who answers it, and stop.
 
 ### 3. Change the projects
 
