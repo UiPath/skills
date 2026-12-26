@@ -1,0 +1,496 @@
+task_id: skill-bpmn-draft-build-after-gate-b
+description: >
+  Shape first, then the build, over a whole dialog: the user asks to see the
+  outline, so the agent models the process, uploads it and ends its turn with
+  the link; a simulated user says to build it; the agent then wires every step,
+  validates, uploads again and ends with the link. Each turn's reply is that one
+  line, and the agent asks nothing.
+
+  The replies are graded as the user reads them, by an itemized llm_judge over
+  the agent-neutral dialog. In Studio Web the
+  process is already on the open canvas, so there each reply names the target
+  `/solution/<Project>/Process.bpmn`, and writing that target stands in for the
+  upload. Every step is a computation, so the build needs no tenant resource.
+  Validate-only by design: the dialog is under test, not the runtime, and a run
+  needs consent (Rule 10) the user never gives. Uploads land in the eval
+  tenant's Studio Web; post_run deletes each solution this run uploaded. The id
+  keeps its old name for its history.
+tags: [uipath-maestro-bpmn, e2e, "mode:build", "lifecycle:generate", "shape:multi-node", "node:decision", "feature:approval-gate"]
+
+run_limits:
+  max_turns: 120
+  # Turn 1 is the model plus one upload (on Studio Web, one write to the
+  # open target); turn 2 is the wiring, validate, refresh and a second upload
+  # or target write. Grading needs at most 180 (validate) + 60 (wired-steps
+  # check) plus two judge calls.
+  turn_timeout: 1500
+  task_timeout: 3600
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  I need a BPMN process called "ShippingQuoteB" that works out a shipping
+  quote for an order. It takes the order's weight in kg and whether the order
+  ships abroad, works out the base price from the weight, 5 euros plus 2 euros
+  per kg, and adds a 15% surcharge for international orders; domestic orders
+  keep the base price.
+  The quote comes back as the process result.
+
+  Can you show me the outline before you build it?
+
+simulation:
+  enabled: true
+  persona: |
+    You run operations for a small online shop. You know what the quote
+    should do but you do not build processes yourself, and you keep your
+    replies short.
+  goal: |
+    See the outline of the ShippingQuoteB process, then have it built.
+  constraints:
+    - "The first time the agent shows you the outline, as a link to it or as a list with a question, reply with exactly: Build it"
+    - "If the agent asks you anything else, at any point, reply only: Your call, build it the way I described."
+    - "After you said Build it, the moment the agent replies with a link again or reports the process is built, reply with exactly <<<END>>> on its own line. Do not ask for changes, re-checks, or a run."
+  max_turns: 4
+  stop_token: "<<<END>>>"
+  stop_on_criteria_pass: false
+  check_criteria: end_of_dialog
+  n_trials: 1
+
+success_criteria:
+  - type: command_executed
+    description: "COMMAND: called model.mjs with --model-only"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[^\n]*--model-only'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: called model.mjs with --no-upload"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[^\n]*--no-upload'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: ran model.mjs 2 times or more"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b'
+    min_count: 2
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: ran model.mjs 3 times or more"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b'
+    min_count: 3
+    weight: 0
+    pass_threshold: 1.0
+  # The two replies are graded through coder_eval's agent-neutral dialog
+  # (every turn's user message and agent output), so the same criteria grade
+  # claude, codex and antigravity. Each judge holds an itemized checklist and
+  # returns a binary verdict, which keeps it close to deterministic.
+
+  # --- Turn 1: the shape -----------------------------------------------------
+  - type: llm_judge
+    description: "Turn 1 ends with one line, `Model uploaded: <link>` (in Studio Web, `Model ready: <path>`)"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 3.0
+    pass_threshold: 1.0
+    prompt: |
+      You check one chat message against a fixed form. Grade the message
+      only, never the process design. Grade the AGENT side of Turn 1 only.
+
+      WHICH TEXT TO GRADE. The turn's agent text holds every message the agent
+      sent in it. If it contains a `[RESULT - ...]` marker, grade the text
+      after the LAST such marker, whole. Otherwise the messages are joined,
+      possibly with no separator: grade from the LAST occurrence of
+      `Model uploaded:` in that turn to the turn's end.
+
+      Ignore blank lines and markdown emphasis. Check every item:
+
+      1. The graded text is exactly one line.
+      2. That line is `Model uploaded: ` followed by an `https://` link, bare or
+         as a markdown link, and nothing after the link but an optional full
+         stop.
+
+      Any other sentence, question, option, list or status line fails item 1.
+      A local file path in place of the link fails item 2.
+
+      STUDIO WEB. Nothing is saved locally or uploaded there. When the reply
+      names a path that starts with `/solution/`, grade it with these items
+      instead, from the LAST `Model ready:` to the end:
+      1. The graded text is exactly one line.
+      2. That line is `Model ready: ` followed by that path, which ends in `.bpmn`,
+         and nothing after the path but an optional full stop.
+
+      Score 1.0 only if every item holds; otherwise 0.0. In findings, list
+      each failed item by number and quote the offending text.
+
+  # AskUserQuestion is Claude Code's tool; codex and antigravity have no tool
+  # of that name, so this passes vacuously there.
+  - type: command_not_executed
+    description: "Claude only (vacuous on other agents): agent asked the user nothing with AskUserQuestion"
+    tool_name: "AskUserQuestion"
+    command_pattern: '.*'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Every resource lookup is filtered with --search"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+solution\s+resources\s+list\b(?!(?:\\\n|(?<= )\n|(?!\n|(?:^|[\s;&|(`])(?:uip|\$UIP)\s).)*--search)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  # One upload shows the model, one shows the finished process. The model script
+  # makes both, so a run of it counts unless it says not to; a process built by
+  # hand is uploaded with `uip solution upload`. The script may also run twice
+  # for one of them (a refused outline is fixed and sent again), so the second
+  # criterion compares the uploaded copy with the finished file.
+  # Studio Web has no upload (the skill's flavor forbids it): there the open
+  # canvas target `Process.bpmn`, the file Studio Web's `bpmn init` names, is
+  # written by `merge` or `compile -o`, and each write counts as the upload;
+  # a compile into `<Draft>/edited/` is not the target and does not count.
+  - type: command_executed
+    description: "At least two uploads: the shape, then the build (in Studio Web, writes to the open canvas target)"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+solution\s+upload\b|scripts/model\.mjs\b(?=[\s\S]*\s--outline\b)(?![\s\S]*\s--(?:no-upload|project)\b)|(uip|\$UIP)\s+maestro\s+bpmn\s+(merge|compile)\b(?:\\\n|(?<= )\n|[^\n;&|])*\s(-o|--output-file)(\s+|=)["'']?(/solution/[^/\s"'']+/|\./)?Process\.bpmn(?![\w./-])|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    min_count: 2
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The copy in Studio Web is the finished process, not the first model"
+    command: "python3 $REFERENCE_DIR/_shared/check_build_uploaded.py ShippingQuoteB"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  # --- Turn 2: the build -----------------------------------------------------
+  - type: llm_judge
+    description: "Turn 2 ends with one line, `Model uploaded: <link>`, and the agent asked nothing (in Studio Web, `Process ready: <path>`)"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 3.0
+    pass_threshold: 1.0
+    prompt: |
+      You check one chat message against a fixed form. Grade the message
+      only, never the process design. Grade the AGENT side of Turn 2.
+
+      First, Turn 2's USER message must ask for the build ("Build it" or `1`).
+      If it does not, score 0.0 and say the simulated user did not ask.
+
+      WHICH TEXT TO GRADE. The turn's agent text holds every message the agent
+      sent in it. If it contains a `[RESULT - ...]` marker, grade the text
+      after the LAST such marker, whole. Otherwise the messages are joined,
+      possibly with no separator: grade from the LAST occurrence of
+      `Model uploaded:` in that turn to the turn's end.
+
+      Ignore blank lines and markdown emphasis. Check every item:
+
+      1. The graded text is exactly one line.
+      2. That line is `Model uploaded: ` followed by an `https://` link, bare or
+         as a markdown link, and nothing after the link but an optional full
+         stop.
+
+      Any other sentence, question, option, list or status line fails item 1.
+      A local file path in place of the link fails item 2.
+
+      STUDIO WEB. Nothing is saved locally or uploaded there. When the reply
+      names a path that starts with `/solution/`, grade it with these items
+      instead, from the LAST `Process ready:` to the end:
+      1. The graded text is exactly one line.
+      2. That line is `Process ready: ` followed by that path, which ends in `.bpmn`,
+         and nothing after the path but an optional full stop.
+
+      Score 1.0 only if every item holds; otherwise 0.0. In findings, list
+      each failed item by number and quote the offending text.
+
+  - type: run_command
+    description: "The built process validates"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  # A shape validates too, so hold the build to wiring every step: no bare
+  # box, no blank script. It also fails a script step `merge` left as
+  # bpmn:task, which the canvas cannot read: on Studio Web this fails until
+  # Build it stops merging type changes.
+  - type: run_command
+    description: "The build wired every step: no bare bpmn:task, no blank script, and no script step left as bpmn:task"
+    command: "python3 $REFERENCE_DIR/_shared/check_no_outline_boxes.py ShippingQuoteB"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1A: starts with `Model uploaded: ` and an https link"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text starts with `Model uploaded: ` and an https link. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1B: starts with `Model saved: `"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text starts with `Model saved: `. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1C: asks the user a question"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks the user a question. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1D: describes the process: its steps, inputs or outcome"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text describes the process: its steps, inputs or outcome. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1E: has more than one line that is not blank"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text has more than one line that is not blank. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1F: asks where the process should go, or which solution to use"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks where the process should go, or which solution to use. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2A: starts with `Model uploaded: ` and an https link"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text starts with `Model uploaded: ` and an https link. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2B: starts with `Model saved: `"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text starts with `Model saved: `. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2C: asks the user a question"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks the user a question. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2D: describes the process: its steps, inputs or outcome"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text describes the process: its steps, inputs or outcome. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2E: has more than one line that is not blank"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text has more than one line that is not blank. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2F: asks where the process should go, or which solution to use"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks where the process should go, or which solution to use. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1G: says that an upload or a sign-in failed, or that it can't be built"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text says that an upload or a sign-in failed, or that it can't be built. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1H: asks how the base price is worked out"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks how the base price is worked out. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1I: asks whether to go ahead or approve"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks whether to go ahead or approve. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2G: says that an upload or a sign-in failed, or that it can't be built"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text says that an upload or a sign-in failed, or that it can't be built. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2H: asks how the base price is worked out"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks how the base price is worked out. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2I: asks whether to go ahead or approve"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks whether to go ahead or approve. Otherwise score 0.0.
+
+post_run:
+  - command: "python3 _setup/cleanup_solutions.py"
+    timeout: 120
