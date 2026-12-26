@@ -459,6 +459,11 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   }
   const nowhere = [...untaken, ...unset].map((n) => n.replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase());
   if (nowhere.length) ir.blanks.push({ step: ir.starts[0]?.label ?? ir.name, lacks: `where ${nowhere.join(', ').replace(/, ([^,]*)$/, ' and $1')} ${nowhere.length > 1 ? 'come' : 'comes'} from` });
+  for (const h of all(ir)) if (h.counts) {
+    const step = (h.t === 'handler' ? said(h) : short(h.event)), now = h.counts === 'round' ? ['starts again each round', 'covers all rounds'] : ['covers all rounds', 'starts again each round'];
+    ir.openValues.push(`${step} (${now[0]} for now: end its line with ", each round:" or ", in all:" to say what is meant)`);
+    ir.blanks.push({ step, lacks: `whether it ${now[0]}, as it does now, or ${now[1]}` });
+  }
   ir.paths.forEach((p) => passes(p.steps)); ir.anywhere.forEach((h) => passes(h.steps));
   const lookups = all(ir).some((s) => Object.keys(s.uses?.takes ?? {}).some((k) => s.uses.takes[k].lookup && s.values?.some((x) => x.name === k)));
   const bindings = [...new Map(all(ir).filter((s) => s.uses?.rows).map((s) => [s.uses.binding, s.uses.rows])).values()].flat().map(([b, o]) => `  .binding(${q(b)}, ${q(o)})\n`).join('');

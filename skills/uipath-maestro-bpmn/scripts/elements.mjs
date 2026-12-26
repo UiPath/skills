@@ -113,37 +113,73 @@ function met(k, steps) {
   const or = () => { let v = and(); while (c.parts[i] === '||') { i++; const w = and(); v = v || w ? true : v === false && w === false ? false : null; } return v; };
   return or() === true;
 }
-// The time a deadline of the whole "repeat:" falls on, worked out once in front of it, so no round starts it again.
-function once(list, i, k, waits) {
+// The time a deadline falls on, worked out once in front of the "repeat:", so no round starts it again, but for the steps in
+// `again`, after which the wait is a new one.
+function once(list, i, k, waits, again = []) {
   const said = JSON.stringify(list), add = [];
   for (const a of waits) {
     let name = 'waitUntil', x = 2; while (new RegExp(`\\b${name}\\b`).test(said) || add.some((s) => s.out === name) || taken.has(name)) name = `waitUntil${x++}`;
     taken.add(name);
-    const at = { n: k.n, src: k.src };
-    add.push({ t: 'set', ...at, label: 'Set deadline', out: name, values: [{ name, value: { js: `new Date(Date.now() + ${lasts(a.timer) * 1000}).toISOString()`, type: 'string' }, ...at }] });
+    const at = { n: k.n, src: k.src }, set = () => ({ t: 'set', ...at, label: 'Set deadline', out: name, values: [{ name, value: { js: `new Date(Date.now() + ${lasts(a.timer) * 1000}).toISOString()`, type: 'string' }, ...at }] });
+    add.push(set()); for (const s of again) s.list.splice(s.list.indexOf(s.step) + 1, 0, set());
     a.first = a.timer; a.timer = { name };
   }
   list.splice(i, 0, ...add);
 }
 let taken = new Set(); // the names of the deadlines worked out so far
-// The wait a "repeat:" opens with, and the deadlines on it that end there: "on timeout deadline passes" is one deadline, not one a round.
+const isTimer = (h) => typeof h.timer === 'string' && lasts(h.timer) && !h.meanwhile && (!h.pin || /TimerEventDefinition/.test(h.pin));
+// The deadlines that end a wait of the "repeat:", and whether anything reminds while it waits.
 function deadlines(k) {
-  const s = k.t === 'repeat' ? k.steps[0] : null, on = s?.t === 'race' ? s.arms : s?.t === 'block' && s.waits ? s.handlers : [];
-  return on.filter((h) => typeof h.timer === 'string' && lasts(h.timer) && !h.meanwhile && (!h.pin || /TimerEventDefinition/.test(h.pin)) && (h.soon || /\b(deadline|due)\b/i.test(h.event)) && h.steps.length && (h.cuts || s.t === 'block' || ended(h.steps)));
+  const find = (list) => list.reduce((r, s) => r ?? (s.t === 'race' || s.waits ? s : s.t === 'block' && !s.each ? find(s.steps) : null), null);
+  const s = k.t === 'repeat' ? find(k.steps) : null, on = s?.t === 'race' ? s.arms : s?.handlers ?? [];
+  const late = on.filter((h) => isTimer(h) && h.steps.length && (h.cuts || s.waits || ended(h.steps)));
+  return { wait: s, late, reminds: on.some((h) => h.timer && !late.includes(h)) };
 }
-// A deadline among the waits of a "repeat:" starts again each time round. One that only sets values, or ends there, means the
-// same as a deadline on all of the "repeat:", so it is put there. So does one that does some work and then sets what "until" asks for.
+// The steps that ask for the same thing again before the next wait: what is sent on the way round, but not by a timer.
+const SENDS = /^(Intsvc\.ActivityExecution|bpmn:SendTask|Maestro\.SendMessageEvent|bpmn:IntermediateThrowEvent\b.*)$/i, OTHER_WORK = /HITL|UserTask|ScriptTask|BusinessRule/i;
+function asks(k, wait) {
+  const out = []; let after = false;
+  const walk = (list) => { if (!ended(list)) for (const step of list) {
+    if (step === wait) after = true;
+    if (step.t === 'race') { for (const a of step.arms) if (!a.timer) walk(a.steps); continue; }
+    const text = step.text ?? '', sends = SENDS.test(step.pin ?? '') || /^(send|email|tell|notify|message|inform)\b/i.test(text);
+    if (step.t === 'task' && step !== wait && !OTHER_WORK.test(step.pin ?? '')) {
+      const sure = /^(please\s+)?(re-?)?(ask|request|send back|return|resend)\b/i.test(text) || (sends && /\b(again|another|resend|resubmit|correct(ed|ions?)?|missing)\b/i.test(text));
+      if (sure || sends) out.push({ step, list, sure, after });
+    }
+    if (step.steps && !step.waits) walk(step.steps);
+    for (const l of [...(step.branches ?? []), ...(step.arms ?? []).map((a) => a.steps)]) walk(l);
+  } };
+  walk(k.steps);
+  return out;
+}
+// A round that asks again starts its deadline again; one that only reminds goes on under the same one. When the outline leaves
+// that open, one of the two is built and `counts` says which, for the user to be asked. ", each round" and ", in all" settle it.
+function spans(k, never) {
+  const { wait, late, reminds } = deadlines(k), again = late.length ? asks(k, wait) : [], one = [], anew = [];
+  for (const h of late) {
+    const loops = never.includes(h) || (h.soon && wait.t === 'race' && reminds), asked = again.some((x) => x.after || !loops), sure = again.some((x) => x.sure && (x.after || !loops));
+    const round = h.span ? h.span === 'round' : asked || (!again.length && !reminds && !h.soon && !/\b(deadline|due)\b/i.test(h.event));
+    if (!h.span && !(asked ? sure : !again.length && (reminds || h.soon || !round))) h.counts = round ? 'round' : 'all';
+    // where a reminder leads back to the wait, a plain duration would start again with it
+    if (!round) one.push(h); else if (loops) anew.push(h);
+  }
+  return { one, anew, again: again.filter((x) => x.after) };
+}
 const without = (s, arms) => ({ ...s, ...(s.steps ? { steps: s.steps.map((x) => without(x, arms)) } : {}), ...(s.arms ? { arms: s.arms.filter((a) => !arms.includes(a)) } : {}) });
+// A deadline among the waits of a "repeat:" starts again each time round. One that is for all rounds, and only sets values or
+// ends there, means the same as a deadline on all of the "repeat:", so it is put there. So does one that does some work and
+// then sets what "until" asks for.
 export function overall(list) {
   list.forEach((k, i) => {
     for (const x of ['steps', 'handlers']) if (k[x]) overall(k[x]);
     k.branches?.forEach(overall); k.arms?.forEach((a) => overall(a.steps));
-    const { race, never } = IN_REPEAT(k), out = never.filter((a) => !a.pin || /TimerEventDefinition/.test(a.pin)).filter((a) => ended(a.steps) || (a.steps.length && (a.steps.every((s) => s.t === 'set') || a.steps.some((s) => s.t === 'set' && new RegExp(`\\b${s.out}\\b`).test(k.until ?? '')))) && met(k, a.steps));
-    if (!out.length || out.length < never.length || race.arms.length - out.length < 2) { const all_ = deadlines(k); if (all_.length) once(list, i, k, all_); return; }
+    const { race, never } = IN_REPEAT(k), { one, anew, again } = spans(k, never), out = never.filter((a) => (!a.pin || /TimerEventDefinition/.test(a.pin)) && !anew.includes(a)).filter((a) => ended(a.steps) || (a.steps.length && (a.steps.every((s) => s.t === 'set') || a.steps.some((s) => s.t === 'set' && new RegExp(`\\b${s.out}\\b`).test(k.until ?? '')))) && met(k, a.steps));
     // an "end:" in the repeat ends the process, which it could not from inside a group
-    if (drops([{ ...k, t: 'repeat', steps: k.steps }].map((r) => without(r, out)))) { once(list, i, k, out); return; }
+    const group = out.length && out.length === never.length && race.arms.length - out.length > 1 && one.every((a) => out.includes(a)) && !drops([without(k, out)]);
+    if (!group) { const all_ = [...new Set([...one, ...(out.length === never.length ? out : [])])]; if (anew.length) once(list, i, k, anew, again); if (all_.length) once(list, i, k, all_); return; }
     race.arms = race.arms.filter((a) => !out.includes(a));
-    list[i] = { t: 'block', n: k.n, src: k.src, label: race.arms[0].event.replace(/^./, (c) => c.toUpperCase()), steps: [k], handlers: out.map((a) => ({ t: 'handler', n: a.n, src: a.src, kind: 'timer', event: a.event, timer: a.timer, soon: a.soon, pin: 'bpmn:BoundaryEvent|bpmn:TimerEventDefinition', at: 'boundary', anywhere: false, meanwhile: false, ...(ended(a.steps) ? {} : { rejoins: true }), steps: a.steps })) };
+    list[i] = { t: 'block', n: k.n, src: k.src, label: race.arms[0].event.replace(/^./, (c) => c.toUpperCase()), steps: [k], handlers: out.map((a) => ({ t: 'handler', n: a.n, src: a.src, kind: 'timer', event: a.event, timer: a.timer, soon: a.soon, ...(a.counts ? { counts: a.counts } : {}), pin: 'bpmn:BoundaryEvent|bpmn:TimerEventDefinition', at: 'boundary', anywhere: false, meanwhile: false, ...(ended(a.steps) ? {} : { rejoins: true }), steps: a.steps })) };
   });
 }
 // A line that comes after every path before it has ended can never run.

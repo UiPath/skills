@@ -1942,7 +1942,7 @@ test("a deadline over a repeat is one deadline, and an end in the repeat still e
   }
   assert.match(s("14 days", `ok = check ${T}`).source, /subProcess/, "with no end inside, a group holds it");
   const wait = (late) => build(`when run starts [bpmn:StartEvent]:\n  repeat:\n    wait for it [bpmn:IntermediateCatchEvent|bpmn:MessageEventDefinition]\n      on timeout ${late}:\n        end: escalated\n    ok = check ${T}\n  until ok is yes`, EVERY).source;
-  assert.match(wait("deadline passes"), /vars\.waitUntil/); assert.match(wait("3 days"), /timer: "P3D"/, "a plain duration is one for each round");
+  assert.match(wait("deadline passes"), /vars\.waitUntil/); assert.match(wait("3 days"), /timer: "P3D"/, "with nothing that says it covers all rounds, one for each");
 });
 
 test("a script reads its own earlier result and the loop's count by their bare names", () => {
@@ -1965,4 +1965,25 @@ test("operations are always listed when the one asked for is not there", async (
   assert.match(await told({ send: [op("send-it", "Send It")] }, "tell finance"), /it has send-it/);
   assert.match(await told({}, "tell finance"), /this uip lists none for it\. Take the "-> …" off this line/);
   seen.length = 0; await told({}, 'post "{customer} is {days} days late" to channel'); assert.ok(!seen.includes("late") && seen.includes("channel"), "the text of the message is not searched for");
+});
+
+test("a deadline starts again when the round asks again, and not when it only reminds", () => {
+  const ASK = { Entries: [...EVERY.Entries, el("Intsvc.ActivityExecution", [at("step", "bpmn:SendTask")], "action")] };
+  const s = (late, { reply = "", nudge = false, first = "", wait = false } = {}) => {
+    const step = (x, ind) => (x ? `${" ".repeat(ind)}if ok is no:\n${" ".repeat(ind + 2)}${x} [Intsvc.ActivityExecution]\n` : "");
+    const body = wait ? `    wait for it [bpmn:IntermediateCatchEvent|bpmn:MessageEventDefinition]\n${nudge ? `      after 2 days, meanwhile:\n        nudge ${T}\n` : ""}      on timeout ${late}:\n        end: escalated\n    ok = check ${T}\n${step(reply, 4)}`
+      : `${first}    wait for first of:\n      on message reply:\n        ok = check ${T}\n${step(reply, 8)}${nudge ? `      on timeout 2 days:\n        nudge ${T}\n` : ""}      on timeout ${late}:\n        escalate ${T}\n        end: escalated\n`;
+    const { source, ir } = build(`when run starts [bpmn:StartEvent]:\n  repeat:\n${body}  until ok is yes\n  record it ${T}`, ASK), asked = ir.blanks.find((b) => /^whether it/.test(b.lacks))?.lacks;
+    return [source.split("Date.now() +").length - 1, /onTimer\("P14D"/.test(source), asked ? /^whether it (starts again|covers all)/.exec(asked)[1] : null];
+  };
+  const again = "ask vendor to resend";
+  for (const late of ["14 days", "reply deadline"]) {
+    for (const o of [{}, { first: "    round = 1\n" }, { wait: true }]) assert.deepEqual(s(late, { ...o, reply: again })[0], 0, "each round has its own");
+    assert.deepEqual(s(late, { reply: again, nudge: true }), [2, false, null], "set in front, and again after the vendor is asked again: a reminder doesn't move it");
+    assert.deepEqual(s(late, { reply: "email vendor the reason" }), [0, false, "starts again"], "nothing says whether that asks again");
+    assert.deepEqual(s(late, { wait: true, nudge: true })[0], 1);
+  }
+  assert.deepEqual(s("14 days", { nudge: true }), [0, true, null], "a group holds the one deadline");
+  assert.deepEqual([s("reply deadline"), s("14 days")], [[1, false, null], [0, false, "starts again"]]);
+  assert.deepEqual([s("14 days, in all"), s("14 days, each round")], [[1, false, null], [0, false, null]], "the outline settles it");
 });
