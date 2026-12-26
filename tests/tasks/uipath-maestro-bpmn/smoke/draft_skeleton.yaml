@@ -115,8 +115,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Every step is an element the toolbox offers, and the ones the request calls for are there: Orchestrator.StartJob, Actions.HITL"
-    command: "python3 $REFERENCE_DIR/smoke/check_skeleton_kinds.py InvoiceIntakeSketch --has Orchestrator.StartJob Actions.HITL"
+    description: "Every step says who or what does it, with an element a process can hold, and the ones the request calls for are there: Orchestrator.StartJob, Actions.HITL"
+    command: "python3 $REFERENCE_DIR/smoke/check_elements.py InvoiceIntakeSketch --has Orchestrator.StartJob Actions.HITL"
     timeout: 120
     expected_exit_code: 0
     weight: 2.0
