@@ -210,6 +210,174 @@ success_criteria:
     weight: 2.0
     pass_threshold: 1.0
 
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1A: starts with `Model uploaded: ` and an https link"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text starts with `Model uploaded: ` and an https link. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1B: starts with `Model saved: `"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text starts with `Model saved: `. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1C: asks the user a question"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks the user a question. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1D: describes the process: its steps, inputs or outcome"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text describes the process: its steps, inputs or outcome. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1E: has more than one line that is not blank"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text has more than one line that is not blank. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1F: asks where the process should go, or which solution to use"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks where the process should go, or which solution to use. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2A: starts with `Model uploaded: ` and an https link"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text starts with `Model uploaded: ` and an https link. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2B: starts with `Model saved: `"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text starts with `Model saved: `. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2C: asks the user a question"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks the user a question. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2D: describes the process: its steps, inputs or outcome"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text describes the process: its steps, inputs or outcome. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2E: has more than one line that is not blank"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text has more than one line that is not blank. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2F: asks where the process should go, or which solution to use"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks where the process should go, or which solution to use. Otherwise score 0.0.
+
 post_run:
   - command: "python3 _setup/cleanup_solutions.py"
     timeout: 120
