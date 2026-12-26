@@ -115,6 +115,31 @@ uip or triggers create --type api \
 
 CallingMode values: `AsyncRequestReply`, `AsyncCallback`, `LongPolling`, `FireAndForget`
 
+#### Which account an API trigger's jobs run as
+
+On deploy, Orchestrator creates one HTTP trigger per route, set to **Run as HTTP Caller**. To run the API as a robot account, switch each trigger after the deploy. Redeploys keep the setting; triggers for new routes start as the caller again.
+
+Pass one account per `create` or `update` (`uip` 1.208.0 or later; older builds drop `--target` and `--run-as-me` on API triggers without an error):
+
+| Account | Option |
+|---------|--------|
+| Whoever calls the endpoint | `--run-as-caller` |
+| The trigger's creator (Run As Myself) | `--run-as-me` |
+| One account | `--target user=<user-key>` (`Key` from `uip or users list --username <name> --output json`; robot accounts have `Type: Robot`) |
+| Any account the folder allocates | `--run-as-any` |
+
+```bash
+uip or triggers update <trigger-key> --type api --folder-path "Finance" \
+  --target user=<user-key> --output json
+uip or triggers get <trigger-key> --type api --folder-path "Finance" --output json  # RunAsCaller, RunAsMe, Targets
+```
+
+- Two account options in one command fail with exit 3 and change nothing. No account option keeps the account.
+- A `--target` with only `machine=` keeps the account. If the targets name two or more accounts it fails with exit 3: add `user=` or pass `--run-as-any`.
+- In a folder with account-machine mappings: `--mapping-mode strict --target machine=<machine-key>,user=<user-key>`.
+- `--run-as-caller` and `--run-as-any` are API-only. Without `--type api` the command targets a time trigger and fails.
+- Callers still need permission to create jobs in the trigger's folder.
+
 ---
 
 ## Step 3: List, Inspect, Update
@@ -268,6 +293,7 @@ uip or webhooks list --enabled --output json
 
 - **Cron is Quartz 6-field, NOT Unix 5-field.** If a trigger never fires, check for 6 fields and `?` in day-of-month or day-of-week.
 - **`--type` defaults to `time`.** Omitting it when you mean queue or API causes confusing errors.
+- **Deployed HTTP triggers run as the caller.** Switch them after the deploy: see [Which account an API trigger's jobs run as](#which-account-an-api-triggers-jobs-run-as).
 - **`--release-key` is the process key** from `uip or processes list` (a GUID), NOT the package ID from `uip or packages list`.
 - **Calendar keys come from `uip or calendars list`** -- an Orchestrator resource. A calendar has no time zone of its own: its excluded dates are matched in the trigger's `--time-zone`.
 - **Trigger history is the debugging tool.** When a trigger doesn't fire, `triggers history` shows why (no machines, license exhausted, calendar exclusion, auto-disabled). Check history before changing config.
