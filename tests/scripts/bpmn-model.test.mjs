@@ -724,25 +724,67 @@ test("a job step finds rows of its own type, the closest name first", async () =
   assert.deepEqual(words("Classify the email"), ["classif", "email"]);
 });
 
-test("every working connection is offered, the user's own personal ones marked, other people's never", async () => {
+test("every shared connection is offered, the user's own personal ones apart from them, other people's never", async () => {
   const step = (s) => ({ step: s, id: "x", type: "Intsvc.ActivityExecution" });
   const own = { Owner: "me" }, theirs = { Owner: "dana" };
   const list = [conn("Jira", "Failed", "Shared"), conn("Slack", "Enabled", "Shared"), conn("Slack", "Enabled", "Other"), { ...conn("Slack", "Enabled", "My Name's workspace", "Yes"), ...own }, { ...conn("Slack", "Enabled", "Dana's workspace"), ...theirs },
-    { ...conn("Gmail", "Enabled", "Dana's workspace", "Yes"), ...theirs }, conn("Zoho Desk", "Enabled", "A"), conn("Zoho Desk", "Enabled", "B", "Yes")];
-  const ask = (user) => lookedUp(["Create Jira issue", "Alert Slack channel", "Send an email", "Open Zoho ticket", "Update SAP"].map(step), (c) => (c.startsWith("user") ? user : { ok: true, data: list }));
+    { ...conn("Gmail", "Enabled", "Dana's workspace", "Yes"), ...theirs }, conn("Zoho Desk", "Enabled", "A"), conn("Zoho Desk", "Enabled", "B", "Yes"), { ...conn("Asana", "Enabled", "My Name's workspace"), ...own }];
+  const ask = (user) => lookedUp(["Create Jira issue", "Alert Slack channel", "Send an email", "Open Zoho ticket", "Update SAP", "Add Asana task"].map(step), (c) => (c.startsWith("user") ? user : { ok: true, data: list }));
   const needs = await ask({ ok: true, data: { UserId: "me", Email: "" } });
   assert.match(needs[0].why, /Jira connections found have to be signed in again/);
-  assert.deepEqual(needs[1].found.map((r) => [r.folder, r.personal]), [["My Name's workspace", true], ["Shared", undefined], ["Other", undefined]]);
-  assert.match(needs[1].why, /3 Slack connections to choose from.*\(My Name's workspace\)/);
+  assert.deepEqual(needs[1].found.map((r) => [r.folder, r.personal]), [["Shared", undefined], ["Other", undefined]]);
+  assert.match(needs[1].own[0], /\(My Name's workspace\)/);
+  assert.match(needs[1].why, /2 Slack connections to choose from/);
   assert.match(needs[2].why, /other people's personal/);
   assert.deepEqual(needs[3].found.map((r) => [r.folder, r.default]), [["B", true], ["A", undefined]]);
   assert.equal(needs[4].why, "none found");
+  assert.deepEqual(needs[5].found.map((r) => r.personal), [true], "with no shared one the user's own is offered, marked");
   assert.ok(!JSON.stringify(needs).includes("dana"), "owners are not passed on");
   for (const user of [{ ok: false, data: {} }, { ok: true, data: { UserId: "another kind of id" } }]) {
     const unsure = await ask(user);
     assert.deepEqual(unsure[1].found.map((r) => r.folder), ["Shared", "Other"], "a personal one is given only when it is surely the user's");
     for (const n of [unsure[1], unsure[2]]) assert.match(n.why, /personal ones not checked/);
   }
+});
+
+const ACTIONS = { Entries: [...LIST.Entries.filter((x) => x.Id !== "Intsvc.ActivityExecution"), ...["Orchestrator.StartAgentJob", "Orchestrator.StartJob", "Orchestrator.ExecuteApiWorkflowAsync", "Orchestrator.CreateAndWaitForQueueItem"].map((id) => el(id, [at("step", "bpmn:ServiceTask")], { Kind: "action", Executes: undefined })),
+  el("Maestro.SendMessageEvent", [at("intermediate", "bpmn:IntermediateThrowEvent", "bpmn:MessageEventDefinition"), at("end", "bpmn:EndEvent", "bpmn:MessageEventDefinition")], { Kind: "action", Executes: undefined })] };
+
+test("a step whose resource is still open already hands on its result", () => {
+  const s = build(START + `  take order id
+  result = count approvers [Orchestrator.StartAgentJob]
+    orderId = orderId
+  score = rate it [Orchestrator.ExecuteApiWorkflowAsync]
+  group Checks:
+    grade = grade it [Orchestrator.StartJob]
+      level <- riskLevel
+  item = hand it over [Orchestrator.CreateAndWaitForQueueItem]
+    orderId = orderId
+  if result.approverCount > 2 and score > 3 and grade is high and level is low and item is ok:
+    note it [bpmn:Task]`, ACTIONS).source;
+  assert.match(s, /\.startAgent\([^\n]*outputVar: "result"/, "read by field, so the whole answer is kept");
+  assert.match(s, /\.activity\("rateIt"[^\n]*outputs: \{ "score": "=result\.score" \}/);
+  assert.match(s, /\.startProcess\([^\n]*updates: \{ "grade": "=js:vars\.gradeIt_processResponse\.grade", "level": "=js:vars\.gradeIt_processResponse\.riskLevel" \}/, "the group ends, so the process holds it");
+  assert.match(s, /\.activity\("handItOver"[^\n]*outputs: \{ "item": "=result\.item" \}/);
+});
+
+test("an open agent or queue step that is given nothing is told, once the process has something to give", () => {
+  const nothing = (o) => build(o, ACTIONS).ir.openValues.filter((x) => /nothing goes in/.test(x));
+  assert.equal(nothing(START + "  take order id\n  judge it [Orchestrator.StartAgentJob]\n  file it [Orchestrator.CreateAndWaitForQueueItem]\n  clean up [Orchestrator.StartJob]").length, 2);
+  assert.deepEqual(nothing(START + "  take order id\n  judge it [Orchestrator.StartAgentJob]\n    orderId = orderId"), []);
+  assert.deepEqual(nothing(START + "  judge it [Orchestrator.StartAgentJob]"), []);
+});
+
+test("an internal message is sent by a message event, under its own name", () => {
+  const send = (rest) => build(START + `  take order id\n  tell warehouse "order-ready" [Maestro.SendMessageEvent]${rest}`, ACTIONS), open = send(""), full = send('\n    reference = orderId\n    message = "All of it is packed"');
+  assert.match(open.source, /\.intermediateThrowEvent\([^\n]*message: "order-ready"/);
+  assert.match(open.ir.openValues.join(), /reference = /);
+  assert.equal(open.ir.blanks.length, 1);
+  assert.match(full.source, /\.activity\([^\n]*"Maestro\.SendMessageEvent", [^\n]*name: "order-ready", inputSchema: [^\n]*Reference: "=js:vars\.orderIdIn", SpecificContent: \{ "message": "All of it is packed" \}/);
+  assert.deepEqual([full.ir.openValues, full.ir.blanks, full.ir.unbound], [[], [], []]);
+  const end = build(START + "  end: tell warehouse [Maestro.SendMessageEvent]", ACTIONS);
+  assert.match(end.source, /\.endEvent\([^\n]*message: "Tell warehouse"/);
+  assert.equal(end.ir.blanks.length, 1);
 });
 
 test("a lookup that fails is not taken for an empty tenant", async () => {
@@ -1188,6 +1230,13 @@ test("a name, a value or a result the resource does not have is refused with wha
   assert.match((await connected(step("Triage", '    message = "x"\n    colour = "red"'))).errors.join(), /line 4 .*takes no "colour"; it takes message/);
   assert.match((await connected(step("Triage", '    message = "x"\n  if triage.score is high:\n    call [bpmn:Task]'))).errors.join(), /gives no "score"; it gives urgent/);
   assert.match((await connected(step("Triage Export", '    message = "x"'))).errors.join(), /there is no agent/, "a process of another kind is not taken");
+});
+
+test("a connected step that takes values and is given none is told, though none is required", async () => {
+  const optional = async (args) => { const r = answers(args); if (r.data.InputArgumentsSchema) r.data.InputArgumentsSchema = JSON.stringify({ properties: { reasonText: { type: "string" } } }); return r; };
+  const values = async (body) => { const o = parse(`when mail arrives [bpmn:StartEvent]:\n  sort the mail [Orchestrator.StartAgentJob -> Triage]${body}`), ir = tree(o, "P"); checkOutline(ir, normalize(JOBS)); misread(ir); assert.deepEqual([...await binder(optional, ".").bind(ir), ...plan(ir)], []); emit(ir); return ir.openValues; };
+  assert.match((await values("")).join(), /Sort the mail: gets nothing, and it takes reasonText/);
+  assert.deepEqual(await values('\n    reasonText = "late"'), []);
 });
 
 test("a connector step keeps its connection when an input is still open, which is left blank and told", () => {

@@ -89,7 +89,7 @@ cannot be built:
 ## Step 3: Connect the steps
 
 <!--skill-flavor:step-connect:start-->
-Do what the script's `next` line says. When it found resources for your steps, name them in the same pseudocode, as [Connecting the steps](#connecting-the-steps) shows, and run the same command again. Name a resource only when its name and folder show it does that step's work. If several fit, take the one the request names, then the one marked `default`. Take one marked `personal` only when the request names it. If none fits, leave the step as it is.
+Do what the script's `next` line says. When it found resources for your steps, name them in the same pseudocode, as [Connecting the steps](#connecting-the-steps) shows, and run the same command again. Name a resource only when its name and folder show it does that step's work. If several fit, take the one the request names, then the one marked `default`. Take one marked `personal` only when the request names it. If none fits, leave the step open, and still write under it what goes in.
 
 **Message:** the one that fits, or a failure from step 2.
 
@@ -182,7 +182,7 @@ That is the whole language. What runs under an `on`, `after` or `every` line nev
 
 A schedule is said in English with its time in UTC: `when every Monday to Friday at 07:30 [bpmn:StartEvent|bpmn:TimerEventDefinition]:`, `on the last working day of the month at 18:00`, `every hour between 9:00 and 17:00`. Only when the request has a second way to start does a second `when` line follow the first; the steps go under the last, or under each when they differ.
 
-A message with a name of its own keeps it, in quotes, where it is sent and where it is waited for: `tell warehouse "order-ready" [Maestro.SendMessageEvent]`, `wait for "order-ready"`.
+A message with a name of its own keeps it, in quotes, where it is sent and where it is waited for: `tell warehouse "order-ready" [Maestro.SendMessageEvent]`, `wait for "order-ready"`. Under one between two Maestro processes, on each side, `reference = <a value both know>` says which case it is about.
 
 The process never learns who completed a person's task. When it matters who does it, such as an approver who may not be the submitter, choose that person in a step before the task, check them there, and write `assignee = <who>` under the task. The assignee is set in Studio Web, and the message tells the user so.
 
