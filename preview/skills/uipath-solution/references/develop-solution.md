@@ -19,13 +19,13 @@ Create a solution, add automation projects, and sync resource declarations.
 
 ```mermaid
 graph LR
-    A[solution init] --> B[project add / import]
-    B --> C[resource refresh]
-    C --> D[resource list]
-    D --> G[resource get]
-    D --> H[resource add / remove / edit]
+    A[solution init] --> B[projects add / import]
+    B --> C[resources refresh]
+    C --> D[resources list]
+    D --> G[resources get]
+    D --> H[resources add / remove / edit]
     D --> E[upload]
-    B --> F[project remove]
+    B --> F[projects remove]
 ```
 
 `refresh` reconciles resources from every project's bindings. Use `add`, `remove`, or `edit` for one resource without a resource sync. `add` reuses existing local stubs and non-bundle imports; bundle snapshots follow [Step 9](#select-a-bundle-snapshot). `remove` fails with `Resource not found in solution` when the key is gone. `edit` applies a patch or a changed cloud definition.
