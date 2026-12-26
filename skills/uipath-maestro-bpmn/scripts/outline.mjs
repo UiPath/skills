@@ -487,7 +487,7 @@ export function parse(text) {
     const cover = /^on timeout\b/i.test(e) && /,?\s+(?:(each round|per round)|in all|in total)$/i.exec(e); if (cover) e = e.slice(0, cover.index);
     const base = { t: 'handler', n: l.n, src: l.s, ...(cover ? { span: cover[1] ? 'round' : 'all' } : {}), anywhere, meanwhile, event: e, pin, at: anywhere ? 'eventStart' : 'boundary' };
     let m;
-    if ((m = /^on error\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'error', code: m[1].trim() || null };
+    if ((m = /^on error\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'error', code: m[1].trim().replace(/^(?:(?:http|status|code|is)\s+)*([45]\d\d)(?:\s+(?:not found|errors?))?$/i, '$1') || null };
     if ((m = /^on timeout\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'timer', ...soon(due(m[1]), m[1], true) };
     if ((m = /^after\s+(.+)$/i.exec(e)) && meanwhile) return { ...base, kind: 'timer', ...soon(due(m[1]), m[1], true) };
     // "every 3 days, meanwhile": again and again while the step goes on
