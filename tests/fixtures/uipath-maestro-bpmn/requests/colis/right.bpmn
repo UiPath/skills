@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="réponse du transporteur (Intsvc.WaitForEvent)" />
+  <bpmn:process id="Process_1" name="ColisPerdus" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="choix" name="choix" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="renvoyerUnNouveauColis_processResponse" name="renvoyerUnNouveauColis_processResponse" type="json" elementId="renvoyerUnNouveauColis" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Colis perdu signalé">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="00d37a9c-b982-4a30-8f34-380972e9f2eb" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_ecrireAuTransporteur</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="ecrireAuTransporteur" name="Écrire au transporteur">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_ecrireAuTransporteur</bpmn:incoming>
+      <bpmn:outgoing>Flow_ecrireAuTransporteur_waitForFirst</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:eventBasedGateway id="waitForFirst">
+      <bpmn:incoming>Flow_ecrireAuTransporteur_waitForFirst</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForFirst_reponseDuTransporteur</bpmn:outgoing>
+      <bpmn:outgoing>Flow_waitForFirst_event4Jours</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="reponseDuTransporteur" name="Réponse du transporteur">
+      <bpmn:incoming>Flow_waitForFirst_reponseDuTransporteur</bpmn:incoming>
+      <bpmn:outgoing>Flow_reponseDuTransporteur_choisirLaSolution</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="choisirLaSolution" name="Choisir la solution">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"c91daf93-a479-5d86-bf05-95c3200a8f01","fields":[],"outcomes":[{"id":"renvoyer","name":"renvoyer","type":"string","isPrimary":true,"action":"Continue"},{"id":"autre","name":"Autre","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="c91daf93-a479-5d86-bf05-95c3200a8f01" />
+            <uipath:input name="taskTitle" type="string" value="Choisir la solution" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="choix" type="string" source="=Action" var="choix" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_reponseDuTransporteur_choisirLaSolution</bpmn:incoming>
+      <bpmn:outgoing>Flow_choisirLaSolution_waitForFirst_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="event4Jours" name="4 jours">
+      <bpmn:incoming>Flow_waitForFirst_event4Jours</bpmn:incoming>
+      <bpmn:outgoing>Flow_event4Jours_definirChoix</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P4D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="definirChoix" name="Définir choix">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="choix" type="string" source="=js:&quot;rembourser&quot;" var="choix" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_event4Jours_definirChoix</bpmn:incoming>
+      <bpmn:outgoing>Flow_definirChoix_waitForFirst_join</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="waitForFirst_join">
+      <bpmn:incoming>Flow_choisirLaSolution_waitForFirst_join</bpmn:incoming>
+      <bpmn:incoming>Flow_definirChoix_waitForFirst_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForFirst_join_choixEstRenvoyer</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="choixEstRenvoyer" name="Choix est renvoyer?" default="Flow_choixEstRenvoyer_rembourserAvecStripe">
+      <bpmn:incoming>Flow_waitForFirst_join_choixEstRenvoyer</bpmn:incoming>
+      <bpmn:outgoing>Flow_choixEstRenvoyer_renvoyerUnNouveauColis</bpmn:outgoing>
+      <bpmn:outgoing>Flow_choixEstRenvoyer_rembourserAvecStripe</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="renvoyerUnNouveauColis" name="Renvoyer un nouveau colis">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="renvoyerUnNouveauColis_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_choixEstRenvoyer_renvoyerUnNouveauColis</bpmn:incoming>
+      <bpmn:outgoing>Flow_renvoyerUnNouveauColis_choixEstRenvoyer_join</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="rembourserAvecStripe" name="Rembourser avec Stripe">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_choixEstRenvoyer_rembourserAvecStripe</bpmn:incoming>
+      <bpmn:outgoing>Flow_rembourserAvecStripe_choixEstRenvoyer_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="choixEstRenvoyer_join">
+      <bpmn:incoming>Flow_renvoyerUnNouveauColis_choixEstRenvoyer_join</bpmn:incoming>
+      <bpmn:incoming>Flow_rembourserAvecStripe_choixEstRenvoyer_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_choixEstRenvoyer_join_prevenirLeClient</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="prevenirLeClient" name="Prévenir le client">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_choixEstRenvoyer_join_prevenirLeClient</bpmn:incoming>
+      <bpmn:outgoing>Flow_prevenirLeClient_clientPrevenu</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="clientPrevenu" name="Client prévenu">
+      <bpmn:incoming>Flow_prevenirLeClient_clientPrevenu</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_ecrireAuTransporteur" sourceRef="Event_start" targetRef="ecrireAuTransporteur" />
+    <bpmn:sequenceFlow id="Flow_ecrireAuTransporteur_waitForFirst" sourceRef="ecrireAuTransporteur" targetRef="waitForFirst" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_reponseDuTransporteur" sourceRef="waitForFirst" targetRef="reponseDuTransporteur" />
+    <bpmn:sequenceFlow id="Flow_reponseDuTransporteur_choisirLaSolution" sourceRef="reponseDuTransporteur" targetRef="choisirLaSolution" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_event4Jours" sourceRef="waitForFirst" targetRef="event4Jours" />
+    <bpmn:sequenceFlow id="Flow_event4Jours_definirChoix" sourceRef="event4Jours" targetRef="definirChoix" />
+    <bpmn:sequenceFlow id="Flow_choisirLaSolution_waitForFirst_join" sourceRef="choisirLaSolution" targetRef="waitForFirst_join" />
+    <bpmn:sequenceFlow id="Flow_definirChoix_waitForFirst_join" sourceRef="definirChoix" targetRef="waitForFirst_join" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_join_choixEstRenvoyer" sourceRef="waitForFirst_join" targetRef="choixEstRenvoyer" />
+    <bpmn:sequenceFlow id="Flow_choixEstRenvoyer_renvoyerUnNouveauColis" name="Choix est renvoyer" sourceRef="choixEstRenvoyer" targetRef="renvoyerUnNouveauColis">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.choix == "renvoyer"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_choixEstRenvoyer_rembourserAvecStripe" name="Sinon" sourceRef="choixEstRenvoyer" targetRef="rembourserAvecStripe" />
+    <bpmn:sequenceFlow id="Flow_renvoyerUnNouveauColis_choixEstRenvoyer_join" sourceRef="renvoyerUnNouveauColis" targetRef="choixEstRenvoyer_join" />
+    <bpmn:sequenceFlow id="Flow_rembourserAvecStripe_choixEstRenvoyer_join" sourceRef="rembourserAvecStripe" targetRef="choixEstRenvoyer_join" />
+    <bpmn:sequenceFlow id="Flow_choixEstRenvoyer_join_prevenirLeClient" sourceRef="choixEstRenvoyer_join" targetRef="prevenirLeClient" />
+    <bpmn:sequenceFlow id="Flow_prevenirLeClient_clientPrevenu" sourceRef="prevenirLeClient" targetRef="clientPrevenu" />
+  </bpmn:process>
+</bpmn:definitions>

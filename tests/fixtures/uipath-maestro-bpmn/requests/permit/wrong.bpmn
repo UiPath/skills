@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="New work permit added in BambooHR (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="PermitRenewal" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="New work permit added in BambooHR">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="7833db77-3f98-4933-94df-5483e2e41c8a" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_wait30Days</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:intermediateCatchEvent id="wait30Days" name="Wait 30 days">
+      <bpmn:incoming>Flow_Event_start_wait30Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait30Days_handInRenewal</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P30D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="handInRenewal" name="Hand in renewal">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"c0026d3e-785e-5b3e-8862-6d2d325581d1","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="c0026d3e-785e-5b3e-8862-6d2d325581d1" />
+            <uipath:input name="taskTitle" type="string" value="Hand in renewal" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait30Days_handInRenewal</bpmn:incoming>
+      <bpmn:outgoing>Flow_handInRenewal_emailPersonForTheirPapers</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="emailPersonForTheirPapers" name="Email person for their papers">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_handInRenewal_emailPersonForTheirPapers</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailPersonForTheirPapers_wait10Days</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="wait10Days" name="Wait 10 days">
+      <bpmn:incoming>Flow_emailPersonForTheirPapers_wait10Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait10Days_emailManagerTheyCannotWork</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P10D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="emailManagerTheyCannotWork" name="Email manager they cannot work">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait10Days_emailManagerTheyCannotWork</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailManagerTheyCannotWork_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_emailManagerTheyCannotWork_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_wait30Days" sourceRef="Event_start" targetRef="wait30Days" />
+    <bpmn:sequenceFlow id="Flow_wait30Days_handInRenewal" sourceRef="wait30Days" targetRef="handInRenewal" />
+    <bpmn:sequenceFlow id="Flow_handInRenewal_emailPersonForTheirPapers" sourceRef="handInRenewal" targetRef="emailPersonForTheirPapers" />
+    <bpmn:sequenceFlow id="Flow_emailPersonForTheirPapers_wait10Days" sourceRef="emailPersonForTheirPapers" targetRef="wait10Days" />
+    <bpmn:sequenceFlow id="Flow_wait10Days_emailManagerTheyCannotWork" sourceRef="wait10Days" targetRef="emailManagerTheyCannotWork" />
+    <bpmn:sequenceFlow id="Flow_emailManagerTheyCannotWork_done" sourceRef="emailManagerTheyCannotWork" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

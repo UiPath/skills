@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Donation made" />
+  <bpmn:process id="Process_1" name="Donations" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="email" name="email" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="amount" name="amount" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="makeCertificateWithGiftcertificate_processResponse" name="makeCertificateWithGiftcertificate_processResponse" type="json" elementId="makeCertificateWithGiftcertificate" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Donation made">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="fcd1b78a-f60b-4d17-b0ee-a555f36ea086" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_amount1000</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="amount1000" name="Amount &gt; 1000?" default="Flow_amount1000_emailDonorAThankYou">
+      <bpmn:incoming>Flow_Event_start_amount1000</bpmn:incoming>
+      <bpmn:outgoing>Flow_amount1000_directorCallsDonor</bpmn:outgoing>
+      <bpmn:outgoing>Flow_amount1000_makeCertificateWithGiftcertificate</bpmn:outgoing>
+      <bpmn:outgoing>Flow_amount1000_emailDonorAThankYou</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="directorCallsDonor" name="Director calls donor">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"55fabbab-8c32-52d1-bf9c-068bd75cc15f","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="55fabbab-8c32-52d1-bf9c-068bd75cc15f" />
+            <uipath:input name="taskTitle" type="string" value="Director calls donor" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_amount1000_directorCallsDonor</bpmn:incoming>
+      <bpmn:outgoing>Flow_directorCallsDonor_amount1000_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="makeCertificateWithGiftcertificate" name="Make certificate with GiftCertificate">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="makeCertificateWithGiftcertificate_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_amount1000_makeCertificateWithGiftcertificate</bpmn:incoming>
+      <bpmn:outgoing>Flow_makeCertificateWithGiftcertificate_amount1000_join</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="emailDonorAThankYou" name="Email donor a thank-you">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_amount1000_emailDonorAThankYou</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailDonorAThankYou_amount1000_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="amount1000_join">
+      <bpmn:incoming>Flow_directorCallsDonor_amount1000_join</bpmn:incoming>
+      <bpmn:incoming>Flow_makeCertificateWithGiftcertificate_amount1000_join</bpmn:incoming>
+      <bpmn:incoming>Flow_emailDonorAThankYou_amount1000_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_amount1000_join_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_amount1000_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_amount1000" sourceRef="Event_start" targetRef="amount1000" />
+    <bpmn:sequenceFlow id="Flow_amount1000_directorCallsDonor" name="Amount &gt; 1000" sourceRef="amount1000" targetRef="directorCallsDonor">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.amount &gt; 1000</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_amount1000_makeCertificateWithGiftcertificate" name="Amount &gt; 50" sourceRef="amount1000" targetRef="makeCertificateWithGiftcertificate">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.amount &gt; 50</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_amount1000_emailDonorAThankYou" name="Otherwise" sourceRef="amount1000" targetRef="emailDonorAThankYou" />
+    <bpmn:sequenceFlow id="Flow_directorCallsDonor_amount1000_join" sourceRef="directorCallsDonor" targetRef="amount1000_join" />
+    <bpmn:sequenceFlow id="Flow_makeCertificateWithGiftcertificate_amount1000_join" sourceRef="makeCertificateWithGiftcertificate" targetRef="amount1000_join" />
+    <bpmn:sequenceFlow id="Flow_emailDonorAThankYou_amount1000_join" sourceRef="emailDonorAThankYou" targetRef="amount1000_join" />
+    <bpmn:sequenceFlow id="Flow_amount1000_join_done" sourceRef="amount1000_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

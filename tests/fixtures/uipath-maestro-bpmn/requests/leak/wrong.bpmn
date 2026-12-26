@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="WaterLeaks" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Leak reported">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="b774c88d-5a10-41cb-bc95-c7fecca81aad" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_billRepairInXero</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="billRepairInXero" name="Bill repair in Xero">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_billRepairInXero</bpmn:incoming>
+      <bpmn:outgoing>Flow_billRepairInXero_plumberRepairsTheLeak</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="plumberRepairsTheLeak" name="Plumber repairs the leak">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"9923f477-ba0f-5145-9fb5-fcfd90b9b9e0","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="9923f477-ba0f-5145-9fb5-fcfd90b9b9e0" />
+            <uipath:input name="taskTitle" type="string" value="Plumber repairs the leak" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_billRepairInXero_plumberRepairsTheLeak</bpmn:incoming>
+      <bpmn:outgoing>Flow_plumberRepairsTheLeak_done</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_plumberRepairsTheLeak_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_billRepairInXero" sourceRef="Event_start" targetRef="billRepairInXero" />
+    <bpmn:sequenceFlow id="Flow_billRepairInXero_plumberRepairsTheLeak" sourceRef="billRepairInXero" targetRef="plumberRepairsTheLeak" />
+    <bpmn:sequenceFlow id="Flow_plumberRepairsTheLeak_done" sourceRef="plumberRepairsTheLeak" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

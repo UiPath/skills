@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Sales form sent" />
+  <bpmn:process id="Process_1" name="SolarQuotes" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="customerNumber" name="customerNumber" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="amount" name="amount" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="salesEmail" name="salesEmail" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="limit" name="limit" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="financeDecidesOnQuote" />
+        <uipath:inputOutput id="remark" name="remark" type="string" elementId="financeDecidesOnQuote" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Sales form sent">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="9ed9b11e-4f3c-4baf-a685-c9e8a8684e3f" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getCreditLimitFromNetsuite</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:sendTask id="getCreditLimitFromNetsuite" name="Get credit limit from NetSuite">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getCreditLimitFromNetsuite</bpmn:incoming>
+      <bpmn:outgoing>Flow_getCreditLimitFromNetsuite_amountLimitCreditlimit</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="amountLimitCreditlimit" name="Amount &gt; limit.creditLimit?" default="Flow_amountLimitCreditlimit_amountLimitCreditlimit_join">
+      <bpmn:incoming>Flow_getCreditLimitFromNetsuite_amountLimitCreditlimit</bpmn:incoming>
+      <bpmn:outgoing>Flow_amountLimitCreditlimit_financeDecidesOnQuote</bpmn:outgoing>
+      <bpmn:outgoing>Flow_amountLimitCreditlimit_amountLimitCreditlimit_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="financeDecidesOnQuote" name="Finance decides on quote">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"3303b01e-d32e-520b-8ae4-e3b37276306a","fields":[{"id":"customerNumber","label":"Customer number","type":"string","direction":"input","binding":"vars.customerNumber"},{"id":"amount","label":"Amount","type":"number","direction":"input","binding":"vars.amount"},{"id":"remark","label":"Remark","type":"string","direction":"output","variable":"vars.remark"}],"outcomes":[{"id":"approve","name":"approve","type":"string","isPrimary":true,"action":"Continue"},{"id":"reject","name":"reject","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="3303b01e-d32e-520b-8ae4-e3b37276306a" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"customerNumber":"vars.customerNumber","amount":"vars.amount"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Finance decides on quote" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"customerNumber":{"type":"string","title":"Customer number"},"amount":{"type":"number","title":"Amount"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"customerNumber":"=js:vars.customerNumber","amount":"=js:vars.amount"}]]></uipath:input>
+          <uipath:output name="remark" type="string" source="=remark" var="remark" custom="true" />
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_amountLimitCreditlimit_financeDecidesOnQuote</bpmn:incoming>
+      <bpmn:outgoing>Flow_financeDecidesOnQuote_decisionIsNotApprove</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsNotApprove" name="Decision is not approve?" default="Flow_decisionIsNotApprove_amountLimitCreditlimit_join">
+      <bpmn:incoming>Flow_financeDecidesOnQuote_decisionIsNotApprove</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsNotApprove_emailSalesPersonTheRemark</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsNotApprove_amountLimitCreditlimit_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailSalesPersonTheRemark" name="Email sales person the remark">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsNotApprove_emailSalesPersonTheRemark</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailSalesPersonTheRemark_quoteRefused</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="quoteRefused" name="Quote refused">
+      <bpmn:incoming>Flow_emailSalesPersonTheRemark_quoteRefused</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="amountLimitCreditlimit_join">
+      <bpmn:incoming>Flow_decisionIsNotApprove_amountLimitCreditlimit_join</bpmn:incoming>
+      <bpmn:incoming>Flow_amountLimitCreditlimit_amountLimitCreditlimit_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_amountLimitCreditlimit_join_sendQuoteThroughDocusign</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="sendQuoteThroughDocusign" name="Send quote through DocuSign">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_amountLimitCreditlimit_join_sendQuoteThroughDocusign</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendQuoteThroughDocusign_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_sendQuoteThroughDocusign_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getCreditLimitFromNetsuite" sourceRef="Event_start" targetRef="getCreditLimitFromNetsuite" />
+    <bpmn:sequenceFlow id="Flow_getCreditLimitFromNetsuite_amountLimitCreditlimit" sourceRef="getCreditLimitFromNetsuite" targetRef="amountLimitCreditlimit" />
+    <bpmn:sequenceFlow id="Flow_amountLimitCreditlimit_financeDecidesOnQuote" name="Amount &gt; limit.creditLimit" sourceRef="amountLimitCreditlimit" targetRef="financeDecidesOnQuote">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.amount &gt; vars.limit.creditLimit</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_financeDecidesOnQuote_decisionIsNotApprove" sourceRef="financeDecidesOnQuote" targetRef="decisionIsNotApprove" />
+    <bpmn:sequenceFlow id="Flow_decisionIsNotApprove_emailSalesPersonTheRemark" name="Decision is not approve" sourceRef="decisionIsNotApprove" targetRef="emailSalesPersonTheRemark">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision != "approve"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailSalesPersonTheRemark_quoteRefused" sourceRef="emailSalesPersonTheRemark" targetRef="quoteRefused" />
+    <bpmn:sequenceFlow id="Flow_decisionIsNotApprove_amountLimitCreditlimit_join" name="Otherwise" sourceRef="decisionIsNotApprove" targetRef="amountLimitCreditlimit_join" />
+    <bpmn:sequenceFlow id="Flow_amountLimitCreditlimit_amountLimitCreditlimit_join" name="Otherwise" sourceRef="amountLimitCreditlimit" targetRef="amountLimitCreditlimit_join" />
+    <bpmn:sequenceFlow id="Flow_amountLimitCreditlimit_join_sendQuoteThroughDocusign" sourceRef="amountLimitCreditlimit_join" targetRef="sendQuoteThroughDocusign" />
+    <bpmn:sequenceFlow id="Flow_sendQuoteThroughDocusign_done" sourceRef="sendQuoteThroughDocusign" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

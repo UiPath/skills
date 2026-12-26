@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="CreditCheck" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="companyNumber" name="companyNumber" type="string" elementId="Event_start" />
+        <uipath:input id="amount" name="amount" type="number" elementId="Event_start" />
+        <uipath:input id="salesRepEmail" name="salesRepEmail" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="companyNumberIn" name="companyNumberIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="amountIn" name="amountIn" type="number" elementId="Event_start" />
+        <uipath:inputOutput id="salesRepEmailIn" name="salesRepEmailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="reason" name="reason" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="credit" name="credit" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="getCreditsafeRating_response" name="getCreditsafeRating_response" type="json" elementId="getCreditsafeRating" />
+        <uipath:inputOutput id="reasonAnswer" name="reasonAnswer" type="string" elementId="creditManagerDecides" />
+        <uipath:output id="decisionOut" name="decision" type="string" elementId="decisionGiven" />
+        <uipath:output id="reasonOut" name="reason" type="string" elementId="decisionGiven" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Credit check requested">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="578c8ebf-1eae-45d6-8603-4f136a09787f" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="companyNumber" type="string" source="=vars.companyNumber" var="companyNumberIn" />
+          <uipath:output name="amount" type="number" source="=vars.amount" var="amountIn" />
+          <uipath:output name="salesRepEmail" type="string" source="=vars.salesRepEmail" var="salesRepEmailIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setDecision</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setDecision" name="Set decision">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="decision" type="string" source="=js:&quot;refused&quot;" var="decision" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setDecision</bpmn:incoming>
+      <bpmn:outgoing>Flow_setDecision_setReason</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="setReason" name="Set reason">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="reason" type="string" source="=js:&quot;company number is missing&quot;" var="reason" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setDecision_setReason</bpmn:incoming>
+      <bpmn:outgoing>Flow_setReason_companynumberIsNotMissing</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="companynumberIsNotMissing" name="CompanyNumber is not missing?" default="Flow_companynumberIsNotMissing_companynumberIsNotMissing_join">
+      <bpmn:incoming>Flow_setReason_companynumberIsNotMissing</bpmn:incoming>
+      <bpmn:outgoing>Flow_companynumberIsNotMissing_getCreditsafeRating</bpmn:outgoing>
+      <bpmn:outgoing>Flow_companynumberIsNotMissing_companynumberIsNotMissing_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="getCreditsafeRating" name="Get Creditsafe rating">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="mode" type="string" value="manual" />
+            <uipath:input name="method" type="string" value="GET" />
+            <uipath:input name="url" type="string" value="" />
+            <uipath:input name="headers" type="json"><![CDATA[{}]]></uipath:input>
+            <uipath:input name="parameters" type="json"><![CDATA[{}]]></uipath:input>
+            <uipath:input name="body" type="json"><![CDATA[{}]]></uipath:input>
+          </uipath:context>
+          <uipath:output name="response" type="jsonSchema" source="=response" var="getCreditsafeRating_response" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_companynumberIsNotMissing_getCreditsafeRating</bpmn:incoming>
+      <bpmn:outgoing>Flow_getCreditsafeRating_setReason2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:task id="setReason2" name="Set reason">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="reason" type="string" source="=js:&quot;rating &quot; + vars.credit.rating" var="reason" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getCreditsafeRating_setReason2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setReason2_creditRatingIsAOr</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="creditRatingIsAOr" name="Credit.rating is &quot;A&quot; or credit.rating is &quot;B&quot;?" default="Flow_creditRatingIsAOr_creditRatingIsAOr_join">
+      <bpmn:incoming>Flow_setReason2_creditRatingIsAOr</bpmn:incoming>
+      <bpmn:outgoing>Flow_creditRatingIsAOr_setDecision2</bpmn:outgoing>
+      <bpmn:outgoing>Flow_creditRatingIsAOr_creditManagerDecides</bpmn:outgoing>
+      <bpmn:outgoing>Flow_creditRatingIsAOr_creditRatingIsAOr_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="setDecision2" name="Set decision">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="decision" type="string" source="=js:&quot;approved&quot;" var="decision" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_creditRatingIsAOr_setDecision2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setDecision2_creditRatingIsAOr_join</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:userTask id="creditManagerDecides" name="Credit manager decides">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"84994122-c240-5394-8751-2b6a071110a0","fields":[{"id":"reason","label":"Reason","type":"string","direction":"output","variable":"vars.reasonAnswer"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="84994122-c240-5394-8751-2b6a071110a0" />
+            <uipath:input name="taskTitle" type="string" value="Credit manager decides" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="reasonAnswer" type="string" source="=reason" var="reasonAnswer" custom="true" />
+          <uipath:output name="decision" type="string" source="=Action" var="decision" custom="true" />
+          <uipath:output name="reason" type="string" source="=js:vars.reasonAnswer" var="reason" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_creditRatingIsAOr_creditManagerDecides</bpmn:incoming>
+      <bpmn:outgoing>Flow_creditManagerDecides_creditRatingIsAOr_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="creditRatingIsAOr_join">
+      <bpmn:incoming>Flow_setDecision2_creditRatingIsAOr_join</bpmn:incoming>
+      <bpmn:incoming>Flow_creditManagerDecides_creditRatingIsAOr_join</bpmn:incoming>
+      <bpmn:incoming>Flow_creditRatingIsAOr_creditRatingIsAOr_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_creditRatingIsAOr_join_companynumberIsNotMissing_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="companynumberIsNotMissing_join">
+      <bpmn:incoming>Flow_creditRatingIsAOr_join_companynumberIsNotMissing_join</bpmn:incoming>
+      <bpmn:incoming>Flow_companynumberIsNotMissing_companynumberIsNotMissing_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_companynumberIsNotMissing_join_decisionGiven</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="decisionGiven" name="Decision given">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="decision" type="string" source="=js:vars.decision" var="decisionOut" />
+          <uipath:output name="reason" type="string" source="=js:vars.reason" var="reasonOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_companynumberIsNotMissing_join_decisionGiven</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setDecision" sourceRef="Event_start" targetRef="setDecision" />
+    <bpmn:sequenceFlow id="Flow_setDecision_setReason" sourceRef="setDecision" targetRef="setReason" />
+    <bpmn:sequenceFlow id="Flow_setReason_companynumberIsNotMissing" sourceRef="setReason" targetRef="companynumberIsNotMissing" />
+    <bpmn:sequenceFlow id="Flow_companynumberIsNotMissing_getCreditsafeRating" name="CompanyNumber is not missing" sourceRef="companynumberIsNotMissing" targetRef="getCreditsafeRating">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:!(vars.companyNumberIn == null || vars.companyNumberIn.length === 0)</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_getCreditsafeRating_setReason2" sourceRef="getCreditsafeRating" targetRef="setReason2" />
+    <bpmn:sequenceFlow id="Flow_setReason2_creditRatingIsAOr" sourceRef="setReason2" targetRef="creditRatingIsAOr" />
+    <bpmn:sequenceFlow id="Flow_creditRatingIsAOr_setDecision2" name="Credit.rating is &quot;A&quot; or credit.rating is &quot;B&quot;" sourceRef="creditRatingIsAOr" targetRef="setDecision2">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.credit.rating == "A" || vars.credit.rating == "B"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_creditRatingIsAOr_creditManagerDecides" name="Credit.rating is &quot;C&quot;" sourceRef="creditRatingIsAOr" targetRef="creditManagerDecides">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.credit.rating == "C"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_setDecision2_creditRatingIsAOr_join" sourceRef="setDecision2" targetRef="creditRatingIsAOr_join" />
+    <bpmn:sequenceFlow id="Flow_creditManagerDecides_creditRatingIsAOr_join" sourceRef="creditManagerDecides" targetRef="creditRatingIsAOr_join" />
+    <bpmn:sequenceFlow id="Flow_creditRatingIsAOr_creditRatingIsAOr_join" name="Otherwise" sourceRef="creditRatingIsAOr" targetRef="creditRatingIsAOr_join" />
+    <bpmn:sequenceFlow id="Flow_creditRatingIsAOr_join_companynumberIsNotMissing_join" sourceRef="creditRatingIsAOr_join" targetRef="companynumberIsNotMissing_join" />
+    <bpmn:sequenceFlow id="Flow_companynumberIsNotMissing_companynumberIsNotMissing_join" name="Otherwise" sourceRef="companynumberIsNotMissing" targetRef="companynumberIsNotMissing_join" />
+    <bpmn:sequenceFlow id="Flow_companynumberIsNotMissing_join_decisionGiven" sourceRef="companynumberIsNotMissing_join" targetRef="decisionGiven" />
+  </bpmn:process>
+</bpmn:definitions>

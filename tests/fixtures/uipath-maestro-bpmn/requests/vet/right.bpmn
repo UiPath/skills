@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="LabSamples" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="naamDier" name="naamDier" type="string" elementId="Event_start" />
+        <uipath:input id="soort" name="soort" type="string" elementId="Event_start" />
+        <uipath:input id="mailadres" name="mailadres" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="naamDierIn" name="naamDierIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="soortIn" name="soortIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="mailadresIn" name="mailadresIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="uitslag" name="uitslag" type="string" elementId="laborantDoetDeTest" />
+        <uipath:inputOutput id="meting" name="meting" type="string" elementId="laborantDoetDeTest" />
+        <uipath:inputOutput id="advies" name="advies" type="string" elementId="artsSchrijftAdvies" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Bloedmonster aangemeld">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="f30d4694-0e20-44f4-84b1-e6e2f24f37aa" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="naamDier" type="string" source="=vars.naamDier" var="naamDierIn" />
+          <uipath:output name="soort" type="string" source="=vars.soort" var="soortIn" />
+          <uipath:output name="mailadres" type="string" source="=vars.mailadres" var="mailadresIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_laborantDoetDeTest</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="laborantDoetDeTest" name="Laborant doet de test">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"50ead149-d4f1-5ee9-9821-a1bb8c63f38e","fields":[{"id":"naamDier","label":"Naam dier","type":"string","direction":"input","binding":"vars.naamDierIn"},{"id":"soort","label":"Soort","type":"string","direction":"input","binding":"vars.soortIn"},{"id":"meting","label":"Meting","type":"string","direction":"output","variable":"vars.meting"}],"outcomes":[{"id":"afwijkend","name":"afwijkend","type":"string","isPrimary":true,"action":"Continue"},{"id":"normaal","name":"normaal","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="50ead149-d4f1-5ee9-9821-a1bb8c63f38e" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"naamDier":"vars.naamDierIn","soort":"vars.soortIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Laborant doet de test" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"naamDier":{"type":"string","title":"Naam dier"},"soort":{"type":"string","title":"Soort"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"naamDier":"=js:vars.naamDierIn","soort":"=js:vars.soortIn"}]]></uipath:input>
+          <uipath:output name="meting" type="string" source="=meting" var="meting" custom="true" />
+          <uipath:output name="uitslag" type="string" source="=Action" var="uitslag" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_laborantDoetDeTest</bpmn:incoming>
+      <bpmn:outgoing>Flow_laborantDoetDeTest_uitslagIsAfwijkend</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="uitslagIsAfwijkend" name="Uitslag is afwijkend?" default="Flow_uitslagIsAfwijkend_uitslagIsAfwijkend_join">
+      <bpmn:incoming>Flow_laborantDoetDeTest_uitslagIsAfwijkend</bpmn:incoming>
+      <bpmn:outgoing>Flow_uitslagIsAfwijkend_artsSchrijftAdvies</bpmn:outgoing>
+      <bpmn:outgoing>Flow_uitslagIsAfwijkend_uitslagIsAfwijkend_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="artsSchrijftAdvies" name="Arts schrijft advies">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"18159d12-c42a-5541-9dd3-391b162ebde5","fields":[{"id":"naamDier","label":"Naam dier","type":"string","direction":"input","binding":"vars.naamDierIn"},{"id":"soort","label":"Soort","type":"string","direction":"input","binding":"vars.soortIn"},{"id":"meting","label":"Meting","type":"string","direction":"input","binding":"vars.meting"},{"id":"advies","label":"Advies","type":"string","direction":"output","variable":"vars.advies"}],"outcomes":[{"id":"klaar","name":"Klaar","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="18159d12-c42a-5541-9dd3-391b162ebde5" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"naamDier":"vars.naamDierIn","soort":"vars.soortIn","meting":"vars.meting"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Arts schrijft advies" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"naamDier":{"type":"string","title":"Naam dier"},"soort":{"type":"string","title":"Soort"},"meting":{"type":"string","title":"Meting"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"naamDier":"=js:vars.naamDierIn","soort":"=js:vars.soortIn","meting":"=js:vars.meting"}]]></uipath:input>
+          <uipath:output name="advies" type="string" source="=advies" var="advies" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_uitslagIsAfwijkend_artsSchrijftAdvies</bpmn:incoming>
+      <bpmn:outgoing>Flow_artsSchrijftAdvies_uitslagIsAfwijkend_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="uitslagIsAfwijkend_join">
+      <bpmn:incoming>Flow_artsSchrijftAdvies_uitslagIsAfwijkend_join</bpmn:incoming>
+      <bpmn:incoming>Flow_uitslagIsAfwijkend_uitslagIsAfwijkend_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_uitslagIsAfwijkend_join_mailUitslagNaarDierenarts</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="mailUitslagNaarDierenarts" name="Mail uitslag naar dierenarts">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_uitslagIsAfwijkend_join_mailUitslagNaarDierenarts</bpmn:incoming>
+      <bpmn:outgoing>Flow_mailUitslagNaarDierenarts_uitslagVerstuurd</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="uitslagVerstuurd" name="Uitslag verstuurd">
+      <bpmn:incoming>Flow_mailUitslagNaarDierenarts_uitslagVerstuurd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_laborantDoetDeTest" sourceRef="Event_start" targetRef="laborantDoetDeTest" />
+    <bpmn:sequenceFlow id="Flow_laborantDoetDeTest_uitslagIsAfwijkend" sourceRef="laborantDoetDeTest" targetRef="uitslagIsAfwijkend" />
+    <bpmn:sequenceFlow id="Flow_uitslagIsAfwijkend_artsSchrijftAdvies" name="Uitslag is afwijkend" sourceRef="uitslagIsAfwijkend" targetRef="artsSchrijftAdvies">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.uitslag == "afwijkend"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_artsSchrijftAdvies_uitslagIsAfwijkend_join" sourceRef="artsSchrijftAdvies" targetRef="uitslagIsAfwijkend_join" />
+    <bpmn:sequenceFlow id="Flow_uitslagIsAfwijkend_uitslagIsAfwijkend_join" name="Anders" sourceRef="uitslagIsAfwijkend" targetRef="uitslagIsAfwijkend_join" />
+    <bpmn:sequenceFlow id="Flow_uitslagIsAfwijkend_join_mailUitslagNaarDierenarts" sourceRef="uitslagIsAfwijkend_join" targetRef="mailUitslagNaarDierenarts" />
+    <bpmn:sequenceFlow id="Flow_mailUitslagNaarDierenarts_uitslagVerstuurd" sourceRef="mailUitslagNaarDierenarts" targetRef="uitslagVerstuurd" />
+  </bpmn:process>
+</bpmn:definitions>

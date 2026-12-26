@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="AddressCheckProcess" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="street" name="street" type="string" elementId="Event_start" />
+        <uipath:input id="postcode" name="postcode" type="string" elementId="Event_start" />
+        <uipath:input id="country" name="country" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="streetIn" name="streetIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="postcodeIn" name="postcodeIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="countryIn" name="countryIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="address" name="address" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="status" name="status" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="rightAddress" name="rightAddress" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="runAddresscheck_processResponse" name="runAddresscheck_processResponse" type="json" elementId="runAddresscheck" />
+        <uipath:output id="statusOut" name="status" type="string" elementId="addressAnswered" />
+        <uipath:output id="addressOut" name="address" type="string" elementId="addressAnswered" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Address check asked for">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="2b26b94a-aff2-4621-94c2-d29e75e2a00d" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="street" type="string" source="=vars.street" var="streetIn" />
+          <uipath:output name="postcode" type="string" source="=vars.postcode" var="postcodeIn" />
+          <uipath:output name="country" type="string" source="=vars.country" var="countryIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setAddress</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setAddress" name="Set address">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="address" type="string" source="=js:&quot;&quot; + vars.streetIn + &quot;, &quot; + vars.postcodeIn + &quot;, &quot; + vars.countryIn" var="address" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setAddress</bpmn:incoming>
+      <bpmn:outgoing>Flow_setAddress_runAddresscheck</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:serviceTask id="runAddresscheck" name="Run AddressCheck">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="runAddresscheck_processResponse" />
+          <uipath:output name="status" type="string" source="=js:vars.runAddresscheck_processResponse.status" var="status" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setAddress_runAddresscheck</bpmn:incoming>
+      <bpmn:outgoing>Flow_runAddresscheck_statusIsUnsure</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="statusIsUnsure" name="Status is unsure?" default="Flow_statusIsUnsure_statusIsUnsure_join">
+      <bpmn:incoming>Flow_runAddresscheck_statusIsUnsure</bpmn:incoming>
+      <bpmn:outgoing>Flow_statusIsUnsure_setStatus</bpmn:outgoing>
+      <bpmn:outgoing>Flow_statusIsUnsure_statusIsUnsure_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="setStatus" name="Set status">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="status" type="string" source="=js:&quot;unchecked&quot;" var="status" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_statusIsUnsure_setStatus</bpmn:incoming>
+      <bpmn:outgoing>Flow_setStatus_backOffice</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:subProcess id="backOffice" name="Back office">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="rightAddressAnswer" name="rightAddressAnswer" type="string" elementId="typeRightAddress" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setStatus_backOffice</bpmn:incoming>
+      <bpmn:outgoing>Flow_backOffice_statusIsUnsure_join</bpmn:outgoing>
+      <bpmn:startEvent id="backOffice_start">
+        <bpmn:outgoing>Flow_backOffice_start_typeRightAddress</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:userTask id="typeRightAddress" name="Type right address">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"6485def9-9a64-52ac-9523-85cc850dfaca","fields":[{"id":"street","label":"Street","type":"string","direction":"input","binding":"vars.streetIn"},{"id":"postcode","label":"Postcode","type":"string","direction":"input","binding":"vars.postcodeIn"},{"id":"country","label":"Country","type":"string","direction":"input","binding":"vars.countryIn"},{"id":"rightAddress","label":"Right address","type":"string","direction":"output","variable":"vars.rightAddressAnswer"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="6485def9-9a64-52ac-9523-85cc850dfaca" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"street":"vars.streetIn","postcode":"vars.postcodeIn","country":"vars.countryIn"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Type right address" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"street":{"type":"string","title":"Street"},"postcode":{"type":"string","title":"Postcode"},"country":{"type":"string","title":"Country"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"street":"=js:vars.streetIn","postcode":"=js:vars.postcodeIn","country":"=js:vars.countryIn"}]]></uipath:input>
+            <uipath:output name="rightAddressAnswer" type="string" source="=rightAddress" var="rightAddressAnswer" custom="true" />
+            <uipath:output name="rightAddress" type="string" source="=js:vars.rightAddressAnswer" var="rightAddress" custom="true" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_backOffice_start_typeRightAddress</bpmn:incoming>
+        <bpmn:outgoing>Flow_typeRightAddress_setAddress2</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:boundaryEvent cancelActivity="true" id="onTimeout2Days" name="On timeout 2 days" attachedToRef="typeRightAddress">
+        <bpmn:outgoing>Flow_onTimeout2Days_leftUnchecked</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P2D</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:endEvent id="leftUnchecked" name="Left unchecked">
+        <bpmn:incoming>Flow_onTimeout2Days_leftUnchecked</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:task id="setAddress2" name="Set address">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="address" type="string" source="=js:vars.rightAddress" var="address" custom="true" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_typeRightAddress_setAddress2</bpmn:incoming>
+        <bpmn:outgoing>Flow_setAddress2_setStatus2</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:task id="setStatus2" name="Set status">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="status" type="string" source="=js:&quot;good&quot;" var="status" custom="true" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_setAddress2_setStatus2</bpmn:incoming>
+        <bpmn:outgoing>Flow_setStatus2_backOffice_end</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:endEvent id="backOffice_end">
+        <bpmn:incoming>Flow_setStatus2_backOffice_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_backOffice_start_typeRightAddress" sourceRef="backOffice_start" targetRef="typeRightAddress" />
+      <bpmn:sequenceFlow id="Flow_onTimeout2Days_leftUnchecked" sourceRef="onTimeout2Days" targetRef="leftUnchecked" />
+      <bpmn:sequenceFlow id="Flow_typeRightAddress_setAddress2" sourceRef="typeRightAddress" targetRef="setAddress2" />
+      <bpmn:sequenceFlow id="Flow_setAddress2_setStatus2" sourceRef="setAddress2" targetRef="setStatus2" />
+      <bpmn:sequenceFlow id="Flow_setStatus2_backOffice_end" sourceRef="setStatus2" targetRef="backOffice_end" />
+    </bpmn:subProcess>
+    <bpmn:exclusiveGateway id="statusIsUnsure_join">
+      <bpmn:incoming>Flow_backOffice_statusIsUnsure_join</bpmn:incoming>
+      <bpmn:incoming>Flow_statusIsUnsure_statusIsUnsure_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_statusIsUnsure_join_addressAnswered</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="addressAnswered" name="Address answered">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="status" type="string" source="=js:vars.status" var="statusOut" />
+          <uipath:output name="address" type="string" source="=js:vars.address" var="addressOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_statusIsUnsure_join_addressAnswered</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setAddress" sourceRef="Event_start" targetRef="setAddress" />
+    <bpmn:sequenceFlow id="Flow_setAddress_runAddresscheck" sourceRef="setAddress" targetRef="runAddresscheck" />
+    <bpmn:sequenceFlow id="Flow_runAddresscheck_statusIsUnsure" sourceRef="runAddresscheck" targetRef="statusIsUnsure" />
+    <bpmn:sequenceFlow id="Flow_statusIsUnsure_setStatus" name="Status is unsure" sourceRef="statusIsUnsure" targetRef="setStatus">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.status == "unsure"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_setStatus_backOffice" sourceRef="setStatus" targetRef="backOffice" />
+    <bpmn:sequenceFlow id="Flow_backOffice_statusIsUnsure_join" sourceRef="backOffice" targetRef="statusIsUnsure_join" />
+    <bpmn:sequenceFlow id="Flow_statusIsUnsure_statusIsUnsure_join" name="Otherwise" sourceRef="statusIsUnsure" targetRef="statusIsUnsure_join" />
+    <bpmn:sequenceFlow id="Flow_statusIsUnsure_join_addressAnswered" sourceRef="statusIsUnsure_join" targetRef="addressAnswered" />
+  </bpmn:process>
+</bpmn:definitions>

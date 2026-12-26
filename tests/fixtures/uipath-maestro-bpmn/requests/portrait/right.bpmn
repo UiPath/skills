@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Portrait ordered" />
+  <bpmn:message id="Message_2" name="order cancelled" />
+  <bpmn:process id="Process_1" name="PortraitPhotos" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="email" name="email" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="photo" name="photo" type="file" elementId="Process_1" />
+        <uipath:inputOutput id="picture" name="picture" type="file" elementId="Process_1" />
+        <uipath:inputOutput id="reply" name="reply" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="opinion" name="opinion" type="json" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="agentReadsTheReply_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="agentReadsTheReply_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Portrait ordered">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="e189b795-a905-48aa-b415-206c669ab72a" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_makingThePortrait</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:subProcess id="makingThePortrait" name="Making the portrait">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="pictureAnswer" name="pictureAnswer" type="string" elementId="artistPaintsPortrait" />
+          <uipath:inputOutput id="agentReadsTheReply_processResponse" name="agentReadsTheReply_processResponse" type="json" elementId="agentReadsTheReply" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_makingThePortrait</bpmn:incoming>
+      <bpmn:outgoing>Flow_makingThePortrait_shipPortrait</bpmn:outgoing>
+      <bpmn:startEvent id="makingThePortrait_start">
+        <bpmn:outgoing>Flow_makingThePortrait_start_artistPaintsPortrait</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:userTask id="artistPaintsPortrait" name="Artist paints portrait">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"d26604dc-b24b-59aa-9abc-7d4e9c221f73","fields":[{"id":"photo","label":"Photo","type":"string","direction":"input","binding":"vars.photo"},{"id":"picture","label":"Picture","type":"string","direction":"output","variable":"vars.pictureAnswer"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="d26604dc-b24b-59aa-9abc-7d4e9c221f73" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"photo":"vars.photo"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Artist paints portrait" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"photo":{"type":"string","title":"Photo"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"photo":"=js:vars.photo"}]]></uipath:input>
+            <uipath:output name="pictureAnswer" type="string" source="=picture" var="pictureAnswer" custom="true" />
+            <uipath:output name="picture" type="file" source="=js:vars.pictureAnswer" var="picture" custom="true" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_makingThePortrait_start_artistPaintsPortrait</bpmn:incoming>
+        <bpmn:incoming>Flow_opinionHappyIsTrue_artistPaintsPortrait</bpmn:incoming>
+        <bpmn:outgoing>Flow_artistPaintsPortrait_emailCustomerThePicture</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:sendTask id="emailCustomerThePicture" name="Email customer the picture">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_artistPaintsPortrait_emailCustomerThePicture</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailCustomerThePicture_waitForCustomerReply</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:receiveTask id="waitForCustomerReply" name="Wait for customer reply">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.WaitForEvent</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_emailCustomerThePicture_waitForCustomerReply</bpmn:incoming>
+        <bpmn:outgoing>Flow_waitForCustomerReply_agentReadsTheReply</bpmn:outgoing>
+      </bpmn:receiveTask>
+      <bpmn:serviceTask id="agentReadsTheReply" name="Agent reads the reply">
+        <bpmn:extensionElements>
+          <uipath:activity version="v1">
+            <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+            <uipath:context>
+              <uipath:input name="name" type="string" value="=bindings.agentReadsTheReply_name" />
+              <uipath:input name="folderPath" type="string" value="=bindings.agentReadsTheReply_folderPath" />
+            </uipath:context>
+            <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"reply":"=js:vars.reply"}]]></uipath:input>
+            <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="agentReadsTheReply_processResponse" />
+            <uipath:output name="opinion" type="json" source="=js:vars.agentReadsTheReply_processResponse" var="opinion" custom="true" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_waitForCustomerReply_agentReadsTheReply</bpmn:incoming>
+        <bpmn:outgoing>Flow_agentReadsTheReply_opinionHappyIsTrue</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="opinionHappyIsTrue" name="Opinion.happy is true?" default="Flow_opinionHappyIsTrue_artistPaintsPortrait">
+        <bpmn:incoming>Flow_agentReadsTheReply_opinionHappyIsTrue</bpmn:incoming>
+        <bpmn:outgoing>Flow_opinionHappyIsTrue_artistPaintsPortrait</bpmn:outgoing>
+        <bpmn:outgoing>Flow_opinionHappyIsTrue_makingThePortrait_end</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="makingThePortrait_end">
+        <bpmn:incoming>Flow_opinionHappyIsTrue_makingThePortrait_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_makingThePortrait_start_artistPaintsPortrait" sourceRef="makingThePortrait_start" targetRef="artistPaintsPortrait" />
+      <bpmn:sequenceFlow id="Flow_artistPaintsPortrait_emailCustomerThePicture" sourceRef="artistPaintsPortrait" targetRef="emailCustomerThePicture" />
+      <bpmn:sequenceFlow id="Flow_emailCustomerThePicture_waitForCustomerReply" sourceRef="emailCustomerThePicture" targetRef="waitForCustomerReply" />
+      <bpmn:sequenceFlow id="Flow_waitForCustomerReply_agentReadsTheReply" sourceRef="waitForCustomerReply" targetRef="agentReadsTheReply" />
+      <bpmn:sequenceFlow id="Flow_agentReadsTheReply_opinionHappyIsTrue" sourceRef="agentReadsTheReply" targetRef="opinionHappyIsTrue" />
+      <bpmn:sequenceFlow id="Flow_opinionHappyIsTrue_artistPaintsPortrait" name="Again" sourceRef="opinionHappyIsTrue" targetRef="artistPaintsPortrait" />
+      <bpmn:sequenceFlow id="Flow_opinionHappyIsTrue_makingThePortrait_end" name="Done" sourceRef="opinionHappyIsTrue" targetRef="makingThePortrait_end">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.opinion.happy == true</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent cancelActivity="true" id="onMessageOrderCancelled" name="Order cancelled" attachedToRef="makingThePortrait">
+      <bpmn:outgoing>Flow_onMessageOrderCancelled_refundCustomerThroughStripe</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_2" />
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="refundCustomerThroughStripe" name="Refund customer through Stripe">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onMessageOrderCancelled_refundCustomerThroughStripe</bpmn:incoming>
+      <bpmn:outgoing>Flow_refundCustomerThroughStripe_stopped</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="stopped" name="Stopped">
+      <bpmn:incoming>Flow_refundCustomerThroughStripe_stopped</bpmn:incoming>
+      <bpmn:terminateEventDefinition />
+    </bpmn:endEvent>
+    <bpmn:userTask id="shipPortrait" name="Ship portrait">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"69849195-cb2d-5ccc-86af-cec12f5f25f1","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="69849195-cb2d-5ccc-86af-cec12f5f25f1" />
+            <uipath:input name="taskTitle" type="string" value="Ship portrait" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_makingThePortrait_shipPortrait</bpmn:incoming>
+      <bpmn:outgoing>Flow_shipPortrait_done</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_shipPortrait_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_makingThePortrait" sourceRef="Event_start" targetRef="makingThePortrait" />
+    <bpmn:sequenceFlow id="Flow_onMessageOrderCancelled_refundCustomerThroughStripe" sourceRef="onMessageOrderCancelled" targetRef="refundCustomerThroughStripe" />
+    <bpmn:sequenceFlow id="Flow_refundCustomerThroughStripe_stopped" sourceRef="refundCustomerThroughStripe" targetRef="stopped" />
+    <bpmn:sequenceFlow id="Flow_makingThePortrait_shipPortrait" sourceRef="makingThePortrait" targetRef="shipPortrait" />
+    <bpmn:sequenceFlow id="Flow_shipPortrait_done" sourceRef="shipPortrait" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

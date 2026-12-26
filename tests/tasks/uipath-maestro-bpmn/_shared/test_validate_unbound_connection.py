@@ -117,6 +117,14 @@ def test_anything_else_is_not_accepted(tmp_path, default, connector, lines, why)
     ), why
 
 
+def test_any_takes_every_connector_but_no_other_error(tmp_path) -> None:
+    other = _file(tmp_path, connector="uipath-google-tasks")
+    line = MISSING_BINDING.replace("uipath-uipath-http", "uipath-google-tasks")
+    assert validate_bpmn.unbound_connection_refusal(other, _payload(line), "any")
+    broken = _payload(line, "  - [error] [listTasks] INVALID_EXPRESSION: bad path")
+    assert validate_bpmn.unbound_connection_refusal(other, broken, "any") is None
+
+
 def test_a_payload_without_the_error_count_is_not_accepted(tmp_path) -> None:
     """Without `Found N error(s)` an unmatched error line would go unseen: fail closed."""
     payload = json.dumps(

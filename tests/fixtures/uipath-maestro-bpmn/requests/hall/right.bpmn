@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="HallRental" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="date" name="date" type="string" elementId="Event_start" />
+        <uipath:input id="purpose" name="purpose" type="string" elementId="Event_start" />
+        <uipath:input id="email" name="email" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="dateIn" name="dateIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="purposeIn" name="purposeIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="emailIn" name="emailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="first" name="first" type="string" elementId="caretakerChecksRequest" />
+        <uipath:inputOutput id="second" name="second" type="string" elementId="mayorSOfficeChecksRequest" />
+        <uipath:inputOutput id="caretakerComment" name="caretakerComment" type="string" elementId="caretakerChecksRequest" />
+        <uipath:inputOutput id="officeComment" name="officeComment" type="string" elementId="mayorSOfficeChecksRequest" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Town hall requested">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="de8c73a5-54eb-4c22-a1db-a7ac4a43fbf9" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="date" type="string" source="=vars.date" var="dateIn" />
+          <uipath:output name="purpose" type="string" source="=vars.purpose" var="purposeIn" />
+          <uipath:output name="email" type="string" source="=vars.email" var="emailIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_caretakerChecksRequest</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="caretakerChecksRequest" name="Caretaker checks request">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"77745273-3eb1-560f-8725-3f02bb73eb9e","fields":[{"id":"date","label":"Date","type":"string","direction":"input","binding":"vars.dateIn"},{"id":"purpose","label":"Purpose","type":"string","direction":"input","binding":"vars.purposeIn"},{"id":"caretakerComment","label":"Caretaker comment","type":"string","direction":"output","variable":"vars.caretakerComment"}],"outcomes":[{"id":"rejected","name":"rejected","type":"string","isPrimary":true,"action":"Continue"},{"id":"approved","name":"approved","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="77745273-3eb1-560f-8725-3f02bb73eb9e" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"date":"vars.dateIn","purpose":"vars.purposeIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Caretaker checks request" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"date":{"type":"string","title":"Date"},"purpose":{"type":"string","title":"Purpose"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"date":"=js:vars.dateIn","purpose":"=js:vars.purposeIn"}]]></uipath:input>
+          <uipath:output name="caretakerComment" type="string" source="=caretakerComment" var="caretakerComment" custom="true" />
+          <uipath:output name="first" type="string" source="=Action" var="first" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_caretakerChecksRequest</bpmn:incoming>
+      <bpmn:outgoing>Flow_caretakerChecksRequest_firstIsRejected</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="firstIsRejected" name="First is rejected?" default="Flow_firstIsRejected_mayorSOfficeChecksRequest">
+      <bpmn:incoming>Flow_caretakerChecksRequest_firstIsRejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_firstIsRejected_emailPersonTheRefusal</bpmn:outgoing>
+      <bpmn:outgoing>Flow_firstIsRejected_mayorSOfficeChecksRequest</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailPersonTheRefusal" name="Email person the refusal">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_firstIsRejected_emailPersonTheRefusal</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailPersonTheRefusal_hallRefused</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="hallRefused" name="Hall refused">
+      <bpmn:incoming>Flow_emailPersonTheRefusal_hallRefused</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="mayorSOfficeChecksRequest" name="Mayor&apos;s office checks request">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"39210a19-2c42-5ba2-9c6d-481004320d93","fields":[{"id":"date","label":"Date","type":"string","direction":"input","binding":"vars.dateIn"},{"id":"purpose","label":"Purpose","type":"string","direction":"input","binding":"vars.purposeIn"},{"id":"caretakerComment","label":"Caretaker comment","type":"string","direction":"input","binding":"vars.caretakerComment"},{"id":"officeComment","label":"Office comment","type":"string","direction":"output","variable":"vars.officeComment"}],"outcomes":[{"id":"rejected","name":"rejected","type":"string","isPrimary":true,"action":"Continue"},{"id":"approved","name":"approved","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="39210a19-2c42-5ba2-9c6d-481004320d93" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"date":"vars.dateIn","purpose":"vars.purposeIn","caretakerComment":"vars.caretakerComment"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Mayor&apos;s office checks request" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"date":{"type":"string","title":"Date"},"purpose":{"type":"string","title":"Purpose"},"caretakerComment":{"type":"string","title":"Caretaker comment"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"date":"=js:vars.dateIn","purpose":"=js:vars.purposeIn","caretakerComment":"=js:vars.caretakerComment"}]]></uipath:input>
+          <uipath:output name="officeComment" type="string" source="=officeComment" var="officeComment" custom="true" />
+          <uipath:output name="second" type="string" source="=Action" var="second" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_firstIsRejected_mayorSOfficeChecksRequest</bpmn:incoming>
+      <bpmn:outgoing>Flow_mayorSOfficeChecksRequest_secondIsRejected</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="secondIsRejected" name="Second is rejected?" default="Flow_secondIsRejected_addHallBookingToGoogle">
+      <bpmn:incoming>Flow_mayorSOfficeChecksRequest_secondIsRejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_secondIsRejected_emailPersonTheRefusal2</bpmn:outgoing>
+      <bpmn:outgoing>Flow_secondIsRejected_addHallBookingToGoogle</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailPersonTheRefusal2" name="Email person the refusal">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_secondIsRejected_emailPersonTheRefusal2</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailPersonTheRefusal2_hallRefused2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="hallRefused2" name="Hall refused">
+      <bpmn:incoming>Flow_emailPersonTheRefusal2_hallRefused2</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="addHallBookingToGoogle" name="Add hall booking to Google Calendar">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_secondIsRejected_addHallBookingToGoogle</bpmn:incoming>
+      <bpmn:outgoing>Flow_addHallBookingToGoogle_emailPersonTheConfirmation</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="emailPersonTheConfirmation" name="Email person the confirmation">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_addHallBookingToGoogle_emailPersonTheConfirmation</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailPersonTheConfirmation_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_emailPersonTheConfirmation_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_caretakerChecksRequest" sourceRef="Event_start" targetRef="caretakerChecksRequest" />
+    <bpmn:sequenceFlow id="Flow_caretakerChecksRequest_firstIsRejected" sourceRef="caretakerChecksRequest" targetRef="firstIsRejected" />
+    <bpmn:sequenceFlow id="Flow_firstIsRejected_emailPersonTheRefusal" name="First is rejected" sourceRef="firstIsRejected" targetRef="emailPersonTheRefusal">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.first == "rejected"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailPersonTheRefusal_hallRefused" sourceRef="emailPersonTheRefusal" targetRef="hallRefused" />
+    <bpmn:sequenceFlow id="Flow_firstIsRejected_mayorSOfficeChecksRequest" name="Otherwise" sourceRef="firstIsRejected" targetRef="mayorSOfficeChecksRequest" />
+    <bpmn:sequenceFlow id="Flow_mayorSOfficeChecksRequest_secondIsRejected" sourceRef="mayorSOfficeChecksRequest" targetRef="secondIsRejected" />
+    <bpmn:sequenceFlow id="Flow_secondIsRejected_emailPersonTheRefusal2" name="Second is rejected" sourceRef="secondIsRejected" targetRef="emailPersonTheRefusal2">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.second == "rejected"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailPersonTheRefusal2_hallRefused2" sourceRef="emailPersonTheRefusal2" targetRef="hallRefused2" />
+    <bpmn:sequenceFlow id="Flow_secondIsRejected_addHallBookingToGoogle" name="Otherwise" sourceRef="secondIsRejected" targetRef="addHallBookingToGoogle" />
+    <bpmn:sequenceFlow id="Flow_addHallBookingToGoogle_emailPersonTheConfirmation" sourceRef="addHallBookingToGoogle" targetRef="emailPersonTheConfirmation" />
+    <bpmn:sequenceFlow id="Flow_emailPersonTheConfirmation_done" sourceRef="emailPersonTheConfirmation" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

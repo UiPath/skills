@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="OrderPacking" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Order paid in web shop">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="5df5b68a-afcc-43ae-97a3-43f654335932" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_bookDhlPickup</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="bookDhlPickup" name="Book DHL pickup">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_bookDhlPickup</bpmn:incoming>
+      <bpmn:outgoing>Flow_bookDhlPickup_tellPackingOrderIsReady</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="tellPackingOrderIsReady" name="Tell Packing order is ready">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_bookDhlPickup_tellPackingOrderIsReady</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellPackingOrderIsReady_wait1Hour</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="wait1Hour" name="Wait 1 hour">
+      <bpmn:incoming>Flow_tellPackingOrderIsReady_wait1Hour</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait1Hour_postInWarehouseChannelOn</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT1H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="postInWarehouseChannelOn" name="Post in warehouse channel on Teams">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait1Hour_postInWarehouseChannelOn</bpmn:incoming>
+      <bpmn:outgoing>Flow_postInWarehouseChannelOn_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_postInWarehouseChannelOn_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_bookDhlPickup" sourceRef="Event_start" targetRef="bookDhlPickup" />
+    <bpmn:sequenceFlow id="Flow_bookDhlPickup_tellPackingOrderIsReady" sourceRef="bookDhlPickup" targetRef="tellPackingOrderIsReady" />
+    <bpmn:sequenceFlow id="Flow_tellPackingOrderIsReady_wait1Hour" sourceRef="tellPackingOrderIsReady" targetRef="wait1Hour" />
+    <bpmn:sequenceFlow id="Flow_wait1Hour_postInWarehouseChannelOn" sourceRef="wait1Hour" targetRef="postInWarehouseChannelOn" />
+    <bpmn:sequenceFlow id="Flow_postInWarehouseChannelOn_done" sourceRef="postInWarehouseChannelOn" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

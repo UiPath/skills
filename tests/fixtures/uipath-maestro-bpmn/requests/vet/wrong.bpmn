@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="LabSamples" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="naamDier" name="naamDier" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="naamDierIn" name="naamDierIn" type="string" elementId="Event_start" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Blood sample received">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="a886eca4-6719-4172-9574-ff57413698e0" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="naamDier" type="string" source="=vars.naamDier" var="naamDierIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_artsSchrijftAdvies</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="artsSchrijftAdvies" name="Arts schrijft advies">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"18159d12-c42a-5541-9dd3-391b162ebde5","fields":[{"id":"naamDier","label":"Naam dier","type":"string","direction":"input","binding":"vars.naamDierIn"}],"outcomes":[{"id":"klaar","name":"Klaar","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="18159d12-c42a-5541-9dd3-391b162ebde5" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"naamDier":"vars.naamDierIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Arts schrijft advies" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"naamDier":{"type":"string","title":"Naam dier"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"naamDier":"=js:vars.naamDierIn"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_artsSchrijftAdvies</bpmn:incoming>
+      <bpmn:outgoing>Flow_artsSchrijftAdvies_laborantDoetDeTest</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="laborantDoetDeTest" name="Laborant doet de test">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"50ead149-d4f1-5ee9-9821-a1bb8c63f38e","fields":[{"id":"naamDier","label":"Naam dier","type":"string","direction":"input","binding":"vars.naamDierIn"}],"outcomes":[{"id":"klaar","name":"Klaar","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="50ead149-d4f1-5ee9-9821-a1bb8c63f38e" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"naamDier":"vars.naamDierIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Laborant doet de test" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"naamDier":{"type":"string","title":"Naam dier"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"naamDier":"=js:vars.naamDierIn"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_artsSchrijftAdvies_laborantDoetDeTest</bpmn:incoming>
+      <bpmn:outgoing>Flow_laborantDoetDeTest_mailUitslagNaarDierenarts</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="mailUitslagNaarDierenarts" name="Mail uitslag naar dierenarts">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_laborantDoetDeTest_mailUitslagNaarDierenarts</bpmn:incoming>
+      <bpmn:outgoing>Flow_mailUitslagNaarDierenarts_klaar</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="klaar" name="Klaar">
+      <bpmn:incoming>Flow_mailUitslagNaarDierenarts_klaar</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_artsSchrijftAdvies" sourceRef="Event_start" targetRef="artsSchrijftAdvies" />
+    <bpmn:sequenceFlow id="Flow_artsSchrijftAdvies_laborantDoetDeTest" sourceRef="artsSchrijftAdvies" targetRef="laborantDoetDeTest" />
+    <bpmn:sequenceFlow id="Flow_laborantDoetDeTest_mailUitslagNaarDierenarts" sourceRef="laborantDoetDeTest" targetRef="mailUitslagNaarDierenarts" />
+    <bpmn:sequenceFlow id="Flow_mailUitslagNaarDierenarts_klaar" sourceRef="mailUitslagNaarDierenarts" targetRef="klaar" />
+  </bpmn:process>
+</bpmn:definitions>

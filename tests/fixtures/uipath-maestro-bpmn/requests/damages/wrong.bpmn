@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Mail arrives (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="GuestDamages" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="confidence" name="confidence" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="amount" name="amount" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="scoreClaim_response" name="scoreClaim_response" type="json" elementId="scoreClaim" />
+        <uipath:inputOutput id="scoreClaim_Error" name="scoreClaim_Error" type="json" elementId="scoreClaim" />
+        <uipath:inputOutput id="payGuest_processResponse" name="payGuest_processResponse" type="json" elementId="payGuest" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Mail arrives">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="971f1914-b1b9-439c-8f0b-251a7193e855" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_scoreClaim</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="scoreClaim" name="Score claim" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="scoreClaim_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="scoreClaim_Error" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_scoreClaim</bpmn:incoming>
+      <bpmn:outgoing>Flow_scoreClaim_confidence85OrAmount30</bpmn:outgoing>
+      <bpmn:script></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="confidence85OrAmount30" name="Confidence &gt; 85 or amount &lt; 30?" default="Flow_confidence85OrAmount30_confidence85OrAmount30_join">
+      <bpmn:incoming>Flow_scoreClaim_confidence85OrAmount30</bpmn:incoming>
+      <bpmn:outgoing>Flow_confidence85OrAmount30_qualityTeamChecksClaim</bpmn:outgoing>
+      <bpmn:outgoing>Flow_confidence85OrAmount30_confidence85OrAmount30_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="qualityTeamChecksClaim" name="Quality team checks claim">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"06610dfa-25b8-5c8d-b63f-499bf1a19cc4","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="06610dfa-25b8-5c8d-b63f-499bf1a19cc4" />
+            <uipath:input name="taskTitle" type="string" value="Quality team checks claim" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_confidence85OrAmount30_qualityTeamChecksClaim</bpmn:incoming>
+      <bpmn:outgoing>Flow_qualityTeamChecksClaim_confidence85OrAmount30_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="confidence85OrAmount30_join">
+      <bpmn:incoming>Flow_qualityTeamChecksClaim_confidence85OrAmount30_join</bpmn:incoming>
+      <bpmn:incoming>Flow_confidence85OrAmount30_confidence85OrAmount30_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_confidence85OrAmount30_join_payGuest</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="payGuest" name="Pay guest">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="payGuest_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_confidence85OrAmount30_join_payGuest</bpmn:incoming>
+      <bpmn:outgoing>Flow_payGuest_done</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_payGuest_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_scoreClaim" sourceRef="Event_start" targetRef="scoreClaim" />
+    <bpmn:sequenceFlow id="Flow_scoreClaim_confidence85OrAmount30" sourceRef="scoreClaim" targetRef="confidence85OrAmount30" />
+    <bpmn:sequenceFlow id="Flow_confidence85OrAmount30_qualityTeamChecksClaim" name="Confidence &gt; 85 or amount &lt; 30" sourceRef="confidence85OrAmount30" targetRef="qualityTeamChecksClaim">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.confidence &gt; 85 || vars.amount &lt; 30</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_qualityTeamChecksClaim_confidence85OrAmount30_join" sourceRef="qualityTeamChecksClaim" targetRef="confidence85OrAmount30_join" />
+    <bpmn:sequenceFlow id="Flow_confidence85OrAmount30_confidence85OrAmount30_join" name="Otherwise" sourceRef="confidence85OrAmount30" targetRef="confidence85OrAmount30_join" />
+    <bpmn:sequenceFlow id="Flow_confidence85OrAmount30_join_payGuest" sourceRef="confidence85OrAmount30_join" targetRef="payGuest" />
+    <bpmn:sequenceFlow id="Flow_payGuest_done" sourceRef="payGuest" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

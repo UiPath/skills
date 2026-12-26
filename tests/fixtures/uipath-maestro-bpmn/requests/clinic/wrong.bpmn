@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Mail arrives (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="PatientMessages" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="sortMessage_response" name="sortMessage_response" type="json" elementId="sortMessage" />
+        <uipath:inputOutput id="sortMessage_Error" name="sortMessage_Error" type="json" elementId="sortMessage" />
+        <uipath:inputOutput id="writeAnswerToPatient_processResponse" name="writeAnswerToPatient_processResponse" type="json" elementId="writeAnswerToPatient" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="writeAnswerToPatient_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="writeAnswerToPatient_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Mail arrives">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="a28524b5-22d1-4df2-b44e-b2a34409b2e1" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_sortMessage</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="sortMessage" name="Sort message" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="sortMessage_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="sortMessage_Error" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_sortMessage</bpmn:incoming>
+      <bpmn:outgoing>Flow_sortMessage_writeAnswerToPatient</bpmn:outgoing>
+      <bpmn:script></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:serviceTask id="writeAnswerToPatient" name="Write answer to patient">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.writeAnswerToPatient_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.writeAnswerToPatient_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="writeAnswerToPatient_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_sortMessage_writeAnswerToPatient</bpmn:incoming>
+      <bpmn:outgoing>Flow_writeAnswerToPatient_nurseCallsPatient</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="nurseCallsPatient" name="Nurse calls patient">
+      <bpmn:incoming>Flow_writeAnswerToPatient_nurseCallsPatient</bpmn:incoming>
+      <bpmn:outgoing>Flow_nurseCallsPatient_done</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onTimeout20Minutes" name="On timeout 20 minutes" attachedToRef="nurseCallsPatient">
+      <bpmn:outgoing>Flow_onTimeout20Minutes_gone</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT20M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="gone" name="Gone">
+      <bpmn:incoming>Flow_onTimeout20Minutes_gone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_nurseCallsPatient_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_sortMessage" sourceRef="Event_start" targetRef="sortMessage" />
+    <bpmn:sequenceFlow id="Flow_sortMessage_writeAnswerToPatient" sourceRef="sortMessage" targetRef="writeAnswerToPatient" />
+    <bpmn:sequenceFlow id="Flow_writeAnswerToPatient_nurseCallsPatient" sourceRef="writeAnswerToPatient" targetRef="nurseCallsPatient" />
+    <bpmn:sequenceFlow id="Flow_onTimeout20Minutes_gone" sourceRef="onTimeout20Minutes" targetRef="gone" />
+    <bpmn:sequenceFlow id="Flow_nurseCallsPatient_done" sourceRef="nurseCallsPatient" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

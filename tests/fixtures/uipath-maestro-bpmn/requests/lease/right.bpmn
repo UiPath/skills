@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Lease notice received by email (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="LeaseRenewal" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="lease" name="lease" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="reply" name="reply" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="newRent" name="newRent" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="contract" name="contract" type="string" elementId="writeNewContract" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="lettingsChecksContract" />
+        <uipath:inputOutput id="answer" name="answer" type="json" elementId="readTenantAnswer" />
+        <uipath:inputOutput id="raiseRentBy3_response" name="raiseRentBy3_response" type="json" elementId="raiseRentBy3" />
+        <uipath:inputOutput id="raiseRentBy3_Error" name="raiseRentBy3_Error" type="json" elementId="raiseRentBy3" />
+        <uipath:inputOutput id="writeNewContract_processResponse" name="writeNewContract_processResponse" type="json" elementId="writeNewContract" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="readTenantAnswer_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="readTenantAnswer_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Lease notice received by email">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="3cbbb25e-a88f-49d3-8281-c6e689d8ead9" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_readTenantDetails</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="readTenantDetails" name="Read tenant details">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">IXP.Extraction</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_readTenantDetails</bpmn:incoming>
+      <bpmn:outgoing>Flow_readTenantDetails_askTenantToRenew</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="askTenantToRenew" name="Ask tenant to renew">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_readTenantDetails_askTenantToRenew</bpmn:incoming>
+      <bpmn:outgoing>Flow_askTenantToRenew_waitForTenantReply</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:subProcess id="waitForTenantReply" name="Wait for tenant reply">
+      <bpmn:incoming>Flow_askTenantToRenew_waitForTenantReply</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForTenantReply_readTenantAnswer</bpmn:outgoing>
+      <bpmn:startEvent id="waitForTenantReply_start">
+        <bpmn:outgoing>Flow_waitForTenantReply_start_waitForTenantReply2</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:receiveTask id="waitForTenantReply2" name="Wait for tenant reply">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.WaitForEvent</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_waitForTenantReply_start_waitForTenantReply2</bpmn:incoming>
+        <bpmn:outgoing>Flow_waitForTenantReply2_waitForTenantReply_end</bpmn:outgoing>
+      </bpmn:receiveTask>
+      <bpmn:endEvent id="waitForTenantReply_end">
+        <bpmn:incoming>Flow_waitForTenantReply2_waitForTenantReply_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_waitForTenantReply_start_waitForTenantReply2" sourceRef="waitForTenantReply_start" targetRef="waitForTenantReply2" />
+      <bpmn:sequenceFlow id="Flow_waitForTenantReply2_waitForTenantReply_end" sourceRef="waitForTenantReply2" targetRef="waitForTenantReply_end" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent id="after14Days" name="After 14 days" cancelActivity="false" attachedToRef="waitForTenantReply">
+      <bpmn:outgoing>Flow_after14Days_sendFirstReminder</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P14D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="sendFirstReminder" name="Send first reminder">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_after14Days_sendFirstReminder</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendFirstReminder_after14DaysDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="after14DaysDone">
+      <bpmn:incoming>Flow_sendFirstReminder_after14DaysDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent id="after28Days" name="After 28 days" cancelActivity="false" attachedToRef="waitForTenantReply">
+      <bpmn:outgoing>Flow_after28Days_sendSecondReminder</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P28D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="sendSecondReminder" name="Send second reminder">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_after28Days_sendSecondReminder</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendSecondReminder_after28DaysDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="after28DaysDone">
+      <bpmn:incoming>Flow_sendSecondReminder_after28DaysDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent cancelActivity="true" id="onTimeout42Days" name="On timeout 42 days" attachedToRef="waitForTenantReply">
+      <bpmn:outgoing>Flow_onTimeout42Days_bookFinalInspection</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P42D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="bookFinalInspection" name="Book final inspection">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onTimeout42Days_bookFinalInspection</bpmn:incoming>
+      <bpmn:outgoing>Flow_bookFinalInspection_tenantLeaves</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="tenantLeaves" name="Tenant leaves">
+      <bpmn:incoming>Flow_bookFinalInspection_tenantLeaves</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="readTenantAnswer" name="Read tenant answer">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.readTenantAnswer_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.readTenantAnswer_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="answer" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_waitForTenantReply_readTenantAnswer</bpmn:incoming>
+      <bpmn:outgoing>Flow_readTenantAnswer_answerStaysIsTrue</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="answerStaysIsTrue" name="Answer.stays is true?" default="Flow_answerStaysIsTrue_bookTheFinalInspection">
+      <bpmn:incoming>Flow_readTenantAnswer_answerStaysIsTrue</bpmn:incoming>
+      <bpmn:outgoing>Flow_answerStaysIsTrue_raiseRentBy3</bpmn:outgoing>
+      <bpmn:outgoing>Flow_answerStaysIsTrue_bookTheFinalInspection</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:scriptTask id="raiseRentBy3" name="Raise rent by 3%" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="raiseRentBy3_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="raiseRentBy3_Error" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_answerStaysIsTrue_raiseRentBy3</bpmn:incoming>
+      <bpmn:outgoing>Flow_raiseRentBy3_writeNewContract</bpmn:outgoing>
+      <bpmn:script></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:serviceTask id="writeNewContract" name="Write new contract">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="writeNewContract_processResponse" />
+          <uipath:output name="contract" type="string" source="=result.contract" var="contract" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_raiseRentBy3_writeNewContract</bpmn:incoming>
+      <bpmn:outgoing>Flow_writeNewContract_lettingsChecksContract</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="lettingsChecksContract" name="Lettings checks contract">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"ef322ebf-286c-58c1-b8ba-4574aeff4544","fields":[{"id":"contract","label":"Contract","type":"string","direction":"input","binding":"vars.contract"},{"id":"newRent","label":"New rent","type":"string","direction":"input","binding":"vars.newRent"}],"outcomes":[{"id":"approved","name":"approved","type":"string","isPrimary":true,"action":"Continue"},{"id":"rejected","name":"rejected","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="ef322ebf-286c-58c1-b8ba-4574aeff4544" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"contract":"vars.contract","newRent":"vars.newRent"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Lettings checks contract" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"contract":{"type":"string","title":"Contract"},"newRent":{"type":"string","title":"New rent"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"contract":"=js:vars.contract","newRent":"=js:vars.newRent"}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_writeNewContract_lettingsChecksContract</bpmn:incoming>
+      <bpmn:outgoing>Flow_lettingsChecksContract_decisionIsApproved</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsApproved" name="Decision is approved?" default="Flow_decisionIsApproved_contractRefused">
+      <bpmn:incoming>Flow_lettingsChecksContract_decisionIsApproved</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsApproved_sendContractForSigning</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsApproved_contractRefused</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="sendContractForSigning" name="Send contract for signing">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsApproved_sendContractForSigning</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendContractForSigning_leaseRenewed</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="leaseRenewed" name="Lease renewed">
+      <bpmn:incoming>Flow_sendContractForSigning_leaseRenewed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="contractRefused" name="Contract refused">
+      <bpmn:incoming>Flow_decisionIsApproved_contractRefused</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="bookTheFinalInspection" name="Book the final inspection">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_answerStaysIsTrue_bookTheFinalInspection</bpmn:incoming>
+      <bpmn:outgoing>Flow_bookTheFinalInspection_tenantLeaves2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="tenantLeaves2" name="Tenant leaves">
+      <bpmn:incoming>Flow_bookTheFinalInspection_tenantLeaves2</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_readTenantDetails" sourceRef="Event_start" targetRef="readTenantDetails" />
+    <bpmn:sequenceFlow id="Flow_readTenantDetails_askTenantToRenew" sourceRef="readTenantDetails" targetRef="askTenantToRenew" />
+    <bpmn:sequenceFlow id="Flow_askTenantToRenew_waitForTenantReply" sourceRef="askTenantToRenew" targetRef="waitForTenantReply" />
+    <bpmn:sequenceFlow id="Flow_after14Days_sendFirstReminder" sourceRef="after14Days" targetRef="sendFirstReminder" />
+    <bpmn:sequenceFlow id="Flow_sendFirstReminder_after14DaysDone" sourceRef="sendFirstReminder" targetRef="after14DaysDone" />
+    <bpmn:sequenceFlow id="Flow_after28Days_sendSecondReminder" sourceRef="after28Days" targetRef="sendSecondReminder" />
+    <bpmn:sequenceFlow id="Flow_sendSecondReminder_after28DaysDone" sourceRef="sendSecondReminder" targetRef="after28DaysDone" />
+    <bpmn:sequenceFlow id="Flow_onTimeout42Days_bookFinalInspection" sourceRef="onTimeout42Days" targetRef="bookFinalInspection" />
+    <bpmn:sequenceFlow id="Flow_bookFinalInspection_tenantLeaves" sourceRef="bookFinalInspection" targetRef="tenantLeaves" />
+    <bpmn:sequenceFlow id="Flow_waitForTenantReply_readTenantAnswer" sourceRef="waitForTenantReply" targetRef="readTenantAnswer" />
+    <bpmn:sequenceFlow id="Flow_readTenantAnswer_answerStaysIsTrue" sourceRef="readTenantAnswer" targetRef="answerStaysIsTrue" />
+    <bpmn:sequenceFlow id="Flow_answerStaysIsTrue_raiseRentBy3" name="Answer.stays is true" sourceRef="answerStaysIsTrue" targetRef="raiseRentBy3">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.answer.stays == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_raiseRentBy3_writeNewContract" sourceRef="raiseRentBy3" targetRef="writeNewContract" />
+    <bpmn:sequenceFlow id="Flow_writeNewContract_lettingsChecksContract" sourceRef="writeNewContract" targetRef="lettingsChecksContract" />
+    <bpmn:sequenceFlow id="Flow_lettingsChecksContract_decisionIsApproved" sourceRef="lettingsChecksContract" targetRef="decisionIsApproved" />
+    <bpmn:sequenceFlow id="Flow_decisionIsApproved_sendContractForSigning" name="Decision is approved" sourceRef="decisionIsApproved" targetRef="sendContractForSigning">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "approved"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_sendContractForSigning_leaseRenewed" sourceRef="sendContractForSigning" targetRef="leaseRenewed" />
+    <bpmn:sequenceFlow id="Flow_decisionIsApproved_contractRefused" name="Otherwise" sourceRef="decisionIsApproved" targetRef="contractRefused" />
+    <bpmn:sequenceFlow id="Flow_answerStaysIsTrue_bookTheFinalInspection" name="Otherwise" sourceRef="answerStaysIsTrue" targetRef="bookTheFinalInspection" />
+    <bpmn:sequenceFlow id="Flow_bookTheFinalInspection_tenantLeaves2" sourceRef="bookTheFinalInspection" targetRef="tenantLeaves2" />
+  </bpmn:process>
+</bpmn:definitions>

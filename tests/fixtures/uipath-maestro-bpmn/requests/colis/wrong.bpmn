@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="ColisPerdus" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="reply" name="reply" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="renvoyerUnNouveauColis_processResponse" name="renvoyerUnNouveauColis_processResponse" type="json" elementId="renvoyerUnNouveauColis" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Lost parcel received">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="5b115eba-1fd1-4c22-a6e4-ff825f1e2eb4" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_writeToTheTransporteur</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="writeToTheTransporteur" name="Write to the transporteur">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_writeToTheTransporteur</bpmn:incoming>
+      <bpmn:outgoing>Flow_writeToTheTransporteur_waitForTheReply</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:subProcess id="waitForTheReply" name="Wait for the reply">
+      <bpmn:incoming>Flow_writeToTheTransporteur_waitForTheReply</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForTheReply_refundTheClientWithStripe</bpmn:outgoing>
+      <bpmn:startEvent id="waitForTheReply_start">
+        <bpmn:outgoing>Flow_waitForTheReply_start_waitForTheReply2</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:receiveTask id="waitForTheReply2" name="Wait for the reply">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.WaitForEvent</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_waitForTheReply_start_waitForTheReply2</bpmn:incoming>
+        <bpmn:outgoing>Flow_waitForTheReply2_waitForTheReply_end</bpmn:outgoing>
+      </bpmn:receiveTask>
+      <bpmn:endEvent id="waitForTheReply_end">
+        <bpmn:incoming>Flow_waitForTheReply2_waitForTheReply_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_waitForTheReply_start_waitForTheReply2" sourceRef="waitForTheReply_start" targetRef="waitForTheReply2" />
+      <bpmn:sequenceFlow id="Flow_waitForTheReply2_waitForTheReply_end" sourceRef="waitForTheReply2" targetRef="waitForTheReply_end" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent cancelActivity="true" id="onTimeout4Days" name="On timeout 4 days" attachedToRef="waitForTheReply">
+      <bpmn:outgoing>Flow_onTimeout4Days_notAnswered</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P4D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="notAnswered" name="Not answered">
+      <bpmn:incoming>Flow_onTimeout4Days_notAnswered</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="refundTheClientWithStripe" name="Refund the client with Stripe">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_waitForTheReply_refundTheClientWithStripe</bpmn:incoming>
+      <bpmn:outgoing>Flow_refundTheClientWithStripe_renvoyerUnNouveauColis</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:serviceTask id="renvoyerUnNouveauColis" name="Renvoyer un nouveau colis">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="renvoyerUnNouveauColis_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_refundTheClientWithStripe_renvoyerUnNouveauColis</bpmn:incoming>
+      <bpmn:outgoing>Flow_renvoyerUnNouveauColis_done</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_renvoyerUnNouveauColis_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_writeToTheTransporteur" sourceRef="Event_start" targetRef="writeToTheTransporteur" />
+    <bpmn:sequenceFlow id="Flow_writeToTheTransporteur_waitForTheReply" sourceRef="writeToTheTransporteur" targetRef="waitForTheReply" />
+    <bpmn:sequenceFlow id="Flow_onTimeout4Days_notAnswered" sourceRef="onTimeout4Days" targetRef="notAnswered" />
+    <bpmn:sequenceFlow id="Flow_waitForTheReply_refundTheClientWithStripe" sourceRef="waitForTheReply" targetRef="refundTheClientWithStripe" />
+    <bpmn:sequenceFlow id="Flow_refundTheClientWithStripe_renvoyerUnNouveauColis" sourceRef="refundTheClientWithStripe" targetRef="renvoyerUnNouveauColis" />
+    <bpmn:sequenceFlow id="Flow_renvoyerUnNouveauColis_done" sourceRef="renvoyerUnNouveauColis" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

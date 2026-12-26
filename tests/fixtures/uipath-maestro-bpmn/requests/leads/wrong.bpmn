@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="LeadCalls" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Phone number left on website">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="844c6c61-de50-436d-90c0-36fcf9c22cad" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_logNotesInSalesforce</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="logNotesInSalesforce" name="Log notes in Salesforce">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_logNotesInSalesforce</bpmn:incoming>
+      <bpmn:outgoing>Flow_logNotesInSalesforce_callThePerson</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="callThePerson" name="Call the person">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"0b73de9e-c6d2-571a-963c-1d27e86cd654","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="0b73de9e-c6d2-571a-963c-1d27e86cd654" />
+            <uipath:input name="taskTitle" type="string" value="Call the person" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_logNotesInSalesforce_callThePerson</bpmn:incoming>
+      <bpmn:outgoing>Flow_callThePerson_emailThePerson</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="emailThePerson" name="Email the person">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_callThePerson_emailThePerson</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailThePerson_leadHandled</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="leadHandled" name="Lead handled">
+      <bpmn:incoming>Flow_emailThePerson_leadHandled</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_logNotesInSalesforce" sourceRef="Event_start" targetRef="logNotesInSalesforce" />
+    <bpmn:sequenceFlow id="Flow_logNotesInSalesforce_callThePerson" sourceRef="logNotesInSalesforce" targetRef="callThePerson" />
+    <bpmn:sequenceFlow id="Flow_callThePerson_emailThePerson" sourceRef="callThePerson" targetRef="emailThePerson" />
+    <bpmn:sequenceFlow id="Flow_emailThePerson_leadHandled" sourceRef="emailThePerson" targetRef="leadHandled" />
+  </bpmn:process>
+</bpmn:definitions>

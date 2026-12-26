@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="ShopOrders" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="customerEmail" name="customerEmail" type="string" elementId="Event_start" />
+        <uipath:input id="items" name="items" type="json" elementId="Event_start" />
+        <uipath:input id="totalWeight" name="totalWeight" type="number" elementId="Event_start" />
+        <uipath:inputOutput id="customerEmailIn" name="customerEmailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="itemsIn" name="itemsIn" type="json" elementId="Event_start" />
+        <uipath:inputOutput id="totalWeightIn" name="totalWeightIn" type="number" elementId="Event_start" />
+        <uipath:inputOutput id="stock" name="stock" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="shippingCost" name="shippingCost" type="number" elementId="workOutShippingCost" />
+        <uipath:inputOutput id="workOutShippingCost_response" name="workOutShippingCost_response" type="json" elementId="workOutShippingCost" />
+        <uipath:inputOutput id="workOutShippingCost_Error" name="workOutShippingCost_Error" type="json" elementId="workOutShippingCost" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Order received from shop">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="2609c374-f7d8-49b8-bf12-3dd97ce50634" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="customerEmail" type="string" source="=vars.customerEmail" var="customerEmailIn" />
+          <uipath:output name="items" type="array" source="=vars.items" var="itemsIn" />
+          <uipath:output name="totalWeight" type="number" source="=vars.totalWeight" var="totalWeightIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_checkStock</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="checkStock" name="Check stock">
+      <bpmn:incoming>Flow_Event_start_checkStock</bpmn:incoming>
+      <bpmn:outgoing>Flow_checkStock_stockAvailable</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="stockAvailable" name="Stock.available?" default="Flow_stockAvailable_tellCustomerItTakesLonger">
+      <bpmn:incoming>Flow_checkStock_stockAvailable</bpmn:incoming>
+      <bpmn:outgoing>Flow_stockAvailable_reserveItems</bpmn:outgoing>
+      <bpmn:outgoing>Flow_stockAvailable_tellCustomerItTakesLonger</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="reserveItems" name="Reserve items">
+      <bpmn:incoming>Flow_stockAvailable_reserveItems</bpmn:incoming>
+      <bpmn:outgoing>Flow_reserveItems_workOutShippingCost</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:scriptTask id="workOutShippingCost" name="Work out shipping cost" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="workOutShippingCost_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="workOutShippingCost_Error" />
+          <uipath:output name="shippingCost" type="number" source="=result.response" var="shippingCost" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_reserveItems_workOutShippingCost</bpmn:incoming>
+      <bpmn:outgoing>Flow_workOutShippingCost_tellCustomerTheShippingCost</bpmn:outgoing>
+      <bpmn:script>return vars.totalWeightIn * 0.8 + 4</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:sendTask id="tellCustomerTheShippingCost" name="Tell customer the shipping cost">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_workOutShippingCost_tellCustomerTheShippingCost</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellCustomerTheShippingCost_stockAvailable_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="tellCustomerItTakesLonger" name="Tell customer it takes longer">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_stockAvailable_tellCustomerItTakesLonger</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellCustomerItTakesLonger_stockAvailable_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="stockAvailable_join">
+      <bpmn:incoming>Flow_tellCustomerTheShippingCost_stockAvailable_join</bpmn:incoming>
+      <bpmn:incoming>Flow_tellCustomerItTakesLonger_stockAvailable_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_stockAvailable_join_orderHandled</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="orderHandled" name="Order handled">
+      <bpmn:incoming>Flow_stockAvailable_join_orderHandled</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_checkStock" sourceRef="Event_start" targetRef="checkStock" />
+    <bpmn:sequenceFlow id="Flow_checkStock_stockAvailable" sourceRef="checkStock" targetRef="stockAvailable" />
+    <bpmn:sequenceFlow id="Flow_stockAvailable_reserveItems" name="Stock.available" sourceRef="stockAvailable" targetRef="reserveItems">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.stock.available == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_reserveItems_workOutShippingCost" sourceRef="reserveItems" targetRef="workOutShippingCost" />
+    <bpmn:sequenceFlow id="Flow_workOutShippingCost_tellCustomerTheShippingCost" sourceRef="workOutShippingCost" targetRef="tellCustomerTheShippingCost" />
+    <bpmn:sequenceFlow id="Flow_stockAvailable_tellCustomerItTakesLonger" name="Otherwise" sourceRef="stockAvailable" targetRef="tellCustomerItTakesLonger" />
+    <bpmn:sequenceFlow id="Flow_tellCustomerTheShippingCost_stockAvailable_join" sourceRef="tellCustomerTheShippingCost" targetRef="stockAvailable_join" />
+    <bpmn:sequenceFlow id="Flow_tellCustomerItTakesLonger_stockAvailable_join" sourceRef="tellCustomerItTakesLonger" targetRef="stockAvailable_join" />
+    <bpmn:sequenceFlow id="Flow_stockAvailable_join_orderHandled" sourceRef="stockAvailable_join" targetRef="orderHandled" />
+  </bpmn:process>
+</bpmn:definitions>

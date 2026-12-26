@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Mail arrives (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="SanctionsCheck" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Mail arrives">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="59391996-d040-4f52-b1a7-c099ce3b35ec" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_complianceChecksCompany</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="complianceChecksCompany" name="Compliance checks company">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"8a279861-4461-58b7-a491-98bcea95d9b9","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="8a279861-4461-58b7-a491-98bcea95d9b9" />
+            <uipath:input name="taskTitle" type="string" value="Compliance checks company" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_complianceChecksCompany</bpmn:incoming>
+      <bpmn:outgoing>Flow_complianceChecksCompany_lookUpCompany</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="after24Hours" name="After 24 hours" cancelActivity="false" attachedToRef="complianceChecksCompany">
+      <bpmn:outgoing>Flow_after24Hours_remindCompliance</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT24H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="remindCompliance" name="Remind compliance">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_after24Hours_remindCompliance</bpmn:incoming>
+      <bpmn:outgoing>Flow_remindCompliance_after24HoursDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="after24HoursDone">
+      <bpmn:incoming>Flow_remindCompliance_after24HoursDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="lookUpCompany" name="Look up company">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_complianceChecksCompany_lookUpCompany</bpmn:incoming>
+      <bpmn:outgoing>Flow_lookUpCompany_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_lookUpCompany_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_complianceChecksCompany" sourceRef="Event_start" targetRef="complianceChecksCompany" />
+    <bpmn:sequenceFlow id="Flow_after24Hours_remindCompliance" sourceRef="after24Hours" targetRef="remindCompliance" />
+    <bpmn:sequenceFlow id="Flow_remindCompliance_after24HoursDone" sourceRef="remindCompliance" targetRef="after24HoursDone" />
+    <bpmn:sequenceFlow id="Flow_complianceChecksCompany_lookUpCompany" sourceRef="complianceChecksCompany" targetRef="lookUpCompany" />
+    <bpmn:sequenceFlow id="Flow_lookUpCompany_done" sourceRef="lookUpCompany" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>
