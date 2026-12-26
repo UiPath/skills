@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="StockCounting" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="count" name="count" type="string" elementId="runStockcount" />
+        <uipath:inputOutput id="runStockcount_processResponse" name="runStockcount_processResponse" type="json" elementId="runStockcount" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every day at 14:00 UTC">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="821c452d-13f4-4f5f-8cd8-fde5ef14570d" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_runStockcount</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-26T14:00:00Z/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="runStockcount" name="Run StockCount">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="runStockcount_processResponse" />
+          <uipath:output name="count" type="string" source="=result.count" var="count" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_runStockcount</bpmn:incoming>
+      <bpmn:outgoing>Flow_runStockcount_recordCountInCounts</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="recordCountInCounts" name="Record count in Counts">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_runStockcount_recordCountInCounts</bpmn:incoming>
+      <bpmn:outgoing>Flow_recordCountInCounts_orderMorePallets</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="orderMorePallets" name="Order more pallets">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"1c0f67c7-b0c8-59b3-a490-783325e09b8d","fields":[{"id":"count","label":"Count","type":"string","direction":"input","binding":"vars.count"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="1c0f67c7-b0c8-59b3-a490-783325e09b8d" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"count":"vars.count"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Order more pallets" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"count":{"type":"string","title":"Count"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"count":"=js:vars.count"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_recordCountInCounts_orderMorePallets</bpmn:incoming>
+      <bpmn:outgoing>Flow_orderMorePallets_countKept</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="countKept" name="Count kept">
+      <bpmn:incoming>Flow_orderMorePallets_countKept</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_runStockcount" sourceRef="Event_start" targetRef="runStockcount" />
+    <bpmn:sequenceFlow id="Flow_runStockcount_recordCountInCounts" sourceRef="runStockcount" targetRef="recordCountInCounts" />
+    <bpmn:sequenceFlow id="Flow_recordCountInCounts_orderMorePallets" sourceRef="recordCountInCounts" targetRef="orderMorePallets" />
+    <bpmn:sequenceFlow id="Flow_orderMorePallets_countKept" sourceRef="orderMorePallets" targetRef="countKept" />
+  </bpmn:process>
+</bpmn:definitions>

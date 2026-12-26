@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="wait for answer (Intsvc.WaitForEvent)" />
+  <bpmn:process id="Process_1" name="ProductRecall" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="productNumber" name="productNumber" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="productNumberIn" name="productNumberIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="buyers" name="buyers" type="json" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Recall starts">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="9d5facf5-d073-42ff-b977-c64ff1af9af8" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="productNumber" type="string" source="=vars.productNumber" var="productNumberIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getBuyersFromShopify</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="getBuyersFromShopify" name="Get buyers from Shopify">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getBuyersFromShopify</bpmn:incoming>
+      <bpmn:outgoing>Flow_getBuyersFromShopify_forEachBuyer</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:subProcess id="forEachBuyer" name="For each buyer">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="makeLetterWithRecallletter_processResponse" name="makeLetterWithRecallletter_processResponse" type="json" elementId="makeLetterWithRecallletter" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getBuyersFromShopify_forEachBuyer</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachBuyer_postInTeamsThatRecall</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.buyers" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachBuyer_start">
+        <bpmn:outgoing>Flow_forEachBuyer_start_emailBuyerAboutRecall</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:sendTask id="emailBuyerAboutRecall" name="Email buyer about recall">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachBuyer_start_emailBuyerAboutRecall</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailBuyerAboutRecall_waitForFirst</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:eventBasedGateway id="waitForFirst">
+        <bpmn:incoming>Flow_emailBuyerAboutRecall_waitForFirst</bpmn:incoming>
+        <bpmn:outgoing>Flow_waitForFirst_waitForAnswer</bpmn:outgoing>
+        <bpmn:outgoing>Flow_waitForFirst_event21Days</bpmn:outgoing>
+      </bpmn:eventBasedGateway>
+      <bpmn:intermediateCatchEvent id="waitForAnswer" name="Wait for answer">
+        <bpmn:incoming>Flow_waitForFirst_waitForAnswer</bpmn:incoming>
+        <bpmn:outgoing>Flow_waitForAnswer_forEachBuyer_end</bpmn:outgoing>
+        <bpmn:messageEventDefinition messageRef="Message_1" />
+      </bpmn:intermediateCatchEvent>
+      <bpmn:intermediateCatchEvent id="event21Days" name="21 days">
+        <bpmn:incoming>Flow_waitForFirst_event21Days</bpmn:incoming>
+        <bpmn:outgoing>Flow_event21Days_makeLetterWithRecallletter</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P21D</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:intermediateCatchEvent>
+      <bpmn:serviceTask id="makeLetterWithRecallletter" name="Make letter with RecallLetter">
+        <bpmn:extensionElements>
+          <uipath:activity version="v1">
+            <uipath:type value="Orchestrator.StartJob" version="v2" />
+            <uipath:context>
+              <uipath:input name="folderPath" type="string" value="Shared" />
+              <uipath:input name="name" type="string" value="UNBOUND" />
+            </uipath:context>
+            <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+            <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="makeLetterWithRecallletter_processResponse" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_event21Days_makeLetterWithRecallletter</bpmn:incoming>
+        <bpmn:outgoing>Flow_makeLetterWithRecallletter_handled21DaysDone</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="handled21DaysDone">
+        <bpmn:incoming>Flow_makeLetterWithRecallletter_handled21DaysDone</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:endEvent id="forEachBuyer_end">
+        <bpmn:incoming>Flow_waitForAnswer_forEachBuyer_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachBuyer_start_emailBuyerAboutRecall" sourceRef="forEachBuyer_start" targetRef="emailBuyerAboutRecall" />
+      <bpmn:sequenceFlow id="Flow_emailBuyerAboutRecall_waitForFirst" sourceRef="emailBuyerAboutRecall" targetRef="waitForFirst" />
+      <bpmn:sequenceFlow id="Flow_waitForFirst_waitForAnswer" sourceRef="waitForFirst" targetRef="waitForAnswer" />
+      <bpmn:sequenceFlow id="Flow_waitForFirst_event21Days" sourceRef="waitForFirst" targetRef="event21Days" />
+      <bpmn:sequenceFlow id="Flow_event21Days_makeLetterWithRecallletter" sourceRef="event21Days" targetRef="makeLetterWithRecallletter" />
+      <bpmn:sequenceFlow id="Flow_makeLetterWithRecallletter_handled21DaysDone" sourceRef="makeLetterWithRecallletter" targetRef="handled21DaysDone" />
+      <bpmn:sequenceFlow id="Flow_waitForAnswer_forEachBuyer_end" sourceRef="waitForAnswer" targetRef="forEachBuyer_end" />
+    </bpmn:subProcess>
+    <bpmn:sendTask id="postInTeamsThatRecall" name="Post in Teams that recall is done">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_forEachBuyer_postInTeamsThatRecall</bpmn:incoming>
+      <bpmn:outgoing>Flow_postInTeamsThatRecall_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_postInTeamsThatRecall_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getBuyersFromShopify" sourceRef="Event_start" targetRef="getBuyersFromShopify" />
+    <bpmn:sequenceFlow id="Flow_getBuyersFromShopify_forEachBuyer" sourceRef="getBuyersFromShopify" targetRef="forEachBuyer" />
+    <bpmn:sequenceFlow id="Flow_forEachBuyer_postInTeamsThatRecall" sourceRef="forEachBuyer" targetRef="postInTeamsThatRecall" />
+    <bpmn:sequenceFlow id="Flow_postInTeamsThatRecall_done" sourceRef="postInTeamsThatRecall" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

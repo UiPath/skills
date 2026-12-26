@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Mail arrives (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="GrantApplications" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="members" name="members" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="average" name="average" type="number" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Mail arrives">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="5b85e918-3b76-4a51-a3ad-5c0ed3d8588a" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_forEachMember</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:subProcess id="forEachMember" name="For each member">
+      <bpmn:incoming>Flow_Event_start_forEachMember</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachMember_average7</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="true">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.members" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachMember_start">
+        <bpmn:outgoing>Flow_forEachMember_start_scoreApplication</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:userTask id="scoreApplication" name="Score application">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"547a4f64-2e7e-5fdc-9133-283c25f8852a","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="547a4f64-2e7e-5fdc-9133-283c25f8852a" />
+              <uipath:input name="taskTitle" type="string" value="Score application" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachMember_start_scoreApplication</bpmn:incoming>
+        <bpmn:outgoing>Flow_scoreApplication_forEachMember_end</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:boundaryEvent cancelActivity="true" id="onTimeout4Days" name="On timeout 4 days" attachedToRef="scoreApplication">
+        <bpmn:outgoing>Flow_onTimeout4Days_emailMemberAReminder</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P4D</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:sendTask id="emailMemberAReminder" name="Email member a reminder">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_onTimeout4Days_emailMemberAReminder</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailMemberAReminder_onTimeout4DaysDone</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="onTimeout4DaysDone">
+        <bpmn:incoming>Flow_emailMemberAReminder_onTimeout4DaysDone</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:endEvent id="forEachMember_end">
+        <bpmn:incoming>Flow_scoreApplication_forEachMember_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachMember_start_scoreApplication" sourceRef="forEachMember_start" targetRef="scoreApplication" />
+      <bpmn:sequenceFlow id="Flow_onTimeout4Days_emailMemberAReminder" sourceRef="onTimeout4Days" targetRef="emailMemberAReminder" />
+      <bpmn:sequenceFlow id="Flow_emailMemberAReminder_onTimeout4DaysDone" sourceRef="emailMemberAReminder" targetRef="onTimeout4DaysDone" />
+      <bpmn:sequenceFlow id="Flow_scoreApplication_forEachMember_end" sourceRef="scoreApplication" targetRef="forEachMember_end" />
+    </bpmn:subProcess>
+    <bpmn:exclusiveGateway id="average7" name="Average &gt; 7?" default="Flow_average7_average5">
+      <bpmn:incoming>Flow_forEachMember_average7</bpmn:incoming>
+      <bpmn:outgoing>Flow_average7_yes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_average7_average5</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="yes" name="Yes">
+      <bpmn:incoming>Flow_average7_yes</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="average5" name="Average &lt;= 5?" default="Flow_average5_chairTellsApplicant">
+      <bpmn:incoming>Flow_average7_average5</bpmn:incoming>
+      <bpmn:outgoing>Flow_average5_no</bpmn:outgoing>
+      <bpmn:outgoing>Flow_average5_chairTellsApplicant</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="no" name="No">
+      <bpmn:incoming>Flow_average5_no</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="chairTellsApplicant" name="Chair tells applicant">
+      <bpmn:incoming>Flow_average5_chairTellsApplicant</bpmn:incoming>
+      <bpmn:outgoing>Flow_chairTellsApplicant_done</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_chairTellsApplicant_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_forEachMember" sourceRef="Event_start" targetRef="forEachMember" />
+    <bpmn:sequenceFlow id="Flow_forEachMember_average7" sourceRef="forEachMember" targetRef="average7" />
+    <bpmn:sequenceFlow id="Flow_average7_yes" name="Average &gt; 7" sourceRef="average7" targetRef="yes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.average &gt; 7</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_average7_average5" name="Otherwise" sourceRef="average7" targetRef="average5" />
+    <bpmn:sequenceFlow id="Flow_average5_no" name="Average &lt;= 5" sourceRef="average5" targetRef="no">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.average &lt;= 5</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_average5_chairTellsApplicant" name="Otherwise" sourceRef="average5" targetRef="chairTellsApplicant" />
+    <bpmn:sequenceFlow id="Flow_chairTellsApplicant_done" sourceRef="chairTellsApplicant" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

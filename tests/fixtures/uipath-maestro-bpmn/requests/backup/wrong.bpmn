@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="LedgerBackupNightly" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every day at 20:00 UTC">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="d22a82f3-385b-45ad-98ce-25912e590cd7" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_runBackup</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-26T20:00:00Z/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="runBackup" name="Run backup">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_runBackup</bpmn:incoming>
+      <bpmn:outgoing>Flow_runBackup_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onTimeout3Hours" name="On timeout 3 hours" attachedToRef="runBackup">
+      <bpmn:outgoing>Flow_onTimeout3Hours_late</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT3H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="late" name="Late">
+      <bpmn:incoming>Flow_onTimeout3Hours_late</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_runBackup_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_runBackup" sourceRef="Event_start" targetRef="runBackup" />
+    <bpmn:sequenceFlow id="Flow_onTimeout3Hours_late" sourceRef="onTimeout3Hours" targetRef="late" />
+    <bpmn:sequenceFlow id="Flow_runBackup_done" sourceRef="runBackup" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

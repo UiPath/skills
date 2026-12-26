@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="VisaApplications" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="employeeName" name="employeeName" type="string" elementId="Event_start" />
+        <uipath:input id="country" name="country" type="string" elementId="Event_start" />
+        <uipath:input id="departureDate" name="departureDate" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="employeeNameIn" name="employeeNameIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="countryIn" name="countryIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="departureDateIn" name="departureDateIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="late" name="late" type="boolean" elementId="Process_1" />
+        <uipath:inputOutput id="passport" name="passport" type="file" elementId="Process_1" />
+        <uipath:inputOutput id="application" name="application" type="string" elementId="sendApplicationWithVisaform" />
+        <uipath:inputOutput id="applicationNumber" name="applicationNumber" type="string" elementId="sendApplicationWithVisaform" />
+        <uipath:inputOutput id="passportAnswer" name="passportAnswer" type="string" elementId="hrCollectsPassportCopy" />
+        <uipath:inputOutput id="passportAnswer2" name="passportAnswer2" type="string" elementId="travelManagerCollectsPassportCopy" />
+        <uipath:inputOutput id="sendApplicationWithVisaform_processResponse" name="sendApplicationWithVisaform_processResponse" type="json" elementId="sendApplicationWithVisaform" />
+        <uipath:output id="applicationNumberOut" name="applicationNumber" type="string" elementId="applied" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Visa is asked for">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="63fc90da-ee1e-4056-83d0-1bb0f3327bfa" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="employeeName" type="string" source="=vars.employeeName" var="employeeNameIn" />
+          <uipath:output name="country" type="string" source="=vars.country" var="countryIn" />
+          <uipath:output name="departureDate" type="string" source="=vars.departureDate" var="departureDateIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setLate</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setLate" name="Set late">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="late" type="boolean" source="=js:false" var="late" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setLate</bpmn:incoming>
+      <bpmn:outgoing>Flow_setLate_hrCollectsPassportCopy</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:userTask id="hrCollectsPassportCopy" name="HR collects passport copy">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"c9b2995a-c0bb-5041-9494-f3c9cc3bb61f","fields":[{"id":"passport","label":"Passport","type":"string","direction":"output","variable":"vars.passportAnswer"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="c9b2995a-c0bb-5041-9494-f3c9cc3bb61f" />
+            <uipath:input name="taskTitle" type="string" value="HR collects passport copy" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="passportAnswer" type="string" source="=passport" var="passportAnswer" custom="true" />
+          <uipath:output name="passport" type="file" source="=js:vars.passportAnswer" var="passport" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setLate_hrCollectsPassportCopy</bpmn:incoming>
+      <bpmn:outgoing>Flow_hrCollectsPassportCopy_lateIsTrue</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="after3Days" name="After 3 days" cancelActivity="false" attachedToRef="hrCollectsPassportCopy">
+      <bpmn:outgoing>Flow_after3Days_emailHrAReminder</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P3D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="emailHrAReminder" name="Email HR a reminder">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_after3Days_emailHrAReminder</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailHrAReminder_after3DaysDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="after3DaysDone">
+      <bpmn:incoming>Flow_emailHrAReminder_after3DaysDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent cancelActivity="true" id="onTimeout5Days" name="On timeout 5 days" attachedToRef="hrCollectsPassportCopy">
+      <bpmn:outgoing>Flow_onTimeout5Days_setLate2</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P5D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:task id="setLate2" name="Set late">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="late" type="boolean" source="=js:true" var="late" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onTimeout5Days_setLate2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setLate2_lateIsTrue</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="lateIsTrue" name="Late is true?" default="Flow_lateIsTrue_lateIsTrue_join">
+      <bpmn:incoming>Flow_hrCollectsPassportCopy_lateIsTrue</bpmn:incoming>
+      <bpmn:incoming>Flow_setLate2_lateIsTrue</bpmn:incoming>
+      <bpmn:outgoing>Flow_lateIsTrue_travelManagerCollectsPassportCopy</bpmn:outgoing>
+      <bpmn:outgoing>Flow_lateIsTrue_lateIsTrue_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="travelManagerCollectsPassportCopy" name="Travel manager collects passport copy">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"aae2c713-7228-5afd-b2f2-37f7c4c66df6","fields":[{"id":"passport","label":"Passport","type":"string","direction":"output","variable":"vars.passportAnswer2"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="aae2c713-7228-5afd-b2f2-37f7c4c66df6" />
+            <uipath:input name="taskTitle" type="string" value="Travel manager collects passport copy" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="passportAnswer2" type="string" source="=passport" var="passportAnswer2" custom="true" />
+          <uipath:output name="passport" type="file" source="=js:vars.passportAnswer2" var="passport" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_lateIsTrue_travelManagerCollectsPassportCopy</bpmn:incoming>
+      <bpmn:outgoing>Flow_travelManagerCollectsPassportCopy_lateIsTrue_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="lateIsTrue_join">
+      <bpmn:incoming>Flow_travelManagerCollectsPassportCopy_lateIsTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_lateIsTrue_lateIsTrue_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_lateIsTrue_join_sendApplicationWithVisaform</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="sendApplicationWithVisaform" name="Send application with VisaForm">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="sendApplicationWithVisaform_processResponse" />
+          <uipath:output name="application" type="string" source="=result.application" var="application" />
+          <uipath:output name="applicationNumber" type="string" source="=result.applicationNumber" var="applicationNumber" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_lateIsTrue_join_sendApplicationWithVisaform</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendApplicationWithVisaform_applied</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="applied" name="Applied">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="applicationNumber" type="string" source="=js:vars.applicationNumber" var="applicationNumberOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_sendApplicationWithVisaform_applied</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setLate" sourceRef="Event_start" targetRef="setLate" />
+    <bpmn:sequenceFlow id="Flow_setLate_hrCollectsPassportCopy" sourceRef="setLate" targetRef="hrCollectsPassportCopy" />
+    <bpmn:sequenceFlow id="Flow_after3Days_emailHrAReminder" sourceRef="after3Days" targetRef="emailHrAReminder" />
+    <bpmn:sequenceFlow id="Flow_emailHrAReminder_after3DaysDone" sourceRef="emailHrAReminder" targetRef="after3DaysDone" />
+    <bpmn:sequenceFlow id="Flow_onTimeout5Days_setLate2" sourceRef="onTimeout5Days" targetRef="setLate2" />
+    <bpmn:sequenceFlow id="Flow_hrCollectsPassportCopy_lateIsTrue" sourceRef="hrCollectsPassportCopy" targetRef="lateIsTrue" />
+    <bpmn:sequenceFlow id="Flow_setLate2_lateIsTrue" sourceRef="setLate2" targetRef="lateIsTrue" />
+    <bpmn:sequenceFlow id="Flow_lateIsTrue_travelManagerCollectsPassportCopy" name="Late is true" sourceRef="lateIsTrue" targetRef="travelManagerCollectsPassportCopy">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.late == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_travelManagerCollectsPassportCopy_lateIsTrue_join" sourceRef="travelManagerCollectsPassportCopy" targetRef="lateIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_lateIsTrue_lateIsTrue_join" name="Otherwise" sourceRef="lateIsTrue" targetRef="lateIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_lateIsTrue_join_sendApplicationWithVisaform" sourceRef="lateIsTrue_join" targetRef="sendApplicationWithVisaform" />
+    <bpmn:sequenceFlow id="Flow_sendApplicationWithVisaform_applied" sourceRef="sendApplicationWithVisaform" targetRef="applied" />
+  </bpmn:process>
+</bpmn:definitions>

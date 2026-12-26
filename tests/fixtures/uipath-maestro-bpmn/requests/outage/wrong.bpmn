@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Something breaks" />
+  <bpmn:process id="Process_1" name="OutageAlerts" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="service" name="service" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="serious" name="serious" type="string" elementId="decideIfItIsSerious" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Something breaks">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="f355247d-5a27-4323-9077-810f7a6dd79d" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_decideIfItIsSerious</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="decideIfItIsSerious" name="Decide if it is serious">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"e6bab634-99eb-533a-9f86-42da89a959b3","fields":[{"id":"service","label":"Service","type":"string","direction":"input","binding":"vars.service"}],"outcomes":[{"id":"approve","name":"approve","type":"string","isPrimary":true,"action":"Continue"},{"id":"reject","name":"reject","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="e6bab634-99eb-533a-9f86-42da89a959b3" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"service":"vars.service"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Decide if it is serious" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"service":{"type":"string","title":"Service"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"service":"=js:vars.service"}]]></uipath:input>
+          <uipath:output name="serious" type="string" source="=Action" var="serious" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_decideIfItIsSerious</bpmn:incoming>
+      <bpmn:outgoing>Flow_decideIfItIsSerious_createJiraTicket</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="createJiraTicket" name="Create Jira ticket">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decideIfItIsSerious_createJiraTicket</bpmn:incoming>
+      <bpmn:outgoing>Flow_createJiraTicket_seriousIsApprove</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="seriousIsApprove" name="Serious is approve?" default="Flow_seriousIsApprove_seriousIsApprove_join">
+      <bpmn:incoming>Flow_createJiraTicket_seriousIsApprove</bpmn:incoming>
+      <bpmn:outgoing>Flow_seriousIsApprove_pageEngineerOnCallIn</bpmn:outgoing>
+      <bpmn:outgoing>Flow_seriousIsApprove_seriousIsApprove_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="pageEngineerOnCallIn" name="Page engineer on call in Opsgenie">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_seriousIsApprove_pageEngineerOnCallIn</bpmn:incoming>
+      <bpmn:outgoing>Flow_pageEngineerOnCallIn_seriousIsApprove_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="seriousIsApprove_join">
+      <bpmn:incoming>Flow_pageEngineerOnCallIn_seriousIsApprove_join</bpmn:incoming>
+      <bpmn:incoming>Flow_seriousIsApprove_seriousIsApprove_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_seriousIsApprove_join_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_seriousIsApprove_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_decideIfItIsSerious" sourceRef="Event_start" targetRef="decideIfItIsSerious" />
+    <bpmn:sequenceFlow id="Flow_decideIfItIsSerious_createJiraTicket" sourceRef="decideIfItIsSerious" targetRef="createJiraTicket" />
+    <bpmn:sequenceFlow id="Flow_createJiraTicket_seriousIsApprove" sourceRef="createJiraTicket" targetRef="seriousIsApprove" />
+    <bpmn:sequenceFlow id="Flow_seriousIsApprove_pageEngineerOnCallIn" name="Serious is approve" sourceRef="seriousIsApprove" targetRef="pageEngineerOnCallIn">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.serious == "approve"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_pageEngineerOnCallIn_seriousIsApprove_join" sourceRef="pageEngineerOnCallIn" targetRef="seriousIsApprove_join" />
+    <bpmn:sequenceFlow id="Flow_seriousIsApprove_seriousIsApprove_join" name="Otherwise" sourceRef="seriousIsApprove" targetRef="seriousIsApprove_join" />
+    <bpmn:sequenceFlow id="Flow_seriousIsApprove_join_done" sourceRef="seriousIsApprove_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Reserved book is back" />
+  <bpmn:message id="Message_2" name="wait for book picked up" />
+  <bpmn:process id="Process_1" name="BookPickup" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="title" name="title" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="email" name="email" type="string" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Reserved book is back">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="405786b5-03e7-46e1-bddc-8558147b655d" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_emailReaderThatTheBook</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:sendTask id="emailReaderThatTheBook" name="Email reader that the book is waiting">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_emailReaderThatTheBook</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailReaderThatTheBook_waitForBookPickedUp</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:subProcess id="waitForBookPickedUp" name="Wait for book picked up">
+      <bpmn:incoming>Flow_emailReaderThatTheBook_waitForBookPickedUp</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForBookPickedUp_done</bpmn:outgoing>
+      <bpmn:startEvent id="waitForBookPickedUp_start">
+        <bpmn:outgoing>Flow_waitForBookPickedUp_start_waitForBookPickedUp2</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:intermediateCatchEvent id="waitForBookPickedUp2" name="Wait for book picked up">
+        <bpmn:incoming>Flow_waitForBookPickedUp_start_waitForBookPickedUp2</bpmn:incoming>
+        <bpmn:outgoing>Flow_waitForBookPickedUp2_waitForBookPickedUp_end</bpmn:outgoing>
+        <bpmn:messageEventDefinition messageRef="Message_2" />
+      </bpmn:intermediateCatchEvent>
+      <bpmn:endEvent id="waitForBookPickedUp_end">
+        <bpmn:incoming>Flow_waitForBookPickedUp2_waitForBookPickedUp_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_waitForBookPickedUp_start_waitForBookPickedUp2" sourceRef="waitForBookPickedUp_start" targetRef="waitForBookPickedUp2" />
+      <bpmn:sequenceFlow id="Flow_waitForBookPickedUp2_waitForBookPickedUp_end" sourceRef="waitForBookPickedUp2" targetRef="waitForBookPickedUp_end" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent id="afterAWhile" name="A while" cancelActivity="false" attachedToRef="waitForBookPickedUp">
+      <bpmn:outgoing>Flow_afterAWhile_emailReaderAReminder</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P1D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="emailReaderAReminder" name="Email reader a reminder">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_afterAWhile_emailReaderAReminder</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailReaderAReminder_afterAWhileDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="afterAWhileDone">
+      <bpmn:incoming>Flow_emailReaderAReminder_afterAWhileDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent cancelActivity="true" id="onTimeoutPickupDeadline" name="Pickup deadline" attachedToRef="waitForBookPickedUp">
+      <bpmn:outgoing>Flow_onTimeoutPickupDeadline_librarianPutsBookBackOn</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P2D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:userTask id="librarianPutsBookBackOn" name="Librarian puts book back on shelf">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"944dbfcb-79af-5d56-935a-bc5f9d804cbc","fields":[{"id":"title","label":"Title","type":"string","direction":"input","binding":"vars.title"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="944dbfcb-79af-5d56-935a-bc5f9d804cbc" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"title":"vars.title"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Librarian puts book back on shelf" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"title":{"type":"string","title":"Title"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"title":"=js:vars.title"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onTimeoutPickupDeadline_librarianPutsBookBackOn</bpmn:incoming>
+      <bpmn:outgoing>Flow_librarianPutsBookBackOn_bookBackOnShelf</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="bookBackOnShelf" name="Book back on shelf">
+      <bpmn:incoming>Flow_librarianPutsBookBackOn_bookBackOnShelf</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_waitForBookPickedUp_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_emailReaderThatTheBook" sourceRef="Event_start" targetRef="emailReaderThatTheBook" />
+    <bpmn:sequenceFlow id="Flow_emailReaderThatTheBook_waitForBookPickedUp" sourceRef="emailReaderThatTheBook" targetRef="waitForBookPickedUp" />
+    <bpmn:sequenceFlow id="Flow_afterAWhile_emailReaderAReminder" sourceRef="afterAWhile" targetRef="emailReaderAReminder" />
+    <bpmn:sequenceFlow id="Flow_emailReaderAReminder_afterAWhileDone" sourceRef="emailReaderAReminder" targetRef="afterAWhileDone" />
+    <bpmn:sequenceFlow id="Flow_onTimeoutPickupDeadline_librarianPutsBookBackOn" sourceRef="onTimeoutPickupDeadline" targetRef="librarianPutsBookBackOn" />
+    <bpmn:sequenceFlow id="Flow_librarianPutsBookBackOn_bookBackOnShelf" sourceRef="librarianPutsBookBackOn" targetRef="bookBackOnShelf" />
+    <bpmn:sequenceFlow id="Flow_waitForBookPickedUp_done" sourceRef="waitForBookPickedUp" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

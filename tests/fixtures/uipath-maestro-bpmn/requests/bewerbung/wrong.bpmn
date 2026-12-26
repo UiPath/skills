@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="Bewerbungen" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Application received">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="c8577bad-b58e-4aae-89ec-25bfcd8ab699" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_absageSenden</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="absageSenden" name="Absage senden">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_absageSenden</bpmn:incoming>
+      <bpmn:outgoing>Flow_absageSenden_terminVorschlagen</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="terminVorschlagen" name="Termin vorschlagen">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_absageSenden_terminVorschlagen</bpmn:incoming>
+      <bpmn:outgoing>Flow_terminVorschlagen_decideOnApplication</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="decideOnApplication" name="Decide on application">
+      <bpmn:incoming>Flow_terminVorschlagen_decideOnApplication</bpmn:incoming>
+      <bpmn:outgoing>Flow_decideOnApplication_done</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="every5Days" name="Every 5 days" cancelActivity="false" attachedToRef="decideOnApplication">
+      <bpmn:outgoing>Flow_every5Days_nachfassen</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/P5D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="nachfassen" name="Nachfassen">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_every5Days_nachfassen</bpmn:incoming>
+      <bpmn:outgoing>Flow_nachfassen_every5DaysDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="every5DaysDone">
+      <bpmn:incoming>Flow_nachfassen_every5DaysDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_decideOnApplication_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_absageSenden" sourceRef="Event_start" targetRef="absageSenden" />
+    <bpmn:sequenceFlow id="Flow_absageSenden_terminVorschlagen" sourceRef="absageSenden" targetRef="terminVorschlagen" />
+    <bpmn:sequenceFlow id="Flow_terminVorschlagen_decideOnApplication" sourceRef="terminVorschlagen" targetRef="decideOnApplication" />
+    <bpmn:sequenceFlow id="Flow_every5Days_nachfassen" sourceRef="every5Days" targetRef="nachfassen" />
+    <bpmn:sequenceFlow id="Flow_nachfassen_every5DaysDone" sourceRef="nachfassen" targetRef="every5DaysDone" />
+    <bpmn:sequenceFlow id="Flow_decideOnApplication_done" sourceRef="decideOnApplication" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

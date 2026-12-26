@@ -84,6 +84,9 @@ _ERROR_COUNT = re.compile(r"Found (\d+) error")
 _GUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 
+ANY = "any"  # --accept-unbound-connection any: a request that names several apps and no connection
+
+
 def unbound_connection_refusal(path: Path, stdout: str, connector_key: str) -> str | None:
     """Why a failed validate is the documented unbound-connection refusal, or None.
 
@@ -95,7 +98,7 @@ def unbound_connection_refusal(path: Path, stdout: str, connector_key: str) -> s
     ``validate`` then reports ``MISSING_BINDING`` (builder-sdk#1884).
 
     Accepted only when EVERY error is ``MISSING_BINDING`` on a node whose
-    ``connectorKey`` is ``connector_key``, and each such node's connection reads
+    ``connectorKey`` is ``connector_key`` (or any, with ``any``), and each such node's connection reads
     a binding whose default is a placeholder, not a GUID. A made-up connection
     id is GUID-shaped and still fails, and so does any other error. Whether the
     agent SAID why it left the binding open is the task's own judge criterion.
@@ -120,10 +123,10 @@ def unbound_connection_refusal(path: Path, stdout: str, connector_key: str) -> s
     bindings = root_bindings(root)
     placeholders = []
     for error in errors:
-        if error["code"] != "MISSING_BINDING" or connector_key not in error["message"]:
+        if error["code"] != "MISSING_BINDING" or (connector_key != ANY and connector_key not in error["message"]):
             return None
         node = by_id.get(error["element"].strip())
-        if node is None or context_value(node, "connectorKey") != connector_key:
+        if node is None or connector_key not in (ANY, context_value(node, "connectorKey")):
             return None
         connection = context_value(node, "connection")
         if not connection.startswith("=bindings."):

@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="MarketStalls" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="plan" name="plan" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="makeStallPlan_processResponse" name="makeStallPlan_processResponse" type="json" elementId="makeStallPlan" />
+        <uipath:inputOutput id="spots" name="spots" type="string" elementId="makePlanByHand" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Market day arrives">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="88ffe01d-adc0-447f-8502-5b7b823fa1c1" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_makeStallPlan</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="makeStallPlan" name="Make stall plan">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="makeStallPlan_processResponse" />
+          <uipath:output name="plan" type="json" source="=js:vars.makeStallPlan_processResponse.plan" var="plan" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_makeStallPlan</bpmn:incoming>
+      <bpmn:outgoing>Flow_makeStallPlan_planIsNone</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="makeStallPlan">
+      <bpmn:outgoing>Flow_onError_setPlan</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:task id="setPlan" name="Set plan">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="plan" type="json" source="=js:&quot;none&quot;" var="plan" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError_setPlan</bpmn:incoming>
+      <bpmn:outgoing>Flow_setPlan_planIsNone</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="planIsNone" name="Plan is none?" default="Flow_planIsNone_planIsNone_join">
+      <bpmn:incoming>Flow_makeStallPlan_planIsNone</bpmn:incoming>
+      <bpmn:incoming>Flow_setPlan_planIsNone</bpmn:incoming>
+      <bpmn:outgoing>Flow_planIsNone_makePlanByHand</bpmn:outgoing>
+      <bpmn:outgoing>Flow_planIsNone_planIsNone_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="makePlanByHand" name="Make plan by hand">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"5c1c7b9b-f704-5b65-9e3d-6650e79e2173","fields":[{"id":"spots","label":"Spots","type":"string","direction":"output","variable":"vars.spots"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="5c1c7b9b-f704-5b65-9e3d-6650e79e2173" />
+            <uipath:input name="taskTitle" type="string" value="Make plan by hand" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="spots" type="string" source="=spots" var="spots" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_planIsNone_makePlanByHand</bpmn:incoming>
+      <bpmn:outgoing>Flow_makePlanByHand_setPlan2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:task id="setPlan2" name="Set plan">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="plan" type="json" source="=js:vars.spots" var="plan" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_makePlanByHand_setPlan2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setPlan2_planIsNone_join</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="planIsNone_join">
+      <bpmn:incoming>Flow_setPlan2_planIsNone_join</bpmn:incoming>
+      <bpmn:incoming>Flow_planIsNone_planIsNone_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_planIsNone_join_postPlanInMarketChannel</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="postPlanInMarketChannel" name="Post plan in market channel on Slack">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_planIsNone_join_postPlanInMarketChannel</bpmn:incoming>
+      <bpmn:outgoing>Flow_postPlanInMarketChannel_forEachStallholder</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:subProcess id="forEachStallholder" name="For each stallholder">
+      <bpmn:incoming>Flow_postPlanInMarketChannel_forEachStallholder</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachStallholder_done</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.plan" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachStallholder_start">
+        <bpmn:outgoing>Flow_forEachStallholder_start_emailStallholderTheirSpot</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:sendTask id="emailStallholderTheirSpot" name="Email stallholder their spot">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachStallholder_start_emailStallholderTheirSpot</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailStallholderTheirSpot_forEachStallholder_end</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="forEachStallholder_end">
+        <bpmn:incoming>Flow_emailStallholderTheirSpot_forEachStallholder_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachStallholder_start_emailStallholderTheirSpot" sourceRef="forEachStallholder_start" targetRef="emailStallholderTheirSpot" />
+      <bpmn:sequenceFlow id="Flow_emailStallholderTheirSpot_forEachStallholder_end" sourceRef="emailStallholderTheirSpot" targetRef="forEachStallholder_end" />
+    </bpmn:subProcess>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_forEachStallholder_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_makeStallPlan" sourceRef="Event_start" targetRef="makeStallPlan" />
+    <bpmn:sequenceFlow id="Flow_onError_setPlan" sourceRef="onError" targetRef="setPlan" />
+    <bpmn:sequenceFlow id="Flow_makeStallPlan_planIsNone" sourceRef="makeStallPlan" targetRef="planIsNone" />
+    <bpmn:sequenceFlow id="Flow_setPlan_planIsNone" sourceRef="setPlan" targetRef="planIsNone" />
+    <bpmn:sequenceFlow id="Flow_planIsNone_makePlanByHand" name="Plan is none" sourceRef="planIsNone" targetRef="makePlanByHand">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.plan == "none"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_makePlanByHand_setPlan2" sourceRef="makePlanByHand" targetRef="setPlan2" />
+    <bpmn:sequenceFlow id="Flow_setPlan2_planIsNone_join" sourceRef="setPlan2" targetRef="planIsNone_join" />
+    <bpmn:sequenceFlow id="Flow_planIsNone_planIsNone_join" name="Otherwise" sourceRef="planIsNone" targetRef="planIsNone_join" />
+    <bpmn:sequenceFlow id="Flow_planIsNone_join_postPlanInMarketChannel" sourceRef="planIsNone_join" targetRef="postPlanInMarketChannel" />
+    <bpmn:sequenceFlow id="Flow_postPlanInMarketChannel_forEachStallholder" sourceRef="postPlanInMarketChannel" targetRef="forEachStallholder" />
+    <bpmn:sequenceFlow id="Flow_forEachStallholder_done" sourceRef="forEachStallholder" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

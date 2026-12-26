@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="DamagedPallets" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="shipmentNumber" name="shipmentNumber" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="shipmentNumberIn" name="shipmentNumberIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="booked" name="booked" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="makeCustomsPapers_processResponse" name="makeCustomsPapers_processResponse" type="json" elementId="makeCustomsPapers" />
+        <uipath:inputOutput id="bookTruck_response" name="bookTruck_response" type="json" elementId="bookTruck" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Shipment ready">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="40ce710f-96bf-4e9a-acd4-a0f577812145" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="shipmentNumber" type="string" source="=vars.shipmentNumber" var="shipmentNumberIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_makeCustomsPapers</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="makeCustomsPapers" name="Make customs papers">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="makeCustomsPapers_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_makeCustomsPapers</bpmn:incoming>
+      <bpmn:outgoing>Flow_makeCustomsPapers_warehousePacksPallet</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="warehousePacksPallet" name="Warehouse packs pallet">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"6d72ed37-f177-5e8c-9c34-8654d48a134d","fields":[{"id":"shipmentNumber","label":"Shipment number","type":"string","direction":"input","binding":"vars.shipmentNumberIn"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="6d72ed37-f177-5e8c-9c34-8654d48a134d" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"shipmentNumber":"vars.shipmentNumberIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Warehouse packs pallet" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"shipmentNumber":{"type":"string","title":"Shipment number"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"shipmentNumber":"=js:vars.shipmentNumberIn"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_makeCustomsPapers_warehousePacksPallet</bpmn:incoming>
+      <bpmn:outgoing>Flow_warehousePacksPallet_bookTruck</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="bookTruck" name="Book truck">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="mode" type="string" value="manual" />
+            <uipath:input name="method" type="string" value="GET" />
+            <uipath:input name="url" type="string" value="" />
+            <uipath:input name="headers" type="json"><![CDATA[{}]]></uipath:input>
+            <uipath:input name="parameters" type="json"><![CDATA[{}]]></uipath:input>
+            <uipath:input name="body" type="json"><![CDATA[{}]]></uipath:input>
+          </uipath:context>
+          <uipath:output name="response" type="jsonSchema" source="=response" var="bookTruck_response" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_warehousePacksPallet_bookTruck</bpmn:incoming>
+      <bpmn:outgoing>Flow_bookTruck_officePhonesHaulier</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="officePhonesHaulier" name="Office phones haulier">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"89ae18e6-cc58-5f5f-8cd4-de45d7ee188e","fields":[{"id":"shipmentNumber","label":"Shipment number","type":"string","direction":"input","binding":"vars.shipmentNumberIn"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="89ae18e6-cc58-5f5f-8cd4-de45d7ee188e" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"shipmentNumber":"vars.shipmentNumberIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Office phones haulier" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"shipmentNumber":{"type":"string","title":"Shipment number"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"shipmentNumber":"=js:vars.shipmentNumberIn"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_bookTruck_officePhonesHaulier</bpmn:incoming>
+      <bpmn:outgoing>Flow_officePhonesHaulier_done</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_officePhonesHaulier_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_makeCustomsPapers" sourceRef="Event_start" targetRef="makeCustomsPapers" />
+    <bpmn:sequenceFlow id="Flow_makeCustomsPapers_warehousePacksPallet" sourceRef="makeCustomsPapers" targetRef="warehousePacksPallet" />
+    <bpmn:sequenceFlow id="Flow_warehousePacksPallet_bookTruck" sourceRef="warehousePacksPallet" targetRef="bookTruck" />
+    <bpmn:sequenceFlow id="Flow_bookTruck_officePhonesHaulier" sourceRef="bookTruck" targetRef="officePhonesHaulier" />
+    <bpmn:sequenceFlow id="Flow_officePhonesHaulier_done" sourceRef="officePhonesHaulier" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

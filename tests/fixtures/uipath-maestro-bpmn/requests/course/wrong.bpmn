@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Course booked in Eventbrite (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="CourseBooking" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Course booked in Eventbrite">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="c05f6aa3-a529-4b52-ac9d-9713c03e07eb" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_wait5Days</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:intermediateCatchEvent id="wait5Days" name="Wait 5 days">
+      <bpmn:incoming>Flow_Event_start_wait5Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait5Days_emailAddressAndWhatTo</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P5D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="emailAddressAndWhatTo" name="Email address and what to bring">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait5Days_emailAddressAndWhatTo</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailAddressAndWhatTo_wait1Day</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="wait1Day" name="Wait 1 day">
+      <bpmn:incoming>Flow_emailAddressAndWhatTo_wait1Day</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait1Day_emailHowWasIt</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P1D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="emailHowWasIt" name="Email how was it">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait1Day_emailHowWasIt</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailHowWasIt_refundThroughStripe</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="refundThroughStripe" name="Refund through Stripe">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_emailHowWasIt_refundThroughStripe</bpmn:incoming>
+      <bpmn:outgoing>Flow_refundThroughStripe_courseFinished</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="courseFinished" name="Course finished">
+      <bpmn:incoming>Flow_refundThroughStripe_courseFinished</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_wait5Days" sourceRef="Event_start" targetRef="wait5Days" />
+    <bpmn:sequenceFlow id="Flow_wait5Days_emailAddressAndWhatTo" sourceRef="wait5Days" targetRef="emailAddressAndWhatTo" />
+    <bpmn:sequenceFlow id="Flow_emailAddressAndWhatTo_wait1Day" sourceRef="emailAddressAndWhatTo" targetRef="wait1Day" />
+    <bpmn:sequenceFlow id="Flow_wait1Day_emailHowWasIt" sourceRef="wait1Day" targetRef="emailHowWasIt" />
+    <bpmn:sequenceFlow id="Flow_emailHowWasIt_refundThroughStripe" sourceRef="emailHowWasIt" targetRef="refundThroughStripe" />
+    <bpmn:sequenceFlow id="Flow_refundThroughStripe_courseFinished" sourceRef="refundThroughStripe" targetRef="courseFinished" />
+  </bpmn:process>
+</bpmn:definitions>

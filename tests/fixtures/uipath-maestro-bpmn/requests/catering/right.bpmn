@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Order confirmed" />
+  <bpmn:message id="Message_2" name="guest number changed" />
+  <bpmn:message id="Message_3" name="order cancelled" />
+  <bpmn:message id="Message_4" name="order cancelled late" />
+  <bpmn:process id="Process_1" name="CateringOrder" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="buyDate" name="buyDate" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="order" name="order" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="workOutBuyingDate_response" name="workOutBuyingDate_response" type="json" elementId="workOutBuyingDate" />
+        <uipath:inputOutput id="workOutBuyingDate_Error" name="workOutBuyingDate_Error" type="json" elementId="workOutBuyingDate" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Order confirmed">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="faabc4d8-bc9b-49b1-8405-70f64e2d93db" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_workOutBuyingDate</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="workOutBuyingDate" name="Work out buying date" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="workOutBuyingDate_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="workOutBuyingDate_Error" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_workOutBuyingDate</bpmn:incoming>
+      <bpmn:outgoing>Flow_workOutBuyingDate_changes</bpmn:outgoing>
+      <bpmn:script></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:subProcess id="changes" name="Changes">
+      <bpmn:incoming>Flow_workOutBuyingDate_changes</bpmn:incoming>
+      <bpmn:outgoing>Flow_changes_afterBuying</bpmn:outgoing>
+      <bpmn:startEvent id="changes_start">
+        <bpmn:outgoing>Flow_changes_start_waitUntilBuydate</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:intermediateCatchEvent id="waitUntilBuydate" name="Wait until buyDate">
+        <bpmn:incoming>Flow_changes_start_waitUntilBuydate</bpmn:incoming>
+        <bpmn:outgoing>Flow_waitUntilBuydate_changes_end</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDate xsi:type="bpmn:tFormalExpression">=js:new Date(vars.buyDate).toISOString()</bpmn:timeDate>
+        </bpmn:timerEventDefinition>
+      </bpmn:intermediateCatchEvent>
+      <bpmn:endEvent id="changes_end">
+        <bpmn:incoming>Flow_waitUntilBuydate_changes_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_changes_start_waitUntilBuydate" sourceRef="changes_start" targetRef="waitUntilBuydate" />
+      <bpmn:sequenceFlow id="Flow_waitUntilBuydate_changes_end" sourceRef="waitUntilBuydate" targetRef="changes_end" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent id="onMessageGuestNumberChanged" name="Guest number changed" cancelActivity="false" attachedToRef="changes">
+      <bpmn:outgoing>Flow_onMessageGuestNumberChanged_emailNewQuote</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_2" />
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="emailNewQuote" name="Email new quote">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onMessageGuestNumberChanged_emailNewQuote</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailNewQuote_onMessageGuestNumberChanged2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="onMessageGuestNumberChanged2">
+      <bpmn:incoming>Flow_emailNewQuote_onMessageGuestNumberChanged2</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent cancelActivity="true" id="onMessageOrderCancelled" name="Order cancelled" attachedToRef="changes">
+      <bpmn:outgoing>Flow_onMessageOrderCancelled_cancelledForFree</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_3" />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="cancelledForFree" name="Cancelled for free">
+      <bpmn:incoming>Flow_onMessageOrderCancelled_cancelledForFree</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="afterBuying" name="After buying">
+      <bpmn:incoming>Flow_changes_afterBuying</bpmn:incoming>
+      <bpmn:outgoing>Flow_afterBuying_wait1Day</bpmn:outgoing>
+      <bpmn:startEvent id="afterBuying_start">
+        <bpmn:outgoing>Flow_afterBuying_start_buyFood</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:userTask id="buyFood" name="Buy food">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"85204f6e-28a2-574e-9717-adea0d1c297e","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="85204f6e-28a2-574e-9717-adea0d1c297e" />
+              <uipath:input name="taskTitle" type="string" value="Buy food" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_afterBuying_start_buyFood</bpmn:incoming>
+        <bpmn:outgoing>Flow_buyFood_waitUntilOrderEventdate</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:intermediateCatchEvent id="waitUntilOrderEventdate" name="Wait until order.eventDate">
+        <bpmn:incoming>Flow_buyFood_waitUntilOrderEventdate</bpmn:incoming>
+        <bpmn:outgoing>Flow_waitUntilOrderEventdate_afterBuying_end</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDate xsi:type="bpmn:tFormalExpression">=js:new Date(vars.order.eventDate).toISOString()</bpmn:timeDate>
+        </bpmn:timerEventDefinition>
+      </bpmn:intermediateCatchEvent>
+      <bpmn:endEvent id="afterBuying_end">
+        <bpmn:incoming>Flow_waitUntilOrderEventdate_afterBuying_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_afterBuying_start_buyFood" sourceRef="afterBuying_start" targetRef="buyFood" />
+      <bpmn:sequenceFlow id="Flow_buyFood_waitUntilOrderEventdate" sourceRef="buyFood" targetRef="waitUntilOrderEventdate" />
+      <bpmn:sequenceFlow id="Flow_waitUntilOrderEventdate_afterBuying_end" sourceRef="waitUntilOrderEventdate" targetRef="afterBuying_end" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent cancelActivity="true" id="onMessageOrderCancelledLate" name="Order cancelled late" attachedToRef="afterBuying">
+      <bpmn:outgoing>Flow_onMessageOrderCancelledLate_chargeHalfThePrice</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_4" />
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="chargeHalfThePrice" name="Charge half the price">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onMessageOrderCancelledLate_chargeHalfThePrice</bpmn:incoming>
+      <bpmn:outgoing>Flow_chargeHalfThePrice_cancelledAtHalfPrice</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="cancelledAtHalfPrice" name="Cancelled at half price">
+      <bpmn:incoming>Flow_chargeHalfThePrice_cancelledAtHalfPrice</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="wait1Day" name="Wait 1 day">
+      <bpmn:incoming>Flow_afterBuying_wait1Day</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait1Day_emailInvoice</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P1D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="emailInvoice" name="Email invoice">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait1Day_emailInvoice</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailInvoice_invoiced</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="invoiced" name="Invoiced">
+      <bpmn:incoming>Flow_emailInvoice_invoiced</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_workOutBuyingDate" sourceRef="Event_start" targetRef="workOutBuyingDate" />
+    <bpmn:sequenceFlow id="Flow_workOutBuyingDate_changes" sourceRef="workOutBuyingDate" targetRef="changes" />
+    <bpmn:sequenceFlow id="Flow_onMessageGuestNumberChanged_emailNewQuote" sourceRef="onMessageGuestNumberChanged" targetRef="emailNewQuote" />
+    <bpmn:sequenceFlow id="Flow_emailNewQuote_onMessageGuestNumberChanged2" sourceRef="emailNewQuote" targetRef="onMessageGuestNumberChanged2" />
+    <bpmn:sequenceFlow id="Flow_onMessageOrderCancelled_cancelledForFree" sourceRef="onMessageOrderCancelled" targetRef="cancelledForFree" />
+    <bpmn:sequenceFlow id="Flow_changes_afterBuying" sourceRef="changes" targetRef="afterBuying" />
+    <bpmn:sequenceFlow id="Flow_onMessageOrderCancelledLate_chargeHalfThePrice" sourceRef="onMessageOrderCancelledLate" targetRef="chargeHalfThePrice" />
+    <bpmn:sequenceFlow id="Flow_chargeHalfThePrice_cancelledAtHalfPrice" sourceRef="chargeHalfThePrice" targetRef="cancelledAtHalfPrice" />
+    <bpmn:sequenceFlow id="Flow_afterBuying_wait1Day" sourceRef="afterBuying" targetRef="wait1Day" />
+    <bpmn:sequenceFlow id="Flow_wait1Day_emailInvoice" sourceRef="wait1Day" targetRef="emailInvoice" />
+    <bpmn:sequenceFlow id="Flow_emailInvoice_invoiced" sourceRef="emailInvoice" targetRef="invoiced" />
+  </bpmn:process>
+</bpmn:definitions>

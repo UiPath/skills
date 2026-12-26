@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Form filled in (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="WebsiteRefunds" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="amount" name="amount" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="directorDecision" name="directorDecision" type="string" elementId="financeDirectorLooks" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="sandraSTeamLooks" />
+        <uipath:inputOutput id="decision2" name="decision2" type="string" elementId="teamChecksLater" />
+        <uipath:inputOutput id="payInPaypal_processResponse" name="payInPaypal_processResponse" type="json" elementId="payInPaypal" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Form filled in">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="b51a90f0-982e-4176-a611-6e1e71905aa7" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_amount50</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="amount50" name="Amount &gt;= 50?" default="Flow_amount50_amount50_join">
+      <bpmn:incoming>Flow_Event_start_amount50</bpmn:incoming>
+      <bpmn:outgoing>Flow_amount50_financeDirectorLooks</bpmn:outgoing>
+      <bpmn:outgoing>Flow_amount50_amount50_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="financeDirectorLooks" name="Finance director looks">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"b4c6c2d8-dfd8-561f-a818-e64004cdf02d","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="b4c6c2d8-dfd8-561f-a818-e64004cdf02d" />
+            <uipath:input name="taskTitle" type="string" value="Finance director looks" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="directorDecision" type="string" source="=Action" var="directorDecision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_amount50_financeDirectorLooks</bpmn:incoming>
+      <bpmn:outgoing>Flow_financeDirectorLooks_sandraSTeamLooks</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="sandraSTeamLooks" name="Sandra&apos;s team looks">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"d056efc8-b06a-5656-84d7-abf52425442f","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="d056efc8-b06a-5656-84d7-abf52425442f" />
+            <uipath:input name="taskTitle" type="string" value="Sandra&apos;s team looks" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_financeDirectorLooks_sandraSTeamLooks</bpmn:incoming>
+      <bpmn:outgoing>Flow_sandraSTeamLooks_emailCustomerWeLooked</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="emailCustomerWeLooked" name="Email customer we looked">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_sandraSTeamLooks_emailCustomerWeLooked</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerWeLooked_amount50_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="amount50_join">
+      <bpmn:incoming>Flow_emailCustomerWeLooked_amount50_join</bpmn:incoming>
+      <bpmn:incoming>Flow_amount50_amount50_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_amount50_join_payInPaypal</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="payInPaypal" name="Pay in PayPal">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="payInPaypal_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_amount50_join_payInPaypal</bpmn:incoming>
+      <bpmn:outgoing>Flow_payInPaypal_emailCustomerDone</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="emailCustomerDone" name="Email customer done">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_payInPaypal_emailCustomerDone</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerDone_emailCustomerAgain</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="emailCustomerAgain" name="Email customer again">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_emailCustomerDone_emailCustomerAgain</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerAgain_amount5</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="amount5" name="Amount &gt; 5?" default="Flow_amount5_amount5_join">
+      <bpmn:incoming>Flow_emailCustomerAgain_amount5</bpmn:incoming>
+      <bpmn:outgoing>Flow_amount5_teamChecksLater</bpmn:outgoing>
+      <bpmn:outgoing>Flow_amount5_amount5_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="teamChecksLater" name="Team checks later">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"84040b10-f5b4-5b84-8fca-287cb0b329bc","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="84040b10-f5b4-5b84-8fca-287cb0b329bc" />
+            <uipath:input name="taskTitle" type="string" value="Team checks later" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="decision2" type="string" source="=Action" var="decision2" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_amount5_teamChecksLater</bpmn:incoming>
+      <bpmn:outgoing>Flow_teamChecksLater_amount5_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="amount5_join">
+      <bpmn:incoming>Flow_teamChecksLater_amount5_join</bpmn:incoming>
+      <bpmn:incoming>Flow_amount5_amount5_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_amount5_join_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_amount5_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_amount50" sourceRef="Event_start" targetRef="amount50" />
+    <bpmn:sequenceFlow id="Flow_amount50_financeDirectorLooks" name="Amount &gt;= 50" sourceRef="amount50" targetRef="financeDirectorLooks">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.amount &gt;= 50</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_financeDirectorLooks_sandraSTeamLooks" sourceRef="financeDirectorLooks" targetRef="sandraSTeamLooks" />
+    <bpmn:sequenceFlow id="Flow_sandraSTeamLooks_emailCustomerWeLooked" sourceRef="sandraSTeamLooks" targetRef="emailCustomerWeLooked" />
+    <bpmn:sequenceFlow id="Flow_emailCustomerWeLooked_amount50_join" sourceRef="emailCustomerWeLooked" targetRef="amount50_join" />
+    <bpmn:sequenceFlow id="Flow_amount50_amount50_join" name="Otherwise" sourceRef="amount50" targetRef="amount50_join" />
+    <bpmn:sequenceFlow id="Flow_amount50_join_payInPaypal" sourceRef="amount50_join" targetRef="payInPaypal" />
+    <bpmn:sequenceFlow id="Flow_payInPaypal_emailCustomerDone" sourceRef="payInPaypal" targetRef="emailCustomerDone" />
+    <bpmn:sequenceFlow id="Flow_emailCustomerDone_emailCustomerAgain" sourceRef="emailCustomerDone" targetRef="emailCustomerAgain" />
+    <bpmn:sequenceFlow id="Flow_emailCustomerAgain_amount5" sourceRef="emailCustomerAgain" targetRef="amount5" />
+    <bpmn:sequenceFlow id="Flow_amount5_teamChecksLater" name="Amount &gt; 5" sourceRef="amount5" targetRef="teamChecksLater">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.amount &gt; 5</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_teamChecksLater_amount5_join" sourceRef="teamChecksLater" targetRef="amount5_join" />
+    <bpmn:sequenceFlow id="Flow_amount5_amount5_join" name="Otherwise" sourceRef="amount5" targetRef="amount5_join" />
+    <bpmn:sequenceFlow id="Flow_amount5_join_done" sourceRef="amount5_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Purchase request submitted in Coupa (Intsvc.EventTrigger)" />
+  <bpmn:error id="Error_1" name="Request refused" errorCode="Request refused" />
+  <bpmn:error id="Error_2" name="Stop everything" errorCode="Stop everything" />
+  <bpmn:process id="Process_1" name="SpendRequests" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="approvers" name="approvers" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="request" name="request" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="reason" name="reason" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="managerDecision" name="managerDecision" type="string" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Purchase request submitted in Coupa">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="7a1d8eb8-617b-4b4c-87df-837db4f0fe64" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getApproversFromCoupa</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:sendTask id="getApproversFromCoupa" name="Get approvers from Coupa">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getApproversFromCoupa</bpmn:incoming>
+      <bpmn:outgoing>Flow_getApproversFromCoupa_approval</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:subProcess id="approval" name="Approval">
+      <bpmn:incoming>Flow_getApproversFromCoupa_approval</bpmn:incoming>
+      <bpmn:outgoing>Flow_approval_emailOrderToSupplier</bpmn:outgoing>
+      <bpmn:startEvent id="approval_start">
+        <bpmn:outgoing>Flow_approval_start_forEachApprover</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:subProcess id="forEachApprover" name="For each approver">
+        <bpmn:extensionElements>
+          <uipath:variables version="v1">
+            <uipath:inputOutput id="reasonAnswer" name="reasonAnswer" type="string" elementId="approverDecides" />
+            <uipath:inputOutput id="reasonAnswer2" name="reasonAnswer2" type="string" elementId="managerDecidesInstead" />
+          </uipath:variables>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_approval_start_forEachApprover</bpmn:incoming>
+        <bpmn:outgoing>Flow_forEachApprover_approval_end</bpmn:outgoing>
+        <bpmn:multiInstanceLoopCharacteristics isSequential="true">
+          <bpmn:extensionElements>
+            <uipath:loopCharacteristics inputCollection="=js:vars.approvers" inputElement="iterator[0]" />
+          </bpmn:extensionElements>
+        </bpmn:multiInstanceLoopCharacteristics>
+        <bpmn:startEvent id="forEachApprover_start">
+          <bpmn:outgoing>Flow_forEachApprover_start_approverDecides</bpmn:outgoing>
+        </bpmn:startEvent>
+        <bpmn:userTask id="approverDecides" name="Approver decides">
+          <bpmn:extensionElements>
+            <uipath:tags>
+              <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+            </uipath:tags>
+            <uipath:activity version="v1">
+              <uipath:type value="Actions.HITL" version="v2" />
+              <uipath:context>
+                <uipath:input name="hitlType" type="string" value="quick" />
+                <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"dec1c6ec-5d5b-5672-9c49-0f8252c429b4","fields":[{"id":"request_text","label":"Text","type":"string","direction":"input","binding":"vars.request.text"},{"id":"reason","label":"Reason","type":"string","direction":"output","variable":"vars.reasonAnswer"}],"outcomes":[{"id":"rejected","name":"rejected","type":"string","isPrimary":true,"action":"Continue"},{"id":"approved","name":"approved","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+                <uipath:input name="hitlSchemaId" type="string" value="dec1c6ec-5d5b-5672-9c49-0f8252c429b4" />
+                <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"request_text":"vars.request.text"}]]></uipath:input>
+                <uipath:input name="taskTitle" type="string" value="Approver decides" />
+                <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"request_text":{"type":"string","title":"Text"}}}</uipath:inputSchema>
+              </uipath:context>
+              <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"request_text":"=js:vars.request.text"}]]></uipath:input>
+              <uipath:output name="reasonAnswer" type="string" source="=reason" var="reasonAnswer" custom="true" />
+              <uipath:output name="decision" type="string" source="=Action" var="decision" custom="true" />
+              <uipath:output name="reason" type="string" source="=js:vars.reasonAnswer" var="reason" custom="true" />
+            </uipath:activity>
+          </bpmn:extensionElements>
+          <bpmn:incoming>Flow_forEachApprover_start_approverDecides</bpmn:incoming>
+          <bpmn:outgoing>Flow_approverDecides_decisionIsRejected</bpmn:outgoing>
+        </bpmn:userTask>
+        <bpmn:boundaryEvent cancelActivity="true" id="onTimeout3Days" name="On timeout 3 days" attachedToRef="approverDecides">
+          <bpmn:outgoing>Flow_onTimeout3Days_managerDecidesInstead</bpmn:outgoing>
+          <bpmn:timerEventDefinition>
+            <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P3D</bpmn:timeDuration>
+          </bpmn:timerEventDefinition>
+        </bpmn:boundaryEvent>
+        <bpmn:userTask id="managerDecidesInstead" name="Manager decides instead">
+          <bpmn:extensionElements>
+            <uipath:tags>
+              <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+            </uipath:tags>
+            <uipath:activity version="v1">
+              <uipath:type value="Actions.HITL" version="v2" />
+              <uipath:context>
+                <uipath:input name="hitlType" type="string" value="quick" />
+                <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"2beada22-91ec-5998-9bab-4d3954214e23","fields":[{"id":"request_text","label":"Text","type":"string","direction":"input","binding":"vars.request.text"},{"id":"reason","label":"Reason","type":"string","direction":"output","variable":"vars.reasonAnswer2"}],"outcomes":[{"id":"rejected","name":"rejected","type":"string","isPrimary":true,"action":"Continue"},{"id":"approved","name":"approved","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+                <uipath:input name="hitlSchemaId" type="string" value="2beada22-91ec-5998-9bab-4d3954214e23" />
+                <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"request_text":"vars.request.text"}]]></uipath:input>
+                <uipath:input name="taskTitle" type="string" value="Manager decides instead" />
+                <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"request_text":{"type":"string","title":"Text"}}}</uipath:inputSchema>
+              </uipath:context>
+              <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"request_text":"=js:vars.request.text"}]]></uipath:input>
+              <uipath:output name="reasonAnswer2" type="string" source="=reason" var="reasonAnswer2" custom="true" />
+              <uipath:output name="managerDecision" type="string" source="=Action" var="managerDecision" custom="true" />
+              <uipath:output name="reason" type="string" source="=js:vars.reasonAnswer2" var="reason" custom="true" />
+            </uipath:activity>
+          </bpmn:extensionElements>
+          <bpmn:incoming>Flow_onTimeout3Days_managerDecidesInstead</bpmn:incoming>
+          <bpmn:outgoing>Flow_managerDecidesInstead_managerdecisionIsRejected</bpmn:outgoing>
+        </bpmn:userTask>
+        <bpmn:exclusiveGateway id="managerdecisionIsRejected" name="ManagerDecision is rejected?" default="Flow_managerdecisionIsRejected_approvedByManager">
+          <bpmn:incoming>Flow_managerDecidesInstead_managerdecisionIsRejected</bpmn:incoming>
+          <bpmn:outgoing>Flow_managerdecisionIsRejected_requestRefused</bpmn:outgoing>
+          <bpmn:outgoing>Flow_managerdecisionIsRejected_approvedByManager</bpmn:outgoing>
+        </bpmn:exclusiveGateway>
+        <bpmn:endEvent id="requestRefused" name="Request refused">
+          <bpmn:incoming>Flow_managerdecisionIsRejected_requestRefused</bpmn:incoming>
+          <bpmn:errorEventDefinition errorRef="Error_1" />
+        </bpmn:endEvent>
+        <bpmn:endEvent id="approvedByManager" name="Approved by manager">
+          <bpmn:incoming>Flow_managerdecisionIsRejected_approvedByManager</bpmn:incoming>
+        </bpmn:endEvent>
+        <bpmn:exclusiveGateway id="decisionIsRejected" name="Decision is rejected?" default="Flow_decisionIsRejected_forEachApprover_end">
+          <bpmn:incoming>Flow_approverDecides_decisionIsRejected</bpmn:incoming>
+          <bpmn:outgoing>Flow_decisionIsRejected_requestRefused2</bpmn:outgoing>
+          <bpmn:outgoing>Flow_decisionIsRejected_forEachApprover_end</bpmn:outgoing>
+        </bpmn:exclusiveGateway>
+        <bpmn:endEvent id="requestRefused2" name="Request refused">
+          <bpmn:incoming>Flow_decisionIsRejected_requestRefused2</bpmn:incoming>
+          <bpmn:errorEventDefinition errorRef="Error_1" />
+        </bpmn:endEvent>
+        <bpmn:endEvent id="forEachApprover_end">
+          <bpmn:incoming>Flow_decisionIsRejected_forEachApprover_end</bpmn:incoming>
+        </bpmn:endEvent>
+        <bpmn:sequenceFlow id="Flow_forEachApprover_start_approverDecides" sourceRef="forEachApprover_start" targetRef="approverDecides" />
+        <bpmn:sequenceFlow id="Flow_onTimeout3Days_managerDecidesInstead" sourceRef="onTimeout3Days" targetRef="managerDecidesInstead" />
+        <bpmn:sequenceFlow id="Flow_managerDecidesInstead_managerdecisionIsRejected" sourceRef="managerDecidesInstead" targetRef="managerdecisionIsRejected" />
+        <bpmn:sequenceFlow id="Flow_managerdecisionIsRejected_requestRefused" name="ManagerDecision is rejected" sourceRef="managerdecisionIsRejected" targetRef="requestRefused">
+          <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.managerDecision == "rejected"</bpmn:conditionExpression>
+        </bpmn:sequenceFlow>
+        <bpmn:sequenceFlow id="Flow_managerdecisionIsRejected_approvedByManager" name="Otherwise" sourceRef="managerdecisionIsRejected" targetRef="approvedByManager" />
+        <bpmn:sequenceFlow id="Flow_approverDecides_decisionIsRejected" sourceRef="approverDecides" targetRef="decisionIsRejected" />
+        <bpmn:sequenceFlow id="Flow_decisionIsRejected_requestRefused2" name="Decision is rejected" sourceRef="decisionIsRejected" targetRef="requestRefused2">
+          <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "rejected"</bpmn:conditionExpression>
+        </bpmn:sequenceFlow>
+        <bpmn:sequenceFlow id="Flow_decisionIsRejected_forEachApprover_end" name="Otherwise" sourceRef="decisionIsRejected" targetRef="forEachApprover_end" />
+      </bpmn:subProcess>
+      <bpmn:boundaryEvent cancelActivity="true" id="onErrorRequestRefused" name="On error request refused" attachedToRef="forEachApprover">
+        <bpmn:outgoing>Flow_onErrorRequestRefused_emailRequesterTheReason</bpmn:outgoing>
+        <bpmn:errorEventDefinition errorRef="Error_1" />
+      </bpmn:boundaryEvent>
+      <bpmn:sendTask id="emailRequesterTheReason" name="Email requester the reason">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_onErrorRequestRefused_emailRequesterTheReason</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailRequesterTheReason_stopEverything</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="stopEverything" name="Stop everything">
+        <bpmn:incoming>Flow_emailRequesterTheReason_stopEverything</bpmn:incoming>
+        <bpmn:errorEventDefinition errorRef="Error_2" />
+      </bpmn:endEvent>
+      <bpmn:endEvent id="approval_end">
+        <bpmn:incoming>Flow_forEachApprover_approval_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_approval_start_forEachApprover" sourceRef="approval_start" targetRef="forEachApprover" />
+      <bpmn:sequenceFlow id="Flow_onErrorRequestRefused_emailRequesterTheReason" sourceRef="onErrorRequestRefused" targetRef="emailRequesterTheReason" />
+      <bpmn:sequenceFlow id="Flow_emailRequesterTheReason_stopEverything" sourceRef="emailRequesterTheReason" targetRef="stopEverything" />
+      <bpmn:sequenceFlow id="Flow_forEachApprover_approval_end" sourceRef="forEachApprover" targetRef="approval_end" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent cancelActivity="true" id="stopEverything2" name="Stop everything" attachedToRef="approval">
+      <bpmn:outgoing>Flow_stopEverything2_stopped</bpmn:outgoing>
+      <bpmn:errorEventDefinition errorRef="Error_2" />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="stopped" name="Stopped">
+      <bpmn:incoming>Flow_stopEverything2_stopped</bpmn:incoming>
+      <bpmn:terminateEventDefinition />
+    </bpmn:endEvent>
+    <bpmn:sendTask id="emailOrderToSupplier" name="Email order to supplier">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_approval_emailOrderToSupplier</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailOrderToSupplier_orderSent</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="orderSent" name="Order sent">
+      <bpmn:incoming>Flow_emailOrderToSupplier_orderSent</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getApproversFromCoupa" sourceRef="Event_start" targetRef="getApproversFromCoupa" />
+    <bpmn:sequenceFlow id="Flow_getApproversFromCoupa_approval" sourceRef="getApproversFromCoupa" targetRef="approval" />
+    <bpmn:sequenceFlow id="Flow_stopEverything2_stopped" sourceRef="stopEverything2" targetRef="stopped" />
+    <bpmn:sequenceFlow id="Flow_approval_emailOrderToSupplier" sourceRef="approval" targetRef="emailOrderToSupplier" />
+    <bpmn:sequenceFlow id="Flow_emailOrderToSupplier_orderSent" sourceRef="emailOrderToSupplier" targetRef="orderSent" />
+  </bpmn:process>
+</bpmn:definitions>

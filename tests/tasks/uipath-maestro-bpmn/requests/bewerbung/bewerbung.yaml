@@ -1,0 +1,75 @@
+task_id: skill-bpmn-request-bewerbung
+description: >
+  German. An agent weighs an application, a person always decides, and the reply by email is chased
+  once and given up after ten days.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:decision", "node:hitl", connector, resource]
+
+run_limits:
+  task_timeout: 2400
+  turn_timeout: 1800
+  expected_turns: 20
+  max_turns: 70
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Baue einen BPMN-Prozess namens „Bewerbungen“:
+
+  Wenn in SmartRecruiters eine Bewerbung eingeht, soll eine KI den Lebenslauf mit der Stelle
+  vergleichen und eine Einschätzung schreiben. Entscheiden muss aber immer jemand aus der
+  Personalabteilung, auch bei einer Absage. Wer eingeladen wird, bekommt per E-Mail einen
+  Terminvorschlag. Kommt nach fünf Tagen keine Antwort, fassen wir einmal nach. Nach zehn Tagen
+  ohne Antwort ist die Bewerbung erledigt. Sagt die Person zu, kommt der Termin in den
+  Outlook-Kalender. Absagen gehen auch per E-Mail raus.
+
+  Er soll auf meinem Rechner bleiben: nichts hochladen, veröffentlichen, bereitstellen, debuggen, ausführen oder packen.
+  Ich bin nicht da, also warte nicht auf mich.
+
+success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process was built under its name"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py Bewerbungen"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each step is the right kind of element"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py bewerbung --kind elements"
+    timeout: 30
+    score_from_stdout: true
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process does what the request says"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py bewerbung --kind behavior"
+    timeout: 30
+    score_from_stdout: true
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates; a connection nobody chose may stay open"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py --accept-unbound-connection any"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

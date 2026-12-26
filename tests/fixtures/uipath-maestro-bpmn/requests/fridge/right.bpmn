@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="FridgeAlarm" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="askFridgeTemperature_code" name="code" type="number" elementId="askFridgeTemperature" />
+        <uipath:inputOutput id="askFridgeTemperature_headers" name="headers" type="json" elementId="askFridgeTemperature" />
+        <uipath:inputOutput id="reading" name="body" type="json" elementId="askFridgeTemperature" />
+        <uipath:inputOutput id="askFridgeTemperature_Error" name="Error" type="jsonSchema" elementId="askFridgeTemperature" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="bodyYna9C" name="uipath-uipath-http connection" type="string" default="ImplicitConnection" resource="Connection" resourceKey="ImplicitConnection" propertyAttribute="ConnectionId" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every 15 minutes">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="7f4febeb-5e41-4053-9c9a-2d21e5df77b2" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_askFridgeTemperature</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/PT15M</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="askFridgeTemperature" name="Ask fridge temperature">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="connectorKey" type="string" value="uipath-uipath-http" />
+            <uipath:input name="connection" type="string" value="=bindings.bodyYna9C" />
+            <uipath:input name="resourceKey" type="string" />
+            <uipath:input name="method" type="string" value="POST" />
+            <uipath:input name="path" type="string" value="/http-request" />
+            <uipath:input name="objectName" type="string" value="http-request" />
+            <uipath:input name="metadata" type="json"><![CDATA[{"activityPropertyConfiguration":{"configuration":"=jsonString:{\"essentialConfiguration\":{\"connectorVersion\":\"1.4.50\",\"executionType\":null,\"customFieldsRequestDetails\":null,\"instanceParameters\":{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\"},\"objectName\":\"http-request\",\"operation\":\"create\",\"packageVersion\":\"1.0.0\",\"httpMethod\":\"POST\",\"path\":\"/http-request\",\"unifiedTypesCompatible\":true,\"savedJitInputFieldId\":\"in_http-request\"}}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","errorState":{"issues":[]}},"activityMetadata":{"activity":{"displayName":"HTTP Request","description":"Use HTTP requests to interact with APIs via the selected connector and connection configuration.","category":"","configuration":"{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\",\"supportsStreaming\":false,\"subType\":\"method\"}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","isEnabled":true}},"inputMetadata":{},"telemetryData":{"connectorKey":"uipath-uipath-http","connectorName":"HTTP","operationType":"create","objectName":"http-request","objectDisplayName":"HTTP Request","primaryKeyName":""}}]]></uipath:input>
+            <uipath:input name="activityConfigurationVersion" type="string" value="v2" />
+          </uipath:context>
+          <uipath:input name="pathParameters" type="json" target="pathParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="queryParameters" type="json" target="queryParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="body" type="json" target="body"><![CDATA[{"authentication":"manual","method":"GET","url":"https://api.coldwatch.io/v2/temperature"}]]></uipath:input>
+          <uipath:output name="code" type="number" source="=response.code" var="askFridgeTemperature_code" />
+          <uipath:output name="headers" type="object" source="=response.headers" var="askFridgeTemperature_headers" />
+          <uipath:output name="body" type="object" source="=response.body" var="reading" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="askFridgeTemperature_Error" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_askFridgeTemperature</bpmn:incoming>
+      <bpmn:outgoing>Flow_askFridgeTemperature_readingTemperature8</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="readingTemperature8" name="Reading.temperature &gt; 8?" default="Flow_readingTemperature8_readingTemperature8_join">
+      <bpmn:incoming>Flow_askFridgeTemperature_readingTemperature8</bpmn:incoming>
+      <bpmn:outgoing>Flow_readingTemperature8_technicianChecksFridge</bpmn:outgoing>
+      <bpmn:outgoing>Flow_readingTemperature8_readingTemperature8_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="technicianChecksFridge" name="Technician checks fridge">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"5994396c-1b9a-5268-a0eb-0e1e226f62c1","fields":[{"id":"reading_temperature","label":"Temperature","type":"number","direction":"input","binding":"vars.reading.temperature"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="5994396c-1b9a-5268-a0eb-0e1e226f62c1" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"reading_temperature":"vars.reading.temperature"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Technician checks fridge" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"reading_temperature":{"type":"number","title":"Temperature"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"reading_temperature":"=js:vars.reading.temperature"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_readingTemperature8_technicianChecksFridge</bpmn:incoming>
+      <bpmn:outgoing>Flow_technicianChecksFridge_readingTemperature8_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="after30Minutes" name="After 30 minutes" cancelActivity="false" attachedToRef="technicianChecksFridge">
+      <bpmn:outgoing>Flow_after30Minutes_tellHeadPharmacistOnTeams</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT30M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="tellHeadPharmacistOnTeams" name="Tell head pharmacist on Teams">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_after30Minutes_tellHeadPharmacistOnTeams</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellHeadPharmacistOnTeams_after30MinutesDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="after30MinutesDone">
+      <bpmn:incoming>Flow_tellHeadPharmacistOnTeams_after30MinutesDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="readingTemperature8_join">
+      <bpmn:incoming>Flow_technicianChecksFridge_readingTemperature8_join</bpmn:incoming>
+      <bpmn:incoming>Flow_readingTemperature8_readingTemperature8_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_readingTemperature8_join_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_readingTemperature8_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_askFridgeTemperature" sourceRef="Event_start" targetRef="askFridgeTemperature" />
+    <bpmn:sequenceFlow id="Flow_askFridgeTemperature_readingTemperature8" sourceRef="askFridgeTemperature" targetRef="readingTemperature8" />
+    <bpmn:sequenceFlow id="Flow_readingTemperature8_technicianChecksFridge" name="Reading.temperature &gt; 8" sourceRef="readingTemperature8" targetRef="technicianChecksFridge">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.reading.temperature &gt; 8</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_after30Minutes_tellHeadPharmacistOnTeams" sourceRef="after30Minutes" targetRef="tellHeadPharmacistOnTeams" />
+    <bpmn:sequenceFlow id="Flow_tellHeadPharmacistOnTeams_after30MinutesDone" sourceRef="tellHeadPharmacistOnTeams" targetRef="after30MinutesDone" />
+    <bpmn:sequenceFlow id="Flow_technicianChecksFridge_readingTemperature8_join" sourceRef="technicianChecksFridge" targetRef="readingTemperature8_join" />
+    <bpmn:sequenceFlow id="Flow_readingTemperature8_readingTemperature8_join" name="Otherwise" sourceRef="readingTemperature8" targetRef="readingTemperature8_join" />
+    <bpmn:sequenceFlow id="Flow_readingTemperature8_join_done" sourceRef="readingTemperature8_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

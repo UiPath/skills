@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="MeterReadings" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="file" name="file" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="readings" name="readings" type="string" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every day at 01:00 UTC">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="117d1f9b-29f5-41ff-b677-d95b8befa58a" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_fetch</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-26T01:00:00Z/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:subProcess id="fetch" name="Fetch">
+      <bpmn:incoming>Flow_Event_start_fetch</bpmn:incoming>
+      <bpmn:outgoing>Flow_fetch_downloadReadings</bpmn:outgoing>
+      <bpmn:startEvent id="fetch_start">
+        <bpmn:outgoing>Flow_fetch_start_lookForReadingsFile</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:sendTask id="lookForReadingsFile" name="Look for readings file">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_fetch_start_lookForReadingsFile</bpmn:incoming>
+        <bpmn:incoming>Flow_fileFoundIsTrue_lookForReadingsFile</bpmn:incoming>
+        <bpmn:outgoing>Flow_lookForReadingsFile_fileFoundIsFalse</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:exclusiveGateway id="fileFoundIsFalse" name="File.found is false?" default="Flow_fileFoundIsFalse_fileFoundIsFalse_join">
+        <bpmn:incoming>Flow_lookForReadingsFile_fileFoundIsFalse</bpmn:incoming>
+        <bpmn:outgoing>Flow_fileFoundIsFalse_wait10Minutes</bpmn:outgoing>
+        <bpmn:outgoing>Flow_fileFoundIsFalse_fileFoundIsFalse_join</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:intermediateCatchEvent id="wait10Minutes" name="Wait 10 minutes">
+        <bpmn:incoming>Flow_fileFoundIsFalse_wait10Minutes</bpmn:incoming>
+        <bpmn:outgoing>Flow_wait10Minutes_fileFoundIsFalse_join</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT10M</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:intermediateCatchEvent>
+      <bpmn:exclusiveGateway id="fileFoundIsFalse_join">
+        <bpmn:incoming>Flow_wait10Minutes_fileFoundIsFalse_join</bpmn:incoming>
+        <bpmn:incoming>Flow_fileFoundIsFalse_fileFoundIsFalse_join</bpmn:incoming>
+        <bpmn:outgoing>Flow_fileFoundIsFalse_join_fileFoundIsTrue</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:exclusiveGateway id="fileFoundIsTrue" name="File.found is true?" default="Flow_fileFoundIsTrue_lookForReadingsFile">
+        <bpmn:incoming>Flow_fileFoundIsFalse_join_fileFoundIsTrue</bpmn:incoming>
+        <bpmn:outgoing>Flow_fileFoundIsTrue_lookForReadingsFile</bpmn:outgoing>
+        <bpmn:outgoing>Flow_fileFoundIsTrue_fetch_end</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="fetch_end">
+        <bpmn:incoming>Flow_fileFoundIsTrue_fetch_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_fetch_start_lookForReadingsFile" sourceRef="fetch_start" targetRef="lookForReadingsFile" />
+      <bpmn:sequenceFlow id="Flow_lookForReadingsFile_fileFoundIsFalse" sourceRef="lookForReadingsFile" targetRef="fileFoundIsFalse" />
+      <bpmn:sequenceFlow id="Flow_fileFoundIsFalse_wait10Minutes" name="File.found is false" sourceRef="fileFoundIsFalse" targetRef="wait10Minutes">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.file.found == false</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_wait10Minutes_fileFoundIsFalse_join" sourceRef="wait10Minutes" targetRef="fileFoundIsFalse_join" />
+      <bpmn:sequenceFlow id="Flow_fileFoundIsFalse_fileFoundIsFalse_join" name="Otherwise" sourceRef="fileFoundIsFalse" targetRef="fileFoundIsFalse_join" />
+      <bpmn:sequenceFlow id="Flow_fileFoundIsFalse_join_fileFoundIsTrue" sourceRef="fileFoundIsFalse_join" targetRef="fileFoundIsTrue" />
+      <bpmn:sequenceFlow id="Flow_fileFoundIsTrue_lookForReadingsFile" name="Again" sourceRef="fileFoundIsTrue" targetRef="lookForReadingsFile" />
+      <bpmn:sequenceFlow id="Flow_fileFoundIsTrue_fetch_end" name="Done" sourceRef="fileFoundIsTrue" targetRef="fetch_end">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.file.found == true</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent cancelActivity="true" id="onTimeout2Hours" name="On timeout 2 hours" attachedToRef="fetch">
+      <bpmn:outgoing>Flow_onTimeout2Hours_emailNetworkTeam</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT2H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="emailNetworkTeam" name="Email network team">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onTimeout2Hours_emailNetworkTeam</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailNetworkTeam_noFile</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="noFile" name="No file">
+      <bpmn:incoming>Flow_emailNetworkTeam_noFile</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="downloadReadings" name="Download readings">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_fetch_downloadReadings</bpmn:incoming>
+      <bpmn:outgoing>Flow_downloadReadings_addReadingsToQueue</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:serviceTask id="addReadingsToQueue" name="Add readings to queue">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Orchestrator.BulkAddQueueItems</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_downloadReadings_addReadingsToQueue</bpmn:incoming>
+      <bpmn:outgoing>Flow_addReadingsToQueue_readingsQueued</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="readingsQueued" name="Readings queued">
+      <bpmn:incoming>Flow_addReadingsToQueue_readingsQueued</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_fetch" sourceRef="Event_start" targetRef="fetch" />
+    <bpmn:sequenceFlow id="Flow_onTimeout2Hours_emailNetworkTeam" sourceRef="onTimeout2Hours" targetRef="emailNetworkTeam" />
+    <bpmn:sequenceFlow id="Flow_emailNetworkTeam_noFile" sourceRef="emailNetworkTeam" targetRef="noFile" />
+    <bpmn:sequenceFlow id="Flow_fetch_downloadReadings" sourceRef="fetch" targetRef="downloadReadings" />
+    <bpmn:sequenceFlow id="Flow_downloadReadings_addReadingsToQueue" sourceRef="downloadReadings" targetRef="addReadingsToQueue" />
+    <bpmn:sequenceFlow id="Flow_addReadingsToQueue_readingsQueued" sourceRef="addReadingsToQueue" targetRef="readingsQueued" />
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="SpendRequests" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="approvers" name="approvers" type="json" elementId="Event_start" />
+        <uipath:inputOutput id="approversIn" name="approversIn" type="json" elementId="Event_start" />
+        <uipath:inputOutput id="sendOrderToSupplier_processResponse" name="sendOrderToSupplier_processResponse" type="json" elementId="sendOrderToSupplier" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Request made">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="f6ef03cc-99af-40f1-a6d9-f2389e54ac84" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="approvers" type="array" source="=vars.approvers" var="approversIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_forEachApprover</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:subProcess id="forEachApprover" name="For each approver">
+      <bpmn:incoming>Flow_Event_start_forEachApprover</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachApprover_sendOrderToSupplier</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.approversIn" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachApprover_start">
+        <bpmn:outgoing>Flow_forEachApprover_start_approverDecides</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:userTask id="approverDecides" name="Approver decides">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"dec1c6ec-5d5b-5672-9c49-0f8252c429b4","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="dec1c6ec-5d5b-5672-9c49-0f8252c429b4" />
+              <uipath:input name="taskTitle" type="string" value="Approver decides" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachApprover_start_approverDecides</bpmn:incoming>
+        <bpmn:outgoing>Flow_approverDecides_forEachApprover_end</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:boundaryEvent id="after3Days" name="After 3 days" cancelActivity="false" attachedToRef="approverDecides">
+        <bpmn:outgoing>Flow_after3Days_remindApprover</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P3D</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:sendTask id="remindApprover" name="Remind approver">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_after3Days_remindApprover</bpmn:incoming>
+        <bpmn:outgoing>Flow_remindApprover_after3DaysDone</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="after3DaysDone">
+        <bpmn:incoming>Flow_remindApprover_after3DaysDone</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:endEvent id="forEachApprover_end">
+        <bpmn:incoming>Flow_approverDecides_forEachApprover_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachApprover_start_approverDecides" sourceRef="forEachApprover_start" targetRef="approverDecides" />
+      <bpmn:sequenceFlow id="Flow_after3Days_remindApprover" sourceRef="after3Days" targetRef="remindApprover" />
+      <bpmn:sequenceFlow id="Flow_remindApprover_after3DaysDone" sourceRef="remindApprover" targetRef="after3DaysDone" />
+      <bpmn:sequenceFlow id="Flow_approverDecides_forEachApprover_end" sourceRef="approverDecides" targetRef="forEachApprover_end" />
+    </bpmn:subProcess>
+    <bpmn:serviceTask id="sendOrderToSupplier" name="Send order to supplier">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="sendOrderToSupplier_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_forEachApprover_sendOrderToSupplier</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendOrderToSupplier_emailRequester</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="emailRequester" name="Email requester">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_sendOrderToSupplier_emailRequester</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailRequester_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_emailRequester_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_forEachApprover" sourceRef="Event_start" targetRef="forEachApprover" />
+    <bpmn:sequenceFlow id="Flow_forEachApprover_sendOrderToSupplier" sourceRef="forEachApprover" targetRef="sendOrderToSupplier" />
+    <bpmn:sequenceFlow id="Flow_sendOrderToSupplier_emailRequester" sourceRef="sendOrderToSupplier" targetRef="emailRequester" />
+    <bpmn:sequenceFlow id="Flow_emailRequester_done" sourceRef="emailRequester" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

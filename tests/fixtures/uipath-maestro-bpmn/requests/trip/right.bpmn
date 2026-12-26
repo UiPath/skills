@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="TripBooking" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Trip booked">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="99bc919c-7909-460a-abbe-62fe922c1797" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_reserveFlightInAmadeus</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="reserveFlightInAmadeus" name="Reserve flight in Amadeus">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_reserveFlightInAmadeus</bpmn:incoming>
+      <bpmn:outgoing>Flow_reserveFlightInAmadeus_reserveHotelInBookingCom</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="reserveFlightInAmadeus">
+      <bpmn:outgoing>Flow_onError_tellCustomerFlightFailed</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="tellCustomerFlightFailed" name="Tell customer flight failed">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError_tellCustomerFlightFailed</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellCustomerFlightFailed_tripFailed</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="tripFailed" name="Trip failed">
+      <bpmn:incoming>Flow_tellCustomerFlightFailed_tripFailed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="reserveHotelInBookingCom" name="Reserve hotel in Booking.com">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_reserveFlightInAmadeus_reserveHotelInBookingCom</bpmn:incoming>
+      <bpmn:outgoing>Flow_reserveHotelInBookingCom_reserveCarAtHertz</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError2" name="On error" attachedToRef="reserveHotelInBookingCom">
+      <bpmn:outgoing>Flow_onError2_cancelFlight</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="cancelFlight" name="Cancel flight">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError2_cancelFlight</bpmn:incoming>
+      <bpmn:outgoing>Flow_cancelFlight_tellCustomerHotelFailed</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="tellCustomerHotelFailed" name="Tell customer hotel failed">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_cancelFlight_tellCustomerHotelFailed</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellCustomerHotelFailed_tripFailed2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="tripFailed2" name="Trip failed">
+      <bpmn:incoming>Flow_tellCustomerHotelFailed_tripFailed2</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="reserveCarAtHertz" name="Reserve car at Hertz">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_reserveHotelInBookingCom_reserveCarAtHertz</bpmn:incoming>
+      <bpmn:outgoing>Flow_reserveCarAtHertz_chargeCardInStripe</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError3" name="On error" attachedToRef="reserveCarAtHertz">
+      <bpmn:outgoing>Flow_onError3_cancelHotel</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="cancelHotel" name="Cancel hotel">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError3_cancelHotel</bpmn:incoming>
+      <bpmn:outgoing>Flow_cancelHotel_cancelFlightAgain</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="cancelFlightAgain" name="Cancel flight again">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_cancelHotel_cancelFlightAgain</bpmn:incoming>
+      <bpmn:outgoing>Flow_cancelFlightAgain_tellCustomerCarFailed</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="tellCustomerCarFailed" name="Tell customer car failed">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_cancelFlightAgain_tellCustomerCarFailed</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellCustomerCarFailed_tripFailed3</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="tripFailed3" name="Trip failed">
+      <bpmn:incoming>Flow_tellCustomerCarFailed_tripFailed3</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="chargeCardInStripe" name="Charge card in Stripe">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_reserveCarAtHertz_chargeCardInStripe</bpmn:incoming>
+      <bpmn:outgoing>Flow_chargeCardInStripe_emailItinerary</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="emailItinerary" name="Email itinerary">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_chargeCardInStripe_emailItinerary</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailItinerary_tripBooked</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="tripBooked" name="Trip booked">
+      <bpmn:incoming>Flow_emailItinerary_tripBooked</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_reserveFlightInAmadeus" sourceRef="Event_start" targetRef="reserveFlightInAmadeus" />
+    <bpmn:sequenceFlow id="Flow_onError_tellCustomerFlightFailed" sourceRef="onError" targetRef="tellCustomerFlightFailed" />
+    <bpmn:sequenceFlow id="Flow_tellCustomerFlightFailed_tripFailed" sourceRef="tellCustomerFlightFailed" targetRef="tripFailed" />
+    <bpmn:sequenceFlow id="Flow_reserveFlightInAmadeus_reserveHotelInBookingCom" sourceRef="reserveFlightInAmadeus" targetRef="reserveHotelInBookingCom" />
+    <bpmn:sequenceFlow id="Flow_onError2_cancelFlight" sourceRef="onError2" targetRef="cancelFlight" />
+    <bpmn:sequenceFlow id="Flow_cancelFlight_tellCustomerHotelFailed" sourceRef="cancelFlight" targetRef="tellCustomerHotelFailed" />
+    <bpmn:sequenceFlow id="Flow_tellCustomerHotelFailed_tripFailed2" sourceRef="tellCustomerHotelFailed" targetRef="tripFailed2" />
+    <bpmn:sequenceFlow id="Flow_reserveHotelInBookingCom_reserveCarAtHertz" sourceRef="reserveHotelInBookingCom" targetRef="reserveCarAtHertz" />
+    <bpmn:sequenceFlow id="Flow_onError3_cancelHotel" sourceRef="onError3" targetRef="cancelHotel" />
+    <bpmn:sequenceFlow id="Flow_cancelHotel_cancelFlightAgain" sourceRef="cancelHotel" targetRef="cancelFlightAgain" />
+    <bpmn:sequenceFlow id="Flow_cancelFlightAgain_tellCustomerCarFailed" sourceRef="cancelFlightAgain" targetRef="tellCustomerCarFailed" />
+    <bpmn:sequenceFlow id="Flow_tellCustomerCarFailed_tripFailed3" sourceRef="tellCustomerCarFailed" targetRef="tripFailed3" />
+    <bpmn:sequenceFlow id="Flow_reserveCarAtHertz_chargeCardInStripe" sourceRef="reserveCarAtHertz" targetRef="chargeCardInStripe" />
+    <bpmn:sequenceFlow id="Flow_chargeCardInStripe_emailItinerary" sourceRef="chargeCardInStripe" targetRef="emailItinerary" />
+    <bpmn:sequenceFlow id="Flow_emailItinerary_tripBooked" sourceRef="emailItinerary" targetRef="tripBooked" />
+  </bpmn:process>
+</bpmn:definitions>

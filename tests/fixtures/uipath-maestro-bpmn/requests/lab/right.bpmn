@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="ReportCoding" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="report" name="report" type="file" elementId="Event_start" />
+        <uipath:inputOutput id="reportIn" name="reportIn" type="file" elementId="Event_start" />
+        <uipath:inputOutput id="sure" name="sure" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="code" name="code" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="suggestion" name="suggestion" type="string" elementId="readReportAndSuggestCode" />
+        <uipath:inputOutput id="choice" name="choice" type="string" elementId="doctorChoosesCode" />
+        <uipath:inputOutput id="readReportAndSuggestCode_processResponse" name="readReportAndSuggestCode_processResponse" type="json" elementId="readReportAndSuggestCode" />
+        <uipath:inputOutput id="chosenCode" name="chosenCode" type="string" elementId="doctorChoosesCode" />
+        <uipath:output id="codeOut" name="code" type="string" elementId="codeGiven" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="readReportAndSuggestCode_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="readReportAndSuggestCode_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Code is asked for">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="e69b6ed8-2007-4c2c-8b98-16a92a00a1a6" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="report" type="file" source="=vars.report" var="reportIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setSure</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setSure" name="Set sure">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="sure" type="number" source="=js:0" var="sure" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setSure</bpmn:incoming>
+      <bpmn:outgoing>Flow_setSure_setCode</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="setCode" name="Set code">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="code" type="string" source="=js:&quot;&quot;" var="code" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setSure_setCode</bpmn:incoming>
+      <bpmn:outgoing>Flow_setCode_readReportAndSuggestCode</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:serviceTask id="readReportAndSuggestCode" name="Read report and suggest code">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.readReportAndSuggestCode_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.readReportAndSuggestCode_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"report":"=js:vars.reportIn"}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="readReportAndSuggestCode_processResponse" />
+          <uipath:output name="suggestion" type="string" source="=result.suggestion" var="suggestion" />
+          <uipath:output name="code" type="string" source="=js:vars.readReportAndSuggestCode_processResponse.code" var="code" custom="true" />
+          <uipath:output name="sure" type="number" source="=js:vars.readReportAndSuggestCode_processResponse.sure" var="sure" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setCode_readReportAndSuggestCode</bpmn:incoming>
+      <bpmn:outgoing>Flow_readReportAndSuggestCode_sure85</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="readReportAndSuggestCode">
+      <bpmn:outgoing>Flow_onError_setSure2</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:task id="setSure2" name="Set sure">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="sure" type="number" source="=js:0" var="sure" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError_setSure2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setSure2_sure85</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="sure85" name="Sure &lt; 85?" default="Flow_sure85_sure85_join">
+      <bpmn:incoming>Flow_readReportAndSuggestCode_sure85</bpmn:incoming>
+      <bpmn:incoming>Flow_setSure2_sure85</bpmn:incoming>
+      <bpmn:outgoing>Flow_sure85_doctorChoosesCode</bpmn:outgoing>
+      <bpmn:outgoing>Flow_sure85_sure85_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="doctorChoosesCode" name="Doctor chooses code">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"838eb025-fb2e-515e-85f5-22820bcdeade","fields":[{"id":"report","label":"Report","type":"string","direction":"input","binding":"vars.reportIn"},{"id":"chosenCode","label":"Chosen code","type":"string","direction":"output","variable":"vars.chosenCode"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="838eb025-fb2e-515e-85f5-22820bcdeade" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"report":"vars.reportIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Doctor chooses code" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"report":{"type":"string","title":"Report"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"report":"=js:vars.reportIn"}]]></uipath:input>
+          <uipath:output name="chosenCode" type="string" source="=chosenCode" var="chosenCode" custom="true" />
+          <uipath:output name="choice" type="string" source="=Action" var="choice" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_sure85_doctorChoosesCode</bpmn:incoming>
+      <bpmn:outgoing>Flow_doctorChoosesCode_setCode2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:task id="setCode2" name="Set code">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="code" type="string" source="=js:vars.chosenCode" var="code" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_doctorChoosesCode_setCode2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setCode2_sure85_join</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="sure85_join">
+      <bpmn:incoming>Flow_setCode2_sure85_join</bpmn:incoming>
+      <bpmn:incoming>Flow_sure85_sure85_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_sure85_join_codeGiven</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="codeGiven" name="Code given">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="code" type="string" source="=js:vars.code" var="codeOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_sure85_join_codeGiven</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setSure" sourceRef="Event_start" targetRef="setSure" />
+    <bpmn:sequenceFlow id="Flow_setSure_setCode" sourceRef="setSure" targetRef="setCode" />
+    <bpmn:sequenceFlow id="Flow_setCode_readReportAndSuggestCode" sourceRef="setCode" targetRef="readReportAndSuggestCode" />
+    <bpmn:sequenceFlow id="Flow_onError_setSure2" sourceRef="onError" targetRef="setSure2" />
+    <bpmn:sequenceFlow id="Flow_readReportAndSuggestCode_sure85" sourceRef="readReportAndSuggestCode" targetRef="sure85" />
+    <bpmn:sequenceFlow id="Flow_setSure2_sure85" sourceRef="setSure2" targetRef="sure85" />
+    <bpmn:sequenceFlow id="Flow_sure85_doctorChoosesCode" name="Sure &lt; 85" sourceRef="sure85" targetRef="doctorChoosesCode">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.sure &lt; 85</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_doctorChoosesCode_setCode2" sourceRef="doctorChoosesCode" targetRef="setCode2" />
+    <bpmn:sequenceFlow id="Flow_setCode2_sure85_join" sourceRef="setCode2" targetRef="sure85_join" />
+    <bpmn:sequenceFlow id="Flow_sure85_sure85_join" name="Otherwise" sourceRef="sure85" targetRef="sure85_join" />
+    <bpmn:sequenceFlow id="Flow_sure85_join_codeGiven" sourceRef="sure85_join" targetRef="codeGiven" />
+  </bpmn:process>
+</bpmn:definitions>

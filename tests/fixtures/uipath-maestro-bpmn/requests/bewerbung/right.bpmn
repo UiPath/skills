@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Bewerbung eingegangen (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="Bewerbungen" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="einschaetzung" name="einschaetzung" type="string" elementId="lebenslaufMitStelleVergleichen" />
+        <uipath:inputOutput id="entscheidung" name="entscheidung" type="string" elementId="personalabteilungEntscheidet" />
+        <uipath:inputOutput id="antwort" name="antwort" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="lebenslaufMitStelleVergleichen_processResponse" name="lebenslaufMitStelleVergleichen_processResponse" type="json" elementId="lebenslaufMitStelleVergleichen" />
+        <uipath:inputOutput id="zusage" name="zusage" type="json" elementId="antwortAuswerten" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="lebenslaufMitStelleVergleichen_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="lebenslaufMitStelleVergleichen_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+        <uipath:binding id="antwortAuswerten_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="antwortAuswerten_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Bewerbung eingegangen">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="2dc25763-1690-488f-93ab-cc5fb21f478b" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_lebenslaufMitStelleVergleichen</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="lebenslaufMitStelleVergleichen" name="Lebenslauf mit Stelle vergleichen">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.lebenslaufMitStelleVergleichen_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.lebenslaufMitStelleVergleichen_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="lebenslaufMitStelleVergleichen_processResponse" />
+          <uipath:output name="einschaetzung" type="string" source="=result.einschaetzung" var="einschaetzung" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_lebenslaufMitStelleVergleichen</bpmn:incoming>
+      <bpmn:outgoing>Flow_lebenslaufMitStelleVergleichen_personalabteilungEntscheidet</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="personalabteilungEntscheidet" name="Personalabteilung entscheidet">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"33c2222b-cd6d-5cf5-bac1-ae9a2bbcc487","fields":[{"id":"einschaetzung","label":"Einschaetzung","type":"string","direction":"input","binding":"vars.einschaetzung"}],"outcomes":[{"id":"absagen","name":"absagen","type":"string","isPrimary":true,"action":"Continue"},{"id":"andere","name":"Andere","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="33c2222b-cd6d-5cf5-bac1-ae9a2bbcc487" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"einschaetzung":"vars.einschaetzung"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Personalabteilung entscheidet" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"einschaetzung":{"type":"string","title":"Einschaetzung"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"einschaetzung":"=js:vars.einschaetzung"}]]></uipath:input>
+          <uipath:output name="entscheidung" type="string" source="=Action" var="entscheidung" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_lebenslaufMitStelleVergleichen_personalabteilungEntscheidet</bpmn:incoming>
+      <bpmn:outgoing>Flow_personalabteilungEntscheidet_entscheidungIstAbsagen</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="entscheidungIstAbsagen" name="Entscheidung ist absagen?" default="Flow_entscheidungIstAbsagen_terminvorschlagSenden">
+      <bpmn:incoming>Flow_personalabteilungEntscheidet_entscheidungIstAbsagen</bpmn:incoming>
+      <bpmn:outgoing>Flow_entscheidungIstAbsagen_absagePerEMailSenden</bpmn:outgoing>
+      <bpmn:outgoing>Flow_entscheidungIstAbsagen_terminvorschlagSenden</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="absagePerEMailSenden" name="Absage per E-Mail senden">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_entscheidungIstAbsagen_absagePerEMailSenden</bpmn:incoming>
+      <bpmn:outgoing>Flow_absagePerEMailSenden_abgesagt</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="abgesagt" name="Abgesagt">
+      <bpmn:incoming>Flow_absagePerEMailSenden_abgesagt</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="terminvorschlagSenden" name="Terminvorschlag senden">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_entscheidungIstAbsagen_terminvorschlagSenden</bpmn:incoming>
+      <bpmn:outgoing>Flow_terminvorschlagSenden_aufAntwortWarten</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:subProcess id="aufAntwortWarten" name="Auf Antwort warten">
+      <bpmn:incoming>Flow_terminvorschlagSenden_aufAntwortWarten</bpmn:incoming>
+      <bpmn:outgoing>Flow_aufAntwortWarten_antwortAuswerten</bpmn:outgoing>
+      <bpmn:startEvent id="aufAntwortWarten_start">
+        <bpmn:outgoing>Flow_aufAntwortWarten_start_aufAntwortWarten2</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:receiveTask id="aufAntwortWarten2" name="Auf Antwort warten">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.WaitForEvent</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_aufAntwortWarten_start_aufAntwortWarten2</bpmn:incoming>
+        <bpmn:outgoing>Flow_aufAntwortWarten2_aufAntwortWarten_end</bpmn:outgoing>
+      </bpmn:receiveTask>
+      <bpmn:endEvent id="aufAntwortWarten_end">
+        <bpmn:incoming>Flow_aufAntwortWarten2_aufAntwortWarten_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_aufAntwortWarten_start_aufAntwortWarten2" sourceRef="aufAntwortWarten_start" targetRef="aufAntwortWarten2" />
+      <bpmn:sequenceFlow id="Flow_aufAntwortWarten2_aufAntwortWarten_end" sourceRef="aufAntwortWarten2" targetRef="aufAntwortWarten_end" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent id="on5Tage" name="5 Tage" cancelActivity="false" attachedToRef="aufAntwortWarten">
+      <bpmn:outgoing>Flow_on5Tage_einmalNachfassen</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P5D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="einmalNachfassen" name="Einmal nachfassen">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_on5Tage_einmalNachfassen</bpmn:incoming>
+      <bpmn:outgoing>Flow_einmalNachfassen_handled5TageDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="handled5TageDone">
+      <bpmn:incoming>Flow_einmalNachfassen_handled5TageDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent cancelActivity="true" id="on10Tage" name="10 Tage" attachedToRef="aufAntwortWarten">
+      <bpmn:outgoing>Flow_on10Tage_bewerbungErledigt</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P10D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="bewerbungErledigt" name="Bewerbung erledigt">
+      <bpmn:incoming>Flow_on10Tage_bewerbungErledigt</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="antwortAuswerten" name="Antwort auswerten">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.antwortAuswerten_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.antwortAuswerten_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="zusage" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_aufAntwortWarten_antwortAuswerten</bpmn:incoming>
+      <bpmn:outgoing>Flow_antwortAuswerten_zusageJaJa</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="zusageJaJa" name="Zusage.ja: ja?" default="Flow_zusageJaJa_personHatAbgelehnt">
+      <bpmn:incoming>Flow_antwortAuswerten_zusageJaJa</bpmn:incoming>
+      <bpmn:outgoing>Flow_zusageJaJa_terminInOutlookEintragen</bpmn:outgoing>
+      <bpmn:outgoing>Flow_zusageJaJa_personHatAbgelehnt</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="terminInOutlookEintragen" name="Termin in Outlook eintragen">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_zusageJaJa_terminInOutlookEintragen</bpmn:incoming>
+      <bpmn:outgoing>Flow_terminInOutlookEintragen_terminSteht</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="terminSteht" name="Termin steht">
+      <bpmn:incoming>Flow_terminInOutlookEintragen_terminSteht</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="personHatAbgelehnt" name="Person hat abgelehnt">
+      <bpmn:incoming>Flow_zusageJaJa_personHatAbgelehnt</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_lebenslaufMitStelleVergleichen" sourceRef="Event_start" targetRef="lebenslaufMitStelleVergleichen" />
+    <bpmn:sequenceFlow id="Flow_lebenslaufMitStelleVergleichen_personalabteilungEntscheidet" sourceRef="lebenslaufMitStelleVergleichen" targetRef="personalabteilungEntscheidet" />
+    <bpmn:sequenceFlow id="Flow_personalabteilungEntscheidet_entscheidungIstAbsagen" sourceRef="personalabteilungEntscheidet" targetRef="entscheidungIstAbsagen" />
+    <bpmn:sequenceFlow id="Flow_entscheidungIstAbsagen_absagePerEMailSenden" name="Entscheidung ist absagen" sourceRef="entscheidungIstAbsagen" targetRef="absagePerEMailSenden">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.entscheidung == "absagen"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_absagePerEMailSenden_abgesagt" sourceRef="absagePerEMailSenden" targetRef="abgesagt" />
+    <bpmn:sequenceFlow id="Flow_entscheidungIstAbsagen_terminvorschlagSenden" name="Sonst" sourceRef="entscheidungIstAbsagen" targetRef="terminvorschlagSenden" />
+    <bpmn:sequenceFlow id="Flow_terminvorschlagSenden_aufAntwortWarten" sourceRef="terminvorschlagSenden" targetRef="aufAntwortWarten" />
+    <bpmn:sequenceFlow id="Flow_on5Tage_einmalNachfassen" sourceRef="on5Tage" targetRef="einmalNachfassen" />
+    <bpmn:sequenceFlow id="Flow_einmalNachfassen_handled5TageDone" sourceRef="einmalNachfassen" targetRef="handled5TageDone" />
+    <bpmn:sequenceFlow id="Flow_on10Tage_bewerbungErledigt" sourceRef="on10Tage" targetRef="bewerbungErledigt" />
+    <bpmn:sequenceFlow id="Flow_aufAntwortWarten_antwortAuswerten" sourceRef="aufAntwortWarten" targetRef="antwortAuswerten" />
+    <bpmn:sequenceFlow id="Flow_antwortAuswerten_zusageJaJa" sourceRef="antwortAuswerten" targetRef="zusageJaJa" />
+    <bpmn:sequenceFlow id="Flow_zusageJaJa_terminInOutlookEintragen" name="Zusage.ja: ja" sourceRef="zusageJaJa" targetRef="terminInOutlookEintragen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.zusage.ja == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_terminInOutlookEintragen_terminSteht" sourceRef="terminInOutlookEintragen" targetRef="terminSteht" />
+    <bpmn:sequenceFlow id="Flow_zusageJaJa_personHatAbgelehnt" name="Sonst" sourceRef="zusageJaJa" targetRef="personHatAbgelehnt" />
+  </bpmn:process>
+</bpmn:definitions>
