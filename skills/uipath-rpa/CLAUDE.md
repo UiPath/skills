@@ -4,7 +4,7 @@ This skill must work against every future version of `UiPath.UIAutomation.Activi
 
 ## Boundary
 
-**Stays in `skills/uipath-rpa/`:** policy this skill owns — the UIA minimum version and its gating plus the other skill-side UIA policies in `references/uia-starter-guide.md` (UIA prerequisites) and `references/uia-policies-catalog.md` (run/debug orchestration, placeholder-stub deliverable pattern, UI Library publishing), critical rules, and pointers into the package docs.
+**Stays in `skills/uipath-rpa/`:** policy this skill owns — the UIA minimum version and its gating plus the other skill-side UIA policies in `references/uia-starter-guide.md` (UIA prerequisites) and `references/uia-policies-catalog.md` (run/debug orchestration, headless browser sizing, placeholder-stub deliverable pattern, UI Library publishing), critical rules, and pointers into the package docs.
 
 **Lives in the UIA package docs** (ships to `{PROJECT_DIR}/.local/docs/packages/UiPath.UIAutomation.Activities/`): the UIA authoring guide (`ui-automation-guide.md` — window baseline, capture orchestration, pitfalls, control-specific interaction, coded/XAML patterns), the procedures that create and edit targets (`references/uia-create-target-guide.md`, `references/uia-edit-target-guide.md`), single-purpose task recipes, CLI subcommand syntax, skill invocation arguments, internal procedure step numbers, artifact filenames, bash blocks invoking `uip rpa uia ...`, flag tables, troubleshooting entries.
 
