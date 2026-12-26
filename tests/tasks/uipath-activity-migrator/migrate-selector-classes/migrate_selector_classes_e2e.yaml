@@ -233,6 +233,8 @@ success_criteria:
         - 0.9 when the content holds and the report's own lines carry extra
           explanation;
         - 0.8 when the content holds and lines or blocks are added;
+        - 0.5 when the content holds but is written as prose, not in the
+          report's blocks;
         - 0.3 when a Case is misclassified (for example L reported as fixed,
           or A, B, D, G or I listed as a problem) or the heading says
           success;
