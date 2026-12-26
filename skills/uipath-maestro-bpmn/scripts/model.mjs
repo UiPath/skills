@@ -12,7 +12,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { all, checkOutline } from './elements.mjs';
 import { binder, place as placed } from './bind.mjs';
 import { cloud, editedStop, note as noteCopy } from './cloud.mjs';
@@ -106,10 +105,7 @@ if (!was) for (const f of [source, join(home, 'project.uiproj')]) if (existsSync
 mkdirSync(out, { recursive: true });
 
 // ---------- build ----------
-const wanted = !opt.noUpload && (was ? was.uploads || !!opt.upload : !project && (!solution || opt.upload));
-// Someone who wants to look first often rules out an upload in the same breath, and one that happened can't be taken back.
-// So the first look is only saved, and the agent uploads it once it has read the request again.
-const held = wanted && !!opt.modelOnly && !was?.uploads, uploads = wanted && !held;
+const uploads = !opt.noUpload && (was ? was.uploads || !!opt.upload : !project && (!solution || opt.upload));
 const signedIn = uploads ? signIn(run) : null;
 // With no record of the upload in the user's own folder, the copy there may only be replaced when it is the one here.
 const checkingCloud = was && uploads ? cloud(run, { solution: was.solution, uploaded: was.uploaded ?? was.written.bpmn, bpmn: join(was.project, `${ir.name}.bpmn`) }, ir.name, temp) : null;
@@ -285,11 +281,8 @@ const next = !more ? `${close[0].toUpperCase()}${close.slice(1)}.`
 const reason = (x) => x.replace(/\.$/, ''), allSet = was && !needs.length && !openValues.length && !unbindable.length;
 const say = answer.signInError ? user.say('sign-in failed', { reason: reason(answer.signInError) }) : answer.uploadError ? user.say('upload failed', { reason: reason(answer.uploadError), folder: p.dir }) : answer.url ? user.say(allSet ? 'everything connected' : 'uploaded', { link: answer.url }) : user.say('not uploaded', { file: bpmn });
 // `next` comes last, as what to do after all the rest is read
-// A folder's name is only text to the shell the command is run in. Shells differ in what they take for a quote or an
-// operator, so only a value that means nothing to any of them is printed. The agent reads another from the result file.
-const quoted = (x, name) => (/^[\p{L}\p{N} _.:\\/@+~-]+$/u.test(String(x)) ? `'${x}'` : `<\`${name}\` in the result file, as one argument quoted for your shell>`);
-const told = opt.modelOnly && good ? { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), result: resultFile, next: held && p.solution ? `Nothing is uploaded yet. Read the user's request again. When it says not to upload, publish or run anything, or not yet, describe nothing: ${close}. Otherwise run this command, and your whole reply is the text in the \`say\` it prints${ask ? ', an empty line, then the text in the `ask` above' : ''}: node ${quoted(fileURLToPath(new URL('upload.mjs', import.meta.url)), 'uploader')} --solution ${quoted(p.solution, 'solution')} --model-only${opt.profile ?? was?.profile ? ` --profile ${quoted(opt.profile ?? was.profile, 'profile')}` : ''}` : `The file is what the user asked to see, so describe nothing: ${close}.` } : { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(openValues.length ? { openValues } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(ir.fromTheStart ? { fromTheStart: ir.fromTheStart } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile, next };
-writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, ...(held ? { uploader: fileURLToPath(new URL('upload.mjs', import.meta.url)) } : {}), timing: timing() }, null, 1) + '\n');
+const told = opt.modelOnly && good ? { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), result: resultFile, next: `The file is what the user asked to see, so describe nothing: ${close}.` } : { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(openValues.length ? { openValues } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(ir.fromTheStart ? { fromTheStart: ir.fromTheStart } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile, next };
+writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');
 await keep({ ...record, ...answer });
 console.log(JSON.stringify(told, null, 1));
 process.exit(0);

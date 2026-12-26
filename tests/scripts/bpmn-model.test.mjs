@@ -2162,26 +2162,27 @@ test("what a web request gives back is kept whole under any of its names", () =>
   for (const x of ["items", "body.items", "response.body.items"]) assert.match(s(`sheets <- ${x}`), /"sheets": "=response\.body\.items"/, x);
 });
 
-test("a first look is only saved, and uploaded by a command of its own", posix, (t) => {
-  const s = sandbox(t), o = "when a claim arrives [bpmn:StartEvent]:\n  book it [bpmn:Task]\n", env = { ...ON, FAKE_BUILT: "<one/>" }, uploads = () => (s.calls().match(/^solution upload/gm) ?? []).length;
-  const first = s.plain(["--name", "Claims", "--model-only", "--studio-web", "--outline", "-"], env, o).json();
-  assert.equal(first.url, undefined); assert.equal(uploads(), 0); assert.match(first.say, /^Model saved: /);
-  assert.match(first.next, /^Nothing is uploaded yet\. Read the user's request again/);
-  const [, solution] = /upload\.mjs' --solution '([^']+)' --model-only$/.exec(first.next);
-  const up = s.plain(["--solution", solution, "--model-only"], env, "", "upload.mjs").json();
-  assert.equal(up.say, "Model uploaded: https://example.test/designer"); assert.match(up.next, /^Your whole reply is/); assert.equal(uploads(), 1);
-  const on = s.plain(["--name", "Claims", "--studio-web", "--outline", "-"], { ...env, FAKE_CLOUD: "<one/>" }, o).json();
-  assert.equal(on.url, "https://example.test/designer"); assert.equal(uploads(), 2, "going ahead uploads as always");
-  const said = sandbox(t), kept = said.plain(["--name", "Claims", "--model-only", "--no-upload", "--outline", "-"], env, o).json();
-  assert.match(kept.next, /^The file is what the user asked to see/); assert.doesNotMatch(kept.next, /upload\.mjs/);
-  assert.equal(said.plain(["--solution", solution], { FAKE_LOGIN: "Not logged in" }, "", "upload.mjs").json().stage, "sign-in");
-  const first2 = (name, out, profile) => said.plain(["--name", name, "--model-only", "--studio-web", "--out", out, "--profile", profile, "--outline", "-"], env, o).json();
-  const { next } = first2("Claims2", "My Größe", "team-1");
-  const args = spawnSync("bash", ["-c", `printf '%s\\n' ${next.slice(next.indexOf("node '"))}`], { cwd: said.work, encoding: "utf8" }).stdout.split("\n");
-  assert.ok(args[3].includes("My Größe"), args[3]); assert.equal(args[6], "team-1");
-  for (const [k, x] of ["o'brien", "o\u2019brien", "a$(touch hit)", "a`touch hit`", "a & touch hit", "a|touch hit", 'a"touch hit'].entries()) {
-    const r = first2(`Odd${k}`, x, `${x}; touch hit`);
-    assert.doesNotMatch(r.next, /brien|touch/, x); assert.match(r.next, /--solution <`solution` in the result file.*--profile <`profile` in/, x);
-    const kept3 = JSON.parse(readFileSync(resolve(said.work, r.result), "utf8")); assert.ok(kept3.solution.includes(x), x); assert.equal(kept3.profile, `${x}; touch hit`);
-  }
+test("a first look is uploaded or saved as the command says", posix, (t) => {
+  const o = "when a claim arrives [bpmn:StartEvent]:\n  book it [bpmn:Task]\n", run = (where) => { const s = sandbox(t); return [s.plain(["--name", "Claims", "--model-only", where, "--outline", "-"], ON, o).json(), (s.calls().match(/^solution upload/gm) ?? []).length]; };
+  const [up, one] = run("--studio-web"), [kept, none] = run("--no-upload");
+  assert.equal(up.say, "Model uploaded: https://example.test/designer"); assert.equal(one, 1);
+  assert.match(kept.say, /^Model saved: /); assert.equal(none, 0);
+  const s = sandbox(t); mkdirSync(join(s.work, "Old")); writeFileSync(join(s.work, "Old", "Old.uipx"), "{}");
+  assert.equal(s.plain(["--solution", "Old"], { FAKE_LOGIN: "Not logged in" }, "", "upload.mjs").json().stage, "sign-in");
+});
+
+test("code that reads a field of something nothing sets is refused", () => {
+  const s = (js, take = "city") => build(`when run starts [bpmn:StartEvent]:\n  take ${take}\n  advice = work it out [BPMN.ScriptTask]\n    js:\n${js.split("\n").map((l) => `      ${l}`).join("\n")}\n  end: done\n    return advice`).errors?.join() ?? "";
+  assert.match(s("return forecast.current.temp"), /reads "forecast", and nothing sets that/);
+  assert.equal(s("return forecast.current.temp", "forecast"), "");
+  for (const x of ["const a = 1, b = { c: 2 };\nreturn b.c;", "const {\n  low,\n  high\n} = JSON.parse(city);\nreturn low.x + high.y;", "return city.map(({ item, qty }) => item.id + qty.n);", "return city.reduce((sum, line) => sum + line.amount, 0);", "// see notes.md\nreturn Math.max(1, city.length);", "for (const [k, v] of Object.entries(city)) { if (v.on) return k; }\nreturn '';", "try { return JSON.parse(city); } catch (e) { return e.message; }", "function f(x) { return x.y; }\nreturn f(city);", "let r;\nr = city;\nreturn r.name;"]) assert.equal(s(x), "", x);
+});
+
+test("a web request's own name with a field read of it later has to say which is meant", () => {
+  const list = { Entries: [...LIST.Entries, el("Intsvc.UnifiedHttpRequest", [at("step", "bpmn:ServiceTask")])] };
+  const s = (keep, js) => build(`when run starts [bpmn:StartEvent]:\n  get weather [Intsvc.UnifiedHttpRequest]\n    url = "https://example.com/a"\n    ${keep}\n  advice = work it out [BPMN.ScriptTask]\n    js: ${js}\n  end: done\n    return advice`, list);
+  assert.match(s("weather <- weather", "return weather.current.temp").errors.join(), /"weather <- body" for all .* "weather <- body\.weather" for the field/);
+  assert.match(s("weather <- body", "return weather.current.temp").source, /outputVar: "weather"/);
+  assert.match(s("weather <- body.weather", "return weather.current.temp").source, /"weather": "=response\.body\.weather"/);
+  assert.equal(s("weather <- weather", "return weather").errors, undefined);
 });
