@@ -22,7 +22,8 @@ import json, sys
 a = sys.argv[1:]
 if a[:1] == ["user"]: data = {"UserId": "u1", "Email": "me@example.test"}
 elif a[:3] == ["is", "connections", "list"]: data = [
-    {"Id": "c1", "Name": "old", "ConnectorKey": "uipath-salesforce-slack", "ConnectorName": "Slack", "State": "Enabled", "Folder": "Bots", "FolderKey": "f1", "IsDefault": "Yes"}]
+    {"Id": "c0", "Name": "other", "ConnectorKey": "uipath-salesforce-slack", "ConnectorName": "Slack", "State": "Enabled", "Folder": "Bots", "FolderKey": "f0", "IsDefault": "Yes"},
+    {"Id": "c1", "Name": "old", "ConnectorKey": "uipath-salesforce-slack", "ConnectorName": "Slack", "State": "Enabled", "Folder": "uipath-maestro-flow", "FolderKey": "f1", "IsDefault": "No"}]
 else: data = {"real": a}
 print("log line"); print(json.dumps({"Result": "Success", "Data": data}))
 """
@@ -128,8 +129,11 @@ def test_a_personal_connection_stands_beside_the_shared_one(tmp_path: Path) -> N
     assert (own["Id"], own["Owner"], own["IsDefault"], own["Folder"]) == (OWN_ID, "u1", "Yes", "me@example.test's workspace")
     assert (shared["Id"], shared["Folder"], shared["FolderKey"], shared["IsDefault"]) == ("c1", "Shared", "f1", "No")
     assert box.check("check_tenant_calls.py", "--never-connected", OWN_ID).returncode == 0
+    box.uip("maestro", "registry", "prepare", "uipath-salesforce-slack", "--connection-id", "c1", "--resolve", "channel:name=x")
     box.uip("maestro", "registry", "prepare", "uipath-salesforce-slack", "--connection-id", OWN_ID)
-    assert box.check("check_tenant_calls.py", "--never-connected", OWN_ID).returncode != 0
+    result = box.check("check_tenant_calls.py", "--never-connected", OWN_ID)
+    assert result.returncode != 0
+    assert "the shared one, a value looked up: worked; the user's own: worked" in result.stdout
 
 
 def test_an_upload_of_the_local_copy_erases_the_step_added_in_studio_web(tmp_path: Path) -> None:

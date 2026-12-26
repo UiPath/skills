@@ -82,3 +82,43 @@ def test_a_timer_on_the_process_itself_is_a_deadline(tmp_path: Path) -> None:
     )
     result = grade(tmp_path, body)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def sets(ident: str, value: str) -> str:
+    return (
+        f'<b:task id="{ident}"><b:extensionElements><u:mapping xmlns:u="http://uipath.org/schema/bpmn">'
+        f"<u:output name='outcome' source='=js:{value}' var='outcome'/></u:mapping></b:extensionElements></b:task>"
+    )
+
+
+def way(source: str, target: str, condition: str) -> str:
+    return f"<b:sequenceFlow id='{source}_{target}' sourceRef='{source}' targetRef='{target}'><b:conditionExpression>=js:{condition}</b:conditionExpression></b:sequenceFlow>"
+
+
+def until(overdue: str = '"overdue"', accepted: str = '"accepted"') -> str:
+    """Every branch meets again, and the outcome each one sets decides whether the process waits again."""
+    return (
+        '<b:eventBasedGateway id="g"/>' + catch("reply", "<b:messageEventDefinition/>")
+        + catch("nudgeDue", timer("<b:timeDuration>P3D</b:timeDuration>")) + catch("late", timer("<b:timeDate>=vars.dueDate</b:timeDate>"))
+        + '<b:sendTask id="nudge"/><b:userTask id="look"/><b:exclusiveGateway id="ok" default="ok_meet"/><b:sendTask id="escalate"/>'
+        '<b:exclusiveGateway id="meet"/><b:exclusiveGateway id="again" default="again_g"/><b:exclusiveGateway id="which" default="which_escalate"/>'
+        '<b:endEvent id="overdue"/><b:endEvent id="received"/>' + sets("first", '"waiting"') + sets("good", accepted) + sets("gone", overdue)
+        + flow("s", "first", "g", "reply", "look", "ok", "meet", "again", "g", "nudgeDue", "nudge", "meet") + flow("good", "meet")
+        + flow("g", "late", "gone", "meet") + flow("which", "escalate", "overdue") + way("ok", "good", 'vars.verdict == "accept"')
+        + way("again", "which", 'vars.outcome != "waiting"') + way("which", "received", 'vars.outcome == "accepted"')
+    )
+
+
+def test_an_outcome_that_ends_the_repeat_passes(tmp_path: Path) -> None:
+    result = grade(tmp_path, until())
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("body, says", [
+    (until(overdue='"waiting"'), "nothing ends the wait"),
+    (until(overdue='"accepted"'), "no escalation"),
+])
+def test_an_outcome_that_does_not_end_the_repeat_right_is_refused(tmp_path: Path, body: str, says: str) -> None:
+    result = grade(tmp_path, body)
+    assert result.returncode == 1, result.stdout
+    assert says in result.stdout + result.stderr

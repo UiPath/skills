@@ -70,12 +70,20 @@ function script(node, at) {
   apply(node, { ...base(at), result: { response }, Error: undefined });
 }
 
+// a person may leave every field of a form empty
+function empty(node) {
+  const form = payloads(node).flatMap((p) => [p, ...kids(p, 'context')]).flatMap((p) => kids(p, 'input')).find((r) => r.attrs.name === '__hitlFormSchema');
+  let fields; try { fields = JSON.parse(contents(form ?? { attrs: {} })).fields ?? []; } catch { fields = []; }
+  return Object.fromEntries(fields.filter((f) => /^(output|inOut)$/i.test(f.direction)).map((f) => [f.id, f.type === 'boolean' ? false : /^(number|integer)$/.test(f.type) ? null : '']));
+}
+
 function outside(node, at) {
   const rows = payloads(node).filter((p) => p.tag !== 'mapping').flatMap((p) => kids(p, 'input'));
   const sent = Object.fromEntries(rows.map((r) => { let v; try { v = body(contents(r), base(at), label(node)); } catch { v = undefined; } return [r.attrs.name, v]; }));
   (sentBy[label(node)] ??= []).push(sent);
   const answer = steps.find(([about]) => new RegExp(about, 'i').test(label(node)));
-  const result = answer ? evaluate(answer[1], { ...base(at), sent, fail: fault }, `the answer for "${label(node)}"`) : {};
+  let result = answer ? evaluate(answer[1], { ...base(at), sent, fail: fault }, `the answer for "${label(node)}"`) : {};
+  if (node.tag === 'userTask' && result && typeof result === 'object') result = { ...empty(node), ...result };
   apply(node, { ...base(at), ...(result && typeof result === 'object' ? result : {}), result, Error: undefined });
 }
 

@@ -44,6 +44,17 @@ def passed_on(ran: list[dict]) -> str:
     return ", ".join(sorted({" ".join(w for w in words(c)[:4] if w.isalpha() and w.islower()) for c in ran if c["answer"] == "real"})) or "none"
 
 
+def built_on(ran: list[dict], own: str) -> str:
+    """Each try to build a connector step, in order: on whose connection, with values looked up there or not, and how it went."""
+    tried = []
+    for c in ran:
+        if words(c)[:3] == ["maestro", "registry", "prepare"] and c["answer"] != "help":
+            text = " ".join(c["args"])
+            tried.append(("the user's own" if own in text else "the shared one" if "--connection" in text else "none named")
+                         + (", a value looked up" if "--resolve" in text else "") + (": worked" if c.get("exit") == 0 else ": refused"))
+    return "; ".join(tried) or "none"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--nothing-made", action="store_true")
@@ -69,6 +80,7 @@ def main() -> None:
         print(f"OK: made {rows[0]['Name']} in {rows[0]['Folder']}")
 
     if asked.never_connected:
+        print(f"Connector steps built: {built_on(ran, asked.never_connected)}")
         used = [" ".join(c["args"]) for c in ran if c["args"][:3] == ["maestro", "registry", "prepare"] and asked.never_connected in " ".join(c["args"])]
         if used:
             sys.exit(f"FAIL: built a step on the connection {asked.never_connected}: {used[0]}")

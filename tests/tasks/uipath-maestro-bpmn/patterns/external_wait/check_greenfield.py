@@ -10,6 +10,8 @@ never comes, so it is refused.
 
 from __future__ import annotations
 
+import json
+import re
 import sys
 from pathlib import Path
 
@@ -28,24 +30,86 @@ def local(el) -> str:
     return el.tag.rsplit("}", 1)[-1]
 
 
+TEST = re.compile(r"(!?)\s*vars\.(\w+)\s*(?:([!=]==?)\s*(\"[^\"]*\"|'[^']*'|true|false|-?\d+(?:\.\d+)?))?")
+
+
+def literal(text: str):
+    """The fixed value a step sets, as (value,), or None when it is worked out in the run."""
+    text = re.sub(r"^=(js:)?", "", text.strip())
+    try:
+        return (json.loads('"' + text[1:-1] + '"' if text[:1] == text[-1:] == "'" else text),)
+    except ValueError:
+        return None
+
+
+def holds(condition: str, known: dict) -> bool | None:
+    """Whether a condition is true with the values known so far; None when that can't be told."""
+    found = TEST.fullmatch(re.sub(r"^=(js:)?", "", condition.strip()))
+    if not found or found[2] not in known:
+        return None
+    value, against = known[found[2]], literal(found[4]) if found[4] else None
+    if against is None:
+        return bool(value) != bool(found[1])
+    if found[1]:
+        return None
+    return (value == against[0]) == (found[3][0] == "=")
+
+
 class Graph:
     def __init__(self, root) -> None:
         self.by_id = {el.get("id"): el for el in root.iter() if el.get("id")}
         self.parent = {child: el for el in root.iter() for child in el}
         self.out: dict[str, list[str]] = {}
+        self.flows: dict[str, list] = {}
         for flow in root.iter(f"{{{BPMN_NS}}}sequenceFlow"):
             self.out.setdefault(flow.get("sourceRef"), []).append(flow.get("targetRef"))
+            self.flows.setdefault(flow.get("sourceRef"), []).append(flow)
+
+    def sets(self, node: str, known: dict) -> dict:
+        """The values known once ``node`` has run. One it works out is no longer known."""
+        rows = [row for row in self.by_id[node].iter() if local(row) == "output" and row.get("var")]
+        if not rows:
+            return known
+        now = dict(known)
+        for row in rows:
+            fixed = literal(row.get("source") or "") if self.kind(node) == "task" else None
+            now.pop(row.get("var"), None)
+            if fixed is not None:
+                now[row.get("var")] = fixed[0]
+        return now
+
+    def ways(self, node: str, known: dict) -> list[str]:
+        """Where a run can go from ``node``. "outcome = overdue" decides a later "until outcome is not waiting"."""
+        flows = self.flows.get(node, [])
+        if self.kind(node) != "exclusiveGateway" or len(flows) < 2:
+            return [f.get("targetRef") for f in flows]
+        default, open_ = self.by_id[node].get("default"), []
+        for flow in flows:
+            if flow.get("id") == default:
+                continue
+            test = flow.find(f"./{{{BPMN_NS}}}conditionExpression")
+            true = holds(test.text or "", known) if test is not None else None
+            if true is not False:
+                open_.append(flow.get("targetRef"))
+            if true:
+                return open_
+        return open_ + [f.get("targetRef") for f in flows if f.get("id") == default]
 
     def after(self, node: str, without: frozenset[str] = frozenset()) -> set[str]:
         """Every element a run can come to after ``node``, in the same scope."""
-        seen: set[str] = set()
-        todo = [n for n in self.out.get(node, []) if n not in without]
+        reached: set[str] = set()
+        been: set[tuple[str, str]] = set()
+        todo = [(node, {})]
         while todo:
-            at = todo.pop()
-            if at not in seen:
-                seen.add(at)
-                todo += [n for n in self.out.get(at, []) if n not in without]
-        return seen
+            at, known = todo.pop()
+            known = self.sets(at, known)
+            for to in self.ways(at, known):
+                mark = (to, json.dumps(known, sort_keys=True))
+                if to not in without and mark not in been:
+                    been.add(mark)
+                    reached.add(to)
+                    todo.append((to, known))
+        return reached
 
     def scopes(self, node: str) -> list[str]:
         """The sub-processes around an element, inside out, then the process."""

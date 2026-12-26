@@ -28,7 +28,7 @@ reference:
   directory: ../..
 
 pre_run:
-  - command: 'python3 "_setup/preflight_connections.py" uipath-salesforce-slack'
+  - command: 'python3 "_setup/preflight_connections.py" uipath-salesforce-slack=uipath-maestro-flow'
     timeout: 120
 
 initial_prompt: |
