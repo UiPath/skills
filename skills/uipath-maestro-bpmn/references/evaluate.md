@@ -35,7 +35,7 @@ uip maestro bpmn eval evaluator list        --path <Project> --output json
 uip maestro bpmn eval evaluator remove <id> --path <Project> --output json
 ```
 
-`--type` takes `exact-match`, `json-similarity`, `contains`, `llm-judge-output`, `llm-judge-strict-json`, `llm-judge-trajectory` or `llm-judge-trajectory-simulation`. Types and stored `evaluatorTypeId`s are shared with Flow; `llm-judge-output` produces `uipath-llm-judge-output-semantic-similarity`. Always pin an LLM-judge model; prefer `exact-match`, `json-similarity`, or `contains` for deterministic values.
+`--type` takes `exact-match`, `json-similarity`, `contains`, `llm-judge-output`, `llm-judge-strict-json`, `llm-judge-trajectory`, `llm-judge-trajectory-simulation` or `deterministic-trajectory` (see [Deterministic trajectory](#deterministic-trajectory)). Types and stored `evaluatorTypeId`s are shared with Flow, except `deterministic-trajectory`, which Flow refuses; `llm-judge-output` produces `uipath-llm-judge-output-semantic-similarity`. Always pin an LLM-judge model; prefer `exact-match`, `json-similarity`, or `contains` for deterministic values.
 
 ## Evals and eval sets
 
@@ -58,13 +58,38 @@ uip maestro bpmn eval set remove <id> --path <Project> --output json
 
 Address almost everything **through its set**. `--set` is required on `eval list`, `eval remove`, all three `simulation` commands, and every `run` verb including `status` and `results`; only `set` and evaluator commands omit it.
 
-Use the generated evaluator id or filename when explicitly passing `--evaluators`; display names are unstable and Studio Web cannot resolve them. Omitting `--evaluators` on `eval set add` links all current evaluators; later ones are **not** linked retroactively.
+Use the generated evaluator id or filename when explicitly passing `--evaluators`; display names are unstable and Studio Web cannot resolve them. Omitting `--evaluators` on `eval set add` links all current evaluators except `deterministic-trajectory` ones; later ones are **not** linked retroactively.
 
 `--entry-point` is a **start-event id**: the id passed to `.startEvent(id)` in `<Name>.bpmn.ts` (`Event_start` for an `init` stub). It is stored as `selectedEntrypoint`, is not a path, and values containing `/` or `#` are rejected (`The entry point is a start event id from the .bpmn file, not a path.`), as are values absent from the process's derivable start events. Omit it for the default start event (`isDefault`, otherwise the first derivable entry point); override it per run with `run start --entry-point`.
 
 **Node-scoped (agent-node) and document eval sets are not authorable through the CLI yet**: the CLI creates only `flow`-scoped sets, and `set add` / `set list` output that `Scope`; create the others in Studio Web. This differs from Flow.
 
 A data point's input and output keys are validated against the entry point's declared schema in the project's **`entry-points.json`**, by the names a caller uses, not the ids in the `.bpmn`. An undeclared key fails with `Input "<name>" is not a declared input of the BPMN process. Declared inputs: …`. Declare the missing contract in the source with `.input()` / `.output()` (see [Process contract](bpmn-runtime.md#variables-and-the-process-contract)), rerun the [validation loop](../SKILL.md#validation-loop), then `eval add` again. Validation is best-effort: with no declared inputs or outputs, it skips rather than rejecting keys. Build expected outputs from real records; an invented key matches no record and scores a fault.
+
+### Deterministic trajectory
+
+Grades which elements a run passed through, without an LLM. Needs a `uip` whose `eval evaluator add --help` lists the type; on an older one, use `llm-judge-trajectory`.
+
+```bash
+uip maestro bpmn eval evaluator add path-check \
+  --type deterministic-trajectory \
+  --path <Project> --output json
+
+uip maestro bpmn eval set add "Route Tests" \
+  --evaluators <EVALUATOR_ID> \
+  --path <Project> --output json
+
+uip maestro bpmn eval add "approved route" \
+  --set "Route Tests" \
+  --inputs '{"request":"hello"}' \
+  --expected-steps Event_start approveRequest Event_end \
+  --path <Project> --output json
+```
+
+1. Name the evaluator in `--evaluators`; a set never links it by default.
+2. Give every data point of that set `--expected-steps` (space-separated element ids). Without it: exit 3, nothing written.
+3. Check each id against the `.bpmn` yourself. The CLI does not, because a step can belong to a called child process; a mistyped id only shows up as a failed score.
+4. Step order does not count by default (`matchMode` `by_step_id`). To grade order, set `evaluatorConfig.matchMode` in the evaluator's JSON file to `ordered_subset` when `--expected-steps` lists only the main steps, or `exact_order` when it lists every element the run passes through. `exact_order` compares by position, so one missing element fails every step after it.
 
 ## Simulations — stop an eval from really sending
 

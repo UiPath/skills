@@ -17,14 +17,14 @@ Command reference for every `uip eval` verb: [runtime-eval-run.md](runtime-eval-
 uip or processes list --folder-path "<folder path>" --process-type Agent --output json
 ```
 
-Use `Data[].Key` as `--process-key` and `Data[].FolderKey` as `--folder-key`. Use the process key again as `--workload-id`. Runtime evaluators, eval sets and runs for a deployed agent are keyed to the process, so the process key is the workload.
+Use `Data[].Key` as `--process-key` and `Data[].FolderKey` as `--folder-key`. `--workload-id` is the agent ID, or the workload ID the process's evals already have: see [Workload ID](runtime-eval-run.md#workload-id).
 
 ## Step 2a — Import existing evaluators
 
 ```bash
 uip eval evaluator import \
   --process-key <process-key> \
-  --workload-id <process-key> \
+  --workload-id <agent-id> \
   --folder-key <folder-key> \
   --input <agent-project>/evals/evaluators \
   --output json
@@ -72,7 +72,7 @@ These files are refused before anything is sent, with one line per file:
 ```bash
 uip eval evaluator create \
   --process-key <process-key> \
-  --workload-id <process-key> \
+  --workload-id <agent-id> \
   --folder-key <folder-key> \
   --name "<name>" \
   --description "<what it scores>" \
@@ -121,7 +121,7 @@ Rules for the config:
 
 ```bash
 uip eval evaluator list --process-key <process-key> --output json        # confirm they are there
-uip eval eval-set create --process-key <process-key> --workload-id <process-key> \
+uip eval eval-set create --process-key <process-key> --workload-id <agent-id> \
   --folder-key <folder-key> --name "<set name>" \
   --evaluator-refs <ExternalId> <ExternalId> --output json
 ```
