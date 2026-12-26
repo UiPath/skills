@@ -1,14 +1,14 @@
-<!-- UIPATH-AUTOMATION-GENOME: light | This file says what one automation does and how it is set up on UiPath; the steps stay in the export it names.
+<!-- UIPATH-AUTOMATION-GENOME: light | This file says what one automation does and how it is set up on UiPath; the steps of a migration stay in the export it names.
 Build it with `uipath-genome`. Change it with `uipath-planner`. -->
 # {Automation name}
 
-> **This is a UiPath automation blueprint in its light form.** `uipath-genome` builds it from this file and the export together. To change the automation later, start here with `uipath-planner`.
+> **This is a UiPath automation blueprint in its light form.** `uipath-genome` builds it from this file, and a migration from the export as well. To change the automation later, start here with `uipath-planner`.
 
 | | |
 |---|---|
-| Source | {framework}, {release or export name, version, date}: `{path}` |
+| Source | {migration: {framework}, {release or export name, version, date}: `{path}`} {new automation: the request of YYYY-MM-DD: `{path of each file of it}`} |
 | Other documents | {each with what it settled, or "none"} |
-| For the build | {the migration pack read; where the robot runs; the package versions; the project folder; the applications in reach, and whether and with which data it may run on them, and for each of the others whether it may make a stand-in: for a run, for the selectors alone, or not; what it may create in the tenant; when the old automation stops, and what keeps the two apart while both run; the robot accounts, machines and rights the answers name} |
+| For the build | {where the robot runs; the package versions; the project folder; the applications in reach, and whether and with which data it may run on them, and for each of the others whether it may make a stand-in: for a run, for the selectors alone, or not; what it may create in the tenant; the robot accounts, machines and rights the answers name} {migration: the pack read; when the old automation stops, and what keeps the two apart while both run} |
 | Approved | {"not yet", or YYYY-MM-DD by role} |
 | State | {"before the build", or "as built YYYY-MM-DD, decisions 1 to {last # the projects hold}": `path to the projects`} |
 | Hand-off | {"written by the build" until then; after it, the paths of `open-items.md`, what has to exist before the first run, and `live-checks.md`, what only the real applications can show} |
@@ -29,7 +29,7 @@ Build it with `uipath-genome`. Change it with `uipath-planner`. -->
 
 ### Normal Course
 
-{Per process, a few numbered lines in the words of the work.}
+{migration: Per process, a few numbered lines in the words of the work.} {new automation: Every step, numbered through the whole automation: what is done, on what, with which values, what comes out.}
 
 ### Rules
 
@@ -43,11 +43,15 @@ Build it with `uipath-genome`. Change it with `uipath-planner`. -->
 
 {What can go wrong, what the automation then does with the item and the run, who is told, what a restart finds.}
 
+### Cases to Check
+
+{new automation only: a line per case the user's files or the application give: what is there, and what the run leaves.}
+
 ## On UiPath
 
 ### Projects
 
-| Project | Kind | What it does and hands on | Takes over from the source |
+| Project | Kind | What it does and hands on | Takes over from the source {migration only} |
 |---|---|---|---|
 
 ### Systems
@@ -81,17 +85,19 @@ Build it with `uipath-genome`. Change it with `uipath-planner`. -->
 
 ### Odd, and Kept
 
-{What looks wrong and stays on purpose.}
+{migration only: What looks wrong and stays on purpose.}
 
 ### Different or Dropped
 
-{What the new automation does otherwise than the old one, and what is not rebuilt, each with its reason.}
+{migration only: What the new automation does otherwise than the old one, and what is not rebuilt, each with its reason.}
 
 ## Record of the Build
 
 {"Written by the build." until then.}
 
 ### From Old to New
+
+{migration only}
 
 | Old | New |
 |---|---|

@@ -65,7 +65,7 @@ Checked in order; the first match decides. Do not pattern-match on a filename or
    - to check or validate → `check`.
 3. **A design handed back by a build skill** — a build skill (`uipath-maestro-case`) found no SDD to build from — or **an SDD draft to finalize** (`*.draft.md`) → `design`; [sdd-writing-guide.md](references/design/sdd-writing-guide.md) § Design Handed Over by a Build Skill and Step 4 item 6 state what changes. **A caller's design request** — a fenced block whose first line is `planner-design-request: v1` → `design`; [caller-request-guide.md](references/design/caller-request-guide.md) states what changes.
 4. **An existing automation** — a UiPath project or solution, or another framework's export — to document, size or blueprint → `extract`; to refactor or migrate → `extract`, then `uipath-genome` (§ Chaining), a migration once § Which Genome First is settled; to analyze for refactoring opportunities → `extract`, then `edit`'s refactor review. To change a robot that has a light genome beside it → [light-genome-guide.md § A Change Later](references/extract/light-genome-guide.md#a-change-later). A Windows-Legacy project whose activities are upgraded in place → `uipath-activity-migrator`.
-5. **A genome or blueprint asked for** from a description, an SOP, a transcript, a PDD, a TO-BE or an SDD, or an explicit workshop, demo or scenario request ("propose a demo scenario with X") → `author`. An explicit genome request outranks Critical Rule 4's PDD → SDD default. A request for an SDD *and* a genome or blueprint is `design`, which writes both.
+5. **A genome or blueprint asked for** from a description, an SOP, a transcript, a PDD, a TO-BE or an SDD, or an explicit workshop, demo or scenario request ("propose a demo scenario with X") → `author`, a new automation to be built now by § Which Genome First. An explicit genome request outranks Critical Rule 4's PDD → SDD default. A request for an SDD *and* a genome or blueprint is `design`, which writes both.
 6. **A document path** → read its first ~50 lines.
    - **An SDD** — the `## Planner Handoff` heading or the `<!-- planner-handoff:v1 -->` marker, either alone, or a document the request calls an agreed design or SDD. If its handoff's `Genome` row names a genome on disk → that genome, routed by item 2. Otherwise, when the request asks for its genome or to build it → `author` from the SDD ([genome-from-sdd-guide.md](references/author/genome-from-sdd-guide.md)), then `uipath-genome` when the request's intent is to build (§ Chaining). With neither, write no genome: say it is written on request.
    - **A PDD written from a genome** — the `<!-- planner-pdd:v1 -->` marker, its `Genome` row naming a genome on disk → that genome, routed by item 2.
@@ -104,7 +104,9 @@ they NEVER write automation code (XAML, C#, Python) or project or scaffold files
 
 ## Which Genome First
 
-A migration — another framework's export to rebuild on UiPath — gets one of two genomes before its build; a test suite always gets the full one. Ask which, in one structured question and before any guide opens, unless the request says it:
+**A new automation** to be built now, from a description or a document that is no agreed SDD, in a session where somebody answers, gets the **light genome** without being asked, when `uipath-rpa` builds all of it: [new-automation-guide.md](references/author/new-automation-guide.md), in place of `author`'s guide. "Write the genome first, then build" asks for the light one too. The full genome is for reading: it is written from the finished robot when the user wants its documentation, and before a build only when they ask for every step to be written down first, when nothing is to be built now, or when other skills build a part ([author-guide.md](references/author/author-guide.md)).
+
+**A migration** — another framework's export to rebuild on UiPath — gets one of two genomes before its build; a test suite always gets the full one. Ask which, in one structured question and before any guide opens, unless the request says it:
 
 | Option | Say |
 |---|---|
@@ -144,13 +146,13 @@ Every verb asks within these caps; a guide that names a cap links here.
 | `decompose` | At most 4 structured prompts: the Step 3 batch, the document-actions questions when that batch is full or at the Step 2 exit, the Step 4 UI batch, a resume |
 | `author` questions before writing (its Step 8) | At most 3 rounds, then the genome is written with what is left as open entries, which hold its build |
 | Interview ([interview-guide.md](references/interview/interview-guide.md)) | Offered once per `design`, `author` or `extract` run, in a message of its own; the verb waits for the answer. Accepted, its rounds have no cap |
-| A light genome's questions ([light-genome-guide.md](references/extract/light-genome-guide.md) Step 2) | One plain message with every question, no cap; again only for what the answers or the writing raise. It takes the interview's place |
+| A light genome's questions ([light-genome-guide.md](references/extract/light-genome-guide.md) Step 2, [new-automation-guide.md](references/author/new-automation-guide.md) Step 2) | One plain message with every question, no cap; again only for what the answers or the writing raise. It takes the interview's place |
 | Execution autonomy | Asked once, at `design` Step 1 or `decompose` Question 2; never when a caller's request carries `execution` |
 | Strict genome check (§ Check) | At most 3 fix rounds |
 
 ## Check
 
-A light genome has no script: compare it line by line with the export while its `State` is `before the build`, with the finished projects after it, and report each difference.
+A light genome has no script: compare it line by line with the export, or a new automation's with the request and the answers, while its `State` is `before the build`, with the finished projects after it, and report each difference.
 
 <!--skill-flavor:sdd-check-commands:start-->
 SDD — run each that applies on every SDD file written or changed, repair each `FAIL:` line in the file, and run it again until it prints `OK`:

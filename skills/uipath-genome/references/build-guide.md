@@ -6,6 +6,8 @@
 
 The genome facts of [SKILL.md § Setup](../SKILL.md) decide the rows of § Read Plan below. An extracted genome whose Source Map names no framework opens neither the migration row nor the refactor row until the user's answer names it.
 
+**On `build`, a session that wrote the genome does not build it,** nor one that did other work before, since a session carries everything it has read through every step of a build. On a host with subagents it starts one agent on its own model, with this brief: "Invoke `uipath-genome` with `build \"<GENOME_MD>\"`; you are the session that builds. The user's request: <verbatim>. Their answers so far: <verbatim>. The user answers through me, so the run is attended: where the skill has you ask, end your turn with the question, worded as it says and with its options. You can start no agent: where the skill has one do something, end your turn with its brief, and I start it. When the build needs parts, return its estimate and stop." The session gives the user what comes back, word for word, and the agent the answers. A build that needs parts ([execution-guide.md § 2.1](execution-guide.md)) it leads itself.
+
 **A file without the genome marker** is not a genome: say `uipath-planner` writes genomes, and stop.
 
 **A Build With or Components skill the host lacks** (found when the start row of § Read Plan invokes each named skill), other than a retired name ([genome-reading-guide.md § Build With and Components](genome-reading-guide.md)): name the skill and the components that need it, say the build needs it installed, and stop.

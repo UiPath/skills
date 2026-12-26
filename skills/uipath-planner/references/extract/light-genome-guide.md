@@ -6,7 +6,7 @@ A light genome says what an automation does, every rule with it, and how it is s
 
 | Phase | Condition | Read |
 |---|---|---|
-| start | a light genome is written, or checked before its build | [source-frameworks-guide.md](source-frameworks-guide.md) § Other frameworks — the framework migration pack, then the pack's README § Frameworks and the framework's source guide whole |
+| start | a migration's light genome is written, or checked before its build | [source-frameworks-guide.md](source-frameworks-guide.md) § Other frameworks — the framework migration pack, then the pack's README § Frameworks and the framework's source guide whole |
 | Step 2 | — | [genome-questions-guide.md](../shared/genome-questions-guide.md) § What settles an entry and § What no single step shows |
 | Step 2 | the request asks what could be better than today | [refactor-hotspots-guide.md](../shared/refactor-hotspots-guide.md) § Hot spots |
 | Step 2 | a part goes to another product than the source guide's § Component Detection gives | [refactor-targets-guide.md](../shared/refactor-targets-guide.md) whole; [platform-availability-guide.md](../shared/platform-availability-guide.md), the rows of the products offered |
@@ -70,4 +70,4 @@ Asked for once the robot is built: [extract-guide.md](extract-guide.md) on the f
 
 - **The projects say what the robot does.** Where the light genome differs, the projects count, and the closing message names the difference.
 - **The light genome settles what the projects cannot show:** the purpose, what people do before and after, why a rule exists, which oddities stay on purpose. Its decisions are the user's answers: written as facts or decided entries, never asked again.
-- **One genome per automation.** Rename the light genome to `<slug>-migration-record.md`, replace the comment it opens with and its blueprint line with "Record of the migration; what the automation does today: `<slug>-genome.md`.", and give the full genome its file name.
+- **One genome per automation.** Rename the light genome to `<slug>-migration-record.md`, a new automation's to `<slug>-build-record.md`, replace the comment it opens with and its blueprint line with "Record of the migration (or of the build); what the automation does today: `<slug>-genome.md`.", and give the full genome its file name.
