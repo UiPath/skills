@@ -9,10 +9,16 @@
 // Mermaid blocks stay as code: pandoc does not render them. --sandbox keeps pandoc from reading
 // any file or URL the documents reference; only the files named here are read.
 //
+// Collapsible decision tables (business-rules-guide.md § 2e): Word has no collapsible body text and
+// pandoc drops raw HTML, so each `<details><summary>…</summary>` becomes a bold caption above its
+// table and the `</details>` goes. What collapses in Word is the heading above it — every decision
+// is a heading, so the reader folds its table away there. The rewritten Markdown goes to pandoc on
+// stdin, so no temporary file is written beside the input.
+//
 // Exit codes: 0 success · 1 usage error · 2 pandoc missing · 3 conversion failed
 
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 
 const USAGE = [
@@ -30,10 +36,12 @@ function requireFile(file, label) {
     if (!existsSync(file)) fail(1, `ERROR: ${label} not found: ${file}`);
 }
 
-function pandoc(args, capture) {
+function pandoc(args, capture, stdin) {
     const result = spawnSync('pandoc', args, {
         encoding: 'utf-8',
-        stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
+        ...(stdin === undefined
+            ? { stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit' }
+            : { input: stdin, stdio: ['pipe', capture ? 'pipe' : 'inherit', 'inherit'] }),
         maxBuffer: 64 * 1024 * 1024,
     });
     if (result.error?.code === 'ENOENT') {
@@ -78,10 +86,21 @@ if (headings) {
 
 const [input, output = `${basename(input ?? '', extname(input ?? ''))}.docx`] = positional;
 requireFile(input, 'input file');
-const args = [input, '-f', 'gfm', '-t', 'docx', '--toc', '--toc-depth=2', '--sandbox', '-o', output];
+
+// a `<details>` summary becomes a bold caption; the tags themselves go (pandoc drops raw HTML)
+function flatten(markdown) {
+    return markdown
+        .replace(/^[ \t]*<details[^>]*>[ \t]*<summary>(.*?)<\/summary>[ \t]*$/gim, '**$1**')
+        .replace(/^[ \t]*<summary>(.*?)<\/summary>[ \t]*$/gim, '**$1**')
+        .replace(/^[ \t]*<\/?details[^>]*>[ \t]*\r?\n/gim, '');
+}
+
+const flattened = flatten(readFileSync(input, 'utf-8'));
+
+const args = ['-f', 'gfm', '-t', 'docx', '--toc', '--toc-depth=2', '--sandbox', '-o', output];
 if (reference) {
     requireFile(reference, 'reference doc');
     args.push(`--reference-doc=${reference}`);
 }
-pandoc(args, false);
+pandoc(args, false, flattened);
 console.log(`Word document: ${output}`);
