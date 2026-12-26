@@ -24,5 +24,7 @@ export function stillUnbound(xml, id) {
   return true;
 }
 const outputs = (part) => [...part.matchAll(/<uipath:output\s[^>]*>/g)].map((m) => m[0]);
+// The variables this element should fill, once it is connected, and does not.
+export const notFilledBy = (xml, id, names) => { const own = new Set(outputs(stepXml(xml, id) ?? '').map((o) => attr(o, 'var'))); return names.filter((n) => !own.has(n)); };
 // The variables that are declared and that no output of any element writes.
 export const unfilled = (xml, names) => { const set = new Set(outputs(xml).map((o) => attr(o, 'var'))), all = new Set([...xml.matchAll(/<uipath:inputOutput\s[^>]*>/g)].map((m) => attr(m[0], 'id'))); return names.filter((n) => all.has(n) && !set.has(n)); };

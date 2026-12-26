@@ -1,7 +1,7 @@
 // What each step takes and gives, read from the outline and from what its resource declares. Pure: no network.
 import { all, ended, flat } from './elements.mjs';
 import { isActivity, takesGiven } from './recipes.mjs';
-import { condition, valueReads } from './outline.mjs';
+import { condition, valueReads, pieces } from './outline.mjs';
 import { bare } from './code.mjs';
 
 const typeOf = (s) => s.el?.variantOf ?? s.el?.id;
@@ -35,6 +35,7 @@ const IDENTITY = { test: (n) => WHO.test(n) || partsOf(n).some((w) => /^(email|m
 export function misread(ir, held = new Map()) {
   const errors = [], every = all(ir);
   const failing = new Set([...ir.anywhere, ...every.flatMap((s) => s.handlers ?? [])].filter((h) => h.kind === 'error').flatMap((h) => flat(h.steps))), holds = [...held.keys(), ...takes(ir), ...(ir.events?.keys() ?? []), ...every.flatMap((s) => [...setsOf(s), ...(s.t === 'loop' ? [s.item] : [])])];
+  for (const s of every) if (s.t === 'task' && isScript(s) && !s.bind) errors.push(...code(s));
   for (const s of every) if (s.script) s.script = bare(s.script, new Set([...holds.filter((n) => n !== s.out), ...(failing.has(s) ? ['error'] : [])]));
   given(ir, every);
   buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
@@ -44,6 +45,7 @@ export function misread(ir, held = new Map()) {
   errors.push(...handBack(ir, every, held));
   if (errors.length) return errors;
   goesOn(ir);
+  handOn(ir, every);
   const set = new Set([...held.keys(), ...takes(ir), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
   const pressed = new Set(every.filter((s) => s.out && isForm(s)).map((s) => s.out));
   for (const s of every) if (s.out && !isForm(s)) pressed.delete(s.out);
@@ -166,7 +168,9 @@ function buttons(every, read) {
 const NONE = /^(missing|empty|blank|absent|unset)$/i, SOME = /^(set|given|provided|filled in)$/i;
 function absent(every) {
   const texts = new Set(every.flatMap((s) => [...(s.values ?? []).map((x) => x.value.lit), ...(s.buttons ?? []), ...(s.script ? [...s.script.matchAll(/["'](\w+)["']/g)].map((m) => m[1]) : [])]).filter((x) => typeof x === 'string').map((x) => x.toLowerCase()));
-  const read = (text) => (/\bjs:/.test(text) ? text : text.split(/(\s+(?:and|or)\s+)/i).map((b) => {
+  const read = (text) => (/\bjs:/.test(text) ? text : pieces(text).map((x, i, list) => {
+    // "status is late or empty": what the one before asks about
+    const of = i > 1 && NONE.test(x.trim()) && /^\s*(or|and)\s*$/i.test(list[i - 1]) && /^([A-Za-z_][\w.]*\s+is\s+(?:not\s+)?)/i.exec(list[i - 2].trim())?.[1], b = of ? of + x.trim() : x;
     const m = /^([A-Za-z_][\w.]*)\s+is\s+(not\s+)?(.+)$/i.exec(b.trim());
     if (!m || !(NONE.test(m[3]) || SOME.test(m[3])) || texts.has(m[3].toLowerCase()) || /^(status|state|decision|outcome|result)$/i.test(partsOf(m[1]).at(-1))) return b;
     return `${m[1]} is ${NONE.test(m[3]) === !m[2] ? '' : 'not '}null`;
@@ -233,16 +237,40 @@ function handBack(ir, every, held) {
   for (const p of ir.paths) walk(p.steps, new Set([...base, ...(p.starts.length ? p.starts[0].takes.map((x) => x.name).filter((n) => p.starts.every((s) => s.takes.some((x) => x.name === n))) : [])]));
   return errors;
 }
-// What an "on" line that stops a step leads to ends there. One that only sets values the steps after it read is a value to go on with:
+// What an "on" line that stops a step leads to ends there. One that only sets values is something to go on with:
 // "on error: score = 0", so that path goes on with the next step.
 function goesOn(ir) {
   const every = all(ir), last = (s) => Math.max(...flat([s]).map((k) => k.n ?? 0));
   for (const s of every) for (const h of [...(s.handlers ?? []), ...(s.t === 'race' ? s.arms.filter((a) => a.cuts) : [])]) {
     if (h.interrupting === false || h.meanwhile || eachItem(s, h) || !h.steps.length || !h.steps.every((k) => k.t === 'set')) continue;
     const end = last(s), names = new Set(h.steps.map((k) => k.out)), after = every.filter((k) => k.n > end || (k.untilAt?.n ?? 0) > end);
-    if (after.some((k) => readsOf(k).some((n) => names.has(n.split('.')[0])))) h.rejoins = true;
-    else (ir.maybeEmpty ??= []).push(`${[...names].join(', ')} (line ${h.n ?? s.n} "${h.src ?? s.src}" sets it, that path ends there, and nothing reads it: say what happens next, or read it in a later step)`);
+    h.rejoins = true;
+    if (!after.some((k) => readsOf(k).some((n) => names.has(n.split('.')[0])))) (ir.maybeEmpty ??= []).push(`${[...names].join(', ')} (line ${h.n ?? s.n} "${h.src ?? s.src}" sets it and nothing reads it: read it in a later step, or leave it out)`);
   }
+}
+
+// A script gives back what its code returns. One expression needs no "return", and code in quotes or a formula is code too.
+const CODE = /^(script|code|js|javascript|formula|expression|calculation|result|value)$/i;
+function code(s) {
+  const at = `line ${s.n} "${s.src}"`, parses = (x) => { try { new Function('vars', 'iterator', x); return null; } catch (e) { return e.message; } };
+  const x = !s.script && s.values?.length === 1 && (CODE.test(s.values[0].name) || s.values[0].name === s.out) && s.values[0].value;
+  if (x) { s.script = x.name ? `vars.${x.name}` : x.js ?? (x.parts ? x.parts.map((p) => (p.name ? `{${p.name}}` : p.lit)).join('') : String(x.lit)); delete s.values; }
+  if (!s.script) return [];
+  // a remark after the code, in the outline's own form
+  const plainer = s.script.replace(/^((?:(?!\/\/)[^\n])*?)\s+#(?=\s)[^\n"'`]*$/gm, '$1');
+  if (plainer !== s.script && parses(s.script) && !parses(plainer)) s.script = plainer;
+  const one = s.script.trim().replace(/;$/, '').replace(new RegExp(`^(?:(?:const|let|var)\\s+)?${s.out ?? 'result'}\\s*=(?!=)\\s*`), '');
+  if (one && !parses(`return (${one}\n)`)) { s.script = `return ${one}`; return []; }
+  const wrong = parses(s.script);
+  if (wrong) return [`${at}: its code cannot run (${wrong}). Correct the lines under "js:"`];
+  return /\breturn\b/.test(s.script) ? [] : [`${at}: its code gives nothing back. End it with "return <what it works out>"`];
+}
+// What the start brings and nothing reads goes to the one agent or queue step that is given nothing yet: it has to work on something.
+function handOn(ir, every) {
+  const empty = every.filter((s) => s.t === 'task' && s.el && !s.bind && !s.uses && /AgentJob|QueueItem/.test(s.el.id) && !s.values?.length && !s.tells?.length);
+  if (empty.length !== 1) return;
+  const used = new Set([...reads(ir), ...every.flatMap((s) => s.tells ?? [])].map((x) => x.split('.')[0])), left = [...new Set(takes(ir))].filter((n) => !used.has(n));
+  if (left.length) empty[0].values = left.map((name) => ({ name, value: { name }, n: empty[0].n, src: empty[0].src }));
 }
 
 const takes = (ir) => ir.starts.flatMap((s) => s.takes.map((x) => x.name));
@@ -272,7 +300,7 @@ export function plan(ir) {
   const errors = [], used = reads(ir), at = (x) => `line ${x.n} "${x.src}"`;
   for (const s of all(ir)) {
     if (s.t !== 'task') continue;
-    if (s.retry && (isForm(s) || !isActivity(s.el, s.target))) errors.push(`${at(s)}: only work a system does is tried again; a person's step or a wait is not`);
+    if (s.retry && (isForm(s) || !isActivity(s.el, s.target))) errors.push(`${at(s)}: only work a system does is tried again. Leave the "retry" line out; to ask a person again, put this step in a "repeat:" that ends with "until <they answered>"`);
     if (s.asks?.includes(s.out)) errors.push(`${at(s)}: "${s.out}" is the button the person presses; ask for the text under another name`);
     if (s.asks && !isForm(s)) errors.push(`${at(s)}: only a step a person does asks for something`);
     // what a message or a job has to say is one of its values, once it is connected

@@ -5,8 +5,10 @@ const WORDNUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 
 
 // "3 days", "an hour", "30 minutes" -> ISO-8601 duration, or null. The engine reads days, hours, minutes and seconds only, and
 // a schedule in months besides: a week is 7 days, and a month that is waited for is 30.
-export function duration(text) {
-  const m = /\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten)\s+(second|sec|minute|min|hour|hr|day|week|month)s?\b/i.exec(text);
+const FOREIGN = [['minute', 'minut(?:en|os?|i)|minuto'], ['hour', 'stunden?|horas?|heures?|or[ae]|uur|uren'], ['day', 'tagen?|tage?|d[ií]as?|jours?|giorn[oi]|dag(?:en)?'], ['week', 'wochen?|semanas?|semaines?|settiman[ae]|we(?:ek|ken)'], ['month', 'monate?n?|mes(?:es)?|m[êe]s|mois|mes[ei]|maand(?:en)?']];
+export function duration(said) {
+  const text = FOREIGN.reduce((t, [unit, words]) => t.replace(new RegExp(`(\\d+)\\s+(?:${words})(?![\\p{L}])`, 'giu'), `$1 ${unit}`), said);
+  const m = /\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:(?:business|working|calendar|full|more)\s+)?(second|sec|minute|min|hour|hr|day|week|month)s?\b/i.exec(text);
   if (!m) return null;
   const n = /^\d+$/.test(m[1]) ? Number(m[1]) : WORDNUM[m[1].toLowerCase()], u = UNIT[m[2].toLowerCase()];
   return u === 'MO' ? `P${n * 30}D` : u === 'W' ? `P${n * 7}D` : u === 'D' ? `P${n}D` : `PT${n}${u}`;
@@ -128,6 +130,13 @@ export function schedule(text) {
   if (!period) return { why: null };
   return { ...out, period, ...(only.length ? { only: only.join(' && ') } : {}) };
 }
+// An event that is only time passing, though no time is given: "deadline passes", "nudge is due", "no answer in time". What someone
+// does to a deadline or a reminder, such as moving or sending it, is an event of its own.
+const PASSES = /\b(due|overdue|deadlines?|time ?(?:out|limit|is up|runs? out|passes|has passed)|timers?|reminders?|nudges?|expir(?:es?|ed|y)|too (?:long|late)|in time|plazo|vencimiento|prazo|frist|d[ée]lai|[ée]ch[ée]ance|scadenza)\b|^no (?:answer|reply|response)\b/iu;
+const DONE_TO = /\b(chang\w*|exten\w*|moved?|sets?|sent|sends?|request\w*|cancel\w*|answer(?:ed|s)|confirm\w*|agreed|approv\w*|reject\w*)\b/i;
+export const passes = (text) => PASSES.test(text) && !DONE_TO.test(text);
+// A time is said here, readable or not.
+export const saysTime = (text) => /\d/.test(text);
 // A start whose line says nothing about when it runs, such as "payroll day arrives": the request gave no time. A number, or a word
 // for how often in any language, says there was one.
 const SAYS_WHEN = /[\d\u0080-\uffff]|\b(every|each|per|first|last|next|daily|\w*weekly|monthly|yearly|once|twice|end of|cada|tod[ao]s?|diari\w*|semanal\w*|mensual\w*|mensal\w*|jede[nrsm]?|alle|\w*lich|chaque|tous|toutes|quotidien\w*|hebdomadaire\w*|mensuel\w*|ogni|tutt[ie]|giornalier\w*|settimanal\w*|mensil\w*|elke?|iedere?|dagelijks\w*|wekelijks\w*|maandelijks\w*)\b/i;

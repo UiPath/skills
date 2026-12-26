@@ -104,7 +104,7 @@ export function binder(run, cwd, { solution, self } = {}) {
     if (!r.ok || !Array.isArray(r.data)) return { why: r.message ?? 'the lookup failed' };
     const me = (await ask(['user', '--output', 'json'])).data, mine = (x) => [me?.UserId, me?.Email].some((y) => y && same(y, x.Owner));
     const others = r.data.filter((x) => /['’]s workspace$/i.test(x.Folder ?? '') && !mine(x)), rest = r.data.filter((x) => !others.includes(x));
-    return { others, rest, rows: rest.filter((x) => x.State === 'Enabled') };
+    return { others, rest, own: rest.filter((x) => /['’]s workspace$/i.test(x.Folder ?? '')), rows: rest.filter((x) => x.State === 'Enabled') };
   }
 
   // The one row a step names, or why there is not one.
@@ -175,9 +175,10 @@ export function binder(run, cwd, { solution, self } = {}) {
     return errors;
   }
   // A value may be missing on one connection and there on another. The same step is tried on the connector's other
-  // connections, each in a folder of its own that is thrown away, so nothing of theirs is recorded.
+  // connections, each in a folder of its own that is thrown away, so nothing of theirs is recorded. The user's own ones are
+  // tried only when the step is on one of them already.
   async function elsewhere(w, args) {
-    const c = await connections(), tried = (c.rows ?? []).filter((x) => x.ConnectorKey === w.connectorKey && x.Id !== w.connectionId).slice(0, 5).map((x) => ({ name: x.Name, folder: x.Folder, id: x.Id }));
+    const c = await connections(), own = new Set((c.own ?? []).map((x) => x.Id)), tried = (c.rows ?? []).filter((x) => (!own.has(x.Id) || own.has(w.connectionId)) && x.ConnectorKey === w.connectorKey && x.Id !== w.connectionId).slice(0, 5).map((x) => ({ name: x.Name, folder: x.Folder, id: x.Id }));
     const got = await Promise.all(tried.map(async (x) => { const dir = mkdtempSync(join(tmpdir(), 'bpmn-try-')); try { return (await run(args(x.id), dir)).ok; } finally { rmSync(dir, { recursive: true, force: true }); } }));
     return { tried, has: tried.filter((_, i) => got[i]) };
   }
@@ -190,6 +191,8 @@ export function binder(run, cwd, { solution, self } = {}) {
       const args = (id) => ['maestro', 'registry', 'prepare', w.connectorKey, '--action', w.operation, '--connection-id', id, '--bind-connection', w.binding, '--bind-folder', `${w.binding}Folder`, ...resolve, '--output', 'json'];
       const r = await run(args(w.connectionId), cwd);
       if (r.ok) continue;
+      // uip itself could not list what a lookup needs: that says nothing about the value
+      if (resolve.length && /listing connections|is not available through/i.test(`${r.message} ${r.detail}`)) { errors.push(`line ${s.n} "${s.src}": this version of uip cannot look up ${resolve.filter((_, i) => i % 2).map((x) => `"${x.split(':')[0]}"`).join(', ')} by name, whatever its value, so nothing is known to be wrong with the value. Take the "->" part off this line and keep the values under it; the user connects this step in Studio Web`); continue; }
       const says = `line ${s.n} "${s.src}": ${(r.message ?? r.detail).replace(/^uip maestro registry prepare: /, '').replace(/\.$/, '')}`, on = resolve.length ? await elsewhere(w, args) : { has: [], tried: [] };
       errors.push(on.has.length ? `${says}. ${on.has.map(place).join(' and ')} ${on.has.length > 1 ? 'have' : 'has'} it: name that connection on the step's line, if the request allows it`
         : `${says}${on.tried.length ? `. Not found on ${on.tried.map(place).join(', ')} either` : ''}${r.instructions ? `. ${r.instructions.trim().slice(0, 400)}` : ''}`);

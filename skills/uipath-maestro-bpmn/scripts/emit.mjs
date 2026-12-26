@@ -86,13 +86,13 @@ function translate(ir, T) {
   for (const s of all(ir)) {
     const m = /^(Set|For each) (.+)$/.exec(s.label ?? ''), wait = s.t === 'task' && !/\[/.test(s.src ?? '') && /^wait (for |until )?(.+)$/i.exec(s.label ?? '');
     if ((s.t === 'set' || s.script) && m) s.label = short(T.set(m[2])); else if (s.t === 'loop' && m) s.label = short(T.each(m[2]));
-    else if (wait) s.label = short(wait[1] ? T[/for/i.test(wait[1]) ? 'awaits' : 'until'](wait[2]) : T.wait(T.time(s.timer) ?? wait[2]));
+    else if (wait) s.label = short(wait[1] ? T[/for/i.test(wait[1]) ? 'awaits' : 'until'](wait[2]) : T.wait((s.soon ? null : T.time(s.timer)) ?? wait[2]));
     else if (s.t === 'end' && s.label === 'Done') s.label = T.done; else if (s.t === 'end' && s.label === 'Stopped') s.label = T.stopped;
-    if (s.arms) for (const a of s.arms) if (a.kw && a.kw !== 'else') a.says = T.says(a.says ?? a.text); else if (a.kw) a.says = T.otherwise; else if (typeof a.timer === 'string') { a.message ??= a.event; a.event = T.time(a.timer) ?? a.event; }
+    if (s.arms) for (const a of s.arms) if (a.kw && a.kw !== 'else') a.says = T.says(a.says ?? a.text); else if (a.kw) a.says = T.otherwise; else if (typeof a.timer === 'string' && !a.soon) { a.message ??= a.event; a.event = T.time(a.timer) ?? a.event; }
     if (s.until) s.says = T.says(s.says ?? says(s.until));
   }
   for (const h of [...ir.anywhere, ...all(ir).flatMap((s) => [...(s.handlers ?? []), ...(s.steps ?? []).filter((k) => k.t === 'handler')])]) {
-    if (h.kind === 'timer') h.event = h.timer?.cycle ? T.every(T.time(h.timer.cycle.slice(2))) : T.time(h.timer) ?? h.event.replace(/^(on timeout|after)\s+/i, '');
+    if (h.kind === 'timer') h.event = h.soon ? h.event.replace(/^(on timeout|after|on)\s+(?=\S)/i, '').replace(/^every\s+(.+)$/i, (_, x) => T.every(x)) : h.timer?.cycle ? T.every(T.time(h.timer.cycle.slice(2))) : T.time(h.timer) ?? h.event.replace(/^(on timeout|after)\s+/i, '');
     else if (h.kind === 'error' && /^on error/i.test(h.event)) h.event = h.code ? `${T.error}: ${h.code}` : T.error;
   }
 }
@@ -102,6 +102,8 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const T = words(language([...ir.starts.map((s) => s.label), ...all(ir).flatMap((s) => [s.t === 'task' && !/^wait\b/i.test(s.src ?? '') || s.t === 'end' || s.t === 'block' ? s.label : '', s.t === 'handler' || s.kind ? s.message ?? s.code ?? '' : ''])].filter(Boolean)));
   tops.forEach((l) => perItem(l, T)); tops.forEach(settle);
   if (T.lang !== 'en') translate(ir, T);
+  // a name written with a letter or hyphen an id cannot hold is shown as it was written
+  if (ir.spelled?.size) for (const s of all(ir)) if (['set', 'loop'].includes(s.t) || s.script) s.label = s.label.replace(/[A-Za-z_]\w*/g, (w) => ir.spelled.get(w) ?? (/^[A-Z]/.test(w) ? cap(ir.spelled.get(w[0].toLowerCase() + w.slice(1)) ?? w) : w));
   if (ir.spelled?.size) for (const s of all(ir)) for (const x of [s, ...(s.arms ?? [])]) if (x.says) x.says = x.says.replace(/[A-Za-z_]\w*/g, (w) => ir.spelled.get(w) ?? w);
   // items that run side by side would each count from the same number, so a loop that counts takes them one at a time
   for (const s of all(ir)) if (s.t === 'loop' && flat(s.steps).some((k) => k.t === 'set' && k.values[0].value.own)) s.sequential = true;
@@ -181,7 +183,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   let here = ir.paths[0].starts; // the starts of the path being written
   // what comes with an event that starts the process is kept in a variable, which connecting the start fills
   const brought = new Set();
-  const arrives = (name, start) => { brought.add(name); const x = taken.get(v(name)) ?? v(name), n = ir.unbound.find((k) => k.id === start._id); if (x === v(name)) declare(name); if (n) n.sets = [...new Set([...(n.sets ?? []), x])]; else ir.openValues.push(`${name} (comes with "${start.label}")`); };
+  const arrives = (name, start) => { brought.add(name); const x = taken.get(v(name)) ?? v(name), n = ir.unbound.find((k) => k.id === start._id); if (x === v(name)) declare(name); if (n) n.sets = [...new Set([...(n.sets ?? []), x])]; else { ir.openValues.push(`${name} (comes with "${start.label}")`); (start.brings ??= []).push(name.replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase()); } };
   // Only a start reads an input of the process, so it hands it on in a variable. Two starts that take the same thing, or a step that
   // changes it, share that variable.
   const input = (name, starts, shared = starts.length > 1) => {
@@ -250,7 +252,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (!hs?.length || !line) return line;
     const pad = '  '.repeat(ind + 1), // a handler's path ends on its own, unless it only brings a value to go on with
       path = (h, items) => { const own = !ended(h.steps) && !h.rejoins ? `\n${pad}      .endEvent(${q(id(h.event + ' done', 'handled'))})` : ''; return h.steps.length ? `(b) => b\n${chain(h.steps, ind + 3, items)}${own}` : `(b) => b${own}`; };
-    const calls = hs.map((h) => { const hid = id(h.event, 'on'); if (needsResource(h.el)) unbound(h.event, h.el, hid); timed(h, said(h), items); const errorVar = usesError(h) ? id('failure', 'failure') : undefined; return `${pad}  ${boundaryCall(h.el, h.target, { id: hid, name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting, errorVar }, errorVar ? within(`vars.${errorVar}`, items, (all_) => path(h, all_)) : path(h, items))}`; });
+    const calls = hs.map((h) => { const hid = id(h.event, 'on'); if (needsResource(h.el)) unbound(h.event, h.el, hid); timed(h, said(h), items); heard(h, said(h)); const errorVar = usesError(h) ? id('failure', 'failure') : undefined; return `${pad}  ${boundaryCall(h.el, h.target, { id: hid, name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting, errorVar }, errorVar ? within(`vars.${errorVar}`, items, (all_) => path(h, all_)) : path(h, items))}`; });
     return line.replace(/\)$/, () => `, (t) => t\n${calls.join('\n')}\n${'  '.repeat(ind)})`);
   };
   // a scope's own event sub-processes ("anywhere" handlers) come after its flow, which they are not part of
@@ -261,15 +263,17 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const eventSub = (h, ind, items) => {
     const sid = id(h.event, 'handler'), pad = '  '.repeat(ind);
     if (needsResource(h.el)) unbound(h.event, h.el, sid);
-    timed(h, said(h), items);
+    timed(h, said(h), items); heard(h, said(h));
     return `${pad}.eventSubProcess(${q(sid)}, ${eventSubProcessOpts(h.el, h.target, { name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting })}, (sp) => sp\n${usesError(h) ? within(`JSON.parse(vars.${sid}_Error)`, items, (all_) => chain(h.steps, ind + 1, all_)) : chain(h.steps, ind + 1, items)}${ended(h.steps) ? '' : `\n${pad}  .endEvent(${q(sid + '_end')})`})`;
   };
   // a handler's name is its event: "Claim withdrawn" for "on message claim withdrawn", "After 3 days" for "after 3 days, meanwhile"
-  const said = (h) => short(h.kind === 'message' || h.kind === 'event' ? h.message : h.event);
+  const said = (h) => short(h.kind === 'message' || h.kind === 'event' ? h.message : h.soon ? h.event.replace(/^(on timeout|on|after)\s+(?=\S)/i, '').replace(/^on (?=timeout$)/i, '') : h.event);
   // an action with no resource yet: the user is told, and connecting it gives it one
   const unbound = (step, el, id, sets, given) => ir.unbound.push({ step: short(step), id, type: el.variantOf ?? el.id, ...(sets?.length ? { sets } : {}), ...(given ? { given } : {}) });
   // a timer whose text names no duration it can read waits 1 day, and the user is told
-  const timed = (n, label, items) => { if (n.target?.def !== 'bpmn:TimerEventDefinition') return; if (n.timer?.name) { const x = give({ name: n.timer.name }, items).slice(4); n.timer = { date: `=js:new Date(${n.timer.away ? `new Date(${x}).getTime() ${n.timer.away < 0 ? '-' : '+'} ${Math.abs(n.timer.away)}` : x}).toISOString()` }; } else if (!n.timer) { ir.times.push(`"${short(label)}" waits 1 day`); ir.openValues.push(`${short(label)} (no date or duration in it that can be read, so it waits 1 day)`); ir.timeless.push({ step: short(label), does: 'waits 1 day' }); } else if (n.timer.day) ir.times.push(`"${short(label)}" is ${n.timer.date}, the start of that day`); else if (typeof n.timer === 'string' && /\bmonths?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" waits ${n.timer.slice(1, -1)} days`); };
+  const timed = (n, label, items) => { if (n.target?.def !== 'bpmn:TimerEventDefinition') return; if (n.timer?.name) { const x = give({ name: n.timer.name }, items).slice(4); n.timer = { date: `=js:new Date(${n.timer.away ? `new Date(${x}).getTime() ${n.timer.away < 0 ? '-' : '+'} ${Math.abs(n.timer.away)}` : x}).toISOString()` }; } else if (!n.timer) { ir.times.push(`"${short(label)}" waits 1 day`); ir.openValues.push(`${short(label)} (no date or duration in it that can be read, so it waits 1 day)`); ir.timeless.push({ step: short(label), does: 'waits 1 day' }); } else if (n.soon) { const does = n.timer.cycle ? 'repeats every day' : `waits ${n.timer === 'P1D' ? '1 day' : `${n.timer.slice(1, -1)} days`}`; ir.times.push(`"${short(label)}" ${does}`); ir.openValues.push(`${short(label)} (no time given, so it ${does} for now)`); ir.timeless.push({ step: short(label), does }); } else if (typeof n.timer === 'string' && /\b(business|working)\s+days?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" counts weekends too`); else if (n.timer.day) ir.times.push(`"${short(label)}" is ${n.timer.date}, the start of that day`); else if (typeof n.timer === 'string' && /\bmonths?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" waits ${n.timer.slice(1, -1)} days`); };
+  // a plain message waits for whoever sends it, and nothing in the model says who: the user is asked
+  const heard = (n, label) => { if (n.target?.def === 'bpmn:MessageEventDefinition' && n.target.element !== 'bpmn:IntermediateThrowEvent' && n.el.kind !== 'action') ir.blanks.push({ step: short(label), lacks: 'what sends it' }); };
   // Where a step's results go: a variable the step owns takes the result as an output; one that another step also sets, or that
   // outlives the group or loop the step is in, belongs to the process and is updated.
   const outputs = (s, sid) => {
@@ -337,11 +341,12 @@ export function emit(ir, seed = {}, reserved = new Set()) {
         else if (!s.uses && !done(s) && !takesGiven(s.el)) { declare(s.out); if (!needsResource(s.el)) ir.openValues.push(`${s.out} (set by "${s.label}")`); }
       }
       if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL' && (s.shows || s.asks)) o.form = form(s, sid, items);
-      timed(s, s.label, items); o.timer = s.timer;
+      timed(s, s.label, items); heard(s, s.message ?? s.label); o.timer = s.timer;
       // what an open step is to be given is known already, so the process holds it, and asks its caller for what nothing sets
       if (!s.uses && !done(s)) for (const n of [...(s.values ?? []).flatMap((x) => valueReads(x.value)), ...(s.tells ?? [])]) { const root = n.split('.')[0]; if (!items.includes(root)) read(root); }
       const whole = complete(s, sid, pad, items);
       for (const x of s.tells ?? []) ir.openValues.push(`${s.label}: has to say ${x}`);
+      for (const x of s.vague ?? []) ir.openValues.push(`${s.label}: ${x}`);
       if (whole) for (const x of s.missing ?? []) ir.openValues.push(`${s.label}: ${x.says}`);
       if (whole) return handlers(again(whole, s.retry), s.handlers, ind, items);
       // what it is to be given stays with it: in the step where that has a place, else beside what it needs in the result file
@@ -366,7 +371,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (s.t === 'fork') return `${pad}.fork(${q((s._id = id('parallel', 'fork')))}, [\n${s.branches.map((b) => `${pad}  (b) => b\n${chain(b, ind + 2, items)},`).join('\n')}\n${pad}])`;
     if (s.t === 'race') {
       const rid = (s._id = id('wait for first', 'race'));
-      const arm = (a) => { const aid = id(a.event, 'event'); if (needsResource(a.el)) unbound(a.event, a.el, aid); timed(a, a.event, items); return raceArmLine(a.el, a.target, { pad: pad + '    ', id: aid, name: short(a.event), timer: a.timer, message: a.message ?? a.event }); };
+      const arm = (a) => { const aid = id(a.event, 'event'); if (needsResource(a.el)) unbound(a.event, a.el, aid); timed(a, a.event, items); heard(a, a.message ?? a.event); return raceArmLine(a.el, a.target, { pad: pad + '    ', id: aid, name: short(a.event), timer: a.timer, message: a.message ?? a.event }); };
       return `${pad}.race(${q(rid)}, [\n${s.arms.map((a) => `${pad}  (b) => b\n${arm(a)}${a.steps.length ? '\n' + chain(a.steps, ind + 2, items) : ''}${a.cuts && !a.rejoins && !ended(a.steps) ? `\n${pad}    .endEvent(${q(id(a.event + ' done', 'handled'))})` : ''},`).join('\n')}\n${pad}])`;
     }
     if (s.t === 'loop' || s.t === 'block') {
@@ -396,9 +401,11 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     return `${pad}.choose(${q(gid)}, [\n${arms.join('\n')}\n${pad}], { name: ${q(short(s.arms[0]?.says ?? s.arms[0]?.text ?? 'Decision') + '?')}${s.inclusive ? ', inclusive: true' : ''} })`;
   }).filter(Boolean).join('\n'); }
   ir.unbound = []; ir.openValues = [...(ir.maybeEmpty ?? [])]; ir.conditions = []; ir.blanks = []; ir.timeless = []; ir.times = [...ir.startTimes];
+  for (const s of ir.starts) if (s.without) ir.openValues.push(`${s.without.join(', ')} (nothing brings ${s.without.length > 1 ? 'them' : 'it'} when "${s.label}" starts the process: find ${s.without.length > 1 ? 'them' : 'it'} in a step first)`);
   for (const s of ir.starts) if (needsResource(s.el)) unbound(s.label, s.el, s._id);
   for (const s of ir.starts) if (s.untimed) { ir.openValues.push(`${s.label} (no time given, so it runs every day for now)`); ir.timeless.push({ step: s.label, does: 'runs every day' }); }
   for (const name of new Set(ir.starts.flatMap((s) => s.takes.map((x) => x.name)))) { const by = ir.starts.filter((s) => s.takes.some((x) => x.name === name)), own = by.filter(plain); if (own.length) input(name, own, by.length > 1); by.filter((s) => !plain(s)).forEach((s) => arrives(name, s)); }
+  for (const s of ir.starts) if (s.brings) { ir.blanks.push({ step: s.label, lacks: `what sends it, with ${s.brings.join(', ').replace(/, ([^,]*)$/, ' and $1')}` }); delete s.brings; } else heard(s, s.label);
   // each path with the start it opens on; other starts of it lead into the same place, through a merge
   const parts = ir.paths.map((p) => {
     here = p.starts;
