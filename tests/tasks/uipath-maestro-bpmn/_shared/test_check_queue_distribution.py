@@ -105,3 +105,18 @@ def test_unmarked_branch_rejected(tmp_path, monkeypatch, flows) -> None:
     with pytest.raises(SystemExit) as exc:
         checker.main()
     assert "outcome branches start with an activity" in str(exc.value)
+
+
+@pytest.mark.parametrize("inside, code", [("<bpmn:subProcess id=\"Group\">{}</bpmn:subProcess>", 0), ("{}", 1)], ids=["in-a-group", "beside-the-first"])
+def test_only_the_process_starts_count(tmp_path, monkeypatch, inside, code) -> None:
+    """A group around the work has a start of its own; a second start of the process handles the item twice."""
+    _write(tmp_path, DIRECT)
+    path = tmp_path / "ClaimWorker" / "ClaimWorker.bpmn"
+    second = inside.format('<bpmn:startEvent id="In" /><bpmn:endEvent id="Out" />')
+    path.write_text(path.read_text(encoding="utf-8").replace("</bpmn:process>", second + "</bpmn:process>"), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    if not code:
+        return checker.main()
+    with pytest.raises(SystemExit) as exc:
+        checker.main()
+    assert "exactly one start event" in str(exc.value)
