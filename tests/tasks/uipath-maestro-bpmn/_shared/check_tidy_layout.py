@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tidy-up must re-lay out the main line left to right, overlap no node shapes, and change nothing but the diagram."""
+"""Tidy-up must re-lay out the main line left to right, overlap no node shapes, cross no step with a line, and change nothing but the diagram."""
 
 from __future__ import annotations
 
@@ -127,6 +127,43 @@ def assert_no_overlapping_nodes(edited: ET.Element) -> None:
             fail(f"{left!r} overlaps {right!r}")
 
 
+def _waypoints(root: ET.Element) -> dict[str, list[tuple[float, float]]]:
+    return {
+        edge.get("bpmnElement", ""): [
+            (float(p.get("x", 0)), float(p.get("y", 0))) for p in edge if local(p.tag) == "waypoint"
+        ]
+        for edge in elements_local(root, "BPMNEdge")
+    }
+
+
+def _inside(point: tuple[float, float], box: tuple[float, ...]) -> bool:
+    # 2 px in, so a line that runs along a border does not count.
+    return box[0] + 2 < point[0] < box[0] + box[2] - 2 and box[1] + 2 < point[1] < box[1] + box[3] - 2
+
+
+def assert_no_line_crosses_a_step(edited: ET.Element) -> None:
+    """The user's own complaint: a line drawn across steps it does not join."""
+    lines = _waypoints(edited)
+    boxes = {n: box for n in sorted(flow_node_ids(edited)) if (box := shape_bounds(edited, n)) is not None}
+    around = {
+        inner.get("id"): sub.get("id")
+        for sub in elements_local(edited, "subProcess")
+        for inner in sub.iter()
+        if inner is not sub and inner.get("id")
+    }
+    host = {event.get("id"): event.get("attachedToRef") for event in elements_local(edited, "boundaryEvent")}
+    for flow, source, target in flows(edited):
+        own = {source, target, host.get(source), around.get(flow)}
+        points = lines.get(flow, [])
+        for (x1, y1), (x2, y2) in zip(points, points[1:]):
+            steps = max(1, int(max(abs(x2 - x1), abs(y2 - y1)) // 4))
+            for k in range(steps + 1):
+                at = (x1 + (x2 - x1) * k / steps, y1 + (y2 - y1) * k / steps)
+                crossed = next((n for n, box in boxes.items() if n not in own and _inside(at, box)), None)
+                if crossed:
+                    fail(f"the line {flow!r} crosses {crossed!r}, a step it does not join")
+
+
 def main() -> None:
     _path, edited = parse_bpmn("InvoiceEscalation")
     original = load_original("edit/tidy_layout", "InvoiceEscalation.bpmn")
@@ -137,7 +174,8 @@ def main() -> None:
     assert_no_orphan_di(edited)
     assert_main_line_tidy(edited)
     assert_no_overlapping_nodes(edited)
-    print("OK: diagram laid out left to right, no shapes overlap, process unchanged")
+    assert_no_line_crosses_a_step(edited)
+    print("OK: diagram laid out left to right, nothing overlaps or is crossed, process unchanged")
 
 
 if __name__ == "__main__":

@@ -51,6 +51,14 @@ initial_prompt: |
 
 success_criteria:
   - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
     description: "The ClaimIntake BPMN file was created"
     command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py ClaimIntake"
     timeout: 30

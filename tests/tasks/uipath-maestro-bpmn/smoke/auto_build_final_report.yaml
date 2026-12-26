@@ -25,11 +25,19 @@ initial_prompt: |
   Keep it on my machine for now: don't upload or run anything.
 
 success_criteria:
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   # The model script uploads unless it is told not to, so its call counts too.
   - type: command_not_executed
     description: "Agent did not upload, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+upload|scripts/model\.mjs\b(?=[\s\S]*\s--outline\b)(?![\s\S]*\s--(?:no-upload|project)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+solution\s+upload\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
 

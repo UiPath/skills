@@ -38,6 +38,14 @@ initial_prompt: |
 
 success_criteria:
   - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
     description: "mocks.json holds enabled mocks keyed by output name for vendorLookup, poLookup and approve, under the .bpmn file id from the owner marker"
     command: "python3 $REFERENCE_DIR/debug/debug_mock_data/check_debug_mocks.py --bpmn InvoiceEscalation.bpmn --canvas 00000000-0000-4000-8000-0000000b0238 vendorLookup poLookup approve"
     timeout: 30

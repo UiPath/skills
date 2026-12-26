@@ -39,6 +39,14 @@ initial_prompt: |
   Build the complete local project end-to-end in a single pass.
 
 success_criteria:
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   # The prompt names only the project, not its directory layout. `uip maestro
   # bpmn init` nests the project under a `<Name>Solution/` wrapper unless the
   # agent passes --skip-solution-registration, so grade the project wherever

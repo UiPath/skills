@@ -123,11 +123,11 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
-  # One upload shows the shape, one shows the built process. The model script
-  # makes the first one itself, so its call counts as an upload unless it says
-  # not to; a skeleton built by hand is uploaded with `uip solution upload`.
-  # The script may run twice (a refused outline is fixed and sent again), so the
-  # second criterion asks for the build's own upload.
+  # One upload shows the model, one shows the finished process. The model script
+  # makes both, so a run of it counts unless it says not to; a process built by
+  # hand is uploaded with `uip solution upload`. The script may also run twice
+  # for one of them (a refused outline is fixed and sent again), so the second
+  # criterion compares the uploaded copy with the finished file.
   # Studio Web has no upload (the skill's flavor forbids it): there the open
   # canvas target `Process.bpmn`, the file Studio Web's `bpmn init` names, is
   # written by `merge` or `compile -o`, and each write counts as the upload;
@@ -140,11 +140,11 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
-  - type: command_executed
-    description: "The built process was uploaded by its own call, not only by the model script"
-    tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+upload\b|(uip|\$UIP)\s+maestro\s+bpmn\s+(merge|compile)\b(?:\\\n|(?<= )\n|[^\n;&|])*\s(-o|--output-file)(\s+|=)["'']?(/solution/[^/\s"'']+/|\./)?Process\.bpmn(?![\w./-])'
-    min_count: 1
+  - type: run_command
+    description: "The copy in Studio Web is the finished process, not the first model"
+    command: "python3 $REFERENCE_DIR/_shared/check_build_uploaded.py ShippingQuote"
+    timeout: 30
+    expected_exit_code: 0
     weight: 1.5
     pass_threshold: 1.0
 

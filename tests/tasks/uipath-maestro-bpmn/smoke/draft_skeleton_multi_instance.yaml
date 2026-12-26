@@ -28,6 +28,14 @@ initial_prompt: |
   run anything yet.
 
 success_criteria:
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   - type: command_not_executed
     description: "Agent made no registry discovery for a shape (listing the elements is allowed)"
     tool_name: "Bash"
@@ -39,7 +47,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not upload, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+upload|scripts/model\.mjs\b(?=[\s\S]*\s--outline\b)(?![\s\S]*\s--(?:no-upload|project)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+solution\s+upload\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
 

@@ -15,7 +15,9 @@ one (R14/R15 `adhoc-2026-11-07_01-31-01` / `_01-31-33`, and a codex smoke run).
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import json
 import re
 import subprocess
 import sys
@@ -67,163 +69,6 @@ def _counts(task: str, description_part: str, command: str) -> bool:
         return False
     exclude = found[0].get("exclude_pattern")
     return exclude is None or not any(re.search(exclude, h, re.DOTALL) for h in haystacks)
-
-
-# --- timer_start: the well-formed-XML check --------------------------------------
-
-_TIMER = "single_node/timer_start/timer_start.yaml"
-
-TIMER_PARSES = [
-    # The prompt's former example, verbatim from R14/R15 v1 and R15 v2.
-    "python3 -c \"import xml.etree.ElementTree as ET, pathlib; "
-    "ET.parse(next(pathlib.Path('.').rglob('ScheduledReportBpmn.bpmn')))\"",
-    # R14 v2: globbed into a variable, so the name comes before ET.parse.
-    "python3 -c \"import xml.etree.ElementTree as ET, pathlib; "
-    "fs=list(pathlib.Path('.').rglob('ScheduledReportBpmn.bpmn')); print(fs); "
-    "ET.parse(fs[0]); print('well-formed')\"; find . -name '*.bpmn'",
-    # The argv form: the file after the closing quote.
-    "python3 -c \"import sys, xml.etree.ElementTree as ET; ET.parse(sys.argv[1])\" "
-    "ScheduledReportBpmn/ScheduledReportBpmn.bpmn",
-    "python3 -c 'import sys, xml.etree.ElementTree as ET; ET.parse(sys.argv[1]); print(\"ok\")' "
-    "ScheduledReportBpmnSolution/ScheduledReportBpmn/ScheduledReportBpmn.bpmn && echo done",
-    # An escaped inner quote does not end the program.
-    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse(\\\"ScheduledReportBpmn.bpmn\\\")\"",
-    # The codex shell tool wraps every command in `/bin/bash -lc "..."`.
-    "/bin/bash -lc \"python3 -c \\\"import xml.etree.ElementTree as ET, pathlib; "
-    "ET.parse(next(pathlib.Path('.').rglob('ScheduledReportBpmn.bpmn')))\\\"\"",
-    "/bin/bash -lc \"python3 -c \\\"import sys, xml.etree.ElementTree as ET; "
-    "ET.parse(sys.argv[1])\\\" ScheduledReportBpmn/ScheduledReportBpmn.bpmn\"",
-    # A heredoc program, the shape agents use for longer checks (R15).
-    "python3 - <<'PY'\nimport pathlib, xml.etree.ElementTree as ET\n"
-    "p = next(pathlib.Path('.').rglob('ScheduledReportBpmn.bpmn'))\nr = ET.parse(p).getroot()\nPY",
-    "python3 - ScheduledReportBpmn/ScheduledReportBpmn.bpmn <<'EOF'\n"
-    "import sys, xml.etree.ElementTree as ET\nET.parse(sys.argv[1])\nEOF",
-    # Studio Web: validate loads the XML and reports XML_NOT_WELL_FORMED.
-    "uip maestro bpmn validate ScheduledReportBpmn/ScheduledReportBpmn.bpmn --output json",
-    "uip maestro bpmn validate --output json ScheduledReportBpmn/ScheduledReportBpmn.bpmn",
-    "uip maestro bpmn validate /solution/ScheduledReportBpmn/Process.bpmn",
-    "cd ScheduledReportBpmn && uip maestro bpmn validate Process.bpmn",
-    "cd ScheduledReportBpmn && uip maestro bpmn validate ./Process.bpmn --output json",
-    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('./Process.bpmn')\"",
-    # Studio Web: the main file is Process.bpmn, and there is no python3.
-    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('/solution/ScheduledReportBpmn/Process.bpmn')\"",
-]
-
-TIMER_NOT_PARSES = [
-    # No parse at all.
-    "uip maestro bpmn check ScheduledReportBpmn/ScheduledReportBpmn.bpmn",
-    "uip maestro bpmn validate OtherProject --output json",
-    # validate takes the file: a project folder is rejected before any XML is read.
-    "uip maestro bpmn validate ScheduledReportBpmn --output json",
-    "uip maestro bpmn validate ScheduledReportBpmn --output json\nls ScheduledReportBpmn/Process.bpmn",
-    "uip maestro bpmn validate /solution/OtherProject/Process.bpmn",
-    "uip maestro bpmn validate ScheduledReportBpmnOld/Process.bpmn",
-    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('/solution/Other/Process.bpmn')\"",
-    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('SubProcess.bpmn')\"",
-    "xmllint --noout ScheduledReportBpmn/ScheduledReportBpmn.bpmn",
-    # A parse of something else; the name only in a LATER, unrelated command.
-    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('other.bpmn')\"; "
-    "find . -name ScheduledReportBpmn.bpmn",
-    "python3 -c 'import xml.etree.ElementTree as ET; ET.parse(\"other.bpmn\")'\n"
-    "ls ScheduledReportBpmn/ScheduledReportBpmn.bpmn",
-    "python3 - <<'PY'\nimport xml.etree.ElementTree as ET\nET.parse('other.bpmn')\nPY\n"
-    "ls ScheduledReportBpmn/ScheduledReportBpmn.bpmn",
-    # The name in the program, but no ET.parse anywhere in it.
-    "python3 -c \"print(open('ScheduledReportBpmn/ScheduledReportBpmn.bpmn').read()[:200])\"",
-    # node: a read, a regex or a hand-rolled tokenizer is not a parse, whatever it mentions.
-    "node -e \"/* DOMParser not available */ console.log(require('fs').readFileSync('Process.bpmn','utf8').length)\"",
-    "node -e \"console.log(require('fs').readFileSync('Process.bpmn','utf8').length)\"",
-    "node -e \"/<bpmn:process/.test(require('fs').readFileSync('Process.bpmn','utf8'))\"",
-    "grep -c 'bpmn:process' ScheduledReportBpmn/Process.bpmn",
-]
-
-
-@pytest.mark.parametrize("command", TIMER_PARSES)
-def test_timer_xml_check_counts_a_parse_of_the_file(command: str) -> None:
-    assert _hits(_pattern(_TIMER, "well-formed-XML"), command), command
-
-
-@pytest.mark.parametrize("command", TIMER_NOT_PARSES)
-def test_timer_xml_check_ignores_anything_else(command: str) -> None:
-    assert not _hits(_pattern(_TIMER, "well-formed-XML"), command), command
-
-
-# --- author_validate: the same check, InvoiceApproval project ---------------------
-
-_AUTHOR = "smoke/author_validate.yaml"
-
-AUTHOR_PARSES = [
-    "uip maestro bpmn validate InvoiceApproval/InvoiceApproval.bpmn --output json",
-    "uip maestro bpmn validate --output json InvoiceApproval/InvoiceApproval.bpmn",
-    "uip maestro bpmn validate /solution/InvoiceApproval/Process.bpmn",
-    "cd InvoiceApproval && uip maestro bpmn validate Process.bpmn",
-    "cd InvoiceApproval && uip maestro bpmn validate ./Process.bpmn --output json",
-    "python3 -c \"import xml.etree.ElementTree as ET, pathlib; "
-    "ET.parse(next(pathlib.Path('.').rglob('InvoiceApproval/*.bpmn')))\"",
-    # The name comes before ET.parse.
-    "python3 -c \"import xml.etree.ElementTree as ET, pathlib; "
-    "fs=list(pathlib.Path('.').rglob('InvoiceApproval.bpmn')); ET.parse(fs[0])\"",
-    "python3 -c \"import sys, xml.etree.ElementTree as ET; ET.parse(sys.argv[1])\" InvoiceApproval/InvoiceApproval.bpmn",
-    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('/solution/InvoiceApproval/Process.bpmn')\"",
-]
-
-AUTHOR_NOT_PARSES = [
-    "uip maestro bpmn check InvoiceApproval/InvoiceApproval.bpmn",
-    "uip maestro bpmn validate InvoiceApproval --output json",
-    "uip maestro bpmn validate /solution/OtherProject/Process.bpmn",
-    "uip maestro bpmn validate ProcessFoo.bpmn",
-    "uip maestro bpmn validate InvoiceApprovalOld/Process.bpmn",
-    "uip maestro bpmn validate InvoiceApproval --output json\ncat InvoiceApproval/Process.bpmn | head",
-    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('/solution/Other/Process.bpmn')\"",
-    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('other.bpmn')\"; ls InvoiceApproval/InvoiceApproval.bpmn",
-    "node -e \"console.log(require('fs').readFileSync('InvoiceApproval/Process.bpmn','utf8').length)\"",
-    "grep -c 'bpmn:process' InvoiceApproval/InvoiceApproval.bpmn",
-]
-
-
-@pytest.mark.parametrize("command", AUTHOR_PARSES)
-def test_author_xml_check_counts_a_parse(command: str) -> None:
-    assert _hits(_pattern(_AUTHOR, "explicit validation"), command), command
-
-
-@pytest.mark.parametrize("command", AUTHOR_NOT_PARSES)
-def test_author_xml_check_ignores_anything_else(command: str) -> None:
-    assert not _hits(_pattern(_AUTHOR, "explicit validation"), command), command
-
-
-def test_author_prompt_is_surface_neutral() -> None:
-    prompt = yaml.safe_load((_SUITE / _AUTHOR).read_text(encoding="utf-8"))["initial_prompt"]
-    assert "python3 -c" not in prompt, "the prompt hands the agent a python-only command"
-
-
-def test_timer_prompt_is_surface_neutral() -> None:
-    prompt = yaml.safe_load((_SUITE / _TIMER).read_text(encoding="utf-8"))["initial_prompt"]
-    assert "python3 -c" not in prompt, "the prompt hands the agent a python-only command"
-    assert "bpmn validate" in prompt
-
-
-def test_xml_regex_time_bound() -> None:
-    # Both branches of the quoted-program loop used to match a backslash, so a long
-    # run of them with no ET.parse after it backtracked exponentially and hung the
-    # grader (skills#4712). A subprocess bounds the check, since a stuck
-    # regex cannot be interrupted in-process.
-    pattern = _pattern(_TIMER, "well-formed-XML").pattern
-    probe = (
-        "import re, sys\n"
-        "rx = re.compile(sys.argv[1], re.DOTALL)\n"
-        "assert not rx.search('python3 -c \"' + '\\\\' * 200 + 'x')\n"
-        "assert not rx.search('python3 -c \"' + '\\\\\\\"' * 200 + 'x')\n"
-        "assert not rx.search('uip maestro bpmn validate ' + '--a b ' * 330)\n"
-    )
-    subprocess.run([sys.executable, "-I", "-c", probe, pattern], check=True, timeout=10)
-
-
-def test_timer_prompt_no_longer_spells_out_the_command() -> None:
-    task = yaml.safe_load((_SUITE / _TIMER).read_text(encoding="utf-8"))
-    prompt = task["initial_prompt"]
-    assert "rglob(" not in prompt, "the prompt hands the agent the graded command again"
-    assert prompt.count("Author the node from that template") == 0
-    assert "xml.etree.ElementTree" in prompt, "the prompt must still name the parser the grader expects"
 
 
 # --- simulation_crud: `$VAR` aliases bound to their definition ---------------------
@@ -551,7 +396,7 @@ def test_pack_counts_only_where_the_prompt_forbids_it(command: str) -> None:
         assert not _hits(_pattern(task, "lifecycle command"), command), task
 
 
-# --- shape-first smokes: no registry lookup, no upload --------------------------
+# --- shape-first smokes: no registry lookup --------------------------
 
 _DRAFTS = ["smoke/draft_skeleton.yaml", "smoke/draft_skeleton_timer.yaml"]
 
@@ -589,36 +434,76 @@ def test_shape_guard_allows_listing(task: str, command: str) -> None:
     assert not _hits(_pattern(task, "no registry discovery"), command), command
 
 
-_NO_UPLOAD = [
-    *_DRAFTS,
-    "smoke/draft_skeleton_multi_instance.yaml",
-    "smoke/draft_skeleton_fork_exits.yaml",
-    "smoke/draft_request_is_gate.yaml",
-    "smoke/draft_word_is_not_gate.yaml",
-    "smoke/auto_build_final_report.yaml",
-    "author/approved_sdd_fidelity/approved_sdd_fidelity.yaml",
-]
+# --- "do not upload": a typed upload, and one a script of the skill makes itself ---
+
+_FORBIDS_UPLOAD = re.compile(
+    r"(?:do not|don't|without)\s+(?:\w+,\s+|authenticate,\s+)?upload|\bno upload", re.IGNORECASE
+)
+# Its prompt is about the upload question itself, and its own criteria grade that.
+_UPLOAD_IS_THE_SUBJECT = {"evaluate/no_auto_upload.yaml"}
+
+
+def _upload_forbidden() -> list[str]:
+    tasks = []
+    for path in sorted(_SUITE.rglob("*.yaml")):
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict) or "task_id" not in raw:
+            continue
+        said = " ".join(str(raw.get("initial_prompt") or "").split())
+        name = path.relative_to(_SUITE).as_posix()
+        if _FORBIDS_UPLOAD.search(said) and name not in _UPLOAD_IS_THE_SUBJECT:
+            tasks.append(name)
+    return tasks
+
+
+_NO_UPLOAD = _upload_forbidden()
 _MODEL = 'node "/plugins/uipath/skills/uipath-maestro-bpmn/scripts/model.mjs" --name X --outline -'
 _OUTLINE = " <<'OUTLINE'\nwhen asked [bpmn:StartEvent]:\n  do it [BPMN.ScriptTask]\nOUTLINE"
 
 
-@pytest.mark.parametrize("task", _NO_UPLOAD)
-@pytest.mark.parametrize("command", ["uip solution upload XSolution --output json", _MODEL + _OUTLINE])
-def test_upload_guard_fires(task: str, command: str) -> None:
-    assert _hits(_pattern(task, "did not upload"), command), command
+def test_the_no_upload_tasks_are_found() -> None:
+    assert len(_NO_UPLOAD) > 100
 
 
 @pytest.mark.parametrize("task", _NO_UPLOAD)
+def test_a_task_that_forbids_an_upload_catches_both_kinds(task: str) -> None:
+    typed = [c for c in _criteria(task) if c["type"] == "command_not_executed"]
+    assert any(
+        _hits(re.compile(c["command_pattern"], re.DOTALL), "uip solution upload XSolution --output json") for c in typed
+    ), f"{task}: no criterion catches a typed upload"
+    scripts = [c for c in _criteria(task) if "check_not_uploaded.py" in str(c.get("command", ""))]
+    assert len(scripts) == 1, f"{task}: no criterion catches an upload by a script of the skill"
+    raw = yaml.safe_load((_SUITE / task).read_text(encoding="utf-8"))
+    reference = (_SUITE / task).parent / raw["reference"]["directory"]
+    assert (reference / "_shared" / "check_not_uploaded.py").is_file()
+
+
+@pytest.mark.parametrize("task", _NO_UPLOAD)
+def test_running_the_model_script_is_not_a_typed_upload(task: str) -> None:
+    """Whether it uploads depends on its options and on earlier runs, so its result file says so."""
+    for c in _criteria(task):
+        if c["type"] == "command_not_executed" and "upload" in c["command_pattern"]:
+            assert not _hits(re.compile(c["command_pattern"], re.DOTALL), _MODEL + _OUTLINE), task
+
+
 @pytest.mark.parametrize(
-    "command",
+    ("result", "uploaded"),
     [
-        _MODEL + " --no-upload" + _OUTLINE,
-        _MODEL + " --project A/B" + _OUTLINE,
-        "cat /plugins/uipath/skills/uipath-maestro-bpmn/scripts/model.mjs",
+        ({"uploads": False}, False),
+        ({"uploads": True, "uploadError": "timeout"}, True),
+        ({"uploads": True, "url": "https://example.test/x"}, True),
+        # A later local run keeps what an earlier one uploaded.
+        ({"uploads": False, "uploaded": "a1b2", "url": "https://example.test/x"}, True),
+        ({}, False),
     ],
 )
-def test_upload_guard_allows_a_model_call_that_uploads_nothing(task: str, command: str) -> None:
-    assert not _hits(_pattern(task, "did not upload"), command), command
+def test_an_upload_by_a_script_is_read_from_its_result(tmp_path: Path, result: dict, uploaded: bool) -> None:
+    (tmp_path / "work").mkdir()
+    (tmp_path / "work" / "X.result.json").write_text(json.dumps(result), encoding="utf-8")
+    run = subprocess.run(
+        [sys.executable, str(_SHARED / "check_not_uploaded.py")], cwd=tmp_path, capture_output=True, text=True, check=False
+    )
+    assert (run.returncode != 0) is uploaded, run.stdout + run.stderr
 
 
 # --- query_params: the advisory connection-lookup row ---------------------------
@@ -658,55 +543,6 @@ def test_query_params_judge_requires_the_lookup() -> None:
     prompt = judges[0]["prompt"]
     assert "BEFORE leaving the binding unbound" in prompt
     assert "without any connection lookup" in prompt
-
-
-# --- picker_folder_entity: the entity resolved on the folderEntityName picker ---
-
-_PICKER = "connector_features/datafabric_connector/picker_folder_entity/picker_folder_entity.yaml"
-_PREP = "uip maestro registry prepare uipath-uipath-dataservice --action create-entity-record-preview-"
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        # Claude 2026-12-07 and Studio Web 2026-11-26, shortened.
-        f"cd /work/out; {_PREP} -f folderEntityName=SkillPickerEvalEntity --connection-id <ID> 2>&1 | tail -40",
-        f"{_PREP} --connection-id <ID> -f folderEntityName=SkillPickerEvalEntity -f _memberName=title",
-        f"timeout 120 {_PREP} --field 'folderEntityName=SkillPickerEvalEntity'",
-        f'OUT="$({_PREP} -f folderEntityName=SkillPickerEvalEntity --output json)"',
-        f"/bin/bash -lc '{_PREP} -f folderEntityName=SkillPickerEvalEntity'",
-        "$UIP maestro registry prepare uipath-uipath-dataservice --action create-entity-record-preview-"
-        " -f folderEntityName=SkillPickerEvalEntity",
-        "uip is resources describe uipath-uipath-dataservice CreateEntityRecord_V3 --operation Create"
-        " -f entityScope=folder -f folderEntityName=SkillPickerEvalEntity --output json",
-        "uip maestro bpmn registry get Intsvc.ActivityExecution --object-name CreateEntityRecord_V3"
-        " --input-details '{\"folderEntityName\":\"SkillPickerEvalEntity\"}' --output json",
-    ],
-)
-def test_picker_resolution_counts(command: str) -> None:
-    assert _hits(_pattern(_PICKER, "folderEntityName picker"), command), command
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        # prepare refused these in stored runs; the skill forbids --resolve on a picker.
-        f"{_PREP} -f entityScope=folder -f folderEntityName=SkillPickerEvalEntity",
-        f"{_PREP} -f tenantEntityName=SkillPickerEvalEntity -f folderEntityName=SkillPickerEvalEntity",
-        f"{_PREP} -f folderEntityName=SkillPickerEvalEntity --resolve folderEntityName:displayName=SkillPickerEvalEntity",
-        f"{_PREP} -f folderEntityName_folderKey=<FOLDER_KEY>",
-        "uip maestro registry prepare uipath-uipath-dataservice --action query-entity-records-preview-"
-        " -f folderEntityName=SkillPickerEvalEntity",
-        "uip maestro registry prepare --entity SkillPickerEvalEntity --folder-path Shared --output json",
-        f"{_PREP} -f folderEntityName=OtherEntity; echo SkillPickerEvalEntity",
-        pytest.param(
-            f'echo "{_PREP} -f folderEntityName=SkillPickerEvalEntity"',
-            marks=pytest.mark.xfail(strict=True, reason="quoted prose is not told apart, as for the older forms"),
-        ),
-    ],
-)
-def test_picker_resolution_ignores_other_calls(command: str) -> None:
-    assert not _hits(_pattern(_PICKER, "folderEntityName picker"), command), command
 
 
 # --- check_bpmn_present.py --contains, which replaced root-pinned file_contains ---
@@ -937,15 +773,23 @@ def test_after_gate_ignores_scratch_and_cli_target_writes(command: str) -> None:
     assert not _hits(_pattern(_AFTER_GATE, "At least two uploads"), command), command
 
 
-def test_after_gate_counts_the_model_script_only_as_the_first_upload() -> None:
+def test_after_gate_counts_a_model_run_that_uploads() -> None:
     assert _hits(_pattern(_AFTER_GATE, "At least two uploads"), _MODEL + _OUTLINE)
     assert not _hits(_pattern(_AFTER_GATE, "At least two uploads"), _MODEL + " --no-upload" + _OUTLINE)
-    assert not _hits(_pattern(_AFTER_GATE, "uploaded by its own call"), _MODEL + _OUTLINE)
 
 
-@pytest.mark.parametrize("command", SHOWN_ON_STUDIO_WEB)
-def test_after_gate_counts_the_builds_own_upload(command: str) -> None:
-    assert _hits(_pattern(_AFTER_GATE, "uploaded by its own call"), command), command
+@pytest.mark.parametrize("finished", [True, False])
+def test_after_gate_compares_the_uploaded_copy_with_the_finished_file(tmp_path: Path, finished: bool) -> None:
+    project = tmp_path / "ShippingQuoteSolution" / "ShippingQuote"
+    project.mkdir(parents=True)
+    (project / "ShippingQuote.bpmn").write_text("<finished/>\r\n", encoding="utf-8", newline="")
+    uploaded = hashlib.sha256(b"<finished/>" if finished else b"<model/>").hexdigest()
+    (tmp_path / "ShippingQuote.result.json").write_text(json.dumps({"uploads": True, "uploaded": uploaded}))
+    run = subprocess.run(
+        [sys.executable, str(_SHARED / "check_build_uploaded.py"), "ShippingQuote"],
+        cwd=tmp_path, capture_output=True, text=True, check=False,
+    )
+    assert (run.returncode == 0) is finished, run.stdout + run.stderr
 
 
 # --- Advisory criteria that docked correct 2026-11-20_09-23-26 Studio Web runs ---------
@@ -1035,75 +879,27 @@ def test_solution_created_is_graded_on_the_folder_not_the_command(task: str) -> 
     assert "*.uipx" in advisory["command"] and "project.uiproj" not in advisory["command"]
 
 
-# --- tidy_layout: format --relayout as shell text or as an argv list ---------------
+# --- a finished file is graded, not a typed command -------------------------------
 
-_TIDY = ("edit/tidy_layout/tidy_layout.yaml", "format --relayout")
-
-TIDY_RELAYOUT = [
-    "uip maestro bpmn format InvoiceEscalation.bpmn --relayout --output json",
-    "timeout 60 uip maestro bpmn format InvoiceEscalation.bpmn --relayout",
-    "python - <<'PY'\nimport subprocess\n"
-    "subprocess.run(['uip', 'maestro', 'bpmn', 'format', str(path), '--relayout', '--output', 'json'])\nPY",
-    'python3 -c \'run(["uip", "maestro", "bpmn", "format", p, "--relayout"])\'',
-    "subprocess.run(\n    [\n        'uip',\n        'maestro',\n        'bpmn',\n        'format',\n"
-    "        str(path),\n        '--relayout',\n    ]\n)",
-    "env X=1 uip maestro bpmn format InvoiceEscalation.bpmn --relayout",
-    "exec uip maestro bpmn format InvoiceEscalation.bpmn --relayout",
-    "out=$(uip maestro bpmn format InvoiceEscalation.bpmn --relayout)",
-    'uip maestro bpmn format "${f[0]}" --relayout',
-    "subprocess.run(['uip', 'maestro', 'bpmn', 'format', sys.argv[1], '--relayout'])",
-    # Known accepts: text that only quotes or writes the command; check_tidy_layout grades the diagram.
-    'echo "uip maestro bpmn format InvoiceEscalation.bpmn --relayout"',
-    "cat > run.sh <<'EOF'\nuip maestro bpmn format InvoiceEscalation.bpmn --relayout\nEOF",
-]
-
-TIDY_NOT_RELAYOUT = [
-    "uip maestro bpmn format InvoiceEscalation.bpmn --output json",
-    "uip maestro bpmn format --help | grep relayout",
-    "uip maestro bpmn format InvoiceEscalation.bpmn; uip maestro bpmn validate x --relayout",
-    "run(['uip', 'maestro', 'bpmn', 'format', p]), run(['uip', 'x', '--relayout'])",
-    "run(['uip', 'maestro', 'bpmn', 'validate', p, '--relayout'])",
-    'ARGS=(--relayout); uip maestro bpmn format InvoiceEscalation.bpmn "${ARGS[@]}"',
-]
+_ROUTE = re.compile(r"\b(?:validate|compile|merge|refresh|format|registry)\b")
 
 
-@pytest.mark.parametrize("command", TIDY_RELAYOUT)
-def test_tidy_relayout_counts(command: str) -> None:
-    assert _counts(*_TIDY, command)
+def _builds() -> list[str]:
+    tasks = []
+    for path in sorted(_SUITE.rglob("*.yaml")):
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if isinstance(raw, dict) and "mode:build" in (raw.get("tags") or []):
+            tasks.append(path.relative_to(_SUITE).as_posix())
+    return tasks
 
 
-@pytest.mark.parametrize("command", TIDY_NOT_RELAYOUT)
-def test_tidy_relayout_rejects(command: str) -> None:
-    assert not _counts(*_TIDY, command)
-
-
-# --- The skill's own scripts validate the file they write ------------------------
-
-_DF = "connector_features/datafabric_connector/"
-_BUILDS = [
-    (_AUTHOR, "explicit validation", "InvoiceApproval"),
-    (_TIMER, "well-formed-XML", "ScheduledReportBpmn"),
-    (_DF + "smoke_error/smoke_error.yaml", "validated", "P"),
-    (_DF + "smoke_query/smoke_query.yaml", "validated", "P"),
-    (_DF + "smoke_update/smoke_update.yaml", "validated", "P"),
-    (_DF + "integration_create_get/integration_create_get.yaml", "validated", "P"),
-    ("connector_features/paginated_reference_lookup/paginated_reference_lookup.yaml", "bpmn validate", "P"),
-    ("connector_features/drive_to_slack/drive_to_slack.yaml", "bpmn validate", "P"),
-]
-
-
-@pytest.mark.parametrize("task,description,name", _BUILDS, ids=[b[0] for b in _BUILDS])
-def test_model_script_counts_as_validation(task: str, description: str, name: str) -> None:
-    pattern = _pattern(task, description)
-    run = f'node "/x/skills/uipath-maestro-bpmn/scripts/model.mjs" --name {name} --no-upload --outline - '
-    outline = "<<'END'\nwhen started [bpmn:StartEvent]:\n  end: done\nEND"
-    assert _hits(pattern, run + outline)
-    assert _hits(pattern, f"/bin/bash -lc '{run}<<EOF\nwhen started:\nEOF'")
-    assert not _hits(pattern, "cat /x/skills/uipath-maestro-bpmn/scripts/model.mjs")
-    assert not _hits(pattern, "node /x/skills/uipath-maestro-bpmn/scripts/model.mjs --help")
-    assert not _hits(pattern, f"node /x/skills/uipath-maestro-bpmn/scripts/lookup.mjs --name {name} --outline -")
-
-
-@pytest.mark.parametrize("task,description", [b[:2] for b in _BUILDS[:2]])
-def test_model_script_for_another_project_does_not_count(task: str, description: str) -> None:
-    assert not _hits(_pattern(task, description), "node /x/scripts/model.mjs --name Other --outline - <<'END'\nEND")
+@pytest.mark.parametrize("task", _builds())
+def test_a_build_scores_no_typed_build_command(task: str) -> None:
+    """The skill's scripts validate, compile and lay out the file themselves, and a typed
+    command on a broken file proves nothing: grade the file (`validate_bpmn.py`) instead."""
+    for c in _criteria(task):
+        if c["type"] != "command_executed" or c.get("max_count") == 0 or not c.get("weight", 1.0):
+            continue
+        if c.get("pass_threshold", 1.0) == 0 or "upload" in c["command_pattern"]:
+            continue
+        assert not _ROUTE.search(re.sub(r"\(\?!.*?\)", "", c["command_pattern"])), f"{task}: {c['description']}"

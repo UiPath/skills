@@ -1,59 +1,56 @@
 #!/usr/bin/env python3
-"""Verify raw registry JSON covers the RPA-job and receive-message types.
+"""``elements.md`` answers each need with an element that exists.
 
-The agent saves the raw CLI output of its registry commands into
-`registry-evidence/`. This checker parses only that raw output, so the task
-cannot pass by writing a prose summary of the expected extension types — the
-registry commands must actually have been run and their output preserved.
+Each need has its own line. A line may explain itself, but every element type it
+names must be in the registry, so an invented name fails even beside a right one.
 """
 
 from __future__ import annotations
 
 import json
+import re
+import subprocess
 import sys
 from pathlib import Path
 
-# Expected extension types the discovery loop must surface in raw registry
-# output. Not disclosed to the agent in the prompt — it must discover them.
-REQUIRED_TYPES = {
-    "RPA job": "Orchestrator.StartJob",
-    "receive internal message": "Maestro.ReceiveMessageEvent",
+NEEDS = {
+    "the RPA robot": (r"\brobot|\bRPA\b", {"Orchestrator.StartJob"}),
+    "the message from another process": (r"\bmessage\b.*\bprocess|\bprocess\w*\b.*\bmessage", {"Maestro.ReceiveMessageEvent"}),
+    "the Slack post": (r"\bslack\b", {"Intsvc.ActivityExecution"}),
 }
+NAME = re.compile(r"\b(?:A2A|Actions|BPMN|ConversationalService|IXP|Intsvc|Maestro|Orchestrator|Queue)\.[A-Z]\w+")
+
+
+def registry() -> set[str]:
+    run = subprocess.run(
+        ["uip", "maestro", "bpmn", "registry", "list", "--limit", "-1", "--output", "json"],
+        capture_output=True, text=True, timeout=75, check=False,
+    )
+    try:
+        rows = json.loads(run.stdout)["Data"]["ExtensionTypes"]
+    except (ValueError, KeyError, TypeError):
+        sys.exit(f"FAIL: could not read the registry to grade against: {run.stdout[-300:]}{run.stderr[-300:]}")
+    return {row["ExtensionType"] for row in rows}
+
+
+def grade(text: str, known: set[str]) -> list[str]:
+    wrong = [f"{name} does not exist" for name in sorted(set(NAME.findall(text)) - known)]
+    lines = [line for line in text.splitlines() if NAME.search(line)]
+    for need, (about, right) in NEEDS.items():
+        named = {n for line in lines if re.search(about, line, re.IGNORECASE) for n in NAME.findall(line)}
+        if not named & right:
+            wrong.append(f"{need}: expected {' or '.join(sorted(right))}, the line names {sorted(named) or 'nothing'}")
+    return wrong
 
 
 def main() -> None:
-    evidence = Path("registry-evidence")
-    if not evidence.is_dir():
-        sys.exit("FAIL: registry-evidence directory missing")
-
-    files = [p for p in evidence.rglob("*.json") if p.is_file()]
-    if not files:
-        sys.exit("FAIL: registry-evidence directory has no raw JSON files")
-
-    body_parts: list[str] = []
-    for path in files:
-        try:
-            text = path.read_text(encoding="utf-8", errors="ignore")
-            json.loads(text)
-            body_parts.append(text)
-        except json.JSONDecodeError as exc:
-            sys.exit(f"FAIL: registry evidence file is not valid JSON: {path}: {exc}")
-        except OSError as exc:
-            sys.exit(f"FAIL: could not read {path}: {exc}")
-    body = "\n".join(body_parts)
-
-    missing = [
-        f"{label} ({token})"
-        for label, token in REQUIRED_TYPES.items()
-        if token not in body
-    ]
-    if missing:
-        sys.exit(f"FAIL: registry evidence missing required extension types: {missing}")
-
-    print(
-        f"OK: registry-evidence covers {', '.join(REQUIRED_TYPES.values())} "
-        f"across {len(files)} raw output files"
-    )
+    answer = Path("elements.md")
+    if not answer.is_file():
+        sys.exit("FAIL: elements.md is missing")
+    wrong = grade(answer.read_text(encoding="utf-8"), registry())
+    if wrong:
+        sys.exit("FAIL: " + "; ".join(wrong))
+    print("OK: each need has its element, and every name exists")
 
 
 if __name__ == "__main__":
