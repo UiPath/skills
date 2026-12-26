@@ -71,3 +71,21 @@ success_criteria:
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
+
+  # TEST ONLY, not for main: one line for the job log, for passing answers too
+  - type: run_command
+    description: "MEASURE: needs"
+    command: "python3 $REFERENCE_DIR/requests/_checks/measure.py fridge needs"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 0
+    pass_threshold: 1.0
+
+  # TEST ONLY, not for main: one line for the job log, for passing answers too
+  - type: run_command
+    description: "MEASURE: made"
+    command: "python3 $REFERENCE_DIR/requests/_checks/measure.py fridge made"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 0
+    pass_threshold: 1.0

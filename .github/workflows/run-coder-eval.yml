@@ -508,7 +508,7 @@ jobs:
         id: prep
         env:
           SKILLS_REPO_PATH:         ${{ github.workspace }}
-          BASE_SHA:                 4c87dbb30ffdd4bd0ecd2545aa4256987296dace
+          BASE_SHA:                 a188bf707f797a977ce5c323af00dbb07f229ad0
           API_BACKEND:              bedrock
           AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
           AWS_REGION:               ${{ vars.AWS_REGION }}
@@ -589,8 +589,7 @@ jobs:
           seeded_experiment="$RUNNER_TEMP/nightly-seeded.yaml"
           python3 ../.github/scripts/seed-nightly-experiment.py \
             experiments/nightly.yaml "$seeded_experiment" || exit 1
-          # TEST ONLY, not for main: compare two versions of the skill in one run. "new" and "new-again" are the same
-          # files, so the gap between those two is what chance alone does.
+          # TEST ONLY, not for main: compare the skill on main with the new one in one run, two answers each.
           base_dir="$RUNNER_TEMP/skills-base"; mkdir -p "$base_dir"
           git -C .. fetch -q --depth 1 origin "$BASE_SHA" && git -C .. archive "$BASE_SHA" | tar x -C "$base_dir" || exit 1
           python3 - "$seeded_experiment" "$SKILLS_REPO_PATH" "$base_dir" <<'PY' || exit 1
@@ -599,9 +598,9 @@ jobs:
           text, old = open(path, encoding='utf-8').read(), 'variants:\n  - variant_id: default'
           assert text.count(old) == 1
           arm = lambda name, root: f'  - variant_id: {name}\n    agent:\n      plugins:\n        - type: local\n          path: "{root}"\n'
-          open(path, 'w', encoding='utf-8').write(text.replace(old, 'variants:\n' + arm('base', base) + arm('new', new) + arm('new-again', new)))
+          open(path, 'w', encoding='utf-8').write(text.replace(old, 'variants:\n' + arm('base', base) + arm('new', new)))
           PY
-          args=(-e "$seeded_experiment" --repeats 3)
+          args=(-e "$seeded_experiment" --repeats 2)
 
           # Tenant coordinates for live e2e graders (escalation_is.py
           # configured_target). Non-secret, read from ~/.uipath/.auth. The login
@@ -1043,6 +1042,13 @@ jobs:
           for r in rows:
               print(f"{r.get('task_id','?')}: {r.get('final_status','?')}")
               print('TIMING ' + json.dumps({k: r.get(k) for k in ('variant_id', 'task_id', 'final_status', 'started_at', 'completed_at', 'duration_seconds', 'setup_ms', 'grading_ms', 'weighted_score', 'iteration_count', 'model_used')}))
+          for p in sorted(pathlib.Path(sys.argv[1]).rglob('task.json')):
+              r = json.loads(p.read_text(encoding='utf-8'))
+              log = p.with_name('task.log')
+              for x in log.read_text(encoding='utf-8', errors='replace').splitlines() if log.is_file() else []:
+                  for w in ('NEEDS ', 'MADE '):
+                      if '(informational)' in x and '): ' + w in x:
+                          print('MEASURE ' + json.dumps({'variant_id': r.get('variant_id'), 'task_id': r.get('task_id'), 'started_at': r.get('started_at'), 'line': x.split('): ', 1)[1][:200]}))
           # TEST ONLY, not for main: why each task failed, from the scrubbed files the artifact holds.
           for p in sorted(pathlib.Path(sys.argv[1]).rglob('task.json')):
               r = json.loads(p.read_text(encoding='utf-8'))
