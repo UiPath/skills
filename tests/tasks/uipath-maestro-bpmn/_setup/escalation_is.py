@@ -4,7 +4,7 @@
 Holds the tenant targets, connection discovery, Jira reads and deletes, Slack
 deletes, and the cleanup journal helpers (`record_created_id`,
 `journal_slack_posts`, `journal_slack_posts_in_log`) the graders and the
-post_run teardown share. CLI plumbing comes from `_shared/bpmn_live.py`.
+post_run teardown share. CLI calls come from `_shared/bpmn_live.py` in a check, else from `uip_calls.py`.
 
 Assumes `uip` is on PATH and logged in and that the connections exist — this
 is a tenant-gated e2e task.
@@ -19,23 +19,19 @@ import sys
 import time
 from pathlib import Path
 
-# Walk up to the directory that holds `_shared` so the import works regardless
-# of how deep this task lives under tests/tasks/uipath-maestro-bpmn/.
-_directory = os.path.dirname(os.path.abspath(__file__))
-while _directory != os.path.dirname(_directory) and not os.path.isdir(
-    os.path.join(_directory, "_shared")
-):
-    _directory = os.path.dirname(_directory)
-sys.path.insert(0, _directory)
+# A check has loaded the suite's live helpers by now, so both share one CheckFailure. As a
+# pre_run or post_run script this file stands alone, on the copy beside it.
+_calls = sys.modules.get("_shared.bpmn_live")
+if _calls is None:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import uip_calls as _calls
 
-from _shared.bpmn_live import (  # noqa: E402
-    CheckFailure,
-    delete_target_is_absent,
-    element_output_records,
-    get_ci,
-    payload_data,
-    run_cli,
-)
+CheckFailure = _calls.CheckFailure
+delete_target_is_absent = _calls.delete_target_is_absent
+element_output_records = _calls.element_output_records
+get_ci = _calls.get_ci
+payload_data = _calls.payload_data
+run_cli = _calls.run_cli
 
 JIRA_CONNECTOR = "uipath-atlassian-jira"
 SLACK_CONNECTOR = "uipath-salesforce-slack"

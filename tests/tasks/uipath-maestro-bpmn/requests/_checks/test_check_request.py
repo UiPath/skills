@@ -78,6 +78,14 @@ def test_what_is_not_met_is_named(tmp_path: Path) -> None:
     assert 0 <= float(lines[0]) < 1 and lines[1].startswith("not met: ")
 
 
+def test_a_message_that_names_the_list_is_still_a_message(tmp_path: Path) -> None:
+    built = (BUILT / "tools" / "right.bpmn").read_text(encoding="utf-8")
+    assert 'name="Email IT desk"' in built
+    path = tmp_path / "ToolLoans.bpmn"
+    path.write_text(built.replace('name="Email IT desk"', 'name="Email IT desk that the Airtable list failed"'), encoding="utf-8")
+    assert [what for _, what, met in judge("tools", path) if not met] == []
+
+
 HEAD = (
     '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn">'
     '<bpmn:process id="p">'

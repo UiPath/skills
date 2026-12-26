@@ -40,9 +40,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "_setup"))  # escalation_is (which also wires up _shared)
+_SUITE_DIR = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, _SUITE_DIR)
+sys.path.insert(0, os.path.join(_SUITE_DIR, "_setup"))
+from _shared import bpmn_check, bpmn_live  # noqa: E402  (before escalation_is, which then shares it)
 import escalation_is  # noqa: E402
-from _shared import bpmn_check, bpmn_live  # noqa: E402
 from _shared.bpmn_live import (  # noqa: E402
     BPMN_NS,
     CheckFailure,
