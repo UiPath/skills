@@ -108,7 +108,7 @@ A field name also cannot equal its entity name, ignoring case.
 | `new`, `internal`, `class` | refused | refused | refused |
 | `New`, `Internal`, `Class` | refused | refused | **ok** — this validator is case-sensitive |
 
-**Reserved field names** (case-insensitive): `Id`, `CreatedBy`, `CreateTime`, `UpdatedBy`, `UpdateTime`, `RecordOwner`, `Version`
+**Reserved field names** (case-insensitive): `Id`, `CreatedBy`, `CreateTime`, `UpdatedBy`, `UpdateTime`, `RecordOwner`
 
 Within one create/add batch, field names and effective display names must each be unique ignoring case. An entity supports at most 10 `MULTILINE_MAX` fields.
 
@@ -136,7 +136,7 @@ Within one create/add batch, field names and effective display names must each b
 | `displayName` | string, default name | Max 128 chars |
 | `description` | string, default `""` | Max 512 chars |
 | `isRequired` | boolean, default `false` | Required on insert |
-| `isUnique` | boolean, default `false` | Unique across records; immutable after creation |
+| `isUnique` | boolean, default `false` | Unique across records; after creation it can be turned off, never on |
 | `isRbacEnabled` | boolean, default `false` | Field RBAC |
 | `isEncrypted` | boolean, default `false` | Encrypted at rest |
 | `defaultValue` | string | Always a string representation |
@@ -272,7 +272,7 @@ Response: `{ Code: "EntityUpdated", Data: { Id, RemovedFields: ["<name>"], Reaso
 | Operation | Action |
 |---|---|
 | Change a field data type | Type is fixed at creation and cannot change via `updateFields`. |
-| Toggle existing `isUnique` (either direction) | Immutable. `updateFields` with `isUnique: true/false` returns `Result: Success` but silently ignores it; UI disables the toggle. To enforce uniqueness: confirm recreation, `removeFields` (drops values; Rule 11), then `addFields` with `isUnique: true`. Do not report success; verify with `entities get` as described in [Verify-after-update — never trust the Success response alone](#verify-after-update--never-trust-the-success-response-alone). |
+| Turn on `isUnique` for an existing field | `updateFields` with `isUnique: true` is refused by the CLI, because the platform ignores it. (`isUnique: false` works.) To enforce uniqueness: confirm recreation, `removeFields` (drops values; Rule 11), then `addFields` with `isUnique: true`. Do not report success; verify with `entities get` as described in [Verify-after-update — never trust the Success response alone](#verify-after-update--never-trust-the-success-response-alone). |
 | Reserved field/entity keyword | C#/VB keywords return `RESERVED_LANGUAGE_KEYWORDS`; entity and field names are also checked against the 103 Apache Calcite SQL words (`Order`, `Group`, `Case`, `Date`, `Row`, `Select`, …), while `Status`, `Key` and `Type` work. Surface the actual error and request a domain-specific rename. |
 | Rename an entity | Entity `name` is fixed. `entities update` changes only `displayName`/`description`; top-level `name` is rejected. Create a new entity instead. |
 
@@ -312,11 +312,11 @@ uip df entities update <entity-id> \
   --output json
 ```
 
-Supported keys: `id` (required), `displayName`, `description`, `isRequired`, `isRbacEnabled`, `isEncrypted`, `defaultValue`, `lengthLimit`, `maxValue`, `minValue`, `decimalPrecision`; constraints follow [Advanced Field Constraints](#advanced-field-constraints). `isUnique` is not updateable and is silently ignored as described in [Not Supported](#not-supported); recreate the field (`removeFields` → `addFields` with `isUnique: true`) to add or remove uniqueness — with explicit user confirmation, since `removeFields` drops every existing value in the column.
+Supported keys: `id` (required), `displayName`, `description`, `isRequired`, `isUnique` (`false` only), `isRbacEnabled`, `isEncrypted`, `defaultValue`, `lengthLimit`, `maxValue`, `minValue`, `decimalPrecision`; constraints follow [Advanced Field Constraints](#advanced-field-constraints). `isUnique: false` removes uniqueness and cannot be undone, so confirm it with the user. To add uniqueness, recreate the field (`removeFields` → `addFields` with `isUnique: true`; see [Not Supported](#not-supported)) — with explicit user confirmation, since `removeFields` drops every existing value in the column.
 
 #### Verify-after-update — never trust the Success response alone
 
-After **every** `updateFields`, run `entities get <entity-id> --output json` and compare every attempted key with the response. If any differs, surface it verbatim, e.g. *"The platform accepted the request but did not apply `isUnique: true` on field X — that toggle is immutable after creation."* Do not report application based only on exit code 0.
+After **every** `updateFields`, run `entities get <entity-id> --output json` and compare every attempted key with the response. If any differs, surface it verbatim, e.g. *"The platform accepted the request but did not apply `isEncrypted: true` on field X."* Do not report application based only on exit code 0.
 
 ### Supported `entities update` Body Keys
 
