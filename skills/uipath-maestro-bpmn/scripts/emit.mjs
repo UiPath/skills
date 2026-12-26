@@ -80,16 +80,32 @@ function fields(code, known) {
 
 // a step's own gap, as the user is asked about it
 const LACKS = { 'no script yet': 'what it should work out', 'no URL yet': 'the address it calls', 'no correlation reference yet': 'what tells the message for this case from the others, such as an order number' };
+// A button is called what the person's language calls it, when nothing but the conditions reads it.
+function answers(ir, T) {
+  const every = all(ir), elsewhere = new Set(reads(ir, [], false).map((n) => n.split('.')[0])), conds = every.flatMap((s) => [...(s.arms ?? []).filter((a) => a.text && a.kw !== 'else').map((a) => [a, 'text']), ...(s.until ? [[s, 'until']] : [])]);
+  for (const name of new Set(every.filter((s) => s.t === 'task' && s.out && (s.el?.variantOf ?? s.el?.id) === 'Actions.HITL').map((s) => s.out))) {
+    const asks = every.filter((s) => setsOf(s).includes(name)), mine = conds.filter(([o, k]) => new RegExp(`(?<![\\w.])${name}(?!\\w)`).test(o[k]));
+    if (elsewhere.has(name) || ir.held?.has(name) || asks.some((s) => (s.el?.variantOf ?? s.el?.id) !== 'Actions.HITL') || mine.some(([o, k]) => !condition(o[k]) || condition(o[k]).js)) continue;
+    const used = [...new Set([...mine.flatMap(([o, k]) => condition(o[k]).values[name] ?? []), ...asks.flatMap((s) => s.buttons ?? [])])], to = new Map(used.map((w) => [w, T.answer(w) ?? w]));
+    if (new Set([...to.values()].map((x) => x.toLowerCase())).size !== new Set(used.map((x) => x.toLowerCase())).size) continue;
+    const swap = (text) => [...to].reduce((s, [w, x]) => (w === x ? s : s.replace(new RegExp(`(?<![\\p{L}\\d_.])${w}(?![\\p{L}\\d_.])`, 'gu'), x)), text);
+    for (const [o, k] of mine) { o[k] = swap(o[k]); if (o.says) o.says = swap(o.says); }
+    for (const s of asks) if (s.buttons) s.buttons = s.buttons.map((w) => to.get(w) ?? w);
+  }
+}
 // The names the scripts made up, in the language of the outline's own.
 function translate(ir, T) {
   if (ir.end === 'Done') ir.end = T.done;
+  // a condition written as code has words of its own in front, or shows the code
+  const shown = (said, text) => (/\bjs:/.test(text) ? (said === says(text) && !/^.+?,\s*js:/.test(text) ? said : T.says(said)) : T.says(said, condition(said) ?? condition(text)));
+  answers(ir, T);
   for (const s of all(ir)) {
     const m = /^(Set|For each) (.+)$/.exec(s.label ?? ''), wait = s.t === 'task' && !/\[/.test(s.src ?? '') && /^wait (for |until )?(.+)$/i.exec(s.label ?? '');
     if ((s.t === 'set' || s.script) && m) s.label = short(T.set(m[2])); else if (s.t === 'loop' && m) s.label = short(T.each(m[2]));
     else if (wait) s.label = short(wait[1] ? T[/for/i.test(wait[1]) ? 'awaits' : 'until'](wait[2]) : T.wait((s.soon ? null : T.time(s.timer)) ?? wait[2]));
     else if (s.t === 'end' && s.label === 'Done') s.label = T.done; else if (s.t === 'end' && s.label === 'Stopped') s.label = T.stopped;
-    if (s.arms) for (const a of s.arms) if (a.kw && a.kw !== 'else') a.says = T.says(a.says ?? a.text); else if (a.kw) a.says = T.otherwise; else if (typeof a.timer === 'string' && !a.soon) { a.message ??= a.event; a.event = T.time(a.timer) ?? a.event; }
-    if (s.until) s.says = T.says(s.says ?? says(s.until));
+    if (s.arms) for (const a of s.arms) if (a.kw && a.kw !== 'else') a.says = shown(a.says ?? a.text, a.text); else if (a.kw) a.says = T.otherwise; else if (typeof a.timer === 'string' && !a.soon) { a.message ??= a.event; a.event = T.time(a.timer) ?? a.event; }
+    if (s.until) s.says = shown(s.says ?? says(s.until), s.until);
   }
   for (const h of [...ir.anywhere, ...all(ir).flatMap((s) => [...(s.handlers ?? []), ...(s.steps ?? []).filter((k) => k.t === 'handler')])]) {
     if (h.kind === 'timer') h.event = h.soon ? h.event.replace(/^(on timeout|after|on)\s+(?=\S)/i, '').replace(/^every\s+(.+)$/i, (_, x) => T.every(x)) : h.timer?.cycle ? T.every(T.time(h.timer.cycle.slice(2))) : T.time(h.timer) ?? h.event.replace(/^(on timeout|after)\s+/i, '');
