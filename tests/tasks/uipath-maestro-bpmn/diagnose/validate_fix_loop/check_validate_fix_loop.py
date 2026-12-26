@@ -2,8 +2,9 @@
 """The repair fixes both causes and changes nothing else.
 
 The fixture reads an undeclared variable on one path and has no condition on the
-other. Each path must decide on ``amount`` at 1000 the way the request says, with
-no default path, and everything but the two conditions stays as it was.
+other. Each path must decide at 1000 the way the request says, with no default path,
+and everything but the two conditions stays as it was. The amount is ``claimAmount``,
+which the start fills: only the start can read the input itself.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from _shared.bpmn_check import NS, parse_bpmn  # noqa: E402
 from _shared.edit_check import by_id, canonical, fail, load_original  # noqa: E402
 
-AMOUNT = r"vars\.(?:Var_Amount|amount)\b"
+AMOUNT = r"vars\.(?:Var_ClaimAmount|claimAmount)\b"
 PATHS = {"Flow_Manager": {999: False, 1000: False, 1001: True}, "Flow_Auto": {999: True, 1000: True, 1001: False}}
 
 
@@ -38,7 +39,7 @@ def holds(text: str, amount: int) -> bool:
     python = python.replace("&&", " and ").replace("||", " or ").replace("===", "==").replace("!==", "!=")
     python = re.sub(r"!(?!=)", " not ", python)
     if not re.fullmatch(r"(?:\d|\.|\s|[()<>=!]|and|or|not)+", python):
-        fail(f"condition {text!r} reads something other than the declared amount")
+        fail(f"condition {text!r} reads something other than the amount the process holds")
     return bool(eval(python.strip()))  # noqa: S307  only digits, comparisons and and/or/not get here
 
 

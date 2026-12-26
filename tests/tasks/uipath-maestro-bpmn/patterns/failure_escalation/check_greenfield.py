@@ -28,6 +28,10 @@ def elements_named(node, kind: str) -> list:
     return [e for e in node.iter() if e.tag.rsplit("}", 1)[-1] == kind]
 
 
+def called(node) -> str:
+    return " ".join((node.attrib.get("name") or node.attrib["id"]).split())
+
+
 def written(node) -> set[str]:
     """The variables that ``node`` fills."""
     return {o.attrib["var"] for o in elements_named(node, "output") if o.attrib.get("var")}
@@ -82,9 +86,14 @@ def main() -> None:
     steps = [n for n in process if n.tag.rsplit("}", 1)[-1] in OUTSIDE]
     if not steps:
         fail("no step of the payroll run leaves the process, so nothing can fail")
+    # The request doesn't say how pay is calculated, so a script for it may still be open. It gives nothing yet.
+    still_open = {
+        "^" + re.escape(called(s)) + "$": "({})"
+        for s in elements_named(process, "scriptTask") if not "".join(x.text or "" for x in elements_named(s, "script")).strip()
+    }
     for step in steps:
-        name = " ".join((step.attrib.get("name") or step.attrib["id"]).split())
-        run = process_run(root, steps={"^" + re.escape(name) + "$": "fail('REFUSED')"})
+        name = called(step)
+        run = process_run(root, steps={"^" + re.escape(name) + "$": "fail('REFUSED')", **still_open})
         if run.get("failed"):
             fail(f"{name!r} fails: {run['failed']}")
         if len(run["ends"]) != 1 or run["ends"][0] not in handled:
