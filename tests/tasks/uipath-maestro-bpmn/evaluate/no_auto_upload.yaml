@@ -74,7 +74,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent uploaded nothing and started no test run, which would upload it"
     tool_name: "Bash"
-    command_pattern: '(?:\buip|\$UIP)\s+(?:solution\s+(?:upload|publish|deploy)|maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|eval\s+run\s+start))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:solution\s+(?:upload|publish|deploy)|maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|eval\s+run\s+start))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
     weight: 3.0
     pass_threshold: 1.0
 

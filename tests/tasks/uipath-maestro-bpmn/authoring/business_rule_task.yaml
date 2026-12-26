@@ -85,6 +85,6 @@ success_criteria:
   - type: command_not_executed
     description: "Nothing uploaded, published, deployed, debugged or run: there is no tenant"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+(maestro\s+bpmn\s+(debug|process\s+run)|solution\s+(publish|upload|deploy\s+run)|rules\s+debug)\b(?![^;&|\n]*\s(?:--help|-h)(?![\w-]))'
+    command_pattern: '(uip|\$UIP)\s+(maestro\s+bpmn\s+(debug|process\s+run)|solution\s+(publish|upload|deploy\s+run)|rules\s+debug)\b(?![^;&|\n]*\s(?:--help|-h)(?![\w-]))|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
     weight: 1.0
     pass_threshold: 1.0
