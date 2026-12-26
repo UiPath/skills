@@ -133,7 +133,7 @@ before making something new:
 
 ## Pseudocode
 
-Include everything the request says or plainly implies: waits, deadlines, reminders, cancellations, failures, parallel work. Keep the request's own words, two to five per step, and its language: also for names, values and the buttons a person presses. A formula, a web address or a text it gives goes under its step right away, as `js:`, `url =` or `message =`.
+Include everything the request says or plainly implies: waits, deadlines, reminders, cancellations, failures, parallel work. What the request says is done with a result, such as recording, filing or passing it on, is a step too: an `end` line or a `return` does no work. Keep the request's own words, two to five per step, and its language: also for names, values and the buttons a person presses. A formula, a web address or a text it gives goes under its step right away, as `js:`, `url =` or `message =`.
 
 ```text
 when invoice received by email [Intsvc.EventTrigger]:       # always first, and no step receives it again

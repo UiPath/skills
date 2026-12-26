@@ -326,6 +326,10 @@ function whole(ir, every) {
 function unread(ir, every, held) {
   const read = new Set(reads(ir).map((n) => n.split('.')[0])), said = (ir.maybeEmpty ?? []).join('\n'), lost = new Map();
   for (const s of every) if (s.t === 'set' && s.out && !s.until && !read.has(s.out.split('.')[0]) && !held.has(s.out) && !new RegExp(`(^|\\n|, )${s.out}\\b`).test(said)) lost.set(s.out, [...(lost.get(s.out) ?? []), s.n]);
+  // an answer that was given a name, or an approval, in the last step before an end, and nothing uses
+  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
+    if (s.t === 'task' && s.el?.id?.startsWith('Actions.HITL') && (s.out || s.el.id.endsWith('|quick')) && (!list[i + 1] || list[i + 1].t === 'end') && !setsOf(s).some((n) => read.has(n.split('.')[0]))) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}: nothing uses what the person answers. When the request says what happens with it, such as keeping it or telling someone, add that as a step after it)`);
+  });
   for (const [n, at] of lost) (ir.maybeEmpty ??= []).push(`${n} (set at line ${at.join(', ')}, and nothing reads or returns it: when it is the result, write "return ${n}" under the "end:" of the whole process, else read it in a step or leave it out)`);
 }
 
@@ -374,7 +378,10 @@ function kept(s) {
   const has = gives(s.script), none = !has && fieldless(s.script), errors = [];
   for (const x of [...s.sets]) {
     if (has?.has(x.from.split('.')[0])) continue;
-    const from = x.from.replace(/^(?:(?:result|response|output)(?:\.|$))+/i, ''), all_ = !from || (none && s.sets.length === 1 && [x.name, s.out].includes(from));
+    let from = x.from; const path = /^result\.response\.(.+)/.exec(from)?.[1];
+    if (has?.has(path?.split('.')[0])) from = path;
+    while (/^(result|response|output)(\.|$)/i.test(from) && !has?.has(from.split('.')[0])) from = from.replace(/^\w+\.?/, '');
+    const all_ = !from || (none && s.sets.length === 1 && [x.name, s.out].includes(from));
     if (all_) { if (!s.out || s.out === x.name) { s.out = x.name; s.keep = null; s.sets = s.sets.filter((y) => y !== x); } else x.from = null; continue; }
     x.from = from;
     const root = from.split('.')[0];

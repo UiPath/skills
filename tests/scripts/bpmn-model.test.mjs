@@ -2115,6 +2115,7 @@ test("what a script gives is kept whole when the outline says so, and a field it
   assert.match(s(object, "upper <- result.names").source, /"upper": "=result\.response\.names"/);
   assert.match(s(object, "upper <- people").errors.join(), /gives no "people"; it gives names, total/);
   assert.match(s("return { result: 1 }", "upper <- result").source, /=result\.response\.result"/);
+  for (const x of ["result.response", "response", "result.response.response"]) assert.match(s("return { response: people }", `upper <- ${x}`).source, /"upper": "=result\.response\.response"/, x);
   assert.match(s("return people[0]", "upper <- name").source, /=result\.response\.name"/, "what isn't known is not refused");
 });
 
@@ -2123,4 +2124,14 @@ test("a step still open after the user answered is to be settled, not only repor
   s.run(args, { FAKE_LOGIN: "Logged in", FAKE_BUILT: "<one/>" }, o);
   const next = s.run(args, { FAKE_LOGIN: "Logged in", FAKE_BUILT: "<one/>", FAKE_CLOUD: "<one/>" }, o).json().next;
   assert.match(next, /told you to decide is never left open/); assert.match(next, /Otherwise your whole reply/);
+});
+
+test("a person's answer that nothing uses before the end is reported", () => {
+  const list = { ...LIST, Entries: [...LIST.Entries, el("Actions.HITL|quick", [at("step", "bpmn:UserTask")])] };
+  const s = (step, after = "") => build(`when claim arrives [bpmn:StartEvent]:\n  take claim id\n  ${step}\n    show claim id\n${after}  end: done`, list).ir.openValues.join("\n");
+  const told = /nothing uses what the person answers/;
+  assert.match(s("decision = approve claim [Actions.HITL]"), told);
+  assert.match(s("approve claim [Actions.HITL|quick]"), told);
+  assert.doesNotMatch(s("decision = approve claim [Actions.HITL]", "  record answer [BPMN.ScriptTask]\n    js: return vars.decision\n"), told);
+  assert.doesNotMatch(s("specialist handles claim [Actions.HITL]"), told, "work a person does needs no step after it");
 });
