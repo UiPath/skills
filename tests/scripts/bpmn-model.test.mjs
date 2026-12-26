@@ -1811,6 +1811,7 @@ test("a word in quotes, or one a person presses, stays text beside a value of th
 test("a deadline leaves a repeat only when what it sets is what the repeat waits for", () => {
   const s = (set, until) => build(`when run starts [bpmn:StartEvent]:\n  repeat:\n    wait for first of:\n      on reply arrives:\n        answer = "yes"\n      on timeout 1 day:\n        nudge ${T}\n      on timeout 5 days:\n        escalate ${T}\n        answer = "${set}"\n  until ${until}\n  A ${T}`, EVERY);
   assert.equal(s("expired", "answer is expired or yes").errors, undefined);
+  assert.match(build(`when run starts [bpmn:StartEvent]:\n  answer = "none"\n  repeat:\n    wait for first of:\n      on reply arrives:\n        answer = "yes"\n      on timeout 2 days:\n        nudge ${T}\n      on timeout 14 days:\n        late = "yes"\n  until answer is yes\n  A ${T}`, EVERY).errors.join(), /never ends/, "what it sets is not what the repeat waits for");
   assert.match(s("late", "answer is yes").errors.join(), /never ends/);
   assert.match(s("yes", "answer is yes and checked is true").errors.join(), /never ends/);
 });
@@ -1845,4 +1846,27 @@ test("an answer such as \"within policy\" stays text, whatever its result is cal
     assert.deepEqual(ir.conditions.map((c) => c.text), [said], "asked, in the outline's own words"); assert.doesNotMatch(source, /when: "=js:[^"]* [<>]=? /);
   }
   assert.match(s(`verdict = check it ${RULE}`, "amount is not within limit", "amount (number), limit (number)").source, /vars\.amountIn > vars\.limitIn/);
+});
+
+test("a condition that holds a number and can't be read for certain is asked about, in the outline's own words", () => {
+  const s = (said, step = `r = get it ${T}`) => build(`when run starts [bpmn:StartEvent]:\n  take z\n  ${step}\n  if ${said}:\n    A ${T}`, JUDGED);
+  for (const said of ["r.score is a minimum of 500", "r.score is a maximum of 500", "r.score is from 100 to 500", "r.score is outside 100 to 500", "r.days is over 1 month", "r.score is past 500", "r.score exceeds the limit", "r.score is over the threshold"]) {
+    const { ir, source } = s(said); assert.deepEqual(ir.conditions.map((c) => c.text), [said]); assert.match(source, /Holds == \\"true\\"/);
+  }
+  for (const said of ["score is at least average", "risk.score is over the threshold", "risk.score is high"]) assert.deepEqual(s(said, `risk = score it ${T}\n    score (number) <- score`).ir.conditions.map((c) => c.text), [said]);
+  for (const [said, js] of [["r.days is over 30 days", "vars.r.days > 30"], ["r.tier is Tier 1", 'vars.r.tier == "Tier 1"'], ["r.level is level 2", 'vars.r.level == "level 2"'], ["r.code is A12", 'vars.r.code == "A12"'], ["r.day is 2026-01-02", 'vars.r.day == "2026-01-02"'], ['r.plan is "from 100 to 500"', 'vars.r.plan == "from 100 to 500"']]) {
+    const { ir, source } = s(said); assert.ok(source.includes(JSON.stringify(`=js:${js}`)), `${said}\n${source}`); assert.deepEqual(ir.conditions, []);
+  }
+});
+
+test("a name read with a word too many is asked about, and one nothing sets is told, also with no \"take\"", () => {
+  const s = (said) => build(`when run starts [bpmn:StartEvent]:\n  r = get it ${T}\n    days (number) <- days\n    amount (number) <- amount\n  if ${said}:\n    A ${T}`, EVERY).ir;
+  assert.deepEqual(s("amount > 500 and also days > 30").blanks, [{ step: "Run starts", lacks: "where also days comes from" }]);
+  assert.deepEqual([s("amount > 500 and colour is red").blanks, s("amount > 500 and colour is red").fromTheStart], [[], ["colour"]]);
+});
+
+test("a name of several words is kept and read as one, also as a field", () => {
+  const { source, ir } = build(`when run starts [bpmn:StartEvent]:\n  parcel = send it ${T}\n    tracking number <- trackingNumber\n  B ${T}\n    code = tracking number\n    english text = parcel.translated text\n  if tracking number is x:\n    A ${T}`, EVERY);
+  assert.match(source, /vars\.trackingNumber == \\"x\\"/); assert.doesNotMatch(ir.openValues.join(), /write the name of the value/);
+  const step = ir.paths[0].steps[1]; assert.deepEqual(step.values.map((x) => x.value), [{ name: "trackingNumber" }, { name: "parcel.translatedText" }]);
 });
