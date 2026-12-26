@@ -23,9 +23,11 @@ def flows(root):
 
 def main() -> None:
     root = load_bpmn(BPMN)
-    starts = elements(root, "startEvent")
+    # A step group has a start and an end of its own; only the process's own ones start and end the item.
+    own = {el for process in root.iter(f"{{{BPMN_NS}}}process") for el in process}
+    starts = [el for el in elements(root, "startEvent") if el in own]
     if len(starts) != 1:
-        fail(f"expected exactly one start event as the queue trigger, found {len(starts)}")
+        fail(f"expected exactly one start event as the queue trigger, found {len(starts)}{made_of(root)}")
 
     start_id = starts[0].attrib.get("id")
     if any(f.attrib.get("targetRef") == start_id for f in flows(root)):
@@ -81,7 +83,7 @@ def main() -> None:
     if branched < 3:
         fail(f"the item outcome has {branched} branches, expected succeeded, failed and retry-later{made_of(root)}")
 
-    ends = elements(root, "endEvent")
+    ends = [el for el in elements(root, "endEvent") if el in own]
     if len(ends) < 3:
         fail(f"expected a distinct ending per outcome, found {len(ends)} end events")
 
