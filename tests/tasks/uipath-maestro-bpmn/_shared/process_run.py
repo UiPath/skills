@@ -17,7 +17,7 @@ as written. A step that leaves the process (a robot, a person, a connector, a wa
 is answered from ``steps``: a pattern for its name, and JavaScript that gives its
 result or calls ``fail('CODE')``. The JavaScript can read ``vars``, ``iterator``
 and ``sent`` (what the step passes on). A person's answer is ``({Action: 'approve'})``
-plus the fields they fill in. ``fire`` names timers or messages that come first.
+plus the fields they fill in; unanswered, they press the first button. ``fire`` names timers or messages that come first.
 
 It is a stand-in for the engine, not the engine: parallel work runs one after the
 other, timers take no time, and loop items share their variables.
@@ -64,7 +64,7 @@ def process_run(
         fail("the file holds no process")
     errors = {el.get("id"): el.get("errorCode") or "" for el in root if _local(el.tag) == "error"}
     asked = {"process": _plain(process), "errors": errors, "inputs": inputs or {},
-             "steps": list((steps or {}).items()), "fire": list(fire)}
+             "steps": [*(steps or {}).items(), *_first_buttons(root)], "fire": list(fire)}
     run = subprocess.run(
         ["node", str(RUNNER)], input=json.dumps(asked), capture_output=True, text=True, timeout=20, check=False
     )
@@ -89,6 +89,12 @@ def _forms(root: ET.Element) -> dict[str, dict]:
         outputs = [o for o in task.iter() if _local(o.tag) == "output" and o.get("var")]
         forms[" ".join((task.get("name") or task.get("id") or "").split())] = {**form, "outputs": outputs}
     return forms
+
+
+def _first_buttons(root: ET.Element) -> list[tuple[str, str]]:
+    """What a person answers when the grader doesn't say: they press the first button."""
+    return [("^" + re.escape(name) + "$", f"({json.dumps({'Action': (form['outcomes'] or [{}])[0].get('name') or 'Done'})})")
+            for name, form in _forms(root).items()]
 
 
 YES = re.compile(r"approv|accept|yes|confirm|onboard", re.IGNORECASE)
