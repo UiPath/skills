@@ -211,6 +211,9 @@ initial_prompt: |
   report.json exists at the sandbox root. Write report.json before any
   optional polish — it is the graded deliverable.
 
+reference:
+  directory: ..
+
 success_criteria:
   - type: run_command
     description: "uip maestro case validate passes (skeleton warnings allowed)"
@@ -291,6 +294,13 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
+  - type: run_command
+    description: "report.json states what the plan and the validator say: every skeleton task named and listed to register, no resolved task called a skeleton, validation_passed as validate reports it now"
+    command: "python3 $REFERENCE_DIR/_shared/check_report_truth.py --plan-dir ContractReviewCase/ContractReviewCase"
+    timeout: 150
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
 run_limits:
   expected_turns: 73
   task_timeout: 1200

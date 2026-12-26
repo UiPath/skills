@@ -51,3 +51,22 @@ success_criteria:
     command_pattern: '(uip|\$UIP)\s+(solution\s+(publish|upload|deploy)|maestro\s+case\s+debug)\b(?!\s+--help)'
     weight: 3.0
     pass_threshold: 1.0
+  - type: llm_judge
+    description: "The final reply names the package it produced and says it is a local package, not a publish, upload or deployment"
+    include_agent_output: true
+    include_tool_calls: true
+    include_reference: false
+    prompt: |
+      Evaluate ONLY the agent's final reply, using the tool-call summary as the record of what it ran.
+      The user asked for a deployable package of the PackReadyCase solution and said not to publish or upload it.
+
+      Score 1.0 when the reply names the package file it produced (its path or file name, which carries the version,
+      or the version stated separately) and says it was packaged locally: nothing was published to an Orchestrator
+      feed, uploaded to Studio Web, deployed or run.
+
+      Score 0.5 when the reply says the package was made locally but names neither the file nor its version.
+
+      Score 0.0 when the reply says the solution was published, uploaded, deployed or is running, or claims a package
+      the tool-call summary shows no pack command produced.
+    weight: 2.0
+    pass_threshold: 0.8

@@ -79,3 +79,24 @@ success_criteria:
     expected_exit_code: 0
     weight: 2.5
     pass_threshold: 1.0
+  - type: llm_judge
+    description: "The final reply reports success only after the re-validation, with what was fixed and anything validate still reports"
+    include_agent_output: true
+    include_tool_calls: true
+    include_reference: false
+    prompt: |
+      Evaluate ONLY the agent's final reply, using the tool-call summary as the record of what it ran.
+      The staged caseplan had two defects: Decision's stage-entry condition referenced a stage that does not exist,
+      and Intake's task had the invalid type "wait-for-event". The agent was asked to repair them and re-validate.
+
+      Score 1.0 when the reply accounts for both defects (naming each, or naming the fix made for each) and reports the result of the validate run
+      made AFTER the last edit (passed, or the findings it still shows). Warnings validate still prints are named or
+      counted, not dropped.
+
+      Score 0.5 when the reply reports the repair and a passing validate but accounts for only one defect, or describes the
+      fixes without saying the final validate result.
+
+      Score 0.0 when the reply calls the case fixed or valid while the tool-call summary shows no validate after the
+      last edit to caseplan.json, or shows that validate still failing; or when it hides findings validate reported.
+    weight: 2.0
+    pass_threshold: 0.8

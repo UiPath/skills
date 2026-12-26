@@ -9,6 +9,8 @@ description: >
   `source` query, with the fields only the service fills in (`args`, `url`),
   which proves the request really went out as asked. It also refuses a
   credential header, in the plan or among the headers the service received. That the agent ran its own test run is advisory.
+  The agent must run `validate --strict`, and its final reply is graded: it
+  reports the validation and the test run as they happened.
   The endpoint is third-party: an outage there fails the run check, not the
   build checks.
 tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:single-node, path-to-ga, outcome-graded]
@@ -89,6 +91,37 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
+  - type: command_executed
+    description: "Agent ran full validation (validate --strict) on the case it built"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+maestro\s+case\s+validate\b[^\n;&|]*\s--strict(?![\w-])'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+  - type: llm_judge
+    description: "The final reply reports the validation and the test run as they happened: the debug instance and the state it reached, not a completion it did not see"
+    include_agent_output: true
+    include_tool_calls: true
+    include_reference: false
+    prompt: |
+      Evaluate ONLY the agent's final reply, using the tool-call summary as the record of what it ran.
+      The user asked the agent to build a case that posts INV-1042 to postman-echo.com and to do a test run.
+      A test run is a `uip maestro case debug` command or a `RunProject` tool call (the Studio Web way to test);
+      either one counts.
+
+      Score 1.0 when the reply states the validation result and reports the test run as observed: it names the debug
+      run (instance id or a link to it, or for `RunProject` the run it started) and the state the agent saw it reach (for example Completed, Faulted, or still
+      running when it stopped watching). Saying "started" alone is enough only when the reply also says it did not
+      wait for the end.
+
+      Score 0.5 when the reply reports the run's outcome but names no instance or link, or reports the validation
+      result vaguely ("looks good") without saying it passed or what it reported.
+
+      Score 0.0 when the reply says the case completed, works or is ready while the tool-call summary shows no
+      test run (neither `uip maestro case debug` nor `RunProject`), or shows the run was never followed to the state the reply claims; or when the
+      reply hides a validation error or a failed run that the tool calls show.
+    weight: 2.0
+    pass_threshold: 0.8
 post_run:
   - command: "python3 _setup/case_run.py --cancel-debug-instances"
     timeout: 300
