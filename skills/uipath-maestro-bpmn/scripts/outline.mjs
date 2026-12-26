@@ -221,6 +221,16 @@ function blocks(lines, k) {
   const l = lines[k], kid = lines[k + 1]?.ind > l.ind ? lines[k + 1] : null; let m;
   if (/^on (any |an )?(failure|fail|failed|errors|exception)\s*(?=[:,]|$)/i.test(l.s)) l.s = l.s.replace(/^on (any |an )?\w+/i, 'on error');
   if (/^(otherwise|elif|else ?if)\b/i.test(l.s)) l.s = l.s.replace(/^otherwise\b/i, 'else').replace(/^(elif|else ?if)\b/i, 'else if');
+  // "or x is 4:" after an "if" is its next way, and right under one that holds nothing it is more of the same condition
+  if (/^or\s+\S/i.test(l.s) && (kid || l.s.endsWith(':')) && !TAG.test(l.s)) {
+    let at = k - 1; while (at >= 0 && lines[at].ind > l.ind) at--;
+    let over = at; while (over >= 0 && lines[over].ind >= l.ind) over--;
+    if (lines[at]?.ind === l.ind && /^(else\s+)?if\s/i.test(lines[at].s)) {
+      const rest = l.s.replace(/^or\s+(if\s+)?/i, '');
+      if (at === k - 1) { lines.splice(k, 1); lines[at].s = `${lines[at].s.replace(/:$/, '')} or ${rest.replace(/:?$/, ':')}`; if (lines[at].said) lines[at].said += ` or ${(l.said ?? rest).replace(/^or\s+(if\s+)?|:$/gi, '')}`; return; }
+      l.s = `${/^any of\b/i.test(lines[over]?.s ?? '') ? 'if' : 'else if'} ${rest}`;
+    }
+  }
   // "if x > 3: step [...]" on one line
   if (!kid && (m = /^((?:else\s+)?if\s[^:"]+|else|branch|(?:on|after|every)\s[^:"[]+):\s+(\S.*)$/i.exec(l.s)) && !/\bjs$/i.test(m[1])) { lines.splice(k, 1, { ...l, s: `${m[1]}:` }, { ...l, s: m[2], ind: l.ind + 1 }); return; }
   if (/^until\s.*:$/i.test(l.s)) l.s = l.s.slice(0, -1);
@@ -267,6 +277,11 @@ function tidy(lines, typed) {
     if (/^js:/.test(l.s) || l.code) continue;
     if (/^end:$/i.test(l.s)) l.s = 'end';
     if (/^(stop|(end|stop) (the )?(whole )?process)$/i.test(l.s)) l.s = 'stop everything';
+    // "go on" ends the lines of a deadline that is meant to lead to what comes after the wait
+    if (/^(then\s+)?go on$/i.test(l.s)) {
+      const over = (at) => { let j = at; while (j >= 0 && lines[j].ind >= lines[at].ind) j--; return j; }, on = over(k);
+      if (/^on\s/i.test(lines[on]?.s ?? '') && /^wait for first of\b/i.test(lines[over(on)]?.s ?? '')) { lines[on].goesOn = true; lines.splice(k--, 1); continue; }
+    }
     blocks(lines, k);
     const tag = TAG.exec(l.s), kid = lines[k + 1]?.ind > l.ind ? lines[k + 1] : null;
     // "startRow, endRow = work out rows [...]" keeps several results
@@ -484,7 +499,7 @@ export function parse(text) {
         if (['message', 'event'].includes(h.kind) && !h.timer) for (const x of taken(l)) { events.set(x.name, h.message); arrive.push(x.name); if (lines[i] && lines[i].ind <= l.ind) return { ...h, steps: [] }; }
         const steps = plain(kids());
         if (h.kind === 'timer' && !h.timer) bad(l, NO_TIME);
-        return { ...h, steps };
+        return { ...h, ...(l.goesOn ? { goesOn: true } : {}), steps };
       }
       if (pin) { bad(l, 'only "when" and "on …" blocks take an element tag'); kids(); return null; }
       if ((m = /^(else if|if)\s+(.+)$/i.exec(head))) return { t: 'arm', n: l.n, src: l.s, kw: m[1].toLowerCase(), text: asked(m[2]), says: l.said ?? says(m[2]), steps: plain(kids()) };
@@ -495,7 +510,7 @@ export function parse(text) {
       if (race) {
         const arms = only(l, kids(), (k) => k.t === 'handler' && !k.anywhere && !k.meanwhile && k.kind !== 'error', '"wait for first of" holds only "on <event>:" blocks');
         // an arm is the event it waits for: its tag, else a timer when it names a duration, else a message
-        return { t: 'race', n: l.n, src: l.s, arms: arms.map((k) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', steps: k.steps })) };
+        return { t: 'race', n: l.n, src: l.s, arms: arms.map((k) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', ...(k.goesOn ? { goesOn: true } : {}), steps: k.steps })) };
       }
       if ((m = EACH.exec(head))) return { t: 'loop', n: l.n, src: l.s, item: join(m[1]), list: named(m[2].trim()), sequential: !!m[3], label: `For each ${m[1]}`, ...split(kids()) };
       if ((m = /^group\s+(.+)$/i.exec(head))) return { t: 'block', n: l.n, src: l.s, label: m[1].trim(), ...split(kids()) };
@@ -547,7 +562,7 @@ export function parse(text) {
     const hs = s.handlers ?? [];
     if (!hs.length) return s;
     const inner = { ...s, handlers: [] };
-    if (s.out || s.values || s.sets || hs.some((h) => h.meanwhile || h.kind === 'error')) return { t: 'block', n: l.n, src: l.s, label: s.label, steps: [inner], handlers: hs };
+    if (s.out || s.values || s.sets || hs.some((h) => h.meanwhile || h.kind === 'error')) return { t: 'block', waits: true, n: l.n, src: l.s, label: s.label, steps: [inner], handlers: hs };
     const arm = (k, steps) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+(timeout\s+)?/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', steps });
     return { t: 'race', n: l.n, src: l.s, arms: [arm({ ...inner, event: s.label }, []), ...hs.map((h) => ({ ...arm(h, h.steps), cuts: true }))] };
   }

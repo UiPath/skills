@@ -90,11 +90,11 @@ export const ended = (steps) => {
 // ends more than the path, a group or loop keeps its ends inside, and an inner parallel branch is already kept whole by emit.
 const QUITS = new Set(['bpmn:TerminateEventDefinition', 'bpmn:ErrorEventDefinition']);
 export const drops = (steps) => steps.some((s) =>
-  (s.t === 'end' && !QUITS.has(s.target?.def))
+  (s.t === 'end' && !QUITS.has(s.target?.def ?? s.pin?.split('|')[1]))
   || (s.t === 'fork' && ended([s]) && s.branches.some(drops))
   || (s.t === 'repeat' && drops(s.steps))
   || s.arms?.some((a) => (a.cuts && !a.rejoins && !ended(a.steps)) || drops(a.steps))
-  || s.handlers?.some((h) => h.interrupting && (!ended(h.steps) || drops(h.steps))));
+  || s.handlers?.some((h) => (h.interrupting ?? !h.meanwhile) && (!ended(h.steps) || drops(h.steps))));
 const lasts = (iso) => { const m = /^P(T?)(\d+)([SMHD])$/.exec(iso); return m ? Number(m[2]) * { S: 1, M: 60, H: 3600, D: 86400 }[m[3]] : 0; };
 const IN_REPEAT = (k) => {
   // the wait may stand in a group of its own
@@ -113,14 +113,35 @@ function met(k, steps) {
   const or = () => { let v = and(); while (c.parts[i] === '||') { i++; const w = and(); v = v || w ? true : v === false && w === false ? false : null; } return v; };
   return or() === true;
 }
+// The time a deadline of the whole "repeat:" falls on, worked out once in front of it, so no round starts it again.
+function once(list, i, k, waits) {
+  const said = JSON.stringify(list), add = [];
+  for (const a of waits) {
+    let name = 'waitUntil', x = 2; while (new RegExp(`\\b${name}\\b`).test(said) || add.some((s) => s.out === name) || taken.has(name)) name = `waitUntil${x++}`;
+    taken.add(name);
+    const at = { n: k.n, src: k.src };
+    add.push({ t: 'set', ...at, label: 'Set deadline', out: name, values: [{ name, value: { js: `new Date(Date.now() + ${lasts(a.timer) * 1000}).toISOString()`, type: 'string' }, ...at }] });
+    a.first = a.timer; a.timer = { name };
+  }
+  list.splice(i, 0, ...add);
+}
+let taken = new Set(); // the names of the deadlines worked out so far
+// The wait a "repeat:" opens with, and the deadlines on it that end there: "on timeout deadline passes" is one deadline, not one a round.
+function deadlines(k) {
+  const s = k.t === 'repeat' ? k.steps[0] : null, on = s?.t === 'race' ? s.arms : s?.t === 'block' && s.waits ? s.handlers : [];
+  return on.filter((h) => typeof h.timer === 'string' && lasts(h.timer) && !h.meanwhile && (!h.pin || /TimerEventDefinition/.test(h.pin)) && (h.soon || /\b(deadline|due)\b/i.test(h.event)) && h.steps.length && (h.cuts || s.t === 'block' || ended(h.steps)));
+}
 // A deadline among the waits of a "repeat:" starts again each time round. One that only sets values, or ends there, means the
 // same as a deadline on all of the "repeat:", so it is put there. So does one that does some work and then sets what "until" asks for.
+const without = (s, arms) => ({ ...s, ...(s.steps ? { steps: s.steps.map((x) => without(x, arms)) } : {}), ...(s.arms ? { arms: s.arms.filter((a) => !arms.includes(a)) } : {}) });
 export function overall(list) {
   list.forEach((k, i) => {
     for (const x of ['steps', 'handlers']) if (k[x]) overall(k[x]);
     k.branches?.forEach(overall); k.arms?.forEach((a) => overall(a.steps));
     const { race, never } = IN_REPEAT(k), out = never.filter((a) => !a.pin || /TimerEventDefinition/.test(a.pin)).filter((a) => ended(a.steps) || (a.steps.length && (a.steps.every((s) => s.t === 'set') || a.steps.some((s) => s.t === 'set' && new RegExp(`\\b${s.out}\\b`).test(k.until ?? '')))) && met(k, a.steps));
-    if (!out.length || out.length < never.length || race.arms.length - out.length < 2) return;
+    if (!out.length || out.length < never.length || race.arms.length - out.length < 2) { const all_ = deadlines(k); if (all_.length) once(list, i, k, all_); return; }
+    // an "end:" in the repeat ends the process, which it could not from inside a group
+    if (drops([{ ...k, t: 'repeat', steps: k.steps }].map((r) => without(r, out)))) { once(list, i, k, out); return; }
     race.arms = race.arms.filter((a) => !out.includes(a));
     list[i] = { t: 'block', n: k.n, src: k.src, label: race.arms[0].event.replace(/^./, (c) => c.toUpperCase()), steps: [k], handlers: out.map((a) => ({ t: 'handler', n: a.n, src: a.src, kind: 'timer', event: a.event, timer: a.timer, soon: a.soon, pin: 'bpmn:BoundaryEvent|bpmn:TimerEventDefinition', at: 'boundary', anywhere: false, meanwhile: false, ...(ended(a.steps) ? {} : { rejoins: true }), steps: a.steps })) };
   });
@@ -139,7 +160,7 @@ export function unreachable(list, errors = []) {
   }
   return errors;
 }
-export const checkOutline = (ir, CAT, available) => { for (const p of ir.paths) overall(p.steps); return [...resolveTags([...ir.starts, ...all(ir)].filter((k) => k.pin), CAT, available), ...ir.starts.filter((s) => s.takes.length && s.target && (/Timer/.test(s.target.def ?? ''))).map((s) => `line ${s.n} "${s.src}": only a start by hand or by a call takes values. What the event brings is read by its name, with no "take" line`), ...ir.paths.flatMap((p) => unreachable(p.steps)), ...unreachable(ir.anywhere)]; };
+export const checkOutline = (ir, CAT, available) => { taken = new Set([...ir.starts.flatMap((s) => (s.takes ?? []).map((x) => x.name)), ...all(ir).flatMap((s) => [s.out, ...(s.sets ?? []).map((x) => x.name)])]); for (const p of ir.paths) overall(p.steps); return [...resolveTags([...ir.starts, ...all(ir)].filter((k) => k.pin), CAT, available), ...ir.starts.filter((s) => s.takes.length && s.target && (/Timer/.test(s.target.def ?? ''))).map((s) => `line ${s.n} "${s.src}": only a start by hand or by a call takes values. What the event brings is read by its name, with no "take" line`), ...ir.paths.flatMap((p) => unreachable(p.steps)), ...unreachable(ir.anywhere)]; };
 
 // every node of the process, at any depth: branches, loop and block bodies, handler paths, race arms
 export const flat = (steps, acc = []) => { for (const s of steps) { acc.push(s); s.arms?.forEach((a) => { if (s.t === 'race') acc.push(a); flat(a.steps, acc); }); s.branches?.forEach((b) => flat(b, acc)); if (s.steps) flat(s.steps, acc); s.handlers?.forEach((h) => { acc.push(h); flat(h.steps, acc); }); } return acc; };
