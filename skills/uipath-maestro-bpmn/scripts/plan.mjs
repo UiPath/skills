@@ -34,9 +34,10 @@ export function misread(ir, held = new Map()) {
   const errors = [], every = all(ir);
   given(ir, every);
   buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
+  absent(every);
   errors.push(...asText(ir, every, held));
   if (errors.length) return errors;
-  const set = new Set([...held.keys(), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
+  const set = new Set([...held.keys(), ...takes(ir), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
   const pressed = new Set(every.filter((s) => s.out && isForm(s)).map((s) => s.out));
   for (const s of every) if (s.out && !isForm(s)) pressed.delete(s.out);
   const at = (x) => `line ${x.n} "${x.src}"`;
@@ -89,7 +90,10 @@ export function misread(ir, held = new Map()) {
   }
   return [...new Set(errors)];
 }
-const STATE = /^(status|state|stage|phase|decision|outcome|reason|failure|error|problem|cause|note|remark)$/, NOUNS = /^(an?|the|no|not|this|some)\s/i;
+const STATE = /^(status|state|stage|phase|decision|outcome|reason|failure|error|problem|cause|note|remark|by)$/, NOUNS = /^(an?|the|no|not|this|some)\s/i;
+// Words that read as work to do: "validate the order", "look up customer", "Rechnung prüfen".
+const VERBS = 'add|analy[sz]e|apply|approve|archive|ask|assess|assign|book|build|calculate|call|cancel|capture|categori[sz]e|charge|check|choose|classify|clean|close|collect|combine|compare|compile|complete|compute|confirm|convert|copy|create|decide|delete|determine|download|draft|enrich|enter|escalate|estimate|evaluate|extract|fetch|figure|file|fill|find|forward|gather|generate|get|identify|import|inform|inspect|insert|judge|list|load|locate|log|look|make|match|merge|move|notify|obtain|parse|pay|pick|post|prepare|process|publish|pull|push|query|rank|read|receive|reconcile|record|register|reject|request|retrieve|review|route|run|save|scan|schedule|score|search|select|send|settle|sort|split|store|submit|sum|summari[sz]e|sync|tell|total|transform|translate|triage|trigger|update|upload|validate|verify|wait|work|write';
+const isWork = (t) => new RegExp(`^(re-?)?(${VERBS})\\s`, 'i').test(t) || /^\p{L}+\s+(the|an?|all|each|every|its|their|whether|if)\s/iu.test(t) && !NOUNS.test(t) || /^\p{Lu}.*\s\p{Ll}+(en|ern|eln)$/u.test(t);
 // A person's step takes no values. Who it is for is set in Studio Web, so it is told; a value of the process is something to show.
 const ASSIGNEE = /^(assignees?|assign(ed)?_?to|assign(ed)?_?user|approver|reviewer)$/i;
 function given(ir, every) {
@@ -102,25 +106,29 @@ function given(ir, every) {
     delete s.values;
   }
 }
+// A plain "on error" of a "for each" handles the one item that failed, and the others go on.
+export const eachItem = (s, h) => s.t === 'loop' && h.kind === 'error' && !h.code;
 // A `fail:` in a loop is meant to stop the loop. With nothing to catch it the whole process fails, so that has to be said.
 export function uncaught(ir) {
   const errors = [], key = (x) => x.trim().toLowerCase(), codes = (list) => (list ?? []).filter((h) => h.kind === 'error').map((h) => (h.code ? key(h.code) : '*'));
-  const walk = (steps, caught, inLoop) => {
+  const walk = (steps, caught, inLoop, plain) => {
     for (const s of steps ?? []) {
-      if (s.error && inLoop && !caught.some((c) => c === '*' || c === key(s.label))) errors.push(`line ${s.n} "${s.src}": nothing catches this, so it fails the whole process and what comes after the "for each" never runs. Keep this line, since the loop has to stop here, and add two lines at the end of the "for each", the first level with its steps: "on error ${s.label.toLowerCase()}:" and, indented under it, what happens then, such as "end: ${s.label.toLowerCase()}" ("${s.src}" again when the whole process should fail)`);
-      const here = [...caught, ...(s.t === 'loop' || s.t === 'block' ? codes(s.handlers) : [])];
-      walk(s.steps, here, inLoop || s.t === 'loop');
-      for (const part of [...(s.arms ?? []), ...(s.branches ?? [])]) walk(Array.isArray(part) ? part : part.steps, here, inLoop);
-      for (const h of s.handlers ?? []) walk(h.steps, caught, inLoop);
+      if (s.error && inLoop && !caught.some((c) => c === '*' || c === key(s.label))) errors.push(`line ${s.n} "${s.src}": nothing catches this, so it fails the whole process and what comes after the "for each" never runs. Keep this line, since the loop has to stop here, and add two lines at the end of the "for each", the first level with its steps: "on error ${s.label.toLowerCase()}:" and, indented under it, what happens then, such as "end: ${s.label.toLowerCase()}" ("${s.src}" again when the whole process should fail)${plain ? '. The plain "on error" is for an item whose step failed: when only this item is over and the others go on, write "end:" here in place of "fail:"' : ''}`);
+      // a plain "on error" of a loop is about one item, so it does not catch what stops the loop
+      const here = [...caught, ...(s.t === 'loop' || s.t === 'block' ? codes(s.handlers).filter((c) => s.t === 'block' || c !== '*') : [])];
+      const each = s.t === 'loop' ? (s.handlers ?? []).some((h) => eachItem(s, h)) : plain;
+      walk(s.steps, here, inLoop || s.t === 'loop', each);
+      for (const part of [...(s.arms ?? []), ...(s.branches ?? [])]) walk(Array.isArray(part) ? part : part.steps, here, inLoop, plain);
+      for (const h of s.handlers ?? []) walk(h.steps, eachItem(s, h) ? here : caught, inLoop || eachItem(s, h));
     }
   };
-  walk(ir.steps, codes(ir.anywhere), false);
+  for (const p of ir.paths) walk(p.steps, codes(ir.anywhere), false);
   return errors;
 }
 // Only an end of the process itself gives something back: one in a stage, a loop or a branch ends that part alone.
 export function returning(ir) {
   const errors = [], own = new Set(), walk = (steps) => { for (const s of steps ?? []) { own.add(s); if (s.t === 'choose' || s.t === 'race') s.arms.forEach((a) => walk(a.steps)); if (s.t === 'repeat') walk(s.steps); (s.handlers ?? []).forEach((h) => walk(h.steps)); } };
-  walk(ir.steps);
+  ir.paths.forEach((p) => walk(p.steps));
   for (const s of all(ir)) if (s.returns && (!own.has(s) || s.target?.def || s.el?.kind === 'action')) errors.push(`line ${s.n} "${s.src}": only a plain "end:" of the whole process can return values. Keep them with "name = …" and return them where the process ends`);
   return errors;
 }
@@ -147,21 +155,32 @@ function buttons(every, read) {
     delete s.picks;
   }
 }
+// "phone is missing" asks whether it has a value, unless "missing" is a text the process gives it.
+const NONE = /^(missing|empty|blank|absent|unset)$/i, SOME = /^(set|given|provided|filled in)$/i;
+function absent(every) {
+  const texts = new Set(every.flatMap((s) => [...(s.values ?? []).map((x) => x.value.lit), ...(s.buttons ?? []), ...(s.script ? [...s.script.matchAll(/["'](\w+)["']/g)].map((m) => m[1]) : [])]).filter((x) => typeof x === 'string').map((x) => x.toLowerCase()));
+  const read = (text) => (/\bjs:/.test(text) ? text : text.split(/(\s+(?:and|or)\s+)/i).map((b) => {
+    const m = /^([A-Za-z_][\w.]*)\s+is\s+(not\s+)?(.+)$/i.exec(b.trim());
+    if (!m || !(NONE.test(m[3]) || SOME.test(m[3])) || texts.has(m[3].toLowerCase()) || /^(status|state|decision|outcome|result)$/i.test(partsOf(m[1]).at(-1))) return b;
+    return `${m[1]} is ${NONE.test(m[3]) === !m[2] ? '' : 'not '}null`;
+  }).join(''));
+  for (const s of every) { for (const a of s.arms ?? []) if (a.kw && a.kw !== 'else') a.text = read(a.text); if (s.until) { s.says ??= s.until; s.until = read(s.until); } }
+}
 // The texts conditions compare a name with, in small letters.
 const compared = (every, name) => every.flatMap((k) => [...(k.arms ?? []).map((a) => a.text), k.until]).flatMap((t) => (t && condition(t)?.values?.[name]) || []).map((x) => x.toLowerCase());
 // A plain word that nothing sets or reads is text: "outcome = settled". One in the form of a name is left as one.
 function asText(ir, every, held) {
   const words = every.filter((s) => s.t === 'set' && /^[A-Za-z]+$/.test(s.values[0].value.name ?? '') && !/[a-z][A-Z]/.test(s.values[0].value.name));
-  const known = new Set([...held.keys(), ...every.flatMap((s) => [...setsOf(s), ...(s.t === 'loop' ? [s.item] : [])]), ...reads(ir, words).map((x) => x.split('.')[0])]);
+  const known = new Set([...held.keys(), ...takes(ir), ...every.flatMap((s) => [...setsOf(s), ...(s.t === 'loop' ? [s.item] : [])]), ...reads(ir, words).map((x) => x.split('.')[0])]);
   // a limit something is measured against is no text either
   const measured = new Set(every.flatMap((s) => [...(s.arms ?? []).map((a) => a.text), s.until]).flatMap((t) => (t && condition(t)?.parts) || []).filter((c) => /^[<>]/.test(c.op ?? '')).flatMap((c) => [c.lhs, c.rhs.replace(/^"|"$/g, '')]));
   for (const s of words) if (!known.has(s.values[0].value.name) && !measured.has(s.out)) s.values[0].value = { lit: s.values[0].value.name };
   // "result = validate", then "if result is ok": no text the name ever gets is one it is compared with, so work was lost
   const errors = [], read = new Set(reads(ir).map((x) => x.split('.')[0]));
-  // Several words with no quotes are text when a condition asks for them, or when the name is one that holds a state.
-  // Anything else may be a step that lost its element, and is not guessed at.
+  // Several words with no quotes are text, unless they read as work: that is a step that lost its element, and is not guessed
+  // at. A condition that asks for the words, or a name that holds a state, settles it.
   const phrases = every.filter((s) => s.phrase), asked = (s) => compared(every, s.out).includes(s.values[0].value.lit.toLowerCase());
-  for (const s of phrases) if (!asked(s) && !STATE.test(partsOf(s.out).at(-1)) && !NOUNS.test(s.values[0].value.lit)) errors.push(`line ${s.n} "${s.src}": for work, end the line with the element id that does it, in square brackets; a fixed text of several words goes in double quotes`);
+  for (const s of phrases) if (!asked(s) && !STATE.test(partsOf(s.out).at(-1)) && isWork(s.values[0].value.lit)) errors.push(`line ${s.n} "${s.src}": for work, end the line with the element id that does it, in square brackets; a fixed text of several words goes in double quotes`);
   for (const s of [...words, ...phrases].filter((w) => w.values[0].value.lit && !held.has(w.out))) {
     const setters = every.filter((k) => setsOf(k).includes(s.out)), texts = setters.map((k) => (k.t === 'set' ? k.values[0].value.lit : undefined));
     const against = compared(every, s.out);
@@ -171,13 +190,15 @@ function asText(ir, every, held) {
   return errors;
 }
 
+const takes = (ir) => ir.starts.flatMap((s) => s.takes.map((x) => x.name));
 // Everything the outline reads, as written: "claim", "triage.rationale".
-function reads(ir, but = [], conditions = true) {
+export function reads(ir, but = [], conditions = true) {
   const out = [];
   for (const s of all(ir)) {
     if (!but.includes(s)) for (const x of s.values ?? []) out.push(...valueReads(x.value));
     out.push(...valueReads(s.assign), ...(s.shows ?? []), ...(s.returns ?? []), ...(s.script ? valueReads({ js: s.script }) : []));
     if (s.t === 'loop') out.push(s.list);
+    for (const x of [s, ...(s.handlers ?? []), ...(s.t === 'race' ? s.arms : [])]) if (x.timer?.name) out.push(x.timer.name);
     if (conditions) for (const t of [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), ...(s.until ? [s.until] : [])]) {
       const c = condition(t);
       if (c?.js) out.push(...valueReads({ js: c.js })); else for (const p of c?.parts ?? []) if (p.lhs) out.push(p.lhs);

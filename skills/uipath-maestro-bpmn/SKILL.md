@@ -38,10 +38,10 @@ Say what each step does and end its line with the [element](#elements) that does
 
 ## Step 2: Model it
 
-The script builds the process, checks it and uploads it. Do this too when the user only wants to see the process first: the model is what they look at.
+The script builds the process, checks it and, with `--studio-web`, uploads it. When the user says not to upload anything, or not yet, write `--no-upload` in its place. Do this step too when the user only wants to see the process first: the model is what they look at.
 
 ```bash
-node "<SKILL_DIR>/scripts/model.mjs" --name <PascalCaseName> --outline - <<'END'
+node "<SKILL_DIR>/scripts/model.mjs" --name <PascalCaseName> --studio-web --outline - <<'END'
 <pseudocode>
 END
 ```
@@ -55,7 +55,6 @@ END
 | names an existing solution, not just a process with the same name | `--solution <DIR>` |
 | names a new solution | `--new-solution <NAME>` |
 | names a login profile | `--profile <NAME>` |
-| doesn't want an upload | `--no-upload` |
 
 **Message:** the one that fits. Fill in `cannot be built` yourself. After a `--model-only`, stop here, with that one line as the whole reply: the user opens the file to see the process. When they want it connected, run the same command without `--model-only`.
 
@@ -120,6 +119,8 @@ Include everything the request says or plainly implies: waits, deadlines, remind
 
 ```text
 when invoice received by email [Intsvc.EventTrigger]:       # always first, and no step receives it again; a schedule's time is in UTC
+when entered by hand [bpmn:StartEvent]:                     # only when the request has a second way to start; with steps under each, each has its own
+  take file, copies (integer), urgent (true or false)       # what this start is given, all the request names; also: number, list, object
   invoice = extract invoice fields [IXP.Extraction]         # "name =" keeps the result
   in parallel:                                              # goes on when every branch is done
     branch:
@@ -132,8 +133,10 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first, and 
           fail: amount is negative                          # one line stops the loop, and the lines left are skipped
         on error amount is negative:                        # in the loop it stops, like an "on" in a stage
           stop everything
+        on error:                                           # a step failed for one line: the other lines go on
+          problem = "Line {line.loopCounter}: {error.message}"
   risk = supplier.risk                                      # sets a value, with no element; also: checks = checks + 1
-  if invoice.amount > 5000 and risk is not low:             # also: is, or, else if, else
+  if invoice.amount > 5000 and risk is not low:             # also: is, is missing, or, else if, else
     group Approval:                                         # a stage: an "on" line in it covers all of it
       repeat:
         decision = manager approves invoice [Actions.HITL]  # keeps the button the person presses
@@ -143,7 +146,7 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first, and 
             email manager a reminder [Intsvc.ActivityExecution]
           every 3 days, meanwhile:                          # again and again
             alert finance lead [Intsvc.ActivityExecution]
-          on timeout 10 days:                               # the step stops; a date works too: <YYYY-MM-DD>
+          on timeout 10 days:                               # the step stops; a date works too: <YYYY-MM-DD>, or one the process holds
             fail: approval overdue
       until decision is not send back
       on message invoice withdrawn:                         # stops the stage; ", meanwhile" lets it go on
@@ -155,18 +158,18 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first, and 
       add supplier to SAP [Intsvc.ActivityExecution]
     if invoice.currency is not EUR:
       convert amount [BPMN.ScriptTask]
-  wait 2 days                                               # also: wait until <YYYY-MM-DD>, wait for <message>
+  wait 2 days                                               # also: wait until <a date>, wait for <message>
   wait for first of:                                        # the first to happen wins
     on payment confirmed [Intsvc.WaitForEvent]:
       end: invoice paid                                     # ends this path; in a group only the group, in a "for each" only that item
-        return risk                                         # when asked to give results back; only at the end of the whole process
+        return risk                                         # when asked to give results back, with a type as in "take"; only at the end of the whole process
     on 5 days:
       tell finance on Teams [Intsvc.ActivityExecution]
         on error:
           open Jira ticket [Intsvc.ActivityExecution]
 ```
 
-That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path. An `on` line at the left margin covers the whole process.
+That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path. An `on` line at the left margin covers the whole process. A message with a name of its own keeps it, in quotes, where it is sent and where it is waited for: `tell warehouse "order-ready" [Maestro.SendMessageEvent]`, `wait for "order-ready"`.
 
 The process never learns who completed a person's task. When it matters who does it, such as an approver who may not be the submitter, choose that person in a step before the task, check them there, and write `assignee = <who>` under the task. The assignee is set in Studio Web, and the message tells the user so.
 

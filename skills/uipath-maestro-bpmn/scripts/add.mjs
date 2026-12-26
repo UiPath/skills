@@ -11,7 +11,7 @@ import { binder, solutionOf } from './bind.mjs';
 import { all, checkOutline, ended } from './elements.mjs';
 import { emit } from './emit.mjs';
 import { elementList } from './list.mjs';
-import { parse, short } from './outline.mjs';
+import { parse, short, tree } from './outline.mjs';
 import { kindOf } from './lookup.mjs';
 import { messages } from './messages.mjs';
 import { done, misread, plan, toAssign } from './plan.mjs';
@@ -37,11 +37,10 @@ const o = parse(`when added [bpmn:StartEvent]:\n${raw.split('\n').map((l) => `  
 const shift = (l) => l.replace(/^line (\d+)/, (_, n) => `line ${n - 1}`);
 const edited = join(temp, `${name}.bpmn.ts`);
 const [list] = await Promise.all([elementList(run), cli('Decompile', ['decompile', bpmn, '-o', edited, '--output', 'json'])]);
-const ir = { name: 'Added', start: 'Added', when: { n: o.n, src: o.src, pin: o.pin, at: 'start' }, steps: o.steps, anywhere: o.anywhere, end: 'Added end', startTimes: [] };
+const ir = tree(o, 'Added', 'Added end');
 const unknown = {}, errors = [...o.errors, ...checkOutline(ir, list, unknown), ...(o.anywhere.length ? ['an "anywhere" handler covers the whole process and cannot be added after a step'] : []), ...all(ir).filter((s) => s.returns).map((s) => `line ${s.n} "${s.src}": what the process returns is changed in its .bpmn.ts, not here`)];
 if (errors.length) fail('outline', FIX, { lines: errors.map(shift), ...(Object.keys(unknown).length ? { available: unknown } : {}) });
-if (ended(ir.steps)) fail('outline', 'Every path of the new steps ends, so nothing would reach the step after them. Let one path go on.');
-ir.startEl = ir.when.el; ir.startTarget = ir.when.target;
+if (ended(ir.paths[0].steps)) fail('outline', 'Every path of the new steps ends, so nothing would reach the step after them. Let one path go on.');
 
 const source = readFileSync(edited, 'utf8'), was = scan(source), at = was.place(opt.after, opt.before);
 if (at.error) fail('place', at.error, at.choices ? { choices: at.choices } : {});

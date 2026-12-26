@@ -11,7 +11,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SKILL = join(ROOT, "skills", "uipath-maestro-bpmn");
 const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
-const { moment, parse, schedule, short, uncomment, valueOf } = await load("outline.mjs");
+const { language } = await load("language.mjs");
+const { moment, parse, schedule, short, tree, uncomment, valueOf } = await load("outline.mjs");
 const { checkOutline, normalize } = await load("elements.mjs");
 const { emit } = await load("emit.mjs");
 const { misread, plan, returning, uncaught } = await load("plan.mjs");
@@ -40,12 +41,10 @@ const LIST = {
 const TIMERS = { Entries: [...LIST.Entries, el("bpmn:BoundaryEvent|bpmn:TimerEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:TimerEventDefinition", { Interrupting: true })]), ...["Timer", "Message"].map((k) => el(`bpmn:IntermediateCatchEvent|bpmn:${k}EventDefinition`, [at("intermediate", "bpmn:IntermediateCatchEvent", `bpmn:${k}EventDefinition`)]))] };
 const build = (outline, list = LIST) => {
   const o = parse(outline);
-  const ir = { name: "P", start: short(o.trigger), when: { n: o.n, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: o.anywhere, end: "Done", startTimes: [] };
+  const ir = tree(o, "P");
   const available = {};
   const errors = [...o.errors, ...checkOutline(ir, normalize(list), available), ...misread(ir), ...returning(ir)];
   if (errors.length) return { errors, available };
-  ir.startEl = ir.when.el;
-  ir.startTarget = ir.when.target;
   return { source: emit(ir), ir };
 };
 
@@ -61,11 +60,11 @@ test("an untagged step and an unknown element are both reported in one pass, wit
 test("an element the list does not offer is written as the nearest one it does, and one it offers is used as asked", () => {
   const outline = "when a claim arrives [bpmn:StartEvent]:\n  check the rule [Orchestrator.BusinessRules]\n  save the claim [DataFabric.CreateRecord]";
   const without = build(outline);
-  assert.deepEqual(without.ir.steps.map((s) => [s.asked, s.el.id]), [["Orchestrator.BusinessRules", "bpmn:BusinessRuleTask"], ["DataFabric.CreateRecord", "Intsvc.ActivityExecution"]]);
+  assert.deepEqual(without.ir.paths[0].steps.map((s) => [s.asked, s.el.id]), [["Orchestrator.BusinessRules", "bpmn:BusinessRuleTask"], ["DataFabric.CreateRecord", "Intsvc.ActivityExecution"]]);
   const offered = { Entries: [...LIST.Entries, el("DataFabric.CreateRecord", [at("step", "bpmn:ServiceTask")])] };
   const withIt = build(outline, offered);
-  assert.equal(withIt.ir.steps[1].el.id, "DataFabric.CreateRecord");
-  assert.equal(withIt.ir.steps[1].asked, undefined);
+  assert.equal(withIt.ir.paths[0].steps[1].el.id, "DataFabric.CreateRecord");
+  assert.equal(withIt.ir.paths[0].steps[1].asked, undefined);
 });
 
 test("variables take their type from how the outline reads them, and conditions and loops are `=js:`", () => {
@@ -74,7 +73,7 @@ test("variables take their type from how the outline reads them, and conditions 
   assert.match(source, /\.input\("lines", "array"\)/);
   assert.match(source, /collection: "=js:vars\.linesIn"/);
   assert.match(source, /when: "=js:vars\.total > 500"/);
-  assert.match(source, /outcomes: \["rejected","Other"\]/);
+  assert.match(source, /outcomes: \["rejected","approved"\]/);
 });
 
 test("text from the outline cannot break out of a string in the source", () => {
@@ -157,7 +156,7 @@ test("going back to a parallel split goes through a merge, since the split waits
 
 test("a human step can answer what the \"until\" after it waits for", () => {
   const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  repeat:\n    decision = approve it [Actions.HITL]\n  until decision is approved");
-  assert.match(source, /outcomes: \["approved","Other"\]/);
+  assert.match(source, /outcomes: \["approved","rejected"\]/);
 });
 
 // ---------- the runner ----------
@@ -200,11 +199,13 @@ function sandbox(t) {
   writeFileSync(join(bin, "uip"), FAKE_UIP); chmodSync(join(bin, "uip"), 0o755);
   writeFileSync(join(dir, "list.json"), JSON.stringify({ Data: LIST })); writeFileSync(log, "");
   const own = { ...process.env, PATH: bin + delimiter + process.env.PATH, HOME: dir, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json") };
-  const run = (args, env = {}, input = OUTLINE, script = "model.mjs") => {
+  const plain = (args, env = {}, input = OUTLINE, script = "model.mjs") => {
     const r = spawnSync(process.execPath, [join(SKILL, "scripts", script), ...(script === "model.mjs" ? ["--outline", "-"] : []), ...args], { cwd: work, input, encoding: "utf8", env: { ...own, ...env } });
     return { code: r.status, out: r.stdout, json: () => JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) };
   };
-  return { work, env: own, run, finish: (args = [], env = {}) => run(["--name", "Claims", ...args], env, "", "finish.mjs"), result: () => JSON.parse(readFileSync(join(work, "Claims.result.json"), "utf8")), calls: () => readFileSync(log, "utf8") };
+  // as SKILL.md writes the command, unless the test says where the model goes
+  const run = (args, env, input, script = "model.mjs") => plain(script === "model.mjs" && !args.some((a) => /upload$/.test(a)) ? ["--studio-web", ...args] : args, env, input, script);
+  return { work, env: own, run, plain, finish: (args = [], env = {}) => run(["--name", "Claims", ...args], env, "", "finish.mjs"), result: () => JSON.parse(readFileSync(join(work, "Claims.result.json"), "utf8")), calls: () => readFileSync(log, "utf8") };
 }
 
 test("a sign-in that fails keeps the project although the CLI logs braces, and does not upload", posix, (t) => {
@@ -315,7 +316,194 @@ test("a fail in a loop has to be caught, in the loop or around it", () => {
   const said = (text) => uncaught(parse(head + text));
   assert.match(said(loop + rest).join(), /^line 5 "fail: bad document": nothing catches this.*Keep this line.*"on error bad document:" and, indented under it, .*"end: bad document"/);
   assert.match(said(loop + "    on error something else:\n      end: stopped\n" + rest).join(), /line 5/);
-  for (const text of [loop + "    on error Bad document:\n      end: stopped\n" + rest, loop + "    on error:\n      fail: bad document\n" + rest, loop + rest + "on error bad document:\n  end: stopped", loop.replace("fail: bad document", "stop everything") + rest, "  if x is y:\n    fail: bad document\n" + rest]) assert.deepEqual(said(text), [], text);
+  for (const text of [loop + "    on error Bad document:\n      end: stopped\n" + rest, loop + "    on error bad document:\n      fail: bad document\n" + rest, loop + rest + "on error bad document:\n  end: stopped", loop.replace("fail: bad document", "stop everything") + rest, "  if x is y:\n    fail: bad document\n" + rest]) assert.deepEqual(said(text), [], text);
+  const plain = said(loop + "    on error:\n      note it [bpmn:Task]\n" + rest);
+  assert.match(plain.join(), /when only this item is over and the others go on, write "end:" here/, "a plain on error is about one item, so it does not catch what stops the loop");
+});
+
+const WIDER = { Entries: [...LIST.Entries,
+  el("bpmn:EndEvent|bpmn:ErrorEventDefinition", [at("end", "bpmn:EndEvent", "bpmn:ErrorEventDefinition")]),
+  el("bpmn:StartEvent|bpmn:TimerEventDefinition", [at("start", "bpmn:StartEvent", "bpmn:TimerEventDefinition", { Scope: "root" })]),
+  el("bpmn:StartEvent|bpmn:ErrorEventDefinition", [at("start", "bpmn:StartEvent", "bpmn:ErrorEventDefinition", { Scope: "eventSubprocess", Interrupting: true })]),
+] };
+test("a plain on error in a for each is about the one item that failed", () => {
+  const one = build("when run starts [bpmn:StartEvent]:\n  take claims (list)\n  for each claim in claims:\n    book it [bpmn:ServiceTask]\n    on error:\n      note it [bpmn:Task]\n  tell them [bpmn:Task]", WIDER).source;
+  assert.match(one, /\.plainTask\("bookIt", \{[^\n]*\}, \(t\) => t\s+\.onError\(true/, "on the step itself when the item has one");
+  const many = build("when run starts [bpmn:StartEvent]:\n  take claims (list)\n  for each claim in claims:\n    book it [bpmn:ServiceTask]\n    if claim.total > 5:\n      fail: too much\n    pay it [bpmn:ServiceTask]\n    on error too much:\n      end: stopped\n    on error:\n      note it [bpmn:Task]\n  tell them [bpmn:Task]", WIDER).source;
+  assert.match(many, /\.subProcess\("handleClaim"[\s\S]*?\.onError\("Too much"[\s\S]*?error: "Too much"[\s\S]*?\.onError\(true[\s\S]*?"noteIt"[\s\S]*?loop: \{/, "around the item's steps when it has several, and what stops the loop goes past it");
+  assert.match(many.slice(many.indexOf("loop: {")), /\.onError\("Too much"[\s\S]*?"stopped"/);
+});
+
+test("a handler reads what failed, and a step where it is in the loop", () => {
+  const text = "when run starts [bpmn:StartEvent]:\n  take claims (list)\n  for each claim in claims:\n    place = claim.loopCounter\n    book it [bpmn:ServiceTask]\n      on error:\n        reason = error.message\n        kind = error.category\n  on error:\n    why = error";
+  const s = build(text, WIDER).source;
+  assert.match(s, /errorVar: "failure"/);
+  assert.match(s, /"reason": "=js:vars\.failure\.message"/);
+  assert.match(s, /"kind": "=js:vars\.failure\.category"/);
+  assert.match(s, /"place": "=js:iterator\[0\]\.loopCounter"/);
+  assert.match(s, /\.var\("place", "integer"\)/);
+  assert.match(s, /"why": "=js:JSON\.parse\(vars\.onError\w*_Error\)\.message"/, "at the margin what failed arrives as text");
+  assert.doesNotMatch(s, /\.input\("error"/);
+  const own = build("when run starts [bpmn:StartEvent]:\n  error = none\n  book it [bpmn:ServiceTask]\n    on error:\n      last = error", WIDER).source;
+  assert.match(own, /"last": "=js:vars\.error"/, "a name of the outline's own stays that");
+  assert.doesNotMatch(own, /errorVar/);
+});
+
+test("what a start takes is an input, read or not, with the type it was given", () => {
+  const s = build("when run starts [bpmn:StartEvent]:\n  take order id, amount (number), pieces (integer), lines (list), rush (true or false)\n  look at it [bpmn:Task]", WIDER).source;
+  for (const [id, type] of [["orderId", "string"], ["amount", "number"], ["pieces", "integer"], ["lines", "array"], ["rush", "boolean"]]) assert.match(s, new RegExp(`\\.input\\("${id}", "${type}"\\)`));
+  assert.match(parse("when mail arrives [Intsvc.EventTrigger]:\n  take x (thing)\n  a [bpmn:Task]").errors.join(), /line 2/);
+});
+
+test("a process can start in more than one way", () => {
+  const same = build("when entered by hand [bpmn:StartEvent]:\n  take order id\nwhen sent by a system [bpmn:StartEvent]:\n  take order id, reference\n  check it [bpmn:Task]\n  note = reference", WIDER).source;
+  assert.equal(same.match(/\.startEvent\("Event_start\d*"/g).length, 2);
+  assert.match(same, /\.input\("orderId", "string", \{ name: "orderId", elementId: "Event_start" \}\)/);
+  assert.match(same, /\.input\("orderId2", "string", \{ name: "orderId", elementId: "Event_start2" \}\)/);
+  assert.match(same, /\.sequenceFlow\("Event_start2", "started"\)/, "one with no steps of its own leads into the next one's");
+  assert.equal(same.match(/"checkIt"/g).length, 1);
+  const own = build("when entered by hand [bpmn:StartEvent]:\n  check it [bpmn:Task]\nwhen every Monday at 09:00 [bpmn:StartEvent|bpmn:TimerEventDefinition]:\n  clean up [bpmn:Task]", WIDER).source;
+  assert.equal(own.match(/\.endEvent\("done/g).length, 2);
+  assert.doesNotMatch(own, /sequenceFlow/);
+});
+
+test("an internal message is a throw event before it is connected, as it is after", () => {
+  const throws = { Entries: [...LIST.Entries, el("bpmn:IntermediateThrowEvent|bpmn:MessageEventDefinition", [at("intermediate", "bpmn:IntermediateThrowEvent", "bpmn:MessageEventDefinition")])] };
+  assert.match(build("when run starts [bpmn:StartEvent]:\n  tell the warehouse process [Maestro.SendMessageEvent]", throws).source, /\.intermediateThrowEvent\(/);
+});
+
+const TIMED = { Entries: [...WIDER.Entries,
+  el("bpmn:BoundaryEvent|bpmn:TimerEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:TimerEventDefinition", { Interrupting: true })]),
+  el("bpmn:BoundaryEvent|bpmn:TimerEventDefinition|nonInterrupting", [at("boundary", "bpmn:BoundaryEvent", "bpmn:TimerEventDefinition", { Interrupting: false })]),
+  el("bpmn:BoundaryEvent|bpmn:MessageEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:MessageEventDefinition", { Interrupting: true })]),
+  ...["Timer", "Message"].map((k) => el(`bpmn:IntermediateCatchEvent|bpmn:${k}EventDefinition`, [at("intermediate", "bpmn:IntermediateCatchEvent", `bpmn:${k}EventDefinition`)])),
+] };
+const START = "when booked [bpmn:StartEvent]:\n";
+
+test("a wait or a deadline takes a date the process holds", () => {
+  const { source: s, ir } = build(START + "  take loan date, visit day\n  dates = work them out [bpmn:ServiceTask]\n  wait until dates.reminder\n  ask them [bpmn:Task]\n    on timeout loan date:\n      end: late\n  wait for first of:\n    on loanDate:\n      note it [bpmn:Task]\n    on 2 days before visit day:\n      call them [bpmn:Task]\n    on order updated:\n      end: cancelled", TIMED);
+  assert.match(s, /timer: \{"date":"=js:new Date\(vars\.dates\.reminder\)\.toISOString\(\)"\}/);
+  assert.match(s, /\.onTimer\(\{"date":"=js:new Date\(vars\.loanDateIn\)\.toISOString\(\)"\}/);
+  assert.match(s, /"LoanDate", timer: \{"date":"=js:new Date\(vars\.loanDateIn\)/);
+  assert.match(s, /new Date\(new Date\(vars\.visitDayIn\)\.getTime\(\) - 172800000\)/);
+  assert.match(s, /message: "order updated"/, "an event that is no date stays a message");
+  assert.deepEqual(ir.times, []);
+  const lost = build(START + "  wait until the moon is full\n  note it [bpmn:Task]", TIMED).ir;
+  assert.match(lost.openValues.join(), /no date or duration in it that can be read, so it waits 1 day/);
+});
+
+test("several days of the week start every day and go on only on those", () => {
+  for (const [text, on] of [["every Monday to Friday at 22:00 UTC", [1, 2, 3, 4, 5]], ["every working day at 9am", [1, 2, 3, 4, 5]], ["every Monday and Friday", [1, 5]], ["at weekends, every day at 10:00", [0, 6]], ["every Fri-Mon at 8am", [0, 1, 5, 6]]]) { const c = schedule(text); assert.deepEqual([c.period, c.days, c.ok, c.weekday], ["P1D", on, true, null], text); }
+  assert.equal(schedule("every Monday to Friday at 22:00 UTC").time, "22:00");
+  const o = parse("when every Monday to Friday at 22:00 UTC [bpmn:StartEvent|bpmn:TimerEventDefinition]:\n  clean up [bpmn:Task]"), ir = tree(o, "P");
+  checkOutline(ir, normalize(WIDER), {}); misread(ir); ir.starts[0].days = [1, 2, 3, 4, 5];
+  assert.match(emit(ir), /\[1,2,3,4,5\]\.indexOf\(new Date\(\)\.getUTCDay\(\)\) >= 0"[\s\S]*?"No run today"[\s\S]*?"cleanUp"/);
+});
+
+test("a step a person answers has both answers, in the words the decision uses", () => {
+  const on = (x) => /outcomes: (\[[^\]]*\])/.exec(build(START + `  decision = review it [Actions.HITL]\n  if decision is ${x}:\n    pay it [bpmn:Task]\n  else:\n    tell them [bpmn:Task]`).source)[1];
+  assert.equal(on("approve"), '["approve","reject"]');
+  assert.equal(on("Rejected"), '["Rejected","Approved"]');
+  assert.equal(on("genehmigt"), '["genehmigt","abgelehnt"]');
+  assert.equal(on("escalate"), '["escalate","Other"]');
+});
+
+test("a list or a total that code gives back keeps its type", () => {
+  const on = (js) => /\.output\("xOut", "(\w+)"/.exec(build(START + `  x = work it out [BPMN.ScriptTask]\n    js: ${js}\n  end: done\n    return x`).source)[1];
+  for (const js of ["return vars.items.filter((i) => i.ok)", "const picked = vars.items.map((i) => ({ id: i.id })); return picked;", "return vars.names.split(',')"]) assert.equal(on(js), "array", js);
+  for (const js of ["return vars.items.reduce((sum, i) => sum + i.total, 0)", "let total = 0; for (const i of vars.items) { total += i.total; } return total;"]) assert.equal(on(js), "number", js);
+  for (const js of ["return vars.items.filter((i) => i.ok)[0].name", "return vars.items.map((i) => i.id).join(', ')"]) assert.equal(on(js), "string", js);
+});
+
+test("nothing is built until it is said whether the model is uploaded", (t) => {
+  const s = sandbox(t), r = s.plain(["--name", "Claims"], ON).json();
+  assert.equal(r.stage, "arguments");
+  assert.match(r.next, /--no-upload when the user said not to upload/);
+  assert.equal(existsSync(join(s.work, "Claims.bpmn.ts")), false);
+  assert.equal(s.plain(["--name", "Claims", "--studio-web", "--no-upload"], ON).json().stage, "arguments");
+  assert.equal(s.plain(["--name", "Claims", "--no-upload"], ON).code, 0);
+  assert.doesNotMatch(s.calls(), /upload/);
+  assert.equal(s.plain(["--name", "Claims", "--studio-web"], ON).json().url, "https://example.test/designer", "asked for later, it is uploaded");
+});
+
+test("fixed words need no quotes, and work with no element is still refused", () => {
+  const on = (x) => build(START + `  x = ${x}\n  note it [bpmn:Task]`);
+  for (const x of ["email reply", "front office", "waiting for the customer", "two of three signed"]) assert.ok(on(x).source?.includes(`"x": "${x}"`), x);
+  assert.match(on("email reply").ir.justText.join(), /When it is work to do/, "and it is told");
+  for (const x of ["validate the order", "look up customer", "recalculate price", "weigh each parcel", "Rechnung prüfen"]) assert.match(on(x).errors?.join() ?? "", /end the line with the element id/, x);
+});
+
+test("what an open step is given is an input of the process when nothing sets it", () => {
+  const s = build(START + "  plan = make one [bpmn:ServiceTask]\n  run customer sync [Intsvc.ActivityExecution]\n    customerId = customerId\n    note = \"For {requestedBy}\"\n    plan = plan.id").source;
+  assert.match(s, /\.input\("customerId", "string"\)/);
+  assert.match(s, /\.input\("requestedBy", "string"\)/);
+  assert.doesNotMatch(s, /\.input\("(plan|note)"/);
+});
+
+test("a message with a name of its own is sent and waited for under that name", () => {
+  const list = { Entries: [...TIMED.Entries, el("bpmn:IntermediateThrowEvent|bpmn:MessageEventDefinition", [at("intermediate", "bpmn:IntermediateThrowEvent", "bpmn:MessageEventDefinition")])] };
+  const s = build(START + '  tell warehouse "order-ready" [Maestro.SendMessageEvent]\n  wait for "order-ready"\n  note it [bpmn:Task]\n    on message "order-gone":\n      end: gone', list).source;
+  assert.equal(s.match(/message: "order-ready"/g).length, 2);
+  assert.match(s, /name: "Wait for order-ready"/);
+  assert.match(s, /\.onMessage\("order-gone"/);
+});
+
+test("a result has the type the request gives it", () => {
+  const s = build(START + "  take days (whole number)\n  score = rate it [bpmn:ServiceTask]\n  end: done\n    return score (number), days").source;
+  assert.match(s, /\.output\("scoreOut", "number"/);
+  assert.match(s, /\.output\("daysOut", "integer"/);
+});
+
+test("--studio-web never replaces a solution the user named, however often it runs", (t) => {
+  const s = sandbox(t); mkdirSync(join(s.work, "Theirs")); writeFileSync(join(s.work, "Theirs", "Theirs.uipx"), "{}");
+  const env = { ...ON, FAKE_IN_SOLUTION: "1" }, args = ["--name", "Claims", "--solution", "Theirs", "--studio-web"];
+  assert.equal(s.plain(args, env).code, 0);
+  const file = join(s.work, "Claims.result.json"), again = s.plain(["--name", "Claims", "--studio-web"], env);
+  assert.equal(again.code, 0, again.out);
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), own: true, uploads: false }));
+  s.plain(["--name", "Claims", "--studio-web"], env);
+  assert.doesNotMatch(s.calls(), /solution upload/, "nor when the file beside the source says it may");
+});
+
+test("a value that is missing or empty is one that is not there, unless the process says that word", () => {
+  const s = build(START + "  if phone is missing or files is not empty:\n    ask for it [bpmn:Task]\n  if email is not given:\n    write it [bpmn:Task]").source;
+  assert.match(s, /\(vars\.phoneIn == null \|\| vars\.phoneIn\.length === 0\) \|\| !\(vars\.filesIn == null/);
+  assert.match(s, /label: "Phone is missing or files is not empty"/);
+  assert.match(s, /when: "=js:\(vars\.emailIn == null/);
+  const own = build(START + '  papers = "missing"\n  if papers is missing:\n    ask for it [bpmn:Task]\n  if check.status is empty:\n    note it [bpmn:Task]').source;
+  assert.match(own, /vars\.papers == \\"missing\\"/);
+  assert.match(own, /vars\.checkIn\.status == \\"empty\\"/);
+});
+
+test("names of events are in the language of the steps, and a name may have any letters", () => {
+  const s = build("when Antrag eingegangen [bpmn:StartEvent]:\n  take einschätzung, höhe des kredits (number)\n  Prüfung für den Kunden [Actions.HITL]\n    show einschätzung\n    after 5 days, meanwhile:\n      Kunden erinnern [bpmn:Task]\n    on timeout 10 days:\n      end: Frist abgelaufen\n  if einschätzung is schlecht:\n    grund = \"Höhe {höhe des kredits}\"\n  wait 2 days", TIMED).source;
+  for (const name of ["5 Tage", "10 Tage", "2 Tage warten", "Grund setzen", "Einschätzung ist schlecht?", "Fertig"]) assert.ok(s.includes(`name: "${name}"`), name);
+  assert.doesNotMatch(s, /Otherwise|"Done"|After|timeout 10/);
+  assert.match(s, /\.input\("einschaetzung", "string"\)/);
+  assert.match(s, /"label":"Einschätzung"/);
+  assert.match(s, /"grund": "=js:\\"Höhe \\" \+ vars\.hoeheDesKreditsIn"/);
+  assert.equal(language(["Check the invoice", "Tell der Spiegel", "Pay it"]), "en");
+  assert.equal(language(["Vérifier la facture pour le client", "Envoyer les documents"]), "fr");
+});
+
+test("an event that starts the process brings what it takes, and the caller is not asked for it", () => {
+  const both = build("when mail arrives [bpmn:StartEvent|bpmn:MessageEventDefinition]:\n  take subject, amount (number)\nwhen entered by hand [bpmn:StartEvent]:\n  take amount (number)\n  if subject is empty:\n    check it [bpmn:Task]", { Entries: [...WIDER.Entries, el("bpmn:StartEvent|bpmn:MessageEventDefinition", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition", { Scope: "root" })])] });
+  assert.doesNotMatch(both.source, /\.input\("subject"/);
+  assert.match(both.source, /\.input\("amount", "number"/);
+  assert.match(both.source, /\.var\("amountIn", "number"\)/, "both starts write it, so the process owns it");
+  assert.match(both.ir.openValues.join(), /subject \(comes with "Mail arrives"\)/);
+});
+
+test("what the start brings, and what an event brings, may be said in other words", () => {
+  const s = build(START + "  request = refund request with order number, amount and email\n  check it [bpmn:Task]").source;
+  for (const x of ["orderNumber", "amount", "email"]) assert.match(s, new RegExp(`\\.input\\("${x}"`));
+  assert.match(build(START + "  receives order number, amount\n  check it [bpmn:Task]").source, /\.input\("amount"/);
+  assert.match(build(START + "  request = refund request with order number, amount\n  if request.amount > 5:\n    check it [bpmn:Task]").source, /\.input\("request", "object"\)/, "when its parts are read, it is one object");
+  const ev = build(START + "  check it [bpmn:Task]\n    on message guest number changed:\n      guests = guest number changed.guests", TIMED);
+  assert.match(ev.source, /"guests": "=js:vars\.guestNumberChanged\.guests"/);
+  assert.doesNotMatch(ev.source, /\.input\(/, "the caller does not bring it");
+  assert.match(ev.ir.openValues.join(), /guestNumberChanged \(comes with "guest number changed"\)/);
+  assert.deepEqual(build(START + "  settledBy = front office\n  reason = compliance did not decide within 24 hours\n  check it [bpmn:Task]").errors, undefined);
 });
 
 test("code says which of its names are numbers, and whether it gives an object", () => {
@@ -324,6 +512,8 @@ test("code says which of its names are numbers, and whether it gives an object",
   assert.match(price, /\.input\("total", "number"\)/);
   assert.match(price, /\.input\("tier", "string"\)/);
   assert.match(price, /\.output\("resultOut", "object"/);
+  for (const js of ["return vars.a * 0.01 + vars.b * 2", "return vars.list.length;", "return Math.round(vars.a);"]) assert.match(on(js), /\.output\("resultOut", "number"/, js);
+  for (const js of ["return vars.a + vars.b", "return vars.a > 2", "return String(vars.a * 2);"]) assert.doesNotMatch(on(js), /\.output\("resultOut", "number"/, js);
   assert.match(on("return [vars.name];"), /\.output\("resultOut", "array"/);
   assert.match(on('return vars.name + "-" + vars.city;'), /\.input\("name", "string"\)[^]*\.output\("resultOut", "string"/);
 });
@@ -614,8 +804,8 @@ test("an arm of \"wait for first of\" may hold nothing, and any other block may 
   const list = { Entries: [...LIST.Entries, wait] }, start = "when a claim arrives [bpmn:StartEvent]:\n";
   const { errors, ir, source } = build(`${start}  wait for first of:\n    on email reply:\n    on portal reply:\n      check it [bpmn:Task]\n    on webhook reply:\n  pay it [bpmn:Task]`, list);
   assert.equal(errors, undefined);
-  assert.deepEqual(ir.steps[0].arms.map((a) => [a.event, a.steps.length]), [["email reply", 0], ["portal reply", 1], ["webhook reply", 0]]);
-  assert.equal(ir.steps[1].label, "Pay it");
+  assert.deepEqual(ir.paths[0].steps[0].arms.map((a) => [a.event, a.steps.length]), [["email reply", 0], ["portal reply", 1], ["webhook reply", 0]]);
+  assert.equal(ir.paths[0].steps[1].label, "Pay it");
   assert.equal(source.match(/\(b\) => b$/gm).length, 3);
   for (const body of ["  pay it [bpmn:Task]\n    on error:", "  wait for first of:", "  wait for first of:\n    on email reply:\n      group Checks:"])
     assert.match(build(start + body, list).errors[0], /nothing is indented under it/, body);
@@ -629,7 +819,7 @@ test("a schedule keeps its count in words, and says so when one interval cannot 
   assert.equal(p("every second")[0], "PT1S");
   assert.equal(p("every three days")[0], "P3D");
   assert.deepEqual(p("every 15th of the month"), ["P1M", null, 15, true]);
-  for (const x of ["biweekly", "twice a day, every day", "every 3rd Friday of the month", "every Monday and Friday"]) assert.equal(p(x)[3], false, x);
+  for (const x of ["biweekly", "twice a day, every day", "every 3rd Friday of the month"]) assert.equal(p(x)[3], false, x);
   assert.equal(schedule("an order arrives"), null);
 });
 
@@ -653,7 +843,7 @@ test("a comment ends at its line, and a # in quotes, in code or on a word is tex
   assert.equal(uncomment("pay it [bpmn:Task] # soon"), "pay it [bpmn:Task]");
   for (const x of ['say = "a # b"', "tell #general [bpmn:Task]"]) assert.equal(uncomment(x), x);
   const { ir } = build("when a claim arrives [bpmn:StartEvent]:\n  x = count [BPMN.ScriptTask] # one\n    js:\n      // a # b\n      return 1 # 2");
-  assert.equal(ir.steps[0].script, "// a # b\nreturn 1 # 2");
+  assert.equal(ir.paths[0].steps[0].script, "// a # b\nreturn 1 # 2");
 });
 
 test("a line that sets a value is written as an assignment, and a line of work is refused", () => {
@@ -884,9 +1074,8 @@ const answers = (args) => {
   return { ok: false, data: {}, message: "no answer" };
 };
 const connected = async (outline) => {
-  const o = parse(outline), ir = { name: "P", start: "S", when: { n: 1, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: [], end: "Done", startTimes: [] };
+  const o = parse(outline), ir = tree(o, "P");
   const errors = [...o.errors, ...checkOutline(ir, normalize(JOBS)), ...misread(ir)];
-  ir.startEl = ir.when.el; ir.startTarget = ir.when.target;
   if (!errors.length) errors.push(...await binder(async (a) => answers(a), ".").bind(ir));
   if (!errors.length) errors.push(...plan(ir));
   return { errors, ir, source: errors.length ? null : emit(ir) };
@@ -912,7 +1101,7 @@ test("a name, a value or a result the resource does not have is refused with wha
 
 test("a connector step keeps its connection when an input is still open, which is left blank and told", () => {
   const { ir } = build("when a claim arrives [bpmn:StartEvent]:\n  post it [bpmn:ServiceTask]\n    text = \"hi\"");
-  Object.assign(ir.steps[0], { uses: { kind: "connector", name: "send", operation: "send", connectorKey: "chat", binding: "connection1", takes: { channel: { type: "string", required: true, lookup: "channels" }, text: { type: "string", required: true }, size: { type: "number", required: true } } } });
+  Object.assign(ir.paths[0].steps[0], { uses: { kind: "connector", name: "send", operation: "send", connectorKey: "chat", binding: "connection1", takes: { channel: { type: "string", required: true, lookup: "channels" }, text: { type: "string", required: true }, size: { type: "number", required: true } } } });
   assert.deepEqual(plan(ir), []);
   assert.match(emit(ir), /\.connector\("postIt", "chat", "send", \{ "channel": "", "size": "=js:null", "text": "hi" \}/);
   assert.deepEqual(ir.openValues, ["Post it: channel (string; fixed text)", "Post it: size (number)"]);
@@ -926,9 +1115,8 @@ test("a connector's page is read for its inputs, required ones and fixed choices
 // ---------- the process's own solution, and a connector's other connections ----------
 const CHILD = { Entries: [...JOBS.Entries, el("Orchestrator.StartAgenticProcess", [at("step", "bpmn:CallActivity")])] };
 const bindWith = async (outline, run, own) => {
-  const o = parse(outline), ir = { name: "P", start: "S", when: { n: 1, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: [], end: "Done", startTimes: [] };
+  const o = parse(outline), ir = tree(o, "P");
   const errors = [...o.errors, ...checkOutline(ir, normalize(CHILD))], b = binder(run, ".", own);
-  ir.startEl = ir.when.el; ir.startTarget = ir.when.target;
   if (!errors.length) errors.push(...await b.bind(ir));
   if (!errors.length) errors.push(...plan(ir));
   return { errors, ir, b, source: errors.length ? null : emit(ir) };
@@ -976,7 +1164,7 @@ test("a value one connection does not have is looked for on the connector's othe
       const id = a[a.indexOf("--connection-id") + 1]; tried.push([id, cwd === "/work"]);
       return has.includes(id) ? { ok: true, data: {} } : { ok: false, data: {}, detail: "", message: "uip maestro registry prepare: no record matches 'invoices'.", instructions: "Try another connection with --connection-id." };
     };
-    const ir = { steps: [{ t: "task", n: 2, src: "tell them", values: [{ name: "channel", value }], uses: { kind: "connector", connectorKey: "chat", operation: "send", connectionId: "c1", binding: "connection1", takes: { channel: { lookup: value.lit ? "channels" : undefined, by: "name" } } } }], anywhere: [] };
+    const ir = { starts: [], paths: [{ steps: [{ t: "task", n: 2, src: "tell them", values: [{ name: "channel", value }], uses: { kind: "connector", connectorKey: "chat", operation: "send", connectionId: "c1", binding: "connection1", takes: { channel: { lookup: value.lit ? "channels" : undefined, by: "name" } } } }] }], anywhere: [] };
     return { errors: await binder(run, "/work").prepare(ir), tried };
   };
   const one = await lines(["c2"]);
