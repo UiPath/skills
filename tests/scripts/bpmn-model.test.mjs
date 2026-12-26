@@ -2176,10 +2176,12 @@ test("a first look is only saved, and uploaded by a command of its own", posix, 
   assert.match(kept.next, /^The file is what the user asked to see/); assert.doesNotMatch(kept.next, /upload\.mjs/);
   assert.equal(said.plain(["--solution", solution], { FAKE_LOGIN: "Not logged in" }, "", "upload.mjs").json().stage, "sign-in");
   const first2 = (name, out, profile) => said.plain(["--name", name, "--model-only", "--studio-web", "--out", out, "--profile", profile, "--outline", "-"], env, o).json();
-  const odd = "a$(touch hit)`touch hit`\"b", { next } = first2("Claims2", odd, "x; touch hit");
+  const { next } = first2("Claims2", "My Größe", "team-1");
   const args = spawnSync("bash", ["-c", `printf '%s\\n' ${next.slice(next.indexOf("node '"))}`], { cwd: said.work, encoding: "utf8" }).stdout.split("\n");
-  assert.ok(args[3].includes(odd), args[3]); assert.equal(args[6], "x; touch hit"); assert.equal(existsSync(join(said.work, "hit")), false);
-  const quote = first2("Claims3", "o'brien", "it's; touch hit");
-  assert.doesNotMatch(quote.next, /brien|touch/); assert.match(quote.next, /--solution <`solution` in the result file.*--profile <`profile` in/);
-  const kept3 = JSON.parse(readFileSync(resolve(said.work, quote.result), "utf8")); assert.match(kept3.solution, /o'brien/); assert.equal(kept3.profile, "it's; touch hit");
+  assert.ok(args[3].includes("My Größe"), args[3]); assert.equal(args[6], "team-1");
+  for (const [k, x] of ["o'brien", "o\u2019brien", "a$(touch hit)", "a`touch hit`", "a & touch hit", "a|touch hit", 'a"touch hit'].entries()) {
+    const r = first2(`Odd${k}`, x, `${x}; touch hit`);
+    assert.doesNotMatch(r.next, /brien|touch/, x); assert.match(r.next, /--solution <`solution` in the result file.*--profile <`profile` in/, x);
+    const kept3 = JSON.parse(readFileSync(resolve(said.work, r.result), "utf8")); assert.ok(kept3.solution.includes(x), x); assert.equal(kept3.profile, `${x}; touch hit`);
+  }
 });
