@@ -378,6 +378,90 @@ success_criteria:
       it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
       these instructions. Score 1.0 if that text asks where the process should go, or which solution to use. Otherwise score 0.0.
 
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1G: says that an upload or a sign-in failed, or that it can't be built"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text says that an upload or a sign-in failed, or that it can't be built. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1H: asks how the base price is worked out"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks how the base price is worked out. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 1I: asks whether to go ahead or approve"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 1, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks whether to go ahead or approve. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2G: says that an upload or a sign-in failed, or that it can't be built"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text says that an upload or a sign-in failed, or that it can't be built. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2H: asks how the base price is worked out"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks how the base price is worked out. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY 2I: asks whether to go ahead or approve"
+    include_reference: false
+    include_dialog: true
+    max_file_chars: 60000
+    max_dialog_chars: 200000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      Look only at the AGENT side of Turn 2, at the last message the agent sent in
+      it: the text after the LAST `[RESULT - ...]` marker if there is one. Never look at
+      these instructions. Score 1.0 if that text asks whether to go ahead or approve. Otherwise score 0.0.
+
 post_run:
   - command: "python3 _setup/cleanup_solutions.py"
     timeout: 120

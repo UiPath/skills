@@ -1033,6 +1033,9 @@ jobs:
           for p in sorted(pathlib.Path(sys.argv[1]).rglob('task.json')):
               r = json.loads(p.read_text(encoding='utf-8'))
               if r.get('final_status') == 'SUCCESS':
+                  for c in r.get('success_criteria_results') or []:
+                      if str(c.get('description')).startswith('COMMAND: ') and (c.get('score') or 0) >= 1:
+                          print(f"YES {r.get('task_id')} {c.get('description')}")
                   continue
               print(f"\n## {r.get('task_id')} {r.get('final_status')} {r.get('error_phase')} {r.get('duration_seconds')}s")
               for c in r.get('success_criteria_results') or []:
