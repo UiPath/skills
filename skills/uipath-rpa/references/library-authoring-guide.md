@@ -38,7 +38,7 @@ uip rpa init \
   --output json
 ```
 
-- `<LIBRARY_NAME>`: descriptive and scoped, dotted segments accepted — `Company.Email.Utilities`, not `Helpers`. The name becomes the package ID.
+- `<LIBRARY_NAME>`: descriptive and scoped, dotted segments accepted — `Company.Email.Utilities`, not `Helpers`. The name becomes the package ID, which NuGet compares ignoring case across every source the consumer restores from, nuget.org included. An unscoped name is often taken there: `Common` and `Helpers` both exist as `1.0.0`, the version `init` gives a new library, and the consumer can then restore the public one. `packages install` still reports success; after it the consumer project fails to load or to compile. For a name that has to stay, look it up on nuget.org before the first pack and give the library a `projectVersion` the public package does not have.
 - **Default `--target-framework Portable` (Cross-platform) for libraries.** Cross-platform libraries (packed to `lib/net8.0`) install into both Cross-platform and Windows consumer projects; Windows libraries (`lib/net8.0-windows7.0`) install only into Windows projects. Choose Windows only when the library needs Windows-only activities or dependencies — every Windows-only pick shrinks the consumer base.
 - `<DESCRIPTION>` (`project.json` → `description`) becomes the package description shown in the feed — write it for consumers.
 - The template scaffolds `NewActivity.xaml`; replace it — delete the file and point `project.json` → `main` at a real workflow, then add one workflow file per activity.
@@ -132,10 +132,10 @@ Rules:
 Each public workflow is an API surface. Apply every rule:
 
 1. **Name workflows verb-noun PascalCase, no spaces** — `SendNotificationEmail.xaml`, `DownloadInvoices.xaml`. The file name becomes the activity name in the consumer's panel.
-2. **Public arguments follow the Workflow Analyzer naming rules in force**, as every workflow argument does (SKILL.md Common Rule 4c): PascalCase after whatever prefixes those rules require. Argument names become activity property names, which consumers' XAML attributes and coded calls use as written; give each public argument a display name in the layout sidecar ([§ Activity Layout](#activity-layout--the-sidecar-file)) and the property grid shows readable labels.
+2. **Public arguments follow the Workflow Analyzer naming rules in force**, as every workflow argument does (XAML Rule 4c, [xaml/xaml-basics-and-rules.md](xaml/xaml-basics-and-rules.md#critical-rules--xaml-rules-4c4d-1621a-2425b)): PascalCase after whatever prefixes those rules require. Argument names become activity property names, which consumers' XAML attributes and coded calls use as written; give each public argument a display name in the layout sidecar ([§ Activity Layout](#activity-layout--the-sidecar-file)) and the property grid shows readable labels.
 3. **Describe every public argument** via its `sap2010:Annotation.AnnotationText` — descriptions ship as property tooltips. For display names, placeholders, widgets, and grouping, add the layout sidecar ([§ Activity Layout](#activity-layout--the-sidecar-file)).
 4. **Leave no analyzer naming warning.** `build`/`pack` report each argument whose name breaks a naming rule in force (`Argument <Name> does not respect the set pattern …`, `doesn't have datatable prefix`); rename it before packing. A published library's existing public arguments keep their names and their warnings: renaming one is a breaking change (§ Versioning), and the compatible change, a new argument beside the old, follows the rules.
-5. **Return application handles.** A workflow that opens or attaches to an app outputs the window/browser object, its card's Close set to `Never` so the window outlives the call; downstream public workflows accept it as an input argument instead of reopening, and the workflow that ends the application's work closes it with Close `Always` on its card.
+5. **Return application handles.** A public workflow that opens or attaches to an app returns its window as an output argument, shared with downstream public workflows as [uia-starter-guide.md § Targets](uia-starter-guide.md#targets) describes.
 6. **Post-authoring audit:** before packing, re-check every public workflow against rules 1-3 — name form, argument naming, argument descriptions.
 
 ## Error Contract
@@ -164,7 +164,7 @@ Each public workflow is an API surface. Apply every rule:
 
 ```bash
 uip rpa pack "<PROJECT_DIR>" "<OUTPUT_DIR>" --output json
-uip rpa publish "<OUTPUT_DIR>"/'<LIBRARY_NAME>.<VERSION>.nupkg' --output json
+uip rpa publish '<OUTPUT_DIR>/<LIBRARY_NAME>.<VERSION>.nupkg' --output json
 ```
 
 - `publish` reads the package's type and sends a library to the tenant **Libraries feed** (`Data.Feed`: `Orchestrator Tenant Libraries Feed`), not the processes feed a process goes to. Other destinations, refusals and the duplicate-version error: [cli-reference.md § Pack & Publish to Orchestrator](cli-reference.md#pack--publish-to-orchestrator).
@@ -185,8 +185,8 @@ Returns the library with `Key` = `<PackageId>:<Version>` and `ProjectType: "Proc
 4. **Author against the library in consumer XAML.** Once the library is installed, `activities find` returns its public workflows and `activities get-default-xaml` returns each one's element with its arguments as properties, without their types or directions — read those from the package itself:
 
 ```bash
-uip or libraries download "<PackageId>:<Version>" --destination "<LOCAL_DIR>"/'<LIBRARY_NAME>.<VERSION>.nupkg' --output json
-uip rpa packages inspect --nupkg-path "<LOCAL_DIR>"/'<LIBRARY_NAME>.<VERSION>.nupkg' --output json
+uip or libraries download "<PackageId>:<Version>" --destination '<LOCAL_DIR>/<LIBRARY_NAME>.<VERSION>.nupkg' --output json
+uip rpa packages inspect --nupkg-path '<LOCAL_DIR>/<LIBRARY_NAME>.<VERSION>.nupkg' --output json
 ```
 
 Declare the namespace and use each public workflow as an element — property names = the library's argument names:
@@ -198,7 +198,7 @@ Declare the namespace and use each public workflow as an element — property na
 
 `<SANITIZED_NAMESPACE>` is the underscore form from [§ Activity identity](#activity-identity). Bind non-literal properties per the project's expression language rules ([xaml/xaml-basics-and-rules.md](xaml/xaml-basics-and-rules.md)).
 
-5. **Stale design session after the dependency becomes resolvable:** `build` compiles the consumer but `validate` keeps failing with `Cannot create unknown type` for the library activity. Run `uip rpa project close --project-dir "<CONSUMER_PROJECT_DIR>"` and re-run `validate`; the next command reloads the project.
+5. **Stale design session after the dependency becomes resolvable:** `build` compiles the consumer but `validate` keeps failing with `Cannot create unknown type` for the library activity. Run `uip rpa project close --project-dir "<CONSUMER_PROJECT_DIR>"` (`uip rpa project --help` does not list it) and re-run `validate`; the next command reloads the project.
 6. **Same version repacked:** the package cache keeps the first package under an id and version and ignores a repack, so bump the library version whenever a consumer must see a change.
 7. **Dependency floor:** the consumer's version of each package the library depends on is at least the library's. A consumer pinned lower validates and builds with only a warning, `Detected package downgrade: <PACKAGE_ID> from <LIBRARY_VERSION> to <CONSUMER_VERSION>`, then fails at run time loading the library's assembly version (`Could not load file or assembly '<PACKAGE_ID>, Version=…'`). Treat that warning as an error: raise the consumer's dependency to the version it names.
 

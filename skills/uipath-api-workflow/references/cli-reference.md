@@ -98,7 +98,7 @@ Execute an API workflow JSON file locally using the Serverless Workflow executor
 ```bash
 uip api-workflow run <file> \
   [--input-arguments <json>] \
-  [--input-file '<name>'=<path>]... \
+  [--input-file '<name>=<path>']... \
   [--output-dir <dir>] \
   [--folder-key <guid>] \
   [--no-auth] \

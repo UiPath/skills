@@ -317,7 +317,7 @@ DF_LOCAL_CODES = ("CONNECTION_NOT_FOUND", "REFERENCE_TARGET_NOT_FOUND", "CHOICE_
     "NAME_RESERVED", "RELATIONSHIP_CYCLE", "ENTITY_NAME_TAKEN", "INVALID_NAME", "INVALID_FEDERATED_SOURCE", "INVALID_JOIN",
     "UNSUPPORTED_SOURCE_COLUMN")
 RECOVERY_IDS = PER_FILE_RULES + ("MAP-012",) + tuple(f"XF-{n:03d}" for n in range(1, 16) if n != 11) + \
-    ("ZIP-001", "XF-017", "XF-019", "SVC-001", "ENTITY_ID_IGNORED") + C1_CODES + DF_LOCAL_CODES + \
+    ("ZIP-001", "XF-017", "XF-019", "XF-022", "SVC-001", "ENTITY_ID_IGNORED") + C1_CODES + DF_LOCAL_CODES + \
     ("Not logged in", "Ambiguous match", "Missing in the target folder", "InvalidArguments", "BLOCKED_AMBIGUITY")
 # Entities are created before the artifacts are written: ont probe < login < init < connection import
 # < choice sets / entities create < artifacts check < ont create < validate < pack.
@@ -407,6 +407,17 @@ def errors_guide() -> str:
 def test_recovery_table_lists_every_id():
     sec = errors_guide()
     assert [i for i in RECOVERY_IDS if not re.search(rf"\b{re.escape(i)}\b", sec)] == []
+
+
+def test_url_range_is_xsd_string():
+    """The service refuses the range xsd:anyURI at deploy, whatever the mapping says (UV-20534)."""
+    row = next(l for l in read(GUIDE_DIR / "owl-patterns-guide.md").splitlines() if l.startswith("| URL, link, URI |"))
+    assert row.split("|")[2].strip().startswith("`xsd:string`")
+    for guide in GUIDE_DIR.glob("*.md"):
+        for line in read(guide).splitlines():
+            if line.startswith("| `XF-022`"):
+                continue
+            assert "xsd:anyURI" not in line.replace("never `xsd:anyURI`", ""), f"{guide.name} offers xsd:anyURI: {line}"
 
 
 def test_recovery_rows_are_local_fixes():

@@ -206,7 +206,7 @@ const HOST_SCOPED_SKILLS = [
     skill: "uipath-rpa",
     heading: READ_ONLY_HEADING,
     unavailable: "The `uip rpa` CLI tool is not available in Studio Web.",
-    forbidden: ["**ALWAYS use `uip rpa init`**", "**Phase-gated validation.**"],
+    forbidden: ["**Create projects with `uip rpa init`**", "**Phase-gated validation.**"],
     references: [
       "environment-setup.md",
       "execution-maps-guide.md",
@@ -653,6 +653,41 @@ function flowLinesNaming(root) {
       ),
   );
 }
+
+test("both Flow flavors ask before optional Slack setup and preserve a publishable fallback on decline", (t) => {
+  for (const root of [buildDefault(t), buildStudioweb(t)]) {
+    const flow = join(root, "uipath-maestro-flow");
+    const read = (file) => readFileSync(join(flow, file), "utf8");
+    for (const file of ["SKILL.md", "references/author.md", "references/placeholder.md"]) {
+      assert.match(read(file), /bindings\.md#optional-slack-delivery/, file);
+    }
+    const antiPatterns = read("references/author.md").split("## Anti-patterns")[1];
+    assert.match(antiPatterns, /optional Slack delivery.*explicitly declines/i);
+    const connections = readFileSync(join(root, "uipath-platform/references/integration-service/connections.md"), "utf8");
+    const optionalSetup = connections.split("\n").find((line) => /marks this connection optional/.test(line));
+    assert.match(optionalSetup ?? "", /ask.*before creating.*decline, return to the caller without creating/i);
+    assert.doesNotMatch(optionalSetup ?? "", /Slack|Flow/);
+    const bindings = read("references/bindings.md");
+    const start = bindings.indexOf("## Optional Slack delivery");
+    assert.ok(start >= 0 && start < bindings.indexOf("uip is connections create"));
+    const fallback = bindings.slice(start, bindings.indexOf("## No connection yet"));
+    assert.match(fallback, /ask.*connect/i);
+    assert.match(fallback, /optional when the request makes posting conditional.*purpose is the Slack post is not optional/i);
+    assert.match(fallback, /explicitly declines.*mock\(\)/i);
+    assert.match(fallback, /slackChannel/);
+    assert.match(fallback, /Slack is not enabled/);
+    assert.match(fallback, /nonblank channel/);
+    assert.match(fallback, /branch.*whitespace-only channel.*both paths/i);
+    assert.match(fallback, /headless.*pending.*do not add the mock/i);
+    assert.doesNotMatch(fallback, /simulated connection/);
+  }
+});
+
+test("the studioweb Flow skill keeps its own optional Slack decline carve-outs", (t) => {
+  const skill = readFileSync(join(buildStudioweb(t), "uipath-maestro-flow/SKILL.md"), "utf8");
+  assert.match(skill, /If none is enabled for \[optional Slack delivery\][^\n]*ask whether to connect\. Only if the user explicitly declines/);
+  assert.match(skill, /`mock\(\)` only for capabilities the search proved absent or when the user declines optional Slack setup/);
+});
 
 test("the studioweb Flow skill names no terminal-only command", (t) => {
   assert.deepEqual(flowLinesNaming(buildStudioweb(t)), []);

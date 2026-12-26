@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-24T04:08:17Z",
-  "cli_version": "1.210.0-dev.11061",
+  "generated_at": "2026-12-26T04:08:09Z",
+  "cli_version": "1.210.0-dev.11076",
   "verbs": [
     "admin",
     "admin audit",
@@ -1701,6 +1701,8 @@
     "rules delete",
     "rules describe",
     "rules download",
+    "rules draft",
+    "rules draft upload",
     "rules eval",
     "rules eval create",
     "rules eval delete",
