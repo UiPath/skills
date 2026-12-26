@@ -771,6 +771,9 @@ def test_after_gate_ignores_scratch_and_cli_target_writes(command: str) -> None:
 def test_after_gate_counts_a_model_run_that_uploads() -> None:
     assert _hits(_pattern(_AFTER_GATE, "At least two uploads"), _MODEL + _OUTLINE)
     assert not _hits(_pattern(_AFTER_GATE, "At least two uploads"), _MODEL + " --no-upload" + _OUTLINE)
+    # with --model-only the model is only saved, and upload.mjs uploads it
+    assert not _hits(_pattern(_AFTER_GATE, "At least two uploads"), _MODEL + " --model-only" + _OUTLINE)
+    assert _hits(_pattern(_AFTER_GATE, "At least two uploads"), "node '/s/scripts/upload.mjs' --solution '/w/ShippingQuoteSolution' --model-only")
 
 
 @pytest.mark.parametrize("finished", [True, False])
