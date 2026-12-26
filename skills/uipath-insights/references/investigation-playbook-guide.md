@@ -1,8 +1,9 @@
 # Insights — Investigation Playbooks
 
 Each playbook below is one `uip insights jobs investigate` subcommand, which runs the whole
-sequence in a single call and returns the arithmetic already done. Use the subcommand. The chains
-here are the fallback for a CLI that predates it, and the reference for what each playbook reads.
+sequence in a single call and returns the arithmetic already done. CLI 1.209 and older don't have
+it: use the chains here. On a newer CLI use the subcommand, and read the chains as the reference for
+what each playbook reads.
 
 | Playbook | Subcommand | Reads |
 |---|---|---|
@@ -14,8 +15,9 @@ here are the fallback for a CLI that predates it, and the reference for what eac
 | 6. Health for one folder | `investigate folder --folder-name <name>` | `filter-folders list`, `summary`, `top-failures` |
 
 Four traps in the raw API that the commands close. Each one is read off the backend handler the CLI
-source cites for that route. Both the playbooks and the seven plain reads project their responses,
-so a caller of either meets none of these, and the chains below are written against the projected
+source cites for that route. On a CLI newer than 1.209, both the playbooks and the seven plain reads
+project their responses, so a caller of either meets none of these. On 1.209 and older the plain
+reads print the raw response, so all four apply. The chains below are written against the projected
 shape:
 
 - `failures-by-reason` carries the terminal-job total, not a failure count. The controller fills it
@@ -27,9 +29,12 @@ shape:
   The reads name every one, so there is no "first series" to index into.
 - `failure-details` reports no machine name and no exception type, whatever the DTO suggests.
 
-Each command's `Instructions` names the caveats on the numbers it just returned. Quote those.
+Where a command returns `Instructions`, they name the caveats on its numbers. Quote those.
 
 ## The chains, for a CLI without the verb
+
+A CLI without the verb also prints the raw response, not the column names used below. Translate them
+with Raw Output in [`jobs-commands-guide.md`](jobs-commands-guide.md#raw-output-cli-1209-and-older).
 
 Step-by-step playbooks for common job monitoring scenarios. Each playbook shows the exact commands to run and how to interpret the results.
 

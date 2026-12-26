@@ -51,7 +51,7 @@ Use `uip insights` for job, queue, and machine monitoring, monitoring-scope disc
 
 ## Critical Rules
 
-1. **Use `--output json`.** `jobs` commands return `{ Result, Code, Data }`. Every `jobs investigate` playbook adds `Instructions`, and so do four of the seven plain `jobs` reads (`top-failures`, `failures-by-reason`, `process-details`, `failure-details`), the `filter-*` commands, the `queues` and `machines` commands, the alert commands, and the dashboard commands, and both `looker-dashboards` commands; `filter-*`, every `queues` command except `summary`, every `machines` command except `runtime-mix`, `alerts list`, `alert-history list`, `dashboard-filters list`, `export-configurations list`, and `looker-dashboards list` also add `Pagination`, while no `dashboards` verb does and neither does `export-configurations verify`; that verb adds `Instructions` alone, because its row set is every configuration the organization owns and cannot page. Quote those `Instructions` in the explanation. A failure envelope carries `Result`, `Message`, `Instructions`, `ErrorCode`, and `Retry`, with no `Code` and no `Data`. An HTTP failure also carries `Context` with `httpStatus`, `endpoint`, and sometimes `requestId` and `retryAfter`; a failure raised before any request is sent carries no `Context`. Keys inside `Data` are PascalCase in the CLI's JSON output, so read `CompletedJobs` and `FolderName`, not `completedJobs` or `folderName`. The `jobs` reads project their response into named columns rather than printing the backend's wide DTO, so a field you remember from the API may have a clearer name or be absent; the jobs guide lists what each read emits. The RBAC reads print a safe projection that withholds identity fields, and the output format has no bearing on that: the full view is a named include flag per family, so `--output json` is correct on them too.
+1. **Use `--output json`.** `jobs` commands return `{ Result, Code, Data }`. Every `jobs investigate` playbook adds `Instructions`, and so do four of the seven plain `jobs` reads (`top-failures`, `failures-by-reason`, `process-details`, `failure-details`), the `filter-*` commands, the `queues` and `machines` commands, the alert commands, and the dashboard commands, and both `looker-dashboards` commands; `filter-*`, every `queues` command except `summary`, every `machines` command except `runtime-mix`, `alerts list`, `alert-history list`, `dashboard-filters list`, `export-configurations list`, and `looker-dashboards list` also add `Pagination`, while no `dashboards` verb does and neither does `export-configurations verify`; that verb adds `Instructions` alone, because its row set is every configuration the organization owns and cannot page. Quote those `Instructions` in the explanation. A failure envelope carries `Result`, `Message`, `Instructions`, `ErrorCode`, and `Retry`, with no `Code` and no `Data`. An HTTP failure also carries `Context` with `httpStatus`, `endpoint`, and sometimes `requestId` and `retryAfter`; a failure raised before any request is sent carries no `Context`. Keys inside `Data` are PascalCase in the CLI's JSON output, so read `CompletedJobs` and `FolderName`, not `completedJobs` or `folderName`. The `jobs` reads project their response into named columns rather than printing the backend's wide DTO, so a field you remember from the API may have a clearer name or be absent; the jobs guide lists what each read emits. CLI 1.209 and older still print the wide DTO, without `Instructions`: translate it with Raw Output in that guide. The RBAC reads print a safe projection that withholds identity fields, and the output format has no bearing on that: the full view is a named include flag per family, so `--output json` is correct on them too.
 2. **One subcommand per invocation, written literally.** A shell invocation runs one `uip insights` command and nothing else. Do not chain, loop, or parameterize them: no `&&` or `;` chains, no newline-separated batches, no `for` loops, and no shell variables holding the subcommand name or flag values. Resolve values such as epoch timestamps in a separate command first, then pass literal numbers. Never write `$(date ...)` or `$VAR` into a flag value.
 3. **Use only the flags the guides document.** Identity, organization, and tenant come from the active session. Any tenant flag you find is deprecated and is rejected outright on `filter-*` commands, so do not use one. If a filter is not in the guide's shared-options list, it does not exist.
 4. **Time ranges are required on the plain reads, and their units differ by family.** On the seven plain `jobs` reads, pass `--time-range <minutes>` (60 = 1h, 1440 = 24h, 10080 = 7d, 43200 = 30d), or both `--started-after` and `--started-before` in epoch milliseconds. `queues` and `machines` commands use those same two flag names and the same units as `jobs`. `alert-history` commands need a time range too, but their absolute bounds are `--since` and `--until` in epoch **seconds**. Omitting a time range is rejected locally: a plain `jobs` read answers `Result: Failure` and exits 1, `queues`, `machines`, and `alert-history` exit 3. On `queues` and `machines` the server also caps the window at 30 days; each family's guide Rule 2 owns when that bites and how the CLI reports it. Every `jobs investigate` playbook has a default window instead, and rejects a window it cannot honor with `Result: ValidationError` and exit 3. `filter-*` commands, the three alert definition reads, the dashboard commands, the `export-configurations` commands, and the `looker-dashboards` commands take no time flags.
@@ -81,7 +81,11 @@ Use `uip insights` for job, queue, and machine monitoring, monitoring-scope disc
    ```
 
 2. Read the guide the Task Navigation table below names for this task, and none where it names none.
-3. For a job investigation, run one `uip insights jobs investigate` playbook instead of issuing the
+   For a job investigation, run `uip --version` first, because the guide depends on it.
+3. Job investigations depend on that version. **CLI 1.209 and older have no
+   `jobs investigate`**: don't try it, and run the matching numbered chain in
+   [`references/investigation-playbook-guide.md`](references/investigation-playbook-guide.md)
+   instead. On a newer CLI, run one `uip insights jobs investigate` playbook instead of issuing the
    chain yourself. Everything needed to call it is in the table below: do not open the playbook
    guide when the table already answers the question.
 
@@ -113,10 +117,8 @@ Use `uip insights` for job, queue, and machine monitoring, monitoring-scope disc
    envelope as every other command, with an `Instructions` string naming the caveats on its
    numbers: quote those in the explanation.
 
-   If `investigate` reports `unknown command`, the installed CLI predates it. Tell the user to update
-   (`npm i -g @uipath/cli`) and fall back to the numbered chains in
-   [`references/investigation-playbook-guide.md`](references/investigation-playbook-guide.md) for
-   this run.
+   If a newer CLI still reports `unknown command`, use the numbered chains for this run. Don't
+   retry, and don't tell the user to update for it.
 4. Otherwise run the subcommand and parse `Data` for the result. On list subcommands also read
    `Pagination` for list completeness.
 
@@ -136,7 +138,7 @@ uip login tenant set MyTenant                                      # same enviro
 
 | User's task | Read first |
 |---|---|
-| Check job health, success rate, trends, failures, stuck jobs, or compare periods | Nothing. Run the `jobs investigate` playbook from Shared Workflow step 3. Read [`references/investigation-playbook-guide.md`](references/investigation-playbook-guide.md) only when no playbook fits the question, or when the CLI lacks the verb |
+| Check job health, success rate, trends, failures, stuck jobs, or compare periods | On CLI 1.209 or older, [`references/investigation-playbook-guide.md`](references/investigation-playbook-guide.md). On a newer CLI, nothing: run the `jobs investigate` playbook from Shared Workflow step 3, and read that guide only when no playbook fits the question |
 | Choose a Jobs subcommand, flag, time range, or interpret its response fields | [`references/jobs-commands-guide.md`](references/jobs-commands-guide.md) |
 | Answer which folders, processes, queues, or machines are visible, or resolve an exact folder key, process name, or machine name to filter by | [`references/filter-discovery-guide.md`](references/filter-discovery-guide.md) |
 | Report on queue item totals, SLA risk, state over time, failures, or retry outcomes | [`references/queue-monitoring-guide.md`](references/queue-monitoring-guide.md) |
