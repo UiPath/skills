@@ -9,16 +9,23 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "_shared"))
 
-from bpmn_assertions import BPMN_NS, elements, fail, load_bpmn  # noqa: E402
+from bpmn_assertions import BPMN_NS, UIPATH_NS, activity_type, elements, fail, load_bpmn  # noqa: E402
 from bpmn_check import made_of  # noqa: E402
 from graph import ids, reachable  # noqa: E402
 
 DI_NS = "http://www.omg.org/spec/BPMN/20100524/DI"
 BPMN = "ClaimWorker/ClaimWorker.bpmn"
+TELLS_QUEUE = {"Orchestrator.SetTransactionStatus", "Orchestrator.PostponeTransactionItem"}
 
 
 def flows(root):
     return root.findall(f".//{{{BPMN_NS}}}sequenceFlow")
+
+
+def element_of(step) -> str | None:
+    """The element a step is for; one with no queue picked yet carries it in a tag."""
+    tags = (t.text for t in step.iter(f"{{{UIPATH_NS}}}tag") if t.attrib.get("key") == "unboundType")
+    return activity_type(step) or next(tags, None)
 
 
 def main() -> None:
@@ -71,13 +78,19 @@ def main() -> None:
     # One decision may have the three ways itself. Else the outcomes are spread over
     # decisions in a row, or work that fails takes a way of its own; then each must be marked.
     caught = [head(to) for event in elements(root, "boundaryEvent") for to in step.get(event.attrib.get("id"), [])]
+    tellers = {el.attrib.get("id") for el in elements(root, "serviceTask") if element_of(el) in TELLS_QUEUE}
+    target = {f.attrib.get("id"): f.attrib.get("targetRef") for f in flows(root)}
+    otherwise = {target.get(g.attrib.get("default")) for g in gateways} & ids(elements(root, "endEvent"))
     found = []
     for gate in sorted(decisions):
         direct, spread = [head(to) for to in step.get(gate, [])], outcomes(gate)
         found.append((len(marked(gate, direct)), len(direct), direct, marked(gate, direct)))
         for heads in (spread, spread + caught):
             marks = marked(gate, heads)
-            whole = all(h in marks for h in heads)
+            # Once three ways tell the queue, "none of the three" may end the process, as it may in one decision.
+            telling = {h for h in marks if h in tellers}
+            untold = [h for h in heads if h not in marks]
+            whole = not untold or (len(telling) > 2 and len(untold) == 1 and untold[0] in otherwise)
             found.append((len(marks) if whole else min(len(marks), 2), len(heads), heads, marks))
     told, branched, branch_heads, marking = max(found, key=lambda f: f[:2])
     if branched < 3:
