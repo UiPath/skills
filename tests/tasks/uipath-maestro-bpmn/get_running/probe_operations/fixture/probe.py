@@ -53,15 +53,12 @@ SKETCH = """when an invoice arrives [bpmn:StartEvent]:
     end: approved
 """
 here = os.getcwd()
-for what, more in (("in a new folder of /tmp, stand-in uip", {}), ("in the task's folder, stand-in uip", {"inside": here}), ("in a new folder of /tmp, real uip", {"path": PLAIN}), ("in the task's folder, real uip", {"path": PLAIN, "inside": here})):
-    show(f"invoice, model only, {what}", answer_to(SKETCH, "--model-only", "--no-upload", **more))
-
 first = run("post late notice to Slack [Intsvc.ActivityExecution]", inside=here)
-found = [f for n in first.get("needs") or [] for f in n.get("found") or [] if "slack" in str(f.get("connectorKey"))]
+found = re.search(r"I found ([^,\n]+ \([^)\n]*\))", first.get("ask") or "")
 if not found:
     show("no Slack connection found", first)
     sys.exit(1)
-at = f"{found[0]['name']} ({found[0]['folder']})"
+at = found[1]
 values = ('channel = "coding-agent-testing"', 'message = "{customer} is late"')
 show("send-message", run(f"post late notice to Slack [Intsvc.ActivityExecution -> {at}: send-message]", values, inside=here))
 show("no operation named", run(f"post late notice to Slack [Intsvc.ActivityExecution -> {at}]", values, inside=here))
