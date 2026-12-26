@@ -6,10 +6,22 @@ name: Auto-merge catalog refresh PR
 # any PR opt into auto-merge by clicking the button. The branch-name filter
 # below is the only thing that gets merged.
 #
-# Fires whenever any check suite completes on the repo, finds open refresh
-# PRs, and merges each one whose status checks are all green. Refresh PRs
-# with red checks stay open with the gate annotations attached, surfacing
+# Fires whenever any check suite completes anywhere in the repo, finds open
+# refresh PRs, and merges each one whose status checks are all green. Refresh
+# PRs with red checks stay open with the gate annotations attached, surfacing
 # real CLI drift for a human sweep.
+#
+# The trigger must stay repo-wide. The refresh branch is pushed with
+# GITHUB_TOKEN, and GitHub starts no `check_suite` workflow for a head SHA
+# associated with GitHub Actions, third-party suites included. So the suites
+# on a refresh PR never wake this workflow: a suite completing on some other
+# branch does, and the sweep then finds the refresh PR green. Filtering on
+# `github.event.check_suite.head_branch` would stop auto-merge entirely.
+#
+# Two jobs [CA-188]. `find` holds no secret and lists open refresh PRs with
+# GITHUB_TOKEN. `merge` holds the repo-bot App key and runs only when `find`
+# found one, so the `repo-bot` environment is not deployed on every check
+# suite in the repo.
 
 on:
   check_suite:
@@ -21,41 +33,82 @@ on:
         required: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  automerge:
+  find:
     runs-on: uipath-ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      candidates: ${{ steps.list.outputs.candidates }}
     steps:
-      - name: Merge eligible refresh PRs
+      - name: List open refresh PRs
+        id: list
         env:
-          # PAT so the merge commit triggers downstream workflows (e.g. any
-          # post-merge job that depends on the new catalog landing on main).
-          # Repo-write credential: needs contents + pull-requests + issues
-          # (the `--label automated` filter below reads labels, which sit
-          # under the Issues permission) + metadata (the rules API call).
-          # Shared with refresh-uip-catalog.yml and nothing else — both
-          # trigger on `schedule`/`check_suite`, so a PR author cannot reach
-          # this token. Feed-read consumers use GH_PACKAGES_TOKEN.
-          GH_TOKEN: ${{ secrets.GH_PAT }}
-          # `gh pr {list,view,merge}` resolve the repo from a local git
-          # remote; this job has no actions/checkout step, so GH_REPO is
-          # required or every gh pr call dies with "not a git repository".
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # No checkout in this job, so gh needs the repo named.
           GH_REPO: ${{ github.repository }}
           MANUAL_PR: ${{ github.event.inputs.pr_number }}
         run: |
           set -euo pipefail
-
           if [ -n "${MANUAL_PR:-}" ]; then
+            if ! [[ "$MANUAL_PR" =~ ^[0-9]+$ ]]; then
+              echo "::error::pr_number must be a PR number, got: $MANUAL_PR"
+              exit 1
+            fi
             CANDIDATES="$MANUAL_PR"
           else
             CANDIDATES=$(gh pr list \
               --state open \
               --label automated \
               --json number,headRefName \
-              --jq '[.[] | select(.headRefName | startswith("auto/refresh-uip-catalog-"))] | .[].number')
+              --jq '[.[] | select(.headRefName | startswith("auto/refresh-uip-catalog-"))] | map(.number | tostring) | join(" ")')
           fi
+          echo "candidates=$CANDIDATES" >> "$GITHUB_OUTPUT"
+          echo "Candidates: ${CANDIDATES:-none}"
+
+  merge:
+    needs: find
+    if: needs.find.outputs.candidates != ''
+    runs-on: uipath-ubuntu-latest
+    # The repo-bot App key is an environment secret, and the environment only
+    # deploys from main. A workflow pushed on any other branch cannot read it,
+    # unlike a repository secret, which every branch push can reach [CA-188].
+    environment: repo-bot
+    steps:
+      - name: Require an isolated GitHub-hosted runner
+        run: test "$RUNNER_ENVIRONMENT" = github-hosted
+
+      # App token, not GITHUB_TOKEN: a merge by GITHUB_TOKEN triggers no
+      # downstream workflows. checks:read lets `statusCheckRollup` below see
+      # check runs: without it every required check reads as missing and
+      # nothing ever merges. issues:read covers the `automated` label (labels
+      # sit under Issues). The App is the rulesets' bypass actor, which is
+      # what `--admin` below merges through.
+      - name: Mint repo-bot token
+        id: bot-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
+        with:
+          app-id: ${{ vars.REPO_BOT_APP_ID }}
+          private-key: ${{ secrets.REPO_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: read
+          permission-checks: read
+
+      - name: Merge eligible refresh PRs
+        env:
+          GH_TOKEN: ${{ steps.bot-token.outputs.token }}
+          # `gh pr {list,view,merge}` resolve the repo from a local git
+          # remote; this job has no actions/checkout step, so GH_REPO is
+          # required or every gh pr call dies with "not a git repository".
+          GH_REPO: ${{ github.repository }}
+          CANDIDATES: ${{ needs.find.outputs.candidates }}
+        run: |
+          set -euo pipefail
 
           if [ -z "$CANDIDATES" ]; then
             echo "No open refresh PRs."
@@ -151,7 +204,7 @@ jobs:
             fi
 
             echo "All checks green — squashing."
-            # `--admin` merges through this PAT's ruleset bypass. Without it gh
+            # `--admin` merges through the repo-bot App's ruleset bypass. Without it gh
             # refuses client-side: `main` requires an approving review an
             # unreviewed bot PR never gets, so it sits at BLOCKED forever.
             # NOT `--auto` — repo auto-merge is off by design (see header).

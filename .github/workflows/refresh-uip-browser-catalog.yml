@@ -10,6 +10,10 @@ name: Refresh uip browser command surface
 # Not auto-merged. A surface change moves which studioweb mentions count as
 # runnable: ceilings that drop are lowered here, but a command that left the
 # bundle raises a count, and that failure is for a human to read.
+#
+# Same build/publish split as refresh-uip-catalog.yml [CA-188]. `build` runs no
+# npm install, but it runs scripts over the CLI's sources, so it still holds no
+# write credential.
 
 on:
   schedule:
@@ -17,14 +21,20 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  refresh:
+  build:
     runs-on: uipath-ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Check for existing open refresh PR
         id: check
@@ -44,9 +54,21 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # UiPath/cli is private; GH_PAT must have read access to it. Not
-      # persisted: nothing fetches from .cli after this, and the token would
-      # otherwise sit in .cli/.git/config for the rest of the job.
+      # UiPath/cli is private. The repo-read App can only read contents, and
+      # the token is scoped to that one repository [CA-188].
+      - name: Mint repo-read token for UiPath/cli
+        id: cli-read-token
+        if: steps.check.outputs.exists != 'true'
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
+        with:
+          app-id: ${{ vars.REPO_READ_APP_ID }}
+          private-key: ${{ secrets.REPO_READ_PRIVATE_KEY }}
+          owner: UiPath
+          repositories: cli
+          permission-contents: read
+
+      # Not persisted: nothing fetches from .cli after this, and the token
+      # would otherwise sit in .cli/.git/config for the rest of the job.
       - name: Check out the CLI's browser surface
         if: steps.check.outputs.exists != 'true'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
@@ -54,7 +76,7 @@ jobs:
           repository: UiPath/cli
           ref: main
           path: .cli
-          token: ${{ secrets.GH_PAT }}
+          token: ${{ steps.cli-read-token.outputs.token }}
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -86,27 +108,82 @@ jobs:
             git diff --stat -- $FILES
           fi
 
-      - name: Open PR with updated surface
+      - name: Collect the refreshed files
         if: steps.check.outputs.exists != 'true' && steps.diff.outputs.changed == 'true'
-        # PAT, not GITHUB_TOKEN, so the PR triggers its `pull_request:` checks.
-        # See refresh-uip-catalog.yml for why GH_PAT is safe to use here.
+        run: |
+          mkdir -p "$RUNNER_TEMP/refresh"
+          cp --parents assets/uip-browser-commands-snapshot.json tests/scripts/studioweb-browser-commands.json "$RUNNER_TEMP/refresh/"
+
+      - name: Upload the refreshed files
+        if: steps.check.outputs.exists != 'true' && steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: refresh
+          path: ${{ runner.temp }}/refresh
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: uipath-ubuntu-latest
+    # Holds the repo-bot App key; deploys only from main [CA-188].
+    environment: repo-bot
+    permissions:
+      # The branch push uses the GITHUB_TOKEN that checkout persists. The PR
+      # and label calls use the App token.
+      contents: write
+    steps:
+      - name: Require an isolated GitHub-hosted runner
+        run: test "$RUNNER_ENVIRONMENT" = github-hosted
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+
+      - name: Download the refreshed files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: refresh
+          path: ${{ runner.temp }}/refresh
+
+      - name: Apply the refreshed files
+        run: |
+          python3 scripts/apply-refresh-files.py --from "$RUNNER_TEMP/refresh" \
+            --allow assets/uip-browser-commands-snapshot.json \
+            --allow tests/scripts/studioweb-browser-commands.json \
+            > "$RUNNER_TEMP/applied.txt"
+          cat "$RUNNER_TEMP/applied.txt"
+
+      # See refresh-uip-catalog.yml for the token's permissions.
+      - name: Mint repo-bot token
+        id: bot-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
+        with:
+          app-id: ${{ vars.REPO_BOT_APP_ID }}
+          private-key: ${{ secrets.REPO_BOT_PRIVATE_KEY }}
+          permission-contents: read
+          permission-pull-requests: write
+          permission-issues: write
+
+      - name: Open PR with updated surface
+        # App token, not GITHUB_TOKEN, so the PR triggers its `pull_request:` checks.
         env:
-          GH_TOKEN: ${{ secrets.GH_PAT }}
+          GH_TOKEN: ${{ steps.bot-token.outputs.token }}
         run: |
           set -euo pipefail
 
-          RAW_COMMIT=$(node -p "require('./assets/uip-browser-commands-snapshot.json').cli_commit")
+          RAW_COMMIT=$(jq -r .cli_commit assets/uip-browser-commands-snapshot.json)
           CLI_COMMIT="${RAW_COMMIT//[^a-f0-9]/_}"
           SHORT="${CLI_COMMIT:0:9}"
           BRANCH="auto/refresh-uip-browser-catalog-${SHORT}-$(date -u +%Y%m%d)"
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --local core.hooksPath /dev/null
 
           git checkout -b "$BRANCH"
-          git add assets/uip-browser-commands-snapshot.json tests/scripts/studioweb-browser-commands.json
-          git commit -m "chore: refresh uip browser command surface (cli $SHORT)"
-          git push -u origin "$BRANCH"
+          git --literal-pathspecs add --pathspec-from-file="$RUNNER_TEMP/applied.txt"
+          git commit --no-verify -m "chore: refresh uip browser command surface (cli $SHORT)"
+          git push --no-verify -u origin "$BRANCH"
 
           # Delete the pushed branch unless a PR ends up owning it — same
           # orphan guard as refresh-uip-catalog.yml.
@@ -114,7 +191,7 @@ jobs:
           cleanup_branch() {
             if [ "$PR_CREATED" != "true" ]; then
               echo "::warning::PR creation did not complete — deleting pushed branch $BRANCH"
-              git push origin --delete "$BRANCH" || true
+              git push --no-verify origin --delete "$BRANCH" || true
             fi
           }
           trap cleanup_branch EXIT

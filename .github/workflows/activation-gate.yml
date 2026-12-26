@@ -111,7 +111,7 @@ jobs:
       - name: Install coder-eval
         env:
           VERSION: ${{ steps.ceref.outputs.version }}
-          GHCR_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}
+          GHCR_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
         run: |
           set -euo pipefail
           constraints=()

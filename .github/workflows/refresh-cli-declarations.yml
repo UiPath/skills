@@ -7,13 +7,10 @@ name: Refresh CLI declaration snapshots
 # skips in CI because the checker jobs install no `uip`. This job closes that
 # gap (MST-16782): nightly, it reads every declaration registered in
 # scripts/refresh-cli-declarations.py from `@uipath/cli@dev`, and when the part
-# a copy must match has moved, opens one PR that names what moved and which
-# hand-kept copies now fail. A version-only bump opens nothing.
+# a copy must match has moved, opens a PR linking to the run with the drift report.
+# A version-only bump opens nothing.
 #
-# Same shape and the same secret split as refresh-uip-catalog.yml; read that
-# file's comments for why each piece is there. Unlike the catalog PR, this one
-# is never auto-merged: automerge-catalog-refresh.yml selects only
-# `auto/refresh-uip-catalog-*` branches, and a drift PR wants a reader.
+# Publish accepts only paths declared by the trusted checkout.
 
 on:
   schedule:
@@ -21,12 +18,17 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  refresh:
+  build:
     runs-on: uipath-ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      changed: ${{ steps.refresh.outputs.changed }}
+      cli_version: ${{ steps.refresh.outputs.cli_version }}
     env:
       UIPATH_CLI_DISABLE_VERSION_SYNC: "1"
       # Tool plugins that carry a registered declaration, installed at the
@@ -35,6 +37,8 @@ jobs:
       DECLARATION_TOOLS: "@uipath/maestro-tool"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Check for existing open refresh PR
         id: check
@@ -70,12 +74,11 @@ jobs:
       - name: Install uip CLI and declaration tools (GitHub Packages @dev)
         if: steps.check.outputs.exists != 'true'
         env:
-          # Feed read only, never the repo-write PAT: npm runs the CLI package's
-          # install scripts here, so no fallback to GH_PAT (GH_PACKAGES_TOKEN is set).
+          # Feed read only: npm runs the CLI package's install scripts here.
           NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
         run: |
           if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::error::GH_PACKAGES_TOKEN is empty or unset: set it in the repo secrets with read:packages scope (there is no GH_PAT fallback)."
+            echo "::error::GH_PACKAGES_TOKEN is empty or unset: set it in the repo secrets with read:packages scope."
             exit 1
           fi
           npm config set @uipath:registry https://npm.pkg.github.com/
@@ -94,28 +97,10 @@ jobs:
         # either needs a person, not a snapshot edit.
         run: python3 scripts/refresh-cli-declarations.py --report "$RUNNER_TEMP/declarations-report.md" --paths "$RUNNER_TEMP/declarations-paths.txt"
 
-      - name: Open PR with refreshed snapshots
+      - name: Collect the refreshed files
         if: steps.check.outputs.exists != 'true' && steps.refresh.outputs.changed == 'true'
-        # PAT, not GITHUB_TOKEN, so the PR triggers the `pull_request:` checks
-        # that show which copies fail (see refresh-uip-catalog.yml).
-        # No `uip` call here, and the PAT is in no earlier step's env. Earlier steps
-        # share this runner and checkout, so git hooks are disabled before staging
-        # and both commit and push skip them. A two-job split would close the rest.
-        env:
-          GH_TOKEN: ${{ secrets.GH_PAT }}
-          RAW_VERSION: ${{ steps.refresh.outputs.cli_version }}
         run: |
           set -euo pipefail
-
-          CLI_VERSION="${RAW_VERSION//[^a-zA-Z0-9._-]/_}"
-          BRANCH="auto/refresh-cli-declarations-${CLI_VERSION}-$(date -u +%Y%m%d)"
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Hooks an earlier step could have written into .git must not run with the PAT.
-          git config --local core.hooksPath /dev/null
-
-          git checkout -b "$BRANCH"
           # Only the paths the refresh declares: the snapshots and the files whose
           # generated blocks it rewrote (GENERATED_BLOCKS). Anything else changed
           # means an unlisted writer, so open no PR.
@@ -126,6 +111,87 @@ jobs:
             echo "$UNDECLARED"
             exit 1
           fi
+          mkdir -p "$RUNNER_TEMP/refresh/files"
+          git diff --cached --name-only -z | xargs -0 cp --parents -t "$RUNNER_TEMP/refresh/files/"
+          cp "$RUNNER_TEMP/declarations-report.md" "$RUNNER_TEMP/refresh/report.md"
+
+      - name: Upload the refreshed files
+        if: steps.check.outputs.exists != 'true' && steps.refresh.outputs.changed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: refresh
+          path: ${{ runner.temp }}/refresh
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: uipath-ubuntu-latest
+    # Holds the repo-bot App key; deploys only from main [CA-188].
+    environment: repo-bot
+    permissions:
+      # The branch push uses the GITHUB_TOKEN that checkout persists. The PR
+      # and label calls use the App token.
+      contents: write
+    steps:
+      - name: Require an isolated GitHub-hosted runner
+        run: test "$RUNNER_ENVIRONMENT" = github-hosted
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+
+      - name: Download the refreshed files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: refresh
+          path: ${{ runner.temp }}/refresh
+
+      # `build` ran npm, so its artifact and its paths list are untrusted. Each
+      # check reads this checkout, not the build job:
+      # - the allowlist comes from this checkout's declarations;
+      # - a snapshot may change only its Data, and a generated-block file only
+      #   inside its block, with each marker present once;
+      # - after applying, every generator re-runs from the applied snapshot and
+      #   must leave each block as it is, so block text the snapshot would not
+      #   render (and the generator's shape checks would not pass) is refused.
+      - name: Apply the refreshed files
+        run: |
+          set -euo pipefail
+          python3 scripts/refresh-cli-declarations.py --writable > "$RUNNER_TEMP/writable.txt"
+          python3 scripts/refresh-cli-declarations.py --verify-artifact "$RUNNER_TEMP/refresh/files"
+          python3 scripts/apply-refresh-files.py --from "$RUNNER_TEMP/refresh/files" \
+            --allow-file "$RUNNER_TEMP/writable.txt" > "$RUNNER_TEMP/applied.txt"
+          python3 scripts/refresh-cli-declarations.py --check-generated
+          cat "$RUNNER_TEMP/applied.txt"
+
+      # App token, not GITHUB_TOKEN, so the PR triggers the `pull_request:`
+      # checks that show which copies fail (see refresh-uip-catalog.yml).
+      - name: Mint repo-bot token
+        id: bot-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
+        with:
+          app-id: ${{ vars.REPO_BOT_APP_ID }}
+          private-key: ${{ secrets.REPO_BOT_PRIVATE_KEY }}
+          permission-contents: read
+          permission-pull-requests: write
+          permission-issues: write
+
+      - name: Open PR with refreshed snapshots
+        env:
+          GH_TOKEN: ${{ steps.bot-token.outputs.token }}
+          RAW_VERSION: ${{ needs.build.outputs.cli_version }}
+        run: |
+          set -euo pipefail
+
+          CLI_VERSION="${RAW_VERSION//[^a-zA-Z0-9._-]/_}"
+          BRANCH="auto/refresh-cli-declarations-${CLI_VERSION}-$(date -u +%Y%m%d)"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --local core.hooksPath /dev/null
+
+          git checkout -b "$BRANCH"
+          git --literal-pathspecs add --pathspec-from-file="$RUNNER_TEMP/applied.txt"
           git commit --no-verify -m "chore: refresh CLI declaration snapshots ($CLI_VERSION)"
           git push --no-verify -u origin "$BRANCH"
 
@@ -133,7 +199,7 @@ jobs:
           cleanup_branch() {
             if [ "$PR_CREATED" != "true" ]; then
               echo "::warning::PR creation did not complete — deleting pushed branch $BRANCH"
-              git push origin --delete "$BRANCH" || true
+              git push --no-verify origin --delete "$BRANCH" || true
             fi
           }
           trap cleanup_branch EXIT
@@ -146,7 +212,7 @@ jobs:
 
           gh pr create \
             --title "chore: refresh CLI declaration snapshots ($CLI_VERSION)" \
-            --body-file "$RUNNER_TEMP/declarations-report.md" \
+            --body "Automated CLI declaration refresh. See the refresh artifact for the drift report: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --label "automated"
 
           PR_CREATED=true
