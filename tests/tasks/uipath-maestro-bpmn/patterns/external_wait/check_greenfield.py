@@ -241,7 +241,9 @@ def main() -> None:
         if graph.repeats(on) and starts_over(timer_of(graph.by_id[event])):
             fail(f"the deadline {graph.name(event)!r} starts over each time the process waits again, so nudges push it back and it may never come{made_of(root)}")
 
-    if not reply_is_judged(graph, reply, {event for event, _, _ in timers}):
+    # a wait with its own timers may sit in a group of its own: then what follows the group judges the reply
+    judged_after = [reply, *(s for s in graph.scopes(reply) if graph.kind(s) == "subProcess")]
+    if not any(reply_is_judged(graph, at, {event for event, _, _ in timers}) for at in judged_after):
         fail("a reply that is no good does not lead back to waiting, or nothing checks the reply")
 
     late: set[str] = set()
