@@ -213,6 +213,15 @@ No other keys. Never plain-string prompts: [critical-rules/conversational-critic
 }
 ```
 
+**A field that can be null uses `anyOf`.** `type` takes one value; `uip agent refresh` rejects an array such as `["integer", "null"]`. This applies to agent and tool schemas, input and output.
+
+```jsonc
+"total": {
+  "anyOf": [{ "type": "integer" }, { "type": "null" }],
+  "description": "Invoice total, or null when the document has none"
+}
+```
+
 ### File Attachments (`job-attachment`)
 
 To accept or return a file, declare the field as `$ref: "#/definitions/job-attachment"` and add the canonical `job-attachment` block to `inputSchema.definitions` (or `outputSchema.definitions`). Schema is fixed — copy verbatim. `x-uipath-resource-kind: "JobAttachment"` is required.
