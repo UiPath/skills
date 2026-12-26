@@ -36,11 +36,14 @@ export function earlier(opt) {
     const named = { project: opt.project && resolve(out, opt.project), solution: opt.solution && resolve(out, opt.solution) }, under = (d, root) => { const r = relative(real(root), real(d)); return r === '' || !(r.startsWith('..') || isAbsolute(r)); };
     const here = (d, own) => !d || under(d, out) || (own && d === own) || (named.solution && under(d, named.solution));
     if (link(bpmn)) fail('arguments', 'The process is a link to another file. Nothing was changed.');
-    if (!here(was.project, named.project) || !here(was.solution, named.solution) || (named.project && was.project !== named.project) || (named.solution && was.solution !== named.solution) || (opt.noSolution && was.solution) || (typeof opt.newSolution === 'string' && basename(was.solution ?? '') !== opt.newSolution))
+    if (!here(was.project, named.project) || !here(was.solution, named.solution) || (named.project && was.project !== named.project) || (named.solution && was.solution !== named.solution) || (typeof opt.newSolution === 'string' && basename(was.solution ?? '') !== opt.newSolution))
       fail('arguments', `${opt.name} was built with another --project or solution. Nothing was changed.`, { project: was.project, solution: was.solution, next: 'Pass the options of the first run again, or another --name.' });
     if (!opt.profile && was.says.profile !== was.profile) fail('arguments', `${opt.name} may have been built with another profile. Nothing was changed.`, { next: 'Pass --profile <name>. When the user has not said which, ask them; do not take it from the files.' });
     if (!opt.upload && !opt.noUpload && was.says.uploads && !was.uploads) fail('arguments', `${opt.name} was not uploaded by a run on this computer. Nothing was changed.`, { next: 'Pass --upload when the user wants it in Studio Web, else --no-upload.' });
   }
+  // Whether the user was asked which solution this process goes in; `ask` notes that they are, and is false when it cannot.
+  const mark = cache.replace(/json$/, 'asked'), asked = () => existsSync(mark);
+  const ask = () => { try { mkdirSync(dirname(mark), { recursive: true, mode: 0o700 }); writeFileSync(mark, '', { mode: 0o600 }); return true; } catch { return false; } };
   const keep = (r, seen) => { try { mkdirSync(dirname(cache), { recursive: true, mode: 0o700 }); writeFileSync(cache, JSON.stringify({ project: real(r.project), solution: r.solution && real(r.solution), profile: r.profile, uploads: r.uploads, uploaded: r.uploaded, url: r.url, ...seen }), { mode: 0o600 }); } catch {} };
-  return { out, source, file, copy, kept, raw, was, check, keep };
+  return { out, source, file, copy, kept, raw, was, check, keep, asked, ask };
 }

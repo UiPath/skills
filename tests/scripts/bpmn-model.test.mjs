@@ -1,7 +1,7 @@
 // The Model scripts of uipath-maestro-bpmn: outline -> checked tree -> builder source, and the runner's stops.
 // Offline: a small element list stands in for `uip maestro bpmn registry catalog`, and a fake `uip` for the CLI.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
@@ -183,6 +183,7 @@ else if (a[0] === "solution" && a[1] === "download") {
   if (!process.env.FAKE_CLOUD) { console.log(JSON.stringify({ Result: "Failure", Message: "Failed to download solution", Instructions: "Studio Web API returned 404" })); process.exit(1); }
   const dir = path.join(a[a.indexOf("-d") + 1], "Claims"); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, "Claims.bpmn"), process.env.FAKE_CLOUD); say({});
 }
+else if (cmd === "maestro bpmn compile" && process.env.FAKE_COMPILE_HANGS) setTimeout(() => {}, 20000);
 else if (cmd === "maestro bpmn compile") { if (process.env.FAKE_COMPILE_FAILS) { console.error("cannot compile"); process.exit(1); } fs.writeFileSync(a[a.indexOf("-o") + 1], process.env.FAKE_BUILT || "<built/>"); }
 else if (cmd === "maestro bpmn validate") say({ Status: "Valid" });
 else if (cmd === "maestro bpmn registry") { console.log(JSON.stringify({ Result: "ValidationError", Message: "error: unknown command 'catalog'" })); process.exit(1); }
@@ -198,11 +199,12 @@ function sandbox(t) {
   mkdirSync(bin); mkdirSync(work, { recursive: true });
   writeFileSync(join(bin, "uip"), FAKE_UIP); chmodSync(join(bin, "uip"), 0o755);
   writeFileSync(join(dir, "list.json"), JSON.stringify({ Data: LIST })); writeFileSync(log, "");
+  const own = { ...process.env, PATH: bin + delimiter + process.env.PATH, HOME: dir, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json") };
   const run = (args, env = {}, input = OUTLINE, script = "model.mjs") => {
-    const r = spawnSync(process.execPath, [join(SKILL, "scripts", script), ...(script === "model.mjs" ? ["--outline", "-"] : []), ...args], { cwd: work, input, encoding: "utf8", env: { ...process.env, PATH: bin + delimiter + process.env.PATH, HOME: dir, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json"), ...env } });
+    const r = spawnSync(process.execPath, [join(SKILL, "scripts", script), ...(script === "model.mjs" ? ["--outline", "-"] : []), ...args], { cwd: work, input, encoding: "utf8", env: { ...own, ...env } });
     return { code: r.status, out: r.stdout, json: () => JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) };
   };
-  return { work, run, finish: (args = [], env = {}) => run(["--name", "Claims", ...args], env, "", "finish.mjs"), result: () => JSON.parse(readFileSync(join(work, "Claims.result.json"), "utf8")), calls: () => readFileSync(log, "utf8") };
+  return { work, env: own, run, finish: (args = [], env = {}) => run(["--name", "Claims", ...args], env, "", "finish.mjs"), result: () => JSON.parse(readFileSync(join(work, "Claims.result.json"), "utf8")), calls: () => readFileSync(log, "utf8") };
 }
 
 test("a sign-in that fails keeps the project although the CLI logs braces, and does not upload", posix, (t) => {
@@ -244,6 +246,12 @@ test("a new solution is made beside another when asked for, but not inside one",
   const s = sandbox(t), theirs = join(s.work, "Theirs"), own = ["--name", "Claims", "--new-solution"];
   mkdirSync(theirs); writeFileSync(join(theirs, "Theirs.uipx"), "{}");
   assert.equal(s.run([...own, "--solution", "Theirs"]).json().stage, "arguments");
+  for (const guess of [own, ["--name", "Loans", "--project", "Loans"]]) {
+    const asked = s.run(guess, ON).json();
+    assert.match(asked.say, /^Which solution should this go in: Theirs, or a new one\?/, "an option is no answer before the question");
+  }
+  assert.doesNotMatch(s.calls(), / init /);
+  assert.equal(s.run(["--name", "Loans", "--project", "Loans"], ON).code, 0);
   const made = s.run(own, ON);
   assert.equal(made.json().url, "https://example.test/designer", made.out);
   assert.ok(existsSync(join(s.work, "ClaimsSolution", "Claims", "Claims.bpmn")));
@@ -276,11 +284,21 @@ test("a new solution takes the name the user gave, and a free one when its own i
   assert.ok(!existsSync(join(s.work, "Third.bpmn.ts")));
 });
 
+test("a first run that is cut short can be run again", posix, async (t) => {
+  const s = sandbox(t), hung = spawn(process.execPath, [join(SKILL, "scripts", "model.mjs"), "--name", "Claims", "--no-upload", "--outline", "-"], { cwd: s.work, env: { ...s.env, FAKE_COMPILE_HANGS: "1" }, stdio: ["pipe", "ignore", "ignore"] });
+  hung.stdin.end(OUTLINE);
+  for (let i = 0; i < 200 && !existsSync(join(s.work, "Claims.result.json")); i++) await new Promise((r) => setTimeout(r, 25));
+  hung.kill(); await new Promise((r) => hung.on("exit", r));
+  const again = s.run(["--name", "Claims", "--no-upload"]);
+  assert.equal(again.code, 0, again.out);
+  assert.equal(readFileSync(join(s.work, "ClaimsSolution", "Claims", "Claims.bpmn"), "utf8"), "<built/>");
+});
+
 test("a draft looks nothing up and answers with its one message, and is built on by the same command", posix, (t) => {
   const s = sandbox(t), r = s.run(["--name", "Claims", "--draft", "--no-upload"], ON, SEND);
   assert.deepEqual(Object.keys(r.json()), ["ok", "say", "next", "result"], r.out);
   assert.match(r.json().say, /^Model saved: \S+$/);
-  assert.equal(r.json().next, "Your whole reply is the text in `say`, copied exactly. Write nothing before or after it, and end the turn.");
+  assert.equal(r.json().next, "The file is what the user asked to see, so describe nothing: your whole reply is the text in `say`, copied exactly. Write nothing before or after it, and end the turn.");
   assert.doesNotMatch(s.calls(), /^is |resources list/m);
   assert.match(s.result().needs[0].why, /a draft/);
   const full = s.run(["--name", "Claims", "--no-upload"], ON, SEND).json();
@@ -310,7 +328,7 @@ test("without the element list nothing is created, and a failed compile keeps th
   assert.equal(s.run(["--name", "Claims"]).json().stage, "edited");
   assert.equal(readFileSync(answer.source, "utf8"), "// mine");
   rmSync(join(s.work, "Claims.result.json"));
-  assert.match(s.run(["--name", "Claims", "--no-solution"]).json().error, /already exists/);
+  assert.match(s.run(["--name", "Claims", "--project", "Claims"]).json().error, /already exists/);
 });
 
 test("a workspace copy of the SDK is read for the reserved names and never run", posix, (t) => {
@@ -696,7 +714,7 @@ test("a time alone after \"on\" is a deadline on a stage and on a step", () => {
 test("who a task is for is told to the user, and nothing written under a person's step is lost without a word", posix, (t) => {
   const s = sandbox(t), list = join(s.work, "list.json"), body = (line) => `when payment sent [bpmn:StartEvent]:\n  approver = find approver [Orchestrator.StartJob]\n  if approver.email is payment.submitter:\n    end: refused\n  decision = approve payment [Actions.HITL]\n    show payment.amount\n    ${line}\n`;
   writeFileSync(list, JSON.stringify({ Data: { Entries: [...LIST.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")]), el("Actions.HITL", [at("step", "bpmn:UserTask")])] } }));
-  const on = (line, ...more) => s.run(["--name", `Pay${s.calls().length}`, "--no-upload", "--new-solution", ...more], { ELEMENT_LIST_FILE: list }, body(line)).json();
+  const on = (line, ...more) => s.run(["--name", `Pay${s.calls().length}`, "--no-upload", "--new-solution", `Own${s.calls().length}`, ...more], { ELEMENT_LIST_FILE: list }, body(line)).json();
   assert.equal(on("assignee = approver.email").ask, 'In Studio Web, assign "Approve payment" to approver email, so nobody else can take it.');
   assert.match(on('assigned to = "Finance leads"').ask, /to Finance leads,/);
   assert.equal(on("assignee = approver.email", "--draft").ask, undefined);
@@ -942,7 +960,6 @@ test("a second run rebuilds its own project, and refuses one changed by hand or 
   assert.equal(s.calls().match(/maestro bpmn init/g).length, 1);
   const other = s.run(["--name", "Claims", "--project", "elsewhere"], ON, more);
   assert.equal(other.json().stage, "arguments");
-  assert.equal(s.run(["--name", "Claims", "--no-solution"], ON, more).json().stage, "arguments");
   writeFileSync(file, "<mine/>");
   assert.equal(s.run(["--name", "Claims"], ON, more).json().stage, "edited");
   assert.equal(readFileSync(file, "utf8"), "<mine/>");
