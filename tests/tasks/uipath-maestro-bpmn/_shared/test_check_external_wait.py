@@ -152,3 +152,17 @@ def test_a_deadline_that_raises_an_error_escalates_where_it_is_caught(tmp_path: 
 def test_an_escalation_whose_doer_is_still_open_counts(tmp_path: Path) -> None:
     result = grade(tmp_path, race("<b:timeDate>=vars.dueDate</b:timeDate>").replace('<b:sendTask id="escalate"/>', '<b:task id="escalate"/>'))
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("bad_reply_goes_to, code", [("group", 0), ("received", 1)])
+def test_a_wait_in_a_group_of_its_own_is_followed_to_what_judges_it(tmp_path: Path, bad_reply_goes_to: str, code: int) -> None:
+    body = (
+        '<b:subProcess id="group"><b:startEvent id="in"/><b:receiveTask id="reply"/><b:endEvent id="out"/>' + flow("in", "reply", "out") + "</b:subProcess>"
+        '<b:boundaryEvent id="nudgeDue" attachedToRef="group" cancelActivity="false">' + timer("<b:timeCycle>R/P3D</b:timeCycle>") + "</b:boundaryEvent>"
+        '<b:boundaryEvent id="late" attachedToRef="group">' + timer("<b:timeDate>=vars.dueDate</b:timeDate>") + "</b:boundaryEvent>"
+        '<b:sendTask id="nudge"/><b:userTask id="look"/><b:exclusiveGateway id="ok"/><b:sendTask id="escalate"/><b:endEvent id="overdue"/><b:endEvent id="received"/>'
+        + flow("s", "group", "look", "ok", "received") + flow("nudgeDue", "nudge") + flow("late", "escalate", "overdue") + flow("ok", bad_reply_goes_to)
+    )
+    result = grade(tmp_path, body)
+    assert result.returncode == code, result.stdout + result.stderr
+    assert code == 0 or "no good" in result.stdout + result.stderr
