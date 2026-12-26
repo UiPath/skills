@@ -3,7 +3,7 @@
 // in a new project, uploaded to Studio Web. The grammar and the element ids are in ../SKILL.md, "Model".
 // Run again with the same --name and a fuller outline, it rebuilds its own project: that is how a step gets its resource.
 // Usage: node model.mjs --name <PascalCaseName> --outline <file|->  [--out <dir>] [--project <dir>]
-//        [--draft] [--solution <dir> [--upload] | --new-solution | --no-solution] [--no-upload] [--profile <name>]
+//        [--draft] [--solution <dir> [--upload] | --new-solution [<name>] | --no-solution] [--no-upload] [--profile <name>]
 // Prints one JSON answer, for the agent and not the user, and writes it with the step times to `<Name>.result.json` beside
 // the source. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
 // and after that the project and the source stay, for the caller to carry on from.
@@ -28,10 +28,12 @@ const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
 const opt = options(process.argv.slice(2), {
   value: { '--name': 'name', '--outline': 'outline', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' },
-  flag: { '--draft': 'draft', '--new-solution': 'newSolution', '--no-solution': 'noSolution', '--upload': 'upload', '--no-upload': 'noUpload' },
+  flag: { '--draft': 'draft', '--no-solution': 'noSolution', '--upload': 'upload', '--no-upload': 'noUpload' },
+  maybe: { '--new-solution': 'newSolution' },
 }, { out: '.' });
 if (!opt.outline) fail('arguments', 'Pass --outline <file>, or --outline - to read it from standard input.');
 if ([opt.solution, opt.noSolution, opt.newSolution].filter(Boolean).length > 1) fail('arguments', 'Pass one of --solution, --new-solution and --no-solution.');
+if (typeof opt.newSolution === 'string' && !/^[^\s.\\/:*?"<>|-][^\\/:*?"<>|]*$/.test(opt.newSolution)) fail('arguments', 'Pass --new-solution with a plain name, not a path.');
 const user = messages(new URL('../SKILL.md', import.meta.url));
 if (user.errors.length) fail('messages', 'The message blocks of SKILL.md cannot be read. Nothing was changed.', { lines: user.errors, next: 'Tell the user which lines to correct.' });
 // A run after the first rebuilds what the first one made, so it needs that run's own record of it.
@@ -83,10 +85,19 @@ if (!was && !solution && !opt.noSolution) {
   if (opt.newSolution && found.length) fail('solution', 'This folder is inside a solution, which a new project would join. Nothing was created.', { solutions: found, next: 'Make the new solution as references/workflow-guide.md step 1 says, then run the same command with --solution <dir> --upload; keep --no-upload when it was given.' });
   if (!project && !opt.newSolution && existsSync(out)) for (const e of readdirSync(out, { withFileTypes: true })) if (e.isDirectory()) found.push(...uipx(join(out, e.name)));
   if (found.length) fail('solution', 'A solution already exists here. Nothing was created.', { solutions: found, say: user.say('which solution', { solutions: names().join(', ') }),
-    next: 'When the request names the solution, use it; when it says nobody will answer, use a new one, never one that exists. Otherwise send `say` and end the turn. Then run the same command with --new-solution, or with --solution <dir>, and --upload too when the user picked that one after this question and has not ruled an upload out.' });
+    next: 'When the request names the solution, use it; when it says nobody will answer, use a new one, never one that exists. Otherwise send `say` and end the turn. Then run the same command with --new-solution, plus the name when the user gave one, or with --solution <dir>, and --upload too when the user picked that one after this question and has not ruled an upload out.' });
+}
+// A new solution gets the name the user gave, else the process's own; `init` makes the latter by itself unless it is taken.
+const plain = `${ir.name}Solution`, named = typeof opt.newSolution === 'string' ? opt.newSolution : null, taken = (n) => existsSync(join(out, n));
+if (!was && named && taken(named)) fail('solution', `${join(out, named)} already exists. Nothing was created.`, { next: 'Pass --solution <dir> when the user meant that one, else ask them for another name.' });
+if (named && project) fail('arguments', 'Pass --new-solution without --project: the project goes inside the new solution.');
+let fresh = null;
+if (!was && !solution && !opt.noSolution && !project) {
+  if (named) fresh = named;
+  else if (taken(plain)) for (let n = 2; !fresh; n++) if (!taken(plain + n)) fresh = plain + n;
 }
 const home = project ?? join(solution ?? out, ir.name);
-if (!was) for (const f of [source, join(home, 'project.uiproj'), ...(solution || project || opt.noSolution ? [] : [join(out, `${ir.name}Solution`)])]) if (existsSync(f)) fail('scaffold', `${f} already exists. Nothing was changed.`, { next: 'Edit it when it is the process asked for (Workflow step 8), else pass another --name.' });
+if (!was) for (const f of [source, join(home, 'project.uiproj')]) if (existsSync(f)) fail('scaffold', `${f} already exists. Nothing was changed.`, { next: 'Edit it when it is the process asked for (Workflow step 8), else pass another --name.' });
 mkdirSync(out, { recursive: true });
 
 // ---------- build ----------
@@ -145,12 +156,12 @@ const reserved = new Set();
 
 // The source is built while `init` runs, on the ids its template is known to carry; they are checked when it lands.
 const tInit = now();
-const scaffold = was ? Promise.resolve({ ...was.seed, dir: was.project, solution: was.solution }) : run(['maestro', 'bpmn', 'init', ir.name, ...(project ? ['--path', project] : []), ...(opt.noSolution ? ['--skip-solution-registration'] : []), '--output', 'json'], project ? out : solution ?? out)
+const scaffold = was ? Promise.resolve({ ...was.seed, dir: was.project, solution: was.solution }) : (fresh ? run(['solution', 'init', fresh, '--output', 'json'], out) : Promise.resolve({ ok: true })).then((s) => (!s.ok ? s : run(['maestro', 'bpmn', 'init', ir.name, ...(project ? ['--path', project] : []), ...(opt.noSolution ? ['--skip-solution-registration'] : []), '--output', 'json'], project ? out : solution ?? (fresh ? join(out, fresh) : out))))
   .then((r) => {
     if (!r.ok || !r.data.Path) return { failed: r.detail };
     const dir = resolve(out, r.data.Path), stub = readFileSync(join(dir, `${ir.name}.bpmn`), 'utf8');
     step('Create the project', tInit);
-    return { dir, solution: solution ?? r.data.AutoCreatedSolution?.Path, processId: stub.match(/<bpmn:process id="([^"]+)"/)?.[1], migrationVersion: stub.match(/migrationVersion version="([^"]+)"/)?.[1] ?? null };
+    return { dir, solution: solution ?? (fresh ? join(out, fresh) : r.data.AutoCreatedSolution?.Path), processId: stub.match(/<bpmn:process id="([^"]+)"/)?.[1], migrationVersion: stub.match(/migrationVersion version="([^"]+)"/)?.[1] ?? null };
   });
 const seed = was?.seed ?? { processId: 'Process_1', migrationVersion: '21', entryPointId: randomUUID() };
 const built = join(temp, `${ir.name}.bpmn`);

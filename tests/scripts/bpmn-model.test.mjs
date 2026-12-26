@@ -2,7 +2,7 @@
 // Offline: a small element list stands in for `uip maestro bpmn registry catalog`, and a fake `uip` for the CLI.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -168,7 +168,7 @@ const say = (Data) => console.log(JSON.stringify({ Result: "Success", Data }));
 if (a[0] === "login" && a[1] === "status") { console.error("[WARN] falling back {}"); say({ Status: process.env.FAKE_LOGIN || "Not logged in", Tenant: process.env.FAKE_TENANT || "one" }); }
 else if (a[0] === "login") { if (process.env.FAKE_BROWSER) say({}); else { console.log(JSON.stringify({ Result: "AuthenticationError", Message: "Could not open a browser.\\nMore." })); process.exit(2); } }
 else if (cmd === "maestro bpmn init") {
-  const name = a[3], own = !a.includes("--path") && !process.env.FAKE_IN_SOLUTION, dir = a.includes("--path") ? a[a.indexOf("--path") + 1] : path.resolve(own ? name + "Solution" : ".", name);
+  const name = a[3], own = !a.includes("--path") && !process.env.FAKE_IN_SOLUTION && !fs.readdirSync(".").some((f) => f.endsWith(".uipx")), dir = a.includes("--path") ? a[a.indexOf("--path") + 1] : path.resolve(own ? name + "Solution" : ".", name);
   fs.mkdirSync(dir, { recursive: true });
   if (own) fs.writeFileSync(path.join(dir, "..", name + "Solution.uipx"), '{"SolutionId":"s1"}');
   fs.writeFileSync(path.join(dir, name + ".bpmn"), '<bpmn:process id="Process_1"><x:migrationVersion version="21"/></bpmn:process>');
@@ -186,6 +186,7 @@ else if (a[0] === "solution" && a[1] === "download") {
 else if (cmd === "maestro bpmn compile") { if (process.env.FAKE_COMPILE_FAILS) { console.error("cannot compile"); process.exit(1); } fs.writeFileSync(a[a.indexOf("-o") + 1], process.env.FAKE_BUILT || "<built/>"); }
 else if (cmd === "maestro bpmn validate") say({ Status: "Valid" });
 else if (cmd === "maestro bpmn registry") { console.log(JSON.stringify({ Result: "ValidationError", Message: "error: unknown command 'catalog'" })); process.exit(1); }
+else if (a[0] === "solution" && a[1] === "init") { fs.mkdirSync(a[2]); fs.writeFileSync(path.join(a[2], a[2] + ".uipx"), "{}"); say({}); }
 else if (a[0] === "solution") say({ DesignerUrl: "https://example.test/designer" });
 `;
 const OUTLINE = "when a claim arrives [bpmn:StartEvent]:\n  pay it [bpmn:Task]\n";
@@ -251,6 +252,28 @@ test("a new solution is made beside another when asked for, but not inside one",
   const stopped = inside.run(own, ON).json();
   assert.deepEqual([stopped.stage, stopped.say], ["solution", undefined]);
   assert.doesNotMatch(inside.calls(), / init /);
+});
+
+test("a new solution takes the name the user gave, and a free one when its own is taken", posix, (t) => {
+  const s = sandbox(t), taken = join(s.work, "ClaimsSolution"), mine = ["--name", "Claims", "--new-solution"];
+  mkdirSync(taken); writeFileSync(join(taken, "ClaimsSolution.uipx"), "{}");
+  assert.equal(s.run(["--name", "Claims"], ON).json().stage, "solution", "still theirs to choose");
+  const free = s.run(mine, ON);
+  assert.equal(free.json().url, "https://example.test/designer", free.out);
+  assert.ok(existsSync(join(s.work, "ClaimsSolution2", "Claims", "Claims.bpmn")));
+  assert.match(s.calls(), /solution upload \S*ClaimsSolution2/);
+  assert.equal(s.run(mine, ON).code, 0, "the same command builds on it");
+  assert.ok(!existsSync(join(s.work, "ClaimsSolution3")));
+  assert.deepEqual(readdirSync(taken), ["ClaimsSolution.uipx"]);
+
+  const named = ["--name", "Refunds", "--no-upload", "--new-solution"];
+  assert.equal(s.run([...named, "Refund desk-7K"]).code, 0);
+  assert.ok(existsSync(join(s.work, "Refund desk-7K", "Refunds", "Refunds.bpmn")));
+  assert.equal(s.run([...named, "Refund desk-7K"]).code, 0);
+  assert.match(s.run([...named, "Another"]).json().error, /another --project or solution/);
+  assert.match(s.run(["--name", "Third", "--new-solution", "ClaimsSolution"]).json().error, /already exists/);
+  assert.equal(s.run(["--name", "Third", "--new-solution", "../up"]).json().stage, "arguments");
+  assert.ok(!existsSync(join(s.work, "Third.bpmn.ts")));
 });
 
 test("a draft looks nothing up and answers with its one message, and is built on by the same command", posix, (t) => {
@@ -410,7 +433,7 @@ test("finish follows a record only where model would, and uploads only what this
   t.after(() => rmSync(away, { recursive: true, force: true }));
   writeFileSync(join(away, "Claims.bpmn"), "theirs");
   const start = calls();
-  for (const [changed, why] of [[{ project: away }, /another --project/], [{ solution: away }, /another --project/], [{ profile: "theirs" }, /another profile/]]) {
+  for (const [changed, why] of [[{ project: away }, /another --project or solution/], [{ solution: away }, /another --project or solution/], [{ profile: "theirs" }, /another profile/]]) {
     put(changed);
     const r = s.finish([], env);
     assert.deepEqual([r.code, r.json().stage], [1, "arguments"], r.out);
