@@ -136,7 +136,6 @@ if (all(ir).some((s) => s.bind)) {
   if (wrong.length) { unbindable.push(...wrong); bound.forEach((s) => { delete s.uses; delete s.keep; }); }
   const t = now(), refused = await binds.prepare(ir);
   if (all(ir).some((s) => s.uses?.kind === 'connector')) step('Prepare the connectors', t);
-  all(ir).forEach((s) => { if (s.refused) { delete s.uses; s.keep = null; } });
   if (refused.length) { if (was) fail('outline', 'Fix each line below, then run the same command once more. Nothing was changed.', { lines: refused }); unbindable.push(...refused); all(ir).forEach((s) => { if (s.uses?.kind === 'connector') delete s.uses; }); }
 }
 // What the tenant has for the steps that need a resource, looked up while the process is built and uploaded, so it adds no
@@ -271,12 +270,11 @@ Object.assign(record, { needs, openValues, checkTimes: ir.times, notOffered, wri
 
 const good = !answer.signInError && !answer.uploadError, lacking = all(ir).filter((s) => s.missing);
 // Connecting ends with the user: what is open is asked, unless the user only wants to see the model or nothing was looked up, as for a signed-out run.
-const asks = good && !opt.modelOnly, off = new Map(all(ir).filter((s) => s.refused).map((s) => [s._id, s.refused])), pending = asks && !looked?.off ? user.ask([...needs.filter((n) => !off.has(n.id)).map((n) => ({ step: n.step, lacks: [n.found || !/^a connection$/.test(n.missing) ? n.missing : 'a connection, and which app it is for'], found: (n.found ?? []).map(placed) })), ...lacking.map((s) => ({ step: s.label, lacks: s.missing.map((x) => x.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()) })),
+const asks = good && !opt.modelOnly, pending = asks && !looked?.off ? user.ask([...needs.map((n) => ({ step: n.step, lacks: [n.found || !/^a connection$/.test(n.missing) ? n.missing : 'a connection, and which app it is for'], found: (n.found ?? []).map(placed) })), ...lacking.map((s) => ({ step: s.label, lacks: s.missing.map((x) => x.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()) })),
   ...ir.blanks.map((b) => ({ step: b.step, lacks: [b.lacks] })), ...ir.conditions.map((c) => ({ step: short(c.text), lacks: ['how to tell'] }))]) : null, assign = asks ? toAssign(ir).map((a) => user.say('a task to assign', a)) : [];
 // what the process does in place of a time nobody gave is always told, also when nothing else is asked
-const cannot = asks ? all(ir).filter((s) => s.refused).map((s) => user.say('uip cannot connect it', { step: short(s.label), name: s.refused })) : [];
-const timeless = (good ? ir.timeless : []).map((x) => user.say('no time yet', x)), ask = [...timeless, ...cannot, pending, ...assign].filter(Boolean).join('\n\n') || null;
-const rows = needs.map((n) => (off.has(n.id) ? { step: n.step, missing: n.missing, why: 'this version of uip refuses to read connections, so the user picks it in Studio Web; naming it again changes nothing' } : { step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(ask && kindOf(n.type).maker ? { newOneFrom: kindOf(n.type).maker } : {}), ...(n.found ? { found: binds.offer(n) } : {}), ...(n.own ? { onlyWhenTheRequestNamesIt: n.own } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
+const timeless = (good ? ir.timeless : []).map((x) => user.say('no time yet', x)), ask = [...timeless, pending, ...assign].filter(Boolean).join('\n\n') || null;
+const rows = needs.map((n) => ({ step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(ask && kindOf(n.type).maker ? { newOneFrom: kindOf(n.type).maker } : {}), ...(n.found ? { found: binds.offer(n) } : {}), ...(n.own ? { onlyWhenTheRequestNamesIt: n.own } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
 const more = good && (rows.some((n) => n.found) || unbindable.length || openValues.length), only = (what) => `your whole reply is the text in ${what}, copied exactly. Write nothing before or after it, and end the turn`, close = only(ask ? '`say`, an empty line, then the text in `ask`' : '`say`');
 const fill = 'complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `openValues` lists, from the request and from what earlier steps give. Any other plain name stands for what the start brings. Leave the rest';
 const next = !more ? `${close[0].toUpperCase()}${close.slice(1)}.`
@@ -285,7 +283,7 @@ const next = !more ? `${close[0].toUpperCase()}${close.slice(1)}.`
 const reason = (x) => x.replace(/\.$/, ''), allSet = was && !needs.length && !openValues.length && !unbindable.length;
 const say = answer.signInError ? user.say('sign-in failed', { reason: reason(answer.signInError) }) : answer.uploadError ? user.say('upload failed', { reason: reason(answer.uploadError), folder: p.dir }) : answer.url ? user.say(allSet ? 'everything connected' : 'uploaded', { link: answer.url }) : user.say('not uploaded', { file: bpmn });
 // `next` comes last, as what to do after all the rest is read
-const told = opt.modelOnly && good ? { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), result: resultFile, next: `The file is what the user asked to see, so describe nothing: ${close}.` } : { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(openValues.length ? { openValues } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(ir.fromTheStart ? { fromTheStart: ir.fromTheStart } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile, next };
+const told = opt.modelOnly && good ? { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), result: resultFile, next: `The file is what the user asked to see, so describe nothing: ${close}.` } : { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(openValues.length ? { openValues } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile, next };
 writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');
 await keep({ ...record, ...answer });
 console.log(JSON.stringify(told, null, 1));

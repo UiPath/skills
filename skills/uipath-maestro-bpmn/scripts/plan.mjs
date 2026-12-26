@@ -332,8 +332,6 @@ export function plan(ir) {
     if (s.shows && !isForm(s)) { const given = new Set((s.values ?? []).flatMap((x) => valueReads(x.value))); s.tells = s.shows.filter((n) => !given.has(n)); delete s.shows; }
     if (s.script && !isScript(s)) errors.push(`${at(s)}: only a script step holds "js:" code`);
     const w = s.uses;
-    // "row <- bounds.row" under "bounds = …" names the step's own result again; only what it gives inside counts
-    if (s.out && !Object.keys(w?.gives ?? {}).some((k) => k.split('.')[0] === s.out) && !new RegExp(`\\b${s.out}\\s*[:,}]`).test(s.script ?? '')) for (const x of s.sets ?? []) if (x.from?.startsWith(`${s.out}.`)) x.from = x.from.slice(s.out.length + 1);
     if (isScript(s) && s.out) { s.keep = null; continue; }
     if (!w) { if (isHttp(s)) s.keep = null; continue; }
     if (w.takes) {
