@@ -21,7 +21,7 @@ Turn a request into a working BPMN process, in the four steps [below](#step-1-wr
 ## Critical Rules
 
 1. Start writing at once. Read, look up and ask nothing first. When the user wants to see the process before it is built, as an outline, a draft or a sketch, the model from step 2 is the answer, never a description or a question.
-2. Up to step 4, a `message` block is your whole reply, copied exactly. Write nothing before or after it, also not before the first command: no progress notes, no description of the process, no assumptions, no offer.
+2. Up to step 4, a `message` block is your whole reply, copied exactly. Write nothing before or after it: no progress notes, no description of the process, no assumptions, no offer.
 <!--skill-flavor:messages-filled:start-->
    The scripts fill in the `{braces}`, leave out a `[bracketed]` part with nothing in it, and return the text as `say` and `ask`.
 <!--skill-flavor:messages-filled:end-->
@@ -46,7 +46,7 @@ Say what each step does and end its line with the [element](#elements) that does
 ## Step 2: Model it
 
 <!--skill-flavor:step-model:start-->
-The script builds the process and checks it. `<WHERE>` is `--no-upload` when the user says not to upload, publish or run anything, for now or at all. Otherwise it is `--studio-web`, which also uploads the model: the link is how a user who asks to see it first sees it.
+The script builds the process and checks it. `<WHERE>` is `--no-upload "<WORDS>"` when the user says not to upload, publish or run anything, for now or at all, with a few of their own words that say so. Otherwise it is `--studio-web`, which also uploads the model: the link is how a user who asks to see it first sees it.
 
 ```bash
 node "<SKILL_DIR>/scripts/model.mjs" --name <PascalCaseName> <WHERE> --outline - <<'END'
@@ -121,10 +121,10 @@ a task to assign:
 Work through the open steps with the user in normal conversation, and do step 3 again as each answer settles something:
 
 - **They name something that exists:** put it on the step's line.
-- **They want a new one:** make it with the skill that owns it (the step's `newOneFrom`), then put it on the step's line. It goes in the process's own solution. All but another Maestro process have to be [deployed first](references/bpmn-runtime.md#http-and-orchestrator-work).
+- **They want a new one:** send the message below, and after their yes make it with the skill that owns it (the step's `newOneFrom`), then put it on the step's line. It goes in the process's own solution. All but another Maestro process have to be [deployed first](references/bpmn-runtime.md#http-and-orchestrator-work).
 - **They leave a decision to you, such as "use your best judgment":** settle it in the process, as an `if` or a few lines of `js:` in a `BPMN.ScriptTask`, and say in one sentence which rule you wrote. Never leave that step open.
 
-**Message:** before you create or deploy anything on the tenant, send this, filled in by you, and wait for a yes.
+**Message:** before you create or deploy anything on the tenant, send this, filled in by you, and wait for a yes. Do so also when the user asked for a new one: they haven't seen its name and folder yet.
 
 ```message
 before making something new:
@@ -186,7 +186,7 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first, and 
           open Jira ticket [Intsvc.ActivityExecution]
 ```
 
-That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path, except an `on` that only sets values: `on error:` with `score = 0` under it goes on with the next step. An `on` line at the left margin covers the whole process.
+That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path, except an `on` that only sets values: `on error:` with `score = 0` under it goes on with the next step. An `on` line at the left margin covers the whole process. When the request treats kinds of failure differently, `on error:` begins with a step that judges `{error.message}`, and an `if` on its answer follows.
 
 A schedule is said in English with its time in UTC: `when every Monday to Friday at 07:30 [bpmn:StartEvent|bpmn:TimerEventDefinition]:`, `on the last working day of the month at 18:00`, `every hour between 9:00 and 17:00`. Never pick a day or time the request doesn't give: write `when payroll day arrives`, and the user is asked for it. The same goes for a deadline, a reminder or a wait: `on timeout reply deadline:`. Only when the request has a second way to start does a second `when` line follow the first; the steps go under the last, or under each when they differ.
 
