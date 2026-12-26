@@ -609,7 +609,7 @@ def main() -> None:
     # and scopes the variable to the task, the SDK writes `outputs: { riskScore:
     # '=result.response' }` and lands it in the public output directly. Grading the
     # canvas spelling failed every SDK-authored process on a name (2026-09-25 run,
-    # arm-neutrality invariant 4 in README.md), so the variable is found from the row.
+    # rule 1 for graders in README.md), so the variable is found from the row.
     #
     # `=result.response.<field>` reads one field of the returned object and is the same
     # contract (R15 v2 returned `{ riskScore }` and read `=result.response.riskScore`,
