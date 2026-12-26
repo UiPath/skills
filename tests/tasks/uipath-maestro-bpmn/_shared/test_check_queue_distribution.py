@@ -29,6 +29,13 @@ NAMED_JOIN = TRUNK + [
 ]
 # A plain task (recording the failure reason) sits before the marking step on the arm.
 TASK_FIRST = TRUNK + [("Gate", "Record"), ("Record", "SetFailed"), ("SetFailed", "EndFailed")]
+# "Succeeded or not", then "failed or later".
+IN_A_ROW = [
+    ("Start", "Work"), ("Work", "Gate"), ("Gate", "SetOk"), ("SetOk", "EndOk"), ("Gate", "FailJoin"),
+    ("FailJoin", "SetFailed"), ("SetFailed", "EndFailed"), ("FailJoin", "Postpone"), ("Postpone", "EndLater"),
+]
+# The work step that fails takes the way of its error; the decision tells the other two apart.
+FAILS_ON_ERROR = TRUNK + [("Err", "SetFailed"), ("SetFailed", "EndFailed")]
 
 
 def _load():
@@ -56,7 +63,8 @@ def _write(tmp_path: Path, flows: list[tuple[str, str]]) -> None:
     )
 
 
-@pytest.mark.parametrize("flows", [DIRECT, NAMED_JOIN, TASK_FIRST], ids=["direct-heads", "named-failure-join", "task-before-marking"])
+@pytest.mark.parametrize("flows", [DIRECT, NAMED_JOIN, TASK_FIRST, IN_A_ROW, FAILS_ON_ERROR],
+                         ids=["direct-heads", "named-failure-join", "task-before-marking", "decisions-in-a-row", "failed-on-error"])
 def test_marked_branches_accepted(tmp_path, monkeypatch, flows) -> None:
     _write(tmp_path, flows)
     monkeypatch.chdir(tmp_path)
@@ -83,9 +91,13 @@ def test_marked_branches_accepted(tmp_path, monkeypatch, flows) -> None:
         # Retry-later loops back through a plain task to the work step.
         [("Start", "Work"), ("Work", "Gate"), ("Gate", "SetOk"), ("SetOk", "EndOk"),
          ("Gate", "SetFailed"), ("SetFailed", "EndFailed"), ("Gate", "Record"), ("Record", "Work")],
+        # Decisions in a row, and the item to try again later is never marked.
+        [f for f in IN_A_ROW if "Postpone" not in f] + [("FailJoin", "EndLater")],
+        # The error is caught, and the queue isn't told.
+        TRUNK + [("Err", "EndFailed")],
     ],
     ids=["join-to-end", "join-to-bare-task", "task-to-end", "marking-after-end", "split-not-join",
-         "loop-via-join", "loop-via-task"],
+         "loop-via-join", "loop-via-task", "in-a-row-unmarked", "error-unmarked"],
 )
 def test_unmarked_branch_rejected(tmp_path, monkeypatch, flows) -> None:
     _write(tmp_path, flows)

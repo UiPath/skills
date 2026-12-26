@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "_shared"))
 
 from bpmn_assertions import BPMN_NS, elements, fail, load_bpmn  # noqa: E402
+from bpmn_check import made_of  # noqa: E402
 from graph import ids, reachable  # noqa: E402
 
 DI_NS = "http://www.omg.org/spec/BPMN/20100524/DI"
@@ -34,44 +35,60 @@ def main() -> None:
     if not gateways:
         fail("no exclusive gateway — the item outcome is never branched on")
 
-    branched = max(
-        len([f for f in flows(root) if f.attrib.get("sourceRef") == g.attrib.get("id")])
-        for g in gateways
-    )
-    if branched < 3:
-        fail(f"outcome gateway has {branched} branches, expected succeeded, failed and retry-later")
-
-    ends = elements(root, "endEvent")
-    if len(ends) < 3:
-        fail(f"expected a distinct ending per outcome, found {len(ends)} end events")
-
-    # Three branches to three ends is not the mechanism — marking the transaction
-    # is. Each branch must pass through its own activity before ending, or the
-    # queue is never told what happened to the item. The walk from each branch
-    # passes through joins and plain tasks with one outgoing flow; a head that
-    # leads back to the gate is a retry loop, not a marking step.
-    gate = max(
-        gateways, key=lambda g: len([f for f in flows(root) if f.attrib.get("sourceRef") == g.attrib.get("id")])
-    ).attrib.get("id")
-    work_ids = ids(elements(root, "serviceTask") + elements(root, "scriptTask") + elements(root, "sendTask"))
-    step = {}
+    step: dict[str, list[str]] = {}
     for f in flows(root):
         step.setdefault(f.attrib.get("sourceRef"), []).append(f.attrib.get("targetRef"))
-    passable = ids(gateways + elements(root, "task"))
+    decisions = ids(gateways)
+    passable = decisions | ids(elements(root, "task"))
+    work_ids = ids(elements(root, "serviceTask") + elements(root, "scriptTask") + elements(root, "sendTask"))
 
     def head(node):
+        """What a branch does first, past joins and plain tasks with one way out."""
         seen = set()
         while node in passable and len(step.get(node, [])) == 1 and node not in seen:
             seen.add(node)
             node = step[node][0]
         return node
 
-    branch_heads = [head(t) for t in step.get(gate, [])]
-    marking = {h for h in branch_heads if h in work_ids and gate not in reachable(root, h)}
-    if len(marking) < 3:
+    def outcomes(gate, seen=()):
+        """The branches of a decision. "Succeeded or not" and then "failed or later" are three, as one decision with three ways."""
+        heads = []
+        for to in step.get(gate, []):
+            first = head(to)
+            nested = first in decisions and len(step.get(first, [])) > 1 and first not in (gate, *seen)
+            heads += outcomes(first, (gate, *seen)) if nested else [first]
+        return heads
+
+    # Three branches to three ends is not the mechanism — marking the transaction
+    # is. Each branch must pass through its own activity before ending, or the
+    # queue is never told what happened to the item. A head that leads back to
+    # the gate is a retry loop, not a marking step.
+    def marked(gate, heads):
+        return {h for h in heads if h in work_ids and gate not in reachable(root, h)}
+
+    # One decision may have the three ways itself. Else the outcomes are spread over
+    # decisions in a row, or work that fails takes a way of its own; then each must be marked.
+    caught = [head(to) for event in elements(root, "boundaryEvent") for to in step.get(event.attrib.get("id"), [])]
+    found = []
+    for gate in sorted(decisions):
+        direct, spread = [head(to) for to in step.get(gate, [])], outcomes(gate)
+        found.append((len(marked(gate, direct)), len(direct), direct, marked(gate, direct)))
+        for heads in (spread, spread + caught):
+            marks = marked(gate, heads)
+            whole = all(h in marks for h in heads)
+            found.append((len(marks) if whole else min(len(marks), 2), len(heads), heads, marks))
+    told, branched, branch_heads, marking = max(found, key=lambda f: f[:2])
+    if branched < 3:
+        fail(f"the item outcome has {branched} branches, expected succeeded, failed and retry-later{made_of(root)}")
+
+    ends = elements(root, "endEvent")
+    if len(ends) < 3:
+        fail(f"expected a distinct ending per outcome, found {len(ends)} end events")
+
+    if told < 3:
         fail(
             f"only {len(marking)} of the {len(branch_heads)} outcome branches start with an activity "
-            f"({sorted(marking)}) — the queue is not told the item succeeded, failed or was postponed"
+            f"({sorted(marking)}) — the queue is not told the item succeeded, failed or was postponed{made_of(root)}"
         )
 
     MSG = f"PASS: single queue-triggered start, {branched} outcome branches, {len(ends)} endings, no loop"

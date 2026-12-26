@@ -166,3 +166,17 @@ def test_a_wait_in_a_group_of_its_own_is_followed_to_what_judges_it(tmp_path: Pa
     result = grade(tmp_path, body)
     assert result.returncode == code, result.stdout + result.stderr
     assert code == 0 or "no good" in result.stdout + result.stderr
+
+
+BAD_REPLY_WAITS_AGAIN = (
+    '<b:receiveTask id="reply"/><b:boundaryEvent id="nudgeDue" attachedToRef="reply" cancelActivity="false">' + timer("<b:timeCycle>R/P3D</b:timeCycle>") + "</b:boundaryEvent>"
+    '<b:boundaryEvent id="late" attachedToRef="reply">' + timer(DAYS) + "</b:boundaryEvent>"
+    '<b:sendTask id="nudge"/><b:userTask id="look"/><b:exclusiveGateway id="ok"/><b:sendTask id="escalate"/><b:endEvent id="overdue"/><b:endEvent id="received"/>'
+    + flow("s", "reply", "look", "ok", "received") + flow("nudgeDue", "nudge") + flow("late", "escalate", "overdue") + flow("ok", "reply")
+)
+
+
+@pytest.mark.parametrize("body, says", [(race(DAYS), "nudges push it back"), (BAD_REPLY_WAITS_AGAIN, "each reply that is no good pushes it back")])
+def test_a_deadline_that_starts_over_says_what_pushes_it_back(tmp_path: Path, body: str, says: str) -> None:
+    result = grade(tmp_path, body)
+    assert result.returncode == 1 and says in result.stdout + result.stderr, result.stdout + result.stderr
