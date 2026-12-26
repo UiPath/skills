@@ -2145,3 +2145,18 @@ test("a way out of a person's answer that only ends, while another does somethin
   for (const x of [`  if decision is approve:\n${book}  else:\n    tell employee [bpmn:Task]\n  end: done`, "  if decision is approve:\n    end: approved\n  else:\n    end: rejected"]) assert.doesNotMatch(s(x), told);
   assert.doesNotMatch(s(`  if score > 5:\n${book}  else:\n    end: refused`, "score (number) = 3"), told, "only a person's answer");
 });
+
+test("a step that tells someone something is refused on an element that sends nothing", () => {
+  const s = (step) => placeholders(build(`${START}  ${step}`).ir).join("\n"), told = /sends nothing, so nobody hears of it/;
+  for (const x of ["send full summary to manager [bpmn:Task]", "tell billing [bpmn:Task]", "nudge vendor [bpmn:Task]"]) assert.match(s(x), told, x);
+  assert.match(s("send parcel [bpmn:Task]"), /ManualTask\] only for goods/);
+  assert.match(s("retrieve orders [bpmn:Task]"), /a system does this/);
+  assert.equal(s("prepare summary [bpmn:Task]"), "");
+});
+
+test("what a web request gives back is kept whole under any of its names", () => {
+  const list = { Entries: [...LIST.Entries, el("Intsvc.UnifiedHttpRequest", [at("step", "bpmn:ServiceTask")])] };
+  const s = (keep) => build(`when run starts [bpmn:StartEvent]:\n  get them [Intsvc.UnifiedHttpRequest]\n    url = "https://example.com/a"\n    ${keep}\n  end: done\n    return sheets`, list).source;
+  for (const x of ["body", "response", "result", "response.body"]) assert.match(s(`sheets <- ${x}`), /\.http\([^\n]*outputVar: "sheets"/, x);
+  for (const x of ["items", "body.items", "response.body.items"]) assert.match(s(`sheets <- ${x}`), /"sheets": "=response\.body\.items"/, x);
+});

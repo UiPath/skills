@@ -248,8 +248,14 @@ function asText(ir, every, held) {
 
 // Work only a system does cannot stay a box that stands for anything.
 const SYSTEM = /^(re-?)?(retrieve|fetch|query|load|download|upload|import|export|sync|synchroni[sz]e|extract|calculate|compute|generate|e-?mail|notify|look up)\s/i;
+// Nor can a message: nobody would get it.
+const TELLS = /^(tell|inform|remind|nudge|notify|alert|e-?mail)\s/i, SENDS = /^(re-?)?send\s/i;
 export function placeholders(ir) {
-  const boxes = all(ir).filter((s) => s.t === 'task' && s.pin === 'bpmn:Task'), sure = boxes.filter((s) => SYSTEM.test(s.label)), rest = boxes.filter((s) => !sure.includes(s));
+  const tasks = all(ir).filter((s) => s.t === 'task'), unsent = tasks.filter((s) => (/^bpmn:(Manual)?Task$/.test(s.pin) && TELLS.test(s.label)) || (s.pin === 'bpmn:Task' && SENDS.test(s.label)));
+  const boxes = tasks.filter((s) => s.pin === 'bpmn:Task' && !unsent.includes(s)), sure = boxes.filter((s) => SYSTEM.test(s.label)), rest = boxes.filter((s) => !sure.includes(s));
+  return [...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person sends' : ''}`), ...systems(sure, rest)];
+}
+function systems(sure, rest) {
   return sure.map((s, k) => `line ${s.n} "${s.src}": a system does this, so end the line with the element that does it, also when the user connects it later; bpmn:ServiceTask only when no element fits${!k && rest.length ? `. Look at these again too: ${rest.map((x) => `"${x.label}"`).join(', ')}` : ''}`);
 }
 // What went wrong comes as free text, so no fixed words will match it.
@@ -438,7 +444,13 @@ export function plan(ir) {
     // "row <- bounds.row" under "bounds = …" names the step's own result again; only what it gives inside counts
     if (s.out && !Object.keys(w?.gives ?? {}).some((k) => k.split('.')[0] === s.out) && !new RegExp(`\\b${s.out}\\s*[:,}]`).test(s.script ?? '')) for (const x of s.sets ?? []) if (x.from?.startsWith(`${s.out}.`)) x.from = x.from.slice(s.out.length + 1);
     if (isScript(s) && s.out) { s.keep = null; continue; }
-    if (!w) { if (isHttp(s)) s.keep = null; continue; }
+    if (!w && isHttp(s)) {
+      // what a web request keeps is read from the body it gets back, so "body" and "response" in front mean all of it
+      s.keep = null;
+      for (const x of s.sets ?? []) if (x.from) x.from = x.from.replace(/^(?:(?:response|result|output)(?:\.|$))?(?:body(?:\.|$))?/i, '') || null;
+      if (!s.out) { const all_ = s.sets?.find((x) => x.from === null); if (all_) { s.out = all_.name; s.sets = s.sets.filter((x) => x !== all_); } }
+    }
+    if (!w) continue;
     if (w.takes) {
       const given = new Map((s.values ?? []).map((x) => [x.name, x]));
       for (const x of s.values ?? []) {
