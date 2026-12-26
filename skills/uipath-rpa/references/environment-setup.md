@@ -74,7 +74,7 @@ Create from the chosen package with `--template-package-id` (and `--template-pac
 | `.codedworkflows/`, `.local/.codedworkflows/` | generated coded support (`ConnectionsFactory.cs`, `ISConnections.cs`; `ObjectRepository.cs`, `CodedWorkflow.cs`, `WorkflowRunnerService.cs`) |
 | `.entities/EntitiesStore.json` | Data Fabric entity manifest: committed, the source of truth for bound entities, managed by `uip rpa data-fabric-entities install`; the compiled assemblies in `.local/.entities/` regenerate on demand |
 | `.local/` | restored packages, `docs/packages/` activity docs, generated files |
-| `.objects/` | Object Repository metadata |
+| `.objects/` | Object Repository (applications, screens, UI element descriptors): committed, nothing regenerates it |
 | `.project/JitCustomTypesSchema.json` | JIT custom type definitions |
 | `.storage/.design/<bucket>/`, `.storage/.runtime/<bucket>/` | activity resources: design-time only (not packed), or packed into the package |
 | `.variations/` | data-driven test parameters (Tests projects) |
@@ -84,7 +84,7 @@ Create from the chosen package with `--template-package-id` (and `--template-pac
 ### Rules
 
 1. **Dependencies through the CLI:** add or update them with `uip rpa packages install`, never by editing `dependencies`.
-2. **Do not edit `.local/` or `.objects/`:** the build manages them.
+2. **Do not hand-edit `.local/` or `.objects/`:** `.local/` is a build-managed cache. `.objects/` is the Object Repository, written by Studio and the CLI: commit it, and never delete or gitignore it.
 3. **`main` entry point:** runs when no file is given; `entryPoints` is populated only in Process projects.
 4. **`--project-dir`:** pass it to every `uip rpa` command (SKILL.md § Project and Mode).
 5. **`~<name>` files are Studio Desktop backups, not workflows.** While a file is open in Studio Desktop with unsaved changes, Studio writes the designer's copy beside it as `~<name>` (`~Main.xaml`, `~Process.cs`) every few seconds and marks it hidden; `find` and `ls` still list it. Studio deletes it on save or clean close, and after a crash offers to recover it on the next open. `build` and `pack` exclude every `~*` file, as do Studio's Git integration and project tree.
