@@ -323,7 +323,7 @@ uip api-workflow registry stub b1d06cc8-be7f-3d0f-b54c-cb54f0e0690a \
 
 # 4. Drop Data.Activity into the root sequence, fill missing required fields, replace placeholders.
 
-# 5. (CONDITIONAL: IntSvc kind + Solutions-mode — skip for Http kind / ImplicitConnection / standalone projects)
+# 5. (CONDITIONAL: vendor connection + Solutions-mode — skip for ImplicitConnection / standalone projects)
 #     Emit bindings_v2.json next to the workflow, then sync the Solution catalogue + debug overwrites:
 uip api-workflow bindings sync --workflow Solution/<ProjectName>/Workflow.json --output json
 uip solution resources refresh --solution-folder Solution --output json
