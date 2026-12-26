@@ -245,7 +245,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const address = (x, items) => (x.parts ? '=js:' + x.parts.map((p, i) => (!p.name ? JSON.stringify(p.lit) : i === 0 ? give(p, items).slice(4) : `encodeURIComponent(${give(p, items).slice(4)})`)).join(' + ') : x.type ? give(x, items).replace(/"(?:[^"\\]|\\.)*"|(?:vars|iterator\[\d+\])\.[\w.$]+/g, (m, at) => (m[0] === '"' || at <= 4 ? m : `encodeURIComponent(${m})`)) : give(x, items));
   const expr = (c, items) => '=js:' + (c.js ? js(c.js, items) : c.parts.map((p) => typeof p === 'string' ? p : p.rhs === 'null' ? `${p.op === '!=' ? '!' : ''}(${ref(p.lhs, items)} == null || ${ref(p.lhs, items)}.length === 0)` : `${ref(p.lhs, items)} ${p.op} ${value(p.rhs, items)}`).join(' '));
   // a number held against words, or a size against words the process holds no value for, never holds or always does: it is told
-  const pointless = (c, items) => c.parts?.some((p) => p.rhs?.[0] === '"' && !/\d/.test(p.rhs) && value(p.rhs, items) === p.rhs && (/^[<>]/.test(p.op) || types.get(p.lhs) === 'number'));
+  const pointless = (c, items) => c.parts?.some((p) => p.rhs?.[0] === '"' && !/^"\d{4}-\d\d(-\d\d(T[\d:.]+(Z|[+-][\d:]+)?)?)?"$/.test(p.rhs) && value(p.rhs, items) === p.rhs && (/^[<>]/.test(p.op) || types.get(p.lhs) === 'number'));
   const when = (c, text, gid, items) => {
     if (c && !pointless(c, items)) { if (!c.js) c.reads.filter((r) => !items.includes(r)).forEach(read); return expr(c, items); }
     const h = id(text, gid) + 'Holds'; vars.set(h, `  .var(${q(h)}, 'string')`); ir.openValues.push(text); ir.conditions.push({ text, var: h }); return `=js:vars.${h} == "true"`;

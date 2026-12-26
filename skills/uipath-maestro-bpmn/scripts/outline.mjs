@@ -61,7 +61,7 @@ const MORE = '(?:more|greater|higher|larger|bigger)', LESS = '(?:less|fewer|lowe
 const MEASURES = [['>=', `${MORE} than or equal to|no ${LESS} than|>=`, 'at least'], ['<=', `${LESS} than or equal to|no ${MORE} than|<=`, 'at most|up to'], ['>', `${MORE} than|>`, 'over|above|exceeds?'], ['<', `${LESS} than|<`, 'under|below']]
   .map(([op, any, number]) => [op, new RegExp(`\\s+(?:is\\s+|does\\s+)?(not\\s+)?(?:(?:${any})\\s*(?=${NUMBER}|[A-Za-z_])|(?:${number})\\s+(?=${NUMBER}))`, 'gi')]);
 const BETWEEN = new RegExp(`([A-Za-z_][\\w.]*)\\s+(?:is\\s+)?(not\\s+)?between\\s+(${NUMBER})\\s+and\\s+(${NUMBER})`, 'gi');
-const OR_MORE = new RegExp(`\\s+is\\s+(not\\s+)?(${NUMBER}\\s*(?:%|[a-z]+)?)\\s+or\\s+(?:(more|higher|greater|above|over)|less|fewer|lower|below|under)\\b(?!\\s+than|\\s+${NUMBER})`, 'gi');
+const OR_MORE = new RegExp(`\\s+is\\s+(not\\s+)?(${NUMBER}\\s*(?:%|(?!or\\b)[a-z]+)?)\\s+or\\s+(?:(more|higher|greater|above|over)|less|fewer|lower|below|under)\\b(?!\\s+than|\\s+${NUMBER})`, 'gi');
 // What is measured, said with signs: "is not over 300" -> "<= 300", "is 5 or more" -> ">= 5", "is between 1 and 5" -> both ends.
 const signs = (text) => {
   const plain = text.replace(/\b(is|does)n['’]t\b/gi, '$1 not').replace(/\s+(?:is\s+(not\s+)?equal\s+to|(does\s+not\s+)equal|equals)\s+/gi, (_, a, b) => (a || b ? ' is not ' : ' is '))
@@ -70,6 +70,16 @@ const signs = (text) => {
   return MEASURES.reduce((s, [op, re]) => s.replace(re, (_, not) => ` ${not ? AGAINST[op] : op} `), plain);
 };
 const spans = (text) => text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x : signs(x))).join('');
+// "$5,000", "5.000 EUR", "2,5", "5k", "3 million", "90%", "10 days" -> the number, or null when what stands after it could change its size.
+const TIMES = { k: 1e3, thousand: 1e3, million: 1e6 }, UNITS = /^(%|percent|[$€£]|euros?|dollars?|pounds?|(second|minute|hour|day|week|month|year|item|line|piece|unit|point|page|person|time|mile)s?|people|kg|km|usd|eur|gbp)$/i, CURRENCY = /^(?!MIO|MLN|BLN|MRD|BIO)[A-Z]{3}$/;
+function numberIn(text) {
+  const m = /^(-?)\s*[$€£]?\s*(-?)(\d[\d.,]*?)\s*([a-z%$€£]*)$/i.exec(text.trim()); if (!m) return null;
+  const [, minus, minus2, digits, after] = m, times = TIMES[after.toLowerCase()];
+  if (after && !times && !UNITS.test(after) && !CURRENCY.test(after)) return null;
+  // a comma or a point before three digits parts the thousands, except a single point, as in 1.125; "5.000" is five thousand
+  const n = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(digits) ? digits.replace(/,/g, '') : /^[1-9]\d{0,2}((\.\d{3}){2,}|\.000)(,\d+)?$/.test(digits) || /^\d{1,3}(\.\d{3})+,\d+$/.test(digits) ? digits.replace(/\./g, '').replace(',', '.') : /^\d+(\.\d+)?$/.test(digits) ? digits : /^\d+,\d+$/.test(digits) ? digits.replace(',', '.') : null;
+  return n === null ? null : `${minus || minus2}${times ? Number((Number(n) * times).toFixed(6)) : n}`;
+}
 // Left in what "is" compares with, it measures in a way that is not read: comparing it as text would always or never hold.
 const UNREAD = new RegExp(`[<>]|\\bthan\\b|\\b(?:over|above|under|below|exceed\\w*|at least|at most|up to|between|about|around|nearly|almost|roughly)\\s+${NUMBER}`, 'i');
 
@@ -84,7 +94,7 @@ export function condition(text) {
     if (!m || (/^is/.test(m[2]) && !/^["']/.test(m[3]) && UNREAD.test(m[3]))) return null;
     const [, lhs, op, raw] = m, rhs = raw.trim().replace(/^["']|["']$/g, ''), as = { is: '==', 'is not': '!=' }[op] ?? op;
     if (rhs === 'null' && /^[=!]=$/.test(as)) { reads.add(lhs.split('.')[0]); return { lhs, op: as, rhs }; }
-    const plain = /^[$€£]?\s*(-?\d[\d,]*(?:\.\d+)?)\s*(?:%|percent|[$€£]|usd|eur|gbp|euros?|dollars?)?$/i.exec(rhs), num = raw.trim()[0] !== '"' && plain && (/^[<>]/.test(as) || plain[1] === rhs) ? plain[1].replace(/,/g, '') : null, bool = /^(true|false)$/i.test(rhs) ? rhs.toLowerCase() : null;
+    const num = raw.trim()[0] !== '"' && (/^[<>]/.test(as) || /^[-\d.,]+$/.test(rhs)) ? numberIn(rhs) : null, bool = /^(true|false)$/i.test(rhs) ? rhs.toLowerCase() : null;
     reads.add(lhs.split('.')[0]);
     if (num === null && bool === null) (values[lhs] ??= []).push(rhs);
     return { lhs, op: as, rhs: num ?? bool ?? JSON.stringify(rhs) };
