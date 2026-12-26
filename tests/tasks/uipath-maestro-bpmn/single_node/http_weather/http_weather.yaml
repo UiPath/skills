@@ -54,6 +54,14 @@ initial_prompt: |
 
 success_criteria:
   - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
     description: "BPMN source was created"
     command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py OpenMeteoWeatherHttp"
     timeout: 30
@@ -72,7 +80,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not run any cloud-side Maestro BPMN lifecycle command"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+maestro\s+bpmn\s+(upload|publish|deploy|debug|run|pack)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
 

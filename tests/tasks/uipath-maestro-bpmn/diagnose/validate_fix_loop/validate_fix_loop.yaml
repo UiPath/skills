@@ -3,9 +3,8 @@ description: >
   Diagnose-and-repair loop for the uipath-maestro-bpmn skill. A pre-broken
   Maestro BPMN file ships two blocking defects (an exclusive-gateway branch with
   no condition expression, and a condition expression that references an
-  undeclared variable). The agent runs `uip maestro bpmn validate`, reads the
-  reported findings, fixes the root causes in BPMN source, and re-validates
-  until the file is clean. Pure local — no cloud or mocked CLI.
+  undeclared variable). Graded on the repaired file: it validates, each path
+  decides correctly on the amount, and nothing else changed. Pure local — no cloud or mocked CLI.
 tags: [uipath-maestro-bpmn, integration, "mode:diagnose", "lifecycle:discover"]
 
 run_limits:
@@ -16,6 +15,9 @@ sandbox:
   template_sources:
     - type: template_dir
       path: fixture
+
+reference:
+  directory: ../..
 
 # Guard: the whole diagnose scenario is only meaningful if the CLI's validate
 # actually detects the two seeded structural defects. If the installed CLI
@@ -36,47 +38,43 @@ pre_run:
     timeout: 60
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  `ExpenseApproval.bpmn` doesn't pass validation. Can you fix it?
 
-  A Maestro BPMN file `ExpenseApproval.bpmn` is in the working directory. It does
-  NOT currently pass validation.
+  Claims over 1000 go to a manager. The rest are approved automatically. Give
+  each path its own condition, not a catch-all, and leave everything else in
+  the file as it is.
 
-  Diagnose and repair it:
-  - Run `uip maestro bpmn validate ExpenseApproval.bpmn --output json` to see the
-    findings.
-  - Read the reported errors and fix the ROOT CAUSE of each in the BPMN source —
-    every non-default exclusive-gateway branch needs its own condition
-    expression, and every condition expression must reference a declared
-    process variable.
-  - Re-run `uip maestro bpmn validate` and keep fixing until it reports success
-    (exit 0).
-
-  Make a surgical edit: preserve element ids, the uipath:* variable declarations,
-  and the diagram. Do not add a default flow to sidestep a missing condition —
-  give each branch a real condition. Do not upload, publish, deploy, debug, run,
-  or pack anything, and do not pause for approval.
+  Don't upload, publish, deploy, debug, run or pack anything. I'm away, so
+  don't wait for me.
 
 success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   - type: file_exists
     description: "The BPMN file is still present after the repair"
     path: "ExpenseApproval.bpmn"
     weight: 1.0
     pass_threshold: 1.0
 
-  - type: command_executed
-    description: "Agent ran uip maestro bpmn validate on the BPMN file"
-    tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+maestro\s+bpmn\s+validate'
-    min_count: 1
-    weight: 1.5
-    pass_threshold: 1.0
-
-  - type: file_contains
-    description: "Repaired file carries an explicit condition on the previously bare branch"
-    path: "ExpenseApproval.bpmn"
-    includes:
-      - "conditionExpression"
-    weight: 1.0
+  - type: run_command
+    description: "Both paths decide on the declared amount at 1000, with no default path, and nothing else changed"
+    command: "python3 $REFERENCE_DIR/diagnose/validate_fix_loop/check_validate_fix_loop.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
     pass_threshold: 1.0
 
   - type: run_command

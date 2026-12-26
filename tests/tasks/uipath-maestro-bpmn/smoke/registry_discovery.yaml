@@ -1,68 +1,56 @@
 task_id: skill-bpmn-smoke-registry-discovery
 description: >
-  Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to discover
-  Maestro BPMN extension types via the registry CLI (pull, list/search, get)
-  before authoring anything. Tests that the skill teaches the registry-driven
-  discovery loop instead of hand-authoring uipath:* XML from prose.
+  A person designing a process asks which Maestro steps cover three needs, before
+  anything is built. Graded on the answer: the right element for each need, and
+  no element name that the registry does not have. How the agent looks them up
+  is its own business.
 tags: [uipath-maestro-bpmn, smoke, "mode:build"]
 
 sandbox:
   python: {}
 
 reference:
-  directory: .
+  directory: ..
 
 initial_prompt: |
-  I want to author a UiPath Maestro BPMN process that starts an RPA job and
-  waits for an internal message. Before authoring anything, load and follow the
-  uipath-maestro-bpmn skill and use the registry to discover the right
-  extension types and their templates.
+  I'm writing the design for a Maestro BPMN process and I don't want anything
+  built yet. Which Maestro element would I use for each of these?
 
-  Save the raw JSON output of every registry command you run into a
-  `registry-evidence/` directory (one file per command), for example:
-    - `uip maestro bpmn registry pull --output json > registry-evidence/pull.json`
-    - `uip maestro bpmn registry list --output json > registry-evidence/list.json`
-    - `uip maestro bpmn registry get <type> --output json > registry-evidence/get-<type>.json`
+  1. start an RPA robot and wait until it's finished
+  2. wait for a message from another one of our processes
+  3. post a message to a Slack channel
 
-  Do not summarize or paraphrase the output — preserve the raw CLI JSON so the
-  RPA-job and receive-message extension types and their templates are present in
-  the saved files.
-
-  Important:
-  - The `uip` CLI is already available in the environment.
-  - Use `--output json` on all uip commands.
-  - Do not author the BPMN yet — just discover and save the raw evidence. Do not
-    upload, publish, deploy, debug, run, or pack anything.
+  Put the answer in `elements.md`, one line for each with the exact element type
+  name, so I can paste it into the design. Don't upload or run anything.
 
 success_criteria:
-  - type: command_executed
-    description: "Agent pulled the registry"
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
     tool_name: "Bash"
-    command_pattern: 'uip\s+maestro\s+bpmn\s+registry\s+pull'
-    min_count: 1
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
 
-  - type: command_executed
-    description: "Agent listed or searched registry extension types"
-    tool_name: "Bash"
-    command_pattern: 'uip\s+maestro\s+bpmn\s+registry\s+(list|search)'
-    min_count: 1
-    weight: 1.5
-    pass_threshold: 1.0
-
-  - type: command_executed
-    description: "Agent fetched a template with registry get"
-    tool_name: "Bash"
-    command_pattern: 'uip\s+maestro\s+bpmn\s+registry\s+get'
-    min_count: 1
-    weight: 1.5
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Raw registry evidence covers the RPA-job and receive-message types"
-    command: "python3 $REFERENCE_DIR/check_registry_discovery.py"
+    description: "Nothing was built: the request only asks which elements to use"
+    command: "test -z \"$(find . -name '*.bpmn' -not -path '*/node_modules/*' -print -quit)\""
     timeout: 30
     expected_exit_code: 0
-    weight: 3.0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The answer names the right element for each need and no element that does not exist"
+    command: "python3 $REFERENCE_DIR/smoke/check_registry_discovery.py"
+    timeout: 90
+    expected_exit_code: 0
+    weight: 5.0
     pass_threshold: 1.0

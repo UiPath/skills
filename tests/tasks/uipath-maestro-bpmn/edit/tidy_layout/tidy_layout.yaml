@@ -27,13 +27,19 @@ initial_prompt: |
   do not pause for approval.
 
 success_criteria:
-  - type: command_executed
-    description: "The agent laid the diagram out with format --relayout"
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
     tool_name: "Bash"
-    # The shell form or an argv list (['uip', 'maestro', ...]); --relayout must be in the same command or list (an index such as argv[1] is not its end).
-    command_pattern: 'uip[''"]?(?:\s*,\s*|\s+)[''"]?maestro[''"]?(?:\s*,\s*|\s+)[''"]?bpmn[''"]?(?:\s*,\s*|\s+)[''"]?format\b(?:[^;&|\n\[\]]|\[[^\[\]\n]*\])*--relayout'
-    min_count: 1
-    weight: 3.0
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
     pass_threshold: 1.0
 
   - type: file_exists
@@ -51,9 +57,9 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Main line runs left to right without stepping down the page; no node shapes overlap; nodes, flows and payloads unchanged"
+    description: "Main line runs left to right without stepping down the page; no shapes overlap and no line crosses a step; nodes, flows and payloads unchanged"
     command: "python3 $REFERENCE_DIR/_shared/check_tidy_layout.py"
     timeout: 30
     expected_exit_code: 0
-    weight: 5.0
+    weight: 8.0
     pass_threshold: 1.0

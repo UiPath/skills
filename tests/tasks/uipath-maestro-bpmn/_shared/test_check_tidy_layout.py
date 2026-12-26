@@ -12,9 +12,11 @@ Run from repo root:
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 import pytest
 
@@ -142,3 +144,20 @@ def test_task_fixture_is_a_complete_project(tmp_path: Path) -> None:
     names = {p.name for p in (TASK / "fixture").iterdir()}
 
     assert {"InvoiceEscalation.bpmn", "project.uiproj", "entry-points.json", "operate.json"} <= names
+
+
+def test_a_line_across_a_step_fails(tmp_path: Path) -> None:
+    """The complaint in the request: a line drawn over steps it does not join."""
+    text = TIDIED.read_text(encoding="utf-8")
+    root = ET.fromstring(text)
+    box = next(s for s in root.iter() if s.tag.endswith("BPMNShape") and s.get("bpmnElement") == "approve")[0]
+    middle = float(box.get("y")) + float(box.get("height")) / 2
+    left, right = float(box.get("x")) - 40, float(box.get("x")) + float(box.get("width")) + 40
+    edge = re.search(r'<bpmndi:BPMNEdge [^>]*bpmnElement="Flow_post__Implicit_EndEvent"[^>]*>', text)
+    assert edge
+    end = text.index("</bpmndi:BPMNEdge>", edge.end())
+    points = f'<di:waypoint x="{left}" y="{middle}"/><di:waypoint x="{right}" y="{middle}"/>'
+    result = _grade(text[: edge.end()] + points + text[end:], tmp_path)
+
+    assert result.returncode != 0
+    assert "crosses 'approve'" in result.stdout + result.stderr

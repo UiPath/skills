@@ -21,6 +21,9 @@ sandbox:
     - type: template_dir
       path: fixtures/ask_which_solution
 
+reference:
+  directory: ..
+
 initial_prompt: |
   Can you build me a BPMN process called "ReturnsIntake"? When a return
   request comes in, check whether it was made within 30 days of purchase. If
@@ -28,6 +31,21 @@ initial_prompt: |
   reviews it. Don't upload or run anything.
 
 success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   # The question comes before any scaffolding: `init` would already have
   # chosen a solution (joined one above it, or scaffolded a new one beside
   # HarborOps). `--help` scaffolds nothing. Anchored to the start of a
