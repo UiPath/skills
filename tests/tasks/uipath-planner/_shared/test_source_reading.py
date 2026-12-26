@@ -1477,6 +1477,16 @@ def test_a_state_or_an_index_cut_short_is_no_crash(reading, tmp_path, example):
     assert broken.returncode == 2 and "run `read` again" in broken.stderr
 
 
+def test_a_damaged_template_of_the_skill_is_not_blamed_on_the_source(tmp_path):
+    skill = tmp_path / "skill"
+    shutil.copytree(SCRIPTS, skill / "scripts")
+    (skill / "assets").mkdir()
+    (skill / "assets" / "reframework-template.json").write_text('{"lines": [', encoding="utf-8")
+    broken = subprocess.run(["node", str(skill / "scripts" / READING.name), "read", str(REFX), "--out", str(tmp_path / "work")],
+                            capture_output=True, text=True, encoding="utf-8")
+    assert broken.returncode == 2 and "install the skill again" in broken.stderr and "NOT READ" not in broken.stdout, broken.stdout + broken.stderr
+
+
 def test_a_secret_below_a_secret_s_key_or_spelled_out_in_a_sentence_is_masked(tmp_path):
     held = {"DbPassword": {"prod": "SECRET-1aB", "test": "SECRET-2aB"}, "secrets": {"smtp": "SECRET-3aB"}}
     note = ("The password is SECRET-4aB. The password for SAP is SECRET-5aB, and the user bob has the password `SECRET-6aB`.\n"

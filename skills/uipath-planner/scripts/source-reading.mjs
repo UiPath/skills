@@ -857,7 +857,9 @@ const bare = (text) => text.replace(/^(\w+) \[[\w.]+\]/, "$1").replace(NOTE, "")
 let template;
 function templateLines() {
   if (template) return template;
-  const { lines, files, notes, annotations, behaviour } = JSON.parse(fs.readFileSync(TEMPLATE_FILE, "utf8"));
+  let shipped;
+  try { shipped = JSON.parse(fs.readFileSync(TEMPLATE_FILE, "utf8")); } catch (e) { fail(`${fileURLToPath(TEMPLATE_FILE)} cannot be read (${e.code ?? e.name}): install the skill again`); }
+  const { lines, files, notes, annotations, behaviour } = shipped;
   return (template = { behaviour, annotations: new Set(annotations), files: Object.fromEntries(Object.entries(files).map(([name, editions]) => [name, editions.map((e) => e.map((i) => lines[i]))])), notes: new Set(notes) });
 }
 
