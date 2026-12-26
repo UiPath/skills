@@ -330,6 +330,17 @@ function unread(ir, every, held) {
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
     if (s.t === 'task' && s.el?.id?.startsWith('Actions.HITL') && (s.out || s.el.id.endsWith('|quick')) && (!list[i + 1] || list[i + 1].t === 'end') && !setsOf(s).some((n) => read.has(n.split('.')[0]))) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}: nothing uses what the person answers. When the request says what happens with it, such as keeping it or telling someone, add that as a step after it)`);
   });
+  // a way out of a person's answer that only ends, while another one does something
+  const answers = new Set(every.filter((s) => s.el?.id?.startsWith('Actions.HITL') && s.out).map((s) => s.out)), ends = (list) => list.every((s) => s.t === 'end' && s.el?.id === 'bpmn:EndEvent' && !s.error);
+  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
+    const arms = s.t === 'task' ? [] : (s.arms ?? []).filter((a) => a.kw), after = list.slice(i + 1);
+    if (!arms.some((a) => readsOf({ arms: [a] }).some((n) => answers.has(n.split('.')[0])))) return;
+    const bare = arms.filter((a) => a.steps.length && ends(a.steps)), works = arms.some((a) => !ends(a.steps));
+    if (!works && ends(after)) return;
+    const says = bare.map((a) => `"${a.kw === 'else' ? 'else' : `${a.kw} ${a.text}`}" (line ${a.steps[0].n}`);
+    if (!arms.some((a) => a.kw === 'else') && works && after.length && ends(after)) says.push(`the answer that no "if" at line ${s.n} names (line ${after[0].n}`);
+    for (const x of says) (ir.maybeEmpty ??= []).push(`${x}: nothing is done here, it only ends. When the request says something happens then, such as telling someone or sending it back, add that as a step before the end)`);
+  });
   for (const [n, at] of lost) (ir.maybeEmpty ??= []).push(`${n} (set at line ${at.join(', ')}, and nothing reads or returns it: when it is the result, write "return ${n}" under the "end:" of the whole process, else read it in a step or leave it out)`);
 }
 
