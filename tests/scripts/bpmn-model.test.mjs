@@ -280,6 +280,7 @@ test("a draft looks nothing up and answers with its one message, and is built on
   const s = sandbox(t), r = s.run(["--name", "Claims", "--draft", "--no-upload"], ON, SEND);
   assert.deepEqual(Object.keys(r.json()), ["ok", "say", "next", "result"], r.out);
   assert.match(r.json().say, /^Model saved: \S+$/);
+  assert.equal(r.json().next, "Your whole reply is the text in `say`, copied exactly. Write nothing before or after it, and end the turn.");
   assert.doesNotMatch(s.calls(), /^is |resources list/m);
   assert.match(s.result().needs[0].why, /a draft/);
   const full = s.run(["--name", "Claims", "--no-upload"], ON, SEND).json();
@@ -1010,8 +1011,8 @@ test("what is still open after connecting is asked, and nothing is when all is c
   assert.match(first.say, /^Model uploaded: \S+$/, "the message after modelling stays one line");
   assert.match(first.ask, /\n- Alert Slack channel: a connection\. I found .+\n\n/);
   assert.equal(first.needs[0].newOneFrom, "uipath-platform");
-  assert.match(first.next, /^Send `say`\..*send `ask`\.$/s);
-  assert.match(s.run(["--name", "Claims"], ON, SEND).json().next, /Otherwise send `say` and `ask` in one message/);
+  assert.match(first.next, /^Send the text in `say`, copied exactly.*your whole reply is the text in `ask`, copied exactly\. Write nothing before or after it, and end the turn\.$/s);
+  assert.match(s.run(["--name", "Claims"], ON, SEND).json().next, /Otherwise your whole reply is the text in `say`, an empty line, then the text in `ask`, copied exactly/);
   assert.equal(sandbox(t).run(["--name", "Claims"], ON).json().ask, undefined);
   assert.equal(sandbox(t).run(["--name", "Claims", "--no-upload"], {}, SEND).json().ask, undefined);
   const ask = messages(join(SKILL, "SKILL.md")).ask(Array.from({ length: 7 }, (_, i) => ({ step: `S${i}`, lacks: ["channel", "text"] })));
