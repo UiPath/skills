@@ -2148,7 +2148,7 @@ test("a way out of a person's answer that only ends, while another does somethin
 
 test("a step that tells someone something is refused on an element that sends nothing", () => {
   const s = (step) => placeholders(build(`${START}  ${step}`).ir).join("\n"), told = /sends nothing, so nobody hears of it/;
-  for (const x of ["send full summary to manager [bpmn:Task]", "tell billing [bpmn:Task]", "nudge vendor [bpmn:Task]"]) assert.match(s(x), told, x);
+  for (const x of ["send full summary to manager [bpmn:Task]", "give manager short summary [bpmn:Task]", "tell billing [bpmn:Task]", "nudge vendor [bpmn:Task]"]) assert.match(s(x), told, x);
   assert.match(s("send parcel [bpmn:Task]"), /ManualTask\] only for goods/);
   assert.match(s("retrieve orders [bpmn:Task]"), /a system does this/);
   assert.equal(s("prepare summary [bpmn:Task]"), "");
