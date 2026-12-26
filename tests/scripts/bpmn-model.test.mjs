@@ -340,6 +340,15 @@ test("the end of the process gives back what is named under it, and no other end
   assert.match(said("  end: done\n    return a + 1"), /names of the values/);
 });
 
+test("the fields a script returns are numbers where its code works them out", () => {
+  const types = (js) => { const { source } = build(`when checkout starts [bpmn:StartEvent]:\n  r = work out price [BPMN.ScriptTask]\n    js: ${js}\n  price = r.price\n  end: done\n    return price, r.other`); return [...source.matchAll(/\.output\("(\w+)Out", "(\w+)"/g)].map((m) => m[2]).join(); };
+  assert.equal(types('const rate = vars.tier === "gold" ? 0.1 : 0.02; return { price: vars.total * (1 - rate), other: vars.tier };'), "number,string");
+  assert.equal(types("const saved = Math.round(vars.total * 2) / 100; return { price: vars.total - saved, other: saved };"), "number,number");
+  assert.equal(types('return { price: (vars.total * 2).toFixed(2), other: vars.total - 1 > 5 };'), "string,string");
+  assert.equal(types('return { price: vars.name + " - " + vars.city, other: vars.total + 1 };'), "string,string", "a plus may join text");
+  assert.equal(types('if (vars.total * 1 > 5) return { price: 1, other: 2 }; return { price: "none", other: 3 };'), "string,number");
+});
+
 test("a draft looks nothing up and answers with its one message, and is built on by the same command", posix, (t) => {
   const s = sandbox(t), r = s.run(["--name", "Claims", "--draft", "--no-upload"], ON, SEND);
   assert.deepEqual(Object.keys(r.json()), ["ok", "say", "next", "result"], r.out);
