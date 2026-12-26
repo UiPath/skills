@@ -79,3 +79,17 @@ success_criteria:
     min_count: 1
     weight: 0
     pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has a return line"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\n\s*return\s+\w'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: run_command
+    description: "RETURNS: what the process takes and gives back, with types"
+    command: "python3 -c \"import json,glob;[print('OK:',k,{n:v.get('type') for n,v in e.get(k,{}).get('properties',{}).items()}) for f in glob.glob('**/entry-points.json',recursive=True) if 'node_modules' not in f for e in json.load(open(f))['entryPoints'] for k in ('input','output')]\""
+    timeout: 30
+    expected_exit_code: 0
+    weight: 0
+    pass_threshold: 0
