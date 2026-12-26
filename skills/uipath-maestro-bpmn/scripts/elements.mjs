@@ -96,19 +96,21 @@ export const drops = (steps) => steps.some((s) =>
   || s.handlers?.some((h) => h.interrupting && (!ended(h.steps) || drops(h.steps))));
 const lasts = (iso) => { const m = /^P(T?)(\d+)([SMHD])$/.exec(iso); return m ? Number(m[2]) * { S: 1, M: 60, H: 3600, D: 86400 }[m[3]] : 0; };
 const IN_REPEAT = (k) => {
-  const race = k.t === 'repeat' && k.steps.find((s) => s.t === 'race'), waits = (race?.arms ?? []).filter((a) => typeof a.timer === 'string').map((a) => [a, lasts(a.timer)]);
+  // the wait may stand in a group of its own
+  const find = (list) => list.reduce((r, s) => r ?? (s.t === 'race' ? s : s.t === 'block' && !s.each ? find(s.steps) : null), null);
+  const race = k.t === 'repeat' ? find(k.steps) : null, waits = (race?.arms ?? []).filter((a) => typeof a.timer === 'string').map((a) => [a, lasts(a.timer)]);
   return { race, never: waits.filter(([, d]) => waits.some(([b, e]) => e < d && !ended(b.steps))).map(([a]) => a) };
 };
 // A deadline among the waits of a "repeat:" starts again each time round. One that only sets values, or ends there, means the
-// same as a deadline on all of the "repeat:", so it is put there.
+// same as a deadline on all of the "repeat:", so it is put there. So does one that does some work and then sets what "until" asks for.
 export function overall(list) {
   list.forEach((k, i) => {
     for (const x of ['steps', 'handlers']) if (k[x]) overall(k[x]);
     k.branches?.forEach(overall); k.arms?.forEach((a) => overall(a.steps));
-    const { race, never } = IN_REPEAT(k), out = never.filter((a) => !a.pin || /TimerEventDefinition/.test(a.pin)).filter((a) => ended(a.steps) || (a.steps.length && a.steps.every((s) => s.t === 'set')));
+    const { race, never } = IN_REPEAT(k), out = never.filter((a) => !a.pin || /TimerEventDefinition/.test(a.pin)).filter((a) => ended(a.steps) || (a.steps.length && (a.steps.every((s) => s.t === 'set') || a.steps.some((s) => s.t === 'set' && new RegExp(`\\b${s.out}\\b`).test(k.until ?? '')))));
     if (!out.length || out.length < never.length || race.arms.length - out.length < 2) return;
     race.arms = race.arms.filter((a) => !out.includes(a));
-    list[i] = { t: 'block', n: k.n, src: k.src, label: race.arms[0].event.replace(/^./, (c) => c.toUpperCase()), steps: [k], handlers: out.map((a) => ({ t: 'handler', n: a.n, src: a.src, kind: 'timer', event: a.event, timer: a.timer, soon: a.soon, pin: 'bpmn:BoundaryEvent|bpmn:TimerEventDefinition', at: 'boundary', anywhere: false, meanwhile: false, steps: a.steps })) };
+    list[i] = { t: 'block', n: k.n, src: k.src, label: race.arms[0].event.replace(/^./, (c) => c.toUpperCase()), steps: [k], handlers: out.map((a) => ({ t: 'handler', n: a.n, src: a.src, kind: 'timer', event: a.event, timer: a.timer, soon: a.soon, pin: 'bpmn:BoundaryEvent|bpmn:TimerEventDefinition', at: 'boundary', anywhere: false, meanwhile: false, ...(ended(a.steps) ? {} : { rejoins: true }), steps: a.steps })) };
   });
 }
 // A line that comes after every path before it has ended can never run.
