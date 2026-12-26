@@ -99,7 +99,7 @@ refreshed files; if they changed, that was the `refresh`, not the pack. `solutio
 ## Studio Web upload
 
 ```bash
-uip solution upload <SolutionDir> --output json
+node "<SKILL_DIR>/scripts/upload.mjs" --solution <SolutionDir>
 ```
 
 The project's solution directory is what `bpmn init` scaffolded around it
@@ -108,38 +108,21 @@ A project initialized with `--skip-solution-registration` has no solution, and u
 Beside it, create the solution `"<SolutionName>"` for a BPMN project with the `uipath-solution` skill (pick a free name: a solution created over an existing one empties its `Projects`), `cd <SolutionName>`, import the BPMN project `<project-path>` with the `uipath-solution` skill, `<project-path>` relative to that folder (for example `../A/B`), and upload the solution.
 Ask before doing this when the user named the project's path, because the uploaded copy lives in the new solution folder, not at that path.
 When the solution declares resource dependencies, refresh them with the `uipath-solution` skill and confirm the generated resource files match.
-Report the Studio Web URL (`Data.DesignerUrl`) or solution id; when the CLI returns none, write `Studio Web URL: <not returned by CLI>` rather than omitting it.
+The script compares the two copies first and uploads nothing when that would erase a change made in Studio Web, or when it cannot compare them. `uip solution upload` replaces the copy unseen, so never run it yourself.
+With `--check` it only compares: run that before you change a project in a solution this run did not create, and before a debug or eval run of one, because those upload too.
 
 **Consent.** Modelling a process includes the upload that shows it, so upload without asking when the solution was made for it in this conversation, unless the request forbids an upload.
 Confirm first when it did not — the project went into a solution that already existed, or an existing project was edited in place — because `upload` overwrites the cloud solution that matches the `SolutionId` in the local `.uipx`.
 Ask once, before the first upload, and say in the question that the upload replaces the Studio Web copy.
 One exception: when the user picked the existing solution from the `which solution` message, which says that an upload replaces its copy, that pick is the consent, so do not ask again.
-Either way, [check the cloud copy](#check-the-cloud-copy-before-editing) before uploading over a solution this run did not create.
 
 **Each later upload overwrites the same solution.**
 The first upload writes the cloud solution id back into the local `.uipx`, so each upload after it reports `Data.Action: "Overwritten"` with the same `SolutionId` and `DesignerUrl`.
-`"Imported"` on a later upload means that id was lost and a second cloud solution was just created: stop, tell the user there are two copies now, and ask which one to keep before you change an id or upload again.
+When that id is lost, an upload makes a second solution; the script then says so in `warning`.
 
-### Check the cloud copy before editing
+### When the copies differ
 
-An upload replaces the cloud copy with the local one, so it would erase edits made in Studio Web.
-Check the cloud copy before you start editing a project in a solution this run did not create, so you build on the current copy, and again before each edit after this run's own first upload: the user may have changed the canvas between turns.
-Download the solution by the `SolutionId` in its `.uipx`, into a fresh directory outside the workspace:
-
-```bash
-uip solution download <SOLUTION_ID> --extract -d "$(mktemp -d)" --output json
-```
-
-- A failure whose `Instructions` say "Studio Web API returned 404" means there is no cloud copy yet (`init` writes a `SolutionId` before any upload): upload.
-- A failure for another reason (offline, not logged in, a timeout): the cloud copy is unchecked, and an upload would replace whatever is there.
-  You may keep working on the local files, but do not upload until a download and comparison succeed, or until the user, told that the check failed and that the upload would replace the Studio Web copy unseen, says to replace it.
-  Retry the download before the upload; when it still fails, ask, and say in the reply that nothing was uploaded.
-- Otherwise compare each project's `.bpmn` in the download with the local one.
-  Studio Web reformats the `.uipx` and `project.uiproj` and adds `SolutionStorage.json`, so only the `.bpmn` files tell real edits apart.
-  When they match, carry on.
-
-When they differ, ask which copy to keep, unless you uploaded the process in this conversation: then the user edited what you showed them, so build on their copy without asking, and say so in the reply.
-To build on the Studio Web copy, treat it as the original of a [brownfield edit](bpmn-runtime.md#brownfield-editing): copy its `.bpmn` from the download directory over `<Project>/<Name>.bpmn`, decompile that file to `<Name>.bpmn.ts` with `uip maestro bpmn decompile <Project>/<Name>.bpmn -o <Name>.bpmn.ts --style nested`, make the edit in the source, and merge it back with `uip maestro bpmn merge <Name>.bpmn.ts --original <Project>/<Name>.bpmn`, so the user's layout and the elements you did not touch stay as they drew them.
+To build on the Studio Web copy, treat it as the original of a [brownfield edit](bpmn-runtime.md#brownfield-editing): copy the file the script lists in `edited` over `<Project>/<Name>.bpmn`, decompile that file to `<Name>.bpmn.ts` with `uip maestro bpmn decompile <Project>/<Name>.bpmn -o <Name>.bpmn.ts --style nested`, make the edit in the source, and merge it back with `uip maestro bpmn merge <Name>.bpmn.ts --original <Project>/<Name>.bpmn`, so the user's layout and the elements you did not touch stay as they drew them.
 Decompile after the copy, not before: the source's first line records the file it came from, and `merge` refuses a source decompiled from the local copy the download replaced.
 
 ## Orchestrator publish and deploy

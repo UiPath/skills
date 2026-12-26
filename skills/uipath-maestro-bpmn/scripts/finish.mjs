@@ -7,7 +7,7 @@
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cloud, editedStop } from './cloud.mjs';
+import { cloud, editedStop, note } from './cloud.mjs';
 import { place as placed } from './bind.mjs';
 import { messages } from './messages.mjs';
 import { short } from './outline.mjs';
@@ -57,12 +57,12 @@ for (const [label, args] of [['Refresh', ['refresh', was.project]], ['Validate',
   if (label === 'Validate') warned = String(r.data.Warnings ?? '');
 }
 
-const xml = readFileSync(bpmn, 'utf8'), { needResource, openValues, timing: first, uploadError, signInError, warnings: _, ...kept } = was;
+const xml = readFileSync(bpmn, 'utf8'), { needResource, openValues, timing: first, uploadError, signInError, warnings: _, stopped, ...kept } = was;
 const answer = { ...kept, ok: true };
 if (again && seen.unchecked) answer.uploadError = `could not check the copy in Studio Web first: ${seen.unchecked}`;
 else if (again) {
   const r = await timed('Upload', run(['solution', 'upload', was.solution, '--output', 'json']));
-  if (r.ok) { answer.url = r.data.DesignerUrl ?? was.url; answer.uploaded = fingerprint(bpmn); } else answer.uploadError = r.message ?? r.detail.slice(-400);
+  if (r.ok) { answer.url = r.data.DesignerUrl ?? was.url; answer.uploaded = fingerprint(bpmn); note(bpmn, true); } else answer.uploadError = r.message ?? r.detail.slice(-400);
 }
 
 // ---------- what is still open ----------
