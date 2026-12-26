@@ -155,7 +155,7 @@ Each request carries its own key, or replies cannot be told apart.
 `sendRequest` leads to a timer catch, a poll task, and a `readyGate` choose whose ready arm falls through.
 Its not-ready arm holds a `deadlineGate` choose: past `slaDueAt` it escalates and ends, otherwise it ends in `.goto('pollTimer')`.
 The loop returns to the **timer**, not the poll task: the wait between polls is the point.
-The deadline gate is what stops the loop; without it this shape never terminates.
+The deadline check is what stops the loop; without it this shape never terminates.
 
 ## What to bind
 

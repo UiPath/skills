@@ -34,7 +34,7 @@ export function scan(source) {
     if (out.length > 1) return { error: `${out.length} paths leave "${after}"; pass --before with the step at the end of the one the new steps go on.`, choices: out.map((f) => label(f.to)) };
     return { ...out[0], id: /\bid: "([^"]+)"/.exec(FLOW.exec(lines[out[0].n])[4] ?? '')?.[1], inner: out[0].ind.length > 2 };
   };
-  return { held, ids, loops, place, reserved: [] };
+  return { held, ids, loops, place, called: (id) => elements.find((e) => e.id === id)?.name || id, reserved: [] };
 }
 
 // `part` is the decompiled process that holds only the new steps, from its own start to its own end.

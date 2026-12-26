@@ -136,7 +136,7 @@ export function binder(run, cwd, { solution, self } = {}) {
   }
   const kindFor = (type) => { const k = kindOf(type); return k.kind === 'Process' ? `Process:${k.type}` : k.kind; };
 
-  // Gives every step that names a resource its `wire`; returns one line for each that cannot be bound.
+  // Gives every step that names a resource what it `uses`; returns one line for each that cannot be bound.
   async function bind(ir) {
     const errors = [], steps = all(ir).filter((s) => s.bind), bindings = new Map();
     const bound = async (s) => {
@@ -153,16 +153,16 @@ export function binder(run, cwd, { solution, self } = {}) {
         const op = await operation(row.connectorKey, b.operation);
         if (!op.takes) { const ops = await operations(row.connectorKey, s.text); return errors.push(`${at}: ${row.connectorKey} has no operation "${b.operation}" that can be read${ops.length ? `; it has ${ops.map((o) => `${o.operation} (${o.does})`).join(', ')}` : ''}`); }
         if (Object.entries(op.takes).some(([k, t]) => t.required && t.lookup && !s.values?.some((x) => same(x.name, k)))) await choices(row.connectorKey, row.id, op.takes);
-        s.wire = { kind: 'connector', name: b.operation, operation: b.operation, connectorKey: row.connectorKey, connectionId: row.id, takes: op.takes, row };
+        s.uses = { kind: 'connector', name: b.operation, operation: b.operation, connectorKey: row.connectorKey, connectionId: row.id, takes: op.takes, row };
       } else {
         await detail(row);
         if (row.unread) return errors.push(`${at}: ${place(row)}: ${row.unread}`);
-        s.wire = { kind: kind.startsWith('Process') ? 'job' : kind.toLowerCase(), name: row.name, folder: row.folder, takes: row.takes, gives: row.gives, row, subType: JOB[type]?.[1] };
+        s.uses = { kind: kind.startsWith('Process') ? 'job' : kind.toLowerCase(), name: row.name, folder: row.folder, takes: row.takes, gives: row.gives, row, subType: JOB[type]?.[1] };
       }
     };
     await Promise.all(steps.map(bound));
     // one binding pair per resource, however many steps use it
-    for (const { wire: w } of steps) {
+    for (const { uses: w } of steps) {
       if (!w || w.kind === 'rule' || (w.kind === 'job' && !w.subType)) continue;
       const k = keyOf(w.kind + (w.subType ?? ''), w.row);
       if (!bindings.has(k)) bindings.set(k, `${w.kind === 'connector' ? 'connection' : w.kind === 'queue' ? 'queue' : 'process'}${bindings.size + 1}`);
@@ -185,8 +185,8 @@ export function binder(run, cwd, { solution, self } = {}) {
   // every call adds to the same files. Returns one line for each that is refused.
   async function prepare(ir) {
     const errors = [];
-    for (const s of all(ir).filter((x) => x.wire?.kind === 'connector')) {
-      const w = s.wire, resolve = (s.values ?? []).filter((x) => w.takes[x.name]?.lookup).flatMap((x) => ['--resolve', `${x.name}:${w.takes[x.name].by}=${x.value.lit}`]);
+    for (const s of all(ir).filter((x) => x.uses?.kind === 'connector')) {
+      const w = s.uses, resolve = (s.values ?? []).filter((x) => w.takes[x.name]?.lookup).flatMap((x) => ['--resolve', `${x.name}:${w.takes[x.name].by}=${x.value.lit}`]);
       const args = (id) => ['maestro', 'registry', 'prepare', w.connectorKey, '--action', w.operation, '--connection-id', id, '--bind-connection', w.binding, '--bind-folder', `${w.binding}Folder`, ...resolve, '--output', 'json'];
       const r = await run(args(w.connectionId), cwd);
       if (r.ok) continue;

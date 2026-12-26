@@ -553,13 +553,9 @@ test("the studioweb Flow skill is the builder-SDK skill", (t) => {
   assert.ok(skill.includes("@uipath/maestro-builder-sdk"));
 });
 
-test("the studioweb BPMN skill says evals are not available, in the routing table and the page", (t) => {
-  const root = join(buildStudioweb(t), "uipath-maestro-bpmn");
-  const guide = readFileSync(join(root, "references", "workflow-guide.md"), "utf8");
-  const evaluate = readFileSync(join(root, "references", "evaluate.md"), "utf8");
+test("the studioweb BPMN skill says evals are not available", (t) => {
+  const evaluate = readFileSync(join(buildStudioweb(t), "uipath-maestro-bpmn", "references", "evaluate.md"), "utf8");
 
-  assert.ok(!guide.includes("| Evaluate a process: evaluators, eval sets, data points, simulations, eval runs | `uip maestro bpmn eval` |"));
-  assert.ok(guide.includes("| Evaluate a process: evaluators, eval sets, data points, simulations, eval runs | Not available in Studio Web |"));
   assert.ok(evaluate.includes("**Not available in Studio Web.**"));
 });
 
@@ -571,7 +567,7 @@ test("the studioweb BPMN skill says evals are not available, in the routing tabl
 // event (add-node in a project, move-node in /tmp).
 test("the studioweb BPMN skill edits a target outside /solution as a /tmp copy, never via init", (t) => {
   const root = join(buildStudioweb(t), "uipath-maestro-bpmn");
-  const skill = readFileSync(join(root, "SKILL.md"), "utf8") + readFileSync(join(root, "references", "workflow-guide.md"), "utf8");
+  const skill = readFileSync(join(root, "SKILL.md"), "utf8") + readFileSync(join(root, "references", "by-hand-guide.md"), "utf8");
 
   assert.ok(skill.includes("**An existing `.bpmn` outside a `/solution` project**"));
   assert.ok(skill.includes("Run `cd /tmp && mkdir -p /tmp/bpmn-work/<Name>`"));
@@ -807,13 +803,13 @@ test("the default Case skill keeps its terminal commands (the guard is not vacuo
 // Studio Web runs a project from its main file (PO.Frontend PackagingUtil.ts
 // `project.mainFileId`), so a new process written as a second `<Name>.bpmn`,
 // a nested project or under the eval harness's `/sandbox` never runs (coder_eval
-// studio-web runs 2026-11-16, PR #4808). Rule 14 states the precondition up
+// studio-web runs 2026-11-16, PR #4808). Rule 6 states the precondition up
 // front; the default flavor, where `init` writes `<Name>.bpmn`, must not carry it.
 test("the studioweb BPMN skill finds the project before writing and never builds over an existing process", (t) => {
   const root = join(buildStudioweb(t), "uipath-maestro-bpmn");
-  const skill = readFileSync(join(root, "SKILL.md"), "utf8") + readFileSync(join(root, "references", "workflow-guide.md"), "utf8");
+  const skill = readFileSync(join(root, "SKILL.md"), "utf8") + readFileSync(join(root, "references", "by-hand-guide.md"), "utf8");
 
-  assert.match(skill, /^14\. A new process goes into a project's main file in `\/solution`/m);
+  assert.match(skill, /^6\. A new process goes into a project's main file in `\/solution`/m);
   assert.match(skill, /never build over it/);
   assert.match(skill, /ask the user whether to replace its process or use a new project/);
   assert.match(skill, /run `uip maestro bpmn init <NewProject>` from `\/solution`/);
@@ -822,15 +818,14 @@ test("the studioweb BPMN skill finds the project before writing and never builds
   assert.match(skill, /Run `validate` as its own command/);
   assert.match(skill, /call neither before `<NewProject>` is settled/);
   assert.match(skill, /is not a name/);
-  assert.match(readFileSync(join(buildStudioweb(t), "uipath-maestro-bpmn", "references", "final-report-template.md"), "utf8"), /<validated\|not validated>/);
   assert.match(skill, /Never `mkdir`\/`cp` the nested layout by hand/);
   assert.match(skill, /that project exists: apply step 2 to it, never copy it/);
   assert.match(skill, /`\/solution` projects are flat/);
 });
 
-test("the default BPMN skill carries no Studio Web Rule 14", (t) => {
+test("the default BPMN skill does not carry the Studio Web project rule", (t) => {
   const skill = readFileSync(join(buildDefault(t), "uipath-maestro-bpmn", "SKILL.md"), "utf8");
 
-  assert.doesNotMatch(skill, /^1\d\. A new process goes into/m);
+  assert.doesNotMatch(skill, /^\d+\. A new process goes into/m);
   assert.ok(!skill.includes("/solution"));
 });

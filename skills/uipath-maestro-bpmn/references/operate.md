@@ -14,11 +14,11 @@ all but the reads need `uip login`.
 > is not consent to run. A debug run is a REAL run: it calls connectors, starts
 > child processes, creates Action Center work, mutates queues and sends messages.
 >
-> **Where you came from.** The project is authored in `<Name>.bpmn.ts`, compiled (a new process) or merged (an existing one) into `<Project>/<Name>.bpmn` and validated (SKILL.md).
-> A failed or stuck run is investigated in [diagnose.md](diagnose.md), and the fix goes back into the `.bpmn.ts`.
+> **Where you came from.** The process is modelled and connected ([SKILL.md](../SKILL.md)); its source is `<Name>.bpmn.ts`.
+> A failed or stuck run is investigated in [diagnose.md](diagnose.md), and the fix goes into the source, never the `.bpmn`.
 
 <!--skill-flavor:upload-consent:start-->
-Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-upload) says: a project this run created, because a request to build or draft the process authorizes the upload that shows it, and a project in an existing solution the user picked from a question that said the upload overwrites its cloud copy.
+Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-upload) says: a solution made for this process, because modelling it includes the upload that shows it, and a project in an existing solution the user picked from a question that said the upload overwrites its cloud copy.
 <!--skill-flavor:upload-consent:end-->
 
 ## Pre-flight, before any cloud action
@@ -34,8 +34,8 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
 <!--skill-flavor:preflight-target:end-->
 2. Confirm the `.bpmn` passes `uip maestro bpmn validate` (no `MISSING_DI_SHAPE` or `MISSING_DI_EDGE`),
    and that every connector node has been through the
-   CLI's Integration Service enrichment — a draft with unresolved enrichment is
-   not executable. For each event trigger and wait, the `target="body"` input's
+   CLI's Integration Service enrichment — a step whose enrichment is unresolved
+   can't run. For each event trigger and wait, the `target="body"` input's
    `filters.expression` must contain every `filters` and `filter` value from
    the source; an event node without it fires on every event.
 3. Regenerate the package metadata from the compiled BPMN:
@@ -105,15 +105,15 @@ uip solution upload <SolutionDir> --output json
 The project's solution directory is what `bpmn init` scaffolded around it
 (`<Name>Solution/`), or the solution it was initialized inside.
 A project initialized with `--skip-solution-registration` has no solution, and upload and deploy both require one.
-Beside it, create the solution `"<SolutionName>"` for a BPMN project with the `uipath-solution` skill (on a taken name, pick another by the rule in [Workflow](workflow-guide.md#workflow) step 1, because a solution created over an existing one empties its `Projects`), `cd <SolutionName>`, import the BPMN project `<project-path>` with the `uipath-solution` skill, `<project-path>` relative to that folder (for example `../A/B`), and upload the solution.
+Beside it, create the solution `"<SolutionName>"` for a BPMN project with the `uipath-solution` skill (pick a free name: a solution created over an existing one empties its `Projects`), `cd <SolutionName>`, import the BPMN project `<project-path>` with the `uipath-solution` skill, `<project-path>` relative to that folder (for example `../A/B`), and upload the solution.
 Ask before doing this when the user named the project's path, because the uploaded copy lives in the new solution folder, not at that path.
 When the solution declares resource dependencies, refresh them with the `uipath-solution` skill and confirm the generated resource files match.
 Report the Studio Web URL (`Data.DesignerUrl`) or solution id; when the CLI returns none, write `Studio Web URL: <not returned by CLI>` rather than omitting it.
 
-**Consent.** Unless the request forbids upload, a request to build or draft the process authorizes the upload that shows it, so upload without asking when this run created the solution (its `bpmn init`, or its solution hand-off to the `uipath-solution` skill, made it).
+**Consent.** Modelling a process includes the upload that shows it, so upload without asking when the solution was made for it in this conversation, unless the request forbids an upload.
 Confirm first when it did not — the project went into a solution that already existed, or an existing project was edited in place — because `upload` overwrites the cloud solution that matches the `SolutionId` in the local `.uipx`.
 Ask once, before the first upload, and say in the question that the upload replaces the Studio Web copy.
-One exception: when the user picked the existing solution from the solution question in [Workflow](workflow-guide.md#workflow) step 1, and that question said a later upload overwrites its cloud copy, that pick is the consent, so do not ask again.
+One exception: when the user picked the existing solution from the `which solution` message, which says that an upload replaces its copy, that pick is the consent, so do not ask again.
 Either way, [check the cloud copy](#check-the-cloud-copy-before-editing) before uploading over a solution this run did not create.
 
 **Each later upload overwrites the same solution.**
@@ -138,7 +138,7 @@ uip solution download <SOLUTION_ID> --extract -d "$(mktemp -d)" --output json
   Studio Web reformats the `.uipx` and `project.uiproj` and adds `SolutionStorage.json`, so only the `.bpmn` files tell real edits apart.
   When they match, carry on.
 
-When they differ, ask which copy to keep, unless the user is answering a draft gate this run showed: then they edited the outline you uploaded, so build on their copy without asking, and say so in the reply.
+When they differ, ask which copy to keep, unless you uploaded the process in this conversation: then the user edited what you showed them, so build on their copy without asking, and say so in the reply.
 To build on the Studio Web copy, treat it as the original of a [brownfield edit](bpmn-runtime.md#brownfield-editing): copy its `.bpmn` from the download directory over `<Project>/<Name>.bpmn`, decompile that file to `<Name>.bpmn.ts` with `uip maestro bpmn decompile <Project>/<Name>.bpmn -o <Name>.bpmn.ts --style nested`, make the edit in the source, and merge it back with `uip maestro bpmn merge <Name>.bpmn.ts --original <Project>/<Name>.bpmn`, so the user's layout and the elements you did not touch stay as they drew them.
 Decompile after the copy, not before: the source's first line records the file it came from, and `merge` refuses a source decompiled from the local copy the download replaced.
 
@@ -188,8 +188,8 @@ the four generated files before changing anything:
 
 - A file that disagrees with the compiled BPMN is stale: run `refresh` and retry.
 - A file that agrees with a wrong BPMN means the source is wrong: fix the
-  `.bpmn.ts`, run the [validation loop](workflow-guide.md#validation-loop) again (`merge` for an existing process), retry.
-- An unresolved connector — no connection binding, draft context — goes back
+  `.bpmn.ts`, check, compile and validate it again ([Building by hand](by-hand-guide.md)), retry.
+- A connector step with no connection goes back
   through the CLI's Integration Service enrichment, then `refresh`.
 - Never hand-edit a generated file to get past the error.
 
@@ -335,7 +335,7 @@ uip maestro bpmn instance goto <INSTANCE_ID> '[{"sourceElementId":"A","targetEle
 After every lifecycle command, fetch the instance again and report its status.
 <!--skill-flavor:fix-and-ship:start-->
 When the action reveals a modeling or binding problem, the fix is in the
-`.bpmn.ts`: run the [validation loop](workflow-guide.md#validation-loop) again (`merge` for an existing process), then ship again.
+`.bpmn.ts`: check, compile and validate it again ([Building by hand](by-hand-guide.md)), then ship again.
 <!--skill-flavor:fix-and-ship:end-->
 
 ## Anti-patterns
@@ -347,7 +347,7 @@ When the action reveals a modeling or binding problem, the fix is in the
 - **Never upload to Studio Web because the user said "publish".** Publish packs the solution and puts the package in a feed; it does not deploy into a folder unless asked.
 <!--skill-flavor:publish-default:end-->
 - **Never upload an executable process with unresolved Integration Service enrichment.**
-- **Never fix a packaging error by editing the generated JSON.** Fix the source, rebuild it through the validation loop, `refresh`.
+- **Never fix a packaging error by editing the generated JSON.** Fix the source, build it again, `refresh`.
 - **Never treat package generation as authoring** — the four files are derived from the compiled BPMN.
 - **Never retry a faulted instance before reading its incidents and deployed asset.**
 - **Never omit the folder key** on `process list`/`get`/`run`, `instance …` and `incident get`.

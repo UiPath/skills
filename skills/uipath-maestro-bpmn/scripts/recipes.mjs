@@ -11,7 +11,7 @@ const PLAIN = new Set(['bpmn:Task', 'bpmn:UserTask', 'bpmn:ServiceTask', 'bpmn:S
 export const UNBOUND = 'UNBOUND';
 
 // Action types the builder SDK writes with no resource bound and `check` and `validate` accept.
-// Every other action type is written as a plain task of its BPMN shape, tagged `unboundType: <type>`, which wiring reads to
+// Every other action type is written as a plain task of its BPMN shape, tagged `unboundType: <type>`, which connecting reads to
 // bind it; a typed node with no resource fails `check` or `validate` for those types.
 const NATIVE = new Set([
   'Intsvc.UnifiedHttpRequest', 'Intsvc.AsyncExecution', 'Intsvc.AsyncWorkflowExecution',
@@ -23,7 +23,7 @@ const NATIVE = new Set([
 // The plain task that stands for an unbound action, by the element the action is written on.
 const STAND_IN = { 'bpmn:IntermediateThrowEvent': 'bpmn:SendTask', 'bpmn:IntermediateCatchEvent': 'bpmn:ReceiveTask', 'bpmn:EndEvent': 'bpmn:SendTask', 'bpmn:BoundaryEvent': 'bpmn:ReceiveTask', 'bpmn:StartEvent': 'bpmn:ReceiveTask' };
 const standIn = (t) => (PLAIN.has(t.element) ? t.element : STAND_IN[t.element] ?? 'bpmn:Task');
-// An unbound action: its own BPMN shape, with the type where wiring reads it.
+// An unbound action: its own BPMN shape, with the type where connecting reads it.
 const unbound = (e, t, { id, name, pad = '  ' }) => `${pad}.plainTask(${q(id)}, { name: ${q(name)}, element: ${q(xml(standIn(t)))}, tags: { unboundType: ${q(e.variantOf ?? e.id)} } })`;
 // True when the step is written as a plain task standing for an unbound action.
 export const isUnbound = (e, t, at = 'step') => e.kind === 'action' && (at === 'end' || !native(e, t));
@@ -36,7 +36,7 @@ export function stepLine(e, t, o) {
     switch (e.variantOf ?? e.id) {
       case 'Orchestrator.StartAgentJob': return `${pad}.startAgent(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared' })`;
       case 'Orchestrator.StartJob': return `${pad}.startProcess(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared' })`;
-      // the quick form is complete as written; the action-app variant keeps its type for wiring, which binds an app
+      // the quick form is complete as written; the action-app variant keeps its type for connecting, which binds an app
       case 'Actions.HITL': {
         const up = { ...(o.outcomeVar && o.shared ? { [o.outcomeVar]: '=Action' } : {}), ...o.form?.updates }, rows = (m) => Object.entries(m).map(([k, x]) => `${q(k)}: ${q(x)}`).join(', ');
         return `${pad}.humanTask(${i}, { ${n}, form: { fields: ${q(o.form?.fields ?? [])}, outcomes: ${q(o.outcomes ?? ['Done'])} }${o.outcomeVar && !o.shared ? `, outputs: { ${q(o.outcomeVar)}: "=Action" }` : ''}${Object.keys(up).length ? `, updates: { ${rows(up)} }` : ''}${e.variantOf ? '' : `, tags: { unboundType: ${q(e.id)} }`} })`;
@@ -59,7 +59,7 @@ export function stepLine(e, t, o) {
 }
 // A step whose resource, or whose own content, the outline gives. `w` is what bind.mjs found for its resource; o.give holds
 // the options as source text, in order: input, outputs, updates, outputVar, script and so on.
-export function wiredLine(e, w, { id, name, pad = '  ', give = [] }) {
+export function connectedLine(e, w, { id, name, pad = '  ', give = [] }) {
   const type = e.variantOf ?? e.id, open = (method, ...more) => `${pad}.${method}(${q(id)}, { name: ${q(name)}${[...more, ...give].map((x) => `, ${x}`).join('')} })`;
   if (w?.kind === 'job') return open(JOB[type][0], ...(w.binding ? [`process: ${q(`=bindings.${w.binding}`)}`, `folder: ${q(`=bindings.${w.binding}Folder`)}`] : [`process: ${q(w.name)}`, `folder: ${q(w.folder)}`]));
   if (w?.kind === 'rule') return open('businessRule', `process: ${q(w.name)}`, `folder: ${q(w.folder)}`);
@@ -73,7 +73,7 @@ export const JOB = {
   'Orchestrator.StartAgentJob': ['startAgent'], 'Orchestrator.StartJob': ['startProcess', 'Process'], 'Orchestrator.ExecuteApiWorkflowAsync': ['executeApiWorkflow', 'Api'],
   'Orchestrator.StartAgenticProcess': ['startAgenticProcess', 'ProcessOrchestration'],
 };
-// True when the step runs only once wiring gives it something of the tenant's: a process, queue, rule, connection or entity.
+// True when the step runs only once connecting gives it something of the tenant's: a process, queue, rule, connection or entity.
 const SELF_CONTAINED = new Set(['Actions.HITL', 'BPMN.ScriptTask', 'Intsvc.UnifiedHttpRequest', 'Maestro.ReceiveMessageEvent', 'Maestro.SendMessageEvent']);
 export const needsResource = (e) => e.kind === 'action' && !SELF_CONTAINED.has(e.variantOf ?? e.id);
 // What a step written complete but empty still needs before `check` passes, or null.

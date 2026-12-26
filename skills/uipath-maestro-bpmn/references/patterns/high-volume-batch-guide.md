@@ -9,8 +9,8 @@ Change one and you are building something else.
 
 - **Each item runs in its own sub-process instance:** `loop` on a `.subProcess()`, never a `.goto()` loop. The marker runs once per item with its own `iterator` but does not contain failures; an unhandled failure propagates outward, so put a `failure-escalation` net directly inside the iteration.
 - **Every item leaves a result; aggregate once, after the block:** normal and net exits append to `itemResults` (Parallel: write to the store), and the multi-instance sub-process waits for all instances.
-- **Policy is separate from aggregation:** aggregation counts results; a policy gate decides success. Best-effort, all-or-nothing, and quorum differ only in that condition.
-- **Summary before verdict:** send the report ahead of the policy gate so it runs on both outcomes.
+- **Policy is separate from aggregation:** aggregation counts results; a separate decision applies the policy and decides success. Best-effort, all-or-nothing, and quorum differ only in that condition.
+- **Summary before verdict:** send the report ahead of that decision so it runs on both outcomes.
 
 ## Shape
 
@@ -71,7 +71,7 @@ The body is its own sequence scope: give it its own `.flowMode('sequence')`, sta
 | `itemFailures` | `.eventSubProcess()` inside the body | Mechanism |
 | `recordItemFailure` | `.task()` with `set`, in the net | Mechanism |
 | `aggregate` | `.scriptTask()` after the sub-process, never a `.task()` with `set` | Mechanism |
-| `sendReport` | a send step, before the gate | Placeholder |
+| `sendReport` | a send step, before that decision | Placeholder |
 | `policyGate` | `.choose()` | Mechanism |
 | `endCompleted`, `endFailed` | `.endEvent()`, named | Mechanism |
 
@@ -92,7 +92,7 @@ The body is its own sequence scope: give it its own `.flowMode('sequence')`, sta
 | Sequential | — | Shape above |
 | Parallel | Must items run concurrently? | With a named store, drop `sequential` and record outside the process; without one, stay sequential |
 
-**Parallel.** Drop `sequential: true` for concurrent items, but do not append in-process ([Getting results to `aggregate`](#getting-results-to-aggregate)). If no store is named, do not invent an entity or connection, and do not stop to ask: keep `sequential: true` and put on the final report's `Assumed:` line that items run one at a time because no store was named.
+**Parallel.** Drop `sequential: true` for concurrent items, but do not append in-process ([Getting results to `aggregate`](#getting-results-to-aggregate)). If no store is named, do not invent an entity or connection, and do not stop to ask: keep `sequential: true` and tell the user in one line that items run one at a time because no store was named.
 
 With a store, write each outcome as one Data Fabric record per item: use a `.dataService()` `op: 'create'` in place of `recordResult` (`ok: true`) and another in place of `recordItemFailure` (`ok: false`). Declare `.var('batchId', 'string')`; set it before the sub-process with `.task('newBatch', { set: { batchId: '=js:"BATCH-" + Date.now()' } })`; write it on every record. After the sub-process, read the batch with a `.dataService()` `query`, ``where: "=js:`batchId = '${vars.batchId}'`"``, and `limit` at or above the batch size; the default is 100 and silently drops the rest. A batch that can pass 1,000 items pages the read ([Paging](../bpmn-runtime.md#connectors-and-bindings)).
 
@@ -115,7 +115,7 @@ When changing the body, keep `recordResult` and `recordItemFailure` (Parallel: t
 
 ## Getting results to `aggregate`
 
-The builder's `loop` has no output collection: `{ collection, itemVar, sequential, completion }` is all it accepts. The sketch collects results by appending in each iteration; `sequential: true` exposes the preceding list to the next iteration. A Maestro debug run over `[1, -2, 3]` completed with three results, caught `-2` in the net, and had `aggregate` count 3 / 2 ok.
+The builder's `loop` has no output collection: `{ collection, itemVar, sequential, completion }` is all it accepts. The example collects results by appending in each iteration; `sequential: true` exposes the preceding list to the next iteration. A Maestro debug run over `[1, -2, 3]` completed with three results, caught `-2` in the net, and had `aggregate` count 3 / 2 ok.
 
 Parallel iterations overwrite writes to one variable because the variable store is last-writer-wins; a Maestro run appending 12 parallel items kept 11. Never append to one variable in parallel: use the external store or keep `sequential: true` when no store is named.
 

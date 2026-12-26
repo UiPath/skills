@@ -16,7 +16,7 @@ Replace each private value in the `.bpmn.ts`, not in the XML.
 A placeholder is a plain string in the source, and `compile` escapes it where XML needs it: `value: '<FOLDER_KEY>'` becomes `default="&lt;FOLDER_KEY&gt;"`, so the file stays well-formed.
 An unescaped `<FOLDER_KEY>` typed into an XML attribute by hand breaks the file.
 
-- **The project has `<Name>.bpmn.ts`:** edit the source and run the [validation loop](workflow-guide.md#validation-loop).
+- **The project has `<Name>.bpmn.ts`:** edit the source and [build it again](by-hand-guide.md).
 - **Only a `.bpmn` (an export):** scrub it as a [brownfield edit](bpmn-runtime.md#brownfield-editing): decompile, edit the source, merge and validate as that section says, so every id, flow and diagram shape stays as it was.
 
 The scrub-specific parts of that edit:
@@ -28,7 +28,7 @@ The scrub-specific parts of that edit:
   An unused binding that `decompile` drops is then gone from the merged file too, private value and all.
 - **Keep private copies outside the workspace.** Write every intermediate `.bpmn` the brownfield steps produce, such as the compiled baseline, into a scratch directory, `S=$(mktemp -d)`. A baseline is compiled before the edit, so it holds the private values.
 - **Write the result over the export,** because a scrub request usually asks for the file in place. If the user wants to keep the original, copy it first (`cp Export.bpmn Export.public.bpmn`) and run every step on the copy.
-- **Stop at the first step that fails,** fix it through the [validation loop](workflow-guide.md#validation-loop), and go on only when that step passes.
+- **Stop at the first step that fails,** fix it in the source ([Building by hand](by-hand-guide.md)), and go on only when that step passes.
   Keep `$S` until `validate` has passed and the check below finds nothing; a fix may need its baseline again.
 
 ### Check that no private value is left

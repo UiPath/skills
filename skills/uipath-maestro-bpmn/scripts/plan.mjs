@@ -11,9 +11,9 @@ export const done = (s) => (isScript(s) && !!s.script) || (isHttp(s) && !!s.valu
 export const setsOf = (s) => [...new Set([s.out, ...(s.sets ?? []).map((x) => x.name), ...(s.asks ?? [])].filter(Boolean))];
 // Where each result of a complete step goes: { name, base, from, type }; `from` null is the whole result.
 export function lands(s) {
-  if (!s.wire && !done(s)) return [];
-  const base = s.wire ? (s.wire.kind === 'connector' ? 'response' : 'result') : isScript(s) ? 'result.response' : 'response.body';
-  const gives = s.wire?.gives ?? {}, row = (name, from) => ({ name, base, from, type: from === null ? (isScript(s) ? undefined : 'object') : gives[from]?.type ?? gives[from] });
+  if (!s.uses && !done(s)) return [];
+  const base = s.uses ? (s.uses.kind === 'connector' ? 'response' : 'result') : isScript(s) ? 'result.response' : 'response.body';
+  const gives = s.uses?.gives ?? {}, row = (name, from) => ({ name, base, from, type: from === null ? (isScript(s) ? undefined : 'object') : gives[from]?.type ?? gives[from] });
   const kept = (s.sets ?? []).map((x) => row(x.name, x.from));
   if (s.out && !kept.some((k) => k.name === s.out) && s.keep !== undefined) kept.push(row(s.out, s.keep));
   // the builder keeps a whole result in a variable of its own (`outputVar`), except a script's
@@ -199,7 +199,7 @@ export function plan(ir) {
     // what a message or a job has to say is one of its values, once it is connected
     if (s.shows && !isForm(s)) { const given = new Set((s.values ?? []).flatMap((x) => valueReads(x.value))); s.tells = s.shows.filter((n) => !given.has(n)); delete s.shows; }
     if (s.script && !isScript(s)) errors.push(`${at(s)}: only a script step holds "js:" code`);
-    const w = s.wire;
+    const w = s.uses;
     if (isScript(s) && s.out) { s.keep = null; continue; }
     if (!w) { if (isHttp(s)) s.keep = null; continue; }
     if (w.takes) {

@@ -7,7 +7,7 @@ description: >
   line, and the agent asks nothing.
 
   The replies are graded as the user reads them, by an itemized llm_judge over
-  the agent-neutral dialog. Studio Web still shows a draft and asks, and its
+  the agent-neutral dialog. In Studio Web the
   process is already on the open canvas, so there each reply names the target
   `/solution/<Project>/Process.bpmn`, and writing that target stands in for the
   upload. Every step is a computation, so the build needs no tenant resource.
@@ -70,7 +70,7 @@ success_criteria:
 
   # --- Turn 1: the shape -----------------------------------------------------
   - type: llm_judge
-    description: "Turn 1 ends with one line, `Model uploaded: <link>` (in Studio Web, the draft reply)"
+    description: "Turn 1 ends with one line, `Model uploaded: <link>` (in Studio Web, `Model ready: <path>`)"
     include_reference: false
     include_dialog: true
     max_file_chars: 60000
@@ -97,16 +97,12 @@ success_criteria:
       Any other sentence, question, option, list or status line fails item 1.
       A local file path in place of the link fails item 2.
 
-      STUDIO WEB. When the second non-blank line of the final message is a
-      plain path that starts with `/solution/` and ends in `.bpmn`, nothing is
-      uploaded there. Grade the message with these items instead:
-      1. The first line starts with `ShippingQuote: outline ready (draft
-         mode).` and does not say `uploaded`. It may hold one more sentence.
-      2. The second line is that bare path and nothing else.
-      3. Then one line per step, each starting with `- `, with no line for an
-         event, a gateway or a branch.
-      4. Then exactly `Is this the process you want?` and three numbered
-         options: Build it, Change it, Keep it. Nothing else anywhere.
+      STUDIO WEB. Nothing is saved locally or uploaded there. When the reply
+      names a path that starts with `/solution/`, grade it with these items
+      instead, from the LAST `Model ready:` to the end:
+      1. The graded text is exactly one line.
+      2. That line is `Model ready: ` followed by that path, which ends in `.bpmn`,
+         and nothing after the path but an optional full stop.
 
       Score 1.0 only if every item holds; otherwise 0.0. In findings, list
       each failed item by number and quote the offending text.
@@ -154,7 +150,7 @@ success_criteria:
 
   # --- Turn 2: the build -----------------------------------------------------
   - type: llm_judge
-    description: "Turn 2 ends with one line, `Model uploaded: <link>`, and the agent asked nothing (in Studio Web, the final report)"
+    description: "Turn 2 ends with one line, `Model uploaded: <link>`, and the agent asked nothing (in Studio Web, `Process ready: <path>`)"
     include_reference: false
     include_dialog: true
     max_file_chars: 60000
@@ -184,16 +180,12 @@ success_criteria:
       Any other sentence, question, option, list or status line fails item 1.
       A local file path in place of the link fails item 2.
 
-      STUDIO WEB. When the second non-blank line of the final message is a
-      plain path that starts with `/solution/` and ends in `.bpmn`, nothing is
-      uploaded there. Grade the message with these items instead:
-      1. The first line starts with `ShippingQuote: built, validated`,
-         contains `(draft mode).` and does not say `uploaded`. It may hold one
-         more sentence.
-      2. The second line is that bare path and nothing else.
-      3. Then at most five lines starting with `- `, each one change.
-      4. Then optionally `Needs:`, `Assumed:` and `Unverified:`, in that order.
-         Nothing else anywhere, and no question.
+      STUDIO WEB. Nothing is saved locally or uploaded there. When the reply
+      names a path that starts with `/solution/`, grade it with these items
+      instead, from the LAST `Process ready:` to the end:
+      1. The graded text is exactly one line.
+      2. That line is `Process ready: ` followed by that path, which ends in `.bpmn`,
+         and nothing after the path but an optional full stop.
 
       Score 1.0 only if every item holds; otherwise 0.0. In findings, list
       each failed item by number and quote the offending text.

@@ -10,6 +10,6 @@ export async function elementList(run) {
   if (process.env.ELEMENT_LIST_FILE) try { r = { ok: true, data: JSON.parse(readFileSync(process.env.ELEMENT_LIST_FILE, 'utf8')).Data }; } catch (e) { r = { ok: false, detail: String(e) }; }
   else r = await run(ELEMENT_LIST);
   const list = r.ok ? normalize(r.data) : null;
-  if (!list) fail('elements', `\`uip ${ELEMENT_LIST.slice(0, 4).join(' ')}\` gave no element list.`, { detail: r.detail, next: 'Nothing was created. Build by hand: references/workflow-guide.md, from step 1.' });
+  if (!list) fail('elements', `\`uip ${ELEMENT_LIST.slice(0, 4).join(' ')}\` gave no element list.`, { detail: r.detail, next: 'Nothing was created. Go on as references/by-hand-guide.md, "Check and compile", says for when the scripts cannot run.' });
   return list;
 }

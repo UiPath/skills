@@ -8,21 +8,21 @@ Use it when sign-off is needed from more than one person or group, and a rejecti
 These four carry the shape.
 Change one and you are building something else.
 
-- **A gate after every stage, and rejection exits.** A stage is one approver, or a parallel group after its join.
-  The next stage is reachable only through the gate's approve arm, so the chain stops at the first rejected stage.
-  A parallel group cannot stop early: its join waits for every approver, so its gate reads all their verdicts at once.
+- **A decision after every stage, and rejection exits.** A stage is one approver, or a parallel group after its join.
+  The next stage is reachable only through its approve arm, so the chain stops at the first rejected stage.
+  A parallel group cannot stop early: its join waits for every approver, so its decision reads all their verdicts at once.
   Every reject converges on one shared notify-and-end pair, so adding an approver adds a stage, not a new terminal branch.
 - **Per-approver outcome variables.** Each step records its own verdict and rationale.
   A single shared `outcome` variable would let the last approver overwrite the audit trail of the ones before.
 - **Ordering and depth are separate questions.** Sequential and parallel answer *in what order*.
   Risk-tiered answers *how much approval at all*, and routes to a chain of either shape.
   That is why risk-tiered reuses the others as sub-processes instead of redrawing them.
-- **Unclassified risk takes the longest chain.** The risk gate's `otherwise` arm is the extended chain, so a gap in the rules over-scrutinises rather than under-scrutinises.
+- **Unclassified risk takes the longest chain.** The risk decision's `otherwise` arm is the extended chain, so a gap in the rules over-scrutinises rather than under-scrutinises.
 
 ## Shape
 
 Approval continues INWARD and rejection falls OUT.
-Each gate's approve arm holds the next stage; its reject arm is empty, so it falls through to the statement after the whole chain.
+Each decision's approve arm holds the next stage; its reject arm is empty, so it falls through to the statement after the whole chain.
 That statement is the shared rejection exit, and the join the builder emits in front of it (`panelVerdict_join`) is the reject merge.
 Writing a separate `notifyRejected` inside every reject arm, or a `.goto('notifyRejected')` from each, is what the shape avoids: the first duplicates the exit per approver, and the second is a fake join on a task (`check` warns `FAKE_JOIN`; `validate` does not report it).
 
@@ -101,9 +101,9 @@ export default bpmn('vendor-onboarding')
 
 | Variant | Question it answers | Delta |
 | --- | --- | --- |
-| Sequential | — | Each approve arm holds the next approver and its gate |
-| Parallel | Does order matter? | A `.fork()` of approvers and one verdict gate after it |
-| Risk-tiered | How much approval does this request need? | A risk gate choosing between chains |
+| Sequential | — | Each approve arm holds the next approver and the decision after it |
+| Parallel | Does order matter? | A `.fork()` of approvers and one decision after it |
+| Risk-tiered | How much approval does this request need? | A risk decision choosing between chains |
 
 **Sequential.** Nest one stage per approver: `.humanTask('approver1', …).choose('gate1', [{ when: approve, body: (b) => b.humanTask('approver2', …).choose('gate2', [ … ]) }, { otherwise: true, body: (b) => b }])`.
 Every `otherwise` arm is empty and falls out to the same rejection exit.
@@ -136,7 +136,7 @@ Change the approver count freely; the stage is the unit.
 Two approvers is a chain, six is a chain.
 
 Mix the shapes per stage, as the example does.
-A parallel group followed by a sequential approver gets its verdict gate after the fork and before that approver: approve to the approver, reject falls out.
+A parallel group followed by a sequential approver gets its decision after the fork and before that approver: approve to the approver, reject falls out.
 
 Reuse the shape for any all-must-agree sign-off, not only approvals: a multi-party sign-off on a document or a release gate is the same topology.
 

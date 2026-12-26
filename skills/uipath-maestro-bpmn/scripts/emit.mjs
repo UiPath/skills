@@ -1,6 +1,6 @@
 // Outline tree -> `.bpmn.ts`. Every string goes through JSON.stringify; ids are [A-Za-z0-9_].
-// Also fills ir.unbound (steps that need a resource), ir.unwired (values no step sets yet) and ir.times (times to check).
-import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceArmLine, needsResource, blank, wiredLine } from './recipes.mjs';
+// Also fills ir.unbound (steps that need a resource), ir.openValues (what the outline still has to give) and ir.times (times to check).
+import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceArmLine, needsResource, blank, connectedLine } from './recipes.mjs';
 import { ended, drops, all, flat } from './elements.mjs';
 import { condition, says, short, valueReads } from './outline.mjs';
 import { done, lands, setsOf } from './plan.mjs';
@@ -103,7 +103,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (s.out && gives.size === 1 && [...gives][0] && !types.has(s.out)) types.set(s.out, [...gives][0]);
     if (s.out) for (const [k, t] of fields(code, (n) => types.get(n) === 'number')) if (!types.has(`${s.out}.${k}`)) types.set(`${s.out}.${k}`, t);
   }
-  for (const s of all(ir)) for (const x of s.values ?? []) { const t = s.wire?.takes?.[x.name]?.type; if (x.value.name && !x.value.name.includes('.') && t && !types.has(x.value.name)) types.set(x.value.name, t); }
+  for (const s of all(ir)) for (const x of s.values ?? []) { const t = s.uses?.takes?.[x.name]?.type; if (x.value.name && !x.value.name.includes('.') && t && !types.has(x.value.name)) types.set(x.value.name, t); }
   for (const s of all(ir)) for (const x of [...(s.values ?? []).flatMap((x) => valueReads(x.value)), ...(s.shows ?? [])]) if (x.includes('.') && !types.has(x.split('.')[0])) types.set(x.split('.')[0], 'object');
   for (const s of all(ir)) if (s.t === 'set' && !types.has(s.out)) { const x = s.values[0].value, t = x.type ?? (x.name ? types.get(x.name) : x.parts ? 'string' : x.lit == null ? undefined : Array.isArray(x.lit) ? 'array' : typeof x.lit); if (t) types.set(s.out, t); }
   for (const s of all(ir)) if (s.t === 'set') { const x = s.values[0].value.name; if (x && !x.includes('.') && !types.has(x) && types.has(s.out)) types.set(x, types.get(s.out)); }
@@ -121,7 +121,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // a compared value that is itself a name the outline sets ("roll is comeout") is read as that variable, not as text
   const named = new Set(all(ir).flatMap(setsOf));
   // A name that is read and no step sets comes from whatever starts the process: its caller's input when a plain start
-  // takes one, the start's unbound event, or else something wiring has to find.
+  // takes one, the start's unbound event, or else something the next outline has to give.
   const plain = ir.startTarget?.element === 'bpmn:StartEvent' && !ir.startTarget.def && ir.startEl.kind !== 'action';
   const inputs = [];
   const read = (name) => {
@@ -138,7 +138,7 @@ if (!named.has(name) && plain) {
     declare(name);
     if (named.has(name)) return;
     const start = ir.unbound.find((n) => n.id === 'Event_start');
-    if (start) start.sets = [...new Set([...(start.sets ?? []), v(name)])]; else ir.unwired.push(`${name} (no step sets it)`);
+    if (start) start.sets = [...new Set([...(start.sets ?? []), v(name)])]; else ir.openValues.push(`${name} (no step sets it)`);
   };
   // What the process gives back is its own output, which only an end event may write; ends that return the same name share it.
   const givenBack = new Map();
@@ -174,7 +174,7 @@ if (!named.has(name) && plain) {
   const expr = (c, items) => '=js:' + (c.js ? js(c.js, items) : c.parts.map((p) => typeof p === 'string' ? p : `${ref(p.lhs, items)} ${p.op} ${value(p.rhs, items)}`).join(' '));
   const when = (c, text, gid, items) => {
     if (c) { if (!c.js) c.reads.filter((r) => !items.includes(r)).forEach(read); return expr(c, items); }
-    const h = id(text, gid) + 'Holds'; vars.set(h, `  .var(${q(h)}, 'string')`); ir.unwired.push(text); ir.conditions.push({ text, var: h }); return `=js:vars.${h} == "true"`;
+    const h = id(text, gid) + 'Holds'; vars.set(h, `  .var(${q(h)}, 'string')`); ir.openValues.push(text); ir.conditions.push({ text, var: h }); return `=js:vars.${h} == "true"`;
   };
   const handlers = (line, hs, ind, items) => {
     if (!hs?.length || !line) return line;
@@ -196,18 +196,18 @@ if (!named.has(name) && plain) {
   };
   // a handler's name is its event: "Claim withdrawn" for "on message claim withdrawn", "After 3 days" for "after 3 days, meanwhile"
   const said = (h) => short(h.kind === 'message' || h.kind === 'event' ? h.message : h.event);
-  // an action with no resource yet: the user is told, and wiring binds it
+  // an action with no resource yet: the user is told, and connecting it gives it one
   const unbound = (step, el, id, sets) => ir.unbound.push({ step: short(step), id, type: el.variantOf ?? el.id, ...(sets ? { sets: [sets] } : {}) });
   // a timer whose text names no duration it can read waits 1 day, and the user is told
   const timed = (n, label) => { if (n.target?.def !== 'bpmn:TimerEventDefinition') return; if (!n.timer) ir.times.push(`"${short(label)}" waits 1 day`); else if (n.timer.day) ir.times.push(`"${short(label)}" is ${n.timer.date}, the start of that day`); else if (typeof n.timer === 'string' && /\bmonths?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" waits ${n.timer.slice(1, -1)} days`); };
   // Where a step's results go: a variable the step owns takes the result as an output; one that another step also sets, or that
   // outlives the group or loop the step is in, belongs to the process and is updated.
   const outputs = (s, sid) => {
-    const job = s.wire?.kind === 'job', out = {}, up = {}, opts = [], own = (x, type) => vars.set(x, `  .var(${q(x)}, ${q(type ?? 'string')}, { elementId: ${q(sid)} })`);
+    const job = s.uses?.kind === 'job', out = {}, up = {}, opts = [], own = (x, type) => vars.set(x, `  .var(${q(x)}, ${q(type ?? 'string')}, { elementId: ${q(sid)} })`);
     const spare = (x) => { let y = `${x}Result`, n = 2; while (ids.has(y)) y = `${x}Result${n++}`; ids.add(y); return y; };
     for (const l of lands(s)) {
       const x = v(l.name), at = l.from === null ? '' : field(l.from);
-      if (!shares(s, l.name) || s.wire?.kind === 'rule') { if (l.whole) { opts.push(`outputVar: ${q(x)}`); vars.set(x, ''); } else { own(x, l.type ?? types.get(l.name)); out[x] = source(l.base, l.from); } continue; }
+      if (!shares(s, l.name) || s.uses?.kind === 'rule') { if (l.whole) { opts.push(`outputVar: ${q(x)}`); vars.set(x, ''); } else { own(x, l.type ?? types.get(l.name)); out[x] = source(l.base, l.from); } continue; }
       declare(l.name);
       if (job) { up[x] = `=js:vars.${sid}_processResponse${at}`; continue; }
       const y = spare(x);
@@ -223,17 +223,17 @@ if (!named.has(name) && plain) {
   const object = (values, items) => `{ ${values.map((x) => `${q(x.name)}: ${s2(give(x.value, items))}`).join(', ')} }`, s2 = (x) => q(x);
   // a script sees a loop's item only when it is passed in
   const passed = (code, items) => { const own = items.filter((x) => new RegExp(`\\bvars\\.${x}\\b`).test(code)); return own.length ? [`inputs: { ${own.map((x) => `'iterator[${loops.get(x)}]': '=iterator[${loops.get(x)}]'`).join(', ')} }`] : []; };
-  // The line of a step that has all it needs, or null when it is still to be wired.
+  // The line of a step that has all it needs, or null when it is still to be connected.
   const complete = (s, sid, pad, items) => {
-    const type = s.el.variantOf ?? s.el.id, o = { id: sid, name: s.label, pad }, w = s.wire;
+    const type = s.el.variantOf ?? s.el.id, o = { id: sid, name: s.label, pad }, w = s.uses;
     // the builder takes no connector call without its required inputs, so one still open is left blank
-    if (w?.kind === 'connector') return wiredLine(s.el, w, { ...o, give: [`{ ${[...(s.missing ?? []).map((x) => `${q(x.name)}: ${x.type === 'string' ? '""' : '"=js:null"'}`), ...(s.values ?? []).map((x) => `${q(x.name)}: ${w.takes[x.name]?.lookup ? `lookup(${q(w.connectorKey)}, ${q(w.operation)}, ${q(x.name)}).by(${q(w.takes[x.name].by)}, ${q(x.value.lit)})` : q(give(x.value, items))}`)].join(', ')} }`, ...outputs(s, sid)] });
-    if (w) return wiredLine(s.el, w, { ...o, give: [...(s.values?.length ? [`${w.kind === 'queue' ? 'item' : 'input'}: ${object(s.values, items)}`] : []), ...outputs(s, sid)] });
-    if (s.script && (type === 'BPMN.ScriptTask' || s.target.element === 'bpmn:ScriptTask')) return wiredLine(s.el, null, { ...o, give: [`script: ${q(js(s.script, items))}`, ...passed(s.script, items), ...outputs(s, sid)] });
+    if (w?.kind === 'connector') return connectedLine(s.el, w, { ...o, give: [`{ ${[...(s.missing ?? []).map((x) => `${q(x.name)}: ${x.type === 'string' ? '""' : '"=js:null"'}`), ...(s.values ?? []).map((x) => `${q(x.name)}: ${w.takes[x.name]?.lookup ? `lookup(${q(w.connectorKey)}, ${q(w.operation)}, ${q(x.name)}).by(${q(w.takes[x.name].by)}, ${q(x.value.lit)})` : q(give(x.value, items))}`)].join(', ')} }`, ...outputs(s, sid)] });
+    if (w) return connectedLine(s.el, w, { ...o, give: [...(s.values?.length ? [`${w.kind === 'queue' ? 'item' : 'input'}: ${object(s.values, items)}`] : []), ...outputs(s, sid)] });
+    if (s.script && (type === 'BPMN.ScriptTask' || s.target.element === 'bpmn:ScriptTask')) return connectedLine(s.el, null, { ...o, give: [`script: ${q(js(s.script, items))}`, ...passed(s.script, items), ...outputs(s, sid)] });
     if (type === 'Intsvc.UnifiedHttpRequest' && s.values?.some((x) => x.name === 'url')) {
       const of = (n) => s.values.find((x) => x.name === n), under = (n) => s.values.filter((x) => x.name.startsWith(`${n}.`)).map((x) => ({ ...x, name: x.name.slice(n.length + 1) }));
       const parts = [['headers', 'headers'], ['query', 'parameters'], ['body', 'body']].flatMap(([n, opt]) => (of(n) ? [`${opt}: ${q(give(of(n).value, items))}`] : under(n).length ? [`${opt}: ${object(under(n), items)}`] : []));
-      return wiredLine(s.el, null, { ...o, give: [`url: ${q(address(of('url').value, items))}`, ...(of('method') ? [`method: ${q(String(of('method').value.lit ?? of('method').value.name).toUpperCase())}`] : []), ...parts, ...outputs(s, sid)] });
+      return connectedLine(s.el, null, { ...o, give: [`url: ${q(address(of('url').value, items))}`, ...(of('method') ? [`method: ${q(String(of('method').value.lit ?? of('method').value.name).toUpperCase())}`] : []), ...parts, ...outputs(s, sid)] });
     }
     return null;
   };
@@ -260,16 +260,16 @@ if (!named.has(name) && plain) {
       const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message };
       if (s.out) {
         if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Map([...(compared[s.out] ?? []), ...(s.buttons ?? [])].map((x) => [x.toLowerCase(), x]).reverse()).values()].reverse(); o.outcomes = vals.length > 1 ? vals : [...vals, vals.length ? 'Other' : 'Done']; o.outcomeVar = v(s.out); o.shared = shares(s); declare(s.out, o.shared ? '' : `, { elementId: ${q(sid)} }`); }
-        else if (!s.wire && !done(s)) { declare(s.out); if (!needsResource(s.el)) ir.unwired.push(`${s.out} (set by "${s.label}")`); }
+        else if (!s.uses && !done(s)) { declare(s.out); if (!needsResource(s.el)) ir.openValues.push(`${s.out} (set by "${s.label}")`); }
       }
       if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL' && (s.shows || s.asks)) o.form = form(s, sid, items);
       timed(s, s.label);
       const whole = complete(s, sid, pad, items);
-      for (const x of s.tells ?? []) ir.unwired.push(`${s.label}: has to say ${x}`);
-      if (whole) for (const x of s.missing ?? []) ir.unwired.push(`${s.label}: ${x.says}`);
+      for (const x of s.tells ?? []) ir.openValues.push(`${s.label}: has to say ${x}`);
+      if (whole) for (const x of s.missing ?? []) ir.openValues.push(`${s.label}: ${x.says}`);
       if (whole) return handlers(again(whole, s.retry), s.handlers, ind, items);
       if (needsResource(s.el)) unbound(s.label, s.el, sid, s.out && v(s.out));
-      const empty = blank(s.el, s.target); if (empty) { ir.unwired.push(`${s.label} (${empty})`); ir.blanks.push({ step: s.label, lacks: LACKS[empty] }); }
+      const empty = blank(s.el, s.target); if (empty) { ir.openValues.push(`${s.label} (${empty})`); ir.blanks.push({ step: s.label, lacks: LACKS[empty] }); }
       return handlers(again(stepLine(s.el, s.target, o), s.retry), s.handlers, ind, items);
     }
     if (s.t === 'end') { s._id = id(s.label, 'end'); if (needsResource(s.el)) unbound(s.label, s.el, s._id + '_send'); return endLine(s.el, s.target, { id: s._id, name: s.label, pad, returns: s.returns?.map((n) => back(n, items, s._id, s.returns)) }); }
@@ -305,12 +305,12 @@ if (!named.has(name) && plain) {
     if (!s.arms.some((a) => a.kw === 'else')) arms.push(`${pad}  { otherwise: true, label: 'Otherwise', body: (b) => b },`);
     return `${pad}.choose(${q(gid)}, [\n${arms.join('\n')}\n${pad}], { name: ${q(short(s.arms[0]?.says ?? s.arms[0]?.text ?? 'Decision') + '?')}${s.inclusive ? ', inclusive: true' : ''} })`;
   }).filter(Boolean).join('\n'); }
-  ir.unbound = []; ir.unwired = []; ir.conditions = []; ir.blanks = []; ir.times = [...ir.startTimes];
+  ir.unbound = []; ir.openValues = []; ir.conditions = []; ir.blanks = []; ir.times = [...ir.startTimes];
   if (needsResource(ir.startEl)) unbound(ir.start, ir.startEl, 'Event_start');
   const body = chain(ir.steps, 1);
   const subs = ir.anywhere.map((h) => eventSub(h, 1, []));
-  const lookups = all(ir).some((s) => Object.keys(s.wire?.takes ?? {}).some((k) => s.wire.takes[k].lookup && s.values?.some((x) => x.name === k)));
-  const bindings = [...new Map(all(ir).filter((s) => s.wire?.rows).map((s) => [s.wire.binding, s.wire.rows])).values()].flat().map(([b, o]) => `  .binding(${q(b)}, ${q(o)})\n`).join('');
+  const lookups = all(ir).some((s) => Object.keys(s.uses?.takes ?? {}).some((k) => s.uses.takes[k].lookup && s.values?.some((x) => x.name === k)));
+  const bindings = [...new Map(all(ir).filter((s) => s.uses?.rows).map((s) => [s.uses.binding, s.uses.rows])).values()].flat().map(([b, o]) => `  .binding(${q(b)}, ${q(o)})\n`).join('');
   return `import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';${lookups ? "\nimport { lookup } from '@uipath/maestro-builder-sdk';" : ''}
 
 export default bpmn(${q(seed.processId ?? 'Process_1')})
