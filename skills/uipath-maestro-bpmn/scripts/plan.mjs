@@ -89,7 +89,7 @@ export function misread(ir, held = new Map()) {
   }
   return [...new Set(errors)];
 }
-const STATE = /^(status|state|stage|phase|decision|outcome|reason|failure|error|problem|cause)$/;
+const STATE = /^(status|state|stage|phase|decision|outcome|reason|failure|error|problem|cause|note|remark)$/, NOUNS = /^(an?|the|no|not|this|some)\s/i;
 // A person's step takes no values. Who it is for is set in Studio Web, so it is told; a value of the process is something to show.
 const ASSIGNEE = /^(assignees?|assign(ed)?_?to|assign(ed)?_?user|approver|reviewer)$/i;
 function given(ir, every) {
@@ -125,7 +125,17 @@ export function returning(ir) {
   return errors;
 }
 // { step, who } of each task the user has to assign, in words.
-export const toAssign = (ir) => all(ir).filter((s) => s.assign).map((s) => ({ step: s.label, who: (s.assign.name ?? (s.assign.lit !== undefined ? String(s.assign.lit) : valueReads(s.assign).join(', '))).replace(/^(\w+(?:\.\w+)+)$/, (n) => n.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[._]/g, ' ').toLowerCase()) }));
+// "approver.email" and "approverEmail" are the approver, whom the step that sets it picks.
+export const toAssign = (ir) => all(ir).filter((s) => s.assign).map((s) => {
+  const person = (n) => {
+    const words = n.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[._]/g, ' ').toLowerCase().trim().split(/\s+/), whole = words.join(' ');
+    while (words.length > 1 && /^(emails?|e|mail|address|ids?|names?|full|display|user|username|upn|login|value|result)$/.test(words.at(-1))) words.pop();
+    const from = all(ir).find((x) => x.t === 'task' && setsOf(x).includes(n.split('.')[0]));
+    return `the ${words.join(' ') || whole}${from ? ` that "${from.label}" gives` : ''}`;
+  };
+  const a = s.assign;
+  return { step: s.label, who: a.name ? person(a.name) : a.lit !== undefined ? String(a.lit) : valueReads(a).map(person).join(' or ') };
+});
 // What a person picks from is the step's buttons, kept under the name the process reads; a second list is a field.
 function buttons(every, read) {
   for (const s of every) {
@@ -151,7 +161,7 @@ function asText(ir, every, held) {
   // Several words with no quotes are text when a condition asks for them, or when the name is one that holds a state.
   // Anything else may be a step that lost its element, and is not guessed at.
   const phrases = every.filter((s) => s.phrase), asked = (s) => compared(every, s.out).includes(s.values[0].value.lit.toLowerCase());
-  for (const s of phrases) if (!asked(s) && !STATE.test(partsOf(s.out).at(-1))) errors.push(`line ${s.n} "${s.src}": for work, end the line with the element id that does it, in square brackets; a fixed text of several words goes in double quotes`);
+  for (const s of phrases) if (!asked(s) && !STATE.test(partsOf(s.out).at(-1)) && !NOUNS.test(s.values[0].value.lit)) errors.push(`line ${s.n} "${s.src}": for work, end the line with the element id that does it, in square brackets; a fixed text of several words goes in double quotes`);
   for (const s of [...words, ...phrases].filter((w) => w.values[0].value.lit && !held.has(w.out))) {
     const setters = every.filter((k) => setsOf(k).includes(s.out)), texts = setters.map((k) => (k.t === 'set' ? k.values[0].value.lit : undefined));
     const against = compared(every, s.out);

@@ -118,7 +118,7 @@ Either way, [check the cloud copy](#check-the-cloud-copy-before-editing) before 
 
 **Each later upload overwrites the same solution.**
 The first upload writes the cloud solution id back into the local `.uipx`, so each upload after it reports `Data.Action: "Overwritten"` with the same `SolutionId` and `DesignerUrl`.
-`"Imported"` on a later upload means that id was lost and a second cloud solution was just created: stop and fix that before continuing.
+`"Imported"` on a later upload means that id was lost and a second cloud solution was just created: stop, tell the user there are two copies now, and ask which one to keep before you change an id or upload again.
 
 ### Check the cloud copy before editing
 

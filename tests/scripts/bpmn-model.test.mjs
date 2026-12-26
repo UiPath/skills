@@ -349,6 +349,16 @@ test("the fields a script returns are numbers where its code works them out", ()
   assert.equal(types('if (vars.total * 1 > 5) return { price: 1, other: 2 }; return { price: "none", other: 3 };'), "string,number");
 });
 
+test("an on error beside the loop that raises it is the loop's, also inside an if", () => {
+  const list = { Entries: [...LIST.Entries, el("bpmn:EndEvent|bpmn:ErrorEventDefinition", [at("end", "bpmn:EndEvent", "bpmn:ErrorEventDefinition")])] };
+  const on = (after) => build(`when invoice arrives [bpmn:StartEvent]:\n  if amount > 5:\n    for each manager in managers, one at a time:\n      ask them [bpmn:Task]\n      if manager.answer is no:\n        fail: manager rejected\n    ${after}:\n      tell them [bpmn:Task]\n      end: rejected\n  pay it [bpmn:Task]`, list);
+  const { source, errors } = on("on error Manager rejected");
+  assert.equal(errors, undefined);
+  assert.match(source, /loop: [^]*\.onError\("Manager rejected"/i);
+  assert.match(on("on error something else").errors.join(), /goes under a step, a group or a "for each"/);
+  assert.match(on("on error").errors.join(), /goes under a step/);
+});
+
 test("a draft looks nothing up and answers with its one message, and is built on by the same command", posix, (t) => {
   const s = sandbox(t), r = s.run(["--name", "Claims", "--draft", "--no-upload"], ON, SEND);
   assert.deepEqual(Object.keys(r.json()), ["ok", "say", "result", "next"], r.out);
@@ -734,6 +744,7 @@ test("several words without quotes are text where the name or a condition says s
   const compared = on("  priority = low\n  if amount > 5:\n    priority = very high\n  if priority is very high:\n    call them [bpmn:Task]");
   assert.deepEqual([compared.errors, compared.ir.justText], [undefined, undefined]);
   assert.match(compared.source, /"priority": "very high"/);
+  assert.equal(on("  reviewNote = an earlier step failed\n  extra = the usual terms").errors, undefined);
   for (const lost of ["  queue = look up the queue", "  result = validate the order\n  if result is ok:\n    end: fine", "  decision = manager approves order\n  if decision is approved:\n    end: fine", "  status = check the order\n    on error:\n      end: failed"])
     assert.match(on(lost).errors.join(), /line 2 .*element/, lost);
 });
@@ -770,7 +781,8 @@ test("who a task is for is told to the user, and nothing written under a person'
   const s = sandbox(t), list = join(s.work, "list.json"), body = (line) => `when payment sent [bpmn:StartEvent]:\n  approver = find approver [Orchestrator.StartJob]\n  if approver.email is payment.submitter:\n    end: refused\n  decision = approve payment [Actions.HITL]\n    show payment.amount\n    ${line}\n`;
   writeFileSync(list, JSON.stringify({ Data: { Entries: [...LIST.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")]), el("Actions.HITL", [at("step", "bpmn:UserTask")])] } }));
   const on = (line, ...more) => s.run(["--name", `Pay${s.calls().length}`, "--no-upload", "--new-solution", `Own${s.calls().length}`, ...more], { ELEMENT_LIST_FILE: list }, body(line)).json();
-  assert.equal(on("assignee = approver.email").ask, 'In Studio Web, assign "Approve payment" to approver email, so nobody else can take it.');
+  assert.equal(on("assignee = approver.email").ask, 'In Studio Web, assign "Approve payment" to the approver that "Find approver" gives, so nobody else can take it.');
+  assert.match(on("assignee = approverEmail").ask, /to the approver, so nobody/);
   assert.match(on('assigned to = "Finance leads"').ask, /to Finance leads,/);
   assert.equal(on("assignee = approver.email", "--draft").ask, undefined);
   assert.equal(on("amount due = payment.due").ask, undefined);
