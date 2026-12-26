@@ -15,12 +15,12 @@ export async function copyOf(run, solution, dir) {
   return { dir };
 }
 // {} when the copy there is the one uploaded, or there is none; { edited: <file> }, or { unchecked: <why> }.
-export async function cloud(run, { solution, uploaded }, name, temp) {
+export async function cloud(run, { solution, uploaded, bpmn }, name, temp) {
   const { dir, ...none } = await copyOf(run, solution, join(temp, 'cloud'));
   if (!dir) return none;
   const copy = find(dir, name)[0];
   if (!copy) return { unchecked: 'the download holds no such process' };
-  return fingerprint(copy) === uploaded ? {} : { edited: copy };
+  return [uploaded, ...noted(bpmn)].includes(fingerprint(copy)) ? {} : { edited: copy };
 }
 // Which versions of a process a change here started from, kept in the user's own folder: a copy in Studio Web that is still one
 // of them holds nothing the local one was not made from. `only` forgets the others, as an upload replaced them.

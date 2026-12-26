@@ -51,7 +51,7 @@ END
 
 | The user | Add |
 |---|---|
-| only wants to see the process first, for example asks for a draft or a sketch | `--model-only` |
+| only wants to see the process first, for example asks for a draft, a sketch or its outline: they get the model, never the steps as text | `--model-only` |
 | names the `.bpmn` path | `--project <ITS_FOLDER>`, with the file's name as `--name` |
 | names an existing solution, not just a process with the same name | `--solution <DIR>` |
 | names a new solution | `--new-solution <NAME>` |
