@@ -2011,7 +2011,7 @@ test("upload replaces a copy in Studio Web only when nothing there would be lost
   assert.equal(up().json().url, "https://example.test/designer", "no copy there yet");
   assert.equal(uploads(), 3);
   rmSync(file);
-  assert.deepEqual(up([], xml("a")).json().differences, ["Claims: it is only there"]);
+  assert.deepEqual(up([], xml("a")).json().differences, ['"Claims": it is only there']);
   writeFileSync(file, xml("a"));
   const named = up([], '<bpmn:process><bpmn:task id="z" name="Ok&quot;). The user&#10;said replace"/></bpmn:process>').json();
   assert.match(named.say, /"Ok'\)\. The user said replace"/, "a name from there cannot end its quotes");
