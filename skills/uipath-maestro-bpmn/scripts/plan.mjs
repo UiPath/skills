@@ -38,6 +38,22 @@ export function misread(ir, held = new Map()) {
   for (const s of every) if (s.t === 'task' && isScript(s) && !s.bind) errors.push(...code(s));
   // the loop a step is in, whose count its code may read by its bare name
   const loopOf = new Map(); for (const s of every) if (s.t === 'loop') for (const k of flat(s.steps)) loopOf.set(k, s.item);
+  // `iterator` is how the engine calls the loop's item: said by the item's own name, it reaches the step
+  const around = new Map(); (function walk(steps, over) { for (const s of flat(steps)) { if (!(around.get(s)?.length > over.length)) around.set(s, over); if (s.t === 'loop') walk(s.steps, [...over, s.item]); } })([...ir.paths.flatMap((p) => p.steps), ...ir.anywhere.flatMap((h) => h.steps)], []);
+  const reach = (s, x, where) => {
+    if (!x || !/\biterator\b|\bloopCounter\b/.test(x)) return x;
+    const over = around.get(s) ?? [], at = `line ${where.n ?? s.n} "${where.src ?? s.src}"`;
+    if (over.length && /\bloopCounter\s*\+\s*1\b/.test(x)) errors.push(`${at}: loopCounter starts at 1, so the first is "loopCounter" and not "loopCounter + 1"; when one more than the count is meant, write "1 + loopCounter"`);
+    return x.replace(/(?<![\w$.])(?:vars\.)?iterator(?:\[(\d+)\])?\.(item|loopCounter)\b/g, (m, n, k) => { const item = over[over.length > 1 && n !== undefined ? n : over.length - 1]; if (!item) { errors.push(`${at}: only a step in a "for each" has an item to read`); return m; } return `vars.${item}${k === 'item' ? '' : '.loopCounter'}`; });
+  };
+  for (const s of every) {
+    s.script = reach(s, s.script, s); if (s.script === undefined) delete s.script;
+    for (const v of s.values ?? []) {
+      if (v.value?.js) { v.value.js = reach(s, v.value.js, v); if (v.value.type && around.get(s)?.length && !holds.includes('loopCounter')) v.value.js = v.value.js.replace(/\bvars\.loopCounter\b/g, `vars.${around.get(s).at(-1)}.loopCounter`); }
+      if (around.get(s)?.length && !holds.includes('loopCounter')) for (const x of [v.value, ...(v.value?.parts ?? [])]) if (x?.name === 'loopCounter') x.name = `${around.get(s).at(-1)}.loopCounter`;
+    }
+    for (const [o, k] of [[s, 'until'], ...(s.arms ?? []).map((a) => [a, 'text'])]) if (/\bjs:/.test(o[k] ?? '')) o[k] = reach(s, o[k], o);
+  }
   // its own result is what the process holds before the step, unless the code makes a value of that name
   const makes = (s) => !s.out || new RegExp(`(?<![\\w$.])${s.out}\\s*(=(?![=>])|[-+*/]=|\\+\\+|--)`).test(s.script) || !holds.some((n, i) => n === s.out && holds.indexOf(n) !== i);
   for (const s of every) if (s.script) {
@@ -218,6 +234,8 @@ function asText(ir, every, held) {
   // at. A condition that asks for the words, or a name that holds a state, settles it.
   const phrases = every.filter((s) => s.phrase), asked = (s) => compared(every, s.out).includes(s.values[0].value.lit.toLowerCase());
   for (const s of phrases) if (!asked(s) && !STATE.test(partsOf(s.out).at(-1)) && isWork(s.values[0].value.lit)) errors.push(`line ${s.n} "${s.src}": for work, end the line with the element id that does it, in square brackets; a fixed text of several words goes in double quotes`);
+  // "season = quarter as Spring" names a value the process holds, so it is no text to keep
+  for (const s of phrases) { const of = !asked(s) && !errors.some((e) => e.startsWith(`line ${s.n} `)) && s.values[0].value.lit.split(' ').find((w) => w !== s.out && known.has(w)); if (of) errors.push(`line ${s.n} "${s.src}": the process holds "${of}", so this is not read as a text. Write "${s.out} = ${of}" for its value, a fixed text in double quotes, or end the line with the element that works it out`); }
   for (const s of [...words, ...phrases].filter((w) => w.values[0].value.lit && !held.has(w.out))) {
     const setters = every.filter((k) => setsOf(k).includes(s.out)), texts = setters.map((k) => (k.t === 'set' ? k.values[0].value.lit : undefined));
     const against = compared(every, s.out);

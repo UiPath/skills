@@ -2036,7 +2036,7 @@ test("a step whose verb no operation says is also offered the ones that send", a
   const op = (id, Label) => ({ NodeType: `uipath.connector.slack.${id}`, Label }), asked = [];
   const run = async (a) => { if (a[1] === "registry" && a[2] === "search") asked.push(a[3]); return { ok: true, data: { Operations: { user: [op("get-user", "Get User")], send: [op("send-message", "Send Message")], file: [op("post-file", "Post File")] }[a[3]] ?? [] } }; };
   const offer = async (step) => { const b = binder(run, ".", {}), n = { step, type: "Intsvc.ActivityExecution", found: [{ name: "Team", folder: "Shared", connector: "Slack", connectorKey: "slack", id: "c1", folderKey: "f" }] }; await b.describe([n]); return n.operations.map((o) => o.operation); };
-  assert.deepEqual(await offer("post late payment to user"), ["get-user", "send-message"]);
+  assert.deepEqual(await offer("post late payment to user"), ["send-message", "get-user"]);
   assert.deepEqual(await offer("post the file"), ["post-file"]);
 });
 
@@ -2067,4 +2067,40 @@ test("upload also stops for another project's file, and names the resources that
   const r = up({ "resources/q.json": '{"x":1}' });
   assert.equal(r.code, 0, "the file there is the one the change here started from");
   assert.deepEqual(r.json().alsoDifferent, ['"resources/q.json"']);
+});
+
+test("a loop's item and count are read however the outline spells them, and only in a loop", () => {
+  const LOOPS = { Entries: LIST.Entries }, w = "when run starts [bpmn:StartEvent]:\n  take lines (list)\n";
+  const js = (code) => build(`${w}  for each line in lines:\n    row = write it [BPMN.ScriptTask]\n      js: return ${code}`, LOOPS);
+  for (const x of ["iterator.item", "iterator[0].item", "vars.iterator.item", "line"]) assert.match(js(`${x} + iterator.loopCounter`).source, /script: "return iterator\[0\]\.item \+ iterator\[0\]\.loopCounter", inputs: \{ 'iterator\[0\]'/, x);
+  assert.match(js("loopCounter + 1").errors.join(), /starts at 1/);
+  assert.match(js("1 + loopCounter").source, /return 1 \+ iterator/);
+  const inner = build(`${w}  for each line in lines:\n    for each part in line.parts:\n      row = write it [BPMN.ScriptTask]\n        js: return iterator.item + iterator[0].item`, LOOPS).source;
+  assert.match(inner, /return iterator\[1\]\.item \+ iterator\[0\]\.item/);
+  assert.match(build(`${w}  row = write it [BPMN.ScriptTask]\n    js: return iterator.item`, LOOPS).errors.join(), /only a step in a "for each"/);
+  const text = (x) => build(`${w}  for each line in lines:\n    row = "${x}"\n    tell them [bpmn:Task]`, LOOPS);
+  assert.match(text("{1 + loopCounter}. {line}").source, /=js:\(1 \+ iterator\[0\]\.loopCounter\) \+ \\"\. \\" \+ iterator\[0\]\.item|=js:\\"\\" \+ \(1 \+ iterator\[0\]\.loopCounter\) \+ \\"\. \\" \+ iterator\[0\]\.item/);
+  assert.match(text("{loopCounter}. {line}").source, /iterator\[0\]\.loopCounter/);
+  assert.ok(text("{line.trim()} done").errors, "code in braces is not kept as text");
+  assert.match(text("a {b c} d").source, /a \{b c\} d/, "other words in braces are text");
+});
+
+test("what is returned after an end's name comes back, and a fixed value under a step is set", () => {
+  const w = "when run starts [bpmn:StartEvent]:\n  take lines (list), quarter (integer)\n";
+  for (const x of ["end: done, return lines", "end: done and return lines", "end: done; returns lines"]) assert.match(build(`${w}  sort them [bpmn:Task]\n  ${x}`).source, /\.endEvent\("done", \{ name: "Done", payload[^\n]*vars\.linesIn/, x);
+  assert.match(build(`${w}  sort them [bpmn:Task]\n  end: refused, return goods`).source, /name: "Refused, return goods"/, "nothing is called goods");
+  const s = (body) => build(`${w}  ${body}\n  end: done\n    return season`);
+  assert.match(s('set season [bpmn:Task]\n    season <- "Spring"').source, /\.task\("setSeason", \{ name: "Set season", set: \{ "season": "Spring" \} \}\)/);
+  assert.match(s('set season [bpmn:Task]\n    season = "Spring"').source, /set: \{ "season": "Spring" \}/);
+  const kept = s('plant it [bpmn:Task]\n    season <- "Spring"').source;
+  assert.match(kept, /plainTask\("plantIt"/); assert.match(kept, /set: \{ "season": "Spring" \}/);
+  assert.match(s("season = quarter as Spring").errors.join(), /holds "quarter"/);
+  assert.equal(s("season = early in spring").errors, undefined);
+});
+
+test("the words of an operation that was asked for find the one that was meant", async () => {
+  const op = (id, Label) => ({ NodeType: `uipath.connector.slack.${id}`, Label }), by = { late: [op("join", "Join Channel")], message: [op("send-message-to-user", "Send Message to User")], send: [op("send-reply", "Send Reply"), op("send-message-to-user", "Send Message to User")] };
+  const run = async (a) => (a[1] === "registry" && a[2] === "search" ? { ok: true, data: { Operations: by[a[3]] ?? [] } } : a[0] === "is" ? { ok: true, data: [{ Id: "c1", Name: "Team", ConnectorKey: "slack", ConnectorName: "Slack", State: "Enabled", Folder: "Shared", FolderKey: "f" }] } : { ok: false, data: {} });
+  const { ir } = build("when run starts [bpmn:StartEvent]:\n  post late notice [Intsvc.ActivityExecution -> Team (Shared): send-message]"), wrong = await binder(run, ".", {}).bind(ir);
+  assert.match(wrong.join(), /it has send-message-to-user \([^)]*\), send-reply/);
 });
