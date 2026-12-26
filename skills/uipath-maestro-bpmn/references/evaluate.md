@@ -4,6 +4,8 @@ Evaluators, eval sets, data points, and simulations are project assets managed b
 
 Every `eval` command takes `--path <path>`: a Maestro BPMN project directory (`<Project>`, written by `init`), or a solution directory containing exactly one BPMN project; it defaults to `.`.
 
+**`eval run start` uploads the process to Studio Web.** When the user said to keep it local, or not to upload, say that and wait for a yes first.
+
 **Local `add` / `list` / `remove` edit project files and need no login.**
 Every `run` verb (`start`, `status`, `results`, `list`, `compare`) needs `uip login`; `run start` also deploys (see [Running a set deploys your solution](#running-a-set-deploys-your-solution--know-what-it-overwrites)).
 

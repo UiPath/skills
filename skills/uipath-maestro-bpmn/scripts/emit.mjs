@@ -79,13 +79,13 @@ function fields(code, known) {
 }
 
 // a step's own gap, as the user is asked about it
-const LACKS = { 'no script yet': 'what it should work out', 'no URL yet': 'the address it calls', 'no correlation reference yet': 'what tells the message for this case from the others, such as an order number' };
+const LACKS = { 'no script yet': 'what it should work out', 'no URL yet': 'the address it calls', 'no correlation reference yet': 'what tells the message for this case from the others, such as an order number', 'no time yet': 'when it runs; until then it runs every day' };
 // The names the scripts made up, in the language of the outline's own.
 function translate(ir, T) {
   if (ir.end === 'Done') ir.end = T.done;
   for (const s of all(ir)) {
     const m = /^(Set|For each) (.+)$/.exec(s.label ?? ''), wait = s.t === 'task' && !/\[/.test(s.src ?? '') && /^wait (for |until )?(.+)$/i.exec(s.label ?? '');
-    if (s.t === 'set' && m) s.label = short(T.set(m[2])); else if (s.t === 'loop' && m) s.label = short(T.each(m[2]));
+    if ((s.t === 'set' || s.script) && m) s.label = short(T.set(m[2])); else if (s.t === 'loop' && m) s.label = short(T.each(m[2]));
     else if (wait) s.label = short(wait[1] ? T[/for/i.test(wait[1]) ? 'awaits' : 'until'](wait[2]) : T.wait(T.time(s.timer) ?? wait[2]));
     else if (s.t === 'end' && s.label === 'Done') s.label = T.done; else if (s.t === 'end' && s.label === 'Stopped') s.label = T.stopped;
     if (s.arms) for (const a of s.arms) if (a.kw && a.kw !== 'else') a.says = T.says(a.says ?? a.text); else if (a.kw) a.says = T.otherwise; else if (typeof a.timer === 'string') { a.message ??= a.event; a.event = T.time(a.timer) ?? a.event; }
@@ -154,6 +154,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     for (const m of code.matchAll(/(?:([*/-])\s*)?\bvars\.([A-Za-z_]\w*)(?![\w.[(])(?:\s*([*/-]))?/g)) if ((m[1] || m[3]) && !types.has(m[2])) types.set(m[2], 'number');
     const gives = new Set([...code.matchAll(/\breturn\s*(\S)/g)].map((m) => ({ '{': 'object', '[': 'array' })[m[1]]));
     if (s.out && gives.size === 1 && [...gives][0] && !types.has(s.out)) types.set(s.out, [...gives][0]);
+    if (s.sets) for (const [k, t] of fields(code, (n) => ['number', 'integer'].includes(types.get(n)))) for (const x of s.sets) if (x.from === k && !types.has(x.name)) types.set(x.name, t);
     if (s.out) for (const [k, t] of fields(code, (n) => ['number', 'integer'].includes(types.get(n)))) { const x = k ? `${s.out}.${k}` : s.out; if (!types.has(x)) types.set(x, t); }
   }
   for (const s of all(ir)) for (const x of s.values ?? []) { const t = s.uses?.takes?.[x.name]?.type; if (x.value.name && !x.value.name.includes('.') && t && !types.has(x.value.name)) types.set(x.value.name, t); }
@@ -197,7 +198,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const read = (name) => {
     if (held.has(name)) return;
     if (brought.has(name)) return;
-    if (!named.has(name) && ir.events?.has(name)) { if (!vars.has(v(name))) ir.openValues.push(`${name} (comes with "${ir.events.get(name)}")`); return declare(name); }
+    if (!named.has(name) && ir.events?.has(name)) { if (!vars.has(v(name)) || ir.arrive?.includes(name)) ir.openValues.push(`${name} (comes with "${ir.events.get(name)}")`); return declare(name); }
     const by = here.find((s) => plain(s) && !s.takes.length) ?? here.find(plain) ?? ir.starts.find(plain);
     if (!named.has(name) && by) { if (!taken.has(v(name))) input(name, [by]); return; }
     declare(name);
@@ -266,7 +267,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // a handler's name is its event: "Claim withdrawn" for "on message claim withdrawn", "After 3 days" for "after 3 days, meanwhile"
   const said = (h) => short(h.kind === 'message' || h.kind === 'event' ? h.message : h.event);
   // an action with no resource yet: the user is told, and connecting it gives it one
-  const unbound = (step, el, id, sets, given) => ir.unbound.push({ step: short(step), id, type: el.variantOf ?? el.id, ...(sets ? { sets: [sets] } : {}), ...(given ? { given } : {}) });
+  const unbound = (step, el, id, sets, given) => ir.unbound.push({ step: short(step), id, type: el.variantOf ?? el.id, ...(sets?.length ? { sets } : {}), ...(given ? { given } : {}) });
   // a timer whose text names no duration it can read waits 1 day, and the user is told
   const timed = (n, label, items) => { if (n.target?.def !== 'bpmn:TimerEventDefinition') return; if (n.timer?.name) { const x = give({ name: n.timer.name }, items).slice(4); n.timer = { date: `=js:new Date(${n.timer.away ? `new Date(${x}).getTime() ${n.timer.away < 0 ? '-' : '+'} ${Math.abs(n.timer.away)}` : x}).toISOString()` }; } else if (!n.timer) { ir.times.push(`"${short(label)}" waits 1 day`); ir.openValues.push(`${short(label)} (no date or duration in it that can be read, so it waits 1 day)`); } else if (n.timer.day) ir.times.push(`"${short(label)}" is ${n.timer.date}, the start of that day`); else if (typeof n.timer === 'string' && /\bmonths?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" waits ${n.timer.slice(1, -1)} days`); };
   // Where a step's results go: a variable the step owns takes the result as an output; one that another step also sets, or that
@@ -350,7 +351,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
         else if (!s.tells?.length && /AgentJob|QueueItem/.test(s.el.id) && vars.size) ir.openValues.push(`${s.label}: nothing goes in yet; add what it works on`);
         o.keeps = outputs(s, sid);
       }
-      if (needsResource(s.el)) unbound(s.label, s.el, sid, s.out && v(s.out), s.values?.length && !o.given ? Object.fromEntries(s.values.map((x) => [x.name, give(x.value, items)])) : undefined);
+      if (needsResource(s.el)) unbound(s.label, s.el, sid, setsOf(s).map(v), s.values?.length && !o.given ? Object.fromEntries(s.values.map((x) => [x.name, give(x.value, items)])) : undefined);
       const sends = (s.el.variantOf ?? s.el.id) === 'Maestro.SendMessageEvent', own = (n) => (sends || (s.el.variantOf ?? s.el.id) === 'Maestro.ReceiveMessageEvent') && s.values?.find((x) => x.name.toLowerCase() === n)?.value, key = own('reference');
       if (key) o.reference = String(give(key, items));
       // what is sent may have a `message` in it: only one word is the name it is sent under
@@ -396,6 +397,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   }).filter(Boolean).join('\n'); }
   ir.unbound = []; ir.openValues = [...(ir.maybeEmpty ?? [])]; ir.conditions = []; ir.blanks = []; ir.times = [...ir.startTimes];
   for (const s of ir.starts) if (needsResource(s.el)) unbound(s.label, s.el, s._id);
+  for (const s of ir.starts) if (s.untimed) { ir.openValues.push(`${s.label} (no time given, so it runs every day for now)`); ir.blanks.push({ step: s.label, lacks: LACKS['no time yet'] }); }
   for (const name of new Set(ir.starts.flatMap((s) => s.takes.map((x) => x.name)))) { const by = ir.starts.filter((s) => s.takes.some((x) => x.name === name)), own = by.filter(plain); if (own.length) input(name, own, by.length > 1); by.filter((s) => !plain(s)).forEach((s) => arrives(name, s)); }
   // each path with the start it opens on; other starts of it lead into the same place, through a merge
   const parts = ir.paths.map((p) => {

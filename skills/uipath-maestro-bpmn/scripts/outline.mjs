@@ -109,13 +109,19 @@ const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <du
 // Other ways of writing what the language already says, put into its own words before anything is read. `typed` gets the types noted.
 function tidy(lines, typed) {
   // whether a line sets this name, or takes or asks for it: "end: return goods" may only be the name of an end
-  const holds = (x) => { const n = x.replace(NOTED, '$1').split('.')[0].trim().replace(/[^\p{L}\p{N}_ ]/gu, ''); const code = new RegExp(`\\breturn\\b.*\\b${n}\\b|^${n}\\s*[:,]`); return lines.some((l) => ((l.code || /^js:/.test(l.s)) && code.test(l.s)) || new RegExp(`^${n}\\s*(\\([^()]*\\)\\s*)?(=|<-)|^(take|ask)\\s(.*[\\s,])?${n}\\s*(,|\\(|:|$)`, 'iu').test(l.s)); };
+  const holds = (x, upTo = lines.length) => { const n = x.replace(NOTED, '$1').split('.')[0].trim().replace(/[^\p{L}\p{N}_ ]/gu, ''); const code = new RegExp(`\\breturn\\b.*\\b${n}\\b|^${n}\\s*[:,]`); return lines.slice(0, upTo).some((l) => ((l.code || /^js:/.test(l.s)) && code.test(l.s)) || new RegExp(`^${n}\\s*(\\([^()]*\\)\\s*)?(=|<-)|^(take|ask)\\s(.*[\\s,])?${n}\\s*(,|\\(|:|$)`, 'iu').test(l.s)); };
   const note = (name, type) => type && typed.push([name.trim(), type]), put = (k, ...now) => lines.splice(k, 1, ...now.map((x) => ({ ...lines[k], ...x })));
   // steps written at the left margin under a "when" belong to it
-  for (let k = 0, open = false; k < lines.length; k++) {
-    const l = lines[k], when = /^when\b/i.test(l.s);
-    if (when) { open = l.ind === 0 && lines[k + 1]?.ind === 0 && !/^(when|on|after|every)\b/i.test(lines[k + 1].s); continue; }
-    if (open) Object.assign(l, { ind: l.ind + 2, raw: `  ${l.raw}` });
+  // also when only its "take" lines are indented, and then the steps go as deep as those
+  for (let k = 0, by = 0; k < lines.length; k++) {
+    const l = lines[k];
+    if (/^when\b/i.test(l.s)) {
+      let to = k + 1; while (lines[to]?.ind > 0 && /^take\s/i.test(lines[to].s) && !TAG.test(lines[to].s)) to++;
+      by = l.ind === 0 && lines[to]?.ind === 0 && !/^(when|on|after|every)\b/i.test(lines[to].s) ? (to > k + 1 ? lines[k + 1].ind : 2) : 0;
+      if (by) k = to - 1;
+      continue;
+    }
+    if (by) Object.assign(l, { ind: l.ind + by, raw: `${' '.repeat(by)}${l.raw}` });
   }
   // "take" among the steps of a "when" goes to the top, where what the start is given stands
   for (let k = 0, w = -1; k < lines.length; k++) {
@@ -128,6 +134,14 @@ function tidy(lines, typed) {
     const l = lines[k]; let m;
     if (/^js:/.test(l.s) || l.code) continue;
     if (/^end:$/i.test(l.s)) l.s = 'end';
+    const tag = TAG.exec(l.s), kid = lines[k + 1]?.ind > l.ind ? lines[k + 1] : null;
+    // "startRow, endRow = work out rows [...]" keeps several results
+    if (tag && (m = /^([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)\s*=(?!=)\s*(.+)$/.exec(tag[1]))) { l.s = `${m[2]} [${tag[2]}]`; lines.splice(k + 1, 0, ...m[1].split(',').map((x) => ({ ...l, ind: kid?.ind ?? l.ind + 2, s: `${x.trim()} <- ${x.trim()}` }))); continue; }
+    // "quote = 5 + (2 * weight) [...]" is all there is to work out: a value the process sets, or a script's code
+    if (tag && !kid && /^(bpmn:(Service|Script)?Task|BPMN\.ScriptTask)$/i.test(tag[2]) && (m = /^([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$/.exec(tag[1])) && valueOf(m[2])?.type) {
+      if (/Script/i.test(tag[2]) && !jsReads(valueOf(m[2]).js).includes(m[1])) put(k, { s: `${m[1]} = set ${m[1]} [${tag[2]}]` }, { s: `js: return ${valueOf(m[2]).js}`, ind: l.ind + 2 }); else l.s = tag[1];
+      continue;
+    }
     const parent = lines.slice(0, k).reverse().find((x) => x.ind < l.ind), under = parent && TAG.test(parent.s), ends = parent && /^end\b/i.test(parent.s);
     // "end: return risk", and "return risk" with no "end:" above it
     if ((m = /^end:?\s*return\s+(.+)$/i.exec(l.s)) && parts(m[1]).every((x) => /^[\p{L}_][\p{L}\p{N}_.]*(\s*(\(|=).*)?$/u.test(x) && (x.includes('=') || holds(x)))) { put(k, { s: 'end' }, { s: `return ${m[1]}`, ind: l.ind + 2 }); k--; continue; }
@@ -140,6 +154,19 @@ function tidy(lines, typed) {
     if (under && (m = /^(?:buttons?|options|choices|outcomes):?\s+(.+)$/i.exec(l.s)) && !/[=]/.test(l.s) && /,|\bor\b/.test(m[1])) { l.s = `ask ${/^([A-Za-z_][\w ]*?)\s*=/.exec(parent.s)?.[1] ?? 'decision'}: ${m[1]}`; continue; }
     // what a person's step takes is what they fill in; any other step is given it
     if (under && (m = /^take\s+(.+)$/i.exec(l.s))) { if (/Actions\.HITL/i.test(parent.s)) l.s = `ask ${m[1]}`; else { put(k, ...parts(m[1]).map((x) => ({ s: `${x} = ${x.replace(NOTED, '$1')}` }))); k--; continue; } }
+    // "result (within policy or outside policy), reason" under a step names what it gives, or, when the process holds it, what it gets
+    if (under && !kid && !/[:"=<>[\]]/.test(l.s) && !/^(show|ask|retry|return|end|stop|fail|wait|take)\b/i.test(l.s) && parts(l.s).every((x) => /^[A-Za-z_]\w*( [A-Za-z_]\w*){0,2}(\s*\([^()]*\))?$/.test(x)) && (/[,(]/.test(l.s) || /^\w+$/.test(l.s))) {
+      const own = /^([A-Za-z_]\w*)\s*=/.exec(parent.s)?.[1], at = lines.indexOf(parent), camel = (x) => x.split(' ').map((w, j) => (j ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
+      const rows = parts(l.s).flatMap((x) => {
+        const p = NOTED.exec(x), name = camel(p ? p[1] : x), type = p && typeIn(p[2]);
+        if (holds(p ? p[1] : x, at)) return [/Actions\.HITL/i.test(parent.s) ? `show ${name}` : `${name} = ${name}`];
+        if (/Actions\.HITL/i.test(parent.s)) return [p ? `ask ${name} (${p[2]})` : `ask ${name}`];
+        if (type) typed.push([own ? `${own}.${name}` : name, type]);
+        // read as a field of the whole result, it needs no line
+        return own && (own === name || lines.some((y) => new RegExp(`\\b${own}\\.${name}\\b`).test(y.s))) ? [] : [`${name} <- ${name}`];
+      });
+      put(k, ...rows.map((s) => ({ s }))); k -= rows.length && /Actions\.HITL/i.test(parent.s) ? 1 : 1 - rows.length; continue;
+    }
     // the type of a value, where the line names it
     if ((m = /^(show|ask)\s+([^:]+)$/i.exec(l.s)) && m[2].includes('(')) {
       const picks = [], names = parts(m[2]).map((x) => { const p = NOTED.exec(x); if (!p) return x; const type = typeIn(p[2]); note(p[1], type); if (!type && m[1] === 'ask' && /,|\/|\bor\b/.test(p[2])) { picks.push({ s: `ask ${p[1]}: ${p[2].replace(/\s*\/\s*/g, ', ')}` }); return null; } return p[1]; }).filter(Boolean);
@@ -203,7 +230,7 @@ export function parse(text) {
     if (m) l.s = whole && new RegExp(`\\b${whole}\\.\\w`).test(text) ? `take ${whole} (object)` : `take ${m[1].replace(/,?\s+and\s+/g, ', ')}`;
   });
   // "guests = guest number changed.guests": a value that comes with an event the outline waits for, by the event's own words
-  const events = new Map();
+  const events = new Map(), arrive = [];
   for (const l of lines) {
     const w = /^(?:on(?: message)?|wait for)\s+([A-Za-z_][\w ]*?)(?:,\s*meanwhile)?\s*(?:\[[^\]]*\])?:?$/i.exec(l.s)?.[1];
     if (w && !/^(error|timeout|first of)\b/i.test(w) && !duration(w) && new RegExp(`(?:=|\\{|\\bif|\\band|\\bor|\\bshow|,)\\s*(?:the )?${w}\\.\\w`, 'i').test(text)) { events.set(join(w), w); if (w.includes(' ')) phrases.set(w, join(w)); }
@@ -227,8 +254,11 @@ export function parse(text) {
     if (name && !/\b(is|are|has|have|not|than|the|a|an|any|all|no|every)\b/i.test(name) && !new RegExp(`(^|\\n)${first}\\s*=|\\b${first}\\.\\w|for each ${first}\\b`).test(whole)) phrases.set(name, join(name));
   }
   const named = (text) => (phrases.size ? text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x.replace(/\{([^{}]+)\}/g, (all, p) => (phrases.has(p.trim()) ? `{${phrases.get(p.trim())}}` : all)) : [...phrases].sort((a, b) => b[0].length - a[0].length).reduce((t, [p, n]) => t.replace(new RegExp(`\\b${p}\\b`, 'g'), n), x))).join('') : text);
-  // "if all approved": a name that holds true or false says it all by itself
-  const asked = (text) => (/^(?:.+?,\s*)?js:/.test(text) ? text : named(text).split(/(\s+(?:and|or)\s+)/i).map((b) => { const m = /^(not\s+)?(\w+)$/i.exec(b.trim()); return m && flags.has(m[2]) ? `${m[2]} is ${m[1] ? 'false' : 'true'}` : b; }).join(''));
+  // "if all approved": a name that holds true or false says it all by itself. A person's answer is a button, which it is not.
+  const pressed = new Set(lines.filter((l) => /\[Actions\.HITL/i.test(l.s)).map((l) => inWords(l.s)?.[1]).filter(Boolean).map(join));
+  const asked = (text) => (/^(?:.+?,\s*)?js:/.test(text) ? text : named(text).split(/(\s+(?:and|or)\s+)/i).map((b) => { const m = /^(not\s+)?([A-Za-z_]\w*(?:\.\w+)*)$/i.exec(b.trim()), name = m?.[2], type = name && typed.find((x) => join(x[0]) === name)?.[1];
+    if (!m || !(flags.has(name) || holds.has(name.split('.')[0])) || pressed.has(name)) return b;
+    return type && type !== 'boolean' ? `${name} is ${m[1] ? '' : 'not '}null` : `${name} is ${!m[1] ? 'true' : flags.has(name) ? 'false' : 'not true'}`; }).join(''));
   // a date the process holds: "wait until dates.reminder", "on timeout loan date", "2 days before the event date"
   const holds = new Set([...phrases.values(), ...lines.flatMap((l) => { const m = !/^(show|ask|take)\s/i.test(l.s) && inWords(l.s); return m ? [join(m[1])] : /^(show|ask|take)\s/i.test(l.s) ? spaced(`${l.s.replace(/^\w+ /, '')}`).concat(l.s.replace(/^\w+ /, '').replace(/\([^)]*\)/g, '').split(',').map((x) => x.trim())).map(join) : [EACH.exec(l.s.replace(/:$/, ''))?.[1]].filter(Boolean).map(join); })]);
   const held = (text, strict) => {
@@ -280,6 +310,8 @@ export function parse(text) {
       }
       const h = /^(on|after|every)\b/i.test(head) && handler(l, head, pin);
       if (h) {
+        // what comes with the message or event the process waits for
+        if (['message', 'event'].includes(h.kind) && !h.timer) for (const x of taken(l)) { events.set(x.name, h.message); arrive.push(x.name); if (lines[i] && lines[i].ind <= l.ind) return { ...h, steps: [] }; }
         const steps = plain(kids());
         if (h.kind === 'timer' && !h.timer) bad(l, 'no duration such as "3 days", date as YYYY-MM-DD, or name of a date the process holds');
         return { ...h, steps };
@@ -438,7 +470,7 @@ export function parse(text) {
     const out = [];
     for (let m; lines[i]?.ind > l.ind && !TAG.test(lines[i].s) && (m = /^take\s+(.+)$/i.exec(lines[i].s)); i++) for (const x of parts(m[1])) {
       const p = /^([A-Za-z_]\w*(?: [A-Za-z_]\w*){0,5})(?:\s*\(([^()]*)\))?$/i.exec(x), type = p?.[2] && typeIn(p[2]);
-      if (p) out.push({ name: join(p[1]), type }); else bad(lines[i], `write "take" with names separated by commas, each with its type after it when the request gives one: ${Object.keys(TYPES).slice(0, 5).map((t) => `(${t})`).join(', ')}`);
+      if (p) { out.push({ name: join(p[1]), type }); if (type) typed.push([join(p[1]), type]); } else bad(lines[i], `write "take" with names separated by commas, each with its type after it when the request gives one: ${Object.keys(TYPES).slice(0, 5).map((t) => `(${t})`).join(', ')}`);
     }
     return out;
   }
@@ -475,7 +507,7 @@ export function parse(text) {
   // every handler, now that its place is known
   const walk = (list) => { for (const k of list) { if (isHandler(k)) settle(k); for (const x of ['steps', 'handlers']) if (k[x]) walk(k[x]); k.branches?.forEach(walk); k.arms?.forEach((a) => walk(a.steps)); } };
   paths.forEach((p) => walk(p.steps)); walk(anywhere);
-  return { paths, anywhere, errors, events, spelled, typed: typed.map(([n, t]) => [join(latin(n)), t]) };
+  return { paths, anywhere, errors, events, arrive, spelled, typed: typed.map(([n, t]) => [join(latin(n)), t]) };
 }
 // What the other scripts work on: the paths and handlers of the outline, with every start in one list.
-export const tree = (o, name, end = 'Done') => ({ name, end, paths: o.paths, starts: o.paths.flatMap((p) => p.starts), anywhere: o.anywhere, events: o.events, spelled: o.spelled, typed: o.typed, startTimes: [] });
+export const tree = (o, name, end = 'Done') => ({ name, end, paths: o.paths, starts: o.paths.flatMap((p) => p.starts), anywhere: o.anywhere, events: o.events, arrive: o.arrive, spelled: o.spelled, typed: o.typed, startTimes: [] });

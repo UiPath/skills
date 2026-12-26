@@ -128,10 +128,14 @@ export function schedule(text) {
   if (!period) return { why: null };
   return { ...out, period, ...(only.length ? { only: only.join(' && ') } : {}) };
 }
+// A start whose line says nothing about when it runs, such as "payroll day arrives": the request gave no time. A number, or a word
+// for how often in any language, says there was one.
+const SAYS_WHEN = /[\d\u0080-\uffff]|\b(every|each|per|first|last|next|daily|\w*weekly|monthly|yearly|once|twice|end of|cada|tod[ao]s?|diari\w*|semanal\w*|mensual\w*|mensal\w*|jede[nrsm]?|alle|\w*lich|chaque|tous|toutes|quotidien\w*|hebdomadaire\w*|mensuel\w*|ogni|tutt[ie]|giornalier\w*|settimanal\w*|mensil\w*|elke?|iedere?|dagelijks\w*|wekelijks\w*|maandelijks\w*)\b/i;
+export const untimed = (s) => { const at = schedule(s.trigger); return !at.period && !at.date && !at.why && !SAYS_WHEN.test(s.trigger); };
 // Why a line that starts the process on a schedule cannot be used, or null.
 export function unreadable(s) {
   const at = schedule(s.trigger);
-  return at.period || at.date ? null : `line ${s.n} "${s.src}": ${at.why ?? 'no schedule in it that can be read'}. Say it in English in this line, such as "every day at 08:00", "every Monday to Friday at 08:00", "every 2 weeks on Friday", "on the 1st of every month at 06:00" or a date as YYYY-MM-DD; when the request gives no time, leave the time out`;
+  return at.period || at.date || untimed(s) ? null : `line ${s.n} "${s.src}": ${at.why ?? 'no schedule in it that can be read'}. Say it in English in this line, such as "every day at 08:00", "every Monday to Friday at 08:00", "every 2 weeks on Friday", "on the 1st of every month at 06:00" or a date as YYYY-MM-DD; when the request gives no time, leave the time out`;
 }
 
 // The start's ISO-8601 repeating interval, from the first matching day at the stated time (UTC), or { date } for one that runs once.

@@ -2,6 +2,7 @@
 import { all, ended, flat } from './elements.mjs';
 import { isActivity, takesGiven } from './recipes.mjs';
 import { condition, valueReads } from './outline.mjs';
+import { bare } from './code.mjs';
 
 const typeOf = (s) => s.el?.variantOf ?? s.el?.id;
 const isForm = (s) => typeOf(s) === 'Actions.HITL', isScript = (s) => typeOf(s) === 'BPMN.ScriptTask' || s.target?.element === 'bpmn:ScriptTask', isHttp = (s) => typeOf(s) === 'Intsvc.UnifiedHttpRequest';
@@ -33,6 +34,8 @@ const WHO = { test: (n) => /(^|[._])((approver|reviewer|assignee|user)(name|id|e
 const IDENTITY = { test: (n) => WHO.test(n) || partsOf(n).some((w) => /^(email|mail|name|id|manager|owner|role|login)$/.test(w)) };
 export function misread(ir, held = new Map()) {
   const errors = [], every = all(ir);
+  const failing = new Set([...ir.anywhere, ...every.flatMap((s) => s.handlers ?? [])].filter((h) => h.kind === 'error').flatMap((h) => flat(h.steps))), holds = [...held.keys(), ...takes(ir), ...(ir.events?.keys() ?? []), ...every.flatMap((s) => [...setsOf(s), ...(s.t === 'loop' ? [s.item] : [])])];
+  for (const s of every) if (s.script) s.script = bare(s.script, new Set([...holds.filter((n) => n !== s.out), ...(failing.has(s) ? ['error'] : [])]));
   given(ir, every);
   buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
   absent(every);
@@ -211,7 +214,7 @@ function handBack(ir, every, held) {
   if (!ends.length) return errors;
   const set = new Set([...held.keys(), ...takes(ir), ...every.flatMap(setsOf), ...(ir.events?.keys() ?? [])]), open = !ir.starts.some((s) => s.takes.length);
   const fieldOf = (n) => { const of = every.filter((s) => s.script && s.out && [...s.script.matchAll(/\breturn\s*\{([^]*?)\}/g)].some((m) => new RegExp(`(^|[,\\s])${n}\\s*(,|:|$)`).test(m[1]))); return of.length === 1 ? of[0].out : null; };
-  for (const s of ends) s.returns = s.returns.map((n) => { const root = n.split('.')[0]; if (set.has(root)) return n; const from = fieldOf(root); if (from) return `${from}.${n}`; if (!open) errors.push(`line ${s.n} "${s.src}": nothing sets "${n}", which it returns. Keep it from the step that finds it, or add it to the "take" line when whoever starts the process gives it`); return n; });
+  for (const s of ends) s.returns = s.returns.map((n) => { const root = n.split('.')[0]; if (set.has(root)) return n; const from = fieldOf(root); if (from) return `${from}.${n}`; if (!open) errors.push(`line ${s.n} "${s.src}": nothing sets "${n}", which it returns. Keep it from the step that finds it, with "${n} <- <its result>" under that step. Only when no step finds it and whoever starts the process gives it, add it to the "take" line`); return n; });
   // a value set on only some of the ways to an end is empty on the others
   const said = new Set(), check = (s, has) => { for (const n of s.returns ?? []) { const root = n.split('.')[0]; if (!has.has(root) && set.has(root) && !said.has(root)) { said.add(root); (ir.maybeEmpty ??= []).push(`${root} (returned at line ${s.n} and set on only some of the ways there, so it comes back empty on the others: set it before the ways part, unless the request means it to be empty)`); } } };
   const walk = (steps, before) => {
@@ -238,6 +241,7 @@ function goesOn(ir) {
     if (h.interrupting === false || h.meanwhile || eachItem(s, h) || !h.steps.length || !h.steps.every((k) => k.t === 'set')) continue;
     const end = last(s), names = new Set(h.steps.map((k) => k.out)), after = every.filter((k) => k.n > end || (k.untilAt?.n ?? 0) > end);
     if (after.some((k) => readsOf(k).some((n) => names.has(n.split('.')[0])))) h.rejoins = true;
+    else (ir.maybeEmpty ??= []).push(`${[...names].join(', ')} (line ${h.n ?? s.n} "${h.src ?? s.src}" sets it, that path ends there, and nothing reads it: say what happens next, or read it in a later step)`);
   }
 }
 
