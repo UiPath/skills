@@ -135,7 +135,7 @@ export function condition(text) {
     const num = raw.trim()[0] !== '"' && (/^[<>]/.test(as) || /^[^a-z]*(?:(?:USD|EUR|GBP|CHF|US\$)\s*)?\d[\d.,'’ ]*(?:\s*(?:k|thousand|million|billion|bn))?$/i.test(rhs)) ? numberIn(rhs) : null, bool = /^(true|false)$/i.test(rhs) ? rhs.toLowerCase() : null;
     reads.add(lhs.split('.')[0]);
     if (num === null && bool === null) (values[lhs] ??= []).push(rhs);
-    return { lhs, op: as, rhs: num ?? bool ?? JSON.stringify(rhs) };
+    return { lhs, op: as, rhs: num ?? bool ?? JSON.stringify(rhs), ...(/^["']/.test(raw.trim()) ? { quoted: true } : {}) };
   };
   // "decision is pay or reject" and "decision is (pay or reject)" name the thing once; "is not a or b" is neither of them
   if (/\s(and|or)\s*$/i.test(text)) return null;
