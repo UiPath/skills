@@ -112,8 +112,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Every step is an element the toolbox offers"
-    command: "python3 $REFERENCE_DIR/smoke/check_skeleton_kinds.py NightlyReportSketch"
+    description: "Every step says who or what does it, with an element a process can hold"
+    command: "python3 $REFERENCE_DIR/smoke/check_elements.py NightlyReportSketch"
     timeout: 120
     expected_exit_code: 0
     weight: 2.0
