@@ -217,7 +217,6 @@ uip or users list-available --folder-path "Finance" --search "jane" --output jso
 # Edit principal-level flags (this is the only place to grant unattended on a DirectoryUser)
 uip or users update <user-key-guid> \
   --allow-unattended \
-  --license-type Unattended \
   --unattended-username "DOMAIN\\jane.doe" --unattended-password "<secret-or-cred-store-name>" \
   --output json
 
@@ -228,11 +227,11 @@ uip or users unassign <user-key-guid> --folder-path "Finance" --output json
 Key flags on `users update`:
 
 - **License toggles** (mutually exclusive pairs): `--allow-unattended`/`--deny-unattended`, `--allow-attended`/`--deny-attended`, `--allow-login`/`--deny-login`, `--allow-personal-workspace`/`--deny-personal-workspace`, `--active`/`--inactive`.
-- `--license-type <Attended|Unattended|...>` — assigned license profile.
+- `--license-type <Attended|StudioX|Development|StudioPro|AutomationKit>` — user license, for a user or group. `Unattended` is not a user license: Orchestrator refuses it with HTTP 400. For unattended jobs use `--allow-unattended`.
 - `--unattended-username <user>` and `--unattended-password <pass>` — Windows account + secret used for unattended execution. Required by the API as a pair when first toggling `--allow-unattended` on a `DirectoryUser`. Username typically `DOMAIN\\name` format. Password may be a literal secret or the name of an entry in a credential store (paired with `--credential-store-key <guid>`).
 - `--credential-store-key <guid>` — credential store backing `--unattended-password` when the secret is stored externally.
 
-`DirectoryRobot` principals don't need `--unattended-username` / `--unattended-password` on import — the robot identity already carries its own credentials in IS. Use `users update --license-type Unattended` on the robot key to set the license profile.
+`DirectoryRobot` principals don't need `--unattended-username` / `--unattended-password` on import — the robot identity already carries its own credentials in IS. Do not pass `--license-type` for them: robot accounts take no user license.
 
 > **`users update` does NOT expose role assignments.** It only touches tenant-side flags (license, session flags, unattended credentials). To change roles, use `uip or users assign` (folder roles), `uip or users assign-roles` (tenant roles), or `uip or roles users set <role-key> --add-user-keys/--remove-user-keys` (single-role membership). Identity attributes like `--name`, `--surname`, `--email` on directory principals are sourced from Identity Service via sync — updating them via `users update` only updates the Orchestrator-side cached copy and may be overwritten on the next IS sync.
 
