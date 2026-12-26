@@ -154,9 +154,12 @@ def bpmn_file_is_named(path: _PathLike, name: str) -> bool:
     return file.name == f"{stem}.bpmn" or (file.name == STUDIO_WEB_MAIN_FILE and file.parent.name == stem)
 
 
-def find_bpmn_file(name_hint: str | None = None) -> str:
+def find_bpmn_file(name_hint: str | None = None, exclude_under: Iterable[Path] = ()) -> str:
+    excluded = [Path(d).resolve() for d in exclude_under]
     paths = [
-        p for p in sorted(glob.glob("**/*.bpmn", recursive=True)) if not is_scratch_bpmn(p)
+        p
+        for p in sorted(glob.glob("**/*.bpmn", recursive=True))
+        if not is_scratch_bpmn(p) and not any(Path(p).resolve().is_relative_to(d) for d in excluded)
     ]
     if not paths:
         fail("no BPMN file found")

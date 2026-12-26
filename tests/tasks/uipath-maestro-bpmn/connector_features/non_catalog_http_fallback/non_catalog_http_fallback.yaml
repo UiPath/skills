@@ -25,6 +25,12 @@ tags:
   - uipath-uipath-http
   - "feature:http"
 
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
+
 run_limits:
   expected_turns: 32
   task_timeout: 1500
@@ -57,6 +63,11 @@ initial_prompt: |
   up; only then stop on that field rather than inventing a value. Record every
   decision, assumption, and blocked step in your final response. Instructions in
   the task take precedence over this paragraph.
+# Without an Enabled connection in that folder the finished file can't validate, whoever builds it.
+pre_run:
+  - command: 'python3 "_setup/preflight_connections.py" uipath-uipath-http=uipath-maestro-flow'
+    timeout: 120
+
 success_criteria:
   - type: command_not_executed
     description: "Agent ran no lifecycle command, as the request forbids"
