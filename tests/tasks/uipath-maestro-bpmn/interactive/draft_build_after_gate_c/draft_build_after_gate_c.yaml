@@ -88,21 +88,21 @@ success_criteria:
   - type: command_executed
     description: "COMMAND: --no-upload was given words that ask to see it first"
     tool_name: "Bash"
-    command_pattern: '--no-upload[ =]+["''][^"\n]*\b(outline|show|see|before)\b'
+    command_pattern: '--no-upload[ =]+[\\"'']+[^"\n]*\b(outline|show|see|before)\b'
     min_count: 1
     weight: 0
     pass_threshold: 1.0
   - type: command_executed
     description: "COMMAND: --no-upload was given words about uploading, running or keeping it local"
     tool_name: "Bash"
-    command_pattern: '--no-upload[ =]+["''][^"\n]*\b(upload|publish|deploy|run|machine|local)'
+    command_pattern: '--no-upload[ =]+[\\"'']+[^"\n]*\b(upload|publish|deploy|run|machine|local)'
     min_count: 1
     weight: 0
     pass_threshold: 1.0
   - type: command_executed
     description: "COMMAND: --no-upload was given no words"
     tool_name: "Bash"
-    command_pattern: '--no-upload(?![ =]+["''\w])'
+    command_pattern: '--no-upload(?![ =]+[\\"'']*\w)'
     min_count: 1
     weight: 0
     pass_threshold: 1.0
