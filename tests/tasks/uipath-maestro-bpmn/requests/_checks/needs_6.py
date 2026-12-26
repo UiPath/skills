@@ -196,7 +196,8 @@ def ferias(q):
 
 def tools(q):
     g = q.g
-    air = q.F(APP, "airtable|overdue|list")
+    sent = q.F(APP, r"mail|IT desk|twilio|\btext|\bsms")  # these may name the list or the tool too
+    air = [i for i in q.F(APP, "airtable|overdue|list") if i not in sent]
     hu = q.F(PERSON)
     tx = [i for i in q.F(APP, "twilio|text|sms") if i not in air]
     it = [i for i in q.F(APP, r"mail|IT\b|desk") if i not in air + tx]

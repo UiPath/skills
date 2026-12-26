@@ -35,8 +35,8 @@ _SUITE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__f
 sys.path.insert(0, _SUITE_DIR)
 sys.path.insert(0, os.path.join(_SUITE_DIR, "_setup"))
 
+from _shared import bpmn_check, bpmn_live, graph  # noqa: E402,F401  (before escalation_is, which then shares it)
 import escalation_is  # noqa: E402
-from _shared import bpmn_check, graph  # noqa: E402
 from _shared.bpmn_live import (  # noqa: E402
     BPMN_NS,
     COMPLETED_STATUSES,
