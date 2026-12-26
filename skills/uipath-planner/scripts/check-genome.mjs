@@ -91,7 +91,8 @@
 // A strict pass of a genome ends with whether it can be built: `Ready to build`, or per genome the questions that hold
 // the build: each open entry (`D3`) and each constant without a value (`CQ4`: its default begins with `none`, or says `not in
 // the export`). An SDD Build Assumption holds none, its build skill confirms it; nor does a reading ending `; checked against
-// the application)`, which the message counts. On an entry of another tier that ending is a finding.
+// the application)`, which the message counts. On an entry of another tier that ending is a finding. A component of a process
+// says that its process genome decides.
 //
 // Exit 0 when every check passes; exit 1 with one line per failure; exit 2 on a usage error.
 
@@ -285,7 +286,8 @@ function decode(path) {
   try { raw = readFileSync(path); } catch (e) { throw new InputError(`${posix(String(path))}: cannot be read (${e.code ?? e.message})`); }
   try { return [raw, UTF8.decode(raw)]; } catch { throw new InputError(`${posix(String(path))}: not valid UTF-8`); }
 }
-const SOURCE_REFERENCE = /[ \t]*\{@\s*\d[^}\n]*\}/g; // a line's reference to the numbered source reading, `{@12-18}`
+const SOURCE_REFERENCE = /[ \t]*\{@\s*\d[\d\s,–-]*\}/g; // a line's reference to the numbered source reading, `{@12-18}`
+const MISSPELT_REFERENCE = /\{@\s*(?:lines?\s*|L|#)?\d[^}\n]{0,60}\}?/i; // one that `source-reading.mjs close` does not take for a reference: `{@L12}`
 const referring = new Set(); // the files read that still hold one
 const read = (path) => decode(path)[1].replace(/\r\n?/g, "\n").replace(SOURCE_REFERENCE, () => { referring.add(posix(String(path))); return ""; });
 /** A Markdown link's path as a file path: `<my design.pdf>` and `my%20design.pdf` name `my design.pdf`. */
@@ -505,6 +507,8 @@ function checkCommon(path, text, level, sections, r, minCriteria, floor = CORE_F
     // `in_Folder`, `in_strPath`, never "login_page" or a record's field `in_reply_to`, which the genome spells as the source does
     if (tok.endsWith("_") ? new RegExp(`\\b${esc(tok)}\\w*[A-Z]`).test(searched) : searched.includes(tok)) r.strict(`code-level token '${tok}' in the genome body (outside Source Map)`);
   }
+  const misspelt = text.match(MISSPELT_REFERENCE);
+  if (misspelt) r.strict(`a reference to the source reading that is misspelt, so nothing removes it: ${misspelt[0]} — written {@12-18,40}, or taken out`);
   const unfilled = text.match(UNFILLED_REFERENCE);
   if (unfilled) r.reconciled(path, `${unfilled.length} cross-part reference(s) left unfilled, first: ${unfilled[0]}`);
   for (const [, num, question] of sectionBody(text, "Configuration Questions").matchAll(/^(\d+)\. (.*)$/gm)) {
@@ -542,6 +546,12 @@ export function openQuestions(text) {
     ...[...sectionBody(text, "Configuration Questions").matchAll(/^(\d+)\. (?!Withdrawn: )(.*)$/gm)]
       .filter(([, , question]) => NO_DEFAULT.test(question)).map(([, n]) => `CQ${n} (no default)`),
   ];
+}
+
+/** What a component of a process says of its build: its process genome's questions hold it too, the ones it names first of all. */
+function partVerdict(text) {
+  const named = [...new Set([...text.matchAll(/\bprocess ((?:D|CQ)\d+)\b/g)].map(([, id]) => id))];
+  return `No open question of its own. Its process genome decides whether it can be built: check that one${named.length ? `, whose ${named.join(", ")} this component rests on` : ""}.`;
 }
 
 /** How many open readings the build settles by looking at the application. */
@@ -1543,7 +1553,7 @@ function run(argv, out) {
   if (!errors.length && a.profile === "strict" && a.level !== "tokens") {
     const files = [paths[0], ...(a.level === "process" ? componentLinks(paths[0], read(paths[0])).map(([, target]) => target) : [])];
     const open = files.map((file) => [file, openQuestions(read(file))]).filter(([, list]) => list.length);
-    out(open.length ? `Not ready to build, open questions:\n${open.map(([file, list]) => `  ${baseName(file)}: ${list.join(", ")}`).join("\n")}` : "Ready to build: no open question.");
+    out(open.length ? `Not ready to build, open questions:\n${open.map(([file, list]) => `  ${baseName(file)}: ${list.join(", ")}`).join("\n")}` : a.level === "component" && /^>\s*Part of:/m.test(read(paths[0])) ? partVerdict(read(paths[0])) : "Ready to build: no open question.");
     const looked = files.reduce((n, file) => n + checkedAtBuild(read(file)), 0);
     if (looked) out(`The build checks ${looked} ${looked === 1 ? "reading" : "readings"} against the application.`);
   }

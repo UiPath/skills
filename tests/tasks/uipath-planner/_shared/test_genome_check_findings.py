@@ -1848,3 +1848,31 @@ def test_an_absolute_glob_finds_its_file(tmp_path):
     rooted = f"{tmp_path.as_posix().removeprefix(tmp_path.drive)}/*-genome.md"
     done = subprocess.run(["node", str(SCRIPT), "component", rooted], capture_output=True, text=True, encoding="utf-8", cwd=tmp_path)
     assert done.returncode == 0 and done.stdout.startswith("OK (core)"), done.stdout
+
+
+def test_a_component_checked_alone_leaves_the_verdict_to_its_process_genome():
+    done = subprocess.run(["node", str(SCRIPT), "component", str(PROCESS_DIR / "invoice-extraction-genome.md"), "--profile", "strict"], capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0 and "Its process genome decides" in done.stdout and "D1, D2" in done.stdout and "Ready to build" not in done.stdout, done.stdout
+
+
+ENTRY_FORMS = ["(business outcome; answered by: the process owner; builds now: x; instead: y) — step 3", "(reading; answered by: whoever knows; reading: a label; checked against the application) — step 3",
+             "(run behaviour; answered by: uipath-rpa, at build; builds now: x; instead: z) — SDD Build Assumption A2", "(decided 2026-12-20 by the process owner: yes)", "(withdrawn: gone)",
+             "(material; answered by: whoever holds the source; until answered: a stop) — step 2"]
+VALUE_FORMS = ["(constant; default: none)", "(constant; default: `none`)", "(constant; default: None)", "(constant; default: **none**)", '(constant; default: "none")', "(constant; default:none)", "(constant; default: none given)",
+          "(constant; default: 500, given 2026-12-20 by the process owner)", "(constant; default: `key`, not in the export)", "(constant; default: the value (row 5; row 6), not in the export)",
+          "(setting; default: none)", "(constant; default: nonexistent)", "(constant; default: 5) — the older one is not in the export"]
+
+
+@pytest.mark.skipif(not shutil.which("bash"), reason="the build's search is a shell command")
+def test_the_build_s_search_lists_the_questions_the_checker_says_hold_the_build(tmp_path):
+    """Neither skill reads the other's files, so the builder searches for what the checker computes."""
+    listed = lambda forms: "\n".join(f"{n}. Which one? {form}" for n, form in enumerate(forms, 1))
+    text = f"## Configuration Questions\n\n{listed(VALUE_FORMS)}\n\n## Open Decisions\n\n{listed(ENTRY_FORMS)}\n\n## Workflow\n"
+    (tmp_path / "genome.md").write_text(text, encoding="utf-8")
+    guide = (REPO / "skills" / "uipath-genome" / "references" / "build-guide.md").read_text(encoding="utf-8")
+    command = re.search(r"^grep -n.*$", guide, re.M)[0].replace("<GENOME_MD> <COMPONENT_GENOMES>", "genome.md")
+    found = subprocess.run(["bash", "-c", command], cwd=tmp_path, capture_output=True, text=True, encoding="utf-8").stdout
+    names = ["CQ" + str(n + 1) for n, v in enumerate(VALUE_FORMS) if v in found] + ["D" + str(n + 1) for n, d in enumerate(ENTRY_FORMS) if d in found]
+    held = subprocess.run(["node", "--input-type=module", "-e", f"import {{openQuestions}} from {json.dumps(SCRIPT.as_uri())}; console.log(openQuestions({json.dumps(text)}).map((q) => q.split(' ')[0]).join())"],
+                          capture_output=True, text=True, encoding="utf-8").stdout.strip().split(",")
+    assert sorted(names) == sorted(held), (names, held)

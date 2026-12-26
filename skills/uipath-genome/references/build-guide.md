@@ -13,7 +13,7 @@ The genome facts of [SKILL.md § Setup](../SKILL.md) decide the rows of § Read 
 **A question is open in the genome.** The build starts on a genome with no open entry in its Open Decisions, in a change build, a refactor and an autonomous run too: a robot built on a default nobody confirmed does the wrong thing with real records. This lists what is open in a genome and its component genomes: every open entry but the two kinds the build settles itself, an SDD Build Assumption and a reading checked against the application ([execution-guide.md § 2.2](execution-guide.md)), and every constant with no default:
 
 ```bash
-grep -nE '^[0-9]+\. .*\((((business outcome|run behaviour|reading|material); answered by: )|constant; default: (.?none[^a-z]|[^;]*not in the export))' <GENOME_MD> <COMPONENT_GENOMES> | grep -vE 'SDD Build Assumption A|\(reading; .*; checked against the application\)'
+grep -niE '^[0-9]+\. .*\((((business outcome|run behaviour|reading|material); answered by: )|constant; default: *([`*"]*none([^a-z]|$)|([^();]|\([^()]*\))*not in the export))' <GENOME_MD> <COMPONENT_GENOMES> | grep -viE 'SDD Build Assumption A|\(reading; .*; checked against the application\)'
 ```
 
 - **Someone answers in this session:** ask every one before anything else — [configuration-questions-guide.md § Open decisions](configuration-questions-guide.md).

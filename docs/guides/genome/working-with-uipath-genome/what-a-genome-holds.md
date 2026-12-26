@@ -86,7 +86,7 @@ The ECB publishes each working day's rates at about 16:00 CET and publishes none
 
 - A **setting** differs between environments (test, production), or must change without a new version. The build asks where settings are kept.
 - A **constant** is the same in every environment, and changing it changes the automation.
-- A default of `none` means the automation cannot run without an answer. The build asks it; a setting left open is built empty, and the run stops on it. Question 3 above is one.
+- A default of `none` means the automation cannot run without an answer. The build waits for a constant's. It asks for a setting's, and one left open is built empty, so the run stops on it. Question 3 above is one.
 
 **Open Decisions** are the choices the description leaves to a person. This is the section to read most carefully:
 

@@ -37,7 +37,7 @@ These add to the Critical Rules in [SKILL.md](../../SKILL.md).
 4. **Later steps never ask again.** An answered point has no marker, so no later step finds it. A point the interview left open — put to the user and skipped or defaulted, or held for an absent role — is written as an item and not asked again in the run. `design` Phase 3 Step 3 states which items it still asks ([sdd-writing-guide.md](../design/sdd-writing-guide.md)), and `author` Step 10 and `extract` Step 12 ask an open item again only of someone else, or with what the user needed to answer it.
 4a. **An unattended run of the `interview` verb asks nothing:** it lists the open items by the role that answers them, and ends.
 5. **No round cap.** Accepted, its rounds count against no verb's budget ([SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget)). It ends only on § Asking rule 6.
-6. **Only what changes the design is asked before writing.** The P0 entries: the product, the scope and the architecture follow from them, so a later answer would mean writing again. A P1 or P2 point is asked once its step is written, where its item can point at that step and go to whoever answers it, even when it concerns the same step as a P0 point. Each entry is asked where its answer is written: `design`'s interview asks `before writing` entries only, since a genome entry asked before the genome turn has nowhere to live.
+6. **Only what changes the design is asked before writing.** The P0 entries: the product, the scope and the architecture follow from them, so a later answer would mean writing again. Outside the interview, `author` asks the other gaps in a round of its own before it writes ([author-guide.md](../author/author-guide.md) Step 8). Any other P1 or P2 point is asked once its step is written, where its item can point at that step and go to whoever answers it, even when it concerns the same step as a P0 point. Each entry is asked where its answer is written: `design`'s interview asks `before writing` entries only, since a genome entry asked before the genome turn has nowhere to live.
 
 ## The Gap List
 
@@ -88,7 +88,7 @@ SDD homes are the shared chapters ([sdd-writing-guide.md § SDD Skeleton](../des
 | Open intent details | an evident intent leaves options open ([extracted-genome-guide.md § Source Defects](../shared/extracted-genome-guide.md)) | P1 | the process owner | — | the step | after writing (migration) |
 | Not covered objects | the Source Map has a `Not covered` row with an open entry | P1 | the process owner | — | partial re-extraction ([edit-guide.md](../edit/edit-guide.md)) | after writing (migration) |
 | Settings not in the export | a setting's default is "not in the export" | P2 | the environment's owners | — | the question's default | after writing (migration) |
-| Constants with no value | a constant's default is `none` or "not in the export": it holds the build | P0 | the process owner | — | none: "I don't know" leaves it open | after writing |
+| Constants with no value | a constant's default is `none` or "not in the export", which holds the build | P1 | the process owner | — | the question's default | after writing (genome); after writing (migration) |
 
 An Agent or Coded App gap stays the question of [scope-recommendation-guide.md](../design/scope-recommendation-guide.md) § Gap Handling for Agent / Coded App, asked in `design` Step 9; a question the product guide sends to Step 10 is a P0 entry too.
 
@@ -96,7 +96,7 @@ An Agent or Coded App gap stays the question of [scope-recommendation-guide.md](
 
 Before writing, one structured question, with the counts from the gap list — of the user's roles' entries alone when the request names them:
 
-> The source leaves <P0> points open that change the design: <what they decide, in a few words>. Should I ask them before I write? Everything else — <the other open points, and other roles', in a few words> — I write as questions in the <SDD | genome>, each with who answers it; nothing is built until they are answered.
+> The source leaves <P0> points open that change the design: <what they decide, in a few words>. Should I ask them before I write? Everything else — <the other open points, and other roles', in a few words> — I <write as questions in the SDD | ask in one message after it, and write what is still open as questions in the genome>, each with who answers it; nothing is built until they are answered.
 >
 > 1. **Interview me** — I ask those points, a few at a time; you can stop or accept defaults at any point.
 > 2. **No interview** — <the verb's own questions: `design` its clarifying questions, capped by [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget); `author` its round>, then defaults for the rest.

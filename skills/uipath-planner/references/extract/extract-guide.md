@@ -72,7 +72,7 @@ Never search for resources or preferences the user did not give. A preferences f
 
 ### Step 2 — Inventory
 
-One command writes the readings and prints the inventory: projects, readings with their sizes and line numbers, entry points and those named but not there, workflows no entry point reaches, calls whose workflow the source lacks or whose path is computed at run time, projects a solution lists outside `<SOURCE_ROOT>`.
+One command writes the readings and prints the inventory: projects, readings with their sizes and line numbers, entry points and those named but not there, workflows no entry point reaches, calls whose workflow the source lacks or whose path is computed at run time, projects a solution lists outside `<SOURCE_ROOT>`, files it could not read.
 
 ```bash
 SCRIPT read "<SOURCE_ROOT>" --out "<WORK_DIR>"                      # a UiPath source
@@ -182,8 +182,6 @@ Fill every row [extracted-genome-guide.md § Source Map](../shared/extracted-gen
 - an edit with no reading at hand: search the source for each name and path the edited rows hold;
 - a framework export: take the names from the source guide's inventory, run into `<WORK_DIR>`; pass the two files the pack's `data` command writes to Step 11's and Step 12's commands (`--processes`, `--recordsets`), which resolve every step table against them.
 
-No catalog is written beside the genome.
-
 ### Step 10 — Refactor questions
 
 Every extraction settles these per component, documentation included, so every extracted genome carries a target design: an attended run asks them once the genomes are written and edits the answers in; an unattended run, and any run on a documentation request, writes the Recommended options in Step 8, and the closing message names them. A UiPath source asks Retire, Fold and Target; a migration (another framework's export) asks Fold and Target, since Retire needs the deployed-state window. A topic the `Requested change` names is answered, never asked. An unattended run takes every Recommended option except one that would change an input or output another party reads (below): that is a business-outcome Open Decisions entry whose `Builds now:` is the source's shape, named `(D<n>)` in the Build With / Components row of each component it concerns. On a documentation request, Fold recommends keeping both and Target the product the source guide's § Component Detection gives, since the request asks for no change.
@@ -210,8 +208,9 @@ One run prints everything a script can find, the strict check of [SKILL.md § Ch
 |---|---|
 | `OPEN` — source lines no statement names | Write what they do, or give the reason in `left-out.txt`. A reference added to a statement that does not carry the line is a false claim |
 | `TEXT` — a text the source writes, shows or compares that no genome holds as spelled | Write it as spelled; leave it when the genome quotes it with the inserted values named in braces, or the text embeds an activity name or path: then quote it in its step's Source Map row |
-| `Table lines no statement names` — a document's table rows beside one that is named | Confirm each belongs to the named row, else write its statement |
-| `STEP TABLE`, `ENTRY` | Fix the row (Step 9) |
+| `WIDE` — lines that only a statement on more than 15 lines names | Confirm it says what each line does, else write what it leaves out |
+| `NOT READ` — files the script could not read | Read and compare each yourself |
+| `REFERENCE`, `STEP TABLE`, `ENTRY` | Fix the reference, or the row (Step 9) |
 | `FAIL` | Fix the form |
 | `CHECK <file>`, once none of the above is left; a part's notes get none | A reader for each file, below |
 | `CHANGED <file>`, in a later round | Read it yourself and judge each statement against its lines, since a fix can state something the source does not do |
@@ -247,5 +246,3 @@ A refactor or migration request continues from the written genome in the same se
 
 1. **Invoke `uipath-genome` with `build "<GENOME_MD>"`, or `prepare "<GENOME_MD>"` for a request to prepare the build, and the user's request quoted verbatim** once the user's edits are in; an unattended run hands it over without asking. While a question is open, because its answerer is not here or the run is unattended, it is `prepare`, whose readiness file puts it to its owner. Building a genome extracted from a UiPath source is a refactor there; Build With / Components, the `Requested change` row and the `Decided:` lines are its target design. The handover message adds nothing else the genome does not hold, and never a waiver of the build's questions the user did not write.
 2. **`uipath-genome` not installed** → stop after Step 12 and say that the build needs it.
-
-No tasks file is written: `uipath-genome` plans and builds from the genome.
