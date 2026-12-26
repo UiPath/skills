@@ -265,7 +265,8 @@ const looked = await looking;
 const described = looked?.done ? await Promise.race([looked.done, new Promise((r) => setTimeout(() => r(null), 2500))]) : null;
 const needs = described ?? looked?.rows?.() ?? needed().map((n) => need(n, { rows: [], why: `not checked: ${looked?.off}` }));
 for (const n of notOffered) if (!needs.some((k) => k.step === n.step)) needs.push({ step: n.step, type: n.asked, missing: 'its action', why: `this version of uip does not offer ${n.asked}` });
-const openValues = [...new Set(ir.openValues)];
+// a condition nobody has said how to tell is easily taken for one to ask about again, also once the user left it to the agent
+const openValues = [...new Set(ir.openValues)].map((x) => (ir.conditions.some((c) => c.text === x) ? `${x} (nothing says how to tell: when the request or the user says how, or leaves it to you, write the rule, as an "if" on a value or as code in a [BPMN.ScriptTask] step before it)` : x));
 Object.assign(record, { needs, openValues, checkTimes: ir.times, notOffered, written: { source: fingerprint(source), bpmn: fingerprint(bpmn) } });
 // ---------- what the agent does with it ----------
 
