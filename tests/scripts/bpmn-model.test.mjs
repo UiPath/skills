@@ -2128,7 +2128,7 @@ test("a step still open after the user answered is to be settled, not only repor
 
 test("a person's answer that nothing uses before the end is reported", () => {
   const list = { ...LIST, Entries: [...LIST.Entries, el("Actions.HITL|quick", [at("step", "bpmn:UserTask")])] };
-  const s = (step, after = "") => build(`when claim arrives [bpmn:StartEvent]:\n  take claim id\n  ${step}\n    show claim id\n${after}  end: done`, list).ir.openValues.join("\n");
+  const s = (step, after = "") => build(`when claim arrives [bpmn:StartEvent]:\n  take claim id\n  ${step}\n    show claim id\n${after}  end: done`, list).ir.onlyEnds.join("\n");
   const told = /nothing uses what the person answers/;
   assert.match(s("decision = approve claim [Actions.HITL]"), told);
   assert.match(s("approve claim [Actions.HITL|quick]"), told);
@@ -2137,9 +2137,9 @@ test("a person's answer that nothing uses before the end is reported", () => {
 });
 
 test("a way out of a person's answer that only ends, while another does something, is reported", () => {
-  const s = (rest, first = "decision = manager decides [Actions.HITL]") => build(`when leave asked [bpmn:StartEvent]:\n  take employee\n  ${first}\n${rest}`).ir.openValues.join("\n");
+  const s = (rest, first = "decision = manager decides [Actions.HITL]") => build(`when leave asked [bpmn:StartEvent]:\n  take employee\n  ${first}\n${rest}`).ir.onlyEnds.join("\n");
   const book = "    book leave [bpmn:Task]\n", told = /only ends/;
-  assert.match(s(`  if decision is approve:\n${book}    end: booked\n  else if decision is reject:\n    end: request sent back to the employee`), /"else if decision is reject" \(line 8: nothing is done here/);
+  assert.match(s(`  if decision is approve:\n${book}    end: booked\n  else if decision is reject:\n    end: request sent back to the employee`), /"else if decision is reject" \(line 8\): nothing is done here/);
   assert.match(s(`  if decision is reject:\n    end: sent back\n  book leave [bpmn:Task]\n  end: booked`), told);
   assert.match(s(`  if decision is approve:\n${book}  end: done`), /the answer that no "if" at line 4 names \(line 6/);
   for (const x of [`  if decision is approve:\n${book}  else:\n    tell employee [bpmn:Task]\n  end: done`, "  if decision is approve:\n    end: approved\n  else:\n    end: rejected"]) assert.doesNotMatch(s(x), told);
@@ -2152,13 +2152,15 @@ test("a step that tells someone something is refused on an element that sends no
   assert.match(s("escalate to specialist [bpmn:Task]"), /\[Actions\.HITL\] when that person does something/);
   assert.match(s("send parcel [bpmn:Task]"), /ManualTask\] only for goods/);
   assert.match(s("retrieve orders [bpmn:Task]"), /a system does this/);
-  assert.equal(s("prepare summary [bpmn:Task]"), "");
+  for (const x of ["prepare summary", "give order special handling", "give customer a discount", "share costs between departments"]) assert.equal(s(`${x} [bpmn:Task]`), "", x);
 });
 
 test("what a web request gives back is kept whole under any of its names", () => {
   const list = { Entries: [...LIST.Entries, el("Intsvc.UnifiedHttpRequest", [at("step", "bpmn:ServiceTask")])] };
   const s = (keep) => build(`when run starts [bpmn:StartEvent]:\n  get them [Intsvc.UnifiedHttpRequest]\n    url = "https://example.com/a"\n    ${keep}\n  end: done\n    return sheets`, list).source;
-  for (const x of ["body", "response", "result", "response.body"]) assert.match(s(`sheets <- ${x}`), /\.http\([^\n]*outputVar: "sheets"/, x);
+  for (const x of ["body", "response", "response.body"]) assert.match(s(`sheets <- ${x}`), /\.http\([^\n]*outputVar: "sheets"/, x);
+  assert.match(s("sheets <- result").source ?? s("sheets <- result"), /"sheets": "=response\.body\.result"/, "a field may be called result");
+  assert.match(s("sheets <- body\n    all <- body"), /outputs: \{ "sheets": "=response\.body" \}, outputVar: "all"/, "two names for one answer");
   for (const x of ["items", "body.items", "response.body.items"]) assert.match(s(`sheets <- ${x}`), /"sheets": "=response\.body\.items"/, x);
 });
 
@@ -2185,4 +2187,13 @@ test("a web request's own name with a field read of it later has to say which is
   assert.match(s("weather <- body", "return weather.current.temp").source, /outputVar: "weather"/);
   assert.match(s("weather <- body.weather", "return weather.current.temp").source, /"weather": "=response\.body\.weather"/);
   assert.equal(s("weather <- weather", "return weather").errors, undefined);
+  assert.match(s("weather <- result", "return weather.current.temp").errors.join(), /"weather <- body\.result" for the field/);
+  assert.match(s("weather <- result\n    reason <- reason", "return weather.current.temp").source, /"weather": "=response\.body\.result", "reason": "=response\.body\.reason"/, "beside another field it is one too");
+});
+
+test("a path that only ends is pointed out without asking for a second run", posix, (t) => {
+  const s = sandbox(t), o = "when leave asked [bpmn:StartEvent]:\n  take employee\n  decision = manager decides [Actions.HITL]\n  if decision is approve:\n    book leave [bpmn:Task]\n    end: booked\n  else:\n    end: rejected\n";
+  const r = s.run(["--name", "Claims"], ON, o).json();
+  assert.deepEqual(r.onlyEnds, ['"else" (line 8): nothing is done here, it only ends']); assert.equal(r.openValues, undefined);
+  assert.match(r.next, /^When the request says something happens at a line in `onlyEnds`.* Otherwise change nothing: your whole reply is/);
 });

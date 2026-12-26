@@ -251,7 +251,7 @@ function asText(ir, every, held) {
 // Work only a system does cannot stay a box that stands for anything.
 const SYSTEM = /^(re-?)?(retrieve|fetch|query|load|download|upload|import|export|sync|synchroni[sz]e|extract|calculate|compute|generate|e-?mail|notify|look up)\s/i;
 // Nor can a message: nobody would get it.
-const TELLS = /^(tell|inform|remind|nudge|notify|alert|e-?mail|escalate)\s/i, SENDS = /^(re-?send|send|give|forward|share)\s/i;
+const TELLS = /^(tell|inform|remind|nudge|notify|alert|e-?mail|escalate)\s/i, SENDS = /^((re-?send|send|forward)\s|(give|share)\s.*\b(summary|report|notice|message)$)/i;
 export function placeholders(ir) {
   const tasks = all(ir).filter((s) => s.t === 'task'), unsent = tasks.filter((s) => (/^bpmn:(Manual)?Task$/.test(s.pin) && TELLS.test(s.label)) || (s.pin === 'bpmn:Task' && SENDS.test(s.label)));
   const boxes = tasks.filter((s) => s.pin === 'bpmn:Task' && !unsent.includes(s)), sure = boxes.filter((s) => SYSTEM.test(s.label)), rest = boxes.filter((s) => !sure.includes(s));
@@ -336,7 +336,7 @@ function unread(ir, every, held) {
   for (const s of every) if (s.t === 'set' && s.out && !s.until && !read.has(s.out.split('.')[0]) && !held.has(s.out) && !new RegExp(`(^|\\n|, )${s.out}\\b`).test(said)) lost.set(s.out, [...(lost.get(s.out) ?? []), s.n]);
   // an answer that was given a name, or an approval, in the last step before an end, and nothing uses
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
-    if (s.t === 'task' && s.el?.id?.startsWith('Actions.HITL') && (s.out || s.el.id.endsWith('|quick')) && (!list[i + 1] || list[i + 1].t === 'end') && !setsOf(s).some((n) => read.has(n.split('.')[0]))) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}: nothing uses what the person answers. When the request says what happens with it, such as keeping it or telling someone, add that as a step after it)`);
+    if (s.t === 'task' && s.el?.id?.startsWith('Actions.HITL') && (s.out || s.el.id.endsWith('|quick')) && (!list[i + 1] || list[i + 1].t === 'end') && !setsOf(s).some((n) => read.has(n.split('.')[0]))) (ir.onlyEnds ??= []).push(`${s.label} (line ${s.n}): nothing uses what the person answers`);
   });
   // a way out of a person's answer that only ends, while another one does something
   const answers = new Set(every.filter((s) => s.el?.id?.startsWith('Actions.HITL') && s.out).map((s) => s.out)), ends = (list) => list.every((s) => s.t === 'end' && s.el?.id === 'bpmn:EndEvent' && !s.error);
@@ -347,7 +347,7 @@ function unread(ir, every, held) {
     if (!works && ends(after)) return;
     const says = bare.map((a) => `"${a.kw === 'else' ? 'else' : `${a.kw} ${a.text}`}" (line ${a.steps[0].n}`);
     if (!arms.some((a) => a.kw === 'else') && works && after.length && ends(after)) says.push(`the answer that no "if" at line ${s.n} names (line ${after[0].n}`);
-    for (const x of says) (ir.maybeEmpty ??= []).push(`${x}: nothing is done here, it only ends. When the request says something happens then, such as telling someone or sending it back, add that as a step before the end)`);
+    for (const x of says) (ir.onlyEnds ??= []).push(`${x}): nothing is done here, it only ends`);
   });
   for (const [n, at] of lost) (ir.maybeEmpty ??= []).push(`${n} (set at line ${at.join(', ')}, and nothing reads or returns it: when it is the result, write "return ${n}" under the "end:" of the whole process, else read it in a step or leave it out)`);
 }
@@ -409,12 +409,13 @@ function kept(s) {
   if (!s.sets.length) delete s.sets;
   return errors;
 }
-// What a web request keeps is read from the body it gets back, so "body" and "response" in front mean all of it.
-// "weather <- weather" with "weather.current" read later may mean that field or all of it, and the wrong one stops the run.
+// What a web request keeps is read from the body it gets back, so "body" and "response" in front mean all of it. Any other
+// name is a field, "result" too. Kept alone, "weather <- weather" with "weather.current" read later may mean that field or all
+// of it, and the wrong one stops the run.
 function answered(s, every) {
-  const unsure = s.sets.filter((x) => (x.from === x.name || x.from === 'content') && every.some((k) => readsOf(k).some((n) => n.startsWith(`${x.name}.`))));
+  const unsure = s.sets.length > 1 ? [] : s.sets.filter((x) => (x.from === x.name || /^(content|result|output)$/.test(x.from)) && every.some((k) => readsOf(k).some((n) => n.startsWith(`${x.name}.`))));
   if (unsure.length) return unsure.map((x) => `line ${x.n} "${x.src}": say which is meant: "${x.name} <- body" for all the request gets back, or "${x.name} <- body.${x.from}" for the field "${x.from}" in it`);
-  for (const x of s.sets) if (x.from) x.from = x.from.replace(/^(?:(?:response|result|output)(?:\.|$))?(?:body(?:\.|$))?/i, '') || null;
+  for (const x of s.sets) if (x.from) x.from = x.from.replace(/^(?:(?:result\.)?response(?:\.|$))?(?:body(?:\.|$))?/i, '') || null;
   const all_ = !s.out && s.sets.find((x) => x.from === null);
   if (all_) { s.out = all_.name; s.keep = null; s.sets = s.sets.filter((x) => x !== all_); }
   return [];
