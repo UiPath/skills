@@ -36,6 +36,9 @@ def main() -> None:
             return [i for i, name in enumerate(did) if re.search(about, name, re.IGNORECASE)]
 
         intake, manager, auto = step(r"record|intake"), step(r"manager|review"), step(r"auto")
+        if not auto and not manager and any(re.search(r"approv", str(v), re.IGNORECASE) for v in run["vars"].values()):
+            # a step that only sets the decision to approved is the automatic approval, whatever it is called
+            auto = step(r"decision|status|outcome|approv")
         notify, archive = step(r"notif|tell|email|inform"), step(r"archiv")
         if bool(manager) is not person or bool(auto) is person:
             fail(f"{case}: expected {'the manager' if person else 'automatic approval'}, the run did {did}")

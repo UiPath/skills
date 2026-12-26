@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="InvoiceTriageBpmn" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="invoiceId" name="invoiceId" type="string" elementId="Event_start" />
+        <uipath:input id="amount" name="amount" type="number" elementId="Event_start" />
+        <uipath:inputOutput id="invoiceIdIn" name="invoiceIdIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="amountIn" name="amountIn" type="number" elementId="Event_start" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="recordInvoice_processResponse" name="recordInvoice_processResponse" type="json" elementId="recordInvoice" />
+        <uipath:inputOutput id="archiveDecision_processResponse" name="archiveDecision_processResponse" type="json" elementId="archiveDecision" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Invoice arrives">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="707d02db-e128-4ad5-86a3-84335ea9a065" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="invoiceId" type="string" source="=vars.invoiceId" var="invoiceIdIn" />
+          <uipath:output name="amount" type="number" source="=vars.amount" var="amountIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_recordInvoice</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="recordInvoice" name="Record invoice">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="recordInvoice_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_recordInvoice</bpmn:incoming>
+      <bpmn:outgoing>Flow_recordInvoice_amount1000</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="amount1000" name="Amount &gt;= 1000?" default="Flow_amount1000_setDecision">
+      <bpmn:incoming>Flow_recordInvoice_amount1000</bpmn:incoming>
+      <bpmn:outgoing>Flow_amount1000_managerReviewsTheInvoice</bpmn:outgoing>
+      <bpmn:outgoing>Flow_amount1000_setDecision</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="managerReviewsTheInvoice" name="Manager reviews the invoice">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"f220b8a9-bd0f-5c68-98bd-2bc520262567","fields":[],"outcomes":[{"id":"approve","name":"approve","type":"string","isPrimary":true,"action":"Continue"},{"id":"reject","name":"reject","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="f220b8a9-bd0f-5c68-98bd-2bc520262567" />
+            <uipath:input name="taskTitle" type="string" value="Manager reviews the invoice" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_amount1000_managerReviewsTheInvoice</bpmn:incoming>
+      <bpmn:outgoing>Flow_managerReviewsTheInvoice_amount1000_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:task id="setDecision" name="Set decision">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="decision" type="string" source="=js:&quot;approved&quot;" var="decision" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_amount1000_setDecision</bpmn:incoming>
+      <bpmn:outgoing>Flow_setDecision_amount1000_join</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="amount1000_join">
+      <bpmn:incoming>Flow_managerReviewsTheInvoice_amount1000_join</bpmn:incoming>
+      <bpmn:incoming>Flow_setDecision_amount1000_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_amount1000_join_parallel</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:parallelGateway id="parallel">
+      <bpmn:incoming>Flow_amount1000_join_parallel</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_notifyRequester</bpmn:outgoing>
+      <bpmn:outgoing>Flow_parallel_archiveDecision</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:sendTask id="notifyRequester" name="Notify requester">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_notifyRequester</bpmn:incoming>
+      <bpmn:outgoing>Flow_notifyRequester_parallel_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:serviceTask id="archiveDecision" name="Archive decision">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="archiveDecision_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_archiveDecision</bpmn:incoming>
+      <bpmn:outgoing>Flow_archiveDecision_parallel_join</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:parallelGateway id="parallel_join">
+      <bpmn:incoming>Flow_notifyRequester_parallel_join</bpmn:incoming>
+      <bpmn:incoming>Flow_archiveDecision_parallel_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_join_invoiceHandled</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:endEvent id="invoiceHandled" name="Invoice handled">
+      <bpmn:incoming>Flow_parallel_join_invoiceHandled</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_recordInvoice" sourceRef="Event_start" targetRef="recordInvoice" />
+    <bpmn:sequenceFlow id="Flow_recordInvoice_amount1000" sourceRef="recordInvoice" targetRef="amount1000" />
+    <bpmn:sequenceFlow id="Flow_amount1000_managerReviewsTheInvoice" name="Amount &gt;= 1000" sourceRef="amount1000" targetRef="managerReviewsTheInvoice">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.amountIn &gt;= 1000</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_amount1000_setDecision" name="Otherwise" sourceRef="amount1000" targetRef="setDecision" />
+    <bpmn:sequenceFlow id="Flow_managerReviewsTheInvoice_amount1000_join" sourceRef="managerReviewsTheInvoice" targetRef="amount1000_join" />
+    <bpmn:sequenceFlow id="Flow_setDecision_amount1000_join" sourceRef="setDecision" targetRef="amount1000_join" />
+    <bpmn:sequenceFlow id="Flow_amount1000_join_parallel" sourceRef="amount1000_join" targetRef="parallel" />
+    <bpmn:sequenceFlow id="Flow_parallel_notifyRequester" sourceRef="parallel" targetRef="notifyRequester" />
+    <bpmn:sequenceFlow id="Flow_parallel_archiveDecision" sourceRef="parallel" targetRef="archiveDecision" />
+    <bpmn:sequenceFlow id="Flow_notifyRequester_parallel_join" sourceRef="notifyRequester" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_archiveDecision_parallel_join" sourceRef="archiveDecision" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_parallel_join_invoiceHandled" sourceRef="parallel_join" targetRef="invoiceHandled" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_amount1000" bpmnElement="amount1000"><dc:Bounds x="488" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_amount1000_join" bpmnElement="amount1000_join"><dc:Bounds x="738" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_archiveDecision" bpmnElement="archiveDecision"><dc:Bounds x="938" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_invoiceHandled" bpmnElement="invoiceHandled"><dc:Bounds x="1188" y="344" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_managerReviewsTheInvoice" bpmnElement="managerReviewsTheInvoice"><dc:Bounds x="588" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_notifyRequester" bpmnElement="notifyRequester"><dc:Bounds x="938" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_parallel" bpmnElement="parallel"><dc:Bounds x="838" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_parallel_join" bpmnElement="parallel_join"><dc:Bounds x="1088" y="337" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_recordInvoice" bpmnElement="recordInvoice"><dc:Bounds x="338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setDecision" bpmnElement="setDecision"><dc:Bounds x="588" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_amount1000_join_parallel" bpmnElement="Flow_amount1000_join_parallel"><di:waypoint x="788" y="232" /><di:waypoint x="838" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_amount1000_managerReviewsTheInvoice" bpmnElement="Flow_amount1000_managerReviewsTheInvoice"><di:waypoint x="538" y="232" /><di:waypoint x="588" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_amount1000_setDecision" bpmnElement="Flow_amount1000_setDecision"><di:waypoint x="538" y="232" /><di:waypoint x="562" y="232" /><di:waypoint x="562" y="362" /><di:waypoint x="588" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_archiveDecision_parallel_join" bpmnElement="Flow_archiveDecision_parallel_join"><di:waypoint x="1038" y="232" /><di:waypoint x="1062" y="232" /><di:waypoint x="1062" y="362" /><di:waypoint x="1088" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_recordInvoice" bpmnElement="Flow_Event_start_recordInvoice"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_managerReviewsTheInvoice_amount1000_join" bpmnElement="Flow_managerReviewsTheInvoice_amount1000_join"><di:waypoint x="688" y="232" /><di:waypoint x="738" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_notifyRequester_parallel_join" bpmnElement="Flow_notifyRequester_parallel_join"><di:waypoint x="1038" y="362" /><di:waypoint x="1088" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_archiveDecision" bpmnElement="Flow_parallel_archiveDecision"><di:waypoint x="888" y="232" /><di:waypoint x="938" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_join_invoiceHandled" bpmnElement="Flow_parallel_join_invoiceHandled"><di:waypoint x="1138" y="362" /><di:waypoint x="1188" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_notifyRequester" bpmnElement="Flow_parallel_notifyRequester"><di:waypoint x="888" y="232" /><di:waypoint x="912" y="232" /><di:waypoint x="912" y="362" /><di:waypoint x="938" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_recordInvoice_amount1000" bpmnElement="Flow_recordInvoice_amount1000"><di:waypoint x="438" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setDecision_amount1000_join" bpmnElement="Flow_setDecision_amount1000_join"><di:waypoint x="688" y="362" /><di:waypoint x="712" y="362" /><di:waypoint x="712" y="232" /><di:waypoint x="738" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
