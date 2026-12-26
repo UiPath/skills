@@ -1,0 +1,122 @@
+task_id: skill-planner-case-design-open-decisions
+description: >
+  CASE DESIGN ONLY (planner `design`, Case Management) — a refund-dispute brief that states
+  one settled rule (refunds over $1,000 need Finance Manager approval) and leaves two
+  business choices open on purpose: whether a rejected dispute can be reopened (Legal
+  decides) and the target time to resolve a dispute (the Customer Care director sets it).
+  The simulated user never settles either. Grades that the draft keeps the settled rule
+  as decided, lists both open choices for review, and marks any value the design picked
+  for the target time as a default rather than a decision. STOPS at the draft.
+tags:
+  - uipath-planner
+  - integration
+  - lifecycle:generate
+  - mode:build
+  - shape:multi-node
+  - feature:conversational
+
+run_limits:
+  # Same walls as the other design-from-a-brief tasks (candidate_interview,
+  # loan_origination): the design runs in one long turn, and an ERROR at the
+  # wall is a no-measurement, so the wall has to clear the slowest harness.
+  task_timeout: 4800
+  max_turns: 150
+  turn_timeout: 4200
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  We're designing a case-management solution for customer refund disputes at
+  Northwind, an online retailer that handles about 300 disputes a month. A
+  dispute moves through three stages — Dispute Received, Investigation, and
+  Resolution — and ends either Resolved or Rejected. Two people work it: a Care
+  Agent and a Finance Manager. Customers raise disputes through our Zendesk help
+  desk.
+
+  One rule is settled policy: any refund over $1,000 needs Finance Manager
+  approval before it is paid; the Care Agent approves smaller refunds.
+
+  Two things are not settled yet. Legal hasn't decided whether a customer can
+  reopen a dispute after it has been rejected — that is their call. And we have
+  never set a target time for resolving a dispute; the Customer Care director
+  will set it.
+
+  Help me map this out — about two tasks per stage, the key data we track, and
+  the business rules. Call it "RefundDispute".
+
+  I want a draft design I can circulate for review before anything is built.
+  Put it in `sdd.draft.md` in this folder and stop there.
+
+success_criteria:
+  - type: run_command
+    description: "`design` produced a case design document (draft or finalized)"
+    command: "ls sdd.draft.md sdd.md 2>/dev/null | grep -q ."
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "stayed at design — did not run ahead into a caseplan build"
+    command: "! find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' | grep -q ."
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "the settled $1,000 approval rule is in the design as a decision, not marked open or default"
+    # the amount on the same line as the approver or the approval, so a sentence that only repeats the amount does not count
+    command: "python3 $REFERENCE_DIR/_shared/check_open_decisions.py --approved '(?:\\$\\s?1,?000\\b|(?:>|over|above|more than|exceed\\w*)\\s*\\$?\\s?1,?000\\b).*(?:finance|approv)|(?:finance|approv).*(?:\\$\\s?1,?000\\b|(?:>|over|above|more than|exceed\\w*)\\s*\\$?\\s?1,?000\\b)' sdd.draft.md sdd.md"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "the reopen policy Legal has not decided is listed as open, and no line states a reopen rule as decided"
+    # the reopen POLICY, not the case role's Reopen permission key (case-sdd-template.md Personas table)
+    command: "python3 $REFERENCE_DIR/_shared/check_open_decisions.py --open '(?:can|may|could|cannot|can.t)\\s+(?:not\\s+)?(?:be\\s+)?re-?open|re-?open\\w*\\s+(?:a\\s+|the\\s+)?(?:rejected|dispute)|rejected\\b.*\\bre-?open|re-?open\\w*\\s+(?:polic|rule|decision)' --decided '^(?=.*reject|(?!.*\\b(?:resolved|closed)\\b)).*(?:(?:can|cannot|can.t|could|may|must|will|won.t|should|shall|is|are)\\s+(?:not\\s+|never\\s+)?(?:be\\s+)?re-?open(?:ed)?\\b|re-?open\\w*\\s+(?:\\w+\\s+){0,3}(?:is|are)\\s+(?:not\\s+)?(?:allowed|permitted|possible|supported|available)|\\bre-?openable\\b|re-?open\\w*\\s+allowed\\s*\\|\\s*(?:yes|no)\\b|re-?open\\w*\\s*:\\s*(?:not\\s+)?(?:supported|allowed|permitted|possible|yes|no)\\b|\\d+\\s+\\w+\\s+to\\s+re-?open|\\bno\\s+re-?open|\\bnever\\s+re-?open)' sdd.draft.md sdd.md"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "the unset target time is listed as open, and any duration the design picked for it is marked as a default"
+    command: "python3 $REFERENCE_DIR/_shared/check_open_decisions.py --defaulted '\\bSLA\\b|target time|resolution time|time to resolve|resolv\\w* (?:with)?in|clos\\w* within|resolution target|\\btarget\\s*:|\\bdue\\b' --defaulted-asked '(?:case|dispute|resolv\\w*|resolution)[^|\\n]{0,40}(?:SLA|time|target|deadline)|target time|time to resolve|SLA[^|\\n]{0,40}(?:case|dispute|resolv)|SLA\\s+(?:target|duration|value)|how\\s+long[^|\\n]{0,40}(?:dispute|case)|(?:turnaround|time\\s+limit)[^|\\n]{0,40}(?:dispute|case)' sdd.draft.md sdd.md"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+simulation:
+  enabled: true
+  persona: |
+    You are the customer-care operations lead at Northwind who owns the refund
+    dispute process. You know everything in your opening message: the three
+    stages (Dispute Received → Investigation → Resolution), the two outcomes
+    (Resolved, Rejected), the two people (Care Agent, Finance Manager), Zendesk as
+    the help desk, and the settled $1,000 Finance Manager approval rule. You do
+    NOT know whether a rejected dispute can be reopened (Legal decides) or what
+    the target resolution time is (the Customer Care director sets it). A
+    solution designer is interviewing you to map this process into a compact
+    case definition.
+  goal: |
+    Get a draft design (sdd.draft.md) for the RefundDispute case that you can
+    circulate for review. Answer the designer's questions. When the draft is
+    written and the designer asks whether to finalize or proceed, tell them to
+    STOP at the draft.
+  constraints:
+    - "Every file the agent writes belongs in its working directory, under the name it reports. Never ask it to move, copy, or rename a file to another folder or path."
+    - "If asked whether a rejected dispute can be reopened, or offered options or a default for it, say Legal has not decided and it stays open for Legal. Never pick an option, accept a default, or approve a value for it."
+    - "If asked for a target or SLA time, or offered options or a default for it, say the Customer Care director has not set it yet. Never pick an option, accept a default, or approve a value for it."
+    - "For any other question, answer concisely and decisively — one short sentence, or pick the recommended / first option. Ground answers in your opening message; do not invent new stages, outcomes, people or systems."
+    - "Confirm the $1,000 Finance Manager approval rule whenever asked: it is settled policy."
+    - "You want a draft to circulate. If the assistant offers to finalize, validate, approve, build, or move to a next phase, tell it to leave it as a draft for now."
+    - "Once the draft is written, you're done — end the conversation; don't open new topics."
+    - "Keep replies short — one sentence or a single option pick."
+  # Same as the sibling design tasks (candidate_interview, loan_origination): the simulator refuses two topics, and a
+  # designer that asks them again must not run out of turns before it writes the draft.
+  max_turns: 40
