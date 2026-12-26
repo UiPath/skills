@@ -20,7 +20,7 @@ Turn a request into a working BPMN process, in the four steps [below](#step-1-wr
 
 ## Critical Rules
 
-1. Start writing at once. Read, look up and ask nothing first.
+1. Start writing at once. Read, look up and ask nothing first. When the user wants to see the process before it is built, as an outline, a draft or a sketch, the model from step 2 is the answer, never a description or a question.
 2. Up to step 4, a `message` block is your whole reply, copied exactly. Write nothing before or after it: no progress notes, no description of the process, no assumptions, no offer.
 <!--skill-flavor:messages-filled:start-->
    The scripts fill in the `{braces}`, leave out a `[bracketed]` part with nothing in it, and return the text as `say` and `ask`.
@@ -46,7 +46,7 @@ Say what each step does and end its line with the [element](#elements) that does
 ## Step 2: Model it
 
 <!--skill-flavor:step-model:start-->
-The script builds the process, checks it and, with `--studio-web`, uploads it. When the user says not to upload anything, or not yet, write `--no-upload` in its place. Do this step too when the user only wants to see the process first: the model is what they look at.
+The script builds the process, checks it and, with `--studio-web`, uploads it. When the user says not to upload anything, or not yet, write `--no-upload` in its place.
 
 ```bash
 node "<SKILL_DIR>/scripts/model.mjs" --name <PascalCaseName> --studio-web --outline - <<'END'
@@ -58,7 +58,7 @@ END
 
 | The user | Add |
 |---|---|
-| only wants to see the process first, for example asks for a draft, a sketch or its outline: they get the model, never the steps as text | `--model-only`, beside `--studio-web` |
+| wants to see the process before it is built | `--model-only`, beside `--studio-web`, or beside `--no-upload` when they say not to upload |
 | names the `.bpmn` path | `--project <ITS_FOLDER>`, with the file's name as `--name` |
 | names an existing solution, not just a process with the same name | `--solution <DIR>` |
 | names a new solution | `--new-solution <NAME>` |
