@@ -15,14 +15,15 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { all, checkOutline } from './elements.mjs';
 import { binder, place as placed } from './bind.mjs';
 import { cloud, editedStop } from './cloud.mjs';
-import { cycle, emit } from './emit.mjs';
+import { emit } from './emit.mjs';
 import { blank } from './recipes.mjs';
 import { elementList } from './list.mjs';
 import { kindOf, lookup, need } from './lookup.mjs';
 import { messages } from './messages.mjs';
-import { parse, schedule, short, tree } from './outline.mjs';
-import { done, misread, plan, returning, toAssign, uncaught } from './plan.mjs';
+import { parse, short, tree } from './outline.mjs';
+import { done, misread, placeholders, plan, returning, toAssign, uncaught } from './plan.mjs';
 import { earlier } from './record.mjs';
+import { cycle, schedule, unreadable } from './times.mjs';
 import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
 
 const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
@@ -70,12 +71,12 @@ let who;
 const account = () => (who ??= run(['login', 'status', '--output', 'json']).then(({ data: d }) => (d.Status === 'Logged in' ? createHash('sha256').update(JSON.stringify([opt.profile ?? was?.profile, d.BaseUrl, d.Organization, d.OrganizationName, d.Tenant, d.TenantName, d.UserId, d.UserEmail])).digest('hex').slice(0, 16) : null)));
 const t0 = now(), list = await elementList(run);
 // tags are checked even when a line could not be read, so one rerun fixes everything
-const unknown = {}, errors = [...o.errors, ...checkOutline(ir, list, unknown), ...misread(ir), ...uncaught(ir), ...returning(ir)];
+const unknown = {}, errors = [...o.errors, ...checkOutline(ir, list, unknown), ...ir.starts.filter((s) => s.target?.def === 'bpmn:TimerEventDefinition').map(unreadable).filter(Boolean), ...misread(ir), ...uncaught(ir), ...returning(ir), ...placeholders(ir)];
 if (errors.length) {
   const at = (e) => Number(/^line (\d+)/.exec(e)?.[1]) || 0;
   fail('outline', 'Fix each line below, then run the same command once more. Lines count from the "when" line.', { lines: errors.sort((a, b) => at(a) - at(b)), ...(Object.keys(unknown).length ? { available: unknown } : {}) });
 }
-for (const s of ir.starts) if (s.target.def === 'bpmn:TimerEventDefinition') { const at = schedule(s.trigger); s.cycle = cycle(at, s.label, ir.startTimes); s.days = at?.days; }
+for (const s of ir.starts) if (s.target.def === 'bpmn:TimerEventDefinition') { const at = schedule(s.trigger); s.cycle = cycle(at, s.label, ir.startTimes); s.days = at.days; s.only = at.only; }
 step('Check the outline', t0);
 
 
@@ -191,7 +192,7 @@ async function stop(stage, detail) {
   if (p.failed) fail('scaffold', 'Creating the project failed.', { detail: p.failed });
   if (!was) await note(p);
   if (was) { writeFileSync(source, last.source); writeFileSync(join(p.dir, `${ir.name}.bpmn`), last.bpmn); await run(['maestro', 'bpmn', 'refresh', p.dir, '--output', 'json']); fail(stage, `${stage} failed. The project is as it was.`, { detail, next: 'Fix the outline, then run the same command once more.' }); }
-  fail(stage, `${stage} failed.`, { detail, project: p.dir, source, next: 'When the detail is about something the outline says, fix the outline and run the same command once more. Else fix the source, then run finish.mjs --name <Name>.' });
+  fail(stage, `${stage} failed.`, { detail, project: p.dir, source, next: 'When the detail is about something the outline says, fix the outline and run the same command once more. Else fix the source, then run finish.mjs --name <Name>, and no compile of your own: without its layout the file cannot be opened.' });
 }
 async function build() {
   writeFileSync(source, emit(ir, seed, reserved));

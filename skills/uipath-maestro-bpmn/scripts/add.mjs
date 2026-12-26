@@ -14,7 +14,7 @@ import { elementList } from './list.mjs';
 import { parse, short, tree } from './outline.mjs';
 import { kindOf } from './lookup.mjs';
 import { messages } from './messages.mjs';
-import { done, misread, plan, toAssign } from './plan.mjs';
+import { done, misread, placeholders, plan, toAssign } from './plan.mjs';
 import { blank } from './recipes.mjs';
 import { insert, scan } from './splice.mjs';
 import { fail, options, runner } from './uip.mjs';
@@ -44,7 +44,7 @@ if (ended(ir.paths[0].steps)) fail('outline', 'Every path of the new steps ends,
 
 const source = readFileSync(edited, 'utf8'), was = scan(source), at = was.place(opt.after, opt.before);
 if (at.error) fail('place', at.error, at.choices ? { choices: at.choices } : {});
-const misreads = misread(ir, was.held);
+const misreads = [...misread(ir, was.held), ...placeholders(ir)];
 if (misreads.length) fail('outline', FIX, { lines: misreads.map(shift) });
 Object.assign(ir, { held: was.held, ids: was.ids, loops: was.loops, inner: at.inner });
 const binds = binder(run, cwd, { solution: solutionOf(dirname(bpmn)), self: name }), wrong = all(ir).some((s) => s.bind) ? await binds.bind(ir) : [];
@@ -81,6 +81,15 @@ if (!merged.ok) await back('Merge', merged.detail);
 // adding steps takes no shape away; a merge that did has lost the user's layout, which a new one would only cover up
 const shapes = (f) => (readFileSync(f, 'utf8').match(/<bpmndi:BPMNShape\b/g) ?? []).length;
 if (shapes(bpmn) < shapes(last)) await back('Merge', 'The merge removed shapes from the diagram.');
+// Merge puts what was added below the rest, since the user may have moved things. When nobody did, and the diagram is still the
+// one `format` draws, the whole process is drawn again with the new steps in their place.
+const DIAGRAM = /<bpmndi:BPMNDiagram\b[^]*<\/bpmndi:BPMNDiagram>/, diagram = (xml) => (DIAGRAM.exec(xml)?.[0] ?? '').replace(/\s+/g, ' '), bare = join(temp, 'bare.bpmn');
+const redrawn = async (xml) => { writeFileSync(bare, xml.replace(DIAGRAM, '')); return (await act(['format', bare])).ok ? readFileSync(bare, 'utf8') : ''; };
+const old = readFileSync(last, 'utf8');
+if (diagram(old) && diagram(await redrawn(old)) === diagram(old)) {
+  const now = readFileSync(bpmn, 'utf8'), whole = await redrawn(now), drawn = (xml) => [...diagram(xml).matchAll(/\sbpmnElement="([^"]+)"/g)].map((m) => m[1]).sort().join();
+  if (whole && drawn(whole) === drawn(now)) writeFileSync(bpmn, whole);
+}
 // merge draws what was added and keeps the rest; only a file that had no diagram, or a gap in it, needs a layout. Without a
 // diagram nothing else is checked, so the process as it was is laid out too before the two are compared.
 const drawn = async (stop) => {
