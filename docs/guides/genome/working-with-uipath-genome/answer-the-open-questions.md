@@ -16,7 +16,7 @@ A genome keeps its questions in two lists:
 | --- | --- | --- |
 | Asks for | A value: an address, a folder, a name, a limit | A choice: what the automation should do |
 | Cited as | `CQ3` | `D3` |
-| Until answered | Built with its default. A default of `none`, or "not in the export", means the run needs the answer: the build asks it, and a setting left open is built empty, so the run stops on it | The build waits. What stands after `builds now:`, `recommended:`, `reading:` or `until answered:` is what the genome describes until then |
+| Until answered | Built with its default. A default of `none`, or "not in the export", means an answer is needed: the build waits for a constant's. It asks for a setting's, and builds one left open empty, so the run stops on it | The build waits. What stands after `builds now:`, `recommended:`, `reading:` or `until answered:` is what the genome describes until then |
 | Answered by | The environment's owners for a setting, the process owner for a constant | The role the entry names |
 
 A genome extracted from an existing automation asks a value only when the source leaves it open: it differs per environment, it is missing from the export, the source never faced the choice, or the source reads it from its own configuration store. Every other value the source states is written where it acts, as a fact.
@@ -26,7 +26,7 @@ Open Decisions come in four tiers, ordered by what a wrong guess costs:
 | Tier | What it decides | What the genome describes until someone answers | Does the build wait for it? |
 | --- | --- | --- | --- |
 | Business outcome | What is written to a system, what is sent and to whom, which item is worked or skipped, an amount | What stands after `builds now:`. Nothing is recommended: the owner decides | Yes |
-| Run behaviour | How a run counts, retries, recovers, stops, logs or reports | The recommended option, which is the evident intent | Yes |
+| Run behaviour | How a run counts, retries, recovers, stops, logs or reports | What stands after `builds now:`, otherwise the recommended option, which is the evident intent | Yes |
 | Reading | A point the agent inferred that changes no outcome of its own: a purpose, a name, a format | The agent's reading | Yes, except a point the agent can check on the application, which it settles itself |
 | Material | A file or object the build needs and nobody supplied | What the automation would do without it: a placeholder, or a stop | Yes |
 

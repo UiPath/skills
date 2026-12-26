@@ -69,7 +69,7 @@ A trailer after the parenthesis, such as `— SDD Build Assumption A2`, stays in
 ### What settles an entry
 
 The answer of the person its `answered by:` names settles it, given knowing what the automation will then do:
-1. **The question is theirs to judge:** in their words, with what each option does to one real case from their files ("May's invoice: booked with nothing to compare it to, or held until you type April's amounts"). Each business outcome is a question of its own; readings and run behaviours go in one list of plain statements to confirm or correct. A technical choice (a timeout, a log level, how a locked file is retried) is no entry: the genome decides it.
+1. **The question is theirs to judge:** in their words, with what each option does to one real case from their files ("order 1042 has no delivery date: shipped with the others, or held until somebody gives one"). Each business outcome is a question of its own; readings and run behaviours go in one list of plain statements to confirm or correct. A technical choice (a timeout, a log level, how a locked file is retried) is no entry: the genome decides it.
 2. **The answer is checked** against the request, the files and the other answers; one that contradicts them goes back with both statements. An answer in the person's own words is said back as what the automation will do; an option taken as shown needs no saying back.
 3. **"I don't know", "you choose" and "use the defaults" settle nothing alone.** Name the option you would take and what it does to that real case, and ask for a yes. Without one, ask who knows; the entry stays open for that person.
 

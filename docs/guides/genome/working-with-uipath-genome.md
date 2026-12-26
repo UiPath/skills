@@ -51,7 +51,7 @@ Use a genome to:
 
 *Who does what in the five steps*
 
-Blue boxes are your turns. Answer the questions ahead, in the SDD and in the readiness file [when you prepare](working-with-uipath-genome/answer-the-open-questions.md#answer-the-builds-own-questions-ahead-optional), and the build has little left to ask. Say "take the defaults" in the build request and it asks nothing, as long as no decision of the genome is open. With one open, it stops and names who has to answer.
+Blue boxes are your turns. Answer the questions ahead, in the SDD and in the readiness file [when you prepare](working-with-uipath-genome/answer-the-open-questions.md#answer-the-builds-own-questions-ahead-optional), and the build has little left to ask. Say "take the defaults" in the build request and it asks only what has no default: the decisions still open in the genome, and any constant without a value. With nobody there to answer them, it stops and names who has to.
 
 ## Three things hold in every run
 

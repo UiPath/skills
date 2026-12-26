@@ -73,7 +73,7 @@ Never search for resources or preferences the user did not give. A preferences f
 
 ### Step 2 — Inventory
 
-One command writes the readings and prints the inventory: projects, readings with their sizes and line numbers, entry points and those named but not there, workflows no entry point reaches, calls whose workflow the source lacks or whose path is computed at run time, projects a solution lists outside `<SOURCE_ROOT>`.
+One command writes the readings and prints the inventory: projects, readings with their sizes and line numbers, entry points and those named but not there, workflows no entry point reaches, calls whose workflow the source lacks or whose path is computed at run time, projects a solution lists outside `<SOURCE_ROOT>`, files it could not read.
 
 ```bash
 SCRIPT read "<SOURCE_ROOT>" --out "<WORK_DIR>"                      # a UiPath source
@@ -158,13 +158,13 @@ A finding that the source misbehaves is a suspected defect until [defect-verific
 | Platform resources (queues, assets, buckets, connections) | 0 | 1-2 | 3+ |
 | Human-in-the-loop waits | 0 | — | 1+ |
 
-Count only the rows that apply: the composite UI row is left out for a component that drives no UI, the test row for one that is not a test component, the workflow row for one that is. Take the middle level of the counted rows, ordered simple to complex, the lower of the two middle ones when the count is even (2 simple, 1 medium, 2 complex → medium). A **test component** is rated by its test cases and the checkpoints they assert; a **library** by its public workflows, counted as its workflow files, with the library as one entry point. Neither takes the population matrix's step minimums ([genome-format-guide.md § Population Matrix](../shared/genome-format-guide.md)). Process genomes: [genome-format-guide.md § Complexity](../shared/genome-format-guide.md).
+Count only the rows that apply: the composite UI row is left out for a component that drives no UI, the test row for one that is not a test component, the workflow row for one that is. Take the middle level of the counted rows, ordered simple to complex, the lower of the two middle when the count is even (2 simple, 1 medium, 2 complex → medium). A **test component** is rated by its test cases and the checkpoints they assert; a **library** by its public workflows, counted as its workflow files, with the library as one entry point. Neither takes the population matrix's step minimums ([genome-format-guide.md § Population Matrix](../shared/genome-format-guide.md)). Process genomes: [genome-format-guide.md § Complexity](../shared/genome-format-guide.md).
 
 ### Step 8 — Write
 
-Write every genome file in one message with the file-write tool, since a shell can refuse a command of that length, each named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md)): the process genome when there is one, then each component genome, every template section present; a set too long for one reply goes out in several. The readings are the draft: settle what a section states and write it in the file, with no list or draft made first.
+Write every genome file in one message with the file-write tool, since a shell can refuse a command of that length, each named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md)): the process genome when there is one, then each component genome, every template section present; a set too long for one reply goes in several. The readings are the draft: settle what a section states and write it in the file, with no list or draft made first.
 
-**Every line that states source behaviour ends with the source lines it rests on**, `{@12-18,40}`: step headings and substeps, rules, handlers, table rows, Configuration Questions, the evidence policy and the Source Map rows of dead and unused code. A line resting on several places names them all; a statement no single line shows has none. A fact the source leaves unreadable is written from the best evidence, flagged `*[Inferred]*` and named in the Source Map. Write each statement from its lines at that moment — every condition, operand, boundary, default and literal they hold ([extracted-genome-guide.md § Source values](../shared/extracted-genome-guide.md)) — since the reference is the claim that nothing in them was lost. A step also says what its lines mean together and none of them shows: what follows when what it reads is empty, missing, malformed or several; what nothing checks, a record or file of an earlier run included; what a failure or a repeat leaves behind; what it receives and never uses. A numbered line the genome rightly leaves out goes to `<WORK_DIR>/left-out.txt` as `<LINES>: <reason>`, written in the same message: a value no step reads, an argument handed on unchanged, a wrapper with no content, a part Step 3 leaves out. A new `read` into the same folder sets the file aside, since its numbers no longer hold.
+**Every line that states source behaviour ends with the source lines it rests on**, `{@12-18,40}`: steps and substeps, never a `#` heading, rules, handlers, table rows, Configuration Questions, the evidence policy and the Source Map rows of dead and unused code. A line resting on several places names them all; a statement no single line shows has none. A fact the source leaves unreadable is written from the best evidence, flagged `*[Inferred]*` and named in the Source Map. Write each statement from its lines at that moment — every condition, operand, boundary, default and literal they hold ([extracted-genome-guide.md § Source values](../shared/extracted-genome-guide.md)) — since the reference is the claim that nothing in them was lost. A step also says what its lines mean together and none of them shows: what follows when what it reads is empty, missing, malformed or several; what nothing checks, a record or file of an earlier run included; what a failure or a repeat leaves behind; what it receives and never uses. A numbered line the genome rightly leaves out goes to `<WORK_DIR>/left-out.txt` as `<LINES>: <reason>`, written in the same message: a value no step reads, an argument handed on unchanged, a wrapper with no content, a part Step 3 leaves out. A new `read` into the same folder sets the file aside, since its numbers no longer hold.
 
 Beside the format guides' section rules:
 
@@ -182,8 +182,6 @@ Fill every row [extracted-genome-guide.md § Source Map](../shared/extracted-gen
 - a UiPath source: Step 11's command names each step-table path and data set no file has and each entry point, public library workflow or registered test case no genome names; it is named in its row or in `Not covered`;
 - an edit with no reading at hand: search the source for each name and path the edited rows hold;
 - a framework export: take the names from the source guide's inventory, run into `<WORK_DIR>`; pass the two files the pack's `data` command writes to Step 11's and Step 12's commands (`--processes`, `--recordsets`), which resolve every step table against them.
-
-No catalog is written beside the genome.
 
 ### Step 10 — Refactor questions
 
@@ -211,8 +209,9 @@ One run prints everything a script can find, the strict check of [SKILL.md § Ch
 |---|---|
 | `OPEN` — source lines no statement names | Write what they do, or give the reason in `left-out.txt`. A reference added to a statement that does not carry the line is a false claim |
 | `TEXT` — a text the source writes, shows or compares that no genome holds as spelled | Write it as spelled; leave it when the genome quotes it with the inserted values named in braces, or the text embeds an activity name or path: then quote it in its step's Source Map row |
-| `Table lines no statement names` — a document's table rows beside one that is named | Confirm each belongs to the named row, else write its statement |
-| `STEP TABLE`, `ENTRY` | Fix the row (Step 9) |
+| `WIDE` — lines that only a statement on more than 15 lines names | Confirm it says what each line does, else write what it leaves out |
+| `NOT READ` — files the script could not read | Read and compare each yourself |
+| `REFERENCE`, `STEP TABLE`, `ENTRY` | Fix the reference, or the row (Step 9) |
 | `FAIL` | Fix the form |
 | `CHECK <file>`, once none of the above is left; a part's notes get none | A reader for each file, below |
 | `CHANGED <file>`, in a later round | Read it yourself and judge each statement against its lines, since a fix can state something the source does not do |

@@ -48,9 +48,9 @@ When you build into an existing project, the build copies it first, so the repor
 
 ## With nobody to answer
 
-Say "Build `<name>-genome.md`, take the defaults". The build asks nothing and takes the default of every value and the recommended option of each of its own questions, and the report lists each one it took. Before you choose this:
+Say "Build `<name>-genome.md`, take the defaults". The build takes the default of every value and the recommended option of each of its own questions, and the report lists each one it took. Before you choose this:
 
-- The genome's open decisions have to be answered first. With one still open, the build writes the readiness file, names who has to answer, and stops.
+- The genome's open decisions, and any constant whose default is `none` or "not in the export", have to be answered first. The build asks them if you are there. If nobody is, it writes the readiness file, names who has to answer, and stops.
 - Nothing is created in the tenant unless your request allows it ("you may create the resources in the tenant"). Without that, every resource is an open item.
 - Nothing is deployed. The deploy question is never answered by a default.
 

@@ -48,7 +48,7 @@ Add to any of them: the paths of your documents, data and preferences file ([Gat
 | You want to | Say | Then |
 | --- | --- | --- |
 | Build | "Build `<name>-genome.md`" | It asks what the files leave open, builds, and asks whether to deploy |
-| Build with nobody to answer | "Build `<name>-genome.md`, take the defaults" | It asks nothing. With a decision of the genome still open, it builds nothing and names who has to answer. Nothing is created in the tenant unless the request allows it, and nothing is deployed |
+| Build with nobody to answer | "Build `<name>-genome.md`, take the defaults" | It asks nothing that has a default. With a decision of the genome still open, or a constant without a value, it builds nothing and names who has to answer. Nothing is created in the tenant unless the request allows it, and nothing is deployed |
 | Build on another machine than the one prepared | "Build `<name>-genome.md`" on that machine | The file's answers hold; a question whose options differ there is asked again |
 | Fix what the report left | "Fix them" | Each fixed, what it touched re-run |
 | Change an automation built from a genome | The change, in plain words, then build again naming the projects built before | The build changes them in place, and the report lists every change made to them |

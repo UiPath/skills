@@ -1197,7 +1197,7 @@ def test_a_time_and_a_date_read_as_the_workbook_shows_them(tmp_path):
     root = make(tmp_path / "Bot", {"Since1900.xlsx": raw_workbook(cells), "Since1904.xlsx": raw_workbook(cells, '<workbookPr date1904="1"/>')})
     text = read(root, tmp_path / "work")[1]["Bot"]
     first, second = text.split("## Since1900.xlsx")[1].split("## Since1904.xlsx")
-    assert re.findall(r"^\d+\s+(.*)$", first, re.M) == ["09:00", "2017-09-22", "2017-09-22 12:00:00", "1900-01-01", "00:00"], first
+    assert re.findall(r"^\d+\s+(.*)$", first, re.M) == ["1", "09:00", "2017-09-22", "2017-09-22 12:00:00", "1900-01-01", "00:00"], first
     assert "2021-09-23\n" in second and "2021-09-23 12:00:00" in second and "09:00" in second, second
 
 
@@ -1293,3 +1293,263 @@ def test_a_decision_table_s_drawing_is_left_out(tmp_path):
     write(tmp_path / "Bot", {"project.uiproj": '{"Name": "Bot", "ProjectType": "ProcessOrchestration"}', "Price.dmn": dmn})
     text = "\n".join(read(tmp_path / "Bot", tmp_path / "work")[1].values())
     assert "amount * 2" in text and "Bounds" not in text, text
+
+
+def invoke_post(arguments, wrap=lambda inside: inside):
+    return ('<ui:InvokeWorkflowFile DisplayName="Call" WorkflowFileName="Post.xaml"><ui:InvokeWorkflowFile.Arguments>'
+            f'{wrap(arguments)}</ui:InvokeWorkflowFile.Arguments></ui:InvokeWorkflowFile>')
+
+
+def handed(name, value, kind="In", of="x:String"):
+    return f'<{kind}Argument x:TypeArguments="{of}" x:Key="{name}">{value}</{kind}Argument>'
+
+
+@pytest.mark.parametrize("value, printed", [
+    ("Production", 'in_Env <- "Production"'), ("in_Env", 'in_Env <- "in_Env"'),
+    ('<Literal x:TypeArguments="x:String" Value=" | " />', 'in_Env <- " | "'), ('<Literal x:TypeArguments="x:String" Value="" />', 'in_Env <- ""'),
+    ('<CSharpValue x:TypeArguments="x:String">"A" + env</CSharpValue>', 'in_Env <- "A" + env')])
+def test_a_text_or_an_expression_handed_to_a_workflow_is_numbered_as_what_it_is(tmp_path, value, printed):
+    text = read(make(tmp_path / "Bot", {"Main.xaml": xaml(invoke_post(handed("in_Env", value))), "Post.xaml": says("Hi")}), tmp_path / "work")[1]["Bot"]
+    assert any(printed in line for line in numbered(text).values()), text
+
+
+@pytest.mark.parametrize("value, printed", [("[env]", "in_Env <- [env]"), ("[out_Env]", "in_Env <- [out_Env]"), ("[in_Env]", "Arguments(in_Env)"), ("", "in_Env <- (not set)"),
+                                             ('<CSharpValue x:TypeArguments="x:String">env</CSharpValue>', "in_Env <- env")])
+def test_a_call_that_only_hands_variables_over_has_no_number(tmp_path, value, printed):
+    text = read(make(tmp_path / "Bot", {"Main.xaml": xaml(invoke_post(handed("in_Env", value))), "Post.xaml": says("Hi")}), tmp_path / "work")[1]["Bot"]
+    assert printed in text and not any('"Call"' in line for line in numbered(text).values()), text
+
+
+def test_an_empty_text_an_unset_value_and_a_variable_are_told_apart(tmp_path):
+    body = assign("[a]", '<Literal x:TypeArguments="x:String" Value="" />') + assign("[b]", "") + assign("[c]", "customer") + assign("[d]", '<CSharpValue x:TypeArguments="x:String">customer</CSharpValue>')
+    text = read(make(tmp_path / "Bot", {"Main.xaml": xaml(body)}), tmp_path / "work")[1]["Bot"]
+    for line in ('[a] := ""', "[b] := (not set)", '[c] := "customer"', "[d] := customer"):
+        assert line in text, (line, text)
+
+
+def test_arguments_an_older_file_wraps_keep_their_names_and_directions(tmp_path):
+    inside = handed("in_Amount", "[1250.00]", of="x:Double") + handed("out_IsValid", "[isValid]", "Out", "x:Boolean")
+    wrapped = invoke_post(inside, lambda a: f'<scg:Dictionary xmlns:scg="g" x:TypeArguments="x:String, Argument">{a}</scg:Dictionary>')
+    text = read(make(tmp_path / "Bot", {"Main.xaml": xaml(wrapped), "Post.xaml": says("Hi")}), tmp_path / "work")[1]["Bot"]
+    assert "Arguments(in_Amount <- [1250.00]; out_IsValid -> [isValid])" in text, text
+
+
+UIX = 'xmlns:uix="http://schemas.uipath.com/workflow/activities/uix"'
+
+
+def test_what_a_click_verifies_and_the_only_selector_of_a_target_are_told(tmp_path):
+    target = lambda more: f'<uix:TargetAnchorable {more} Guid="g1" ContentHash="h1" />'
+    click = (f'<uix:NClick {UIX} DisplayName="Save"><uix:NClick.Target>{target("""SearchSteps="FuzzySelector" FuzzySelectorArgument="&lt;webctrl aaname='Save' /&gt;" """)}</uix:NClick.Target>'
+             '<uix:NClick.VerifyOptions><uix:VerifyExecutionOptions Mode="Appears" Retry="True" Timeout="12" Version="V2"><uix:VerifyExecutionOptions.Target>'
+             f'{target("""SearchSteps="Selector" FullSelectorArgument="&lt;webctrl id='saved' /&gt;" FuzzySelectorArgument="&lt;webctrl id='other' /&gt;" """)}</uix:VerifyExecutionOptions.Target></uix:VerifyExecutionOptions></uix:NClick.VerifyOptions></uix:NClick>')
+    text = read(make(tmp_path / "Bot", {"Main.xaml": xaml(click)}), tmp_path / "work")[1]["Bot"]
+    line = next(line for line in numbered(text).values() if "NClick" in line)
+    for part in ("Mode=Appears", "Retry=True", "Timeout=12", "id='saved'", "aaname='Save'"):
+        assert part in line, (part, line)
+    assert "id='other'" not in line and "V2" not in line and "h1" not in line
+
+
+def test_a_condition_in_a_text_element_of_its_own_is_told(tmp_path):
+    inside = ('<CSharpValue x:TypeArguments="x:Boolean"><CSharpValue.Result><OutArgument x:TypeArguments="x:Boolean" /></CSharpValue.Result>'
+              '<x:String xml:space="preserve">total &gt; 500 &amp;&amp;\n  open</x:String></CSharpValue>')
+    text = read(make(tmp_path / "Bot", {"Main.xaml": xaml(invoke_post(handed("in_Big", inside, of="x:Boolean"))), "Post.xaml": says("Hi")}), tmp_path / "work")[1]["Bot"]
+    assert any("in_Big <- total > 500 && ⏎ open" in line for line in numbered(text).values()), text
+
+
+def test_a_value_in_a_form_no_line_knows_is_told_on_its_activity_s_line(tmp_path):
+    body = '<ui:Send DisplayName="Send it"><ui:Send.Policy><ui:Policy Mode="Strict"><ui:Policy.Limits><ui:Limit Top="7" /></ui:Policy.Limits></ui:Policy></ui:Send.Policy></ui:Send>'
+    text = read(make(tmp_path / "Bot", {"Main.xaml": xaml(body)}), tmp_path / "work")[1]["Bot"]
+    assert "Mode=Strict" in text and "Top=7" in text, text
+
+
+# What a change to a value of a workflow does to its reading, each kind of value (element and property) once.
+MUTATE = """
+const { readXaml, parseXml } = await import(process.argv[1]); const { readFileSync } = await import("node:fs");
+const lines = (s) => readXaml(s).map((l) => `${l.must} ${l.depth} ${l.text}`).join("\\n"), seen = new Set(), silent = {}; let tried = 0;
+const other = (v) => /^(True|False)$/.test(v) ? (v === "True" ? "False" : "True") : /^\\[[^]*\\]$/.test(v) ? `${v.slice(0, -1)}Qz]` : /^\\{x:/.test(v) || !v.trim() ? null : /^\\d+$/.test(v) ? `${v}7` : `${v}Qz`;
+for (const file of process.argv.slice(2)) {
+  const source = readFileSync(file, "utf8"), before = lines(source);
+  const change = (kind, from, to, value) => { const next = other(source.slice(from, to)); if (next === null || seen.has(kind)) return; seen.add(kind); tried++; if (lines(source.slice(0, from) + next + source.slice(to)) === before) silent[kind] = value.slice(0, 60); };
+  const walk = (node) => { if (/CommentOut$/.test(node.name)) return;
+    for (const [name, value, from, to] of node.attrs) change(`${node.name} @${name}`, from, to, value);
+    if (node.text.trim() && node.pieces.length === 1 && !/[<&]/.test(source.slice(...node.pieces[0]))) change(`${node.name} text`, ...node.pieces[0], node.text.trim());
+    node.children.forEach(walk); };
+  walk(parseXml(source));
+}
+console.log(JSON.stringify({ tried, silent }));
+"""
+# The kinds that say nothing about behaviour. Another one is either printed or belongs here with a reason.
+LET_GO = [r"@(xmlns|sap|sap2010|mc|mva)(:|$)", r"@x:(Class|Name)$", r"^(sap|sap2010|av|mva):", r"^(scg|sco):\w+ @",  # namespaces, the designer's own data and ids, lists
+          r"@x:TypeArguments$", r"^x:(Boolean|Double|Int32|String) @x:Key$", r"^x:(Boolean|Double|Int32) ", r"^(x:String|AssemblyReference) text$", r"@xml:space$", r":BackupSlot @", r"@DisplayName$",  # types; view state; imported namespaces; what the designer keeps of a mode not chosen; names of settings objects
+          r"@(ScopeGuid|ScopeIdentifier|Guid|ContentHash|Reference|Version|DesignTime\w+|HealingAgentBehavior|InformativeScreenshot|FuzzySelectorArgument|IconBase64|BrowserURL|TextMethod)$",  # the recording
+          r"^uix?:Target\w* @Id$", r"^x:Property @sap2010:"]
+
+
+def test_a_change_to_any_value_of_a_workflow_shows_in_its_reading():
+    folders = ["uipath-troubleshoot", "uipath-review", "uipath-activity-migrator"]
+    files = [p for f in folders for p in sorted((REPO / "tests" / "tasks" / f).rglob("*.xaml")) if 2_000 < p.stat().st_size < 60_000][::2][:140]
+    r = subprocess.run(["node", "--input-type=module", "-e", MUTATE, READING.as_uri(), *map(str, files)], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    told = json.loads(r.stdout)
+    unseen = {k: v for k, v in told["silent"].items() if not any(re.search(p, k) for p in LET_GO)}
+    assert told["tried"] > 500 and not unseen, (told["tried"], unseen)
+
+
+def test_a_note_the_project_wrote_on_a_framework_line_is_told(tmp_path):
+    main = (REFX / "Main.xaml").read_text(encoding="utf-8")
+    note = re.search(r'Annotation\.AnnotationText="([^"]{40,})"', main)[1]
+    noted = main.replace(note, "Invoices above 5000 EUR wait for the controller", 1)
+    told = [read_project_with(tmp_path / name, text) for name, text in (("Shipped", main), ("Noted", noted))]
+    assert "wait for the controller" in told[1] and "wait for the controller" not in told[0]
+
+
+def read_project_with(root, main):
+    shutil.copytree(REFX, root)
+    (root / "Main.xaml").write_text(main, encoding="utf-8")
+    return "\n".join(read(root, root.parent / f"{root.name}-work")[1].values())
+
+
+def test_a_library_s_private_workflow_is_no_entry_and_one_left_out_of_the_package_is_told(tmp_path, example):
+    options = {"outputType": "Library", "libraryOptions": {"privateWorkflows": ["Helper.xaml"]}, "processOptions": {"ignoredFiles": ["Old.xaml"]}}
+    root = make(tmp_path / "Bot", {"Main.xaml": says("Hi"), "Helper.xaml": says("Help"), "Old.xaml": says("Old")}, designOptions=options)
+    out, texts = read(root, tmp_path / "work")
+    assert "## Helper.xaml (private workflow)" in texts["Bot"] and "## Old.xaml (left out of the package)" in texts["Bot"] and "## Main.xaml (entry point)" in texts["Bot"]
+    assert "each of its 1 public workflows" in out and "private: Helper.xaml" in out and "left out of the package: Old.xaml" in out, out
+    traced = run("trace", tmp_path / "work", with_steps(example, "`Main.xaml`"), ok=False).stdout
+    assert "ENTRY" not in traced, traced
+
+
+def test_a_file_that_could_not_be_read_is_told_by_the_inventory_and_by_trace(tmp_path, example):
+    out = read(make(tmp_path / "Bot", {"Main.xaml": says("Hi"), "Post.xaml": says("Post")[:-30]}), tmp_path / "work")[0]
+    assert re.search(r"not read, open each yourself: Post\.xaml \(\d+ KB\): damaged", out), out
+    assert "NOT READ by this script" in run("trace", tmp_path / "work", with_steps(example, "`Main.xaml`"), ok=False).stdout
+
+
+@pytest.mark.parametrize("lines", [["1-999"], ["3-1"], ["one"], []])
+def test_a_part_s_lines_the_source_does_not_have_are_an_error(reading, tmp_path, lines):
+    notes = tmp_path / "part-notes.md"
+    notes.write_text(GENOME, encoding="utf-8")
+    done = run("trace", reading[0], notes, "--lines", *lines, ok=False)
+    assert done.returncode == 2 and "0 are open" not in done.stdout, done.stdout + done.stderr
+
+
+@pytest.mark.parametrize("reference", ["{@L1-3}", "{@ line 2}", "{@1-3 and 7}", "{@1"])
+def test_a_misspelt_reference_is_told_by_trace_and_fails_close(reading, example, reference):
+    genome = stating(example, SAID.replace("{@1}", reference))
+    out = run("trace", reading[0], genome, "--lines", "1-3", ok=False).stdout
+    assert "REFERENCE that names no line" in out and reference in out and "No CHECK file yet" in out, out
+    closed = run("close", genome, ok=False)
+    assert closed.returncode == 1 and "misspelt" in closed.stdout, closed.stdout
+
+
+def test_a_reference_beside_no_statement_counts_for_nothing(reading, example):
+    out = run("trace", reading[0], stating(example, SAID.replace("{@2-3}", "\n\n{@2-3}")), "--lines", "1-3", ok=False).stdout
+    assert "a reference beside no statement" in out and "2 are open" in out, out
+
+
+def test_lines_only_a_wide_statement_names_are_told_once(tmp_path, example):
+    root = make(tmp_path / "Bot", {"Main.xaml": xaml("".join(f'<ui:LogMessage DisplayName="L{n}" Message="[text{n}]" />' for n in range(1, 31)))})
+    read(root, tmp_path / "work")
+    genome = stating(with_steps(example, "`Main.xaml`"), "- The run logs each text. {@1-30}\n- The third is the total. {@3}")
+    first = run("trace", tmp_path / "work", genome).stdout
+    assert re.search(r"^WIDE: .*\n  1-2,4-30 under .*The run logs each text", first, re.M) and "CHECK " in first, first
+    assert "WIDE" not in run("trace", tmp_path / "work", genome).stdout
+
+
+def test_parts_traced_side_by_side_keep_what_each_had_judged(reading, tmp_path, example):
+    work, other = reading[0], tmp_path / "genome" / "other-genome.md"
+    shutil.copy(example, other)
+    first, second = SAID.split("\n")
+    parts = [(stating(example, first), "1"), (stating(other, second), "2-3")]
+    assert all("CHECK " in run("trace", work, genome, "--lines", lines).stdout for genome, lines in parts)
+    assert len(list(work.glob("*-trace.json"))) == 2
+    assert all("nothing changed" in run("trace", work, genome, "--lines", lines).stdout for genome, lines in parts)
+
+
+def test_a_state_or_an_index_cut_short_is_no_crash(reading, tmp_path, example):
+    work, genome = reading[0], stating(example, SAID)
+    run("trace", work, genome, "--lines", "1-3")
+    state = next(work.glob("*-trace.json"))
+    state.write_text('{"round": 1,', encoding="utf-8")
+    assert "Round 1:" in run("trace", work, genome, "--lines", "1-3").stdout
+    (work / "lines.json").write_text('{"lines": [', encoding="utf-8")
+    broken = run("trace", work, genome, ok=False)
+    assert broken.returncode == 2 and "run `read` again" in broken.stderr
+
+
+def test_a_secret_below_a_secret_s_key_or_spelled_out_in_a_sentence_is_masked(tmp_path):
+    held = {"DbPassword": {"prod": "SECRET-1aB", "test": "SECRET-2aB"}, "secrets": {"smtp": "SECRET-3aB"}}
+    note = ("The password is SECRET-4aB. The password for SAP is SECRET-5aB, and the user bob has the password `SECRET-6aB`.\n"
+            "Password - SECRET-7aB\nSign in with the password SECRET-8aB today.\n")
+    text = "\n".join(read(make(tmp_path / "Bot", {"Main.xaml": says("Hi"), "cfg.json": json.dumps(held), "SOP.md": note}), tmp_path / "work")[1].values())
+    assert "SECRET-" not in text, text
+
+
+def test_a_word_about_a_secret_and_what_is_compared_with_one_stay(tmp_path):
+    note = "The password is case-sensitive, expires after 90 days and has 12 characters. A token is needed.\n"
+    code = 'public class A { bool Old => passwordStatus == "Expired" || token != "none given"; string tokenStatus = "Active"; string ClaveProdServ = "84111506"; string qcPass = "Yes"; }\n'
+    files = {"Main.xaml": xaml('<If DisplayName="Old?" Condition="[passwordState = &quot;Expired&quot;]" />'), "A.cs": code, "SOP.md": note}
+    text = "\n".join(read(make(tmp_path / "Bot", files), tmp_path / "work")[1].values())
+    assert "(secret, not shown)" not in text, text
+
+
+def word(path, body, **parts):
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("word/document.xml", f'<w:document xmlns:w="w"><w:body>{body}</w:body></w:document>')
+        for name, inside in parts.items():
+            z.writestr(f"word/{name}.xml", inside)
+
+
+def test_what_word_writes_as_an_element_and_shows_as_a_character_is_read(tmp_path):
+    body = ('<w:p><w:r><w:t>Answer within 3</w:t><w:noBreakHyphen/><w:t>5 days</w:t><w:cr/><w:t>when the amount is </w:t><w:sym w:font="Symbol" w:char="F0B3"/><w:t> 500.</w:t></w:r></w:p>'
+            '<w:moveFrom><w:p><w:r><w:t>Moved text.</w:t></w:r></w:p></w:moveFrom><w:moveTo><w:p><w:r><w:t>Moved text.</w:t></w:r></w:p></w:moveTo>')
+    word(tmp_path / "sla.docx", body, header1='<w:hdr xmlns:w="w"><w:p><w:r><w:t>Draft 3</w:t></w:r></w:p></w:hdr>')
+    run("read", "--document", tmp_path / "sla.docx", "--out", tmp_path / "work")
+    text = (tmp_path / "work" / "sla.txt").read_text(encoding="utf-8")
+    assert numbered(text) == {1: "Answer within 3-5 days when the amount is ≥ 500.", 2: "Moved text."} and "Draft 3" in text, text
+
+
+def test_the_numbers_word_counts_for_a_list_are_told(tmp_path):
+    level = lambda n, fmt, text: f'<w:lvl w:ilvl="{n}"><w:start w:val="1"/><w:numFmt w:val="{fmt}"/><w:lvlText w:val="{text}"/></w:lvl>'
+    numbering = (f'<w:numbering xmlns:w="w"><w:abstractNum w:abstractNumId="0">{level(0, "decimal", "%1.")}{level(1, "lowerLetter", "%1%2)")}</w:abstractNum><w:abstractNum w:abstractNumId="1">{level(0, "bullet", "o")}</w:abstractNum>'
+                 '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num><w:num w:numId="3"><w:abstractNumId w:val="0"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num></w:numbering>')
+    item = lambda text, num, at=0: f'<w:p><w:pPr><w:numPr><w:ilvl w:val="{at}"/><w:numId w:val="{num}"/></w:numPr></w:pPr><w:r><w:t>{text}</w:t></w:r></w:p>'
+    word(tmp_path / "sop.docx", item("Open", 1) + item("Look", 1, 1) + item("Close", 1, 1) + item("Go back to step 1", 1) + item("a note", 2) + item("Start anew", 3), numbering=numbering)
+    run("read", "--document", tmp_path / "sop.docx", "--out", tmp_path / "work")
+    said = list(numbered((tmp_path / "work" / "sop.txt").read_text(encoding="utf-8")).values())
+    assert said == ["1. Open", "1a) Look", "1b) Close", "2. Go back to step 1", "- a note", "1. Start anew"], said
+
+
+def test_an_input_a_flow_s_node_leaves_unset_is_told_with_its_default(tmp_path):
+    flow = {"nodes": [{"id": "search", "type": "index.sop", "inputs": {"query": "=vars.q"}}], "edges": [],
+            "definitions": [{"nodeType": "index.sop", "inputDefaults": {"query": "", "indexName": "Dispute SOP", "resultCount": 3}}]}
+    text = "\n".join(read(make(tmp_path / "Bot", {"Main.xaml": says("Hi"), "F.flow": json.dumps(flow)}), tmp_path / "work")[1].values())
+    assert any("indexName=Dispute SOP" in line and "resultCount=3" in line for line in numbered(text).values()), text
+
+
+def test_a_solution_s_records_give_what_a_project_does_not_say(tmp_path):
+    record = lambda kind, name, **spec: json.dumps({"resource": {"kind": kind, "name": name, "spec": {"name": name, **spec}}})
+    entity = json.dumps({"Name": "Order", "Fields": [{"Name": "status", "SqlType": {"Name": "INT", "MaxValue": 9}, "FieldDisplayType": "ChoiceSetSingle", "ReferenceChoiceSet": {"Name": "OrderStatus"}}]})
+    files = {"Main.xaml": says("Hi"), "resources/solution_folder/index/a.json": record("index", "SOP index", storageBucketReference={"name": "SOP bucket", "key": "k1"}),
+             "resources/solution_folder/process/b.json": record("process", "Bot", jobPriority="High", retentionPeriod=30), "resources/solution_folder/entity/c.json": record("entity", "Order", resourceJson=entity)}
+    text = "\n".join(read(make(tmp_path / "Bot", files), tmp_path / "work")[1].values())
+    for part in ("storageBucketReference.name=SOP bucket", 'process "Bot" as deployed: jobPriority=High', "OrderStatus", "MaxValue=9"):
+        assert part in text, (part, text)
+    assert "retentionPeriod" not in text and "k1" not in text
+
+
+def test_the_first_row_of_a_table_without_headings_is_numbered(tmp_path):
+    book, headed = workbook([{"A": "InputFolder", "B": "C:\\RPA\\In"}, {"A": "Limit", "B": "500"}]), workbook([{"A": "Name", "B": "Value"}, {"A": "Limit", "B": "500"}])
+    lines = numbered(read(make(tmp_path / "Bot", {"Main.xaml": says("Hi"), "Bare.xlsx": book, "Config.xlsx": headed, "One.xlsx": workbook([{"A": "Only row"}])}), tmp_path / "work")[1]["Bot"]).values()
+    assert "InputFolder | C:\\RPA\\In" in lines and "Only row" in lines and "Name | Value" not in lines, lines
+
+
+def test_a_manifest_that_is_a_link_gives_nothing_of_the_file_it_leads_to(tmp_path):
+    (tmp_path / "elsewhere.json").write_text(json.dumps({"name": "Elsewhere", "description": "Of another folder"}), encoding="utf-8")
+    write(tmp_path / "Bot", {"Main.xaml": says("Hi")})
+    try:
+        os.symlink(tmp_path / "elsewhere.json", tmp_path / "Bot" / "project.json")
+    except OSError:
+        pytest.skip("this machine makes no links to files")
+    out, texts = read(tmp_path / "Bot", tmp_path / "work")
+    assert list(texts) == ["Bot"] and "Hi" in texts["Bot"] and "lsewhere" not in out + texts["Bot"] and "another folder" not in texts["Bot"], out

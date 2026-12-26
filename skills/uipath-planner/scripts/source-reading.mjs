@@ -12,13 +12,14 @@
 //
 // read   A UiPath project or solution: one `<project>.txt` per project, its files in call order, each XAML workflow as
 //        one line per activity with every property it sets, a workbook as its rows, any other source file as its own
-//        lines. With --rendering: the renderings another tool wrote (a framework pack's), as their own lines. With
+//        lines. A plain text stands between quotes, an expression as it is written, `(not set)` for neither; a value of the file that
+//        no form of line shows is added to its activity's line (`also X.Y=…`), so that none is lost without a word. With --rendering: the renderings another tool wrote (a framework pack's), as their own lines. With
 //        --document: an SDD, a PDD or another document a genome is written from (Markdown, text, Word, and PDF where
 //        `pdftotext` is installed), one line per paragraph, list item and table row. Every line
 //        a genome must account for has a number, one sequence over the whole source. Prints the inventory: projects,
 //        files, sizes, entry points, the calls of workflows it cannot find or whose name is computed at run time, workflows
-//        no entry point reaches, the constructs that work item by item, the folders not read; what is commented out calls
-//        nothing. The projects are the ones a `.uipx` lists and every folder with a `project.json` or `project.uiproj`;
+//        no entry point reaches, a library's private ones and those left out of the package, the constructs that work item by item, the
+//        folders and files not read; what is commented out calls nothing. The projects are the ones a `.uipx` lists and every folder with a `project.json` or `project.uiproj`;
 //        without a `.uipx` also the outermost folders with a `package.json` or `pyproject.toml`; a workflow file given alone
 //        is a project of one file. Nothing outside the source root is read, nor the `--out` folder inside it: a listed project
 //        that lies outside is named. The unit tests of a project of code are counted, not read. A file it cannot read, a damaged one included, is listed in its reading with the reason.
@@ -29,25 +30,28 @@
 //        rendering's, a text taken out of a PDF or a Word file. A secret is masked here too.
 // trace  Reads the references `{@12-18,40}` a genome's lines end with, a process genome's component genomes included.
 //        Prints the numbered lines no statement refers to, the rows of a document's table beside one a statement refers
-//        to, the texts of the referred lines that no genome holds, and the
-//        strict check's findings. A UiPath source: also the step-table paths no file has, of source objects and data sets,
-//        and the entry points no genome names. Once no line is open and the strict check passes, writes `<slug>-check-<round>-<n>.txt` for a
+//        to, the lines that only a statement on many lines refers to, the texts of the referred lines that no genome holds, the
+//        references that name no line, the files `read` could not read, and the strict check's findings. A UiPath source: also the step-table paths no file has, of source objects and data sets,
+//        and the entry points no genome names. Once no line is open, every reference names one and the strict check passes, writes `<slug>-check-<round>-<n>.txt` for a
 //        reader: the reading with each statement under the lines it rests on. In a later round `<slug>-changed-<round>-1.txt`
 //        holds the lines whose statements changed, for the lead agent. A document gets neither, its statements being its
 //        own words. --lines limits it to a part's lines and the paths to the projects they belong to, and what only the
 //        reconciliation of the parts settles is reported without holding the check files back. A file without the genome
 //        marker is a part's notes: it is traced with --lines only, and gets no check file, its lines staying unjudged until a
 //        genome holds them. `<WORK_DIR>/left-out.txt` (a part's: `<part>-left-out.txt`) holds the lines left out on purpose,
-//        `<LINES>: <reason>` per line.
-// close  Removes the references and runs the strict check. A file without the genome marker fails, unchanged.
+//        `<LINES>: <reason>` per line. `<slug>-trace.json` holds what was judged, a file per genome or part traced. Exit 2 on
+//        `--lines` the source does not have.
+// close  Removes the references and runs the strict check, which fails one that is misspelt (`{@L12}`). A file without the genome
+//        marker fails, unchanged.
 //
 // A secret's value is replaced by "(secret, not shown)" in every output: by the name it stands under in code, data, a table or a
-// login activity, and, where a comment, an annotation or a text spells it out, when it also looks like one.
+// login activity, and, where a comment, an annotation or a text spells it out ("the password is …") or a condition compares with it,
+// when it also looks like one.
 //
 // Left out of a XAML reading, because they say nothing about behaviour: view state, namespace and assembly lists, layout
 // sizes, cached connector schemas, embedded images, designer ids, a property set to nothing (`{x:Null}`), a container
 // with nothing in it. In a project built on the Robotic Enterprise Framework, a framework file is given by its
-// differences from the template (assets/reframework-template.json): the lines it adds or changes, the ones it lacks. What
+// differences from the template (assets/reframework-template.json): the lines it adds or changes, the notes it wrote on others, the ones it lacks. What
 // the template does as shipped (that file's `behaviour`, kept by hand) is numbered once, before the workflows.
 import fs from "node:fs";
 import path from "node:path";
@@ -158,14 +162,16 @@ const HIDDEN = "(secret, not shown)";
 const SECRET_NAME = new RegExp(["pass?wor[dt]", "passwd", "pass[-_ ]?phrase", "passcode", "(?<!(?<![a-z])(?:on|by)[-_ ]?)pass$", "pwd", "secret(?!ar)", "token(?!i[sz])", "secure[-_ ]?(?:text|string)",
   "(?:api|access|account|private|shared|subscription|signing|encryption|auth|ssh|master)[-_ ]?key",
   "kennwort", "geheimnis", "wachtwoord", "mot[-_ ]?de[-_ ]?passe", "(?<![a-z])mdp(?![a-z])", "contrase(?:ñ|n\\u0303?)a",
-  "(?<!palabras?[-_ ]?|en|con|es|auto)clave(?!l|cin)", "(?<!de)senha", "parol(?:a\\u0306?|ă)"].join("|"), "i");
+  "(?<!palabras?[-_ ]?|en|con|es|auto)clave(?!l|cin|[-_ ]?(?:prod|unidad))", "(?<!de)senha", "parol(?:a\\u0306?|ă)"].join("|"), "i");
 // `TokenUrl`, `SecretName`: the last word says that the value is about a secret. A public key's token is none.
-const ABOUT_SECRET = /(?:name|ur[il]|endpoint|asset|path|(?<!pro)file|folder|type|(?<!ac)count|limit|selector|lifetime|expir\w*|length|label|column|field|[-_ ]?id|publickeytoken)s?$/i;
+const ABOUT_SECRET = /(?:name|ur[il]|endpoint|asset|path|(?<!pro)file|folder|type|(?<!ac)count|limit|selector|lifetime|expir\w*|length|label|column|field|status|state|rule|policy|message|subject|action|reason|hint|mode|expired|changed|required|enabled|valid|[-_ ]?id|publickeytoken)s?$/i;
 /** Whether NAME is a secret's. A sentence of more than three words is a text that speaks of one ("Your password has expired."). */
 const namesSecret = (name) => SECRET_NAME.test(name) && !ABOUT_SECRET.test(name.trim()) && !(/[.?!…]$/.test(name.trim()) && name.trim().split(/\s+/).length > 3);
-const isSecret = (name, value) => namesSecret(name) && /\S/.test(value) && !/^\s*(?:true|false|null|none|\{x:Null\})\s*$/i.test(value) && !(/tokens?$/i.test(name) && /^\d+$/.test(value));
+const isSecret = (name, value) => namesSecret(name) && /\S/.test(value) && !/^\s*(?:true|false|yes|no|null|none|\{x:Null\})\s*$/i.test(value) && !(/tokens?$/i.test(name) && /^\d+$/.test(value));
 /** In prose a secret's name is a word like any other: its value has to look like one. */
 const isWrittenSecret = (name, value) => isSecret(name, value) && /^\S{4,}$/.test(value.trim()) && /\d|[!@#$%^&*+=]|[a-z][A-Z]/.test(value) && !/^\W*(?:https?:|[<{[$(])/.test(value);
+/** Without a mark between the two, a word after a secret's name is most often the next word of the sentence: one mixed like a password is not. */
+const isSpokenSecret = (name, value) => isWrittenSecret(name, value) && value.length > 5 && (/^\d+$/.test(value) || (/\d/.test(value) && /\p{L}/u.test(value) && (/[^\p{L}\p{N}_./:-]/u.test(value) || (value.length > 7 && /\p{Lu}/u.test(value) && /\p{Ll}/u.test(value)))));
 const hiddenLike = (text) => HIDDEN + "\n".repeat(breaks(text));  // the lines below keep their numbers
 
 const CREDENTIAL = /^(?:NetworkCredential|PSCredential|HTTPBasicAuth)$/i;  // the second argument is the password
@@ -180,14 +186,16 @@ const CONVERTS = /(?:String|Bytes|CStr|Concat|Join|Format|Trim|Encode\w*|Decode\
 const STORES = /^(?:Add|TryAdd|Set\w*|Append|put)$/i;
 
 /** Code without the literals it gives to a name that is a secret's: `dbPassword = "…"`, `password: "…"`, `["DbPassword"] = "…"`,
- *  `Add("DbPassword", "…")`, or as a password to a credential. A literal that only looks the secret up stays (`config("DbPassword")`).
+ *  `Add("DbPassword", "…")`, or as a password to a credential. A literal that only looks the secret up stays (`config("DbPassword")`), and so
+ *  does one it is compared with (`passwordState == "Expired"`; in an expression of Visual Basic a `=` compares), unless it looks like a secret.
  *  GIVEN: the whole of TEXT is such a value. */
 function maskCode(text, vb, given = false) {
   if (!given && !MAY_HOLD.test(text)) return text;
   const open = [];  // the brackets around the token: {call, made, index, arg, name}
   let out = "", name = "", word = "", before = "", held = "", last = "", label = "", quoted = false, choice = false, made = false;
   let target = given ? { depth: 0, by: "=", value: false, whole: true } : null;
-  const aim = (by) => { target = { depth: open.length, by, value: false }; choice = false; };
+  const compares = vb && isExpression(text);
+  const aim = (by) => { target = { depth: open.length, by, value: false, compared: by === "=" && (last === "!" || (compares && last !== ":" && !open.some((o) => o.brace))) }; choice = false; };
   for (const m of text.matchAll(vb ? VB_TOKEN : CODE_TOKEN)) {
     const token = m[0], text_ = literal(token), around = open[open.length - 1];
     if (text_) {
@@ -197,7 +205,7 @@ function maskCode(text, vb, given = false) {
       const inside = target && open.length > target.depth, isKey = inside && around.call === null && !choice && /^\s*:(?!:)/.test(text.slice(m.index + token.length, m.index + token.length + 20));
       const isOther = inside && around.call !== null && label && !namesSecret(label) && !VALUE_KEY.test(label);  // another argument: `folder: "Shared"`
       const converted = /^ConvertTo-SecureString$/i.test(/^-String$/i.test(last) ? before : last);
-      const hide = (target || converted) && text_.body.trim() && !looksUp && !computed && !isKey && !isOther && !/^(?:<[^>]*>|\$?\{.*\}|%\w+%|true|false)$/i.test(text_.body);
+      const hide = (target || converted) && text_.body.trim() && !looksUp && !computed && !isKey && !isOther && !(target?.compared && !isWrittenSecret("password", text_.body)) && !/^(?:<[^>]*>|\$?\{.*\}|%\w+%|true|false|yes|no)$/i.test(text_.body);
       out += hide ? text_.quote + hiddenLike(text_.body) + (text_.quote === '@"' ? '"' : text_.quote) : token;
       if (target) target.value = true;
       name = text_.body; last = '"'; quoted = true;
@@ -215,7 +223,7 @@ function maskCode(text, vb, given = false) {
       before = word; word = name = token; quoted = false;
       if (target) target.value = true;
     } else if (/^[([{]$/.test(token)) {
-      open.push({ call: WORD.test(last) ? word : /^[)\]]$/.test(last) ? "" : null, made, index: token === "[", arg: 0, name });
+      open.push({ call: WORD.test(last) ? word : /^[)\]]$/.test(last) ? "" : null, made, index: token === "[", brace: token === "{", arg: 0, name });
       name = ""; label = ""; quoted = false;
     } else if (/^[)\]}]$/.test(token)) {
       const closed = open.pop();
@@ -225,6 +233,7 @@ function maskCode(text, vb, given = false) {
     else if (token === "=" || token === ":") {
       const own = held || name;
       if (own) label = own;
+      if (token === "=" && last === "=" && target) target.compared = true;
       const goesOn = target && (target.whole || open.length > target.depth || (token === "=" && !target.value) || (token === "=" && target.by === ":" && last !== '"') || (token === ":" && choice));
       if (!goesOn && token === ":" && (quoted ? word : before) === "case") target = null;
       else if (!goesOn) { if (namesSecret(own)) aim(token); else if (last !== "=" && last !== "!" && last !== ":") target = null; }
@@ -243,20 +252,33 @@ function maskCode(text, vb, given = false) {
 }
 
 const WRITTEN = new RegExp(`((?:(?<![${LETTER}-])[${LETTER}-]+ ){0,2}(?<![${LETTER}-])[${LETTER}-]+)(["'\`*]*\\s*(?::=|[:=])\\s*["'\`*]*)(?:(?<=(["'\`]))(?:(?!\\3)\\S)+(?=\\3)|\\S+?(?=[.,;:)\\]}"'\`*]{0,9}(?:\\s|$)))`, "gu");
+// `The password for SAP is …`, `password - …`, `password "…"`, `the user bob and the password …`: the word before, what stands between, the value.
+const SPOKEN = new RegExp(`((?<![${LETTER}-])[${LETTER}-]+)([^\\S\\n]+(?:(?:is|are|was|ist|lautet|est|es|este|->|→|[-–—])[^\\S\\n]+)?["'\`*]*)(?:(?<=(["'\`]))(?:(?!\\3)\\S)+(?=\\3)|\\S+?(?=[.,;:)\\]}"'\`*]{0,9}(?:\\s|$)))`, "gu");
+const WORDS_BEFORE = new RegExp(`(?:[${LETTER}-]+[^\\S\\n]+){0,4}$`, "u");
 const KEYED = /((?<![\w-])(?:key|name)["']?\s*[:=]\s*(["'])((?:(?!\2)[^\n])*)\2[^<>{}]{0,300}?(?<![\w-])value["']?\s*[:=]\s*(["']))((?:(?!\4)[^\n])*)(?=\4)/gi;
 /** A text written for people without the secrets it spells out: `password: …`, `key="DbPassword" value="…"`. */
 function maskProse(text) {
   if (!MAY_HOLD.test(text)) return text;
-  const said = text.replace(KEYED, (all, lead, q, key, mark, value) => (isSecret(key, value) ? lead + HIDDEN : all));
-  let out = "", at = 0;
-  WRITTEN.lastIndex = 0;
-  for (let m; (m = WRITTEN.exec(said));) {
-    const start = m.index + m[1].length + m[2].length;
-    if (!isWrittenSecret(m[1], said.slice(start, WRITTEN.lastIndex))) { WRITTEN.lastIndex = start; continue; }  // what follows can be a name itself
-    out += said.slice(at, start) + HIDDEN;
-    at = WRITTEN.lastIndex;
-  }
-  return out + said.slice(at);
+  const without = (said, form, isOne) => {
+    let out = "", at = 0;
+    form.lastIndex = 0;
+    for (let m; (m = form.exec(said));) {
+      const start = m.index + m[1].length + m[2].length;
+      if (!isOne(m[1], said.slice(start, form.lastIndex), m[2], said.slice(Math.max(0, m.index - 80), m.index))) { form.lastIndex = start; continue; }  // what follows can be a name itself
+      out += said.slice(at, start) + HIDDEN;
+      at = form.lastIndex;
+    }
+    return out + said.slice(at);
+  };
+  /** A verb or a dash can stand some words after the name; without one, the name ends at the word before the value. */
+  const isSpoken = (word, value, between, before) => {
+    if (!/\d/.test(value)) return false;
+    const looks = /["'`]$/.test(between) ? isWrittenSecret : isSpokenSecret, words = `${before.match(WORDS_BEFORE)[0]}${word}`.split(/\s+/);
+    if (/\S/.test(between.replace(/["'`*]/g, ""))) return looks(words.join(" "), value);
+    return [1, 2, 3].some((n) => words.length >= n && !(n > 1 && namesSecret(words.slice(-n, -1).join(" "))) && looks(words.slice(-n).join(" "), value));
+  };
+  const keyed = text.replace(KEYED, (all, lead, q, key, mark, value) => (isSecret(key, value) ? lead + HIDDEN : all));
+  return without(without(keyed, WRITTEN, isWrittenSecret), SPOKEN, isSpoken);
 }
 
 /** A pattern of a language's tokens by its file's extension, a comment captured. */
@@ -359,14 +381,15 @@ function maskRows(rows, secret = isSecret) {
 const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----(?:(?!-----)[^])*(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----)?/g;
 /** The key a JSON value stands under: its own, or for a `value` or a `default` the name beside it or above it. */
 const VALUE_KEY = /^(value|default|defaultValue|currentValue|const|example|examples)$/i;
-/** Parsed JSON without its secrets, changed in place. */
-function maskJson(v, key = "") {
+/** Parsed JSON without its secrets, changed in place. What stands below a secret's key belongs to it: its value in each environment, and any that
+ *  looks like a secret. INSIDE: V stands below one. */
+function maskJson(v, key = "", inside = false) {
   if (typeof v === "string" && v.includes("PRIVATE KEY")) v = v.replace(PRIVATE_KEY, hiddenLike);
-  if (typeof v === "string") return isSecret(key, v) ? hide(v, false, JSON_EXPRESSION.test(v)) : CODE_KEY.test(key) || JSON_EXPRESSION.test(v) ? maskWords(maskCode(v), ".js") : maskProse(maskCode(v));
+  if (typeof v === "string") return isSecret(key, v) || (inside && !NAMES_THINGS.test(key) && !ABOUT_SECRET.test(key) && isWrittenSecret("password", v)) ? hide(v, false, JSON_EXPRESSION.test(v)) : CODE_KEY.test(key) || JSON_EXPRESSION.test(v) ? maskWords(maskCode(v), ".js") : maskProse(maskCode(v));
   if (typeof v === "number") return Math.abs(v) >= 1000 && isSecret(key, String(v)) ? HIDDEN : v;
   if (!v || typeof v !== "object") return v;
   const named = Array.isArray(v) ? "" : [v.name, v.Name, v.key, v.Key, v.id, v.displayName, v.label].find((n) => typeof n === "string" && namesSecret(n)) ?? "";
-  for (const k of Object.keys(v)) if (!named || v[k] !== named) v[k] = maskJson(v[k], Array.isArray(v) ? key : VALUE_KEY.test(k) || k === "spec" ? named || key : k);
+  for (const k of Object.keys(v)) if (!named || v[k] !== named) v[k] = maskJson(v[k], Array.isArray(v) ? key : VALUE_KEY.test(k) || k === "spec" ? named || key : EACH_CASE.test(k) && namesSecret(key) ? key : k, inside || namesSecret(key));
   return v;
 }
 
@@ -529,7 +552,7 @@ function fileTexts(source, ext) {
   const found = new Map(), at = [0];
   for (let i = source.indexOf("\n"); i >= 0; i = source.indexOf("\n", i + 1)) at.push(i + 1);
   const lineOf = (offset) => { let low = 0, high = at.length; while (high - low > 1) { const mid = (low + high) >> 1; if (at[mid] <= offset) low = mid; else high = mid; } return low + 1; };
-  const say = (offset, text) => text.split("\n").forEach((t, i) => { if (t.trim()) { const line = lineOf(offset) + i; found.set(line, [...(found.get(line) ?? []), t]); } });
+  const say = (offset, text) => text.split("\n").forEach((t, i) => { if (t.trim()) { const line = lineOf(offset) + i; if (!found.has(line)) found.set(line, []); found.get(line).push(t); } });
   if (ext === ".txt") { say(0, source); return found; }
   if (/^\.ya?ml$/.test(ext)) source.split("\n").forEach((line, i) => { const value = line.replace(/^\s*(?:-\s+)?(?:[\w."'-]+:(?:\s|$))?/, ""); if (TWO_WORDS.test(value) && !/^#/.test(value)) say(at[i], value); });
   let code = source;
@@ -554,9 +577,15 @@ const DROP_ATTRS = /^xmlns|^(sap|sap2010|mc|xml):|^(ImageBase64|InformativeScree
 // On a UI target these identify the recording; on any other activity the same name is a setting (a queue item's Reference).
 const DROP_ON_TARGET = /^(ContentHash|Guid|Id|Reference|DesignTimeRectangle|DesignTimeScaleFactor|Version|FuzzySelectorArgument|BrowserURL|TextMethod)$/;
 const TARGET = /^(ui:Target|uix:Target\w*|uix:N\w+)$/;
+const VERIFIES = /^Verify\w*Options$/;
 // Values every activity of the kind carries from the designer: they set nothing the reader needs.
 const DEFAULT_VALUES = new Set(["UnSafe=False", "ActivateBefore=True", "KeyModifiers=None", "MouseButton=Left", "ClickType=Single", "SearchSteps=Selector",
   "Area=0, 0, 0, 0", "CreatedAfterSolutionSupport=False", "ConnectionMode=Undefined", "UseISConnection=False", "CacheStrategy=None", "IsFinal=False"]);
+/** Whether a property is left out of a reading on purpose. Any other is printed, or `untold` finds it. A fuzzy selector stays where the target is
+ *  found by it and by no exact one. */
+const isLetGo = (node, name, value) => value === "{x:Null}" || DROP_ATTRS.test(name) || DEFAULT_VALUES.has(`${local(name)}=${value}`)
+  || (name === "FuzzySelectorArgument" && /^FuzzySelector\b/.test(attr(node, "SearchSteps") ?? "") ? false : TARGET.test(node.name) && DROP_ON_TARGET.test(name))
+  || (VERIFIES.test(local(node.name)) && name === "Version");
 const PLAIN_NAMES = new Set(["Then", "Else", "Try", "Catch", "Finally", "Body", "Do", "Sequence", "Target appears", "Target does not appear"]);
 const TRANSPARENT = /^(ActivityAction|ActivityFunc|ActivityDelegate|Array|Collection|List|Dictionary|ObservableCollection|FlowStep)$/;
 // A property whose name says when its content runs: kept even when only transparent elements stand in it.
@@ -565,16 +594,22 @@ const CONTAINER = /^(Sequence|Flowchart|StateMachine|TryCatch|Parallel)$/;
 const CHECK =/Verify|Assert/;
 const COMMON = /^(System|mscorlib|Microsoft|UiAutomation|UIAutomationNext|Presentation\w*|WindowsBase)(\.|$)/i;
 const NO_TEXT = /Selector|Annotation|^(Configuration|WorkflowFileName|Language|Target)$/;  // properties whose words are no text of the process
-const NO_LINE =/^(VerifyExecutionTypeIntoOptions|VerifyExecutionOptions|Version|ShouldSerialize\w*)$/;
+// What the check for values no line holds passes over: a connector's field without a value, the objects a scope or an engine hands its content, a
+// list of a flowchart's nodes, how much room a list keeps, a type (printed in its short form), an empty sequence.
+const UNTOLD = /^(OperationEntityField|DelegateInArgument|DelegateOutArgument|RequiredArgumentAttribute|Sequence)$/, UNTOLD_PROPERTY = /^(Capacity|Type)$/;
+const NO_LINE = /^(Version|ShouldSerialize\w*)$/;
 
 const MAX_VALUE = 3000;  // characters of one property: a longer one is embedded data, and `show` prints it
-const one = (s, most = MAX_VALUE) => {
-  const flat = s.replace(/\r/g, "").trim().replace(/\n\s*/g, " ⏎ ");
-  return flat.length > most ? `${flat.slice(0, MAX_VALUE)}… (${flat.length - MAX_VALUE} more characters)` : flat;
+const flat = (s, most = MAX_VALUE) => {
+  const text = s.replace(/\r/g, "").replace(/\n\s*/g, " ⏎ ");
+  return text.length > most ? `${text.slice(0, most)}… (${text.length - most} more characters)` : text;
 };
+const one = (s, most) => flat(s.trim(), most);
+/** A text that is a value as it stands: between quotes, with the spaces at its ends, so that none reads as an expression or as nothing. */
+const inQuotes = (s) => `"${flat(s)}"`;
+const PLAIN_TYPE = /^\w+:(?:String|Object)$/;  // the type of most values: said only where it tells a kind of loop or of case
 const shortType = (t) => (t ?? "").replace(/[a-z0-9]+:/gi, "");
 
-const bareName = (name) => name.replace(/^\[|\]$/g, "").replace(/^(in|out|io)_/i, "").toLowerCase();
 
 /** A switch case's key: an attribute, or an element inside the case. */
 const keyOf = (node) => attr(node, "x:Key") ?? node.children.find((c) => c.name === "x:Key")?.text.trim();
@@ -589,9 +624,10 @@ function connector(value) {
   } catch { return "(compressed, not readable)"; }
 }
 
-/** Whether a part of a call only hands variables over: the called file by its path, arguments bound to a variable or left empty. */
-const HANDS_OVER = (part) => /^(note=|WorkflowFileName=[^[("]*\.(xaml|cs)$)/i.test(part)
-  || (part.startsWith("Arguments(") && !/ (?:<-|->|<->) (?!(?:\[?(?!(?:True|False)\b)[A-Za-z_]\w*\]?)?(?:;|\)$))/i.test(part));
+/** Whether a part of a call only says which file is called. */
+const NAMES_FILE = (part) => /^(note=|WorkflowFileName=[^[("]*\.(xaml|cs)$)/i.test(part);
+const VARIABLE = /^(?!(?:True|False|Nothing|null)$)[\p{L}_][\p{L}\p{M}\p{N}_]*$/iu;
+const UNSET = "(not set)";
 
 /** The reading of one workflow: [{text, line, end, depth, must, texts}]. `must`: the genome has to account for it. `line` to `end`:
  *  its element in the file. `texts`: what it writes, shows or compares. ENTRY: a caller outside the project can start it, so its
@@ -600,9 +636,9 @@ export function readXaml(source, entry = true) {
   source = maskXml(source, true);
   const vb = !/CSharpValue|CSharpReference|Language="CSharp"/.test(source);
   const out = [];
-  const add = (depth, text, node, must = true, said = []) => out.push({ depth, text, line: node.line, end: node.end, must, texts: said });
+  const add = (depth, text, node, must = true, said = []) => out.push({ depth, text, line: node.line, end: node.end, must, texts: said, node });
   const activity = parseWhole(source).children.find((c) => local(c.name) === "Activity");
-  if (!activity) return [{ depth: 0, text: "(not a workflow: no Activity element)", line: 1, end: breaks(source) + 1, must: true, texts: [] }];
+  if (!activity) return [{ depth: 0, text: "(not a workflow: its first element is no Activity. Open the file)", line: 1, end: breaks(source) + 1, must: true, texts: [] }];
 
   const labels = new Map();  // what a reference points to, by its id
   const labelOf = (node) => attr(node, "DisplayName") ?? (local(node.name) === "FlowStep" ? node.children.filter((c) => !/\./.test(c.name) && c.name !== "x:Key" && !DROP_ELEMENTS.test(c.name)).map(labelOf)[0] : null)
@@ -611,21 +647,43 @@ export function readXaml(source, entry = true) {
   collectLabels(activity);
   const ref = (id) => `#${id.trim()}${labels.has(id.trim()) ? ` "${labels.get(id.trim())}"` : ""}`;
 
-  /** The value of an argument, expression or text element, or null when it holds activities. */
+  const contentOf = (node) => node.children.filter((c) => !DROP_ELEMENTS.test(c.name) && !ANNOTATION.test(c.name) && c.name !== "x:Key");
+  const isText = (node) => /^(\w+:)?(String|Object)$/.test(attr(node, "x:TypeArguments") ?? (local(node.name) === "String" ? "String" : ""));
+  /** What an expression element says: its code can stand in an element of its own, beside where its result goes. */
+  const codeOf = (node) => attr(node, "ExpressionText") ?? attr(node, "Value") ?? node.text + node.children.filter((c) => !c.name.includes(".")).map((c) => c.text).join("");
+  /** The value of an argument, expression or text element: an expression as it is, a text between quotes, "" when it is not set, or null
+   *  when it holds activities. */
   const valueOf = (node) => {
-    const kids = node.children.filter((c) => !DROP_ELEMENTS.test(c.name) && !ANNOTATION.test(c.name) && c.name !== "x:Key");
-    if (EXPRESSION.test(local(node.name))) return one(attr(node, "ExpressionText") ?? attr(node, "Value") ?? node.text);
-    if (!kids.length) return node.children.length && !node.text.trim() ? "" : one(node.text);
-    if (kids.length === 1 && (EXPRESSION.test(local(kids[0].name)) || ARGUMENT.test(local(kids[0].name)))) return valueOf(kids[0]);
+    const type = local(node.name), kids = contentOf(node);
+    if (type === "Literal" && (isText(node) || attr(node, "Value") === "")) return inQuotes(codeOf(node));
+    if (EXPRESSION.test(type)) return one(codeOf(node));
+    if (!kids.length) {
+      if (!node.text.trim() && attr(node, "xml:space") !== "preserve") return "";
+      return isText(node) && !isExpression(node.text) ? inQuotes(attr(node, "xml:space") === "preserve" ? node.text : node.text.trim()) : one(node.text);
+    }
+    if (kids.length === 1 && (EXPRESSION.test(local(kids[0].name)) || ARGUMENT.test(local(kids[0].name)) || (kids[0].name === "x:String" && ARGUMENT.test(type)))) return valueOf(kids[0]);
     if (kids.length === 1 && local(kids[0].name) === "Reference") return ref(kids[0].text);
-    if (kids.every((c) => !c.children.length && !c.attrs.length && c.text.trim())) return kids.map((c) => one(c.text)).join(" | ");
+    if (kids.every((c) => !c.children.length && c.attrs.every(([n]) => n === "xml:space") && c.text.trim())) return kids.map((c) => one(c.text)).join(" | ");
     return null;
   };
+  /** A property written on the element itself. */
+  const written = (value) => ((value === "" || value !== value.trim()) && !isExpression(value) ? inQuotes(value) : one(value));
+  /** The variable an argument is bound to, when it is bound to nothing else. */
+  const variableOf = (node) => {
+    const [kid] = contentOf(node), code = kid && EXPRESSION.test(local(kid.name)) && local(kid.name) !== "Literal" ? codeOf(kid).trim() : isExpression(node.text) ? node.text.trim().slice(1, -1).trim() : null;
+    return code !== null && VARIABLE.test(code) ? code : null;
+  };
+  /** Arguments as `name <- what goes in; name -> where it comes out`, one bound to a variable of its own name by the name alone. */
+  const bound = (args, ofWorkflow) => args.map((c) => {
+    const name = attr(c, "x:Key"), value = valueOf(c) || UNSET;
+    if (name === undefined) return value;
+    return ofWorkflow && variableOf(c) === name ? name : `${name} ${{ InArgument: "<-", OutArgument: "->", InOutArgument: "<->" }[local(c.name)]} ${value}`;
+  }).join("; ");
   /** The texts of a value element: an expression's literals, a plain value itself. */
   const saysIn = (name, node) => {
     const type = local(node.name);
     if (ANNOTATION.test(node.name) || type === "Reference" || node.name === "x:Key") return [];
-    if (EXPRESSION.test(type)) return saidBy(name, attr(node, "ExpressionText") ?? attr(node, "Value") ?? node.text, type !== "Literal", vb);
+    if (EXPRESSION.test(type)) return saidBy(name, codeOf(node), type !== "Literal", vb);
     const kids = node.children.filter((c) => !DROP_ELEMENTS.test(c.name));
     return kids.length ? kids.flatMap((c) => saysIn(name, c)) : saidBy(name, node.text, isExpression(node.text), vb);
   };
@@ -634,6 +692,7 @@ export function readXaml(source, entry = true) {
 
   const settings = (node) => {
     const parts = [], blocks = [], said = [], ownVb = /^CSharp$/.test(attr(node, "Language") ?? "") ? false : vb;
+    let handsOver = true;  // every argument is a variable's or not set
     for (const [name, value] of node.attrs) {
       const target = value.match(/^\{x:Reference (\w+)\}$/)?.[1];
       if (target) { parts.push(`${local(name)}=${ref(target)}`); continue; }
@@ -641,13 +700,13 @@ export function readXaml(source, entry = true) {
       if (name === "sap2010:Annotation.AnnotationText") parts.push(`note="${one(value)}"`);
       else if (name === "sap2010:WorkflowViewState.IdRef" && CHECK.test(node.name)) parts.push(`IdRef=${value}`);
       else if (name === "HealingAgentBehavior" && value === "Disabled") parts.push("HealingAgentBehavior=Disabled");
-      else if (value === "{x:Null}" || DROP_ATTRS.test(name) || (TARGET.test(node.name) && DROP_ON_TARGET.test(name))) continue;
+      else if (isLetGo(node, name, value)) continue;
       else if (name === "Configuration" && value.startsWith("H4sI")) parts.push(`Configuration=${connector(value)}`);
-      else if (!DEFAULT_VALUES.has(`${local(name)}=${value}`)) parts.push(`${local(name)}=${one(value)}`);
+      else parts.push(`${local(name)}=${written(value)}`);
     }
     if (noteOf(node) && !attr(node, "sap2010:Annotation.AnnotationText")) parts.push(`note="${one(noteOf(node))}"`);
     const given = node.children.filter((c) => ARGUMENT.test(local(c.name)));
-    if (given.length && !/^List$/.test(local(node.name))) { parts.push(`arguments(${given.map((c) => valueOf(c) || '""').join("; ")})`); said.push(...given.flatMap((c) => saysIn(attr(c, "x:Key") ?? "", c))); }
+    if (given.length && !/^List$/.test(local(node.name))) { parts.push(`arguments(${bound(given)})`); said.push(...given.flatMap((c) => saysIn(attr(c, "x:Key") ?? "", c))); }
     for (const child of node.children) {
       const empty = child.name === "x:Null" && keyOf(child) !== undefined;  // a case that does nothing
       if ((DROP_ELEMENTS.test(child.name) && !empty) || ANNOTATION.test(child.name) || child.name === "x:Key" || given.includes(child)) continue;
@@ -661,21 +720,23 @@ export function readXaml(source, entry = true) {
         if (to && local(to.name) === "State") blocks.push([prop, child]);
         continue;
       }
-      const args = child.children.filter((c) => ARGUMENT.test(local(c.name)));
-      if (args.length && args.length === child.children.length && args.some((c) => attr(c, "x:Key"))) {
-        const same = (c) => /InvokeWorkflowFile$/.test(node.name) && bareName(valueOf(c) ?? "") === bareName(attr(c, "x:Key"));
-        parts.push(`${prop}(${args.map((c) => (same(c) ? attr(c, "x:Key") : `${attr(c, "x:Key")}${local(c.name) === "InArgument" ? " <- " : local(c.name) === "OutArgument" ? " -> " : " <-> "}${valueOf(c)}`)).join("; ")})`);
+      const holder = child.children.length === 1 && local(child.children[0].name) === "Dictionary" ? child.children[0] : child;  // older files wrap the arguments
+      const args = holder.children.filter((c) => ARGUMENT.test(local(c.name)));
+      if (args.length && args.length === holder.children.length && args.some((c) => attr(c, "x:Key")) && args.every((c) => valueOf(c) !== null)) {
+        parts.push(`${prop}(${bound(args, /InvokeWorkflowFile$/.test(node.name))})`);
+        handsOver &&= args.every((c) => variableOf(c) !== null || valueOf(c) === "");
         said.push(...args.flatMap((c) => saysIn(attr(c, "x:Key") ?? "", c)));
         continue;
       }
       const target = child.children.length === 1 && /^Target(Anchorable|App)$/.test(local(child.children[0].name)) && settings(child.children[0]);
       if (target && !target.blocks.length) { parts.push(`${prop === "Target" ? "on" : prop} {${target.parts.map((p) => p.replace(/^(Full|Scope)SelectorArgument=/, (_, k) => (k === "Full" ? "" : "in "))).join(" ")}}`); continue; }
-      if (prop === "VerifyOptions" && child.children.length === 1 && !settings(child.children[0]).blocks.length) { parts.push(`VerifyOptions=${attr(child.children[0], "Mode") ?? "on"}`); continue; }
+      const verifies = child.children.length === 1 && VERIFIES.test(local(child.children[0].name)) && settings(child.children[0]);
+      if (verifies && !verifies.blocks.length) { parts.push(`${prop}={${verifies.parts.join(" ")}}`); said.push(...verifies.said); continue; }
       const value = valueOf(child);
       if (value === null) blocks.push([prop, child]);
       else if (value !== "") { parts.push(`${prop}=${value}`); if (!NO_TEXT.test(prop)) said.push(...saysIn(prop, child)); }
     }
-    return { parts, blocks, said };
+    return { parts, blocks, said, handsOver };
   };
 
   const walk = (node, depth) => {
@@ -688,15 +749,14 @@ export function readXaml(source, entry = true) {
       node.children.forEach(collect);
       return add(depth, `disabled: ${names.join("; ") || "(no names)"}`, node, false);
     }
-    const { parts, blocks, said } = settings(node);
-    if (NO_LINE.test(type) && !blocks.length && !parts.some((p) => /^on /.test(p))) return;
+    const { parts, blocks, said, handsOver } = settings(node);
+    if (NO_LINE.test(type) && !blocks.length) return;
     if (node.name === "x:Reference") return;
-    if (!node.attrs.some(([n]) => n !== "x:Key") && !node.children.some((c) => c.name !== "x:Key") && node.text.trim()) return add(depth, one(node.text), node, true, saysIn("", node));
+    if (!node.attrs.some(([n]) => n !== "x:Key" && n !== "xml:space") && !node.children.some((c) => c.name !== "x:Key") && node.text.trim()) return add(depth, one(node.text), node, true, saysIn("", node));
     const name = attr(node, "DisplayName"), id = attr(node, "x:Name"), types = attr(node, "x:TypeArguments");
     if (/^Delegate(In|Out)Argument$/.test(type)) return /^(WSSessionData|Image)$/.test(attr(node, "Name")) ? undefined : add(depth, `each: ${attr(node, "Name")}`, node, false);
     if (type === "List" && node.children.every((c) => ARGUMENT.test(local(c.name)))) {
-      const values = node.children.map(valueOf).filter(Boolean);
-      if (values.length) add(depth, `values: ${values.join("; ")}`, node, true, node.children.flatMap((c) => saysIn("value", c)));
+      if (node.children.length) add(depth, `values: ${bound(node.children)}`, node, true, node.children.flatMap((c) => saysIn("value", c)));
       return;
     }
     if (type === "Sequence" && (!name || PLAIN_NAMES.has(name)) && !parts.length && !id) {
@@ -709,11 +769,11 @@ export function readXaml(source, entry = true) {
     if (type === "AssignOperation" || type === "Assign") {
       const get = (prop) => { const i = parts.findIndex((p) => p.startsWith(`${prop}=`)); return i < 0 ? null : parts.splice(i, 1)[0].slice(prop.length + 1); };
       const to = get("To"), value = get("Value");
-      add(depth, [to === null ? type : `${to} := ${value ?? "(not set)"}`, name && name !== "Assign" ? `‹${name}›` : "", ...parts].filter(Boolean).join(" "), node, true, said);
+      add(depth, [to === null ? type : `${to} := ${value ?? UNSET}`, name && name !== "Assign" ? `‹${name}›` : "", ...parts].filter(Boolean).join(" "), node, true, said);
       if (to !== null && value !== null) return;
     } else {
-      const text = [type === name ? `${type}${from(node)}` : name ? `${type}${from(node)} "${name}"` : `${type}${from(node)}`, id ? `#${id}` : "", types && /Catch|ForEach|Argument|Switch|Variable/.test(type) ? `<${shortType(types)}>` : "", ...parts].filter(Boolean).join(" ");
-      add(depth, text, node, !(CONTAINER.test(type) && !parts.some((p) => !p.startsWith("note="))) && !(type === "InvokeWorkflowFile" && parts.every(HANDS_OVER)), said);
+      const text = [type === name ? `${type}${from(node)}` : name ? `${type}${from(node)} "${name}"` : `${type}${from(node)}`, id ? `#${id}` : "", types && (/Catch|ForEach|Argument|Switch|Variable/.test(type) || !PLAIN_TYPE.test(types)) ? `<${shortType(types)}>` : "", ...parts].filter(Boolean).join(" ");
+      add(depth, text, node, !(CONTAINER.test(type) && !parts.some((p) => !p.startsWith("note="))) && !(type === "InvokeWorkflowFile" && handsOver && parts.every((p) => NAMES_FILE(p) || p.startsWith("Arguments("))), said);
     }
     blocks.forEach(([prop, child]) => block(prop, child, depth));
   };
@@ -744,15 +804,45 @@ export function readXaml(source, entry = true) {
     if (child.name === "x:Members") {
       for (const p of child.children) {
         const name = attr(p, "Name"), note = noteOf(p);
-        const [, given, from] = activity.attrs.find(([n]) => n.endsWith(`.${name}`)) ?? [], start = given && given !== "{x:Null}" ? given : null;
-        add(0, `argument ${name}: ${shortType(attr(p, "Type"))}${start ? ` = ${one(start)}` : ""}${note ? ` note="${one(note)}"` : ""}`, p, entry || !!start, start ? saidBy("default", start, isExpression(start), vb) : []);
-        if (start) out[out.length - 1].also = breaks(source.slice(0, from)) + 1;  // the default is written in the file's first element
+        const [, given, from] = activity.attrs.find(([n]) => n.endsWith(`.${name}`)) ?? [], start = given !== undefined && given !== "{x:Null}" ? given : null;
+        const required = all(p, "RequiredArgumentAttribute").length ? " (required)" : "";
+        add(0, `argument ${name}: ${shortType(attr(p, "Type"))}${required}${start !== null ? ` = ${written(start)}` : ""}${note ? ` note="${one(note)}"` : ""}`, p, entry || start !== null, start ? saidBy("default", start, isExpression(start), vb) : []);
+        if (start !== null) out[out.length - 1].also = breaks(source.slice(0, from)) + 1;  // the default is written in the file's first element
       }
     } else if (/^this:|\./.test(child.name) && !DROP_ELEMENTS.test(child.name) && !ANNOTATION.test(child.name)) {
-      const value = valueOf(child);
+      const value = valueOf(child) ?? (child.children.length === 1 ? valueOf(child.children[0]) : null);
       if (value) add(0, `argument default ${local(child.name).split(".").pop()} = ${value}`, child, true, saysIn("default", child));
     } else walk(child, 0);
   }
+
+  // The lines above are written form by form. A value in a form none of them knows would be lost without a word: whatever the file holds
+  // that its line does not show, and nothing lets go, is told on the line of the activity it belongs to.
+  const shown = new Map();
+  for (const l of out) shown.set(l.node, [...(shown.get(l.node) ?? []), l]);
+  const complete = (node, lines, path) => {
+    const type = local(node.name);
+    if ((DROP_ELEMENTS.test(node.name) && node.name !== "x:Null") || type === "CommentOut" || (UNTOLD.test(type) && !node.children.length)) return;
+    if (type === "Reference" && /^(Flowchart|StateMachine)$/.test(lines[0]?.node.name)) return;
+    const own = shown.get(node), near = own ?? lines, at = own ? [] : ARGUMENT.test(type) || EXPRESSION.test(type) || TRANSPARENT.test(type) ? path : [...path, type.split(".").pop()];
+    const tell = (name, value, words) => {
+      const text = one(value).slice(0, 200).replace(/^\[([\p{L}\p{N}_]+)\]$/u, "$1");
+      if (!near.length || near.some((l) => l.text.includes(text))) return;
+      near[0].text += ` also ${[...at, name].filter(Boolean).join(".")}=${written(value)}`;
+      near[0].must = true;
+      near[0].texts = [...near[0].texts, ...words];
+    };
+    for (const [name, value] of node.attrs) {
+      const kept = name === "x:Key" || ANNOTATION.test(name) || !isLetGo(node, name, value);
+      if (!kept || /^H4sI/.test(value) || UNTOLD_PROPERTY.test(name)) continue;
+      const target = value.match(/^\{x:Reference (\w+)\}$/)?.[1];
+      tell(local(name), target ?? value, NO_TEXT.test(name) || target ? [] : saidBy(local(name), value, isExpression(value), vb));
+    }
+    if (node.text.trim()) tell("", node.text, saidBy("", node.text, isExpression(node.text), vb));
+    if (!own && !type.includes(".") && !node.children.length && !node.text.trim() && !node.attrs.some(([n]) => !DROP_ATTRS.test(n)) && !ARGUMENT.test(type) && !EXPRESSION.test(type) && !TRANSPARENT.test(type) && node.name !== "x:Null") tell("", type, []);
+    node.children.forEach((c) => complete(c, near, at));
+  };
+  complete(activity, [], []);
+  out.forEach((l) => delete l.node);
   return out;
 }
 
@@ -760,13 +850,15 @@ export function readXaml(source, entry = true) {
 
 const TEMPLATE_FILE = new URL("../assets/reframework-template.json", import.meta.url);
 const TEMPLATE_PART = /^(main|framework\/.+|gettransactiondata|settransactionstatus|closeallapplications|killallprocesses|initallsettings|initallapplications|retrycurrenttransaction|takescreenshot)\.xaml$/;
-const bare = (text) => text.replace(/^(\w+) \[[\w.]+\]/, "$1").replace(/ note="[^]*?"(?= \w+=| \w+\(|$)/g, "").replace(/#__ReferenceID\w+ (?=")/g, "").replace(/ ?#__ReferenceID\w+:?/g, "").replace(/\s+/g, " ").trim();
+const NOTE = / note="([^]*?)"(?= \w+=| \w+\(|$)/g;
+const notesIn = (text) => [...text.matchAll(NOTE)].map((m) => m[1]).filter((n) => n.trim());
+const bare = (text) => text.replace(/^(\w+) \[[\w.]+\]/, "$1").replace(NOTE, "").replace(/#__ReferenceID\w+ (?=")/g, "").replace(/ ?#__ReferenceID\w+:?/g, "").replace(/\s+/g, " ").trim();
 
 let template;
 function templateLines() {
   if (template) return template;
-  const { lines, files, notes, behaviour } = JSON.parse(fs.readFileSync(TEMPLATE_FILE, "utf8"));
-  return (template = { behaviour, files: Object.fromEntries(Object.entries(files).map(([name, editions]) => [name, editions.map((e) => e.map((i) => lines[i]))])), notes: new Set(notes) });
+  const { lines, files, notes, annotations, behaviour } = JSON.parse(fs.readFileSync(TEMPLATE_FILE, "utf8"));
+  return (template = { behaviour, annotations: new Set(annotations), files: Object.fromEntries(Object.entries(files).map(([name, editions]) => [name, editions.map((e) => e.map((i) => lines[i]))])), notes: new Set(notes) });
 }
 
 /** Whether LINES[i] and BASE[j] pair up, by longest common subsequence: [indexes of LINES paired, indexes of BASE paired]. */
@@ -801,9 +893,10 @@ function againstTemplate(name, lines) {
   const out = [];
   let run = 0;
   const flush = () => { if (run) out.push({ depth: 0, text: `… ${run} lines as in the template`, line: 0, must: false }); run = 0; };
+  const ownNote = (l) => notesIn(l.text).some((n) => !templateLines().annotations.has(n));  // what the project wrote about a line it did not change
   lines.forEach((l, i) => {
-    if (kept.has(i)) { run++; return; }
-    if (i > 0 && kept.has(i - 1)) { run--; flush(); out.push({ ...lines[i - 1], must: false }); }
+    if (kept.has(i) && !ownNote(l)) { run++; return; }
+    if (run) { run--; flush(); out.push({ ...lines[i - 1], must: false }); }
     out.push({ ...l, must: l.must || /^InvokeWorkflowFile|^(True|False|Default|Condition):$/.test(l.text) });
   });
   flush();
@@ -813,20 +906,21 @@ function againstTemplate(name, lines) {
 }
 
 function cmdTemplate(args) {
-  const files = {}, notes = new Set(), lines = [], at = new Map(), { behaviour } = templateLines();
+  const files = {}, notes = new Set(), annotations = new Set(), lines = [], at = new Map(), { behaviour } = templateLines();
   const number = (text) => at.get(text) ?? (at.set(text, lines.push(text) - 1), lines.length - 1);
-  template = { files: {}, notes };
+  template = { files: {}, notes, annotations };
   for (const file of walkFiles(path.resolve(args._[0] ?? fail("template needs <TEMPLATE_CONTENT_DIR>")))) {
     const name = path.basename(file).toLowerCase();
     if (/\.xaml$/.test(name) && !/[\\/]Tests[\\/]/.test(file)) {
-      const edition = readXaml(readSource(file)).map((l) => number(`${l.depth} ${bare(l.text)}`));
+      const read = readXaml(readSource(file)), edition = read.map((l) => number(`${l.depth} ${bare(l.text)}`));
+      read.forEach((l) => notesIn(l.text).forEach((n) => annotations.add(n)));
       if (!(files[name] ??= []).some((e) => e.join() === edition.join())) files[name].push(edition);
     } else if (name === "config.xlsx") {
       const found = readWorkbook(fs.readFileSync(file)).flatMap((l) => l.text.split(" | ").slice(2)).filter((c) => c.length > 20 && !c.startsWith("("));
       found.forEach((c) => notes.add(c));
     }
   }
-  fs.writeFileSync(TEMPLATE_FILE, `${JSON.stringify({ source: "github.com/UiPath-Services/StudioTemplates, REFramework", lines, files, notes: [...notes], behaviour })}\n`, "utf8");
+  fs.writeFileSync(TEMPLATE_FILE, `${JSON.stringify({ source: "github.com/UiPath-Services/StudioTemplates, REFramework", lines, files, notes: [...notes], annotations: [...annotations], behaviour })}\n`, "utf8");
 }
 
 // --- Workbooks and data -------------------------------------------------------------
@@ -859,6 +953,8 @@ const textOf = (node) => (node.children.length ? node.children.filter((c) => loc
 
 const columnOf = (letters) => [...letters].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
 const lettersOf = (k) => (k < 26 ? "" : lettersOf(Math.floor(k / 26) - 1)) + String.fromCharCode(65 + (k % 26));
+/** Whether a table's first row is one of its rows and no heading: a number, a path or an address names no column. */
+const holdsValues = (cells) => cells.some((c) => /^\s*(?:-?\d|[a-z]:\\|\\\\\w|\w+:\/\/)|\w@\w/i.test(c));
 const EMPTY_RUN = 8;  // empty cells in a row before they are counted instead
 
 /** What a number format shows of a serial number: {date, clock}, its day and its time of day. */
@@ -913,7 +1009,7 @@ export function readWorkbook(buffer) {
       if (full.some((c) => c.trim())) found.push({ number: +(attr(row, "r") ?? (found.at(-1)?.number ?? 0) + 1), full });
     }
     const rows = maskRows(found.map((r) => r.full)), heads = rows[0] ?? [];
-    out.push({ depth: 0, text: `sheet "${attr(sheet, "name")}", ${rows.length} rows`, line: 0, must: false });
+    out.push({ depth: 0, text: `sheet "${attr(sheet, "name")}"${/hidden/i.test(attr(sheet, "state") ?? "") ? " (hidden)" : ""}, ${rows.length} rows`, line: 0, must: false });
     rows.slice(0, MAX_ROWS).forEach((row, i) => {
       const { notes } = templateLines(), shipped = row.map((c) => notes.has(one(c)));
       let last = row.findLastIndex((c) => c.trim());
@@ -925,7 +1021,7 @@ export function readWorkbook(buffer) {
         if (empty - k > EMPTY_RUN) { cells.push(`(${empty - k} empty)`); k = empty; }
         cells.push(shipped[k] ? "(as in the template)" : one(row[k]) || "(empty)");
       }
-      if (cells.length) out.push({ depth: 1, text: cells.join(" | "), line: 0, must: i > 0, cells: row.flatMap((c, k) => (c.trim() ? [[`${lettersOf(k)}${found[i].number}`, c]] : [])),
+      if (cells.length) out.push({ depth: 1, text: cells.join(" | "), line: 0, must: i > 0 || rows.length === 1 || holdsValues(row), cells: row.flatMap((c, k) => (c.trim() ? [[`${lettersOf(k)}${found[i].number}`, c]] : [])),
         texts: row.filter((c, k) => k && TWO_WORDS.test(c) && !/descri|comment|note|remark/i.test(heads[k] ?? "")) });
     });
     if (rows.length > MAX_ROWS) out.push({ depth: 1, text: `(${rows.length - MAX_ROWS} more rows)`, line: 0, must: true });
@@ -947,17 +1043,26 @@ function exactNumbers(source) {
 function parseJson(source) {
   try { return maskJson(JSON.parse(exactNumbers(source.replace(/^\uFEFF/, "")))); } catch { throw new Unreadable("not valid JSON"); }
 }
-/** A JSON file that holds an object, or an empty object when it holds none or cannot be read. */
-const json = (file) => { try { const v = parseJson(readSource(file)); return v && typeof v === "object" ? v : {}; } catch { return {}; } };
+/** A JSON file that holds an object, or an empty object when it holds none, cannot be read or is a link: that leads to a file of somewhere else. */
+const json = (file) => { try { if (!fs.lstatSync(file).isFile()) return {}; const v = parseJson(readSource(file)); return v && typeof v === "object" ? v : {}; } catch { return {}; } };
 
+const listed = (v) => [v ?? []].flat().filter((e) => typeof e === "string" && e.trim());
+// Of a manifest: what has a line of its own, and what Studio keeps for itself. Any other field that is set goes on one line.
+const MANIFEST_KEYS = /^(name|description|projectId|projectVersion|studioVersion|targetFramework|expressionLanguage|runtimeOptions|dependencies|entryPoints|globalHandler|main|designOptions|schemaVersion|isTemplate|templateProjectData|publishData|previousProjectId|modernBehavior)$/;
+const DESIGN_KEYS = /^(outputType|fileInfoCollection|libraryOptions|processOptions|projectProfile|saveToCloud|modernBehavior)$/;
 /** The manifest fields a genome states, the ones left at their default dropped. */
 function readManifest(source) {
-  const m = parseJson(source) ?? {};
-  const set = (o = {}) => Object.entries(o).filter(([, v]) => v && v !== "None" && !(Array.isArray(v) && !v.length)).map(([k, v]) => `${k}=${Array.isArray(v) ? v.join(", ") : typeof v === "object" ? JSON.stringify(v) : v}`).join("; ");
+  const m = parseJson(source) ?? {}, design = m.designOptions ?? {};
+  const isSet = (v) => v !== null && v !== "" && v !== false && v !== "None" && !(typeof v === "object" && !Object.keys(v).length);
+  const said = (v) => (Array.isArray(v) && v.every((e) => typeof e !== "object") ? v.join(", ") : typeof v === "object" ? JSON.stringify(v) : v);
+  const set = (o = {}) => Object.entries(o).filter(([, v]) => isSet(v)).map(([k, v]) => `${k}=${said(v)}`).join("; ");
+  const others = (o, known) => set(Object.fromEntries(Object.entries(o).filter(([k]) => !known.test(k))));
   const rows = [["name", m.name], ["description", m.description], ["projectId", m.projectId], ["version", m.projectVersion], ["studio", m.studioVersion],
-    ["type", m.designOptions?.outputType], ["framework", m.targetFramework], ["language", m.expressionLanguage], ["runtime", Object.entries(m.runtimeOptions ?? {}).filter(([, v]) => v !== null && v !== "" && !(Array.isArray(v) && !v.length)).map(([k, v]) => `${k}=${Array.isArray(v) ? v.join(", ") : typeof v === "object" ? JSON.stringify(v) : v}`).join("; ")],
-    ["dependencies", set(m.dependencies)], ["entry points", (m.entryPoints ?? []).map((e) => e.filePath).join(", ")], ["global handler", m.globalHandler]];
-  const tests = (m.designOptions?.fileInfoCollection ?? []).map((f) => set(f));
+    ["type", design.outputType], ["framework", m.targetFramework], ["language", m.expressionLanguage], ["runtime", Object.entries(m.runtimeOptions ?? {}).filter(([, v]) => v === false || isSet(v)).map(([k, v]) => `${k}=${said(v)}`).join("; ")],
+    ["dependencies", set(m.dependencies)], ["entry points", (m.entryPoints ?? []).map((e) => e.filePath).join(", ")], ["global handler", m.globalHandler],
+    ["private workflows, which the library's own workflows alone can call", listed(design.libraryOptions?.privateWorkflows).join(", ")], ["left out of the package", listed(design.processOptions?.ignoredFiles).join(", ")],
+    ["also set", [others(m, MANIFEST_KEYS), others(design, DESIGN_KEYS), others(design.libraryOptions ?? {}, /^(privateWorkflows|includeOriginalXaml)$/), others(design.processOptions ?? {}, /^ignoredFiles$/)].filter(Boolean).join("; ")]];
+  const tests = [design.fileInfoCollection ?? []].flat().map((f) => set(f));
   return [...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`), ...(tests.length ? ["test cases:", ...tests.map((t) => ` ${t}`)] : [])].map((text) => ({ depth: 0, text, line: 0, must: /^(runtime|global handler): /.test(text), path: text.startsWith("runtime: ") ? ["runtimeOptions"] : text.startsWith("global handler: ") ? ["globalHandler"] : undefined, texts: [] }));
 }
 
@@ -989,10 +1094,15 @@ const usualError = (o) => /^=(result\.)?Error$/.test(typeof o?.source === "strin
   && Object.keys(o.schema?.properties ?? {}).every((k) => /^(code|message|detail|category|status)$/.test(k));
 
 /** A flow or case without what its editor generates: a node type's manifest, unless the node itself names no resource, the outputs
- *  every node of a type has, and how the node compiles. A case task's error output is cut to the variable it fills. REPLACED is told each object that takes another's place. */
+ *  every node of a type has, and how the node compiles; the defaults a node runs with stay. A case task's error output is cut to the variable it fills. REPLACED is told each object that takes another's place. */
 function ownContent(data, replaced) {
   const swap = (from, to) => { replaced(from, to); return to; };
   if (Array.isArray(data.definitions)) {
+    const defaults = new Map(data.definitions.map((d) => [d?.nodeType, d?.inputDefaults]));
+    for (const n of [data.nodes ?? []].flat()) {  // what a node leaves unset runs with the default its type's manifest holds
+      const unset = Object.entries(defaults.get(n?.type) ?? {}).filter(([k, v]) => !(k in (n.inputs ?? {})) && v !== "" && v !== null && !(typeof v === "object" && !Object.keys(v).length));
+      if (unset.length) n.unsetSoDefault = Object.fromEntries(unset);
+    }
     const own = new Set((data.nodes ?? []).filter((n) => n?.model).map((n) => n.type));
     data.definitions = swap(data.definitions, data.definitions.filter((d) => d?.model && !own.has(d.nodeType)).map((d) => swap(d, { nodeType: d.nodeType, model: d.model })));
   }
@@ -1092,12 +1202,13 @@ function readJson(source, name) {
   return out;
 }
 
+const IN_CODE = /^\.(cs|vb|py|tsx?|m?js|jsx)$/;
 /** A masked text file as its own lines; a line's `end` is the last one before the next that has a number. */
 function readText(source, ext = ".txt") {
   const rows = source.replace(/^\uFEFF/, "").split(/\r?\n/), said = fileTexts(source.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n"), ext);
   const lines = rows.map((text, i) => {
     const bare = text.trim();
-    return { depth: 0, text: text.trimEnd().replace(/\t/g, "  "), line: i + 1, end: i + 1, texts: said.get(i + 1) ?? [], must: /[\p{L}\p{N}]/u.test(bare) && !/^\w+:$|^→ goto |^(using [\w.]+( = [^;]+)?;|import |from .* import |namespace |#region|#endregion|\/\/\/|<\/|<\?xml)/.test(bare), blank: !bare };
+    return { depth: 0, text: text.trimEnd().replace(/\t/g, "  "), line: i + 1, end: i + 1, texts: said.get(i + 1) ?? [], must: /[\p{L}\p{N}]/u.test(bare) && !/^\w+:$|^→ goto |^(<\/|<\?xml)/.test(bare) && !(IN_CODE.test(ext) && /^(using [\w.]+( = [^;]+)?;|import |from .* import |namespace |#region|#endregion|\/\/\/)/.test(bare)), blank: !bare };
   }).filter((l) => !l.blank);
   lines.reduceRight((below, l) => { if (!l.must) return below; l.end = Math.max(l.line, below - 1); return l.line; }, rows.length + 1);
   return lines;
@@ -1191,28 +1302,74 @@ function maskColumns(block) {
   });
 }
 
+// What Word writes as an element and shows as a character.
+const WORD_MARKS = { __proto__: null, tab: " ", ptab: " ", br: " ", cr: " ", noBreakHyphen: "-", softHyphen: "" };
+/** A character of a symbol font: these fonts keep theirs where Unicode has none of its own, so any but a known one is named. */
+const SYMBOLS = { __proto__: null, "Symbol A3": "≤", "Symbol B3": "≥", "Symbol B9": "≠", "Symbol BB": "≈", "Symbol B1": "±", "Symbol B4": "×", "Symbol B8": "÷", "Symbol AE": "→", "Symbol AC": "←", "Symbol DE": "⇒", "Symbol B7": "•",
+  "Wingdings E0": "→", "Wingdings DF": "←", "Wingdings F0": "⇨", "Wingdings FC": "✓", "Wingdings FB": "✗", "Wingdings FE": "☑", "Wingdings FD": "☒", "Wingdings A8": "☐", "Wingdings 6F": "☐", "Wingdings A7": "▪" };
+function symbolOf(node) {
+  const code = parseInt(attr(node, "w:char") ?? "", 16), font = attr(node, "w:font") ?? "";
+  if (!(code > 0)) return "";
+  return SYMBOLS[`${font} ${(code & 0xff).toString(16).toUpperCase()}`] ?? (code >= 0xe000 && code <= 0xf8ff ? `(symbol ${font} ${code.toString(16)})` : String.fromCodePoint(code));
+}
+
+const ROMAN = [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]];
+/** The number Word counts for a paragraph of a list: the file holds only which list and level it is on, and a text can refer to "step 3". */
+function wordNumbers(file) {
+  if (!file) return () => "";
+  const xml = parseWhole(file.toString("utf8")), val = (node, name) => { const n = node?.children.find((c) => local(c.name) === name); return n && attr(n, "w:val"); };
+  const kinds = new Map(all(xml, "abstractNum").map((a) => [attr(a, "w:abstractNumId"), new Map(a.children.filter((c) => local(c.name) === "lvl").map((l) => [+attr(l, "w:ilvl"), { start: +(val(l, "start") ?? 1), format: val(l, "numFmt") ?? "decimal", text: val(l, "lvlText") ?? "" }]))]));
+  const lists = new Map(all(xml, "num").map((n) => [attr(n, "w:numId"), { levels: kinds.get(val(n, "abstractNumId")), starts: new Map(n.children.filter((c) => local(c.name) === "lvlOverride").map((o) => [+attr(o, "w:ilvl"), val(o, "startOverride")]).filter(([, s]) => s !== undefined)), kind: val(n, "abstractNumId") }]));
+  const counts = new Map(), begun = new Set();
+  const spell = (n, format) => (/letter/i.test(format) ? ((s) => (/^upper/.test(format) ? s.toUpperCase() : s))(String.fromCharCode(97 + ((n - 1) % 26)).repeat(Math.ceil(n / 26)))
+    : /roman/i.test(format) ? ((s) => (/^upper/.test(format) ? s.toUpperCase() : s))(ROMAN.reduce(([out, left], [v, r]) => [out + r.repeat(Math.floor(left / v)), left % v], ["", n])[0]) : format === "decimalZero" ? String(n).padStart(2, "0") : String(n));
+  return (p) => {
+    const at = p.children.find((c) => local(c.name) === "pPr")?.children.find((c) => local(c.name) === "numPr"), id = val(at, "numId"), level = +(val(at, "ilvl") ?? 0), list = lists.get(id), own = list?.levels?.get(level);
+    if (!own || !p.children.some((c) => local(c.name) !== "pPr")) return "";
+    if (own.format === "bullet") return "- ";
+    if (own.format === "none") return "";
+    const count = counts.get(list.kind) ?? counts.set(list.kind, []).get(list.kind);  // lists of one kind go on counting, unless one starts anew
+    if (list.starts.has(level) && !begun.has(`${id} ${level}`)) count[level] = undefined;
+    begun.add(`${id} ${level}`);
+    count[level] = count[level] === undefined ? +(list.starts.get(level) ?? own.start) : count[level] + 1;
+    count.length = level + 1;
+    const text = own.text.replace(/%(\d)/g, (_, k) => { const l = list.levels.get(k - 1); return spell(count[k - 1] ?? l?.start ?? 1, l?.format ?? "decimal"); });
+    return text ? `${text} ` : "";
+  };
+}
+
 function readWord(buffer) {
-  const kept = unzip(buffer, (n) => /^word\/(document|footnotes|endnotes|comments)\.xml$/.test(n)), file = kept["word/document.xml"];
+  const kept = unzip(buffer, (n) => /^word\/(document|footnotes|endnotes|comments|numbering|header\d*|footer\d*)\.xml$/.test(n)), file = kept["word/document.xml"];
   if (!file) throw new Unreadable("not a Word document this script can read: encrypted, in the old binary format, or damaged");
   const xml = parseWhole(file.toString("utf8"));
   // a content control, a tracked insertion or a custom element can stand between a table and its rows, or a row and its cells
   const parts = (node, name) => node.children.flatMap((c) => (local(c.name) === name ? [c] : /^(sdt|sdtContent|customXml|ins|moveTo|smartTag)$/.test(local(c.name)) ? parts(c, name) : []));
   // a text box stands twice, the second time for older readers
-  const said = (node) => (local(node.name) === "t" ? node.text : /^(tab|br)$/.test(local(node.name)) ? " " : local(node.name) === "Fallback" ? "" : node.children.map((c) => `${said(c)}${local(c.name) === "p" && local(node.name) !== "body" ? " " : ""}`).join(""));
-  const out = [];
+  const said = (node) => {
+    const type = local(node.name);
+    if (type === "t") return node.text;
+    if (type in WORD_MARKS) return WORD_MARKS[type];
+    if (type === "sym") return symbolOf(node);
+    if (/^(foot|end)noteReference$/.test(type)) return ` (${type.replace("Reference", "")} ${attr(node, "w:id")})`;
+    if (/^(Fallback|moveFrom|del)$/.test(type)) return "";  // said again for older readers, or no longer in the text
+    return node.children.map((c) => `${said(c)}${local(c.name) === "p" && type !== "body" ? " " : ""}`).join("");
+  };
+  const out = [], numberOf = wordNumbers(kept["word/numbering.xml"]);
   const push = (text, must) => { if (text.trim()) out.push({ depth: 0, text: text.trim(), line: 0, must }); };
   const walk = (node) => node.children.forEach((c) => {
-    if (local(c.name) === "p") push(maskProse(said(c)), !/^(Heading|Title|TOC)/i.test(attr(all(c, "pStyle")[0] ?? { attrs: [] }, "w:val") ?? ""));
-    else if (local(c.name) === "tbl") maskRows(parts(c, "tr").map((r) => parts(r, "tc").map((x) => all(x, "p").map(said).join(" ").trim())), isWrittenSecret)
-      .forEach((cells, i) => push(cells.join(" | "), i > 0));
-    else walk(c);
+    if (local(c.name) === "p") push(maskProse(numberOf(c) + said(c)), !/^(Heading|Title|TOC)/i.test(attr(all(c, "pStyle")[0] ?? { attrs: [] }, "w:val") ?? ""));
+    else if (local(c.name) === "tbl") maskRows(parts(c, "tr").map((r) => parts(r, "tc").map((x) => all(x, "p").map((p) => numberOf(p) + said(p)).join(" ").trim())), isWrittenSecret)
+      .forEach((cells, i, rows) => push(cells.join(" | "), i > 0 || rows.length === 1 || holdsValues(cells)));
+    else if (local(c.name) !== "moveFrom") walk(c);
   });
   walk(xml);
   for (const [part, element, label] of [["footnotes", "footnote", "Footnote"], ["endnotes", "endnote", "Endnote"], ["comments", "comment", "Comment"]]) {
     if (!kept[`word/${part}.xml`]) continue;
     all(parseWhole(kept[`word/${part}.xml`].toString("utf8")), element).filter((n) => !/separator/i.test(attr(n, "w:type") ?? ""))
-      .forEach((n) => { const text = maskProse(all(n, "p").map(said).join(" ").trim()); if (text) push(`${label}: ${text}`, part !== "comments"); });
+      .forEach((n) => { const text = maskProse(all(n, "p").map(said).join(" ").trim()); if (text) push(`${label}${part !== "comments" && attr(n, "w:id") ? ` ${attr(n, "w:id")}` : ""}: ${text}`, part !== "comments"); });
   }
+  const edges = new Set(Object.keys(kept).filter((n) => /\/(header|footer)/.test(n)).map((n) => maskProse(all(parseWhole(kept[n].toString("utf8")), "p").map(said).join(" ").trim())).filter(Boolean));
+  if (edges.size) out.push({ depth: 0, text: "Left out as page headers or footers:", line: 0, must: false }, ...[...edges].map((text) => ({ depth: 1, text, line: 0, must: false })));
   return out;
 }
 
@@ -1276,7 +1433,14 @@ function findProjects(root, left) {
   return { projects: found.length ? found : [root], missing, outside };
 }
 
-const PROJECT_RECORDS = /^(package|process|app)$/;  // written from the projects the solution lists
+const PROJECT_RECORDS = /^(package|process|app)$/i;  // written from the projects the solution lists
+/** What the record of a deployed process sets that its project does not say: [setting, the value every new process has]. */
+const PROCESS_SETTINGS = [["environmentVariables", ""], ["inputArguments", "{}"], ["jobPriority", "Medium"], ["alwaysRunning", false], ["autoStartProcess", false], ["jobRecording", "Disabled"],
+  ["retentionAction", "Delete"], ["retentionPeriod", 30], ["staleRetentionAction", "Delete"], ["staleRetentionPeriod", 180], ["hiddenForAttendedUser", false], ["remoteControlAccess", "None"]];
+function readProcessRecord({ name, spec = {} }) {
+  const own = PROCESS_SETTINGS.filter(([k, usual]) => spec[k] !== undefined && spec[k] !== null && spec[k] !== "" && spec[k] !== usual);
+  return own.length ? [{ depth: 0, text: `process "${name}" as deployed: ${own.map(([k]) => `${k}=${typeof spec[k] === "object" ? JSON.stringify(spec[k]) : one(String(spec[k]))}`).join("; ")}`, line: 0, must: own.some(([k]) => !/^(alwaysRunning|hiddenForAttendedUser)$/.test(k)), path: ["resource", "spec"], texts: [] }] : [];
+}
 const GENERATED_NOTE = "Scaffolded by `uip`";
 
 /** Whether the compiled form of a builder file, by its name, is in the file's folder or a folder below it. */
@@ -1303,6 +1467,8 @@ function readObjects(dir) {
   return lines;
 }
 
+// Of an entity's field: what its line says in a form of its own, and the ids and dates the service writes.
+const FIELD_KEYS = /^(Name|DisplayName|LengthLimit|FieldDisplayType|Description|DefaultValue|ChoiceSetName|Id|\w+Id|Create\w*|Update\w*|Is(Required|Unique|ForeignKey|Encrypted|Attachment|SystemField))$/;
 /** A solution's resource record as lines: its kind, name and settings; an entity's own fields, a choice set's values. */
 function readRecord(record) {
   const { kind, name, type } = record, spec = record.spec ?? {};
@@ -1310,14 +1476,17 @@ function readRecord(record) {
   const settings = [];
   const walk = (value, key) => {
     if (value && typeof value === "object") Object.entries(value).forEach(([k, v]) => walk(v, key ? `${key}.${k}` : k));
-    else if (value !== "" && value !== null && !/(^|\.)(name|key|id|resourceJson|connectorVersion)$/i.test(key)) settings.push(`${key}=${one(String(value))}`);
+    else if (value !== "" && value !== null && !/^name$|(^|\.)(key|id|resourceJson|connectorVersion)$/i.test(key)) settings.push(`${key}=${one(String(value))}`);
   };
   walk(spec, "");
+  const folders = [record.folders ?? []].flat().map((f) => f?.fullyQualifiedName).filter((f) => f && f !== "solution_folder");
+  if (folders.length) settings.push(`folder=${folders.join(", ")}`);
   const lines = [{ depth: 0, text: `${kind} "${name}"${type ? ` (${type})` : ""}${inner.Description ? ` note="${one(inner.Description)}"` : ""} ${settings.join(" ")}`.trim(), line: 0, must: true, path: at, texts: jsonTexts("spec", { ...spec, resourceJson: "" }) }];
   for (const [i, f] of [inner.Fields ?? []].flat().entries()) {
     if (f.IsSystemField) continue;
     const flags = ["IsRequired", "IsUnique", "IsForeignKey", "IsEncrypted", "IsAttachment"].filter((k) => f[k]).map((k) => k.slice(2).toLowerCase());
-    lines.push({ depth: 1, text: `field ${f.Name}: ${f.SqlType?.Name ?? f.FieldDisplayType}${f.SqlType?.LengthLimit ? `(${f.SqlType.LengthLimit})` : ""} ${[f.FieldDisplayType, f.ReferenceEntity?.Name ?? f.ChoiceSetName ?? "", ...flags].filter(Boolean).join(", ")}${f.DefaultValue ? ` default=${f.DefaultValue}` : ""}${f.Description ? ` note="${one(f.Description)}"` : ""}`, line: 0, must: true, path: [...inside, "Fields", i], texts: jsonTexts("default", f.DefaultValue) });
+    const more = [f, f.SqlType ?? {}].flatMap((o) => Object.entries(o)).filter(([k, v]) => !FIELD_KEYS.test(k) && v !== null && v !== "" && v !== false && typeof v !== "object").map(([k, v]) => `${k}=${v}`);
+    lines.push({ depth: 1, text: `field ${f.Name}: ${f.SqlType?.Name ?? f.FieldDisplayType}${f.SqlType?.LengthLimit ? `(${f.SqlType.LengthLimit})` : ""} ${[f.FieldDisplayType, f.ReferenceEntity?.Name ?? f.ReferenceChoiceSet?.Name ?? f.ChoiceSetName ?? "", ...flags, ...more].filter(Boolean).join(", ")}${f.DefaultValue ? ` default=${f.DefaultValue}` : ""}${f.Description ? ` note="${one(f.Description)}"` : ""}`, line: 0, must: true, path: [...inside, "Fields", i], texts: jsonTexts("default", f.DefaultValue) });
   }
   lines.push(...[inner.Data ?? []].flat().map((v, i) => ({ depth: 1, text: `value ${v.Name}${v.DisplayName && v.DisplayName !== v.Name ? ` "${v.DisplayName}"` : ""}`, line: 0, must: true, path: [...inside, "Data", i], texts: v.DisplayName ? [String(v.DisplayName)] : [] })));
   return lines;
@@ -1374,7 +1543,8 @@ function callOrder(dir, files, meta) {
   const byIdentifier = new Map(source.map((f) => [path.parse(f).name.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}_]/gu, "_").toLowerCase(), f]).reverse());
   const named = [meta.main, meta.globalHandler, ...infos.map((f) => f.executionTemplatePath), ...(meta.entryPoints ?? []).map((e) => e.filePath), ...infos.filter((f) => f.testCaseType === "TestCase").map((f) => f.fileName)].filter((p) => typeof p === "string" && p.trim());
   const starts = [...new Set(named.map((p) => byName.get(key(p))).filter(Boolean))], absent = [...new Set(named.filter((p) => !byName.has(key(p))))];
-  const library = meta.designOptions?.outputType === "Library";
+  const library = meta.designOptions?.outputType === "Library", among = (list) => new Set(listed(list).map((p) => byName.get(key(p))).filter(Boolean));
+  const inside = among(meta.designOptions?.libraryOptions?.privateWorkflows), unpacked = among(meta.designOptions?.processOptions?.ignoredFiles);
   const declares = source.filter((f) => /\.cs$/i.test(f)).flatMap((f) => [...live(f).matchAll(/^[^/"\n]*\b(?:class|record|struct|enum|interface)\s+([\p{L}\p{M}\p{N}_]+)/gmu)].map((m) => [m[1].normalize("NFC"), f]));
   const calls = new Map(source.map((f) => [f, callsIn(f)])), calleeOf = (c) => (c.path !== undefined ? byName.get(c.path.toLowerCase()) : c.name && byIdentifier.get(c.name.normalize("NFC").toLowerCase()));
   const uses = (file) => {
@@ -1387,7 +1557,7 @@ function callOrder(dir, files, meta) {
   starts.forEach(visit);
   const rest = source.filter((f) => !reached.has(f));
   const unmet = [...order, ...rest].flatMap((file) => (calls.get(file) ?? []).filter((c) => !calleeOf(c)).map((c) => ({ ...c, file })));
-  return { order: [...order, ...rest], starts, unreached: library || !starts.length ? [] : rest, library, absent,
+  return { order: [...order, ...rest], starts, unreached: library || !starts.length ? [] : rest, offered: library ? [...order, ...rest].filter((f) => !inside.has(f) && !unpacked.has(f)) : [], inside, unpacked, library, absent,
     lost: unmet.filter((c) => c.path !== undefined || c.name), computed: unmet.filter((c) => c.path === undefined && !c.name) };
 }
 
@@ -1398,8 +1568,9 @@ function readFile(file, entry, workflows) {
     const solution = parseJson(readSource(file)) ?? {};
     return [`SolutionId: ${solution.SolutionId ?? "none"}`, ...[solution.Projects ?? []].flat().map((p) => `project ${p?.ProjectRelativePath} (${p?.Type})`)].map((text) => ({ depth: 0, text, line: 0, must: false }));
   }
-  if (posix(file).includes("/solution_folder/") && file.endsWith(".json")) { const resource = parseJson(readSource(file))?.resource; return resource && !PROJECT_RECORDS.test(resource.kind) ? readRecord(resource) : []; }
-  if (/^tsconfig[\w.]*\.json$|\.entity$/.test(path.basename(file))) return [];  // compiler options; an entity's fields are in the solution's record
+  if (posix(file).includes("/solution_folder/") && file.endsWith(".json")) { const resource = parseJson(readSource(file))?.resource; return !resource ? [] : /^process$/i.test(resource.kind) ? readProcessRecord(resource) : PROJECT_RECORDS.test(resource.kind) ? [] : readRecord(resource); }
+  if (/^tsconfig[\w.]*\.json$/.test(path.basename(file))) return [];  // compiler options
+  if (/\.entity$/.test(file)) return [{ depth: 0, text: "(an entity's definition: the solution's record of the entity gives its fields. Without that record, open this file)", line: 0, must: false }];
   const compiled = file.match(/^(.*\.(?:flow|bpmn|case))\.ts$/);  // the builder form of a file the project also holds
   if (compiled && compiledForm(file, path.basename(compiled[1]))) return [];
   if (/^(AGENTS|CLAUDE)\.md$/i.test(path.basename(file)) && (fs.statSync(file).size < 40 || readSource(file).includes(GENERATED_NOTE))) return [];
@@ -1436,6 +1607,7 @@ const isFramework = (dir, files) => files.some((f) => /^(Framework\/)?SetTransac
 const SHIPPED = 'The framework as shipped, true of every line "as in the template"';
 
 const oneLine = (text) => masked(text).replace(/(?<!\s)\s*[\r\n]\s*/g, " ⏎ ");  // a line break would start a line with a number of its own
+const UNREAD_WHY = / KB\): /;
 const whyUnread = (e) => (e instanceof Unreadable ? e.message : `damaged, or of another kind than its name says (${e.code ?? e.name})`);
 
 /** The record of a numbered line: where it stands in the source, and its texts. */
@@ -1559,7 +1731,8 @@ const numbersOf = (from, to) => (to < from ? "no numbered line" : `lines ${from}
 
 function cmdRead(args) {
   const out = args.out ?? fail("read needs --out <WORK_DIR>");
-  const index = [], seen = new Map(), readings = [], sources = [];
+  const index = [], seen = new Map(), readings = [], sources = [], failures = [];
+  const earlier = ownFile(path.join(out, "lines.json"))?.readings ?? [];
   const given = args.rendering ?? args.document;
   if (given) {
     if (!given.length) fail(`--${args.rendering ? "rendering" : "document"} needs <FILE>`);
@@ -1608,7 +1781,7 @@ function cmdRead(args) {
       const files = single ? [single] : [...walkFiles(dir, { apart: new Set(projects.filter((d) => d !== dir)) })];
       const settings = files.filter((f) => posix(path.relative(dir, f)).startsWith(".settings/"));
       const kept = files.filter((f) => !settings.includes(f));
-      const { order, starts, unreached, library, absent, lost, computed } = callOrder(dir, kept, single ? { main: path.basename(single) } : meta);
+      const { order, starts, unreached, library, offered, inside, unpacked, absent, lost, computed } = callOrder(dir, kept, single ? { main: path.basename(single) } : meta);
       if (!single && fs.existsSync(path.join(dir, "project.json"))) SKIP_META.forEach((n) => { const i = kept.findIndex((f) => path.basename(f) === n && path.dirname(f) === dir); if (i >= 0) kept.splice(i, 1); });
       const first = kept.filter((f) => MANIFESTS.includes(path.basename(f)) || /^readme/i.test(path.basename(f)) || posix(f).endsWith(`/.claude/${PROJECT_CONTEXT}`));
       const rest = kept.filter((f) => !order.includes(f) && !first.includes(f));
@@ -1616,19 +1789,24 @@ function cmdRead(args) {
       const from = index.length + 1, target = path.join(out, fileName);
       const unused = computed.length ? "no entry point reaches it by its name" : "no entry point reaches it";
       const { size, spans, ...told } = writeReading(target, `${name} (${single ? path.basename(single) : posix(path.relative(root, dir)) || "."})`,
-        [...first, ...(release.length ? release : settings), ...order, ...rest].map((file) => ({ file, note: starts.includes(file) ? "entry point" : library && file.endsWith(".xaml") ? "public workflow" : unreached.includes(file) ? unused : "" })), dir, index, seen, isFramework(dir, order), single ? null : undefined);
+        [...first, ...(release.length ? release : settings), ...order, ...rest].map((file) => ({ file, note: unpacked.has(file) ? "left out of the package" : inside.has(file) ? "private workflow" : starts.includes(file) ? "entry point" : offered.includes(file) && file.endsWith(".xaml") ? "public workflow" : unreached.includes(file) ? unused : "" })), dir, index, seen, isFramework(dir, order), single ? null : undefined);
       total += size;
       holds += told.holds;
       unread.push(...told.unread);
+      failures.push(...told.unread.filter((u) => UNREAD_WHY.test(u)).map((u) => `${name} ${u}`));
       readings.push(path.basename(target));
-      addSources(kept, dir, posix(path.relative(root, dir)), spans, library ? order : starts);
+      addSources(kept, dir, posix(path.relative(root, dir)), spans, library ? offered : starts.filter((f) => !unpacked.has(f)));
       const raw = kept.reduce((n, f) => n + (/\.(xaml|cs|flow|bpmn|json|py|ts|tsx)$/i.test(f) ? fs.statSync(f).size : 0), 0);
       const type = single ? "one file" : meta.designOptions?.outputType ?? json(path.join(dir, "project.uiproj")).ProjectType ?? "project";
       console.log(`${name}: ${type}, ${order.length} workflows, ${numbersOf(from, index.length)}, ${kb(size)} (from ${kb(raw)}) -> ${posix(target)}`);
       const works = PER_ITEM.map(([what, sign]) => [what, kept.filter((f) => /\.(xaml|cs|flow|bpmn)$/i.test(f) && sign.test(live(f))).map((f) => posix(path.relative(dir, f)))]).filter(([, list]) => list.length);
       if (told.untold) console.log(`  ${told.untold}`);
       if (works.length) console.log(`  work per item: ${works.map(([what, list]) => `${what} in ${list.join(", ")}`).join("; ")}`);
-      if (order.length) console.log(`  ${library ? "a library: every public workflow is an entry" : `entry points: ${starts.map((f) => posix(path.relative(dir, f))).join(", ") || "none declared"}`}`);
+      if (order.length) console.log(`  ${library ? `a library: each of its ${offered.length} public workflows is an entry${inside.size ? `; private: ${[...inside].map((f) => posix(path.relative(dir, f))).join(", ")}` : ""}` : `entry points: ${starts.map((f) => posix(path.relative(dir, f))).join(", ") || "none declared"}`}`);
+      if (unpacked.size) console.log(`  left out of the package: ${[...unpacked].map((f) => posix(path.relative(dir, f))).join(", ")}`);
+      const failed = told.unread.filter((u) => UNREAD_WHY.test(u)), other = told.unread.filter((u) => !UNREAD_WHY.test(u));
+      if (failed.length) console.log(`  not read, open each yourself: ${failed.join("; ")}`);
+      if (other.length) console.log(`  of a kind this script does not read: ${other.slice(0, 10).join(", ")}${other.length > 10 ? ` and ${other.length - 10} more, listed in the reading` : ""}`);
       if (absent.length) console.log(`  entry points the manifest names that are not here: ${absent.join(", ")}`);
       const calls = (list) => list.map((c) => `${one(oneLine(maskCode(c.said, /\.xaml$/i.test(c.file))), 200)} (${posix(path.relative(dir, c.file))} line ${c.line})`).join(", ");
       if (lost.length) console.log(`  invoked, not among the project's files: ${calls(lost)}`);
@@ -1643,9 +1821,10 @@ function cmdRead(args) {
     if (left.length) console.log(`Folders not read, by the files in them this script could read: ${left.map(([f, why]) => `${posix(path.relative(root, f))} (${why})`).join(", ")}`);
     console.log(`${index.length} numbered lines, ${kb(total)} to read (about ${Math.round(total / 3500)}k tokens)`);
   }
-  fs.writeFileSync(path.join(out, "lines.json"), JSON.stringify({ readings, sources, document: !!args.document, rendering: !!args.rendering, lines: index }), "utf8");
+  fs.writeFileSync(path.join(out, "lines.json"), JSON.stringify({ readings, sources, document: !!args.document, rendering: !!args.rendering, unread: failures, lines: index }), "utf8");
+  for (const old of earlier) if (!readings.includes(old) && fs.existsSync(path.join(out, path.basename(old)))) fs.rmSync(path.join(out, path.basename(old)));  // of a source read before
   for (const old of fs.readdirSync(out)) {
-    if (/^trace\.json$|-(check|changed)-\d+-\d+\.txt$/.test(old)) fs.rmSync(path.join(out, old));
+    if (/(^|-)trace\.json$|-(check|changed)-\d+-\d+\.txt$/.test(old)) fs.rmSync(path.join(out, old));
     else if (LEFT_OUT.test(old)) {
       fs.renameSync(path.join(out, old), path.join(out, `${old}.old`));
       console.log(`${old} gave its reasons by the line numbers of an earlier reading and no longer applies: it is now ${old}.old. Write the reasons that still hold again, with the numbers of this reading`);
@@ -1657,19 +1836,21 @@ const LEFT_OUT = /(^|-)left-out\.txt$/;
 
 // --- Show and trace -----------------------------------------------------------------
 
-export function lineSet(spec, max, where) {
+export function lineSet(spec, max, where, wrong = (message) => console.log(message)) {
   const found = [];
   for (const part of spec.split(",").map((s) => s.trim()).filter(Boolean)) {
     const m = part.match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/);
-    if (!m) { console.log(`Unreadable reference "${part}" in ${where}`); continue; }
+    if (!m) { wrong(`Unreadable reference "${part}" in ${where}`); continue; }
     const from = +m[1], to = +(m[2] ?? m[1]);
-    if (from < 1 || to > max || from > to) { console.log(`No such lines ${part} in ${where}: the source has 1-${max}`); continue; }
+    if (from < 1 || to > max || from > to) { wrong(`No such lines ${part} in ${where}: the source has 1-${max}`); continue; }
     for (let i = from; i <= to; i++) found.push(i);
   }
   return found;
 }
 
-const loadIndex = (work) => { const f = path.join(work, "lines.json"); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : fail(`${f} is missing: run \`read\` first`); };
+/** A file this script wrote, or null when it is cut short. */
+const ownFile = (file) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; } };
+const loadIndex = (work) => { const f = path.join(work, "lines.json"); return (fs.existsSync(f) ? ownFile(f) : fail(`${f} is missing: run \`read\` first`)) ?? fail(`${f} is damaged: run \`read\` again`); };
 
 const SHOWN = 20000;  // characters of one source line: past it, embedded data
 const SHOWN_LINES = 400;  // of what stands behind one number
@@ -1719,7 +1900,10 @@ function cmdShow(args) {
 }
 
 const BETWEEN = "\u0001";  // between two statements of one line: a statement can hold any printed character
-const REFERENCE = /[ \t]*\{@\s*(\d[^}\n]*)\}/g;
+const REFERENCE = /[ \t]*\{@\s*(\d[\d\s,–-]*)\}/g;
+/** What looks like a reference and is none: `{@L12}`, `{@12` without its end. Nothing counts it, and nothing would remove it. */
+const MISSPELT = /\{@\s*(?:lines?\s*|L|#)?\d[^}\n]{0,60}\}?/gi;
+const WIDE = 15;  // lines: a statement on more of them says little of each
 const CHECK_FILES = 2, CHECK_SIZE = 400_000;  // characters one reader can hold beside what it looks up
 const CHECK_TASK = `Below is an automation's source, one numbered line per action, and under its lines the statements (S1, S2, …) of the
 specification written from them. Someone will rebuild the automation from the statements alone, without the source.
@@ -1907,19 +2091,26 @@ function writeChecks(work, prefix, readings, wanted, of, left, changed) {
 function cmdTrace(args) {
   const [work, genome] = args._;
   if (!work || !genome) fail("trace needs <WORK_DIR> <GENOME.md>");
-  const { lines: index, readings: names, sources, document } = loadIndex(work);
+  const { lines: index, readings: names, sources, document, unread } = loadIndex(work);
   const slug = path.basename(genome, ".md").replace(/-genome$/, ""), files = genomeFiles(genome);
-  const scope = args.lines ? new Set(lineSet(args.lines.join(","), index.length, "--lines")) : null;
-  const store = path.join(work, "trace.json");
-  const last = fs.existsSync(store) ? JSON.parse(fs.readFileSync(store, "utf8")) : { round: 0, seen: {} };
-  const round = last.round + 1, of = new Map();
+  const scope = args.lines ? new Set(lineSet(args.lines.join(","), index.length, "--lines", fail)) : null;
+  if (scope && !scope.size) fail("--lines needs the numbers of the lines, as 12-80,95");
+  // Parts traced side by side keep a file each; what any of them had judged counts for the genome written from them.
+  const store = path.join(work, `${slug}-trace.json`), at = (f) => fs.statSync(f).mtimeMs;
+  const stores = fs.readdirSync(work).filter((f) => /-trace\.json$/.test(f)).map((f) => path.join(work, f)).sort((a, b) => at(a) - at(b));
+  const last = { round: (fs.existsSync(store) && ownFile(store)?.round) || 0, seen: Object.assign({}, ...stores.map((f) => ownFile(f)?.seen)) };
+  const round = last.round + 1, of = new Map(), width = new Map(), wrong = [];
   let whole = "";
   for (const file of files) {
     const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
     lines.forEach((text, i) => {
-      const refs = [...text.matchAll(REFERENCE)].flatMap((m) => lineSet(m[1], index.length, `${path.basename(file)} line ${i + 1}`));
+      const place = `${path.basename(file)} line ${i + 1}`;
+      wrong.push(...(text.replace(REFERENCE, "").match(MISSPELT) ?? []).map((m) => `${place}: ${m}, written {@12-18,40}`));
+      const refs = [...text.matchAll(REFERENCE)].flatMap((m) => lineSet(m[1], index.length, place, (message) => wrong.push(message)));
       if (!refs.length) return;
+      if (/^\s*#/.test(text) || !/[\p{L}\p{N}]/u.test(text.replace(REFERENCE, ""))) { wrong.push(`${place}: a reference beside no statement`); return; }
       const said = `${path.basename(file, "-genome.md")} ${statement(lines, i)}`;
+      width.set(said, new Set(refs).size);
       refs.forEach((n) => (of.get(n) ?? of.set(n, new Set()).get(n)).add(said));
     });
     whole += `${lines.join("\n").replace(REFERENCE, "")}\n`;
@@ -1934,6 +2125,15 @@ function cmdTrace(args) {
   for (const n of open) { if (index[n - 1].name !== name) console.log(`OPEN in ${name = index[n - 1].name}`); console.log(`  ${n} ${index[n - 1].text.slice(0, 220)}`); }
   if (beside.length) console.log(`Table lines no statement names; confirm each as the rest of the row above or below it, else write its statement:\n${beside.map((n) => `  ${n} ${index[n - 1].text.trim().slice(0, 220)}`).join("\n")}`);
 
+  if (wrong.length) console.log(`REFERENCE that names no line:\n${wrong.map((w) => `  ${w}`).join("\n")}`);
+  const wide = new Map();
+  for (const n of numbers) {
+    const [most, ...more] = [...(of.get(n) ?? [])];
+    if (most && [most, ...more].every((s) => width.get(s) > WIDE && !/^\S+ \[Source Map\b/.test(s)) && !(last.seen[n] ?? "").includes(most)) wide.set(most, [...(wide.get(most) ?? []), n]);
+  }
+  if (wide.size) console.log(`WIDE: lines that only a statement on more than ${WIDE} of them names\n${[...wide].map(([s, list]) => `  ${ranges(list)} under ${s.slice(0, 160)}`).join("\n")}`);
+  if (unread?.length) console.log(`NOT READ by this script, so compared with nothing here: ${unread.join("; ")}`);
+
   const flat = (t) => t.replace(/[`*\\]/g, "").replace(/\s+/g, " ").toLowerCase(), body = flat(whole);
   const absent = numbers.filter((n) => of.has(n)).flatMap((n) => (index[n - 1].texts ?? quoted(index[n - 1].text)).flatMap(pieces).filter((t) => !body.includes(flat(t))).map((t) => `  ${n} "${t.slice(0, 160)}"`));
   if (absent.length) console.log(`TEXT the source writes, shows or compares that no genome holds as spelled:\n${[...new Set(absent)].join("\n")}`);
@@ -1944,7 +2144,7 @@ function cmdTrace(args) {
 
   const seen = Object.fromEntries(numbers.map((n) => [n, left.has(n) && !of.has(n) ? `left ${left.get(n)}` : [...(of.get(n) ?? [])].sort().join(BETWEEN)]));
   const wanted = new Set(numbers.filter((n) => seen[n] && seen[n] !== last.seen[n]));
-  if (open.length || !paths || !check.ok) {
+  if (open.length || wrong.length || !paths || !check.ok) {
     console.log(`${document ? "" : "No CHECK file yet: "}Fix what is listed above, then run trace again.`);
     process.exitCode = 1;
     return;
@@ -1957,7 +2157,7 @@ function cmdTrace(args) {
     writeChecks(work, `${slug}-${changed ? "changed" : "check"}-${round}`, readings, wanted, of, new Map([...left].filter(([n]) => !of.has(n))), changed).forEach((f) => console.log(`${changed ? "CHANGED" : "CHECK"} ${f}`));
     console.log(`${wanted.size} lines to judge: ${ranges([...wanted])}`);
   } else console.log("No line to judge: nothing changed since the last round.");
-  fs.writeFileSync(store, JSON.stringify({ round, seen: { ...last.seen, ...seen } }), "utf8");
+  fs.writeFileSync(store, JSON.stringify({ round, seen }), "utf8");
 }
 
 /** The genome as delivered: its source references removed, then the strict check. */
