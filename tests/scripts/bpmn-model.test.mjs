@@ -1898,3 +1898,71 @@ test("two conditions of which one always holds set a value on every way", () => 
   for (const [a, b] of [["z >= 1000", "if z < 1000"], ["z >= 1000", "else if z < 1000"], ["z is x", "if z is not x"], ["z", "if not z"]]) assert.equal(told(a, b), false, `${a} / ${b}`);
   for (const [a, b, more] of [["z > 1000", "if z < 1000"], ["z >= 1000", "if y < 1000"], ["z >= 1000", "if z < 1000", "\n    z = 3"]]) assert.equal(told(a, b, more), true, `${a} / ${b}`);
 });
+
+test("a result kept by field and as a whole, and one on the right of a comparison, are values the process holds", () => {
+  const s = (o, list = ACTIONS) => build(START + o, list).source;
+  assert.match(s("  take text\n  result = classify it [Orchestrator.StartAgentJob]\n    text = text\n    category <- category\n  if result.confidence < 0.7:\n    category = \"other\"\n  if category is billing:\n    A [bpmn:Task]"), /updates: \{ "category": "=js:vars\.(\w+)\.category" \}, outputVar: "\1"/);
+  assert.match(s("  take text\n  if text is x:\n    category = \"other\"\n  classify it [Orchestrator.StartAgentJob]\n    text = text\n    category <- category\n  if category is billing:\n    A [bpmn:Task]"), /vars\.classifyIt_processResponse\.category/, "with no whole result, the job's own");
+  assert.match(s("  take amount (number)\n  look up the limit [Orchestrator.BusinessRules]\n    creditLimit <- creditLimit\n  if amount > creditLimit:\n    A [bpmn:Task]", JUDGED), /\.var\("creditLimit", "number"\)/);
+});
+
+test("a rule's result is read by its columns", () => {
+  const keep = (read, gives) => { const ir = { starts: [], paths: [{ steps: [{ t: "task", n: 1, src: "x", out: "team", el: { id: "Orchestrator.BusinessRules" }, uses: { kind: "rule", name: "Teams", takes: {}, gives } }, { t: "end", returns: read }] }], anywhere: [] }; assert.deepEqual(plan(ir), []); return ir.paths[0].steps[0].keep; };
+  const one = { "team.team": { type: "string" } }, two = { ...one, "team.why": { type: "string" } };
+  assert.deepEqual([keep(["team.team"], one), keep(["team.team", "team.why"], two), keep(["team"], one), keep(["team.team.team"], one)], ["team", "team", "team.team", null]);
+});
+
+test("a deadline that does its work and goes on as if the reply had come is asked about", () => {
+  const s = (late, after = `ship it ${T}`, reply = `file it ${T}`) => build(`when run starts [bpmn:StartEvent]:\n  wait for first of:\n    on message reply:\n      ${reply}\n    on timeout 3 days:\n      ${late.join("\n      ")}\n  ${after}`, EVERY).ir;
+  const of = (ir) => ir.blanks.filter((b) => /what happens after it/.test(b.lacks));
+  assert.deepEqual(of(s([`escalate ${T}`])), [{ step: "Timeout 3 days", lacks: 'what happens after it, since for now it goes on with "Ship it"' }]);
+  assert.match(s([`escalate ${T}`]).openValues.join(), /"go on" when going on is meant/);
+  for (const [why, ir] of [["ends", s([`escalate ${T}`, "end: late"])], ["meant", s([`escalate ${T}`, "go on"])], ["a value tells", s([`escalate ${T}`, "late = true"], `if late is true:\n    A ${T}`)], ["the reply is looked at", s([`escalate ${T}`], `if ok is yes:\n    A ${T}`, `ok = check ${T}`)], ["nothing comes after", s([`escalate ${T}`], "end: done")]]) assert.deepEqual(of(ir), [], why);
+});
+
+test("a name nothing brings is asked about, also when an event starts the process", () => {
+  const list = { Entries: [...EVERY.Entries, el("bpmn:StartEvent|bpmn:MessageEventDefinition", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition", { Scope: "root" })])] };
+  const s = (take) => build(`when mail arrives [bpmn:StartEvent|bpmn:MessageEventDefinition]:\n${take}  if customer is VIP:\n    A ${T}`, list).ir.blanks.map((b) => b.lacks);
+  assert.ok(s("  take subject, sender\n").includes("where customer comes from"));
+  assert.ok(!s("  take customer\n").includes("where customer comes from"));
+});
+
+test("\"or x is ...:\" is the next way, or more of a condition that holds nothing yet", () => {
+  const s = (o) => build(`when run starts [bpmn:StartEvent]:\n  take c, d\n${o}`, EVERY).source;
+  assert.equal(s(`  if c is x:\n    A ${T}\n  or c is y:\n    B ${T}\n  else:\n    C ${T}`), s(`  if c is x:\n    A ${T}\n  else if c is y:\n    B ${T}\n  else:\n    C ${T}`));
+  assert.equal(s(`  if c is x:\n  or d is y:\n    B ${T}`), s(`  if c is x or d is y:\n    B ${T}`));
+  assert.equal(s(`  any of:\n    if c is x:\n      A ${T}\n    or d is y:\n      B ${T}`), s(`  any of:\n    if c is x:\n      A ${T}\n    if d is y:\n      B ${T}`));
+});
+
+test("a deadline over a repeat is one deadline, and an end in the repeat still ends the process", () => {
+  const s = (late, inner = `ok = check ${T}\n        if ok is yes:\n          end: received`) => build(`when run starts [bpmn:StartEvent]:\n  repeat:\n    wait for first of:\n      on message reply:\n        ${inner}\n      on timeout 2 days:\n        nudge ${T}\n      on timeout ${late}:\n        escalate ${T}\n        end: escalated\n  until ok is yes\n  record it ${T}`, EVERY);
+  for (const [late, ms] of [["14 days", 1209600000], ["deadline passes", 86400000]]) {
+    const { source, ir } = s(late); assert.doesNotMatch(source, /subProcess/); assert.match(source, /timer: \{"date":"=js:new Date\(vars\.waitUntil\)\.toISOString\(\)"\}/);
+    assert.ok(source.indexOf(`Date.now() + ${ms}`) > 0 && source.indexOf(`Date.now() + ${ms}`) < source.indexOf(".race(")); assert.equal(ir.timeless.length, late === "14 days" ? 0 : 1);
+  }
+  assert.match(s("14 days", `ok = check ${T}`).source, /subProcess/, "with no end inside, a group holds it");
+  const wait = (late) => build(`when run starts [bpmn:StartEvent]:\n  repeat:\n    wait for it [bpmn:IntermediateCatchEvent|bpmn:MessageEventDefinition]\n      on timeout ${late}:\n        end: escalated\n    ok = check ${T}\n  until ok is yes`, EVERY).source;
+  assert.match(wait("deadline passes"), /vars\.waitUntil/); assert.match(wait("3 days"), /timer: "P3D"/, "a plain duration is one for each round");
+});
+
+test("a script reads its own earlier result and the loop's count by their bare names", () => {
+  const s = (js) => build(`when run starts [bpmn:StartEvent]:\n  take items (list)\n  lines = js: []\n  for each item in items, one at a time:\n    lines = add it [BPMN.ScriptTask]\n      js: ${js}\n  end: done\n    return lines`, EVERY).source;
+  assert.ok(s('return lines.concat([loopCounter + ". " + item])').includes('return vars.lines.concat([iterator[0].loopCounter + \\". \\" + iterator[0].item])'));
+  assert.ok(s("const lines = [item]; return lines").includes("const lines = [iterator[0].item]; return lines"));
+});
+
+test("operations are always listed when the one asked for is not there", async () => {
+  const seen = [], run = (ops) => async (a) => {
+    const c = a.join(" ");
+    if (a[0] === "user") return { ok: true, data: { UserId: "me" } };
+    if (c.startsWith("is connections")) return { ok: true, data: [{ Id: "c1", Name: "Teams", ConnectorKey: "acme-teams", State: "Enabled", Folder: "Shared", FolderKey: "f" }] };
+    if (c.startsWith("maestro registry search")) { seen.push(a[3]); return { ok: true, data: { Operations: Object.entries(ops).find(([k]) => k.startsWith(a[3]))?.[1] ?? [] } }; }
+    return { ok: false, message: "no page", text: "" };
+  };
+  const told = async (ops, text) => (await binder(run(ops), "/work").bind({ starts: [], paths: [{ steps: [{ t: "task", n: 2, src: text, text, el: { id: "Intsvc.ActivityExecution" }, bind: { name: "Teams", operation: "post-message" } }] }], anywhere: [] })).join();
+  const op = (n, l) => ({ NodeType: `uipath.connector.acme-teams.${n}`, Label: l });
+  assert.match(await told({ message: [op("send-channel-message", "Send Channel Message")] }, "tell finance"), /it has send-channel-message \(Send Channel Message\)$/);
+  assert.match(await told({ send: [op("send-it", "Send It")] }, "tell finance"), /it has send-it/);
+  assert.match(await told({}, "tell finance"), /this uip lists none for it\. Take the "-> …" off this line/);
+  seen.length = 0; await told({}, 'post "{customer} is {days} days late" to channel'); assert.ok(!seen.includes("late") && seen.includes("channel"), "the text of the message is not searched for");
+});

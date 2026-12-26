@@ -72,8 +72,13 @@ export function binder(run, cwd, { solution, self } = {}) {
     return r;
   }
   // The operations of a connector that could do a step: the search takes words, so the step's own go in without the service's.
-  async function operations(connectorKey, step, limit = 5) {
-    const own = new Set(connectorKey.split('-')), terms = words(step).filter((w) => ![...own].some((o) => o.startsWith(w)));
+  // What a message says is no help in finding who sends it. When none of the words finds one, the words of the operation that was asked for do, and then what most steps do.
+  async function operations(connectorKey, step, limit = 5, wanted = '') {
+    for (const terms of [words(step.replace(/"[^"]*"|\{[^{}]*\}/g, ' ')), words(wanted), ['send', 'create', 'get', 'list']]) { const found = await search(connectorKey, terms, limit); if (found.length) return found; }
+    return [];
+  }
+  async function search(connectorKey, all_, limit) {
+    const own = new Set(connectorKey.split('-')), terms = all_.filter((w) => ![...own].some((o) => o.startsWith(w)));
     const find = async (t) => { const r = await ask(['maestro', 'registry', 'search', ...t, '--connector', connectorKey, '--limit', '20', '--output', 'json']); return r.ok ? r.data.Operations ?? [] : []; };
     const hits = new Map(), lists = await Promise.all(terms.slice(0, 4).map((w) => find([w])));
     lists.flat().forEach((o) => { const h = hits.get(o.NodeType) ?? { o, n: 0 }; h.n++; hits.set(o.NodeType, h); });
@@ -156,7 +161,7 @@ export function binder(run, cwd, { solution, self } = {}) {
           return errors.push(`${at}: say what it does there, as "-> ${place(row)}: <operation>"${ops.length ? `; ${ops.map((o) => `${o.operation} (${o.does})`).join(', ')}` : ''}`);
         }
         const op = await operation(row.connectorKey, b.operation);
-        if (!op.takes) { const ops = await operations(row.connectorKey, s.text); return errors.push(`${at}: ${row.connectorKey} has no operation "${b.operation}" that can be read${ops.length ? `; it has ${ops.map((o) => `${o.operation} (${o.does})`).join(', ')}` : ''}`); }
+        if (!op.takes) { const ops = await operations(row.connectorKey, s.text, 5, b.operation); return errors.push(`${at}: ${row.connectorKey} has no operation "${b.operation}" that can be read${ops.length ? `; it has ${ops.map((o) => `${o.operation} (${o.does})`).join(', ')}` : `, and this uip lists none for it. Take the "-> …" off this line: the user connects the step`}`); }
         if (Object.entries(op.takes).some(([k, t]) => t.required && t.lookup && !s.values?.some((x) => same(x.name, k)))) await choices(row.connectorKey, row.id, op.takes);
         s.uses = { kind: 'connector', name: b.operation, operation: b.operation, connectorKey: row.connectorKey, connectionId: row.id, takes: op.takes, row };
       } else {
