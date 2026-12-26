@@ -77,6 +77,13 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   }
   // what a step's own resource says about the values it takes and gives beats a guess from how they are read
   for (const s of all(ir)) for (const l of lands(s)) if (l.type) types.set(l.name, l.type);
+  // code says what it works on and gives: a name it multiplies, divides or subtracts is a number, `return {` an object
+  for (const s of all(ir)) if (s.script) {
+    const code = String(s.script).replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\/\/.*$|\/\*[^]*?\*\//gm, '""');
+    for (const m of code.matchAll(/(?:([*/-])\s*)?\bvars\.([A-Za-z_]\w*)(?![\w.[(])(?:\s*([*/-]))?/g)) if ((m[1] || m[3]) && !types.has(m[2])) types.set(m[2], 'number');
+    const gives = new Set([...code.matchAll(/\breturn\s*(\S)/g)].map((m) => ({ '{': 'object', '[': 'array' })[m[1]]));
+    if (s.out && gives.size === 1 && [...gives][0] && !types.has(s.out)) types.set(s.out, [...gives][0]);
+  }
   for (const s of all(ir)) for (const x of s.values ?? []) { const t = s.wire?.takes?.[x.name]?.type; if (x.value.name && !x.value.name.includes('.') && t && !types.has(x.value.name)) types.set(x.value.name, t); }
   for (const s of all(ir)) for (const x of [...(s.values ?? []).flatMap((x) => valueReads(x.value)), ...(s.shows ?? [])]) if (x.includes('.') && !types.has(x.split('.')[0])) types.set(x.split('.')[0], 'object');
   for (const s of all(ir)) if (s.t === 'set' && !types.has(s.out)) { const x = s.values[0].value, t = x.type ?? (x.name ? types.get(x.name) : x.parts ? 'string' : x.lit == null ? undefined : Array.isArray(x.lit) ? 'array' : typeof x.lit); if (t) types.set(s.out, t); }
@@ -113,6 +120,16 @@ if (!named.has(name) && plain) {
     if (named.has(name)) return;
     const start = ir.unbound.find((n) => n.id === 'Event_start');
     if (start) start.sets = [...new Set([...(start.sets ?? []), v(name)])]; else ir.unwired.push(`${name} (no step sets it)`);
+  };
+  // What the process gives back is its own output, which only an end event may write; ends that return the same name share it.
+  const givenBack = new Map();
+  const back = (name, items, end, all_) => {
+    const last = (n) => n.split('.').pop(), alone = all_.filter((n) => last(n) === last(name)).length < 2;
+    const as = alone ? last(name) : name.replace(/\.(.)/g, (_, c) => c.toUpperCase()), source = give({ name }, items), type = types.get(name) ?? 'string';
+    if (!givenBack.has(as)) { let x = as + 'Out', n = 2; while (ids.has(x)) x = `${as}Out${n++}`; ids.add(x); givenBack.set(as, { x, type, end }); vars.set(x, ''); }
+    const o = givenBack.get(as); if (o.end !== end) o.shared = true;
+    vars.set(o.x, `  .output(${q(o.x)}, ${q(o.type)}, { name: ${q(as)}${o.shared ? '' : `, elementId: ${q(o.end)}`} })`);
+    return { name: as, type: o.type, source, var: o.x };
   };
   // A loop is named the way Studio Web names it, `iterator[N]` with its own N, and its item is read under `.item`; under any
   // other name the engine gives null, and nothing fails.
@@ -236,7 +253,7 @@ if (!named.has(name) && plain) {
       const empty = blank(s.el, s.target); if (empty) { ir.unwired.push(`${s.label} (${empty})`); ir.blanks.push({ step: s.label, lacks: LACKS[empty] }); }
       return handlers(again(stepLine(s.el, s.target, o), s.retry), s.handlers, ind, items);
     }
-    if (s.t === 'end') { s._id = id(s.label, 'end'); if (needsResource(s.el)) unbound(s.label, s.el, s._id + '_send'); return endLine(s.el, s.target, { id: s._id, name: s.label, pad }); }
+    if (s.t === 'end') { s._id = id(s.label, 'end'); if (needsResource(s.el)) unbound(s.label, s.el, s._id + '_send'); return endLine(s.el, s.target, { id: s._id, name: s.label, pad, returns: s.returns?.map((n) => back(n, items, s._id, s.returns)) }); }
     if (s.t === 'fork') return `${pad}.fork(${q((s._id = id('parallel', 'fork')))}, [\n${s.branches.map((b) => `${pad}  (b) => b\n${chain(b, ind + 2, items)},`).join('\n')}\n${pad}])`;
     if (s.t === 'race') {
       const rid = (s._id = id('wait for first', 'race'));

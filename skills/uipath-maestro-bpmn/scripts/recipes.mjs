@@ -97,7 +97,7 @@ export function endLine(e, t, o) {
   const { id, name, pad = '  ' } = o, n = `name: ${q(name)}`;
   if (e.kind === 'action') return `${unbound(e, t, { ...o, id: id + '_send' })}\n${pad}.endEvent(${q(id)}, { ${n} })`;
   const k = EV[t.def];
-  if (!t.def) return `${pad}.endEvent(${q(id)}, { ${n} })`;
+  if (!t.def) return `${pad}.endEvent(${q(id)}, { ${n}${o.returns ? `, payload: { type: 'BPMN.Variables', outputRows: ${JSON.stringify(o.returns)} }` : ''} })`;
   if (k === 'message') return `${pad}.endEvent(${q(id)}, { ${n}, message: ${q(name)} })`;
   if (k === 'error') return `${pad}.endEvent(${q(id)}, { ${n}, error: ${q(name)} })`;
   if (k === 'terminate') return `${pad}.endEvent(${q(id)}, { ${n}, terminate: true })`;

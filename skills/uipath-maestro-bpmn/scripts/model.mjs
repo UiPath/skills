@@ -21,7 +21,7 @@ import { elementList } from './list.mjs';
 import { kindOf, lookup, need } from './lookup.mjs';
 import { messages } from './messages.mjs';
 import { parse, schedule, short } from './outline.mjs';
-import { done, misread, plan, toAssign, uncaught } from './plan.mjs';
+import { done, misread, plan, returning, toAssign, uncaught } from './plan.mjs';
 import { earlier } from './record.mjs';
 import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
 
@@ -65,7 +65,7 @@ let who;
 const account = () => (who ??= run(['login', 'status', '--output', 'json']).then(({ data: d }) => (d.Status === 'Logged in' ? createHash('sha256').update(JSON.stringify([opt.profile ?? was?.profile, d.BaseUrl, d.Organization, d.OrganizationName, d.Tenant, d.TenantName, d.UserId, d.UserEmail])).digest('hex').slice(0, 16) : null)));
 const t0 = now(), list = await elementList(run);
 // tags are checked even when a line could not be read, so one rerun fixes everything
-const unknown = {}, errors = [...o.errors, ...checkOutline(ir, list, unknown), ...misread(ir), ...uncaught(ir)];
+const unknown = {}, errors = [...o.errors, ...checkOutline(ir, list, unknown), ...misread(ir), ...uncaught(ir), ...returning(ir)];
 if (errors.length) {
   const at = (e) => Number(/^line (\d+)/.exec(e)?.[1]) || 0;
   fail('outline', 'Fix each line below, then run the same command once more. Lines count from the "when" line.', { lines: errors.sort((a, b) => at(a) - at(b)), ...(Object.keys(unknown).length ? { available: unknown } : {}) });

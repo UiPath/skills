@@ -244,7 +244,7 @@ export function parse(text) {
       kids(); return null;
     }
     // single lines: an end, a keyword, or a step tagged with its element
-    if ((m = /^end(?::\s*(.+))?$/i.exec(head))) return { t: 'end', n: l.n, src: l.s, label: m[1] ? short(m[1]) : 'Done', pin: pin ?? KEYWORD_ELEMENT.end, at: 'end', ...noKids(l) };
+    if ((m = /^end(?::\s*(.+))?$/i.exec(head))) return { t: 'end', n: l.n, src: l.s, label: m[1] ? short(m[1]) : 'Done', pin: pin ?? KEYWORD_ELEMENT.end, at: 'end', ...returns(l), ...noKids(l) };
     if (!pin) {
       if ((m = /^fail:\s*(.+)$/i.exec(head))) return { t: 'end', n: l.n, src: l.s, label: short(m[1]), error: true, pin: KEYWORD_ELEMENT.fail, at: 'end', ...noKids(l) };
       if (/^stop everything$/i.test(head)) return { t: 'end', n: l.n, src: l.s, label: 'Stopped', pin: KEYWORD_ELEMENT.stop, at: 'end', ...noKids(l) };
@@ -335,6 +335,12 @@ export function parse(text) {
     if (h.kind === 'event' && !h.pin) errors.push(`line ${h.n} "${h.src}": ${EVENTS}`);
     else if (!h.pin) h.pin = handlerElement(h);
     return h;
+  }
+  // "return price, saved" under the end of the process: what whoever started it gets back
+  function returns(l) {
+    const names = [];
+    for (let m; lines[i]?.ind > l.ind && (m = /^return\s+(.+)$/i.exec(lines[i].s)); i++) for (const n of named(m[1]).split(/\s*,\s*/).map(join)) { if (NAME.test(n)) names.push(n); else bad(lines[i], 'write "return" with the names of the values to give back, separated by commas; compute them in a step before'); }
+    return names.length ? { returns: names } : {};
   }
   function noKids(l, what = 'an end') { const k = block(l.ind); if (k.length) bad(l, `nothing may be indented under ${what}`); return {}; }
   function split(list) { return { steps: list.filter((k) => !isHandler(k) || k.anywhere), handlers: list.filter((k) => isHandler(k) && !k.anywhere) }; }
