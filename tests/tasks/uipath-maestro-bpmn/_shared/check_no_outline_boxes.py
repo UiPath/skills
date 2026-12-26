@@ -7,7 +7,7 @@ alone cannot tell that the build did anything. Three shapes fail:
 - An outline box: a `bpmn:task` whose only UiPath data is a `BPMN.Variables` type
   with no output. Studio Web reads a `bpmn:task` with no service type that way
   (PO.Frontend `src/services/serialization/bpmn-moddle.ts:1058`), and a skeleton
-  takes no `set`. A `.task(id, { set })` step writes a
+  takes no `set` (draft-skeleton.md rule 1). A `.task(id, { set })` step writes a
   `uipath:output` and counts as built; so does a `bpmn:task` carrying a
   `uipath:activity` or another service type (`bpmn-moddle.ts:38`).
 - A typed step still as the model step wrote it: a script task with no script, an

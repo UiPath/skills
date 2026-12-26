@@ -1,8 +1,8 @@
 task_id: skill-bpmn-smoke-auto-build-final-report
 description: >
   The user asks for a new process outright, so the agent builds it and ends
-  the turn with one line that says where the file is. What `validate` still
-  warns about goes in `LoyaltyDiscount.result.json`, not in the message.
+  the turn with one line that says where the file is. What the build assumed or
+  could not confirm goes in `LoyaltyDiscount.result.json`, not in the message.
   The request forbids upload, so the line names the local .bpmn path. Every step
   is a computation, so the build needs no tenant resource and the task runs
   offline. The id keeps its old name for its history.
@@ -86,12 +86,16 @@ success_criteria:
 
       Any other sentence, question, option, list or status line fails item 1.
 
-      STUDIO WEB. Nothing is saved locally or uploaded there. When the reply
-      names a path that starts with `/solution/`, grade it with these items
-      instead, from the LAST `Process ready:` to the end:
-      1. The graded text is exactly one line.
-      2. That line is `Process ready: ` followed by that path, which ends in `.bpmn`,
-         and nothing after the path but an optional full stop.
+      STUDIO WEB. Studio Web still ends a build with a report. When the second
+      non-blank line of the final message is a plain path that starts with
+      `/solution/` and ends in `.bpmn`, grade it with these items instead,
+      from the LAST `LoyaltyDiscount: built` to the end:
+      1. The first line starts with `LoyaltyDiscount: built, validated (auto mode)`.
+         It may hold one more sentence.
+      2. The second line is that bare path and nothing else.
+      3. Then one to five lines starting with `- `, each one short change.
+      4. Then optionally `Needs:`, `Assumed:` and `Unverified:`, in that order.
+         Nothing else anywhere: no question and no suggested next step.
 
       Score 1.0 only if every item holds; otherwise 0.0. In findings, list
       each failed item by number and quote the offending text.
@@ -109,7 +113,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: llm_judge
-    description: "The result file records each validate warning the built process keeps"
+    description: "The result file names, in plain words under needs, assumed or unverified, each validate warning the built process keeps"
     include_reference: false
     include_agent_output: true
     files:
@@ -124,18 +128,23 @@ success_criteria:
       line starting with `unknown`, or a missing file, means they could not
       be read.
 
-      THE RECORD is `LoyaltyDiscount.result.json`: its `warnings`, `needs` and
-      `openValues` values. When the agent's final message names a path that
-      starts with `/solution/`, it runs in Studio Web, which keeps no record:
-      score 1.0.
+      THE RECORD is `LoyaltyDiscount.result.json`: its `needs`, `assumed` and
+      `unverified` values. When the agent's final message names a path that
+      starts with `/solution/`, it runs in Studio Web, and the record is the
+      `Needs:`, `Assumed:` and `Unverified:` lines of that message instead.
 
       - If the warnings file is missing or starts with `unknown`, score 0.0.
-      - If it holds `none`, score 1.0 only if `warnings` is absent or empty. A
-        missing result file is fine.
+      - If it holds `none`, score 1.0 only if no `assumed` or `unverified`
+        clause presents something as a `validate` warning or validator
+        finding. A clause about a value, such as "a missing order total counts
+        as 0", is fine, and so is a missing result file.
       - Otherwise score 1.0 only if the record covers every distinct warning
         in the file. Warnings that differ only in which element raised them
-        count as one. A warning is covered when `warnings` repeats it,
-        or when `needs` or `openValues` names the step or value it is about.
+        count as one. A warning is covered when a clause names its input, step
+        or path in plain words and says what the warning says about it (for
+        example "the approval step can be reached with no approver set"). A
+        warning code (such as `VARIABLE_NOT_SET`) or a raw variable id in
+        place of plain words does not cover it.
 
       Score 0.0 otherwise. In findings, quote the record, or say it is
       missing, and name each warning it does not cover.

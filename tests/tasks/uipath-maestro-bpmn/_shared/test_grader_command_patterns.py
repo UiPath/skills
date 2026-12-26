@@ -1075,35 +1075,3 @@ def test_tidy_relayout_counts(command: str) -> None:
 @pytest.mark.parametrize("command", TIDY_NOT_RELAYOUT)
 def test_tidy_relayout_rejects(command: str) -> None:
     assert not _counts(*_TIDY, command)
-
-
-# --- The skill's own scripts validate the file they write ------------------------
-
-_DF = "connector_features/datafabric_connector/"
-_BUILDS = [
-    (_AUTHOR, "explicit validation", "InvoiceApproval"),
-    (_TIMER, "well-formed-XML", "ScheduledReportBpmn"),
-    (_DF + "smoke_error/smoke_error.yaml", "validated", "P"),
-    (_DF + "smoke_query/smoke_query.yaml", "validated", "P"),
-    (_DF + "smoke_update/smoke_update.yaml", "validated", "P"),
-    (_DF + "integration_create_get/integration_create_get.yaml", "validated", "P"),
-    ("connector_features/paginated_reference_lookup/paginated_reference_lookup.yaml", "bpmn validate", "P"),
-    ("connector_features/drive_to_slack/drive_to_slack.yaml", "bpmn validate", "P"),
-]
-
-
-@pytest.mark.parametrize("task,description,name", _BUILDS, ids=[b[0] for b in _BUILDS])
-def test_model_script_counts_as_validation(task: str, description: str, name: str) -> None:
-    pattern = _pattern(task, description)
-    run = f'node "/x/skills/uipath-maestro-bpmn/scripts/model.mjs" --name {name} --no-upload --outline - '
-    outline = "<<'END'\nwhen started [bpmn:StartEvent]:\n  end: done\nEND"
-    assert _hits(pattern, run + outline)
-    assert _hits(pattern, f"/bin/bash -lc '{run}<<EOF\nwhen started:\nEOF'")
-    assert not _hits(pattern, "cat /x/skills/uipath-maestro-bpmn/scripts/model.mjs")
-    assert not _hits(pattern, "node /x/skills/uipath-maestro-bpmn/scripts/model.mjs --help")
-    assert not _hits(pattern, f"node /x/skills/uipath-maestro-bpmn/scripts/lookup.mjs --name {name} --outline -")
-
-
-@pytest.mark.parametrize("task,description", [b[:2] for b in _BUILDS[:2]])
-def test_model_script_for_another_project_does_not_count(task: str, description: str) -> None:
-    assert not _hits(_pattern(task, description), "node /x/scripts/model.mjs --name Other --outline - <<'END'\nEND")

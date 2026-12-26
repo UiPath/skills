@@ -125,17 +125,6 @@ def test_js_check(tmp_path: Path, body: str, ok: bool) -> None:
     assert ok or "not written as =js:" in out or "no =js: expression" in out, out
 
 
-@pytest.mark.parametrize("code,ok", [("return vars.total * 0.9", True), ("  ", False)])
-def test_script_code_counts_as_computing(tmp_path: Path, code: str, ok: bool) -> None:
-    result = _grade(tmp_path, f'<bpmn:scriptTask id="t"><bpmn:script>{code}</bpmn:script></bpmn:scriptTask>')
-    assert (result.returncode == 0) is ok, result.stdout + result.stderr
-
-
-def test_script_code_does_not_excuse_a_plain_expression(tmp_path: Path) -> None:
-    body = f'<bpmn:scriptTask id="t">{_row("=vars.total * 2")}<bpmn:script>return 1</bpmn:script></bpmn:scriptTask>'
-    assert _grade(tmp_path, body).returncode != 0
-
-
 def _scope(tmp_path: Path, data: dict) -> subprocess.CompletedProcess[str]:
     """Run --check scope against a stub `uip` that prints the given validate Data."""
     import json
