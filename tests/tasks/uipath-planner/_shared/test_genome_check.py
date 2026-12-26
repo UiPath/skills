@@ -86,6 +86,14 @@ def test_code_token_fails_strict_only(tmp_path):
     assert run(tmp_path, text, profile="strict") == 1
 
 
+def test_file_name_passes_only_inside_a_quoted_text(tmp_path):
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8")
+    quoted = text.replace("## Workflow\n", "## Workflow\n\nLogs `Main.xaml ended with {count} errors`.\n", 1)
+    assert run(tmp_path, quoted, profile="strict") == 0
+    for line in ("Runs `Main.xaml`.", 'Runs "Process Invoice.xaml".', 'Reads the 5" label, then Main.xaml writes "x y".'):
+        assert run(tmp_path, text.replace("## Workflow\n", f"## Workflow\n\n{line}\n", 1), profile="strict") == 1
+
+
 def test_unmarked_question_fails_strict_only(tmp_path):
     text = re.sub(r"\((setting|constant); default:", "(default:", COMPONENT_EXAMPLE.read_text(encoding="utf-8"), count=1)
     assert run(tmp_path, text, profile="core") == 0
@@ -181,7 +189,7 @@ def test_minimums_follow_the_genome_complexity(tmp_path, capsys):
     complex_ = re.sub(r"(## Complexity\s+)\S+", r"\1complex", extracted.read_text(encoding="utf-8"))
     capsys.readouterr()
     run(tmp_path, complex_, profile="strict")
-    assert "numbered steps, expected >= 8" in capsys.readouterr().out  # an extracted genome keeps the per-level minimum
+    assert "numbered steps" not in capsys.readouterr().out  # the source decides how many steps an extracted genome has
 
 
 def test_part_of_line_is_strict_only(tmp_path):
@@ -683,7 +691,7 @@ def test_help_prints_usage_and_exits_zero():
         assert r.returncode == 0 and "usage:" in r.stdout
 
 
-@pytest.mark.parametrize("bad", [["--flows", "1.5"], ["--flows=x"], ["--min-steps", "3x"], ["--min", "abc"], ["--files", ""]])
+@pytest.mark.parametrize("bad", [["--flows", "1.5"], ["--flows=x"], ["--min-criteria", "3x"], ["--min", "abc"], ["--files", ""]])
 def test_numbers_are_validated_strictly(bad):
     assert node("component", str(COMPONENT_EXAMPLE), *bad).returncode == 2
 

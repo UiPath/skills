@@ -13,7 +13,7 @@ A finding that the source misbehaves is a **suspected defect** until the passes 
 
 ## Two passes
 
-**A UiPath source: one pass.** No script renders a UiPath project: extraction read the files themselves ([uipath-source-guide.md § Reading the Project](../extract/uipath-source-guide.md)), so the finding cannot belong to a rendering. Re-read the cited workflow in full, with its disabled activities, both directions of its argument bindings and the workflow it invokes; follow the effect as pass 1 states, then classify. Pass 2 and the Rendering artefact class do not apply.
+**A UiPath source: one pass.** `source-reading.mjs show` prints the source's own text behind the cited lines, all findings' lines in one command. Compare it with the reading, read every disabled block of the cited workflow in its file (the reading lists disabled activities by name only, and a disabled copy often states the intent), follow the effect through both directions of the argument bindings and the workflow invoked as pass 1 states, then classify. Pass 2 does not apply.
 
 **Any other source: two passes.** The inventory output is a rendering the pack's script produced, and extraction read it, not the source, so the finding may belong to the source or to the rendering. Settle each one in two passes before it is written as a defect:
 
@@ -41,7 +41,7 @@ Classify each finding by what the passes show, and write it accordingly:
 
 Semantics the vendor's documentation or the source platform's own code settles are facts, not unresolved: [extracted-genome-guide.md § Source values](extracted-genome-guide.md). Report them for the pack when its source guide lacks them.
 
-Each finding gets its own Source Map row, with the object ids, the line numbers and the classification. Each component also gets one Verification row saying which passes were made and, for a rendered source, whether the rendering matched the source. A finding nobody verified is not written as a defect. When time does not allow every pass, or a verdict does not come back, it is written as the behaviour the rendering (or the first read) shows, flagged `*[Inferred]*`, with its Source Map row saying which pass is missing.
+Each finding gets its own Source Map row, with the object ids, the line numbers and the classification. Each component also gets one Verification row saying which passes were made and, for a rendered source, whether the rendering matched the source. A finding nobody verified is not written as a defect. When a pass cannot be made (the source object cannot be opened), or a verdict does not come back, it is written as the behaviour the rendering (or the first read) shows, flagged `*[Inferred]*`, with its Source Map row saying which pass is missing and why.
 
 ## With subagents
 
@@ -54,6 +54,6 @@ Each finding gets its own Source Map row, with the object ids, the line numbers 
 5. Where the intent is stated: a comment or log text at the defect, or a sibling copy that does it, with its line; otherwise "the step's purpose only". [extracted-genome-guide.md § Source Defects](extracted-genome-guide.md) decides from it which behaviour the rebuild follows.
 6. For an unresolved finding, both readings and the setting or semantics they turn on.
 
-In a run in parts, each part runs the passes itself ([extraction-parts-guide.md](extraction-parts-guide.md) rule 7). A further suspicion the subagent meets comes back unverified, with its line, as a new finding. A fact returned without its line is unverified, and a verdict that arrives cut off is asked for again, never completed from the part received. When a verdict contradicts what extraction read in the rendering, extraction re-reads the cited line with the direct read before writing. Without subagents, extraction runs the passes itself.
+In a run in parts, each part runs the passes itself ([extraction-parts-guide.md](extraction-parts-guide.md) rule 7). A further suspicion the subagent meets comes back unverified, with its line, as a new finding. A fact returned without its line is unverified, and a verdict that arrives cut off is asked for again, never completed from the part received. When a verdict contradicts what extraction read in the rendering, extraction re-reads the cited line in the source before writing. Without subagents, extraction runs the passes itself.
 
 **Writing while the verdicts are out.** Where the subagents run in the background, extraction does not wait for them. It goes on with the remaining steps and writes the files, each finding's step stating the behaviour the rendering shows, with no marker, no intent and no defect-index row. As each verdict arrives, extraction edits it in where the table above says: the step (the marker, the behaviour rewritten from the source, or both readings), the finding's Source Map row, and, for a defect, the process genome's index row; then the component's Verification row. Once the last verdict is in, the Source Map check ([extract-guide.md](../extract/extract-guide.md) Step 9) runs again, and only then are edits offered.

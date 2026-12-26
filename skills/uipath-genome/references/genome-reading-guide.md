@@ -36,7 +36,7 @@ One skill per row names the build skill that owns each component. **The build fi
 
 ## Platform Dependencies
 
-Every Orchestrator, Integration Service and other UiPath service resource the build declares or reads, one table per kind: queues (item fields, unique reference, retries, retention, who adds and works the items), assets (type, and the fixed value or the Configuration Question that asks it), credentials (account, system), storage buckets, connections (connector, identity), Data model objects, triggers (what each starts, kind, schedule and time zone, runners). The build declares each under the name the genome gives it, and the open items hand each over with the settings its row states. A transactional flow's queues and triggers are its As-is, and the split answers change them.
+Every Orchestrator, Integration Service and other UiPath service resource the build declares or reads, one table per kind: queues (item fields, unique reference, retries, retention, who adds and works the items), assets (type, and the fixed value or the Configuration Question that asks it), credentials (account, system), storage buckets, connections (connector, identity), Data model objects, triggers (what each starts, kind, schedule and time zone, runners). The build declares each under the name the genome gives it, and the open items hand each over with the settings its row states. One that a line under its table leaves to someone else to create is read by its name, never declared, and handed over to whoever the line names. A transactional flow's queues and triggers are its As-is, and the split answers change them.
 
 **Credentials: one credential asset per login account**, named after the account or persona, with its environment or tenant; never collapse several accounts onto one login. The genome and the data rows name the asset — a password, token or secret value never appears in a genome, a data file or a report. A secret crosses no component boundary: an Interface argument, a Handoffs row and a start argument carry the asset's name, and the component that uses the secret reads it in the scope that uses it, unless a connection holds the secret (an Integration Service connection). A secret with no account behind it (an API key, a token) is a Secret asset. At build each credential asset (one per account) and Secret asset the genome names is declared as a solution resource and read inside the scope that consumes it — the application card whose sign-in form the value is typed into, or the request that sends it — as the owning skill's analyzer rules for secrets require; an identifier is a Text asset, or the user name of the credential asset that holds the secret it signs in with (below). Naming from a source's accounts: [source-migration-guide.md § Credentials](source-migration-guide.md).
 
@@ -48,7 +48,7 @@ Every Orchestrator, Integration Service and other UiPath service resource the bu
 
 ## Interface
 
-Inputs, outputs and side effects: the contract the Handoffs table relies on. Each argument carries its contract name without the source's direction prefix (`in_`, `out_`, `io_`); a contract name that is a Visual Basic or C# reserved word, or a .NET namespace or type name, breaks one expression language's expressions and is renamed as an Interface deviation. A `uipath-maestro-case` component whose case a Case Management SDD designed names that SDD's path, relative to the genome: the build hands that SDD to `uipath-maestro-case` unchanged, and the case is built from it, never redesigned from the genome's steps: the skill is invoked with the SDD's file path, whose basename contains `sdd`, so it builds instead of handing off to design. Inside a process genome it runs from the component's own working folder (`<SOLUTION_DIR>/<COMPONENT_FOLDER>/`, one per case component, so its `./sdd.md` copy and `tasks/` never collide with another case's), told that the solution already exists: the case project is created inside it, and solution registration stays with the lead agent. A component genome runs it from the genome's folder, and it creates the solution itself.
+Inputs, outputs and side effects: the contract the Handoffs table relies on. Each argument carries its contract name without the source's direction and type prefixes (`in_`, `out_`, `io_`, `dt_`, `str`); a contract name that is a Visual Basic or C# reserved word, or a .NET namespace or type name, breaks one expression language's expressions and is renamed as an Interface deviation. A `uipath-maestro-case` component whose case a Case Management SDD designed names that SDD's path, relative to the genome: the build hands that SDD to `uipath-maestro-case` unchanged, and the case is built from it, never redesigned from the genome's steps: the skill is invoked with the SDD's file path, whose basename contains `sdd`, so it builds instead of handing off to design. Inside a process genome it runs from the component's own working folder (`<SOLUTION_DIR>/<COMPONENT_FOLDER>/`, one per case component, so its `./sdd.md` copy and `tasks/` never collide with another case's), told that the solution already exists: the case project is created inside it, and solution registration stays with the lead agent. A component genome runs it from the genome's folder, and it creates the solution itself.
 
 **Library components** carry one table per public workflow, `Argument | Direction | Type | Description`: the type the rebuild gives the argument, its default and value format, and the conventions consumers rely on. Consumers are written against this table before the library packs. A workflow over the analyzer's argument cap (20) takes its optional switches and values in one options object — one In argument with its own table (`Field | Type | Default | Description`).
 
@@ -68,13 +68,13 @@ A question keeps its number for as long as the genome lives: one the genome no l
 
 ## Open Decisions
 
-Every point the genome leaves to a person, one numbered entry each: a component's points in its genome, those spanning components in the process genome. An entry is open — `({tier}; answered by: {role}; …)` — or settled — `(decided {date}: {answer})`, `(withdrawn: {why})` — and keeps its number either way. The tiers:
+Every point the genome leaves to a person, one numbered entry each: a component's points in its genome, those spanning components in the process genome. An entry is open — `({tier}; answered by: {role}; …)` — or settled — `(decided {date} by {role}: {answer})`, `(withdrawn: {why})` — and keeps its number either way. The tiers:
 - **business outcome:** what is written to a system of record, sent and to whom, which item is worked, skipped, charged or paid, the amount an outcome rests on;
 - **run behaviour:** how a run counts, retries, recovers, stops, logs or reports;
 - **reading:** an inferred point with no outcome of its own;
 - **material:** an object or file the build needs that nobody has supplied, the expected results of logic over the tables the source ships included.
 
-An open entry builds what it says the genome `builds now`, otherwise its `recommended` option or its `reading`, until someone answers it; the build asks the business outcomes and the material ([configuration-questions-guide.md](configuration-questions-guide.md), Open decisions) and lists the others in the report as unconfirmed. A marked line names its entry: `*[Inferred: D3]*`, `*[Inferred: process D3]*`, or `*[Inferred: CQ2]*` for a value a Configuration Question asks.
+An open entry holds the build ([build-guide.md § Start](build-guide.md)): what it says the genome `builds now`, its `recommended` option or its `reading` is what the genome describes until someone answers, and [configuration-questions-guide.md § Open decisions](configuration-questions-guide.md) asks it. An entry carried from an SDD Build Assumption is settled by the skill it names, at build. A marked line names its entry: `*[Inferred: D3]*`, `*[Inferred: process D3]*`, or `*[Inferred: CQ2]*` for a value a Configuration Question asks.
 
 ## Workflow
 
@@ -96,7 +96,7 @@ The execution report's verdicts and a comparison of two runs cite each criterion
 
 ## Ambiguity Marker
 
-A line ending `*[Inferred: D<n>]*` is the writer's best interpretation where the source or the description was unclear, its Open Decisions entry the question about it. The build builds the line as written and lists every marked line it relied on in the report.
+A line ending `*[Inferred: D<n>]*` is the writer's best interpretation where the source or the description was unclear, its Open Decisions entry the question about it. A mark whose entry is open holds the build (§ Open Decisions).
 
 ## Process Genome Sections
 
@@ -139,7 +139,7 @@ Extracted genomes only: where every part of the genome came from. A genome witho
 | Row | What the build does with it |
 |---|---|
 | Source framework | `UiPath` makes the build a refactor; any other framework name, spelled as its migration pack's README spells it, makes it a migration |
-| Requested change | the user's words and decisions by topic, built in a refactor and in a migration: [refactor-guide.md § Refactor questions](refactor-guide.md) rule 2 takes them as the user's answers in a refactor, and a migration builds each as a difference with its reason ([source-migration-guide.md § Source steps that are not UI actions](source-migration-guide.md)) |
+| Requested change | the user's words and decisions by topic, built in a refactor and in a migration: [refactor-guide.md § Refactor questions](refactor-guide.md) rule 2 takes them as the user's answers in a refactor, and a migration builds each as a difference with its reason ([source-migration-guide.md § Source steps that are not UI actions](source-migration-guide.md)); one marked `(default, unattended)` is asked as [configuration-questions-guide.md § Decided values](configuration-questions-guide.md) states, in a migration too |
 | Approved change | a change build of what the row names, into the deployed projects ([existing-project-guide.md § A change build](existing-project-guide.md)): `CR-3 (<DESIGN_PATH>): component 2: changed 4, 7; new 14; rules BR-03; criteria 5. component 3: withdrawn 9.` A group's steps, rules and criteria are those of the component its number names in Components; the items before the first group are the process genome's own, and a lone component genome's row has no group |
 | Source export | the export's root path and identity (database or tenant, export date, process count), so a moved copy is recognised |
 | Steps | the step table above |
@@ -174,13 +174,13 @@ Three readings decide what is built:
 2. A check whose failure the source logs as a pass or ignores is a decision or an optional wait, not a hard check; a check that passes when its target is absent asserts absence.
 3. A value bound to a built-in (the run date, the user's folder) is computed at run time, never taken from a same-named project variable's stored default.
 
-Where the genome and the source disagree, the build follows the source, with the exceptions that step lists. Each disagreement is a genome deviation in the group report — step, source object and line, genome says, source says — and the genome is left to a `uipath-planner` edit.
+Where the genome and the source disagree, the build follows the source, with the exceptions that step lists. What a person decided is never overruled by the source: a decided entry, a `User ruling`, the `Requested change` row. Each disagreement is a genome deviation in the group report — step, source object and line, genome says, source says — and the genome is left to a `uipath-planner` edit.
 
 ## Source Defects
 
 An extracted genome states a source's defect at the step, rule or handler where the behaviour lives, as `**Source defect:** {what the source does} … Evident intent: {what it was meant to do}`. A process genome indexes every component's defects under Error Handling and Recovery (`Defect | Component step | Rebuild follows`), and the defect's Source Map row names the objects and lines that prove it.
 
-- The index row's Rebuild follows cell, or the step, decides which behaviour the rebuild follows. Where neither says, the rebuild follows the evident intent when the source states that intent. When only the step's purpose shows it (the intent marked `*[Inferred]*`), the rebuild carries the source's behaviour unless the user rules otherwise; a `User ruling ({date}): …` at the step, cited by the index row's Rebuild follows cell, decides.
+- The index row's Rebuild follows cell, or the step, decides which behaviour the rebuild follows. Where neither says, the rebuild follows the evident intent when the source states that intent. When only the step's purpose shows it (the intent marked `*[Inferred]*`), the genome describes the source's behaviour, and its entry holds the build until the user rules; a `User ruling ({date}): …` at the step, cited by the index row's Rebuild follows cell, decides.
 - A defect whose result only the source runtime's internals reproduce cannot be carried: the rebuild follows the evident intent.
-- An open ruling builds the option the genome names, marked `*[Inferred]*`, until the user rules; a defect in a value a Configuration Question asks (`CQ2` in its mark) builds that question's answer.
-- An **unresolved** behaviour (semantics nobody documents) builds the reading the genome marks `*[Inferred]*`.
+- A defect in a value a Configuration Question asks (`CQ2` in its mark) builds that question's answer.
+- An **unresolved** behaviour (semantics nobody documents) builds the reading its decided entry records.

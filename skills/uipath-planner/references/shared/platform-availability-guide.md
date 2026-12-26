@@ -9,7 +9,7 @@ Product × delivery-model availability matrix. Consulted by the [Constraint Gate
 
 ## Resolving the Delivery Model
 
-Shared by every verb that chooses a product: `design` asks it as Question 2 of its entry prompt, `decompose` in its Step 3 batch, `author` (without an SDD) in its follow-ups.
+Shared by every verb that chooses a product: `design` asks it as Question 2 of its entry prompt, `decompose` in its Step 3 batch, `author` (without an SDD) at its Step 7, `extract` in its Step 1 message. Where `author` and `extract` record what this guide marks `[SME REVIEW]`: § Gating Rules.
 
 **Delivery-model CLI preflight — run first, best-effort.** Before composing the questions, resolve the delivery model from the active CLI session:
 
@@ -58,11 +58,13 @@ Precedence: an explicit user-stated delivery model or a PDD signal **wins over**
 > 1. **UiPath Automation Cloud** — full product catalog available
 > 2. **Automation Suite (self-hosted)** — product availability depends on the Suite version; I will gate recommendations accordingly
 > 3. **Standalone Orchestrator (MSI)** — most restrictive; modern platform products unavailable
-> 4. **Not sure** — I will proceed assuming Automation Cloud and flag the assumption as `[SME REVIEW]`
+> 4. **Not sure** — I will proceed assuming Automation Cloud and flag the assumption
 
 **Skip Question 2** only when the delivery model is **fully** resolved — the user's request states it, the PDD carries a delivery-model signal (see [PDD Analysis Guide → Environment & Constraint Signals](pdd-analysis-guide.md#environment--constraint-signals)), or the preflight landed on a **known cloud host**. A self-hosted host follows the preflight table above. Record the resolved value.
 
 ## Gating Rules
+
+**With no SDD (`author`, `extract`)**, each `[SME REVIEW]` item or row, and each `Decisions Made` reason, that this guide or [product-selection-guide.md § Constraint Gate](product-selection-guide.md#constraint-gate) asks for is named in the closing message instead, since a genome names no platform. A step no available product can run is an Open Decisions entry.
 
 1. **Gate against the customer's column.** `cloud` → everything below marked Cloud-available. `automation-suite` → the AS column **at the customer's version**: customer AS older than a product's "AS since" version → treat as **Not available**. `standalone` → see the Standalone note below. Version ordering across the renamed scheme: `2021.10 < 2022.4 < 2023.4 < 2024.10 < 2.2510 < 2.2510.2` — the `[Major].[YYMM]` scheme (2.2510 = 2025.10) sorts AFTER every `YYYY.MM` version.
 2. **AS version unknown →**

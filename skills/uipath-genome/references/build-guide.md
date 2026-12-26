@@ -10,13 +10,23 @@ The genome facts of [SKILL.md § Setup](../SKILL.md) decide the rows of § Read 
 
 **A Build With or Components skill the host lacks** (found when the start row of § Read Plan invokes each named skill), other than a retired name ([genome-reading-guide.md § Build With and Components](genome-reading-guide.md)): name the skill and the components that need it, say the build needs it installed, and stop.
 
+**A question is open in the genome.** The build starts on a genome with no open entry in its Open Decisions, in a change build, a refactor and an autonomous run too: a robot built on a default nobody confirmed does the wrong thing with real records. This lists what is open in a genome and its component genomes: every open entry but the two kinds the build settles itself, an SDD Build Assumption and a reading checked against the application ([execution-guide.md § 2.2](execution-guide.md)), and every constant with no default:
+
+```bash
+grep -niE '^[0-9]+\. .*\((((business outcome|run behaviour|reading|material); answered by: )|constant; default: *([`*"]*none([^a-z]|$)|([^();]|\([^()]*\))*not in the export))' <GENOME_MD> <COMPONENT_GENOMES> | grep -viE 'SDD Build Assumption A|\(reading; .*; checked against the application\)'
+```
+
+- **Someone answers in this session:** ask every one before anything else — [configuration-questions-guide.md § Open decisions](configuration-questions-guide.md).
+- **Nobody can reply in this session, or an answer sits with someone else:** do what [prepare-guide.md](prepare-guide.md) does, name each question with who answers it, and stop. No waiver, default or deadline lets the build past one.
+- **An answer given could not be written into the genome:** an entry whose item is marked `Not applied:` stops the build with that reason, and is not asked again unchanged. In a genome the request keeps read-only, an entry counts as answered once this session or a file of answers holds the settling answer of the role it names.
+
 **A component genome the Components table links is missing on disk:** ask the user for its path — the one question about the source the build asks. When the user supplies none, report the missing path as an edit for `uipath-planner`, and stop.
 
 ## Verb Rules
 
 These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subject and the guide that states it in full. What a migration, a transactional genome or a UI build adds comes from the guides § Read Plan opens for it.
 
-- **The configuration questions are never skipped** — waived only by the user: in the build request, or by the answer [configuration-questions-guide.md](configuration-questions-guide.md) rule 3 asks for (autonomous runs). The build then runs without pausing to the end of [execution-guide.md](execution-guide.md)'s Done when list. A spec fix: [SKILL.md](../SKILL.md) Critical Rule 2.
+- **The configuration questions are never skipped** — waived only by the user: in the build request, or by the answer [configuration-questions-guide.md](configuration-questions-guide.md) rule 3 asks for (autonomous runs) — and no waiver covers an open decision of the genome (§ Start). The build then runs without pausing to the end of [execution-guide.md](execution-guide.md)'s Done when list. A spec fix: [SKILL.md](../SKILL.md) Critical Rule 2.
 - **What the genome records as decided is answered, not asked**: a designed genome's split and queue design (`Decided:` lines), implementation mode, package pins and refactor answers, each recorded under its source's label — [configuration-questions-guide.md](configuration-questions-guide.md) rule 5 and § Decided values.
 - **Build through the owning skill, verifiably**, never by writing a project outside its journey: its mandatory reads, and for every activity kind the default XAML and the package's per-activity doc before the first file using it is written; workflows authored as files, never generated — [execution-guide.md § 2.2](execution-guide.md).
 - **A genome extracted from a UiPath source builds as a refactor**, and so does a migration whose request asks for one — [refactor-guide.md](refactor-guide.md). **A change genome is no refactor**: its `Approved change` row builds the change into the deployed projects — [existing-project-guide.md § A change build](existing-project-guide.md).
@@ -34,7 +44,7 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 | start | migration | [source-frameworks-guide.md](source-frameworks-guide.md) whole, which names the migration reads; [source-migration-guide.md § Source steps that are not UI actions](source-migration-guide.md) |
 | start | refactor (a UiPath source with no `Approved change` row), or the request asks for one | [refactor-guide.md](refactor-guide.md) whole |
 | start | change build | [existing-project-guide.md](existing-project-guide.md) and the refactor guide section it names, never the rest of that guide |
-| start | the user chooses the readiness file (configuration-questions-guide rule 3) | [prepare-guide.md](prepare-guide.md) steps 5–7, § The readiness file and § The Architecture decisions section |
+| start | the user chooses the readiness file (configuration-questions-guide rule 3), or an open question stays unanswered (§ Start) | [prepare-guide.md](prepare-guide.md) steps 2–7, § The readiness file and § The Architecture decisions section |
 | start | a Build With or Components row names a retired skill | [genome-reading-guide.md § Build With and Components](genome-reading-guide.md), before the skills are invoked |
 | build, once answered | — | [completion-report-guide.md](completion-report-guide.md); the owning skill's reads every file needs from the first one on |
 | build | the first file of a kind: XAML workflow, coded file, UI activity, test case | the owning skill's mandatory reads for that kind, before that file ([execution-guide.md § 2.2](execution-guide.md) step 2) |

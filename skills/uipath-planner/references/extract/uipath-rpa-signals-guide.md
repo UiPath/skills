@@ -1,83 +1,67 @@
 # UiPath RPA Signals Guide
 
-Read after [uipath-source-guide.md](uipath-source-guide.md); read the § Signals sections below whose artifact type the inventory holds.
+What the lines of an RPA project's reading mean for the genome. Read the sections whose artifact type the inventory holds.
 
 ## Signals — XAML
 
-`project.json` fields first:
-
-- `name`, `main`, `entryPoints[]` (`filePath`, `input`, `output`), `dependencies` (package IDs);
-- `designOptions.outputType` (`Process` / `Library` / `Tests`), `expressionLanguage` (`VisualBasic` / `CSharp`), `targetFramework` (`Windows` / `Portable` / `Legacy`);
-- every `runtimeOptions` key (`isAttended`, `requiresUserInteraction`, `excludedLoggedData` — the keywords in an activity's name that keep its variable and argument values out of Verbose logs — `isPausable` and the rest);
-- `globalHandler`.
-
-| Signal | Where | Tells you | Example |
-|---|---|---|---|
-| Root element inside `<Activity>` | `<Sequence>`, `<Flowchart>`, `<StateMachine>` | Control-flow style; a `<StateMachine>` root in `Main.xaml` beside a `Framework/` folder is the REFramework (§ REFramework projects below) | `<StateMachine>` |
-| `xmlns` declarations on `<Activity>` | root | Packages in use → target applications | `xmlns:umam="clr-namespace:UiPath.MicrosoftOffice365.Activities.Mail…"` |
-| Activity elements in the body | e.g. `<ui:NTypeInto>`, `<umam:GetNewestEmail>`, `<p:ReadRange>`, `<ui:NClick>` | Business action of each step; `DisplayName` is best plain-language hint | `DisplayName="Read invoice sheet"` |
-| `<x:Members>` → `<x:Property Type="InArgument(x:String)">` | header | Workflow interface: In / Out / InOut arguments | `Name="in_InvoicePath"` |
-| `<If Condition>`, `<Switch>`, `<FlowDecision Condition>`, `<FlowSwitch>` | body | Business rules and routing | `Condition="[Amount > 10000]"` |
-| `<TryCatch>` + `<Catch x:TypeArguments>`, `<RetryScope NumberOfRetries>`, `<Rethrow>`, `<Throw>` | body | Error handling per step | `NumberOfRetries="3"` |
-| `<ForEach>`, `<While>`, `<DoWhile>`, `<ForEachRow>`, `<ui:ForEachUiElement>` | body | Iteration over items, rows, elements | |
-| `<InvokeWorkflowFile FileName>` + `<Argument>` children | body | Call-graph edge and data passed | `FileName="ProcessInvoice.xaml"` |
-| `ConnectionId` attribute, `<isactr:ConnectorActivity UiPathActivityTypeId>` | body | Integration Service connector call; resolve service from namespace or type id | `uipath-salesforce-sfdc` |
-| Queue activities (`AddQueueItem`, `GetTransactionItem`, `SetTransactionStatus`), asset activities (`GetAsset`, `GetCredential`), `InvokeProcess` / `StartJob` / `RunJob`, `CreateFormTask` / `WaitForFormTaskAndResume`, `Persistence` activities | body | Platform resources and HITL waits | queue name attribute |
-| `<Variable x:TypeArguments Name>` | `.Variables` blocks | Data flow hints only — never in genome body | |
-| Object Repository references (`uix:TargetAnchorable`, `uix:TargetApp`, `Descriptor` elements) | body | UI targets; name screen and application, never selector. `TargetApp Url` / `ScopeSelectorArgument url=` give target system's base URL → Configuration Question | `Url="https://<org>.lightning.force.com/…"` |
-| `uix:NApplicationCard` / `ui:OpenBrowser` / `ui:OpenApplication` | body | Application scope: browser type, attach vs launch, one scope per application session | `BrowserType="Chrome" AttachMode="ByInstance"` |
-| `DelayBefore` / `DelayAfter`, `WaitForReadyArgument`, `EmptyFieldMode` | UIA activity attributes | Timing and field-clearing behaviour → Error Handling wording ("waits for the dialog to settle", "replaces the pre-filled value") — never attribute names | `EmptyFieldMode="SingleLine"` |
-| `SearchSteps="SemanticSelector"` with `SemanticSelectorArgument` | target | Element located by natural-language description, usually because no stable selector exists → Source Map note | |
-
-Designer view state and layout sizes are not logic ([uipath-source-guide.md § Reading the Project](uipath-source-guide.md)).
+- **`note=`** (the author's annotation) states intent; **a `BusinessRuleException`** thrown is a Business Rule, its message the reason wording; any other throw or catch is Error Handling.
+- **`var` lines** are data flow hints, never in the genome body. A default other than empty or zero is a value the run starts from.
+- **`isPausable`, `requiresUserInteraction`, `isAttended`** and the other `runtime:` keys of the manifest decide how the process runs; **`excludedLoggedData`** lists the keywords in an activity's name that keep its values out of Verbose logs → Deployment, or a standalone component's Interface and Business Rules.
+- **`NApplicationCard`, `OpenBrowser`, `OpenApplication`**: one application session: browser type, whether the step opens a window or works in the one already open (`OpenMode`), and whether it leaves the window open or closes it (`CloseMode`). State all three at each session a library workflow holds, since its callers rely on them. `TargetApp Url=` or a `url=` in the window selector gives the target system's base address → a Configuration Question. An activity's `on {…}` names the control and its window; the genome names both in words, never the selector.
+- **`DelayBefore`, `DelayAfter`, `WaitForReady`, `Timeout`, `EmptyFieldMode`** on a UI activity → behaviour in its step ("waits for the dialog to settle", "replaces the pre-filled value"), never the attribute name.
+- **`SearchSteps=SemanticSelector`** with its description: the control is found by a natural-language description, usually for want of a stable selector → a Source Map note.
+- **`NCheckState`** waits up to its timeout for the control to appear or, with `Mode=WaitDisappear`, to go (`WindowNotActive`: for its window to stop being the active one). `IfExists` holds what runs when that happened, `IfNotExists` what runs when it did not. Its `Exists` output says whether the control is there (`WindowNotActive`: whether its window is still the active one), which a later condition may read. With no branch and no output read it only waits.
+- **`ConnectorActivity`** and any `ConnectionId`: an Integration Service call; `Configuration={…}` names connector, object, operation and call.
 
 ### REFramework projects
 
-A project built on the Robotic Enterprise Framework template is recognised by its shape, not by a manifest flag: `Main.xaml` is a `<StateMachine>` whose states are Init, Get Transaction Data, Process Transaction and End Process; a `Framework/` folder holds the framework workflows. The framework **is** the Transactional Shape ([transactional-shape-guide.md](../shared/transactional-shape-guide.md)), unless `Framework/GetTransactionData.xaml` is the template's linear-process shape: one item it builds itself when `in_TransactionNumber` is 1, `Nothing` after — a framework run once, no unit of work (that guide's rule 10). The business logic is the Workflow. Which file feeds which row:
+A project built on the Robotic Enterprise Framework template has a `Main.xaml` state machine (Init, Get Transaction Data, Process Transaction, End Process) beside a `Framework/` folder. The framework **is** the Transactional Shape ([transactional-shape-guide.md](../shared/transactional-shape-guide.md)), unless `Framework/GetTransactionData.xaml` is the template's linear-process shape: one item it builds itself when `in_TransactionNumber` is 1, `Nothing` after — a framework run once, no unit of work (that guide's rule 10). The business logic is the Workflow. The reading gives what the framework does as shipped once, in numbered lines, then only what the project changed in each framework file.
 
-| Source | Feeds | How |
-|---|---|---|
-| The queue and folder *Get Transaction Item* reads in `Framework/GetTransactionData.xaml`, set on the activity or from the configuration's settings | Transactional Shape As-is item store; Platform Dependencies (queue) | A queue name that the item-fetch workflow actually reads → `queue` mode, name kept as the source value. Blank, or the template's sample `ProcessABCQueue` beside a customised item fetch → `direct` mode, data source from that fetch |
-| Settings and Constants rows — `MaxRetryNumber`, `MaxConsecutiveSystemExceptions`, and every custom row (URLs, paths, thresholds) | Sorted per [genome-questions-guide.md § Configuration Questions](../shared/genome-questions-guide.md). An environment row (URL, path, mailbox, folder) is a Configuration Question with the file's value as default. The two counts go in the outcomes table. Every other row goes in the step or rule that uses it | `logF_BusinessProcessName`, `TransactionNumber`, `RetryNumberGetTransactionItem`, `RetryNumberSetTransactionStatus` are framework plumbing — no question |
-| Assets the configuration lists, and the asset and credential activities | Platform Dependencies | One row per asset name; Credential when the description or the consuming activity says so, otherwise Text |
-| `Framework/InitAllApplications.xaml` (`GetAppCredentials.xaml` in older templates) | Once-per-run steps; credential assets | Open and sign-in per application |
-| `Framework/Process.xaml` (root `Process.xaml` in older templates) and every workflow it invokes | Per-item steps — the Workflow's numbered steps | The call graph starts here, not at `Main.xaml` |
-| `Throw` of a `BusinessRuleException` inside the per-item workflows | Business Rules (the condition) and the business-exception row of the outcomes table | The exception message is the reason wording |
-| `Framework/GetTransactionData.xaml` when customised — a table row, a file, a screen list instead of the queue item | Mode `direct` and its source; the once-per-run read | The shipped queue fetch is plumbing |
-| `Framework/SetTransactionStatus.xaml` when customised — write-back to a column, a file, a reporting queue | Traceability line of the Transactional Shape | The shipped three status updates are plumbing |
-| `Framework/CloseAllApplications.xaml`, `Framework/KillAllProcesses.xaml` | At-the-end steps; Error Handling § Global (forced close between retries) | |
-| `Main.xaml` and its transitions, `InitAllSettings.xaml`, `RetryCurrentTransaction.xaml`, `TakeScreenshot.xaml`, the template's `Tests/`, `Exceptions_Screenshots/`, `Documentation/` | **Not steps.** Source Map row `Framework files` listing them; `Tests/` is test-coverage evidence | The build recreates them from the template when the shape is applied |
+**The framework's numbered lines are source lines like any other.** The outcomes, the retry and the consecutive limit go in the Transactional Shape; the start, a failed start, the closing or killing of the applications and the job's final state in Error Handling § Global. State each with the project's own configuration values filled in: a limit of 0 or an empty setting decides what the line comes to. A line the project added or changed replaces the shipped behaviour it sits in; a shipped line that change overturns goes to the left-out lines. Which file feeds which row:
 
-A **dispatcher** is recognised the other way round: a plain project (Sequence or Flowchart root) whose loop reads a source and adds one queue item per row with a reference. The queue name — a literal or a configuration value — joins it to the performer that consumes it ([uipath-source-guide.md § Call Graph Rules](uipath-source-guide.md) rule 3). A REFramework project whose initialisation adds the items its own item fetch then takes from the same queue is both at once. Its producer steps are the initialisation's reads and adds, and its consumer is the rest of the framework. The As-is is one process holding both roles over a queue — the shape Split option C keeps ([transactional-shape-guide.md](../shared/transactional-shape-guide.md) rule 3). A guard in that initialisation (a unique reference, a check that the day's items already exist) is the Coordination row's once-guard.
+| Source | Feeds |
+|---|---|
+| The queue and folder *Get Transaction Item* reads, set on the activity or from the settings | The As-is item store; Platform Dependencies. A blank name, or the template's sample `ProcessABCQueue` beside a customised item fetch, is no queue: mode `direct`, the data source from that fetch |
+| Settings and Constants rows | Sorted per [extracted-genome-guide.md § Open values](../shared/extracted-genome-guide.md): an environment row (URL, path, mailbox, folder) is a Configuration Question with the file's value as default; `MaxRetryNumber` and `MaxConsecutiveSystemExceptions` go in the outcomes table; `logF_BusinessProcessName` and the `RetryNumber…` counts are framework plumbing, no question; every other row goes in the step or rule that uses it |
+| Assets the configuration lists, the asset and credential activities | Platform Dependencies |
+| `Framework/InitAllApplications.xaml` (`GetAppCredentials.xaml` in older templates) | Once-per-run steps: open and sign-in per application |
+| `Framework/Process.xaml` (root `Process.xaml` in older templates) and every workflow it invokes | The per-item steps, where the call graph starts |
+| `Framework/GetTransactionData.xaml` when customised — a table row, a file, a screen list | Mode `direct` and its source; the once-per-run read |
+| `Framework/SetTransactionStatus.xaml` when customised — write-back to a column, a file, a reporting queue | The Traceability line of the Transactional Shape |
+| `Framework/CloseAllApplications.xaml`, `Framework/KillAllProcesses.xaml` | At-the-end steps; Error Handling § Global |
+| `Main.xaml`, `InitAllSettings.xaml`, `RetryCurrentTransaction.xaml`, `TakeScreenshot.xaml`, the template's `Tests/`, `Exceptions_Screenshots/`, `Documentation/` | **Not steps**: a Source Map row `Framework files`. A test the project added to `Tests/` is test-coverage evidence. What the project added to `Main.xaml` (a count kept, a list for a report, a call at the end) is a step where it runs |
+
+The template's own sample values and test cases survive customisation: they are evidence of nothing.
+
+**A dispatcher** is recognised the other way round: a plain project whose loop reads a source and adds one queue item per row with a reference. The queue name — a literal or a configuration value — joins it to the performer that consumes it. A REFramework project whose initialisation adds the items its own item fetch then takes from the same queue is both at once: its producer steps are the initialisation's reads and adds, its consumer the rest. The As-is is one process holding both roles over a queue — the shape Split option C keeps ([transactional-shape-guide.md](../shared/transactional-shape-guide.md) rule 3). A guard in that initialisation (a unique reference, a check that the day's items already exist) is the Coordination row's once-guard.
 
 ## Signals — Coded C#
 
-| Signal | Pattern | Tells you |
-|---|---|---|
-| `[Workflow]` on a method | entry point of a coded workflow |
-| `[TestCase]` on a method | test — evidence for acceptance criteria, not a component step |
-| Service properties: `system.`, `excel.`, `mail.`, `office365.`, `uiAutomation.`, `testing.` | Which UiPath service, hence which application |
-| `connections.<Connector>.<Connection>` | Integration Service connection; connector name in property chain |
-| `workflows.<Name>(…)` | Call-graph edge to another workflow |
-| `try` / `catch (<Type>)` / `finally`, `Polly`-style loops | Error handling |
-| `if` / `switch` / `foreach` / `while` / LINQ `Where` | Business rules and iteration |
-| Method signature and `.cs.json` `arguments[]` (`name`, `type`, `direction`) | Interface |
+| Signal | Tells you |
+|---|---|
+| `[Workflow]` on a method; its signature and `.cs.json` `arguments[]` | Entry point of a coded workflow; Interface |
+| `[TestCase]` on a method | Test: evidence for acceptance criteria, not a component step |
+| `system.`, `excel.`, `mail.`, `office365.`, `uiAutomation.`, `testing.` | Which UiPath service, hence which application |
+| `connections.<Connector>.<Connection>` | Integration Service connection; the connector's name in the property chain |
+| `workflows.<Name>(…)` | Call-graph edge |
+| `try` / `catch (<Type>)` / `finally`, retry loops; `if`, `switch`, `foreach`, `while`, LINQ `Where` | Error handling; Business Rules and iteration |
 | `BuildClient("Orchestrator")`, `HttpClient` | Orchestrator API or external REST |
-| `Descriptors.<Screen>.<Element>` | UI targets from Object Repository |
+| `Descriptors.<Screen>.<Element>` | UI targets from the Object Repository |
 
 ## Signals — Project settings
 
-`.settings/<profile>/settings-<hash>.json`, one file per activity package; each key `<package>.<activity or group>.<property>` holds the project's value for that property. An activity that sets the property itself overrides it; every activity that leaves it unset takes it. Profiles: `Release` is the Run scenario (a published or unattended run), `Debug` applies when debugging from Studio, `Design` holds the values Studio writes into an activity or target when it is added — the workflow already carries them. Read `Release`, and `Debug` only where the source's behaviour is described for Studio runs.
+The `.settings` lines hold the project's value per activity package, group and property. An activity that sets the property itself overrides it; every activity that leaves it unset takes it. The reading shows the `Release` profile, a published or unattended run's; `Debug` applies when debugging from Studio, and `Design` holds what Studio writes into an activity when it is added.
 
-| Setting group | Tells you | Genome |
-|---|---|---|
-| Input method per technology (web, Edge, desktop window, Java, SAP) | How each UI step without its own input method acts | The step, or one cross-cutting rule when most steps rely on it |
-| Timeout, delays before and after, wait-for-ready, delay between keys, check-state timeout, hover and highlight time | Waits and budgets of steps that set none | Where they act ([genome-questions-guide.md § Configuration Questions](../shared/genome-questions-guide.md)) |
-| Click before typing, field emptying, typing through the clipboard, post-action verification | How type and click steps behave | The steps they shape |
-| Application scope open, close, attach and resize modes, runtime browser, browser user data folder | How application scopes start and end | The scope steps |
-| Browser dialog handling (dismiss alerts, confirms, prompts; default answers) | What happens to a dialog no step answers | Error Handling, or the step that opens the page |
-| Model per semantic or agent activity, iteration limit, trace settings | Which model and budget each AI step uses | A Configuration Question, since the tenant decides which models exist |
-| Service endpoints and keys (OCR, AI services) | An external service the project calls | Target Applications; the key is a secret, never copied — a Credential asset per [genome-format-guide.md § Platform Dependencies](../shared/genome-format-guide.md) |
+| Setting group | Genome |
+|---|---|
+| Input method per technology; click before typing, field emptying, typing through the clipboard, post-action verification | The steps they shape, or one cross-cutting rule when most steps rely on it |
+| Timeout, delays, wait-for-ready, delay between keys, check-state timeout, hover and highlight time | Where they act: the waits of the steps that set none ([extracted-genome-guide.md § Open values](../shared/extracted-genome-guide.md)) |
+| Application scope open, close, attach and resize modes, runtime browser, user data folder | The scope steps |
+| Browser dialog handling (dismiss alerts, confirms, prompts; default answers) | Error Handling, or the step that opens the page: what happens to a dialog no step answers |
+| Model per semantic or agent activity, iteration limit | A Configuration Question, since the tenant decides which models exist |
+| Service endpoints and keys (OCR, AI services) | Target Applications; the key is a secret, never copied: a Credential asset per [genome-format-guide.md § Platform Dependencies](../shared/genome-format-guide.md) |
+
+A default that changes nothing a reader would notice (the shipped delays, the shipped retry interval) is stated once, or left out.
 
 ## Signals — Test projects
 
@@ -85,9 +69,19 @@ A **dispatcher** is recognised the other way round: a plain project (Sequence or
 
 | Signal | Where | Tells you |
 |---|---|---|
-| `designOptions.fileInfoCollection[]` entries with `testCaseType: TestCase` — `fileName`, `testCaseId`, `executionTemplatePath`, `executionTemplateInvokeIsolated`, `dataVariationFilePath` | `project.json` | The test cases a test run starts, one entry point each, identified by `testCaseId` ([uipath-source-guide.md § Provenance](uipath-source-guide.md)); a file carrying `[TestCase]` with no entry is never started — dead code |
+| `designOptions.fileInfoCollection[]` entries with `testCaseType: TestCase` — `fileName`, `testCaseId`, `executionTemplatePath`, `executionTemplateInvokeIsolated`, `dataVariationFilePath` | `project.json` | The test cases a test run starts, one entry point each, identified by `testCaseId`; a file carrying `[TestCase]` with no entry is never started: dead code |
 | Execution template: a workflow holding a placeholder activity, named by the entries' `executionTemplatePath` | `.templates/*.xaml` | Steps each case whose entry names it runs around its own — preparation, finalization, a timeout, a skip — written once in the shared component, never per case. An entry naming no template runs its case bare |
 | A skip or filter deciding by the case's name, folder, machine or Orchestrator folder | the template or a helper it calls | Where each case runs: replay the rule over every registered case and state the outcome per group of cases. The folder then carries behaviour, and a rebuild that moves a case changes where it runs |
 | Verification activities (Verify Expression, Verify Control Attribute, …), `testing.Verify…` calls, xUnit `Assert` in coded cases, a throw under a condition | case bodies, helpers | Checkpoints: what is asserted, the operator and the expected literal |
-| Attach Document, `testing.AttachDocument`, screenshot activities | case bodies, template | Evidence policy (extraction's Step 4) |
-| Data variations | `.variations/` | [uipath-source-guide.md § Test Data](uipath-source-guide.md) |
+| Attach Document, `testing.AttachDocument`, screenshot activities | case bodies, template | Evidence policy ([extract-guide.md](extract-guide.md) Step 4) |
+
+### Test Data
+
+| Where | What | Data catalog derived at execution |
+|---|---|---|
+| `.variations/*.json`, registered in `project.json` → `designOptions.fileInfoCollection[].dataVariationFilePath` | data rows per test case, keyed by argument name | one recordset per file, rows as-is; process inventory maps test case → file |
+| Test Data Queues (`test-data add-queue` argument named after the queue), Data Service entities | external data sources | Platform Dependencies rows (queue, entity), not rows in artifact |
+| `GetRobotCredential` / `GetRobotAsset` asset names, `GetCredential` | credentials and configuration already in Orchestrator | keep asset names ([genome-format-guide.md § Platform Dependencies](../shared/genome-format-guide.md)); no secret present in source, none written |
+| Default values on test-case arguments (`this:<Class>.<Arg>` root attributes) | single-row data | recordset's only row |
+
+Variation row holding a password-looking field (`*password*`, `*pwd*`, `*secret*`, `*token*`) is redacted and reported; field is expected to become a credential asset name.

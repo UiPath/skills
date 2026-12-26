@@ -81,9 +81,6 @@ In a change build the table holds the criteria § 3.1 verifies, and one line bel
 ## Rulings still owed
 - <The question the user has not answered>: <the default in place>; <what changes if the answer differs>.
 
-## Unconfirmed decisions
-- <Open decision id and component>: <what the build follows, as the genome builds it>; confirm or change it through `uipath-planner`.
-
 ## Expected failures on a live run
 - <Step or criterion>: <what fails, and why>.
 
@@ -103,9 +100,8 @@ What each section holds:
    - each item of the SDD or the readiness file marked `Not applied:`, with its reason;
    - each answer that departs from what the genome states ([configuration-questions-guide.md](configuration-questions-guide.md) rule 4b), which stays the build's and is no edit.
 2a. **Changes to existing projects:** every difference between each project the build reused and its copy from before the first change ([existing-project-guide.md](existing-project-guide.md)) — a workflow added, rewritten or removed, an argument added, removed, renamed or retyped, a dependency, the version it packs under — with why; a change to a library's public workflow or its arguments is marked breaking for the consumers outside this build.
-3. **Expected failures on a live run:** the criteria Met (static) that the source's own data or defect fails on a live run (§ 3.1), the placeholder targets, and, as not built, the objects of the Source Map's `Not covered` row — building them is a `uipath-planner` edit (re-extraction), then a new build.
-3a. **Rulings still owed:** the questions raised after the configuration answers that the user has not answered, each with the default in place and what changes if the answer differs.
-3b. **Unconfirmed decisions:** each open Open Decisions entry the build followed as the genome builds it, of the run-behaviour or reading tier or one the defaults covered, the SDD's included, by its id and component, so the owner can still confirm or change it through `uipath-planner`.
+3. **Expected failures on a live run:** the criteria Met (static) that the source's own data or defect fails on a live run (§ 3.1); what the design as decided lets happen that whoever runs it would take for a fault, each with when it happens (a mail, record or task made a second time by a rerun or by a run that starts beside an open one, an item left out for good); the placeholder targets; and, as not built, each step waiting for an answer that decides a business outcome ([execution-guide.md § 2.2](execution-guide.md)), with its question and who answers it, and the objects of the Source Map's `Not covered` row — building them is a `uipath-planner` edit (re-extraction), then a new build.
+3a. **Rulings still owed:** the questions raised after the configuration answers that the user has not answered, each with the default in place and what changes if the answer differs. None changes a business outcome: a step waiting for such an answer is not built, and section 3 lists it.
 4. **Data the build's runs changed:** each change a run made in a target system or a store, with how to undo it; nothing is undone unasked.
 5. **Files:** every file of the folder with what it holds, and the working folder that stays with the build.
 

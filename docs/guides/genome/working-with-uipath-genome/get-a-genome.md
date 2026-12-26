@@ -23,10 +23,10 @@ A request can name its skill: "Use the `uipath-planner` skill to extract a genom
 
 ## What it asks before it writes
 
-- **From a document or an idea,** it asks where the automation will run when neither your request nor its documents say. When a point that changes the design is open (the product, the scope, the architecture) and someone is there to answer, it then offers to interview you, in a message of its own, and waits for your answer. Accept, and it asks those points a few at a time, its first batch also asking whether you have a preferences file; you can stop or take the defaults at any moment. Decline, and it asks one round of questions on the largest gaps, then writes. The offer is not made when a design run decides on its own, from a solution design already agreed, or in an unattended run. "Interview me before you write it" in your request accepts it ahead.
+- **From a document or an idea,** it asks where the automation will run when neither your request nor its documents say. When a point that changes the design is open (the product, the scope, the architecture) and someone is there to answer, it then offers to interview you, in a message of its own, and waits for your answer. Accept, and it asks those points a few at a time, its first batch also asking whether you have a preferences file; you can stop or take the defaults at any moment. Either way it then asks, in one message, whatever else only you can settle, and writes once you have answered. The offer is not made when a design run decides on its own, from a solution design already agreed, or in an unattended run. "Interview me before you write it" in your request accepts it ahead.
 - **From an existing automation,** it never asks what the automation does: it reads it. It asks only for what sits beside the source, then which UiPath product each part runs on ([What extraction asks](existing-automations.md#what-extraction-asks)).
 
-It writes down what it does not ask: a value becomes a Configuration Question with a default, and a choice becomes an Open Decisions entry with what is built until someone answers. Those are the open questions you settle next.
+It writes down what it does not ask: a value becomes a Configuration Question with a default, and a choice becomes an Open Decisions entry with what the genome describes until someone answers. Those are the open questions you settle next, before the build.
 
 ## What you get
 

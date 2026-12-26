@@ -38,7 +38,7 @@ It then reads every file, verifies each bug it suspects in the source itself bef
 | Finding S3 — total matched inside "Subtotal" | `ExtractInvoiceFields.xaml` line 25 | Source defect. […] Intent from the step's name "Total amount after 'Total'" only (D3) |
 ```
 
-Check the `Not covered` and `Unused` rows when you review: they are the parts of the source the rebuild leaves out. Each object in them is also an open decision, so you decide whether it stays out. When a rebuild of several projects merges, splits or drops parts of the source, the Source Map's as-is process map draws the source as it runs, beside the Process Map of the rebuild.
+Check the `Not covered` and `Unused` rows when you review: they are the parts of the source the rebuild leaves out. A `Not covered` object is also a decision, open until you have said that it stays out. An `Unused` one is a decision only when the project calls something by a name it works out while it runs, since that could be the unused part. When a rebuild of several projects merges, splits or drops parts of the source, the Source Map's as-is process map draws the source as it runs, beside the Process Map of the rebuild.
 
 ### Source defects
 
@@ -46,8 +46,8 @@ Source defects are bugs in the source. Each is written at the step where it acts
 
 | The intent is | The rebuild | Your part |
 | --- | --- | --- |
-| Stated by the source: a comment, a log text or another copy of the step says what was meant | Does what was meant | When the fix changes no business outcome, an SDD lists it under "Defects the rebuild fixes": name any you want kept as the source has it. When it changes one, it is an open decision, built as meant until you rule |
-| Shown only by what the step is for | Keeps the source's behaviour, bug included, until you rule | It is an open decision. Rule on it |
+| Stated by the source: a comment, a log text or another copy of the step says what was meant | Does what was meant | When the fix changes no business outcome, an SDD lists it under "Defects the rebuild fixes": name any you want kept as the source has it. When it changes one, it is an open decision, and the build waits for your ruling |
+| Shown only by what the step is for | Is described with the source's behaviour, bug included, until you rule | It is an open decision, and the build waits for your ruling |
 
 A request that says the rebuild keeps today's behaviour ("rebuild it as it behaves today, defects included") changes the first row: every defect outside the changes the request names then keeps the source's behaviour, and what was meant is offered as a ruling.
 

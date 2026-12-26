@@ -56,7 +56,7 @@
 **Fix:** sort them before they go out, then pick a way to take the load off:
 
 1. Settle with the agent what the source and the documents already show, accept the readings you agree with, and send each person only their items ([Do not send everything to the business](answer-the-open-questions.md#do-not-send-everything-to-the-business)).
-2. Take the defaults for the rest: "use the defaults for the rest" in an interview batch, or "take the defaults" at the build.
+2. Take the defaults for the values: "use the defaults for the rest" in an interview batch, or "take the defaults" at the build. The decisions still need an answer, since the build waits for them.
 3. Answer what you know, and have the build write the rest into the readiness file for someone else.
 4. For the next automation, give a [preferences file](preferences-and-standards.md): it answers what it covers in every run.
 
@@ -64,7 +64,7 @@
 
 **Cause:** the question needs someone who knows the process or the system.
 
-**Fix:** do not guess. Ask the agent where the source decides the point and what each option changes. If that does not settle it, leave it open and send the SDD, or the readiness file, to the person the item names. A business outcome nobody decided is built as the genome says and reported as not confirmed.
+**Fix:** do not guess. Ask the agent where the source decides the point and what each option changes. If that does not settle it, leave it open and send the SDD, or the readiness file, to the person the item names. The build waits for that answer.
 
 ### I do not know the process
 

@@ -209,6 +209,19 @@ def designed_with(tmp_path, text, items):
     return designed_in(text, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
 
 
+def test_sdd_in_another_format_is_compared_by_its_fingerprint_alone(check, tmp_path):
+    sdd = tmp_path / "design (v1).pdf"
+    sdd.write_bytes(b"%PDF-1.7\n\xe2\xe3\xcf\xd3 stream")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](<design (v1).pdf>) · sdd-sha256 {sdd_fingerprint(sdd)}")
+    for link in ("<design (v1).pdf>", "design%20%28v1%29.pdf"):
+        rc, out = check(text.replace("(<design (v1).pdf>)", f"({link})"), profile="strict")
+        assert rc == 0, out
+    sdd.write_bytes(b"%PDF-1.7\n\xe2\xe3\xcf\xd3 stream 2")
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "sdd-sha256 does not match" in out
+
+
 def test_action_required_under_the_genomes_ids_has_no_misplaced_finding(check, tmp_path):
     text = with_decisions(COMPONENT, BUSINESS_ENTRY)
     items = genome_items(text)
@@ -1701,3 +1714,165 @@ def test_a_child_sdds_build_assumption_needs_the_child_in_its_trailer(check, tmp
     assert f"{NOT_ASSUMED} child-sdd.md" in unnamed
     named = check(assuming(tmp_path, with_decisions(COMPONENT, ASSUMED.format(of=" of child-sdd.md")), solution=True), profile="strict")[1]
     assert NOT_ASSUMED not in named
+
+
+def test_a_strict_pass_names_the_open_questions_that_hold_the_build(tmp_path):
+    genome = tmp_path / "sample-genome.md"
+    genome.write_text(COMPONENT, encoding="utf-8")
+    out = cli("component", genome, "--profile", "strict")[1]
+    assert "Not ready to build" in out and "sample-genome.md: D1 (whoever knows the process), D2 (whoever knows the process)" in out
+    settled = re.sub(r"^(\d+\. .*?\?) \((?:reading|run behaviour|business outcome); answered by: .*\)", r"\1 (decided 2026-12-22: as described)", COMPONENT, flags=re.M)
+    genome.write_text(re.sub(r"\s*\*\[Inferred: D\d+\]\*", "", settled), encoding="utf-8")
+    out = cli("component", genome, "--profile", "strict")[1]
+    assert "Ready to build: no open question." in out, out
+
+
+def test_an_assumption_a_build_skill_confirms_holds_no_build():
+    entry = "{} (run behaviour; answered by: uipath-rpa, at build; builds now: as designed; instead: a retry) — step 1, Read"
+    text = "# Genome: X\n\n## Open Decisions\n\n1. " + entry.format("Is it retried?") + "\n2. " + entry.format("Can it wait?") + " — SDD Build Assumption A1\n"
+    out = subprocess.run(["node", "--input-type=module", "-e",
+        f"import {{ openQuestions }} from {json.dumps(SCRIPT.resolve().as_uri())}; console.log(openQuestions({json.dumps(text)}).join())"],
+        capture_output=True, text=True, encoding="utf-8")
+    assert out.stdout.strip() == "D1 (uipath-rpa, at build)", out.stderr
+
+
+READ = "whoever knows the process"
+PICK = "(reading; answered by: whoever knows the process; reading: the label reads Save; checked against the application) — step 3"
+
+
+def with_question(text, question):
+    """text with one more Configuration Question; returns it and the question's number."""
+    cq = section(text, "## Configuration Questions", "## Open Decisions")
+    n = int(re.findall(r"^(\d+)\. ", cq, re.M)[-1]) + 1
+    return text.replace(cq, f"{cq.rstrip()}\n{n}. {question}\n\n", 1), n
+
+
+def settled(text):
+    """text with every open entry decided and its mark gone."""
+    text = re.sub(r"^(\d+\. .*?\?) \((?:reading|run behaviour|business outcome); answered by: .*\)", r"\1 (decided 2026-12-22: as described)", text, flags=re.M)
+    return re.sub(r"\s*\*\[Inferred: D\d+\]\*", "", text)
+
+
+def test_a_reading_the_build_checks_by_looking_holds_no_build_and_is_counted(check):
+    text = with_decisions(COMPONENT, f"1. What does the button read? {PICK}\n")
+    rc, out = check(text.replace("## Interface", "The button reads `Save` *[Inferred: D1]*.\n\n## Interface", 1), profile="strict")
+    assert rc == 0, out
+    assert "Ready to build: no open question." in out and "The build checks 1 reading against the application." in out
+    asked = with_decisions(COMPONENT, f"1. What does the button read? {PICK}\n2. Who reads it? (reading; answered by: {READ}; reading: the clerk, never checked against the application) — step 3\n")
+    rc, out = check(asked.replace("## Interface", "The button reads `Save` *[Inferred: D1]*, for the clerk *[Inferred: D2]*.\n\n## Interface", 1), profile="strict")
+    assert f"sample-genome.md: D2 ({READ})\n" in out and "The build checks 1 reading" in out, out
+
+
+def test_a_constant_without_a_default_holds_the_build(check):
+    text, n = with_question(settled(COMPONENT), "Above which amount is a second approval needed? (constant; default: none)")
+    rc, out = check(text, profile="strict")
+    assert rc == 0 and f"Not ready to build, open questions:\n  sample-genome.md: CQ{n} (no default)" in out, out
+    for given in ("(setting; default: none)", "(setting; default: ApprovalLimit, not in the export)", "(constant; default: nonexistent rows are skipped)", "(constant; default: 500)",
+                  "(constant; default: 500, given 2026-12-22 by the process owner)"):
+        rc, out = check(with_question(settled(COMPONENT), f"Above which amount is a second approval needed? {given}")[0], profile="strict")
+        assert rc == 0 and "Ready to build: no open question." in out, out
+
+
+@pytest.mark.parametrize("default", ["none", "none given", "none.", "`none`", "None (nobody knows it)", "ApprovalLimit, not in the export", "`ApprovalLimit` (an asset), not in the export"])
+def test_a_constant_whose_default_gives_no_value_is_open(check, default):
+    text, n = with_question(settled(COMPONENT), f"Above which amount is a second approval needed? (constant; default: {default})")
+    rc, out = check(text, profile="strict")
+    assert rc == 0 and f"sample-genome.md: CQ{n} (no default)" in out, out
+
+
+def test_a_constant_with_a_value_is_no_open_question_whatever_its_note_says(check):
+    default = "2, the retries the performer counts; the queue's own value is not in the export"
+    text, _ = with_question(settled(COMPONENT), f"How often is a failed item tried again? (constant; default: {default})")
+    rc, out = check(text, profile="strict")
+    assert rc == 0 and "no default" not in out and "Ready to build" in out, out
+
+
+@pytest.mark.parametrize("tier", ["business outcome", "run behaviour"])
+def test_only_a_reading_is_settled_by_looking_at_the_application(check, tier):
+    text = with_decisions(COMPONENT, f"1. Is the invoice rejected? ({tier}; answered by: the process owner; checked against the application) — step 3\n")
+    rc, out = check(text.replace("## Interface", "The invoice is rejected *[Inferred: D1]*.\n\n## Interface", 1), profile="strict")
+    assert rc == 1 and f"Open Decisions entry 1 is a {tier} and ends '; checked against the application)'" in out, out
+    assert node_call("openQuestions", text) == ["D1 (the process owner)"]
+
+
+@pytest.mark.parametrize("who", ["", " by the process owner", " by the process owner (finance)"])
+def test_a_decided_entry_may_name_who_answered(check, who):
+    text = settled(COMPONENT).replace("(decided 2026-12-22: ", f"(decided 2026-12-22{who}: ")
+    rc, out = check(text, profile="strict")
+    assert rc == 0 and "Ready to build" in out, out
+
+
+def test_a_decided_entry_naming_who_but_no_answer_is_none_of_the_forms(check):
+    rc, out = check(settled(COMPONENT).replace("(decided 2026-12-22: as described)", "(decided 2026-12-22 by the process owner)", 1), profile="strict")
+    assert rc == 1 and "Open Decisions entry 1 is none of" in out
+
+
+@pytest.mark.parametrize("tier, says", [
+    ("reading", "a reading the user confirmed reads decided"),
+    ("run behaviour", "settles readings only, and this entry is a run behaviour"),
+    ("business outcome", "settles readings only, and this entry is a business outcome"),
+])
+def test_an_entry_whose_mark_was_removed_says_which_tier_a_confirmation_settles(check, tier, says):
+    text = with_decisions(re.sub(D_MARK, "", COMPONENT), f"1. Which items are retried? ({tier}; answered by: {READ}; reading: all of them) — step 3\n")
+    rc, out = check(text, profile="strict")
+    assert rc == 1 and "Open Decisions entry 1 is named nowhere in the genome" in out and says in out, out
+
+
+def test_what_only_the_reconciliation_of_parts_settles_is_a_note_in_a_part(check):
+    text = COMPONENT.replace(" (BR-01)\n", "\n", 1).replace("## Interface", "The mail goes out in {{ref:Notify.Send}}.\n\n## Interface", 1)
+    rc, out = check(text, profile="strict")
+    assert rc == 1 and "FAIL: sample-genome.md: business rule without its ID" in out and "left unfilled, first: {{ref:Notify.Send}}" in out
+    rc, out = check(text, profile="strict", extra=["--part"])
+    assert rc == 0 and "NOTE: sample-genome.md: business rule without its ID" in out and "NOTE: sample-genome.md: 1 cross-part reference(s) left unfilled" in out, out
+    rc, out = check(text.replace("*[Inferred: D1]*", "*[Inferred: D9]*", 1), profile="strict", extra=["--part"])
+    assert rc == 1 and "names entry 9" in out, "every other finding still fails a part"
+
+
+def linked(link, target):
+    """A folder link, which Windows makes without administrator rights as a junction."""
+    subprocess.run(["node", "-e", "require('fs').symlinkSync(process.argv[1], process.argv[2], 'junction')", str(target), str(link)], check=True)
+
+
+@pytest.mark.parametrize("script, says", [("check-genome.mjs", "missing section"), ("source-reading.mjs", "Strict check: FAIL")])
+def test_a_script_run_through_a_linked_skill_folder_still_checks(tmp_path, script, says):
+    linked(tmp_path / "skill", SCRIPT.parent.parent)
+    genome = tmp_path / "sample-genome.md"
+    genome.write_text(COMPONENT.replace("## Tags", "## Labels", 1), encoding="utf-8")
+    command = ["component", genome, "--profile", "strict"] if script == "check-genome.mjs" else ["close", genome]
+    done = subprocess.run(["node", str(tmp_path / "skill" / "scripts" / script), *map(str, command)], capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 1 and says in done.stdout, done.stdout + done.stderr
+
+
+def test_an_absolute_glob_finds_its_file(tmp_path):
+    (tmp_path / "sample-genome.md").write_text(COMPONENT, encoding="utf-8")
+    rooted = f"{tmp_path.as_posix().removeprefix(tmp_path.drive)}/*-genome.md"
+    done = subprocess.run(["node", str(SCRIPT), "component", rooted], capture_output=True, text=True, encoding="utf-8", cwd=tmp_path)
+    assert done.returncode == 0 and done.stdout.startswith("OK (core)"), done.stdout
+
+
+def test_a_component_checked_alone_leaves_the_verdict_to_its_process_genome():
+    done = subprocess.run(["node", str(SCRIPT), "component", str(PROCESS_DIR / "invoice-extraction-genome.md"), "--profile", "strict"], capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0 and "Its process genome decides" in done.stdout and "D1, D2" in done.stdout and "Ready to build" not in done.stdout, done.stdout
+
+
+ENTRY_FORMS = ["(business outcome; answered by: the process owner; builds now: x; instead: y) — step 3", "(reading; answered by: whoever knows; reading: a label; checked against the application) — step 3",
+             "(run behaviour; answered by: uipath-rpa, at build; builds now: x; instead: z) — SDD Build Assumption A2", "(decided 2026-12-20 by the process owner: yes)", "(withdrawn: gone)",
+             "(material; answered by: whoever holds the source; until answered: a stop) — step 2"]
+VALUE_FORMS = ["(constant; default: none)", "(constant; default: `none`)", "(constant; default: None)", "(constant; default: **none**)", '(constant; default: "none")', "(constant; default:none)", "(constant; default: none given)",
+          "(constant; default: 500, given 2026-12-20 by the process owner)", "(constant; default: `key`, not in the export)", "(constant; default: the value (row 5; row 6), not in the export)",
+          "(setting; default: none)", "(constant; default: nonexistent)", "(constant; default: 5) — the older one is not in the export"]
+
+
+@pytest.mark.skipif(not shutil.which("bash"), reason="the build's search is a shell command")
+def test_the_build_s_search_lists_the_questions_the_checker_says_hold_the_build(tmp_path):
+    """Neither skill reads the other's files, so the builder searches for what the checker computes."""
+    listed = lambda forms: "\n".join(f"{n}. Which one? {form}" for n, form in enumerate(forms, 1))
+    text = f"## Configuration Questions\n\n{listed(VALUE_FORMS)}\n\n## Open Decisions\n\n{listed(ENTRY_FORMS)}\n\n## Workflow\n"
+    (tmp_path / "genome.md").write_text(text, encoding="utf-8")
+    guide = (REPO / "skills" / "uipath-genome" / "references" / "build-guide.md").read_text(encoding="utf-8")
+    command = re.search(r"^grep -n.*$", guide, re.M)[0].replace("<GENOME_MD> <COMPONENT_GENOMES>", "genome.md")
+    found = subprocess.run(["bash", "-c", command], cwd=tmp_path, capture_output=True, text=True, encoding="utf-8").stdout
+    names = ["CQ" + str(n + 1) for n, v in enumerate(VALUE_FORMS) if v in found] + ["D" + str(n + 1) for n, d in enumerate(ENTRY_FORMS) if d in found]
+    held = subprocess.run(["node", "--input-type=module", "-e", f"import {{openQuestions}} from {json.dumps(SCRIPT.as_uri())}; console.log(openQuestions({json.dumps(text)}).map((q) => q.split(' ')[0]).join())"],
+                          capture_output=True, text=True, encoding="utf-8").stdout.strip().split(",")
+    assert sorted(names) == sorted(held), (names, held)

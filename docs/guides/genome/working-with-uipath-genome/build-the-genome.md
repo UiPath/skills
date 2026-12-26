@@ -38,7 +38,7 @@ The questions cover:
 - whether it can reach the application and how far it may go there ([Check and run on the real application](live-healing-pass.md));
 - when the agent can run parts of the build in subagents, whether to, on which model, and how many at once.
 
-A business decision nobody has answered comes back as a question, with where it is in the source and what it affects, and once you agree, your answer goes into the genome before anything is built. How a run behaves, and the agent's readings, are built as the genome states them; the report lists those nobody confirmed.
+The build asks the genome's open decisions before anything else: where each is in the source, what it affects, and what every option does to one real case. Your answers go into the genome before anything is built. When some belong to other people, the build writes them into the readiness file for them, and waits.
 
 ## Existing projects and libraries
 
@@ -48,9 +48,9 @@ When you build into an existing project, the build copies it first, so the repor
 
 ## With nobody to answer
 
-Say "Build `<name>-genome.md`, take the defaults". The build asks nothing and takes each recommended option or default, and the report lists each default it took. Before you choose this:
+Say "Build `<name>-genome.md`, take the defaults". The build takes the default of every value and the recommended option of each of its own questions, and the report lists each one it took. Before you choose this:
 
-- The business decisions stay open. They are built as the genome builds them now, and the report lists each as not confirmed.
+- The genome's open decisions, and any constant whose default is `none` or "not in the export", have to be answered first. The build asks them if you are there. If nobody is, it writes the readiness file, names who has to answer, and stops.
 - Nothing is created in the tenant unless your request allows it ("you may create the resources in the tenant"). Without that, every resource is an open item.
 - Nothing is deployed. The deploy question is never answered by a default.
 

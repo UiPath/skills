@@ -14,7 +14,7 @@ Read the completion report in this order:
 2. **Next steps:** what to do before the first run.
 3. **Acceptance criteria:** the verdict on each ([Build](build-the-genome.md#what-you-get) lists the five).
 4. **Decisions and differences:** the decisions the build made, where it did other than the genome says and why, and the changes it made to existing projects, with any change to a library's public workflows marked as breaking for its other consumers.
-5. **What is still yours:** the rulings still to make, each with the default in place; the decisions built as the genome builds them that nobody confirmed; the failures to expect on a first live run; and every change the build's runs made in a target system, with how to undo it.
+5. **What is still yours:** questions that came up during the build and nobody has answered yet, each with the default in place; the steps not built because they wait for a decision; the failures to expect on a first live run; and every change the build's runs made in a target system, with how to undo it.
 
 ## Fix what is left
 

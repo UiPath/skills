@@ -2,7 +2,7 @@
 
 [Working with UiPath genomes](../working-with-uipath-genome.md) › Step 2 of 5
 
-**Goal:** every question the genome leaves open answered by the person who owns it, or knowingly left to its default.
+**Goal:** every decision the genome leaves open answered by the person who owns it, and every value answered or knowingly left to its default.
 
 The questions the genome holds come after it is written. Before it writes, the agent asks only what would change the design, or, for an existing automation, what sits beside the source. By the time you read the rest, the agent has mapped the whole automation, and each question names the step it changes. Before you answer, you can read the step and ask the agent about it.
 
@@ -16,19 +16,21 @@ A genome keeps its questions in two lists:
 | --- | --- | --- |
 | Asks for | A value: an address, a folder, a name, a limit | A choice: what the automation should do |
 | Cited as | `CQ3` | `D3` |
-| Until answered | Built with its default. A default of `none`, or "not in the export", means the run needs the answer: the build asks it, and a setting left open is built empty, so the run stops on it | Built as the entry says after `builds now:`, `recommended:`, `reading:` or `until answered:` |
+| Until answered | Built with its default. A default of `none`, or "not in the export", means an answer is needed: the build waits for a constant's. It asks for a setting's, and builds one left open empty, so the run stops on it | The build waits. What stands after `builds now:`, `recommended:`, `reading:` or `until answered:` is what the genome describes until then |
 | Answered by | The environment's owners for a setting, the process owner for a constant | The role the entry names |
 
 A genome extracted from an existing automation asks a value only when the source leaves it open: it differs per environment, it is missing from the export, the source never faced the choice, or the source reads it from its own configuration store. Every other value the source states is written where it acts, as a fact.
 
 Open Decisions come in four tiers, ordered by what a wrong guess costs:
 
-| Tier | What it decides | Until someone answers | Does the build ask it? |
+| Tier | What it decides | What the genome describes until someone answers | Does the build wait for it? |
 | --- | --- | --- | --- |
-| Business outcome | What is written to a system, what is sent and to whom, which item is worked or skipped, an amount | Built as `builds now:` says. Nothing is recommended: the owner decides | Yes, unless the build takes the defaults |
-| Run behaviour | How a run counts, retries, recovers, stops, logs or reports | Built as the entry says is built now. The evident intent is the recommended option | No. The report lists it as not confirmed |
-| Reading | A point the agent inferred that changes no outcome of its own: a purpose, a name, a format | Built as read | No. The report lists it as not confirmed |
-| Material | A file or object the build needs and nobody supplied | A placeholder, or a stop, as the entry says | Yes, unless the build takes the defaults |
+| Business outcome | What is written to a system, what is sent and to whom, which item is worked or skipped, an amount | What stands after `builds now:`. Nothing is recommended: the owner decides | Yes |
+| Run behaviour | How a run counts, retries, recovers, stops, logs or reports | What stands after `builds now:`, otherwise the recommended option, which is the evident intent | Yes |
+| Reading | A point the agent inferred that changes no outcome of its own: a purpose, a name, a format | The agent's reading | Yes, except a point the agent can check on the application, which it settles itself |
+| Material | A file or object the build needs and nobody supplied | What the automation would do without it: a placeholder, or a stop | Yes |
+
+The build asks every open decision before anything else. An answer counts when its owner gives it knowing what the automation will then do, so the agent explains each option on one real case. "I don't know", "you choose" and "use the defaults" settle no decision: the agent then names the option it would take and asks for a yes.
 
 Numbers never shift. An answered entry stays in the list and reads `decided`, so an answer written last week on a copy of the document still lands on the right item:
 
@@ -56,9 +58,9 @@ Whoever answers needs to understand the process, or be willing to learn it. That
 A large automation can leave a hundred questions or more. Sent to the process owner as they are, they tend to come back with a request to explain first what you understood. Sort them before anyone outside the session sees them:
 
 1. **Read them all,** and settle with the agent what the source and the documents already show. Ask where the source decides the point and what each option would change.
-2. **Accept the readings and run behaviours you agree with.** They are built as the genome states them either way; answering confirms them.
+2. **Accept the readings and run behaviours you agree with.** They need a yes too, and one answer can confirm several.
 3. **Send each person only their items.** Values go to the environment's owners, access to the system's owners, missing files to whoever holds the source.
-4. **Send the process owner the business outcomes,** with what the genome builds now for each. That leaves them a short list of decisions.
+4. **Send the process owner the business outcomes,** with what the genome describes now for each. That leaves them a short list of decisions.
 
 A default the agent picked may be sensible and still not what the people who maintain the automation want. When a choice keeps coming back across automations, such as whether workbook macros are kept or rebuilt with the Excel activities, write the answer into your [preferences file](preferences-and-standards.md) once instead.
 
@@ -68,7 +70,7 @@ A default the agent picked may be sensible and still not what the people who mai
 
 1. It asks how you want to answer:
    - every item, a batch at a time;
-   - only what needs a decision: the items with no default and the business outcomes;
+   - only what needs a decision: the items with no default and the business outcomes. The other choices stay open, and the build waits for them;
    - the defaults: each value takes its default, and each choice stays open, since a default nobody confirmed decides nothing;
    - the defaults, with the overrides you name.
 2. It asks which roles you answer for, unless your request said ("I'm the process owner") or every item has the same owner. It then asks only those roles' items.
@@ -156,6 +158,6 @@ Fill it in the same way, then say "Apply the answers". Or say "Interview me on t
 
 To change an answer after preparing, edit the SDD or the readiness file and say "Prepare the build" again. Your changes stay; a decision whose recommendation rests on an answer you changed is drawn again, and an answer that chose the option the change replaced is cleared. A build on another machine reads the same file, and asks again only a question whose options are not the same there, such as one about the packages installed.
 
-> **Check before you go on.** Every item needed before the build has an answer, or you know who will give it. Every business outcome is decided, or you accept what it builds now.
+> **Check before you go on.** Every item needed before the build has an answer, or you know who will give it. Every open decision is answered, since the build waits for them.
 
 Next: [Build](build-the-genome.md).

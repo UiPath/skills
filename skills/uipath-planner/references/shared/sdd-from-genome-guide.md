@@ -6,7 +6,7 @@ An SDD is written from a genome once the genome passes its strict check: by `ext
 
 **The genome is the source.** An answer, a change or a correction goes into the genome first, and the SDD is written again from it.
 
-A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as its source. There this guide writes only the SDD's Action Required section (item 6).
+A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as its source. There this guide writes only the SDD's Action Required section (item 6), once the genome is written and before its strict check, which compares the two.
 
 ## Read Plan
 
@@ -76,7 +76,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
 2. **Front matter, §2's decision blocks and the closing Action Required, where [sdd-writing-guide.md § SDD Skeleton](../design/sdd-writing-guide.md#sdd-skeleton) places them:**
    - **Document History:** one row per write, naming the verb.
    - **Planner Handoff:**
-     - `Status: ready`: the genome exists, and its open entries are Action Required items, not a gate;
+     - `Status: ready`: the genome exists, and its open entries are Action Required items: they hold the build, not the SDD;
      - `Execution autonomy`: `interactive` when someone answers the run's questions, otherwise `autonomous`;
      - `Delivery model`: `unspecified` unless the request, or the run's own delivery-model answer, names it, since a genome names no platform;
      - `SDD scope`, and the solution rows for a process genome;

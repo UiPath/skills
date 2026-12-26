@@ -499,7 +499,7 @@ How to answer:
 - **Until answered:** the SDD stays `draft` and no genome is written
 - **Answer (by <ROLE>):**
 
-> Each item is marked `[SME REVIEW] D<n>` in its section. A default-carried item blocks neither the genome nor the build: the automation is built on the option marked `(built now)`, or a value item's `Default:`, which must be verified before production sign-off. An item with an `Until answered:` line keeps the handoff at `Status: draft`.
+> Each item is marked `[SME REVIEW] D<n>` in its section. A default-carried choice holds the build, not the genome: the option marked `(built now)` is what the genome describes until somebody answers. A value item's `Default:` is confirmed when the build starts. An item with an `Until answered:` line keeps the handoff at `Status: draft`.
 
 ---
 
