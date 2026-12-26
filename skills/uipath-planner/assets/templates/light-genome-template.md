@@ -1,8 +1,8 @@
 <!-- UIPATH-AUTOMATION-GENOME: light | This file says what one automation does and how it is set up on UiPath; the steps of a migration stay in the export it names.
-Build it with `uipath-genome`. Change it with `uipath-planner`. -->
+Build it with `uipath-genome`. Change this file with `uipath-planner`. -->
 # {Automation name}
 
-> **This is a UiPath automation blueprint in its light form.** `uipath-genome` builds it from this file, and a migration from the export as well. To change the automation later, start here with `uipath-planner`.
+> **This is a UiPath automation blueprint in its light form.** `uipath-genome` builds it from this file, and a migration from the export as well. To change the finished automation, bring the request to `uipath-genome`.
 
 | | |
 |---|---|

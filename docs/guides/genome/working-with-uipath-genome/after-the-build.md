@@ -54,11 +54,19 @@ The hand-off is written as Markdown for the next agent and the engineer. For oth
 
 ## Change it later
 
-A genome is kept current by asking, in plain words. The agent edits it in place, checks it, and writes its SDD again when it has one, keeping your answers.
+**To change what the finished automation does,** give the agent the ticket, or describe the change in a message, with the projects and the genome at hand:
+
+1. You get one message before anything is changed: what will be different, what the genome already settled about it, and what your request leaves open, each question with a real case.
+2. After your answers the agent changes the projects and runs their tests. Everything the change does not touch stays as it is.
+3. It then brings the genome in line with the changed projects.
+
+A change that adds or retires a project, an application or a product is written into the genome first, and the projects are built from it. Any other change goes that way too when you ask to approve it in the genome beforehand.
+
+**To change the genome itself,** before a build or when something it describes has moved on, ask in plain words. The agent edits it in place, checks it, and writes its SDD again when it has one, keeping your answers.
 
 | What changed | Say | What happens |
 | --- | --- | --- |
-| The behaviour you want | The change: "step 4 should also …" | The step, its rules and its criteria are edited together |
+| The behaviour you want, before it is built | The change: "step 4 should also …" | The step, its rules and its criteria are edited together |
 | The source automation (extracted genomes) | "The source changed" | Only the parts that changed are read again. Their steps are rewritten with their rules, handlers, criteria and Source Map rows; every other line stays as written, your edits included. When projects were added, removed or regrouped, the extraction runs again from the start, keeps your edits the source does not contradict, and says which it kept |
 | A part the genome left out (extracted genomes) | "Also translate what is not covered" | Those parts are read and added as steps |
 | A document turned up (extracted genomes) | "Here is the PDD too" | It is read, and what it settles loses its *[Inferred]* mark. It never changes what the source does |
@@ -67,6 +75,6 @@ A genome is kept current by asking, in plain words. The agent edits it in place,
 | The SDD's design sections, edited by a person | "The SDD was edited: update the genome" for an SDD written from the genome; "The SDD was revised: update the genome" when the SDD came first (you designed from a document) | Written from the genome: each change is applied to the genome, then the SDD is written again from it. Came first: the SDD is the source, and the genome is rewritten wherever the SDD changed |
 | You confirm every reading | "Remove the inferred flags" | Every mark goes, and each reading it named is decided |
 
-After a change, build again and name the projects built before, in the request or in the readiness file. The build changes them in place, after taking a copy, and the report lists every change it made to them.
+After a change to the genome that the projects do not hold yet, build again and name the projects built before, in the request or in the readiness file. The build changes them in place, after taking a copy, and the report lists every change it made to them.
 
 A genome extracted only to document an automation has its own upkeep: [Keeping a documented automation current](existing-automations.md#keeping-a-documented-automation-current).

@@ -1,0 +1,64 @@
+# Change Guide — the `change` verb
+
+`change` alters an automation that is finished and has a genome: first its projects, then the genome. What the request leaves open is settled before a file is touched, and the genome is written once, from projects that work. This guide takes the place of [build-guide.md](build-guide.md) and its read plan; the Critical Rules of [SKILL.md](../SKILL.md) hold.
+
+## Which Changes
+
+A request is `change`'s when all of these hold:
+
+- The genome describes the automation as it runs today, and the projects of that version are at hand: a light genome whose `State` is `as built`; one with a Source Map of the deployed projects, unless its `Requested change` row holds a rebuild still to come; or one without a Source Map that these projects were built from.
+- The change stays inside those projects: it adds and retires no project, application, connector or product, and what counts as one work item stays.
+- Nobody wants to approve the change in the genome before it is made, and none waits there: no `Approved change` row, and in a light genome no row of Decided after the last decision `State` names.
+
+A change that waits in the genome is `build`'s. Any other goes into the genome first: say why in one sentence, invoke `uipath-planner` with `edit "<GENOME_MD>"`, "Apply an approved change" and the request quoted verbatim, and stop.
+
+## Read Plan
+
+| When | Condition | Read |
+|---|---|---|
+| start | — | the request with its files; the genome, of a process genome the component genomes the change reaches too |
+| start | — | [existing-project-guide.md](existing-project-guide.md) whole, but for the questions it names, which Step 2 replaces; the request and the answers stand there for the change genome and its row |
+| Step 3 | — | the skill that owns each project to change, and what it asks to be read for the files the change touches; [new-automation-build-guide.md § What the build keeps to](new-automation-build-guide.md), its items Values, Names and texts, Screens, Runs, and The machine and the tenant, the request and the answers standing beside the genome there |
+| Step 3 | a package doc or a tool that [package-doc-errata-guide.md](package-doc-errata-guide.md) corrects | its row, with the doc |
+| end | the changed version needs setting up, or the automation is deployed | [open-items-guide.md](open-items-guide.md) rule 11, and by sections: each headed "every file", and those of the UiPath services the change touches |
+| end | the user wants it deployed | [deploy-guide.md](deploy-guide.md) |
+
+No guide about writing a genome is read here.
+
+## Steps
+
+### 1. Follow the change
+
+Find the steps and rules the request names in the genome, and in the projects the workflows that carry them out and those that call them. Then follow what the change newly lets through (an item, a value, a state, an order the run did not meet before) from its step to the end of the run, in every project, once for each of these runs: the first one after the change, on what the old version left undone, half done or done wrong; several new items, in the order their source delivers them; an item that came before; a value exactly on a limit the change touches; a run that stops half way and starts again. A later step that holds only within the old limit changes too. Where the change depends on what an application or a file shows, look at it now, without changing anything there.
+
+### 2. Ask before the first file is changed
+
+One message always goes out first, also when the request looks complete:
+
+- **What will be different,** in the words of the work, with the later steps that change along, and that the genome is brought in line at the end.
+- **What the genome already decides about it,** as a fact with its date ("an order without a delivery address waits for the sales desk, as decided on <DATE>").
+- **Every effect of Step 1 that neither the request nor the genome settles, as a question,** and every entry still open in the genome on a step the change touches: what it does to one real case from the files, and what you would do. What is written, sent, paid, skipped or repeated is the user's to decide, also where the likely answer suggests itself. A technical choice is no question.
+- **What the work may touch, where neither the request nor the genome says it:** whether the changed robot and its tests may run on the applications the change touches, and with which data; what may be created in the tenant, when the change needs something there.
+
+With a question in it, nothing is changed until every one is answered; an answer that opens another is followed up the same way. With none, say so and go on. Nobody there to answer an open question → name each with who answers it, and stop.
+
+### 3. Change the projects
+
+Copy the projects of the running version into the working folder as the state before, and change them where they stand, or where the request wants them, through the skill that owns each: the workflows the change touches and nothing else. Every other behaviour, name, setting and file stays as it is, also one you would have built differently; what you notice about it goes into the final message. Change a workflow with edits, all of one file in one message, never by writing it anew.
+
+Run the changed step on each case of Steps 1 and 2 that the files at hand give, then the automation's existing tests.
+
+### 4. Check
+
+Go through the request and the answers once more, sentence by sentence, against the changed files: shown by a run, read in the code, or missing. Compare the projects with their copy: every difference belongs to the change. Then each changed project is validated, built and packed under its new version.
+
+### 5. Bring the genome in line
+
+- **A full genome:** invoke `uipath-planner` with `edit "<GENOME_MD>"` and "The robot was changed: update the genome", followed by the request's name and file, the version of each changed project, each changed workflow with what it does now, and each answer with its date and who gave it. `uipath-planner` not installed → the final message holds that list and says the genome is behind.
+- **A light genome** is completed here: every line the change makes false is rewritten where it stands, found by searching the file for each value, name and wording it replaces; the request and each answer are dated rows of Decided; `State` gives the date, the number of the last decision the projects hold and their path.
+
+### 6. Hand over
+
+`<slug>-handoff/open-items.md` is written beside the projects when anything has to be done before the changed version runs, its upgrade included.
+
+The final message: what is different now, what the runs showed, what was only read in the code, what the first run after the change will do with what the old version left, what the user has to do, and the paths of the projects, their packages, the genome and the list. It ends with one question, unless the request answers it: deploy the new version, or not now?

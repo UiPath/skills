@@ -60,7 +60,7 @@ projects differ from the genome, and why; each question that decides what is wri
 each answer does to one real case; what the runs changed; what was not tried.
 ```
 
-What the build keeps to:
+#### What the build keeps to
 
 - **The genome says what, the owning skill how.** Every step, rule, message and outcome of the genome is built, and nothing it does not name. Where it leaves a point open that decides what is written, sent, paid or skipped, build everything that does not depend on it, let the run fail where the missing step stands with the question as its message, and return the question; any other point takes the simplest reading and is returned.
 - **The projects are the genome's,** each of the Kind it names, with one workflow for each piece of work a maintainer would look for by name.

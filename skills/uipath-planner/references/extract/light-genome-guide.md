@@ -58,7 +58,7 @@ Invoke `uipath-genome` with `build "<GENOME_MD>"` and the user's request quoted 
 
 ## A Change Later
 
-A request to change an automation whose genome is light:
+A change to an automation whose genome is light, when the request says "Apply an approved change", when the user wants to approve it there, or when the automation is not built yet:
 
 1. Ask first, in one message, what the change leaves open. Follow what it newly lets through (an item, a value, a state the run did not meet before) from its step to the end of the run, in every project, and ask about each effect the request does not mention.
 2. Write the change into the lines it touches and every other line it makes false, with a dated row in Decided. Set `Approved` to the date of the user's yes; `State` keeps the last build's date and the last decision it holds, so the rows after that decision are what is still to be built.

@@ -35,7 +35,7 @@ A test suite, a UiPath project and a request for a document always get the full 
 4. **The build updates the genome.** Afterwards it describes the finished automation and where each old part went. The hand-off folder holds two lists: `open-items.md`, the setup before the first run, and `live-checks.md`, what to check on the real applications. There is no completion report.
 5. **You can have the full genome afterwards.** The agent offers to write it from the finished robot. It is worth having when other people will maintain the robot or need its documentation.
 
-To change the automation later, say what should change, as with any genome. The agent asks what the change leaves open, writes it into the light genome for your approval, and the build changes the projects in place.
+To change the automation later, say what should change: [Change it later](after-the-build.md#change-it-later).
 
 ## What extraction asks
 
