@@ -150,7 +150,7 @@ Test cases (Given-When-Then: Arrange, Act, Assert) live in any project type, Pro
 - Register a `designOptions.fileInfoCollection` entry: `editingStatus: "InProgress"`, `testCaseType: "TestCase"`, `publishAsTestCase: true` ([../../assets/json-template.md](../../assets/json-template.md)); never an `entryPoints` entry, in any project type.
 - Data-driven: parameter defaults (`public void Execute(string browser = "chrome.exe")`) and optionally a `.variations/` file; CLI data sources: [../testing-guide.md § Data-Driven Testing](../testing-guide.md#data-driven-testing).
 - Change `editingStatus` to `"Publishable"` only when the user asks.
-- Shared setup for every test: [codedworkflow-reference.md § Extending CodedWorkflow with Partial Classes](codedworkflow-reference.md#extending-codedworkflow-with-partial-classes).
+- Steps several cases share: SKILL.md Rule 11. Hooks for one case or for every file: [codedworkflow-reference.md § Extending CodedWorkflow with Partial Classes](codedworkflow-reference.md#extending-codedworkflow-with-partial-classes).
 - UI tests take descriptors from `ObjectRepository.cs` (§ Configure UI Targets).
 
 ```csharp
