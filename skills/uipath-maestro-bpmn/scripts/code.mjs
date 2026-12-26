@@ -25,6 +25,13 @@ export function strays(code) {
   const plain = code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|(?<![\w$)\]]\s*)\/(?:\\.|[^/\\\n])+\/[a-z]*/g, '""');
   return [...new Set([...plain.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*(?!\s*:(?!:))/g)].map((m) => m[0]))].filter((n) => !WORDS.has(n) && !['vars', 'iterator'].includes(n) && !(n in globalThis) && !DECLARES(n).test(plain));
 }
+// The names a script reads a field of, such as `forecast.current`, that it neither makes nor could know. A name it only
+// mentions is left alone, since code can bring one about in more ways than are looked for here.
+export function unheld(code) {
+  const x = code.replace(/\/\/[^\n]*|\/\*[^]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, (m) => (m[0] === '/' ? ' ' : '""'));
+  const makes = (n) => new RegExp(`(?<![\\w$.])${n}\\s*=(?![=>])|\\b(?:const|let|var)\\s*[{[][^=]*\\b${n}\\b[^=]*=|[{[][^{}()]*\\b${n}\\b[^{}()]*[}\\]][^()]*\\)\\s*(?:=>|\\{)`).test(x);
+  return strays(x).filter((n) => new RegExp(`(?<![\\w$.])${n.replace(/\$/g, '\\$')}\\s*(?:\\?\\.|\\.|\\[)`).test(x) && !makes(n.replace(/\$/g, '\\$')));
+}
 // `error` is held as an object already, so parsing it again would fail.
 export const ofError = (code) => code.replace(/\bvars\.Error\b/g, 'vars.error').replace(/\bJSON\.parse\(\s*(?:String\(\s*vars\.error\s*\)|vars\.error)(?:\s*(?:\|\||\?\?)\s*(?:"[^"]*"|'[^']*'))?\s*\)/g, 'vars.error');
 // Whether every value the code gives back is plainly a list, a text or a number: one with no fields to keep apart.
