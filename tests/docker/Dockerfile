@@ -68,7 +68,8 @@ ARG LAGGING_TOOLS_OK="@uipath/explorer-engine-tool"
 # CLI, sync would try to re-align tools through the release-channel path (which
 # can't resolve `-dev` tool builds — see below) and would undo the plugins baked
 # here. Belt-and-suspenders with the eval harness env.
-ENV UIPATH_CLI_DISABLE_VERSION_SYNC=1 \
+ENV NPM_CONFIG_FETCH_RETRIES=8 NPM_CONFIG_FETCH_RETRY_MINTIMEOUT=5000 \
+    UIPATH_CLI_DISABLE_VERSION_SYNC=1 \
     PREVIEW_FLOW_SDK_ROOT=/opt/preview-flow-sdk \
     PREVIEW_FLOW_SDK_ASSETS_ROOT=/opt/preview-flow-sdk-assets \
     UIP_MAESTRO_REGISTRY_HOME=/opt/preview-flow-sdk-assets/registry \
