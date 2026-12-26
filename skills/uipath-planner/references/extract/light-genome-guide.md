@@ -41,7 +41,7 @@ What the export, the request or a document the user gave settles is no question.
 - **Every rule once,** with its condition, its boundary, what follows, and the text it gives, in the order the run applies them. Texts that people read or search for (subjects, messages, failure texts, file names, column headings) are spelled as in the source.
 - **The normal course is a few lines a process.** How a step is carried out, and how a control is recognised, stay in the export.
 - **A value that differs between environments is a setting,** also where the source has it typed into a step: addresses, paths, shares, mailboxes, recipients, the names of queues and credentials.
-- **Each decision has a row in Decided:** its date, who took it (the user by role, you as `migration`), and why.
+- **Each decision has a row in Decided:** its date, who took it (the user by role, you as `migration`), and why. A row of yours says how the new automation is set up or built. A rule that comes out otherwise than in the export is the user's row; without their answer it stays as the export has it, also where it looks like a mistake.
 - **A line that rests on neither the export nor an answer ends with `*[Inferred]*`,** and Still Open holds its question.
 
 Then go through the renderings once more, object by object, and correct the file where a rule, message, file or failure path is missing or different.
