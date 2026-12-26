@@ -32,6 +32,7 @@ GRADERS = {
     "ClaimsNightly": "patterns/composition/check_nested_review.py",
     "ApproverCountAgent": "_shared/check_agent_job.py",
     "LeaveRequestBpmn": "_shared/check_smoke_multi_outcome_routing.py",
+    "InvoiceTriageBpmn": "_shared/check_gateway_sequence_flows.py",
     "VendorDocs": "patterns/external_wait/check_greenfield.py",
     "PayrollRun": "patterns/failure_escalation/check_greenfield.py",
 }
@@ -56,6 +57,8 @@ def test_a_correct_process_passes(tmp_path: Path, name: str) -> None:
 
 # what is broken: (process, correct text, broken text, what the grader says)
 BROKEN = {
+    "small invoices are not approved": ("InvoiceTriageBpmn", '=js:&quot;approved&quot;', '=js:&quot;pending&quot;', "expected automatic approval"),
+    "the limit is off by one": ("InvoiceTriageBpmn", "vars.amountIn &gt;= 1000", "vars.amountIn &gt; 1000", "expected the manager"),
     "converts the wrong way": ("FeetInchesBpmn", '"f2i" ? 12', '"f2i" ? 1/12', "expected"),
     "temperature limit is off": ("MultiCityWeatherBpmn", ".item.temperature &gt; 60", ".item.temperature &gt; 70", "request(s) to cool"),
     "cities one after the other": ("MultiCityWeatherBpmn", 'isSequential="false"', 'isSequential="true"', "one after the other"),
