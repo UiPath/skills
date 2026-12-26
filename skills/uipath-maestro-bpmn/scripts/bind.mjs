@@ -191,6 +191,8 @@ export function binder(run, cwd, { solution, self } = {}) {
       const args = (id) => ['maestro', 'registry', 'prepare', w.connectorKey, '--action', w.operation, '--connection-id', id, '--bind-connection', w.binding, '--bind-folder', `${w.binding}Folder`, ...resolve, '--output', 'json'];
       const r = await run(args(w.connectionId), cwd);
       if (r.ok) continue;
+      // uip itself could not list what a lookup needs: that says nothing about the value
+      if (resolve.length && /listing connections|is not available through/i.test(`${r.message} ${r.detail}`)) { errors.push(`line ${s.n} "${s.src}": this version of uip cannot look up ${resolve.filter((_, i) => i % 2).map((x) => `"${x.split(':')[0]}"`).join(', ')} by name, whatever its value, so nothing is known to be wrong with the value. Take the "->" part off this line and keep the values under it; the user connects this step in Studio Web`); continue; }
       const says = `line ${s.n} "${s.src}": ${(r.message ?? r.detail).replace(/^uip maestro registry prepare: /, '').replace(/\.$/, '')}`, on = resolve.length ? await elsewhere(w, args) : { has: [], tried: [] };
       errors.push(on.has.length ? `${says}. ${on.has.map(place).join(' and ')} ${on.has.length > 1 ? 'have' : 'has'} it: name that connection on the step's line, if the request allows it`
         : `${says}${on.tried.length ? `. Not found on ${on.tried.map(place).join(', ')} either` : ''}${r.instructions ? `. ${r.instructions.trim().slice(0, 400)}` : ''}`);

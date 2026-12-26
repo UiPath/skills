@@ -71,7 +71,7 @@ answer.needs = (was.needs ?? []).filter((n) => !n.id || stillUnbound(xml, n.id))
 const undecided = (was.conditions ?? []).filter((c) => xml.includes(`vars.${c.var}`) && unfilled(xml, [c.var]).length);
 // a start or wait that still has the day it was given in place of a time
 const xmlText = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const timeless = (was.timeless ?? []).filter((x) => xml.split(/(?=<bpmn:(?:startEvent|intermediateCatchEvent|boundaryEvent)\b)/).some((e) => /^<bpmn:\w+Event\b[^>]*>/.exec(e)?.[0].includes(`name="${xmlText(x.step)}"`) && /<bpmn:time(?:Cycle|Duration)\b[^>]*>(?:R\/)?P1D</.test(e.split(/<\/bpmn:(?:startEvent|intermediateCatchEvent|boundaryEvent)>/)[0])));
+const timeless = (was.timeless ?? []).filter((x) => xml.split(/(?=<bpmn:(?:startEvent|intermediateCatchEvent|boundaryEvent)\b)/).some((e) => /^<bpmn:\w+Event\b[^>]*>/.exec(e)?.[0].includes(`name="${xmlText(x.step)}"`) && /<bpmn:time(?:Cycle|Duration)\b[^>]*>(?:R\/)?P\d+D</.test(e.split(/<\/bpmn:(?:startEvent|intermediateCatchEvent|boundaryEvent)>/)[0])));
 // what validate still warns about, without what `needs` already says: a step with no resource, and what it would have set
 const about = (n, l) => (n.id && (l.includes(`#${n.id} `) || l.includes(`[${n.id}]`))) || (n.type === 'Orchestrator.StartJob' && l.includes('is a literal, not a binding')) || (n.sets ?? []).includes(/"vars\.(\w+)" is read but never/.exec(l)?.[1]);
 answer.warnings = warned.split('\n').filter((l) => /^\s*- /.test(l)).map((l) => l.trim().slice(2)).filter((l) => !answer.needs.some((n) => about(n, l)) && !undecided.some((c) => l.includes(`vars.${c.var}`)));
