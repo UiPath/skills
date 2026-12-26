@@ -38,10 +38,21 @@ def steps(root: ET.Element) -> list[ET.Element]:
     return [el for el in root.iter() if el.tag in tags]
 
 
+def called(inp: ET.Element, bindings: dict[str, dict[str, str]]) -> set[str]:
+    """What an input that names a resource names, in lower case; empty for any other input."""
+    if inp.get("name") not in RESOURCE_INPUTS:
+        return set()
+    value = (inp.get("value") or inp.text or "").strip()
+    return resolved_values(value, bindings) - ({value.lower()} if value.startswith("=bindings.") else {""})
+
+
 def bound_input(activity: ET.Element, bindings: dict[str, dict[str, str]], draft: bool = False) -> str | None:
     """The input that ties an action to a resource or to process data, or None."""
     types = [t.get("value") for t in activity.findall("uipath:type", NS)]
     form = FORM_INPUTS if draft and types == ["Actions.HITL"] else set()
+    # What an open step is to be given is known before what it calls: that alone connects nothing.
+    if any(called(inp, bindings) == {UNBOUND} for inp in activity.iter(_q("uipath:input"))):
+        return None
     for inp in activity.iter(_q("uipath:input")):
         name = inp.get("name") or ""
         value = (inp.get("value") or inp.text or "").strip()
