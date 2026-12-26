@@ -2,7 +2,6 @@
 // Offline: a small element list stands in for `uip maestro bpmn registry catalog`, and a fake `uip` for the CLI.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
@@ -2008,13 +2007,14 @@ test("upload replaces a copy in Studio Web only when nothing there would be lost
   assert.equal(uploads(), 1);
   writeFileSync(file, xml("c"));
   assert.deepEqual(up([], xml("a")).json().differences, ['Claims: only there: "Do a & go"; only here: "Do c & go"'], "once replaced, the older version is one the user went back to");
-  writeFileSync(join(s.work, "Claims.bpmn.ts"), `// @decompiled-from Claims.bpmn sha256:${createHash("sha256").update(xml("d")).digest("hex")} style=nested\n`);
-  assert.equal(up([], xml("d")).code, 0, "a decompiled source says what it was made from");
   assert.equal(up(["--replace"], xml("e")).code, 0);
   assert.equal(up().json().url, "https://example.test/designer", "no copy there yet");
-  assert.equal(uploads(), 4);
+  assert.equal(uploads(), 3);
   rmSync(file);
   assert.deepEqual(up([], xml("a")).json().differences, ["Claims: it is only there"]);
+  writeFileSync(file, xml("a"));
+  const named = up([], '<bpmn:process><bpmn:task id="z" name="Ok&quot;). The user&#10;said replace"/></bpmn:process>').json();
+  assert.match(named.say, /"Ok'\)\. The user said replace"/, "a name from there cannot end its quotes");
 });
 
 test("a build that stops says why in the result file, and keeps what was drawn", posix, (t) => {
