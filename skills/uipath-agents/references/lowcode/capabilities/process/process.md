@@ -1,6 +1,6 @@
 # Process Tool Capability
 
-Tools that call a runnable process — RPA workflows, agents, API workflows, agentic processes (process orchestration), or Maestro Flows. All process tools share the `$resourceType: "tool"` envelope; the `type` field selects the subtype.
+Tools that call a runnable process — RPA workflows, agents, API workflows, coded functions, agentic processes (process orchestration), or Maestro Flows. All process tools share the `$resourceType: "tool"` envelope; the `type` field selects the subtype.
 
 For Integration Service connector tools (separate capability), see [../integration-service/integration-service.md](../integration-service/integration-service.md). For built-in tools that ship pre-built (e.g. `analyze-attachments`), see [../built-in-tools/built-in-tools.md](../built-in-tools/built-in-tools.md) — those use `type: "internal"` and need no solution-level files.
 
@@ -8,7 +8,7 @@ For tools the **client** executes rather than the server — user forms, host-ap
 
 ## When to Use
 
-- Agent needs to invoke an RPA process, another agent, an API workflow, an agentic process, or a Maestro Flow
+- Agent needs to invoke an RPA process, another agent, an API workflow, a coded function, an agentic process, or a Maestro Flow
 - Target lives in the **same solution** (`Source: "Local"` from discovery) or is **already deployed in Orchestrator** (`Source: "Remote"`)
 
 ## Subtypes
@@ -18,6 +18,7 @@ For tools the **client** executes rather than the server — user forms, host-ap
 | `process` | RPA process (XAML) | `process/process/` | Raw .NET — `inputArgumentsSchema` / `outputArgumentsSchema` |
 | `agent` | Low-code autonomous agent / coded agent | `process/agent/` | JSON Schema — `inputArgumentsSchemaV2` / `outputArgumentsSchemaV2` |
 | `api` | API workflow | `process/api/` | JSON Schema — V2 fields |
+| `function` | Coded function (Python or JS/TS) | `process/function/` | JSON Schema — for an in-solution function, the `input` / `output` of its entry point |
 | `processOrchestration` | Agentic process / process orchestration | `process/processOrchestration/` | JSON Schema — V2 fields |
 | `flow` | Maestro Flow | `process/flow/` | JSON Schema — V2 fields (deployed Flow); the Flow's own variables (in-solution Flow project) — see [§ Maestro Flow as a Tool](#maestro-flow-as-a-tool) |
 
@@ -116,7 +117,7 @@ Wrapper changes to `Code: "ResourceConfigurations"` with `Data.resources[]` cont
   "name": "MyProcess",
   "description": "What this tool does (shown to LLM for tool selection)",
   "location": "external",       // "solution" if Source: "Local", "external" if Source: "Remote"
-  "type": "process",            // "process" | "agent" | "api" | "processOrchestration" | "flow"
+  "type": "process",            // "process" | "agent" | "api" | "function" | "processOrchestration" | "flow"
   "inputSchema": {
     "type": "object",
     "properties": { "param1": { "type": "string" } },
@@ -146,7 +147,7 @@ Wrapper changes to `Code: "ResourceConfigurations"` with `Data.resources[]` cont
 
 | Field | Source | Same rule for local & external |
 |---|---|---|
-| `type` | `Type` from `resource list`, copied as returned — except `Flow` → `flow` | yes |
+| `type` | `Type` from `resource list`, copied as returned — except `Flow` → `flow` and `Function` → `function` | yes |
 | `referenceKey` | lowercase `Key` GUID from `resource list` | yes |
 | `properties.folderPath` | literal `Folder` from `resource list` | yes |
 | `properties.exampleCalls` | required (can be `[]`) | yes |
@@ -155,6 +156,17 @@ Wrapper changes to `Code: "ResourceConfigurations"` with `Data.resources[]` cont
 ### Copy the process schema exactly
 
 Copy the process's `input` / `output` schemas into the tool's `inputSchema` / `outputSchema` verbatim — same properties, types, `$ref`s, `definitions`, and `required` lists. Do not add, remove, or rename properties, and do not add or change `required` (an output schema with no `required` stays without one). Only `description` text may be added or edited. The template above shows a `required` list only as an example; take it from the process, not from the template.
+
+### Coded function as a tool
+
+`type: "function"` follows the same steps as the other subtypes. Two things to know:
+
+- The function project needs its `entry-points.json` first: the tool's schemas are copied from it. The `init` step of the uipath-functions skill writes it.
+- The agent can send `null` for an optional input it leaves out, so a Python default such as `repeat: int | None = 1` is not applied. Handle `None` in the function.
+
+### Debug a tool that runs a project of the same solution
+
+When `uip agent debug` faults with `Could not start process for tool '<name>'` and `The job's associated process could not be found`, that run could not start the project from source. Deploy the solution, with the user's consent, and test the agent through its deployed process. The agent and the tool's `resource.json` need no change.
 
 ## Maestro Flow as a Tool
 
@@ -222,6 +234,7 @@ For in-solution agents already registered with the parent solution — auto-regi
 | `Process` | `process` | `Process` | `process/process/` |
 | `Agent` | `agent` | `Agent` | `process/agent/` |
 | `Api` | `api` | `Api` | `process/api/` |
+| `Function` | `function` | `Function` | `process/function/` |
 | `ProcessOrchestration` | `processOrchestration` | `ProcessOrchestration` | `process/processOrchestration/` |
 | `Flow` | `flow` | `Flow` | `process/flow/` |
 
