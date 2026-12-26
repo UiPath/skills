@@ -2,7 +2,7 @@
 
 Reusable document-labelling workflow for IXP projects, used by [Project Setup](project-setup-guide.md) and [Improve Prompts](improve-prompts-guide.md).
 
-Act as a **reviewer**: IXP generates predictions; validate every field against the document. Confirm only correct fields; leave wrong fields unannotated.
+Act as a **reviewer**: IXP generates predictions; validate every field against the document. Confirm only correct fields; leave wrong fields unannotated. Labels are ground truth for metrics; the model does not learn from them. To fix wrong values, use the [Improve Prompts Guide](improve-prompts-guide.md).
 
 ## Step 1 — Get Documents and Taxonomy
 
