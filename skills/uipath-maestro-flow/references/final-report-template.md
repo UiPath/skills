@@ -4,6 +4,7 @@
 The skeleton's own gate reply is a different template ([gate reply](gate-reply-template.md)).
 Read this file in full once `validate` passes, or fails only because tenant resources are missing, before any upload or other closing tool call.
 When the request already named the next step (*publish it*, *debug it*), do it first, as [operate.md](operate.md) says, and report its result here.
+The message that gives the user a link to set up a connection ([No connection yet](bindings.md#no-connection-yet), step 3) is not this report. The flow is not finished then, so this template does not apply to it: that message ends with the links.
 
 ## Upload the built flow
 
@@ -43,6 +44,7 @@ When the upload failed, or a run failed or timed out, say so in the first line's
 
 When a tenant resource is missing (no connection, agent, process or queue to bind), even when `validate` passes, the first line writes `not runnable yet` in place of `validated`.
 Drop `Needs:` when nothing is missing.
+Describe only the steps the flow contains. A step built on a connector is reported as that connector, also when its connection is missing: the connection goes under `Needs:`. Never report a fallback (a direct API call in place of a connector) that the flow does not have.
 
 The three closing lines replace the open-question list that other files name:
 

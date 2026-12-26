@@ -137,11 +137,15 @@ A connector published to one tenant (key `custom-<ORG>-<NAME>`, built with `uip 
    uip maestro flow registry search '<CONNECTOR_KEY>' --output json
    ```
 
+   Just after a publish, the tenant catalog may not list the new connector yet. When the search finds nothing for a connector published in this session, run `uip maestro flow registry pull --force` once and search again. When it still finds nothing, finish the other nodes and report this step as waiting for the registry to list the connector. An empty search here is not a reason for `http()`.
+
 2. Prepare each operation the flow uses, from the project folder.
 
    ```bash
    uip maestro registry prepare <CONNECTOR_KEY> --action <ACTION>
    ```
+
+   When `prepare` answers `no enabled <CONNECTOR_KEY> connection found`, the connector has no connection yet: a new connector has none until someone creates one. Follow [No connection yet](bindings.md#no-connection-yet), then re-run `prepare`. Keep the connector node; a missing connection is never a reason for `http()`.
 
 3. Write each with `connector(<Descriptor>, inputs, { connection, folder })`, the descriptor imported from `.flow-sdk/connectors-local/<CONNECTOR_KEY>.ts`.
 

@@ -832,3 +832,62 @@ test("the default BPMN skill carries no Studio Web Rule 14", (t) => {
   assert.doesNotMatch(skill, /^1\d\. A new process goes into/m);
   assert.ok(!skill.includes("/solution"));
 });
+
+for (const [flavor, build] of [["default", buildDefault], ["studioweb", buildStudioweb]]) {
+  test(`${flavor}: a new custom connector gets a connection and keeps its node (MST-19941)`, (t) => {
+    const root = build(t);
+
+    const publish = readFileSync(join(root, "uipath-connector-builder", "references", "v4-flow.md"), "utf8");
+    // The Community question comes first: the connection steps end the turn.
+    assert.match(publish, /Do you want to share the extension to Community\?[^\n]*Last, when the connector is built for use in a flow, follow \[Connection after publish\]\(#connection-after-publish\)/);
+    const builderSkill = readFileSync(join(root, "uipath-connector-builder", "SKILL.md"), "utf8");
+    assert.match(builderSkill, /Ask it before the connection steps for a connector built for a flow/);
+    // Publish and Test hands its link over the same way, with no command named after `create`.
+    const publishAndTest = publish.split("## Publish and test")[1].split("## Connection after publish")[0];
+    assert.match(publishAndTest, /uip is connections list <CONNECTOR_KEY> --refresh --output json/);
+    assert.match(publishAndTest, /in the final message of your turn, as its last line/);
+    assert.match(publishAndTest, /Run no other command in the foreground after `create` in that turn/);
+    assert.doesNotMatch(publish, /connections wait/);
+    const afterPublish = publish.split("## Connection after publish")[1].split("## Rules")[0];
+    assert.match(afterPublish, /A standalone build skips this section/);
+    assert.match(afterPublish, /uip is connections list <CONNECTOR_KEY> --all-folders --refresh --output json/);
+    assert.match(afterPublish, /No row has `State: Enabled`/);
+    assert.match(afterPublish, /"No connection yet" in \[\/uipath:uipath-maestro-flow\]/);
+    assert.match(afterPublish, /never a reason to call the API with `http\(\)`/);
+    // One route for creating the connection: the flow skill's. No second copy here.
+    assert.doesNotMatch(afterPublish, /uip is connections create/);
+
+    const params = readFileSync(join(root, "uipath-maestro-flow", "references", "connector-params.md"), "utf8");
+    const ownConnector = params.split("## A tenant's own connector")[1].split("## Structured filters")[0];
+    assert.match(ownConnector, /`no enabled <CONNECTOR_KEY> connection found`/);
+    assert.match(ownConnector, /\[No connection yet\]\(bindings\.md#no-connection-yet\), then re-run `prepare`/);
+    assert.match(ownConnector, /the tenant catalog may not list the new connector yet/);
+    assert.match(ownConnector, /run `uip maestro flow registry pull --force` once and search again/);
+    // `registry describe` reads the same tenant catalog as the search, so it is no way around an empty search.
+    assert.doesNotMatch(ownConnector, /registry describe/);
+    assert.doesNotMatch(ownConnector, /uip is connections create/);
+
+    const bindings = readFileSync(join(root, "uipath-maestro-flow", "references", "bindings.md"), "utf8");
+    assert.match(bindings, /^## No connection yet$/m);
+    // The link ends the turn's final message; `connections wait` never blocks in the foreground.
+    const noConnection = bindings.split("## No connection yet")[1];
+    assert.match(noConnection, /First build the nodes that do not need it, then follow these steps in the same turn/);
+    assert.match(noConnection, /Its last lines are the links, one line per connection from step 2/);
+    assert.match(noConnection, /This message is not the \[final report\]\(final-report-template\.md\)/);
+    assert.match(noConnection, /Then run `uip is connections list <connector-key> --all-folders --refresh /);
+    if (flavor === "studioweb") {
+      // The browser bundle cannot run `connections wait`: the turn just ends with the link.
+      assert.doesNotMatch(noConnection, /connections wait/);
+      assert.match(noConnection, /So run no command after the last `create` in that turn: the turn ends with the links\. Go on when the user says it is done\./);
+    } else {
+      assert.match(noConnection, /never run the `uip is connections wait` command that the `create` output names in the foreground/);
+      assert.match(noConnection, /start `uip is connections wait --session-id <id> --timeout 780` there for each link first, then send the message/);
+      assert.match(noConnection, /Otherwise skip `wait`/);
+      assert.match(noConnection, /`ConnectionAuthorizationPending` or `ConnectionSignInExpired`/);
+    }
+
+    const report = readFileSync(join(root, "uipath-maestro-flow", "references", "final-report-template.md"), "utf8");
+    assert.match(report, /Never report a fallback \(a direct API call in place of a connector\) that the flow does not have/);
+    assert.match(report, /\(\[No connection yet\]\(bindings\.md#no-connection-yet\), step 3\) is not this report/);
+  });
+}
