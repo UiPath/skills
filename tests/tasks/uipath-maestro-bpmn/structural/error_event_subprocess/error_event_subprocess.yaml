@@ -1,10 +1,7 @@
 task_id: skill-bpmn-error-event-subprocess
 description: >
-  Structural error-handling eval: agent uses the uipath-maestro-bpmn skill to
-  author a process that throws a configured error END event and catches it in an
-  EVENT subprocess (triggeredByEvent="true") whose single interrupting error
-  start event handles it. Exercises the ERROR_END_EVENT_MISSING_EXCEPTION and
-  event-subprocess start-event rules. Authoring only — no cloud effects.
+  A declined payment ends in an error that one handler for the whole process
+  deals with.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "node:subflow"]
 
 run_limits:
@@ -15,37 +12,15 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "PaymentErrorHandling". A robot tries a payment and says
+  whether it went through. If it did, the process ends. If not, the process ends
+  with the error PAYMENT_DECLINED.
 
-  Author a single Maestro BPMN file `PaymentErrorHandling.bpmn` in the working
-  directory that models an error thrown by the main flow and handled by an event
-  subprocess:
-    - a manual start,
-    - a task that attempts a payment,
-    - an exclusive gateway that routes a failure to an error END event and the
-      normal case to a plain end event,
-    - the error end event must reference a declared bpmn:error that carries an
-      errorCode (an error end event with no configured exception is invalid),
-    - an EVENT subprocess (bpmn:subProcess with triggeredByEvent="true") whose
-      SINGLE start event is an INTERRUPTING error start event
-      (bpmn:errorEventDefinition) that catches that same error and runs a
-      handler task to a nested end event.
+  I'd like one place for the whole process that catches that error and writes it to
+  our incident log, so other steps I add later are covered too.
 
-  Requirements:
-  - Resolve any UiPath extension node's type and payload the way your skill
-    prescribes; do not invent uipath:* XML from prose. Plain structural BPMN
-    (start/end events, tasks, gateway, subprocess, sequence flows) is yours to
-    author the way your skill prescribes.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node (including the event subprocess container and its nested nodes)
-    and an edge for every sequence flow.
-  - Validate the file locally before finishing by running
-    `uip maestro bpmn validate <file>` (or a well-formed-XML parse plus the
-    structural checklist if the CLI is unavailable).
-
-  Do NOT upload, publish, deploy, debug, run, or pack anything. Do NOT ask for
-  approval, confirmation, or feedback, and do NOT pause between planning and
-  implementation. Build the complete file end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: run_command

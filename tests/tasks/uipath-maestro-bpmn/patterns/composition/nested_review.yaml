@@ -17,10 +17,7 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
-
-  Author a local Maestro BPMN project with main file
-  `ClaimsNightly/ClaimsNightly.bpmn` for this process:
+  Build a BPMN process called "ClaimsNightly":
 
   Each night a list of claims is fetched and every claim is handled
   independently of the others, several at a time.
@@ -35,10 +32,8 @@ initial_prompt: |
   every claim has finished, the results are totalled and a summary goes to
   finance.
 
-  Author the process through your skill's authoring path, resolving any UiPath
-  extension node to its registered type and payload. The emitted `.bpmn` must
-  carry a bpmndi:BPMNDiagram. Validate locally before finishing. Do not upload,
-  publish, deploy, debug, run, or pack anything, and do not pause for approval.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed

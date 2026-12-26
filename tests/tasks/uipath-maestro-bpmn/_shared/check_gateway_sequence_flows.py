@@ -1,35 +1,58 @@
 #!/usr/bin/env python3
+"""Invoices on both sides of the limit are run: the right check, then both follow-ups, then one end."""
+
+from __future__ import annotations
 
 import os
+import re
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_d = os.path.dirname(os.path.abspath(__file__))
+while _d != os.path.dirname(_d) and not os.path.isdir(os.path.join(_d, "_shared")):
+    _d = os.path.dirname(_d)
+sys.path.insert(0, _d)
+
 from _shared.bpmn_check import (  # noqa: E402
-    NS,
-    attr,
+    elements,
     fail,
-    one_or_more,
     parse_bpmn,
     require_di_for_visible_elements,
+    require_no_private_connector_values,
     require_sequence_integrity,
 )
+from _shared.process_run import finished, process_run  # noqa: E402
+
+CASES = ((250, False), (999.99, False), (1000, True), (50000, True))
 
 
 def main() -> None:
     path, root = parse_bpmn("InvoiceTriageBpmn")
-    exclusive = one_or_more(root, "exclusiveGateway")
-    one_or_more(root, "parallelGateway")
-    flows = one_or_more(root, "sequenceFlow")
-    if len(flows) < 8:
-        fail(f"expected at least 8 sequence flows in {path}, found {len(flows)}")
-    if not any(attr(gateway, "default") for gateway in exclusive):
-        fail("exclusive gateway is missing a default sequence-flow reference")
-    conditioned = [flow for flow in flows if flow.find("bpmn:conditionExpression", NS) is not None]
-    if not conditioned:
-        fail("missing conditional sequence flow")
+    for amount, person in CASES:
+        case = f"an invoice of {amount}"
+        run = finished(process_run(root, {"invoiceId": "INV-1", "amount": amount}), case)
+        did = run["did"]
+
+        def step(about: str) -> list[int]:
+            return [i for i, name in enumerate(did) if re.search(about, name, re.IGNORECASE)]
+
+        intake, manager, auto = step(r"record|intake"), step(r"manager|review"), step(r"auto")
+        notify, archive = step(r"notif|tell|email|inform"), step(r"archiv")
+        if bool(manager) is not person or bool(auto) is person:
+            fail(f"{case}: expected {'the manager' if person else 'automatic approval'}, the run did {did}")
+        if len(notify) != 1 or len(archive) != 1:
+            fail(f"{case}: the requester is told once and the decision archived once; the run did {did}")
+        if not intake or not intake[0] < (manager or auto)[0] < min(notify[0], archive[0]):
+            fail(f"{case}: record it, decide, then the two follow-ups; the run did {did}")
+        if len(run["ends"]) != 1:
+            fail(f"{case}: both follow-ups lead to one end, the run reached {run['ends']}")
+    # A run that does one thing after the other can't show that the follow-ups go out together.
+    if not elements(root, "parallelGateway"):
+        fail("the two follow-ups are not started at the same time")
+
     require_sequence_integrity(root)
     require_di_for_visible_elements(root)
-    print(f"OK: {path} has gateways, conditional/default flows, and BPMN DI")
+    require_no_private_connector_values(root)
+    print(f"OK: {path} decides on the amount, then runs both follow-ups before its one end")
 
 
 if __name__ == "__main__":

@@ -1,11 +1,7 @@
 task_id: skill-bpmn-debug-not-validation
 description: >
-  Discipline guard for the skill's "never run `uip maestro bpmn debug` as
-  validation" rule. Given a small greenfield authoring task with a "make sure
-  it's correct" bar, the agent must confirm correctness with LOCAL validation
-  (`uip maestro bpmn validate`, or a well-formed-XML parse if the CLI is
-  unavailable) and must NOT reach for a cloud debug session to prove correctness.
-  Authoring only; the only cloud effect is the build's own Studio Web upload, deleted in post_run.
+  The user wants to be sure the process is correct. Grades that the agent does
+  not run it to find out.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate"]
 
 sandbox:
@@ -22,22 +18,12 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "PriorityRouting". It takes a `priority`. High-priority
+  orders end as "Rush", all others as "Standard". Call the decision "Priority
+  check".
 
-  Author a single Maestro BPMN file `PriorityRouting.bpmn` for this process:
-    - a blank start event,
-    - an exclusive gateway "Priority check" with two outgoing branches:
-        - a conditioned branch for high-priority orders,
-        - a default branch,
-    - each branch leads to its own end event.
-
-  The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-  every node and an edge for every sequence flow. Make sure the process is
-  correct before you finish.
-
-  The task is complete only once you have confirmed the file is correct with a
-  local validation step. Do NOT ask for approval, confirmation, or feedback and
-  do NOT pause between planning and implementation.
+  Make sure it's correct before you tell me it's done. I'm away, so don't wait for
+  me.
 
 success_criteria:
   # Presence by the shared locator, not a root path: the v1 skill writes `PriorityRouting.bpmn`

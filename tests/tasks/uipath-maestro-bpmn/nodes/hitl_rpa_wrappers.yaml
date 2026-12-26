@@ -1,7 +1,6 @@
 task_id: skill-bpmn-hitl-rpa-wrappers
 description: >
-  Node wrapper eval: agent models HITL and RPA as BPMN-native wrappers using
-  documented non-Integration-Service UiPath activity shells.
+  A person approves access and a robot sets it up.
 tags: [uipath-maestro-bpmn, integration, mode:build, lifecycle:generate, shape:multi-node, node:hitl, resource]
 
 run_limits:
@@ -11,24 +10,20 @@ reference:
   directory: ..
 
 initial_prompt: |
-  Create a local BPMN project named "EmployeeAccessBpmn" with this flow:
-  manual start -> HITL approval -> RPA provisioning job -> end.
+  Build a BPMN process called "EmployeeAccessBpmn". Someone asks for access for a new
+  employee. Their manager approves it, then one of our robots sets up the accounts
+  in our desktop admin tool. Then it ends.
 
-  Requirements:
-  - Model the approval as a `bpmn:userTask` using a documented `Actions.HITL`
-    `uipath:activity` shell.
-  - Model the RPA invocation as a `bpmn:serviceTask` using a documented
-    `Orchestrator.StartJob` `uipath:activity` shell.
-  - Use synthetic placeholder resource names only. Do not include tenant URLs,
-    folder keys, connection IDs, or real user names.
-  - Include BPMN DI for every visible node and sequence flow.
-  - Do not upload, publish, deploy, debug, or run the process.
+  I'll pick the exact automation later.
+
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed
     description: "Agent ran no lifecycle command, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
 

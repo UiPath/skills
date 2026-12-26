@@ -3,7 +3,8 @@
 
 Grades that the synchronous queue wrapper `Orchestrator.CreateAndWaitForQueueItem`
 is hosted on a bpmn:serviceTask (NOT the fire-and-forget sendTask that carries
-`Orchestrator.CreateQueueItem`), binds a request input, and captures an output.
+`Orchestrator.CreateQueueItem`), puts the transaction the process was started
+with in the queue, captures an output, and that the result is returned.
 Uses the shared bpmn_assertions activity-type / mapping helpers (stdlib ET).
 """
 
@@ -17,7 +18,7 @@ while _d != os.path.dirname(_d) and not os.path.isdir(os.path.join(_d, "_shared"
     _d = os.path.dirname(_d)
 sys.path.insert(0, _d)
 
-from _shared.bpmn_assertions import activity_type, mapping_inputs, mapping_outputs  # noqa: E402
+from _shared.bpmn_assertions import activity_type, mapping_outputs  # noqa: E402
 from _shared.bpmn_check import (  # noqa: E402
     fail,
     parse_bpmn,
@@ -25,6 +26,7 @@ from _shared.bpmn_check import (  # noqa: E402
     require_no_private_connector_values,
     require_sequence_integrity,
 )
+from _shared.process_run import require_handover  # noqa: E402
 
 TYPE = "Orchestrator.CreateAndWaitForQueueItem"
 
@@ -59,8 +61,7 @@ def main() -> None:
             fail(f"{TYPE} must be on bpmn:serviceTask (synchronous wait), found on bpmn:{kind}")
 
     task = hosts[0]
-    if not mapping_inputs(task):
-        fail(f"{TYPE} serviceTask must bind at least one request input (queue item payload)")
+    require_handover(root, task, takes="transactionId", returns="paymentResult")
     if not mapping_outputs(task):
         fail(f"{TYPE} serviceTask must capture at least one output (processed item)")
 

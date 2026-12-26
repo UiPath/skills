@@ -1,11 +1,7 @@
 task_id: skill-bpmn-terminate
 description: >
-  Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to author a
-  process where one branch ends in a terminate end event (a hard stop of the
-  whole instance) while a parallel branch ends normally. The parallel branch
-  waits 10 minutes first, so a debug run that finishes inside the grader's
-  budget proves the terminate stopped it. The agent only authors; the grader
-  imports the project into its own solution and debug-runs it once.
+  One of two parallel branches stops the whole process while the other still
+  waits. Graded on a real run.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:terminate", outcome-graded]
 sandbox:
   template_sources:
@@ -23,33 +19,13 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "TerminateParallel" with no input. When it starts, two
+  things happen at the same time. The first branch stops the whole process
+  straight away, whatever else is going on. The second waits 10 minutes, then
+  writes a note and ends normally. So the second one never gets to its note.
 
-  Create a Maestro BPMN project in the working directory whose process file is
-  `TerminateParallel.bpmn`. It takes no inputs and forks into two branches from
-  a parallel gateway:
-    - Branch A reaches a terminate end event that stops the whole instance.
-    - Branch B waits 10 minutes on an intermediate timer catch event (`PT10M`),
-      then runs a task and reaches a normal (non-terminate) end event.
-
-  When the process runs, branch A's terminate end event must stop the instance
-  while branch B is still waiting, so branch B never finishes.
-
-  Requirements:
-  - The terminate end event carries a bare bpmn:terminateEventDefinition.
-    Terminate is valid only on end events — do not attach it to any other node.
-  - Both branches fan out from a fork gateway.
-  - Author the structural BPMN and the terminate payload the way your skill
-    prescribes; do not invent uipath:* XML from prose.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Validate the file locally before finishing by running
-    `uip maestro bpmn validate <file>` (or a well-formed-XML parse if the CLI
-    is unavailable).
-
-  Do NOT upload, publish, deploy, debug, run, or pack anything. Do NOT ask for
-  approval, confirmation, or feedback, and do NOT pause between planning and
-  implementation. Build the complete file end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: run_command

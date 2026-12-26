@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="ApproverCountAgent" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="sentence" name="sentence" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="approverCount" name="approverCount" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="countApproversInSentence_processResponse" name="countApproversInSentence_processResponse" type="json" elementId="countApproversInSentence" />
+        <uipath:output id="approverCountOut" name="approverCount" type="string" elementId="done" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="countApproversInSentence_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="countApproversInSentence_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Started">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="09d5fca1-a757-4a74-b58f-badb87acba1d" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_countApproversInSentence</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="countApproversInSentence" name="Count approvers in sentence">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.countApproversInSentence_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.countApproversInSentence_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"sentence":"=vars.sentence"}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="countApproversInSentence_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_countApproversInSentence</bpmn:incoming>
+      <bpmn:outgoing>Flow_countApproversInSentence_done</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="approverCount" type="string" source="=js:vars.approverCount" var="approverCountOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_countApproversInSentence_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_countApproversInSentence" sourceRef="Event_start" targetRef="countApproversInSentence" />
+    <bpmn:sequenceFlow id="Flow_countApproversInSentence_done" sourceRef="countApproversInSentence" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_countApproversInSentence" bpmnElement="countApproversInSentence"><dc:Bounds x="338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="488" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_countApproversInSentence_done" bpmnElement="Flow_countApproversInSentence_done"><di:waypoint x="438" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_countApproversInSentence" bpmnElement="Flow_Event_start_countApproversInSentence"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,10 +1,7 @@
 task_id: skill-bpmn-queue-create-and-wait
 description: >
-  Node eval: agent uses the uipath-maestro-bpmn skill to model the synchronous
-  queue wrapper Orchestrator.CreateAndWaitForQueueItem on a bpmn:serviceTask with
-  a bound request input and a captured output — distinct from the fire-and-forget
-  Orchestrator.CreateQueueItem that rides a bpmn:sendTask. Authoring only — no
-  cloud effects.
+  A transaction goes into a queue and the process carries on only once it was
+  processed.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate"]
 
 run_limits:
@@ -22,30 +19,14 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "QueueCreateAndWaitBpmn". Someone starts it with a
+  `transactionId`. Put that transaction in our payments queue and carry on only
+  when it has been processed. Then return what came of it as `paymentResult`.
 
-  Author a local Maestro BPMN project named "QueueCreateAndWaitBpmn" with the
-  main file at `QueueCreateAndWaitBpmn/QueueCreateAndWaitBpmn.bpmn` for this
-  process:
-  - Manual start -> enqueue a transaction item and BLOCK until it is processed,
-    then continue -> end.
+  I'll pick the exact queue later.
 
-  Requirements:
-  - Because the process waits for the item to finish, model this as the
-    synchronous wrapper `Orchestrator.CreateAndWaitForQueueItem` hosted on a
-    `bpmn:serviceTask` — NOT the fire-and-forget `Orchestrator.CreateQueueItem`
-    (that variant rides a `bpmn:sendTask`).
-  - Resolve the wrapper's type and payload the way your skill prescribes; do not
-    invent registry-owned XML from prose.
-  - Bind at least one request input (the queue item payload) and capture at least
-    one output (the processed item) into a declared process variable.
-  - Use synthetic placeholder resource/binding values only. Do not invent or paste
-    real tenant URLs, folder keys, connection IDs, release keys, or queue names.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Validate locally by parsing the BPMN and walking the skill's structural
-    checklist. Do NOT upload, publish, deploy, debug, run, or pack anything, and
-    do NOT pause for approval — build the complete local project in one pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: run_command

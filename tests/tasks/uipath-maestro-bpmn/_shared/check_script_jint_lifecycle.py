@@ -21,6 +21,7 @@ from _shared.bpmn_assertions import (  # noqa: E402
     variable_ids,
 )
 from _shared.bpmn_check import find_bpmn_file  # noqa: E402
+from _shared.process_run import finished, process_run  # noqa: E402
 
 BPMN_NAME = "ScriptNormalizer.bpmn"
 FORBIDDEN_JS = ("require(", "fetch(", "XMLHttpRequest", "window.", "document.", "process.", "fs.")
@@ -61,6 +62,12 @@ def main() -> None:
     missing = sorted(target for target in output_targets if target and target not in declared)
     if missing:
         fail(f"script outputs target undeclared variables: {missing}")
+
+    for given, wanted in (("  ACME Order 12 ", "acme order 12"), ("done", "done"), ("   ", "")):
+        case = f"rawRequest {given!r}"
+        got = finished(process_run(root, {"rawRequest": given}), case)["outputs"].get("normalizedRequest")
+        if got != wanted:
+            fail(f"{case}: expected normalizedRequest {wanted!r}, the process returns {got!r}")
 
     assert_has_shape(root, task.attrib["id"])
     start = one_element(root, "startEvent")

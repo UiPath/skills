@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="CustomerEscalation" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="subject" name="subject" type="string" elementId="Event_start" />
+        <uipath:input id="senderDomain" name="senderDomain" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="subjectIn" name="subjectIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="urgent" name="urgent" type="boolean" elementId="checkUrgency" />
+        <uipath:inputOutput id="senderDomainIn" name="senderDomainIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="vip" name="vip" type="boolean" elementId="checkVip" />
+        <uipath:inputOutput id="ticketId" name="ticketId" type="string" elementId="createTicket" />
+        <uipath:inputOutput id="checkUrgency_response" name="checkUrgency_response" type="json" elementId="checkUrgency" />
+        <uipath:inputOutput id="checkUrgency_Error" name="checkUrgency_Error" type="json" elementId="checkUrgency" />
+        <uipath:inputOutput id="checkVip_response" name="checkVip_response" type="json" elementId="checkVip" />
+        <uipath:inputOutput id="checkVip_Error" name="checkVip_Error" type="json" elementId="checkVip" />
+        <uipath:inputOutput id="createTicket_response" name="createTicket_response" type="json" elementId="createTicket" />
+        <uipath:inputOutput id="createTicket_Error" name="createTicket_Error" type="json" elementId="createTicket" />
+        <uipath:output id="ticketIdOut" name="ticketId" type="string" elementId="ticketCreated" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Request received">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="3605645e-f7f4-4f9c-8082-ccad4da1747c" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="subject" type="string" source="=vars.subject" var="subjectIn" />
+          <uipath:output name="senderDomain" type="string" source="=vars.senderDomain" var="senderDomainIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_checkUrgency</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="checkUrgency" name="Check urgency" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="checkUrgency_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="checkUrgency_Error" />
+          <uipath:output name="urgent" type="boolean" source="=result.response" var="urgent" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_checkUrgency</bpmn:incoming>
+      <bpmn:outgoing>Flow_checkUrgency_checkVip</bpmn:outgoing>
+      <bpmn:script>return /urgent|outage/i.test(vars.subjectIn)</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:scriptTask id="checkVip" name="Check VIP" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="checkVip_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="checkVip_Error" />
+          <uipath:output name="vip" type="boolean" source="=result.response" var="vip" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_checkUrgency_checkVip</bpmn:incoming>
+      <bpmn:outgoing>Flow_checkVip_urgentIsTrueAndVip</bpmn:outgoing>
+      <bpmn:script>return vars.senderDomainIn === "acme.com"</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="urgentIsTrueAndVip" name="Urgent is true and vip is true?" default="Flow_urgentIsTrueAndVip_createTicket">
+      <bpmn:incoming>Flow_checkVip_urgentIsTrueAndVip</bpmn:incoming>
+      <bpmn:outgoing>Flow_urgentIsTrueAndVip_escalateToSpecialist</bpmn:outgoing>
+      <bpmn:outgoing>Flow_urgentIsTrueAndVip_createTicket</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="escalateToSpecialist" name="Escalate to specialist">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"3e4ec87a-80a6-56c9-bba4-bb3d618e42cc","fields":[{"id":"subject","label":"Subject","type":"string","direction":"input","binding":"vars.subjectIn"},{"id":"senderDomain","label":"Sender domain","type":"string","direction":"input","binding":"vars.senderDomainIn"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="3e4ec87a-80a6-56c9-bba4-bb3d618e42cc" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"subject":"vars.subjectIn","senderDomain":"vars.senderDomainIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Escalate to specialist" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"subject":{"type":"string","title":"Subject"},"senderDomain":{"type":"string","title":"Sender domain"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"subject":"=js:vars.subjectIn","senderDomain":"=js:vars.senderDomainIn"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_urgentIsTrueAndVip_escalateToSpecialist</bpmn:incoming>
+      <bpmn:outgoing>Flow_escalateToSpecialist_escalated</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="escalated" name="Escalated">
+      <bpmn:incoming>Flow_escalateToSpecialist_escalated</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:scriptTask id="createTicket" name="Create ticket" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="createTicket_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="createTicket_Error" />
+          <uipath:output name="ticketId" type="string" source="=result.response" var="ticketId" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_urgentIsTrueAndVip_createTicket</bpmn:incoming>
+      <bpmn:outgoing>Flow_createTicket_ticketCreated</bpmn:outgoing>
+      <bpmn:script>return "T-1"</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:endEvent id="ticketCreated" name="Ticket created">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="ticketId" type="string" source="=js:vars.ticketId" var="ticketIdOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_createTicket_ticketCreated</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_checkUrgency" sourceRef="Event_start" targetRef="checkUrgency" />
+    <bpmn:sequenceFlow id="Flow_checkUrgency_checkVip" sourceRef="checkUrgency" targetRef="checkVip" />
+    <bpmn:sequenceFlow id="Flow_checkVip_urgentIsTrueAndVip" sourceRef="checkVip" targetRef="urgentIsTrueAndVip" />
+    <bpmn:sequenceFlow id="Flow_urgentIsTrueAndVip_escalateToSpecialist" name="Urgent is true and vip is true" sourceRef="urgentIsTrueAndVip" targetRef="escalateToSpecialist">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.urgent == true &amp;&amp; vars.vip == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_escalateToSpecialist_escalated" sourceRef="escalateToSpecialist" targetRef="escalated" />
+    <bpmn:sequenceFlow id="Flow_urgentIsTrueAndVip_createTicket" name="Otherwise" sourceRef="urgentIsTrueAndVip" targetRef="createTicket" />
+    <bpmn:sequenceFlow id="Flow_createTicket_ticketCreated" sourceRef="createTicket" targetRef="ticketCreated" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_checkUrgency" bpmnElement="checkUrgency"><dc:Bounds x="338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_checkVip" bpmnElement="checkVip"><dc:Bounds x="488" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_createTicket" bpmnElement="createTicket"><dc:Bounds x="738" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_escalated" bpmnElement="escalated"><dc:Bounds x="888" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_escalateToSpecialist" bpmnElement="escalateToSpecialist"><dc:Bounds x="738" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ticketCreated" bpmnElement="ticketCreated"><dc:Bounds x="888" y="344" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_urgentIsTrueAndVip" bpmnElement="urgentIsTrueAndVip"><dc:Bounds x="638" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_checkUrgency_checkVip" bpmnElement="Flow_checkUrgency_checkVip"><di:waypoint x="438" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_checkVip_urgentIsTrueAndVip" bpmnElement="Flow_checkVip_urgentIsTrueAndVip"><di:waypoint x="588" y="232" /><di:waypoint x="638" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_createTicket_ticketCreated" bpmnElement="Flow_createTicket_ticketCreated"><di:waypoint x="838" y="362" /><di:waypoint x="888" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_escalateToSpecialist_escalated" bpmnElement="Flow_escalateToSpecialist_escalated"><di:waypoint x="838" y="232" /><di:waypoint x="888" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_checkUrgency" bpmnElement="Flow_Event_start_checkUrgency"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_urgentIsTrueAndVip_createTicket" bpmnElement="Flow_urgentIsTrueAndVip_createTicket"><di:waypoint x="688" y="232" /><di:waypoint x="712" y="232" /><di:waypoint x="712" y="362" /><di:waypoint x="738" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_urgentIsTrueAndVip_escalateToSpecialist" bpmnElement="Flow_urgentIsTrueAndVip_escalateToSpecialist"><di:waypoint x="688" y="232" /><di:waypoint x="738" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

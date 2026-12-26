@@ -1,12 +1,7 @@
 task_id: skill-bpmn-edit-add-node
 description: >
-  Brownfield edit: insert a new script task into an existing, valid Maestro BPMN
-  between two adjacent tasks, rewiring the sequence flow and diagram while
-  preserving element ids, uipath:* payloads, and uipath:migrationVersion.
-  Grades insertion, rewiring, and preservation only — whether the inserted
-  node carries a mapping or declares variables is deliberately out of scope
-  (a bare node and a mapped one both pass; added declarations are validated,
-  not required).
+  A step is added between two others in an existing process. Grades its place
+  and that nothing else changed.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node"]
 
 run_limits:
@@ -22,24 +17,14 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  `OrderIntake.bpmn` first validates an order ("Validate Order") and then notifies the
+  customer ("Notify Customer"). Add a script step called "Reserve Stock" between the
+  two.
 
-  A valid Maestro BPMN file `OrderIntake.bpmn` is in the working directory. Its
-  flow is: "Validate Order" (Task_Validate) -> "Notify Customer" (Task_Notify).
+  The process is in use: apart from the new step, nothing in the file may change.
 
-  Insert a new script task named "Reserve Stock" BETWEEN "Validate Order" and
-  "Notify Customer", so the order becomes
-  Validate Order -> Reserve Stock -> Notify Customer. Rewire the sequence flows
-  and update the diagram so the new node and its flows render.
-
-  Make a SURGICAL edit: preserve everything you did not author — the existing
-  element ids, the uipath:* extension payloads, uipath:migrationVersion, and
-  every existing process variable declaration must round-trip untouched. You
-  may declare new variables for the node you add.
-
-  Validate the edited file locally before finishing. Do not upload, publish,
-  deploy, debug, run, or pack anything, and do not pause for approval — make the
-  edit end to end in one pass.
+  Don't upload, publish, deploy, debug, run or pack anything. I'm away, so don't
+  wait for me.
 
 success_criteria:
   - type: command_not_executed

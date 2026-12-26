@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions
+    xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+    xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+    xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+    xmlns:uipath="http://uipath.org/schema/bpmn"
+    id="Definitions_LegacyOrders" targetNamespace="http://bpmn.io/schema/bpmn"
+    exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0">
+  <bpmn:message id="Message_Shipped" name="order-shipped" />
+  <bpmn:process id="Process_LegacyOrders" name="LegacyOrders" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:migrationVersion version="11.5" />
+      <uipath:caseManagement version="v1"><![CDATA[{"owner":"orders-team","opaque":"preserve-only-do-not-touch"}]]></uipath:caseManagement>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="Var_Order" name="Order" type="string" elementId="Process_LegacyOrders" />
+        <uipath:inputOutput id="Var_Label" name="Label" type="string" elementId="Process_LegacyOrders" />
+        <uipath:inputOutput id="Var_Task_Triage" name="Task_Triage result" type="json" elementId="Task_Triage" />
+        <uipath:inputOutput id="Var_Task_Ask" name="Task_Ask result" type="json" elementId="Task_Ask" />
+        <uipath:inputOutput id="Var_Task_Stock" name="Task_Stock result" type="json" elementId="Task_Stock" />
+        <uipath:inputOutput id="Var_Task_Rules" name="Task_Rules result" type="json" elementId="Task_Rules" />
+        <uipath:inputOutput id="Var_Task_Queue" name="Task_Queue result" type="json" elementId="Task_Queue" />
+        <uipath:inputOutput id="Var_Task_QueueWait" name="Task_QueueWait result" type="json" elementId="Task_QueueWait" />
+        <uipath:inputOutput id="Var_Call_Invoice" name="Call_Invoice result" type="json" elementId="Call_Invoice" />
+        <uipath:inputOutput id="Var_Call_Survey" name="Call_Survey result" type="json" elementId="Call_Survey" />
+        <uipath:inputOutput id="Var_Call_Claim" name="Call_Claim result" type="json" elementId="Call_Claim" />
+        <uipath:inputOutput id="Var_Call_Loyalty" name="Call_Loyalty result" type="json" elementId="Call_Loyalty" />
+        <uipath:inputOutput id="Var_Signal" name="Signal result" type="json" elementId="Signal_Shipped" />
+        <uipath:inputOutput id="Var_Case_Plan" name="Case_Plan result" type="json" elementId="Case_Plan" />
+        <uipath:inputOutput id="Var_Case_Guard" name="Case_Guard result" type="json" elementId="Case_Guard" />
+        <uipath:inputOutput id="Var_Case_Rules" name="Case_Rules result" type="json" elementId="Case_Rules" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="Bind_Agent" name="Agent" type="string" default="OrderTriage" resource="process" resourceSubType="Agent" resourceKey="Shared.OrderTriage" propertyAttribute="name" />
+        <uipath:binding id="Bind_AgentFolder" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared.OrderTriage" propertyAttribute="folderPath" />
+        <uipath:binding id="Bind_Carrier" name="Carrier mailbox" type="string" default="carrier-mailbox" resource="Connection" resourceKey="carrier-mailbox" propertyAttribute="ConnectionId" />
+      </uipath:bindings>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Start_1" name="Order received"><bpmn:outgoing>Flow_1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:scriptTask id="Task_Label" name="Write label" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:scriptVersion value="v2" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"order":"=vars.Var_Order"}]]></uipath:input>
+          <uipath:output name="label" type="string" var="Var_Label" source="=result.response" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1</bpmn:incoming><bpmn:outgoing>Flow_2</bpmn:outgoing>
+      <bpmn:script><![CDATA[return "order " + order;]]></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:serviceTask id="Task_Triage" name="Triage order">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.Bind_Agent" />
+            <uipath:input name="folderPath" type="string" value="=bindings.Bind_AgentFolder" />
+            <uipath:input name="note" type="string" value="keep-02" />
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"order":"=vars.Var_Order","step":2}]]></uipath:input>
+          <uipath:output name="response" type="json" var="Var_Task_Triage" source="=result" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_2</bpmn:incoming><bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_Ask" name="Ask partner agent">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="A2A.AgentExecution" version="v1" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="PLACEHOLDER_TASK_ASK" />
+            <uipath:input name="note" type="string" value="keep-03" />
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"order":"=vars.Var_Order","step":3}]]></uipath:input>
+          <uipath:output name="response" type="json" var="Var_Task_Ask" source="=result" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_3</bpmn:incoming><bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_Stock" name="Check stock">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.ExecuteApiWorkflowAsync" version="v1" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="PLACEHOLDER_TASK_STOCK" />
+            <uipath:input name="note" type="string" value="keep-04" />
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"order":"=vars.Var_Order","step":4}]]></uipath:input>
+          <uipath:output name="response" type="json" var="Var_Task_Stock" source="=result" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_4</bpmn:incoming><bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:businessRuleTask id="Task_Rules" name="Apply discount rules">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.BusinessRules" version="v1" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="PLACEHOLDER_TASK_RULES" />
+            <uipath:input name="note" type="string" value="keep-05" />
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"order":"=vars.Var_Order","step":5}]]></uipath:input>
+          <uipath:output name="response" type="json" var="Var_Task_Rules" source="=result" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_5</bpmn:incoming><bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:sendTask id="Task_Queue" name="Queue packing slip">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.CreateQueueItem" version="v1" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="PLACEHOLDER_TASK_QUEUE" />
+            <uipath:input name="note" type="string" value="keep-06" />
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"order":"=vars.Var_Order","step":6}]]></uipath:input>
+          <uipath:output name="response" type="json" var="Var_Task_Queue" source="=result" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_6</bpmn:incoming><bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:serviceTask id="Task_QueueWait" name="Wait for packing">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.CreateAndWaitForQueueItem" version="v1" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="PLACEHOLDER_TASK_QUEUEWAIT" />
+            <uipath:input name="note" type="string" value="keep-07" />
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"order":"=vars.Var_Order","step":7}]]></uipath:input>
+          <uipath:output name="response" type="json" var="Var_Task_QueueWait" source="=result" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_7</bpmn:incoming><bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:callActivity id="Call_Invoice" name="Run invoicing">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgenticProcess" version="v1" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="PLACEHOLDER_CALL_INVOICE" />
+            <uipath:input name="note" type="string" value="keep-08" />
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"order":"=vars.Var_Order","step":8}]]></uipath:input>
+          <uipath:output name="response" type="json" var="Var_Call_Invoice" source="=result" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_8</bpmn:incoming><bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:callActivity id="Call_Survey" name="Start survey">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgenticProcessAsync" version="v1" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="PLACEHOLDER_CALL_SURVEY" />
+            <uipath:input name="note" type="string" value="keep-09" />
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"order":"=vars.Var_Order","step":9}]]></uipath:input>
+          <uipath:output name="response" type="json" var="Var_Call_Survey" source="=result" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_9</bpmn:incoming><bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:callActivity id="Call_Claim" name="Open claim case">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartCaseMgmtProcess" version="v1" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="PLACEHOLDER_CALL_CLAIM" />
+            <uipath:input name="note" type="string" value="keep-10" />
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"order":"=vars.Var_Order","step":10}]]></uipath:input>
+          <uipath:output name="response" type="json" var="Var_Call_Claim" source="=result" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_10</bpmn:incoming><bpmn:outgoing>Flow_11</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:callActivity id="Call_Loyalty" name="Start loyalty case">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartCaseMgmtProcessAsync" version="v1" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="PLACEHOLDER_CALL_LOYALTY" />
+            <uipath:input name="note" type="string" value="keep-11" />
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"order":"=vars.Var_Order","step":11}]]></uipath:input>
+          <uipath:output name="response" type="json" var="Var_Call_Loyalty" source="=result" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_11</bpmn:incoming><bpmn:outgoing>Flow_12</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:receiveTask id="Wait_Carrier" name="Wait for carrier reply">
+      <bpmn:extensionElements>
+        <uipath:event version="v1">
+          <uipath:type value="Intsvc.WaitForEvent" version="v1" />
+          <uipath:context>
+            <uipath:input name="connection" type="string" value="=bindings.Bind_Carrier" />
+            <uipath:input name="note" type="string" value="keep-12" />
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"order":"=vars.Var_Order","step":12}]]></uipath:input>
+        </uipath:event>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_12</bpmn:incoming><bpmn:outgoing>Flow_13</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:intermediateThrowEvent id="Signal_Shipped" name="Tell warehouse it shipped">
+      <bpmn:extensionElements>
+        <uipath:event version="v1">
+          <uipath:type value="Maestro.SendMessageEvent" version="v1" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="PLACEHOLDER_SIGNAL_SHIPPED" />
+            <uipath:input name="inputSchema" type="json" value="{&quot;type&quot;:&quot;object&quot;}" />
+          </uipath:context>
+          <uipath:input name="ItemData" type="json" target="body"><![CDATA[{"Reference":"=vars.Var_Order","order":"=vars.Var_Order","step":13}]]></uipath:input>
+          <uipath:output name="response" type="Maestro.SendMessageEvent" var="Var_Signal" source="=result" />
+        </uipath:event>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_13</bpmn:incoming><bpmn:outgoing>Flow_14</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Def_Shipped" messageRef="Message_Shipped" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:serviceTask id="Case_Plan" name="Plan case stages">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Maestro.CasePlanScheduler" version="v1" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="PLACEHOLDER_CASE_PLAN" />
+            <uipath:input name="note" type="string" value="keep-14" />
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"order":"=vars.Var_Order","step":14}]]></uipath:input>
+          <uipath:output name="response" type="json" var="Var_Case_Plan" source="=result" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_14</bpmn:incoming><bpmn:outgoing>Flow_15</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Case_Guard" name="Check case guardrails">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Maestro.CaseManagerGuardrails" version="v1" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="PLACEHOLDER_CASE_GUARD" />
+            <uipath:input name="note" type="string" value="keep-15" />
+          </uipath:context>
+          <uipath:input name="body" type="json" target="body"><![CDATA[{"decisions":[],"caseCurrentExecutionState":{},"order":"=vars.Var_Order","step":15}]]></uipath:input>
+          <uipath:output name="caseManagerDecisions" type="json" var="Var_Case_Guard" source="=result" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_15</bpmn:incoming><bpmn:outgoing>Flow_16</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:task id="Case_Rules" name="Evaluate case rules">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Maestro.CaseRulesEvaluator" version="v1" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="PLACEHOLDER_CASE_RULES" />
+            <uipath:input name="note" type="string" value="keep-16" />
+          </uipath:context>
+          <uipath:input name="caseManagerInput" type="json" target="body"><![CDATA[{"caseDeterministicRules":{},"caseCurrentExecutionState":{},"order":"=vars.Var_Order","step":16}]]></uipath:input>
+          <uipath:output name="caseRulesDecisions" type="json" var="Var_Case_Rules" source="=result" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_16</bpmn:incoming><bpmn:outgoing>Flow_17</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:serviceTask id="Task_Legacy" name="Update legacy ledger">
+      <bpmn:extensionElements>
+        <uipath:Activity version="v1">
+          <uipath:type value="uipath:Activity" version="v1" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="PLACEHOLDER_TASK_LEGACY" />
+            <uipath:input name="note" type="string" value="keep-17" />
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"order":"=vars.Var_Order","step":17}]]></uipath:input>
+        </uipath:Activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_17</bpmn:incoming><bpmn:outgoing>Flow_18</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_1" name="Order closed"><bpmn:incoming>Flow_18</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_1" targetRef="Task_Label" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_Label" targetRef="Task_Triage" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_Triage" targetRef="Task_Ask" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Task_Ask" targetRef="Task_Stock" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_Stock" targetRef="Task_Rules" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_Rules" targetRef="Task_Queue" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Task_Queue" targetRef="Task_QueueWait" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="Task_QueueWait" targetRef="Call_Invoice" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="Call_Invoice" targetRef="Call_Survey" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="Call_Survey" targetRef="Call_Claim" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="Call_Claim" targetRef="Call_Loyalty" />
+    <bpmn:sequenceFlow id="Flow_12" sourceRef="Call_Loyalty" targetRef="Wait_Carrier" />
+    <bpmn:sequenceFlow id="Flow_13" sourceRef="Wait_Carrier" targetRef="Signal_Shipped" />
+    <bpmn:sequenceFlow id="Flow_14" sourceRef="Signal_Shipped" targetRef="Case_Plan" />
+    <bpmn:sequenceFlow id="Flow_15" sourceRef="Case_Plan" targetRef="Case_Guard" />
+    <bpmn:sequenceFlow id="Flow_16" sourceRef="Case_Guard" targetRef="Case_Rules" />
+    <bpmn:sequenceFlow id="Flow_17" sourceRef="Case_Rules" targetRef="Task_Legacy" />
+    <bpmn:sequenceFlow id="Flow_18" sourceRef="Task_Legacy" targetRef="End_1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_LegacyOrders">
+      <bpmndi:BPMNShape id="S_Start_1" bpmnElement="Start_1"><dc:Bounds x="160" y="100" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Task_Label" bpmnElement="Task_Label"><dc:Bounds x="320" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Task_Triage" bpmnElement="Task_Triage"><dc:Bounds x="480" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Task_Ask" bpmnElement="Task_Ask"><dc:Bounds x="640" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Task_Stock" bpmnElement="Task_Stock"><dc:Bounds x="800" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Task_Rules" bpmnElement="Task_Rules"><dc:Bounds x="960" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Task_Queue" bpmnElement="Task_Queue"><dc:Bounds x="1120" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Task_QueueWait" bpmnElement="Task_QueueWait"><dc:Bounds x="1280" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Call_Invoice" bpmnElement="Call_Invoice"><dc:Bounds x="1440" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Call_Survey" bpmnElement="Call_Survey"><dc:Bounds x="1600" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Call_Claim" bpmnElement="Call_Claim"><dc:Bounds x="1760" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Call_Loyalty" bpmnElement="Call_Loyalty"><dc:Bounds x="1920" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Wait_Carrier" bpmnElement="Wait_Carrier"><dc:Bounds x="2080" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Signal_Shipped" bpmnElement="Signal_Shipped"><dc:Bounds x="2240" y="100" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Case_Plan" bpmnElement="Case_Plan"><dc:Bounds x="2400" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Case_Guard" bpmnElement="Case_Guard"><dc:Bounds x="2560" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Case_Rules" bpmnElement="Case_Rules"><dc:Bounds x="2720" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Task_Legacy" bpmnElement="Task_Legacy"><dc:Bounds x="2880" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_End_1" bpmnElement="End_1"><dc:Bounds x="3040" y="100" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_1" bpmnElement="Flow_1"><di:waypoint x="196" y="118" /><di:waypoint x="320" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_2" bpmnElement="Flow_2"><di:waypoint x="420" y="118" /><di:waypoint x="480" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_3" bpmnElement="Flow_3"><di:waypoint x="580" y="118" /><di:waypoint x="640" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_4" bpmnElement="Flow_4"><di:waypoint x="740" y="118" /><di:waypoint x="800" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_5" bpmnElement="Flow_5"><di:waypoint x="900" y="118" /><di:waypoint x="960" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_6" bpmnElement="Flow_6"><di:waypoint x="1060" y="118" /><di:waypoint x="1120" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_7" bpmnElement="Flow_7"><di:waypoint x="1220" y="118" /><di:waypoint x="1280" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_8" bpmnElement="Flow_8"><di:waypoint x="1380" y="118" /><di:waypoint x="1440" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_9" bpmnElement="Flow_9"><di:waypoint x="1540" y="118" /><di:waypoint x="1600" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_10" bpmnElement="Flow_10"><di:waypoint x="1700" y="118" /><di:waypoint x="1760" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_11" bpmnElement="Flow_11"><di:waypoint x="1860" y="118" /><di:waypoint x="1920" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_12" bpmnElement="Flow_12"><di:waypoint x="2020" y="118" /><di:waypoint x="2080" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_13" bpmnElement="Flow_13"><di:waypoint x="2180" y="118" /><di:waypoint x="2240" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_14" bpmnElement="Flow_14"><di:waypoint x="2276" y="118" /><di:waypoint x="2400" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_15" bpmnElement="Flow_15"><di:waypoint x="2500" y="118" /><di:waypoint x="2560" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_16" bpmnElement="Flow_16"><di:waypoint x="2660" y="118" /><di:waypoint x="2720" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_17" bpmnElement="Flow_17"><di:waypoint x="2820" y="118" /><di:waypoint x="2880" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_18" bpmnElement="Flow_18"><di:waypoint x="2980" y="118" /><di:waypoint x="3040" y="118" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

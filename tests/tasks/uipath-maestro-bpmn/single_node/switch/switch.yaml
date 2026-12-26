@@ -1,11 +1,7 @@
 task_id: skill-bpmn-switch
 description: >
-  Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to author a
-  multi-way exclusive gateway (the BPMN analogue of a Flow Switch) that maps a
-  quarter number to a season name across 3+ conditioned branches plus a default.
-  The agent only authors; the grader imports the project into its own solution
-  and debug-runs it once per quarter, asserting `season` and that each quarter
-  took its own branch.
+  A process turns a quarter into a season over four separate paths. Graded on
+  the paths and on a real run for each quarter.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:switch", outcome-graded]
 sandbox:
   template_sources:
@@ -23,38 +19,13 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "SeasonLookup". It takes a `quarter` (1, 2, 3 or 4) and
+  returns the `season`: 1 is Spring, 2 is Summer, 3 is Fall, 4 is Winter. I want to
+  see on the diagram which way it went: one decision, a path for each quarter, and
+  each path with its own end.
 
-  Create a Maestro BPMN project in the working directory whose process file is
-  `SeasonLookup.bpmn`. It maps a quarter number (1, 2, 3, or 4) to the matching
-  season using ONE exclusive gateway that fans out to a separate branch per
-  value:
-    - 1 -> "Spring"
-    - 2 -> "Summer"
-    - 3 -> "Fall"
-    - 4 -> "Winter"
-
-  Process contract (the process will be run once per quarter):
-  - Input `quarter` (integer).
-  - Output `season` (string): the season name above for that quarter.
-
-  Requirements:
-  - A blank start event feeds the exclusive gateway (directly or via an
-    intake node).
-  - The exclusive gateway has at least 3 conditioned outgoing branches plus
-    exactly one default branch; each branch reaches its own end event.
-  - Author the structural BPMN (definitions/process scaffold, sequence-flow
-    conditions, gateway default) the way your skill prescribes; do not invent
-    uipath:* XML from prose.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Validate the file locally before finishing by running
-    `uip maestro bpmn validate <file>` (or a well-formed-XML parse if the CLI
-    is unavailable).
-
-  Do NOT upload, publish, deploy, debug, run, or pack anything. Do NOT ask for
-  approval, confirmation, or feedback, and do NOT pause between planning and
-  implementation. Build the complete file end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: run_command

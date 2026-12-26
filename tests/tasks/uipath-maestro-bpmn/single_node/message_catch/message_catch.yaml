@@ -1,11 +1,6 @@
 task_id: skill-bpmn-message-catch
 description: >
-  Intermediate catch-event eval: agent uses the uipath-maestro-bpmn skill to add
-  a mid-flow wait step that pauses the process until a message arrives, using the
-  registry Maestro.ReceiveMessageEvent wrapper on a bpmn:intermediateCatchEvent
-  while preserving the process start. Ports the Flow wait-for-email test to a
-  BPMN intermediate catch event (internal message). Authoring only — a wait only
-  resolves in a live engine, so this validates the structure locally.
+  A process waits midway for an internal message from another Maestro process.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "feature:trigger"]
 
 run_limits:
@@ -16,26 +11,12 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "AwaitApprovalMessage". Someone starts it by hand. It
+  prepares a request, then waits until our approvals process, another Maestro
+  process, sends it the internal message `approval-given`. Then it finishes.
 
-  Create a local BPMN project named "AwaitApprovalMessage" with the main file at
-  AwaitApprovalMessage/AwaitApprovalMessage.bpmn. Model this process:
-  manual start -> prepare a request -> WAIT until an approval message is received
-  -> end.
-
-  Requirements:
-  - Resolve the receive-message extension type and its payload the way your
-    skill prescribes; do not invent uipath:* XML from prose.
-  - Keep a normal (manual) start event. Add the wait step MID-FLOW as a
-    bpmn:intermediateCatchEvent using the documented Maestro.ReceiveMessageEvent
-    wrapper with a bpmn:messageEventDefinition. Do not replace the start event
-    with the catch event.
-  - The catch event must sit between two steps: it has an incoming sequence flow
-    from the prior step and an outgoing sequence flow to the next step.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Do not upload, publish, deploy, debug, run, or pack anything, and do not
-    pause for approval or confirmation.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: run_command

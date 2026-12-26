@@ -1,10 +1,7 @@
 task_id: skill-bpmn-subprocess
 description: >
-  Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to
-  encapsulate logic inside an embedded bpmn:subProcess — the BPMN analogue of a
-  Flow Subflow. The agent only authors; the grader imports the project into its
-  own solution, debug-runs it with a `text` it picks, and asserts `reversed` and
-  that the reversing script ran inside the subProcess.
+  A process keeps the work of reversing a text inside its own group. Graded on
+  the group and on a real run.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:subflow", outcome-graded]
 sandbox:
   template_sources:
@@ -22,34 +19,12 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "SubflowDemo". It takes a `text` and returns `reversed`,
+  the same text with its characters in reverse order. Put the reversing in a
+  group of its own inside the process, so I can collapse it on the canvas.
 
-  Create a Maestro BPMN project in the working directory whose process file is
-  `SubflowDemo.bpmn`. It takes a string and reverses it, with the reversal logic
-  encapsulated in a container rather than sitting directly in the top-level
-  process.
-
-  Process contract (the process will be run with other strings):
-  - Input `text` (string).
-  - Output `reversed` (string): `text` with its characters in reverse order.
-
-  Requirements:
-  - Encapsulate the logic in an embedded bpmn:subProcess with its own nested
-    start event, a scriptTask that reverses the string, and a nested end event.
-  - The top-level flow is: start -> container -> end.
-  - Author the structural BPMN the way your skill prescribes; do not invent
-    uipath:* XML from prose. Keep the scriptTask Jint-safe (no Node.js/browser
-    APIs).
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every visible node (including the container and its inner nodes) and an edge
-    for every sequence flow.
-  - Validate the file locally before finishing by running
-    `uip maestro bpmn validate <file>` (or a well-formed-XML parse if the CLI
-    is unavailable).
-
-  Do NOT upload, publish, deploy, debug, run, or pack anything. Do NOT ask for
-  approval, confirmation, or feedback, and do NOT pause between planning and
-  implementation. Build the complete file end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: run_command

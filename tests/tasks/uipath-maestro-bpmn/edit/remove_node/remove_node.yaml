@@ -1,8 +1,7 @@
 task_id: skill-bpmn-edit-remove-node
 description: >
-  Brownfield edit: delete a middle task from an existing, valid Maestro BPMN and
-  heal the sequence flow (source connects directly to the former successor),
-  removing orphaned diagram interchange and preserving untouched content.
+  A step is taken out of an existing process. Grades that the rest joins up
+  and stayed as it was.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node"]
 
 run_limits:
@@ -18,23 +17,13 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  In `ShipmentReview.bpmn` we no longer need the step "Enrich Shipment". Take it out,
+  so that "Fetch Shipment" goes straight on to "Route Shipment".
 
-  A valid Maestro BPMN file `ShipmentReview.bpmn` is in the working directory.
-  Its flow is: "Fetch Shipment" (Task_Fetch) -> "Enrich Shipment" (Task_Enrich)
-  -> "Route Shipment" (Task_Route).
+  The process is in use: nothing else may change.
 
-  Remove the "Enrich Shipment" task and heal the flow so "Fetch Shipment"
-  connects directly to "Route Shipment". Remove the orphaned sequence flows and
-  the diagram shape/edges for the deleted node.
-
-  Make a SURGICAL edit: preserve everything you did not author — the remaining
-  element ids, the uipath:* extension payloads, uipath:migrationVersion, and the
-  process variables must round-trip untouched.
-
-  Validate the edited file locally before finishing. Do not upload, publish,
-  deploy, debug, run, or pack anything, and do not pause for approval — make the
-  edit end to end in one pass.
+  Don't upload, publish, deploy, debug, run or pack anything. I'm away, so don't
+  wait for me.
 
 success_criteria:
   - type: command_not_executed

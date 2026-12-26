@@ -1,8 +1,7 @@
 task_id: skill-bpmn-edit-move-node
 description: >
-  Brownfield edit: reorder two adjacent tasks in an existing, valid Maestro BPMN
-  by rewiring the sequence flows (BPMN has no positional move — the edit is a
-  pure rewiring), keeping both node payloads and the diagram consistent.
+  Two steps of an existing process swap places. Grades the order and that
+  nothing else changed.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node"]
 
 run_limits:
@@ -18,22 +17,13 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  `Onboarding.bpmn` creates an account ("Create Account") and then sends the welcome
+  email ("Send Welcome"). Swap them: the welcome comes first, then the account.
 
-  A valid Maestro BPMN file `Onboarding.bpmn` is in the working directory. Its
-  flow is: "Create Account" (Task_Create) -> "Send Welcome" (Task_Welcome).
+  The process is in use: apart from the order, nothing may change.
 
-  Reorder the process so "Send Welcome" runs BEFORE "Create Account": the flow
-  must become Start -> Send Welcome -> Create Account -> end. Rewire the sequence
-  flows and keep the diagram edges consistent with the new order.
-
-  Make a SURGICAL edit: both tasks' names, uipath:* extension payloads, element
-  ids, uipath:migrationVersion, and the process variables must round-trip
-  untouched — only the wiring changes.
-
-  Validate the edited file locally before finishing. Do not upload, publish,
-  deploy, debug, run, or pack anything, and do not pause for approval — make the
-  edit end to end in one pass.
+  Don't upload, publish, deploy, debug, run or pack anything. I'm away, so don't
+  wait for me.
 
 success_criteria:
   - type: command_not_executed

@@ -1,7 +1,7 @@
 task_id: skill-bpmn-script-jint-guidance
 description: >
-  Script task eval: agent authors the supported ScriptTask runtime contract and
-  stays within the Jint runtime boundary.
+  A risk score is calculated in the process. Grades the values that go in and
+  out, how the script reads them and what it returns.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", "node:script"]
 
 run_limits:
@@ -11,26 +11,18 @@ reference:
   directory: ..
 
 initial_prompt: |
-  Create a local BPMN project named "RiskScoreScriptBpmn".
-  It must manually start with public `amount` (number) and `daysOverdue`
-  (integer) inputs, calculate a numeric risk score in one JavaScript
-  ScriptTask, and return it as the public `riskScore` output.
+  Build a BPMN process called "RiskScoreScriptBpmn". It takes an `amount` (number) and
+  `daysOverdue` (whole number) and returns `riskScore` (number): the amount divided
+  by 1000, plus 2 for every day overdue. Do the sum in a single script.
 
-  Requirements:
-  - Use the supported ScriptTask and public input/output contracts, including
-    standard response and typed error handling.
-  - Keep the JavaScript deterministic and Jint-compatible: no Math.random,
-    Date.now, new Date or crypto, and no Node.js, filesystem, network,
-    browser, package, timer, or async APIs.
-  - Include BPMN DI for every visible node and sequence flow.
-  - Validate the finished BPMN locally.
-  - Do not upload, publish, deploy, debug, or run the process.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed
     description: "Agent ran no lifecycle command, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
 

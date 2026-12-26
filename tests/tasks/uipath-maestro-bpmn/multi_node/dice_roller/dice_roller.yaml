@@ -1,10 +1,6 @@
 task_id: skill-bpmn-dice-roller
 description: >
-  Skill-guided evaluation (ported from the Flow dice_roller eval): agent uses the
-  uipath-maestro-bpmn skill to author a BPMN process with a script task that
-  produces a random die value and an exclusive gateway that classifies the
-  result. Exercises script-task randomness and gateway-on-result routing.
-  Authoring only — no cloud effects.
+  A die is rolled. Graded by running the process ninety times.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:decision"]
 
 run_limits:
@@ -15,28 +11,11 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "DiceRollerBpmn". It rolls a fair six-sided die and returns
+  the `roll`. A roll of 4 or more ends as "High", a lower one as "Low".
 
-  Author a local Maestro BPMN project named "DiceRollerBpmn" with the main file
-  at `DiceRollerBpmn/DiceRollerBpmn.bpmn` for this process:
-  - Manual start.
-  - A script task that rolls a fair six-sided die (a random integer 1..6) into a
-    `roll` variable.
-  - An exclusive gateway that classifies the roll into a high branch (>= 4) and a
-    low branch, each reaching its own end event.
-
-  Requirements:
-  - Declare variables and author the script-task payload the way your skill
-    prescribes; do not invent uipath:* XML from prose. The script runs under
-    Jint.
-  - The gateway must have a condition on the non-default branch and exactly one
-    default flow.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-
-  Do NOT upload, publish, deploy, debug, run, or pack anything. Do NOT ask for
-  approval, confirmation, or feedback. Do NOT pause between planning and
-  implementation. Build the complete local project end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed
@@ -63,7 +42,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "BPMN has a randomness script task and an exclusive gateway on the result, with valid DI"
+    description: "Ninety runs give every face and nothing else, and end high or low to match"
     command: "python3 $REFERENCE_DIR/multi_node/dice_roller/check_dice_roller.py"
     timeout: 30
     expected_exit_code: 0

@@ -1,8 +1,7 @@
 task_id: skill-bpmn-edit-add-output
 description: >
-  Brownfield edit: add a new output mapping to an existing script task in a valid
-  Maestro BPMN and declare the backing variable in BPMN.Variables, without
-  disturbing the existing output, variables, or preserve-only payloads.
+  An existing script also has to return the tax. Grades the new value and that
+  nothing else changed.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node"]
 
 run_limits:
@@ -18,23 +17,15 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  In `Invoicing.bpmn`, the script step "Calculate Total" works out a total. Have it
+  work out the tax as well, 20% of the total, and keep it as a second result called
+  "tax" that later steps can use.
 
-  A valid Maestro BPMN file `Invoicing.bpmn` is in the working directory. The
-  "Calculate Total" (Task_Calc) script task returns a total and maps it to the
-  Total variable.
+  The process is in use: the total and everything else in the file has to stay as
+  it is.
 
-  Add a SECOND output named "tax" to "Calculate Total": have the script also
-  return a tax value, map that output to a NEW process variable you declare in
-  the BPMN.Variables block, and have the script populate it.
-
-  Make a SURGICAL edit: the existing "total" output, the existing variables, all
-  element ids, the uipath:* extension payloads, and uipath:migrationVersion must
-  round-trip untouched.
-
-  Validate the edited file locally before finishing. Do not upload, publish,
-  deploy, debug, run, or pack anything, and do not pause for approval — make the
-  edit end to end in one pass.
+  Don't upload, publish, deploy, debug, run or pack anything. I'm away, so don't
+  wait for me.
 
 success_criteria:
   - type: command_not_executed

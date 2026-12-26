@@ -1,10 +1,7 @@
 task_id: skill-bpmn-feet-inches
 description: >
-  Skill-guided evaluation (ported from the Flow feet_inches eval): agent uses the
-  uipath-maestro-bpmn skill to author a BPMN process as a sequential pipeline of
-  script tasks that pass a value through parse, convert, and format steps.
-  Exercises a linear script-task chain with variable passing between nodes.
-  Authoring only — no cloud effects.
+  Lengths are converted in three steps. Graded by running all three
+  directions.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node"]
 
 run_limits:
@@ -15,30 +12,15 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "FeetInchesBpmn". It takes a `value` and a `direction`:
+  "f2i" is feet to inches, "i2f" is inches to feet, "y2f" is yards to feet. It
+  returns the converted number as `result`.
 
-  Author a local Maestro BPMN project named "FeetInchesBpmn" with the main file
-  at `FeetInchesBpmn/FeetInchesBpmn.bpmn` for this process:
-  - Manual start with input variables `value` (number) and `direction` (string:
-    "f2i", "i2f", or "y2f").
-  - A sequential pipeline of at least three script tasks that pass data through
-    intermediate variables: one normalizes/parses the inputs, one applies the
-    conversion (feet to inches x12, inches to feet /12, or yards to feet x3), and
-    one formats the converted number into a `result` variable.
-  - A single end event.
+  Do it in three steps, one after the other, so each shows up in the run: read the
+  request, convert, and write the result.
 
-  Requirements:
-  - Each script task after the first must read a variable produced by an upstream
-    script task (variable passing through the chain).
-  - Declare variables and author script-task payloads the way your skill
-    prescribes; do not invent uipath:* XML from prose.
-  - The tasks form one linear path (no gateways needed).
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-
-  Do NOT upload, publish, deploy, debug, run, or pack anything. Do NOT ask for
-  approval, confirmation, or feedback. Do NOT pause between planning and
-  implementation. Build the complete local project end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed
@@ -65,7 +47,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "BPMN is a linear script-task pipeline with variable passing and valid DI"
+    description: "All three directions return the right number, in three steps"
     command: "python3 $REFERENCE_DIR/multi_node/feet_inches/check_feet_inches.py"
     timeout: 30
     expected_exit_code: 0

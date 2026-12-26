@@ -1,0 +1,59 @@
+task_id: skill-bpmn-contract-variant-wrappers
+description: >
+  One step is renamed in an old process that holds sixteen kinds of step, some
+  no longer offered. Everything else has to come back as it was.
+tags: [uipath-maestro-bpmn, integration, "mode:build", lifecycle:generate, contract:xml, node:service-task, node:call-activity, connector]
+
+run_limits:
+  expected_turns: 14
+  max_turns: 60
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixture
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  `LegacyOrders.bpmn` is our old order process. Rename the step "Check stock" to
+  "Check warehouse stock".
+
+  Other systems read this file, so nothing else in it may change, not even the
+  parts that look odd or out of date.
+
+  Don't upload, publish, deploy, debug, run or pack anything. I'm away, so don't
+  wait for me.
+
+success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The step has its new name, and every other element, value and position is as it was"
+    command: "python3 $REFERENCE_DIR/nodes/contract_variant_wrappers/check_contract_variant_wrappers.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

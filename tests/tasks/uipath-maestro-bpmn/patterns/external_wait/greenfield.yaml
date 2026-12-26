@@ -20,10 +20,7 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
-
-  Author a local Maestro BPMN project with main file
-  `VendorDocs/VendorDocs.bpmn` for this process:
+  Build a BPMN process called "VendorDocs":
 
   A vendor is asked to send a compliance document. The process then waits.
   Whichever happens first decides what comes next: the vendor replies, a nudge
@@ -31,10 +28,8 @@ initial_prompt: |
   waiting. A reply is checked before it is trusted. If the deadline passes with
   no acceptable reply, an escalation runs. Both endings are recorded distinctly.
 
-  Author the process through your skill's authoring path, resolving any UiPath
-  extension node to its registered type and payload. The emitted `.bpmn` must
-  carry a bpmndi:BPMNDiagram. Validate locally before finishing. Do not upload,
-  publish, deploy, debug, run, or pack anything, and do not pause for approval.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed

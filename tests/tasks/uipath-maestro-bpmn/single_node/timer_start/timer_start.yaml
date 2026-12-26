@@ -1,13 +1,7 @@
 task_id: skill-bpmn-timer-start
 description: >
-  Timer start-event eval: agent uses the uipath-maestro-bpmn skill to author
-  a scheduled (timer) start event that fires on a recurring hourly cycle,
-  using the registry Intsvc.TimerTrigger wrapper on a bpmn:startEvent with a
-  bpmn:timerEventDefinition. Ports the Flow scheduled-trigger smoke test to
-  a BPMN timer start event. Source-only by construction: a timer start
-  derives no entry point, so the project is deliberately not package-ready.
-  Authoring only — a timer only fires in a live engine, so this validates
-  the structure locally.
+  A process that runs every hour by itself. Grades the schedule and that
+  nobody can also start it by hand.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "feature:trigger"]
 
 run_limits:
@@ -18,34 +12,11 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "ScheduledReportBpmn" that runs by itself every hour. Each
+  time it puts together a short report text, then ends. Nobody starts it by hand.
 
-  Create a local BPMN project named "ScheduledReportBpmn". Keep the main file
-  named `ScheduledReportBpmn.bpmn` inside the CLI-generated project. Model a
-  process that is started by a schedule (not a manual start) and runs every hour:
-  scheduled timer start -> a script task that assembles a report -> end.
-
-  Requirements:
-  - Retrieve the Intsvc.TimerTrigger template with `uip maestro bpmn registry
-    get` before authoring, and author the node from that template rather than
-    from prose.
-  - The process start MUST be a bpmn:startEvent carrying the Intsvc.TimerTrigger
-    wrapper and a bpmn:timerEventDefinition. There must be NO manual start event.
-    This makes the process source-only: only a manual root start derives an
-    entry point, so `refresh` and `pack` are unavailable for this shape and are
-    not part of the task.
-  - Configure a recurring hourly schedule using a bpmn:timeCycle with a valid
-    ISO-8601 repeating interval (for example R/PT1H). Do not use a never-firing
-    interval.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Before finishing, validate that the generated project BPMN is well-formed
-    XML with an explicit Bash command that parses it: Python's
-    `xml.etree.ElementTree` where `python3` exists, otherwise
-    `uip maestro bpmn validate <file>`, which reports malformed XML. A grep or
-    regex check is not a parse.
-  - Do not upload, publish, deploy, debug, run, or pack anything, and do not
-    pause for approval or confirmation.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: command_not_executed

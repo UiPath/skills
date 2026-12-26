@@ -1,13 +1,7 @@
 task_id: skill-bpmn-e2e-wiki-pageviews
 description: >
-  Skill-guided e2e evaluation (ported from the Flow wiki_pageviews eval): agent
-  uses the uipath-maestro-bpmn skill to author a synthetic BPMN process that
-  fetches daily pageviews in a script task, routes an invalid-article failure
-  through an exclusive gateway to an "Article not found" end, and on the success
-  path keeps high-traffic days (filter) then totals them (aggregate) in two
-  distinct script tasks. Includes full package metadata. Authoring only,
-  public-safe, no cloud effects and no live HTTP connector — the fetch is a
-  local script task.
+  Page views of an article are fetched, filtered and added up. Graded by
+  running three answers from Wikipedia.
 tags: [uipath-maestro-bpmn, e2e, "mode:build", "lifecycle:generate", "shape:multi-node", "node:decision", "node:transform"]
 
 run_limits:
@@ -20,33 +14,17 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Create a new local Maestro BPMN Process Orchestration project named
-  WikiPageviews. The project must be fully synthetic and public-safe.
+  Build a BPMN process called "WikiPageviews". It takes the title of an English Wikipedia
+  `article` and two dates, `date1` and `date2`, like 20260901. Get the article's
+  daily page views between those dates from Wikimedia's public pageviews API, which
+  needs no key.
 
-  Model this process:
-  - Manual start accepts `article`, `date1`, `date2` variables and produces a
-    `total` result variable.
-  - A script task fetchPageviews produces a list of daily {date, views} records
-    for the range and sets a `valid` boolean (model the fetch locally in the
-    script — do NOT call a live HTTP endpoint or Integration Service connector).
-  - An exclusive gateway routes the invalid-article case (valid is false) to an
-    end event that returns the literal string "Article not found", and the valid
-    case (default) onward.
-  - On the valid path: a script task filterHighTraffic keeps only days whose
-    views exceed 500, then a distinct script task aggregateTotal sums the
-    surviving views into `total`.
-  - The valid path ends at its own end event.
+  If the article doesn't exist, end with "Article not found". Otherwise keep only
+  the days with more than 500 views, then, as a step of its own, add those up and
+  return the sum as `total`.
 
-  Model filter and aggregate as two distinct sequential script tasks.
-
-  Include BPMN DI shapes/edges for all visible elements and create the package
-  metadata files expected by the skill:
-  project.uiproj, bindings_v2.json, entry-points.json, operate.json, and
-  package-descriptor.json.
-
-  Do NOT upload, publish, deploy, debug, run a process, ask for approval,
-  confirmation, or feedback. Do NOT pause between planning and implementation.
-  Build the complete local project end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
   - type: run_command
@@ -66,23 +44,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Package operate metadata was created"
-    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py WikiPageviews --beside operate.json"
-    timeout: 30
-    expected_exit_code: 0
-    weight: 1.0
-    pass_threshold: 1.0
-
-  - type: run_command
-    description: "The invalid-article path returns the fixed error string"
-    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py WikiPageviews --contains 'Article not found'"
-    timeout: 30
-    expected_exit_code: 0
-    weight: 1.0
-    pass_threshold: 1.0
-
-  - type: run_command
-    description: "Generated BPMN project has a fetch script, an error-routing gateway, distinct filter and aggregate scripts, and package references"
+    description: "Busy days are added up, an unknown article says so, and the package is complete"
     command: "python3 $REFERENCE_DIR/multi_node/wiki_pageviews/check_wiki_pageviews.py"
     timeout: 30
     expected_exit_code: 0
@@ -102,7 +64,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not run any cloud-side Maestro BPMN lifecycle command"
     tool_name: "Bash"
-    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
 
