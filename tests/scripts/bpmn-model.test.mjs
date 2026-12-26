@@ -2135,3 +2135,13 @@ test("a person's answer that nothing uses before the end is reported", () => {
   assert.doesNotMatch(s("decision = approve claim [Actions.HITL]", "  record answer [BPMN.ScriptTask]\n    js: return vars.decision\n"), told);
   assert.doesNotMatch(s("specialist handles claim [Actions.HITL]"), told, "work a person does needs no step after it");
 });
+
+test("a way out of a person's answer that only ends, while another does something, is reported", () => {
+  const s = (rest, first = "decision = manager decides [Actions.HITL]") => build(`when leave asked [bpmn:StartEvent]:\n  take employee\n  ${first}\n${rest}`).ir.openValues.join("\n");
+  const book = "    book leave [bpmn:Task]\n", told = /only ends/;
+  assert.match(s(`  if decision is approve:\n${book}    end: booked\n  else if decision is reject:\n    end: request sent back to the employee`), /"else if decision is reject" \(line 8: nothing is done here/);
+  assert.match(s(`  if decision is reject:\n    end: sent back\n  book leave [bpmn:Task]\n  end: booked`), told);
+  assert.match(s(`  if decision is approve:\n${book}  end: done`), /the answer that no "if" at line 4 names \(line 6/);
+  for (const x of [`  if decision is approve:\n${book}  else:\n    tell employee [bpmn:Task]\n  end: done`, "  if decision is approve:\n    end: approved\n  else:\n    end: rejected"]) assert.doesNotMatch(s(x), told);
+  assert.doesNotMatch(s(`  if score > 5:\n${book}  else:\n    end: refused`, "score (number) = 3"), told, "only a person's answer");
+});
