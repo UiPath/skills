@@ -43,7 +43,7 @@ def book(q):
     tr = [t for t in q.timers if set(rem) & g.after(t)]
     te = [t for t in q.timers if set(hu) & g.after(t)]
     return [
-        ("e", "the library system starts it", q.called()),
+        ("e", "the library system starts it", q.called() or q.start(conn=True)),
         ("e", "the reader gets an email", bool(first)),
         ("e", "waits for the pick-up itself", bool(pick)),
         ("e", "a librarian gets a task", bool(hu)),

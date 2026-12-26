@@ -6,6 +6,7 @@ hold no diagram, because no check here looks at one.
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
@@ -84,6 +85,31 @@ def test_a_message_that_names_the_list_is_still_a_message(tmp_path: Path) -> Non
     path = tmp_path / "ToolLoans.bpmn"
     path.write_text(built.replace('name="Email IT desk"', 'name="Email IT desk that the Airtable list failed"'), encoding="utf-8")
     assert [what for _, what, met in judge("tools", path) if not met] == []
+
+
+def test_two_choices_on_the_same_answer_never_both_run(tmp_path: Path) -> None:
+    """ "If approved, send the file" and then "if rejected, tell HR" is as right as one choice with two ways out."""
+    need = "b: a no from Ines sends HR an email and nothing to the bank"
+    built = BUILT / "payslips" / "right-two-choices.bpmn"
+    assert missed("payslips", built) == []
+    text = built.read_text(encoding="utf-8")
+    approve, reject = 'vars.decision == "approve"', 'vars.decision == "reject"'
+    assert text.count(approve) == text.count(reject) == 1
+    path = tmp_path / "MonthlyPayslips.bpmn"
+    for wrong in (text.replace(approve, 'vars.total != ""'), text.replace(reject, approve)):
+        path.write_text(wrong, encoding="utf-8")
+        assert missed("payslips", path) == [need]
+
+
+def test_the_notes_of_a_call_can_be_a_task_of_their_own(tmp_path: Path) -> None:
+    built = BUILT / "leads" / "right-notes-apart.bpmn"
+    assert missed("leads", built) == []
+    path = tmp_path / "LeadCalls.bpmn"
+    asked = re.compile(r"&quot;direction&quot;:\s*&quot;(output|inOut)&quot;|\"direction\":\s*\"(output|inOut)\"")
+    text, changed = asked.subn("&quot;direction&quot;: &quot;input&quot;", built.read_text(encoding="utf-8"))
+    assert changed
+    path.write_text(text, encoding="utf-8")
+    assert missed("leads", path) == ["d: the sales person can write down what was said"]
 
 
 HEAD = (

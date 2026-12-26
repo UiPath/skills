@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="LeadCalls" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="phone" name="phone" type="string" elementId="Event_start" />
+        <uipath:input id="email" name="email" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="phoneIn" name="phoneIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="emailIn" name="emailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="attempts" name="attempts" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="outcome" name="outcome" type="string" elementId="salesPersonCallsTheLead" />
+        <uipath:inputOutput id="notes" name="notes" type="string" elementId="salesPersonWritesDownWhat" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Somebody leaves their phone number on website">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="72e7b414-00b9-4b22-aebd-0091eb84195d" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="phone" type="string" source="=vars.phone" var="phoneIn" />
+          <uipath:output name="email" type="string" source="=vars.email" var="emailIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setAttempts</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setAttempts" name="Set attempts">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="attempts" type="number" source="=js:0" var="attempts" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setAttempts</bpmn:incoming>
+      <bpmn:outgoing>Flow_setAttempts_setAttempts2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="setAttempts2" name="Set attempts">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="attempts" type="number" source="=js:(vars.attempts || 0) + 1" var="attempts" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setAttempts_setAttempts2</bpmn:incoming>
+      <bpmn:incoming>Flow_attemptsIs3_setAttempts2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setAttempts2_salesPersonCallsTheLead</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:userTask id="salesPersonCallsTheLead" name="Sales person calls the lead, talked or no answer">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"ea2ad7ec-94ca-54fe-ac6c-371dbe42c4e1","fields":[],"outcomes":[{"id":"talked","name":"talked","type":"string","isPrimary":true,"action":"Continue"},{"id":"other","name":"Other","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="ea2ad7ec-94ca-54fe-ac6c-371dbe42c4e1" />
+            <uipath:input name="taskTitle" type="string" value="Sales person calls the lead, talked or no answer" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="outcome" type="string" source="=Action" var="outcome" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setAttempts2_salesPersonCallsTheLead</bpmn:incoming>
+      <bpmn:outgoing>Flow_salesPersonCallsTheLead_outcomeIsTalked</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="outcomeIsTalked" name="Outcome is talked?" default="Flow_outcomeIsTalked_attempts3">
+      <bpmn:incoming>Flow_salesPersonCallsTheLead_outcomeIsTalked</bpmn:incoming>
+      <bpmn:outgoing>Flow_outcomeIsTalked_salesPersonWritesDownWhat</bpmn:outgoing>
+      <bpmn:outgoing>Flow_outcomeIsTalked_attempts3</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="salesPersonWritesDownWhat" name="Sales person writes down what was said">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"0235ad1f-ad61-5c45-9af6-27f557dce4e5","fields":[{"id":"notes","label":"Notes","type":"string","direction":"output","variable":"vars.notes"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="0235ad1f-ad61-5c45-9af6-27f557dce4e5" />
+            <uipath:input name="taskTitle" type="string" value="Sales person writes down what was said" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="notes" type="string" source="=notes" var="notes" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_outcomeIsTalked_salesPersonWritesDownWhat</bpmn:incoming>
+      <bpmn:outgoing>Flow_salesPersonWritesDownWhat_recordTheNotesInSalesforce</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="recordTheNotesInSalesforce" name="Record the notes in Salesforce">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_salesPersonWritesDownWhat_recordTheNotesInSalesforce</bpmn:incoming>
+      <bpmn:outgoing>Flow_recordTheNotesInSalesforce_stopped</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="stopped" name="Stopped">
+      <bpmn:incoming>Flow_recordTheNotesInSalesforce_stopped</bpmn:incoming>
+      <bpmn:terminateEventDefinition />
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="attempts3" name="Attempts &lt; 3?" default="Flow_attempts3_attempts3_join">
+      <bpmn:incoming>Flow_outcomeIsTalked_attempts3</bpmn:incoming>
+      <bpmn:outgoing>Flow_attempts3_wait1Day</bpmn:outgoing>
+      <bpmn:outgoing>Flow_attempts3_attempts3_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="wait1Day" name="Wait 1 day">
+      <bpmn:incoming>Flow_attempts3_wait1Day</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait1Day_attempts3_join</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P1D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="attempts3_join">
+      <bpmn:incoming>Flow_wait1Day_attempts3_join</bpmn:incoming>
+      <bpmn:incoming>Flow_attempts3_attempts3_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_attempts3_join_attemptsIs3</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="attemptsIs3" name="Attempts is 3?" default="Flow_attemptsIs3_setAttempts2">
+      <bpmn:incoming>Flow_attempts3_join_attemptsIs3</bpmn:incoming>
+      <bpmn:outgoing>Flow_attemptsIs3_setAttempts2</bpmn:outgoing>
+      <bpmn:outgoing>Flow_attemptsIs3_emailTheLead</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailTheLead" name="Email the lead">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_attemptsIs3_emailTheLead</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailTheLead_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_emailTheLead_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setAttempts" sourceRef="Event_start" targetRef="setAttempts" />
+    <bpmn:sequenceFlow id="Flow_setAttempts_setAttempts2" sourceRef="setAttempts" targetRef="setAttempts2" />
+    <bpmn:sequenceFlow id="Flow_setAttempts2_salesPersonCallsTheLead" sourceRef="setAttempts2" targetRef="salesPersonCallsTheLead" />
+    <bpmn:sequenceFlow id="Flow_salesPersonCallsTheLead_outcomeIsTalked" sourceRef="salesPersonCallsTheLead" targetRef="outcomeIsTalked" />
+    <bpmn:sequenceFlow id="Flow_outcomeIsTalked_salesPersonWritesDownWhat" name="Outcome is talked" sourceRef="outcomeIsTalked" targetRef="salesPersonWritesDownWhat">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.outcome == "talked"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_salesPersonWritesDownWhat_recordTheNotesInSalesforce" sourceRef="salesPersonWritesDownWhat" targetRef="recordTheNotesInSalesforce" />
+    <bpmn:sequenceFlow id="Flow_recordTheNotesInSalesforce_stopped" sourceRef="recordTheNotesInSalesforce" targetRef="stopped" />
+    <bpmn:sequenceFlow id="Flow_outcomeIsTalked_attempts3" name="Otherwise" sourceRef="outcomeIsTalked" targetRef="attempts3" />
+    <bpmn:sequenceFlow id="Flow_attempts3_wait1Day" name="Attempts &lt; 3" sourceRef="attempts3" targetRef="wait1Day">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.attempts &lt; 3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_wait1Day_attempts3_join" sourceRef="wait1Day" targetRef="attempts3_join" />
+    <bpmn:sequenceFlow id="Flow_attempts3_attempts3_join" name="Otherwise" sourceRef="attempts3" targetRef="attempts3_join" />
+    <bpmn:sequenceFlow id="Flow_attempts3_join_attemptsIs3" sourceRef="attempts3_join" targetRef="attemptsIs3" />
+    <bpmn:sequenceFlow id="Flow_attemptsIs3_setAttempts2" name="Again" sourceRef="attemptsIs3" targetRef="setAttempts2" />
+    <bpmn:sequenceFlow id="Flow_attemptsIs3_emailTheLead" name="Done" sourceRef="attemptsIs3" targetRef="emailTheLead">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.attempts == 3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailTheLead_done" sourceRef="emailTheLead" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

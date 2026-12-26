@@ -347,7 +347,7 @@ def leads(q):
             bool(hu and sf and m) and g.always(hu, m) and (not set(m) & g.after(sf)) and (not set(sf) & g.after(m)),
         ),
         ("b", "what was said is saved only after a call", g.always(hu, sf)),
-        ("d", "the sales person can write down what was said", bool(hu) and all(q.field(i) for i in hu)),
+        ("d", "the sales person can write down what was said", g.always([i for i in q.F(PERSON) if q.field(i)], sf)),
     ]
 
 
