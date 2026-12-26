@@ -123,7 +123,7 @@ Ordering a plain string is refused with `EVENT_FILTER_BAD_VALUE`: JMESPath compa
 
 ## Debugging an event-started flow
 
-A debug run that starts from an event trigger does not wait for a new event, and it does not take a payload you supply. It starts at once and replays the newest event that already matches the subscription and its filters, read through the bound connection: for `email-received`, the newest matching email in the watched folder. With no matching event, the run faults with `102003 DebugTriggerNoMatches`. Debug inputs set only the declared `.input(...)` values. They never change the trigger's event output, so a sample email or message you describe never reaches the run.
+A debug run that starts from an event trigger does not wait for a new event, and it does not take a payload you supply. It starts at once and replays the newest event that already matches the subscription and its filters, read through the bound connection: for `email-received`, the newest matching email in the watched folder. With no matching event, the run faults with `102003 DebugTriggerNoMatches`. Debug inputs set only the declared `.input(...)` values. They never change the trigger's event output, so a sample email or message you describe never reaches the run. To run the flow on a payload you choose, with no real event or connection, simulate the trigger in an eval ([evaluate.md](evaluate.md#run-a-node-that-has-no-connection)).
 
 To debug the trigger path:
 

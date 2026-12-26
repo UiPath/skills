@@ -91,7 +91,9 @@ letting a passing `validate` stand as the result. The reply is plain text:
   connection) fails provisioning and starts no run, though `check` and
   `validate` pass it. Each connection must also be
   in the solution ([SKILL.md](../SKILL.md#the-connector-loop-in-studio-web),
-  step 7). Name the blocking node to the user. Do not debug a copy of the
+  step 7). To run past a node whose connection is not bound yet, follow
+  [evaluate.md](evaluate.md#run-a-node-that-has-no-connection); never delete
+  it. Name any other blocking node to the user. Do not debug a copy of the
   project: Studio Web cannot delete the copy afterwards.
 <!--skill-flavor:operate-debug-scratch-copy:end-->
 

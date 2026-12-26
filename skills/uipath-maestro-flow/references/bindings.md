@@ -52,7 +52,7 @@ the resource kind and emitted binding purpose explicit.
 
 ## No connection yet
 
-When the tenant has no enabled connection for a connector (`prepare` says `no enabled <connector-key> connection found`, or `list --all-folders` shows none), start these steps then, not at the end: a node with custom fields, dependent fields or lookups cannot be finished without a live connection. Keep building the nodes that do not need it, and finish this node after the user is done. In a headless run, author only the fields `registry describe` lists and report the node as unfinished. Until the user is done, leave that node's connection unbound: `CONNECTION_STUB` or `CONNECTION_ID_NOT_GUID` for that connector is expected, so report it and do not clear it. Never fill it with a made-up, example or copied GUID. Never report the flow done with a node unbound, and never report that Integration Service is off.
+When the tenant has no enabled connection for a connector (`prepare` says `no enabled <connector-key> connection found`, or `list --all-folders` shows none), start these steps then, not at the end: a node with custom fields, dependent fields or lookups cannot be finished without a live connection. Keep building the nodes that do not need it, and finish this node after the user is done. In a headless run, author only the fields `registry describe` lists and report the node as unfinished. Until the user is done, leave that node's connection unbound: `CONNECTION_STUB` or `CONNECTION_ID_NOT_GUID` for that connector is expected, so report it and do not clear it. To run the flow meanwhile, simulate that node in an eval ([evaluate.md](evaluate.md#run-a-node-that-has-no-connection)). Never fill it with a made-up, example or copied GUID. Never report the flow done with a node unbound, and never report that Integration Service is off.
 
 1. List the connectors the flow needs and the ones that have no connection. Tell the user which, in one message.
 2. For each one, run `uip is connections create <connector-key> --no-wait --output json`, plus `--folder-path <folder>` or `--folder-key <key>` when the flow runs from a folder other than the user's Personal Workspace (the default). It prints `AuthUrl`: the link to set up that connection on the user's own host, organization and tenant. Give the user the whole link as it prints, query string included, and say when it expires (`ExpiresAt` is epoch time: give it as local time or minutes from now); after that, run the command again for a new link. Never build or guess a connections URL (for example `https://<host>/<org>/<tenant>/integrationservice_/connections`), and never send the user to Orchestrator or another host.
@@ -99,8 +99,8 @@ whose `resourceKey` is its own name (`BINDING_SELF_NAME`), and a `connection:` /
 (`BINDING_UNDECLARED` — for example the source says `mySlack` while the file
 declares `slack` and `shared`). It warns `CONNECTION_STUB` on an all-zero GUID,
 an `<angle-bracket>` placeholder or any other non-GUID value, and on a label when
-no `bindings.json` is loaded or it declares no entries (the run would fault at
-dispatch — `'Connection' has an invalid GUID value` or a `401 Invalid
+no `bindings.json` is loaded or it declares no entries (an unsimulated node
+faults at dispatch — `'Connection' has an invalid GUID value` or a `401 Invalid
 Organization or User secret`). A plausible-looking but wrong GUID still compiles
 and faults at run time. Only an id read from the tenant is right.
 

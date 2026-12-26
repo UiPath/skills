@@ -130,7 +130,7 @@ Operational constraints:
 - **An RPA step does not run under a headless debug** ([rpa-workflow.md](rpa-workflow.md#evidence-boundary)).
 - **A flow that starts on a connector event replays the newest matching event.** It does not wait, and inputs do not change the event. Cause the event first, then debug ([event-trigger.md](event-trigger.md#debugging-an-event-started-flow)).
 <!--skill-flavor:operate-debug-scratch-copy:start-->
-- **Every process and connection node must resolve.** Missing tenant resources (a placeholder process key, a stub connection) prevent provisioning and starting; `Data.missingResources` names them although `check` and `validate` pass. To debug the rest, debug a scratch copy without those nodes, delete it afterward, and report the run as the copy's.
+- **Every process and connection node must resolve.** Missing tenant resources (a placeholder process key, a stub connection) prevent provisioning and starting; `Data.missingResources` names them although `check` and `validate` pass. To run past a node whose connection is not bound yet, follow [evaluate.md](evaluate.md#run-a-node-that-has-no-connection); never delete it. To run past a process node, debug a scratch copy without it, delete the copy afterward, and report the run as the copy's.
 <!--skill-flavor:operate-debug-scratch-copy:end-->
 - **Do not pass `--folder-path` or `--folder-key`.** Debug provisions into the personal workspace; another folder fails `403` at `Stage: prepare-custom-debug`, and a personal-workspace `--folder-key` gives `404`. No instance starts.
 <!--skill-flavor:debug-shared-resources:start-->
