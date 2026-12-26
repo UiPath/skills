@@ -74,7 +74,11 @@ A default multi-outcome task routes per outcome unless one of the five condition
 
 Action-app and document-validation outcomes live in the app; `completed` is their only designer handle and `.step()` leaves on it. Route downstream with `out('<step>', 'Action')`. An approve/reject task whose outcomes all lead to one place still compiles and `flow validate` answers `Valid`, so the mistake surfaces only at runtime; `check` warns `HITL_OUTCOMES_UNREACHABLE` when all outcomes continue to one step and nothing reads `Action`; warnings do not replace routing. `flow validate` accepts a declared `outcome-<id>` edge on every version and refuses undeclared handles with *Edge references undeclared source handle "outcome-nope"*. On a 1.1/1.2 node with outcomes, `flow validate` refuses `completed`, but not on 1.0 or quick-form; use `check` and the SDK rules.
 
-`variant: 'document-validation'` takes `document: { extractionResult, storageBucket?, documentId?, render?, taxonomy? }`, no `fields`; bind `extractionResult` to the upstream extract step's `ExtractionResult`. `render: 'custom'` requires `taxonomy` and takes `app`.
+`variant: 'document-validation'` has two versions, and the step's `document` selects one. Neither takes `fields`.
+
+- `document: { processedDocument }` compiles to version 1.9, which takes no `outcomes`. Bind `processedDocument` to the whole output of the upstream extract step, `out('<extractStep>')`. That step must be a `dynamicExtract()` step or an `ixpExtract()` step pinned to `{ version: '2.0.0' }`; for an `ixpExtract()` step at version 1.0.0, `check` warns `DOCVAL_NOT_PROCESSED_DOCUMENT`.
+- A step without `processedDocument`, or pinned to `{ version: '1.0' }`, compiles to version 1.0. It takes `document: { extractionResult, storageBucket?, documentId?, render?, taxonomy? }` and `outcomes`; bind `extractionResult` to the upstream extract step's `ExtractionResult`. `render: 'custom'` requires `taxonomy` and takes `app`. Studio Web upgrades a version 1.0 station to version 1.9 and removes those inputs, and `flow validate` then requires `inputs.processedDocument`.
+- Compile refuses `processedDocument` together with a version 1.0 input or `outcomes` (`DOCVAL_VERSION_INPUT`).
 
 ## Action App inputs and answers
 
