@@ -1529,7 +1529,7 @@ test("what is still open after connecting is asked, and nothing is when all is c
   const s = sandbox(t), first = s.run(["--name", "Claims"], ON, SEND).json();
   assert.match(first.say, /^Model uploaded: \S+$/, "the message after modelling stays one line");
   assert.match(first.ask, /\n- Alert Slack channel: a connection\. I found .+\n\n/);
-  assert.equal(first.needs[0].newOneFrom, "uipath-platform");
+  assert.match(first.needs[0].newOneFrom, /^uipath-platform, only after the user has .* said yes/);
   assert.match(first.next, /^Send the text in `say`, copied exactly.*as a progress update.*your whole reply is the text in `ask`, copied exactly\. Write nothing before or after it, and end the turn\.$/s);
   assert.match(s.run(["--name", "Claims"], ON, SEND).json().next, /Otherwise your whole reply is the text in `say`, an empty line, then the text in `ask`, copied exactly/);
   assert.equal(sandbox(t).run(["--name", "Claims"], ON).json().ask, undefined);
@@ -2218,4 +2218,32 @@ test("a new process is kept off Studio Web only with the user's words for it, an
   assert.equal(raw("--no-upload").ok, true, "a later run needs no words again");
   assert.equal(raw("--no-upload", "").ok, true);
   assert.doesNotMatch(s.calls(), /^solution upload/m);
+});
+
+test("the status of a web request is read from where it is, and a field called status from what it answers", () => {
+  const list = { Entries: [...LIST.Entries, el("Intsvc.UnifiedHttpRequest", [at("step", "bpmn:ServiceTask")]), el("Intsvc.ActivityExecution", [at("step", "bpmn:ServiceTask")])] };
+  const s = (under, after) => build(`when run starts [bpmn:StartEvent]:\n  views = get views [Intsvc.UnifiedHttpRequest]\n    url = "https://example.com/a"\n${under.map((x) => `    ${x}\n`).join("")}${after}\n  end: done\n`, list);
+  const caught = ["on error:", "  end: no views"];
+  for (const keep of ["code <- code", "code <- status", "code <- statusCode", "code <- response.code", "code <- response.statusCode"]) assert.match(s([keep, ...caught], "  if code is not 200:\n    end: odd").source, /"code": "=response\.code"/, keep);
+  assert.match(s(["status <- status"], "  if status is shipped:\n    end: gone").source, /"status": "=response\.body\.status"/);
+  assert.match(s(["status <- body.code"], "  if status is 7:\n    end: gone").source, /"status": "=response\.body\.code"/);
+  assert.match(s(["status <- status"], "  if amount is 5:\n    end: five").errors?.[0] ?? "", /say which is meant: "status <- statusCode" .* "status <- body\.status"/);
+  // off the answer the step keeps
+  const kept = s(caught, "  if views.status is 200:\n    end: fine").source;
+  assert.match(kept, /"viewsStatus": "=response\.code"/); assert.match(kept, /vars\.viewsStatus == 200/);
+  assert.match(s([], "  if views.status is shipped:\n    end: gone").source, /vars\.views\.status == /);
+  // a 404 fails the request, so a check after it is never reached
+  for (const [under, check] of [[["code <- code"], "code is 404"], [caught, "views.status is 404"], [["code <- code"], "code is not 200"]]) assert.match(s(under, `  if ${check}:\n    end: missing`).errors?.[0] ?? "", /"on error 404:"/, check);
+});
+
+test("an error the service names is kept, and a success nobody promised is told", () => {
+  const list = { Entries: [...LIST.Entries, el("Intsvc.UnifiedHttpRequest", [at("step", "bpmn:ServiceTask")]), el("Intsvc.ActivityExecution", [at("step", "bpmn:ServiceTask")])] };
+  const s = (text) => build(`when run starts [bpmn:StartEvent]:\n${text}\n  end: done\n`, list);
+  for (const [said, code] of [["404", "404"], ["404 not found", "404"], ["status 404", "404"], ["FINANCE_DOWN", "FINANCE_DOWN"]]) {
+    const { source, ir } = s(`  get views [Intsvc.UnifiedHttpRequest]\n    url = "https://example.com/a"\n    on error ${said}:\n      end: missing`);
+    assert.match(source, new RegExp(`onError\\("${code}"`)); assert.ok(!ir.openValues.some((x) => x.includes("never runs")), said);
+  }
+  const { ir } = s("  r = sync it [Intsvc.ActivityExecution]\n  if r.success is true:\n    end: fine");
+  assert.ok(ir.openValues.some((x) => /^r\.success .*"on error:"/.test(x)));
+  assert.ok(!s("  r = find it [Intsvc.ActivityExecution]\n  if r.amount > 5:\n    end: fine").ir.openValues.some((x) => x.includes("on error")));
 });
