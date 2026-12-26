@@ -2195,5 +2195,7 @@ test("a path that only ends is pointed out without asking for a second run", pos
   const s = sandbox(t), o = "when leave asked [bpmn:StartEvent]:\n  take employee\n  decision = manager decides [Actions.HITL]\n  if decision is approve:\n    book leave [bpmn:Task]\n    end: booked\n  else:\n    end: rejected\n";
   const r = s.run(["--name", "Claims"], ON, o).json();
   assert.deepEqual(r.onlyEnds, ['"else" (line 8): nothing is done here, it only ends']); assert.equal(r.openValues, undefined);
+  const only = sandbox(t), look = only.run(["--name", "Claims", "--model-only"], ON, o).json();
+  assert.deepEqual(JSON.parse(readFileSync(resolve(only.work, look.result), "utf8")).onlyEnds, r.onlyEnds, "a first look keeps it in the result file");
   assert.match(r.next, /^When the request says something happens at a line in `onlyEnds`.* Otherwise change nothing: your whole reply is/);
 });

@@ -262,7 +262,7 @@ const needs = described ?? looked?.rows?.() ?? needed().map((n) => need(n, { row
 for (const n of notOffered) if (!needs.some((k) => k.step === n.step)) needs.push({ step: n.step, type: n.asked, missing: 'its action', why: `this version of uip does not offer ${n.asked}` });
 // a condition nobody has said how to tell is easily taken for one to ask about again, also once the user left it to the agent
 const openValues = [...new Set(ir.openValues)].map((x) => (ir.conditions.some((c) => c.text === x) ? `${x} (nothing says how to tell: when the request or the user says how, or leaves it to you, write the rule, as an "if" on a value or as code in a [BPMN.ScriptTask] step before it)` : x));
-Object.assign(record, { needs, openValues, checkTimes: ir.times, notOffered, written: { source: fingerprint(source), bpmn: fingerprint(bpmn) } });
+Object.assign(record, { needs, openValues, onlyEnds: ir.onlyEnds, checkTimes: ir.times, notOffered, written: { source: fingerprint(source), bpmn: fingerprint(bpmn) } });
 // ---------- what the agent does with it ----------
 
 const good = !answer.signInError && !answer.uploadError, lacking = all(ir).filter((s) => s.missing);
