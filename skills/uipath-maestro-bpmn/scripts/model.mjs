@@ -20,7 +20,7 @@ import { blank } from './recipes.mjs';
 import { elementList } from './list.mjs';
 import { kindOf, lookup, need } from './lookup.mjs';
 import { messages } from './messages.mjs';
-import { parse, schedule, short } from './outline.mjs';
+import { parse, schedule, short, tree } from './outline.mjs';
 import { done, misread, plan, returning, toAssign, uncaught } from './plan.mjs';
 import { earlier } from './record.mjs';
 import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
@@ -49,7 +49,7 @@ try { raw = readFileSync(opt.outline === '-' ? 0 : opt.outline, 'utf8'); } catch
 // the outline starts at its "when" line; anything before it is not read
 raw = raw.slice(Math.max(0, raw.search(/^when\b/m)));
 const o = parse(raw);
-const ir = { name: opt.name, start: short(o.trigger), when: { n: o.n, src: o.src, pin: o.pin, at: 'start' }, steps: o.steps, anywhere: o.anywhere, end: 'Done', startTimes: [] };
+const ir = tree(o, opt.name);
 // Signs the user in when they are not, while the process is modelled: `uip login` opens the browser and waits for them, and
 // fails at once where no browser can open. Resolves to null when signed in, else to why not.
 async function signIn() {
@@ -70,8 +70,7 @@ if (errors.length) {
   const at = (e) => Number(/^line (\d+)/.exec(e)?.[1]) || 0;
   fail('outline', 'Fix each line below, then run the same command once more. Lines count from the "when" line.', { lines: errors.sort((a, b) => at(a) - at(b)), ...(Object.keys(unknown).length ? { available: unknown } : {}) });
 }
-ir.startEl = ir.when.el; ir.startTarget = ir.when.target;
-if (ir.startTarget.def === 'bpmn:TimerEventDefinition') ir.cycle = cycle(schedule(o.trigger), ir.start, ir.startTimes);
+for (const s of ir.starts) if (s.target.def === 'bpmn:TimerEventDefinition') s.cycle = cycle(schedule(s.trigger), s.label, ir.startTimes);
 step('Check the outline', t0);
 
 
@@ -149,7 +148,7 @@ async function look() {
   return { done: described, rows };
 }
 // The steps connecting has to give a resource, with the action asked for where this uip's list did not offer it.
-const asked = () => new Map([ir.when, ...all(ir)].filter((n) => n.asked).map((n) => [short(n.label ?? n.event ?? ir.start), n.asked]));
+const asked = () => new Map([...ir.starts, ...all(ir)].filter((n) => n.asked).map((n) => [short(n.label ?? n.event), n.asked]));
 const needed = () => { const a = asked(); return ir.unbound.map((n) => ({ ...n, ...(a.has(n.step) ? { asked: a.get(n.step) } : {}) })); };
 // The engine's reserved expression names, from the builder SDK the CLI compiles with (workspace copy first, then the
 // global one beside a PATH directory). Read as text: a workspace's code is never run for a list of names.
@@ -253,7 +252,7 @@ if (uploads && p.solution) {
 }
 
 // ---------- what is left ----------
-const notOffered = [ir.when, ...all(ir)].filter((n) => n.asked).map((n) => ({ step: short(n.label ?? n.event ?? ir.start), id: n._id, asked: n.asked, writtenAs: n.el.id }));
+const notOffered = [...ir.starts, ...all(ir)].filter((n) => n.asked).map((n) => ({ step: short(n.label ?? n.event), id: n._id, asked: n.asked, writtenAs: n.el.id }));
 const looked = await looking;
 // the link does not wait for a slow lookup
 const described = looked?.done ? await Promise.race([looked.done, new Promise((r) => setTimeout(() => r(null), 2500))]) : null;

@@ -29,13 +29,15 @@ export const writable = (n, e, t) => ({
 // the BPMN shape of that work with no action chosen. An id the list offers is always used as asked.
 const MESSAGE = { step: 'bpmn:IntermediateCatchEvent|bpmn:MessageEventDefinition', raceArm: 'bpmn:IntermediateCatchEvent|bpmn:MessageEventDefinition', boundary: 'bpmn:BoundaryEvent|bpmn:MessageEventDefinition', eventStart: 'bpmn:StartEvent|bpmn:MessageEventDefinition', start: 'bpmn:StartEvent|bpmn:MessageEventDefinition' };
 const SEND = { step: 'bpmn:SendTask', end: 'bpmn:EndEvent|bpmn:MessageEventDefinition' };
+const SIGNAL = { ...SEND, step: 'bpmn:IntermediateThrowEvent|bpmn:MessageEventDefinition' };
 const AUTOMATED = { step: 'bpmn:ServiceTask' };
 const NEAREST = [
   [/^Actions\.HITL\|/, { step: 'Actions.HITL' }],
   [/^DataFabric\.(Read|Create|Update|Delete)Record$/, { step: 'Intsvc.ActivityExecution' }],
   [/^Orchestrator\.BusinessRules$/, { step: 'bpmn:BusinessRuleTask' }],
   [/^Maestro\.ReceiveMessageEvent$|^Queue\.WaitForEvent$|^Orchestrator\.QueueItemAdded$/, MESSAGE],
-  [/^Maestro\.SendMessageEvent$|^ConversationalService\.QueueServiceMessage$/, SEND],
+  [/^Maestro\.SendMessageEvent$/, SIGNAL],
+  [/^ConversationalService\.QueueServiceMessage$/, SEND],
   [/^IXP\.Extraction$/, AUTOMATED],
   [/^Orchestrator\.(BulkAddQueueItems|DeleteQueueItems|ExecuteFunctionAsync|GetQueueItems|GetTransactionItem|PostponeTransactionItem|SetTransactionProgress|SetTransactionStatus|Start(CaseMgmt|Flow)Process(Async)?)$/, AUTOMATED],
 ];
@@ -104,8 +106,8 @@ export function unreachable(list, errors = []) {
   }
   return errors;
 }
-export const checkOutline = (ir, CAT, available) => [...resolveTags([ir.when, ...all(ir)].filter((k) => k.pin), CAT, available), ...unreachable([...ir.steps, ...ir.anywhere])];
+export const checkOutline = (ir, CAT, available) => [...resolveTags([...ir.starts, ...all(ir)].filter((k) => k.pin), CAT, available), ...ir.starts.filter((s) => s.takes.length && s.target && (s.target.def || s.el.kind === 'action')).map((s) => `line ${s.n} "${s.src}": only a start by hand or by a call takes values. What the event brings is read by its name, with no "take" line`), ...ir.paths.flatMap((p) => unreachable(p.steps)), ...unreachable(ir.anywhere)];
 
 // every node of the process, at any depth: branches, loop and block bodies, handler paths, race arms
 export const flat = (steps, acc = []) => { for (const s of steps) { acc.push(s); s.arms?.forEach((a) => { if (s.t === 'race') acc.push(a); flat(a.steps, acc); }); s.branches?.forEach((b) => flat(b, acc)); if (s.steps) flat(s.steps, acc); s.handlers?.forEach((h) => { acc.push(h); flat(h.steps, acc); }); } return acc; };
-export const all = (ir) => flat([...ir.steps, ...ir.anywhere]);
+export const all = (ir) => flat([...ir.paths.flatMap((p) => p.steps), ...ir.anywhere]);

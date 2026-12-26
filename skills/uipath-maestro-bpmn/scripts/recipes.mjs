@@ -120,7 +120,7 @@ function waitsFor(e, t, { name, timer, code, message }) {
 export function boundaryCall(e, t, o, body) {
   const w = waitsFor(e, t, o);
   if (!w) return null;
-  const opts = `{ id: ${q(o.id)}, name: ${q(w.name ?? o.name)}${w.kind === 'error' ? '' : `, interrupting: ${o.interrupting}`} }`;
+  const opts = `{ id: ${q(o.id)}, name: ${q(w.name ?? o.name)}${w.kind === 'error' ? (o.errorVar ? `, errorVar: ${q(o.errorVar)}` : '') : `, interrupting: ${o.interrupting}`} }`;
   return w.kind === 'error' ? `.onError(${q(w.value)}, ${opts}, ${body})` : w.kind === 'timer' ? `.onTimer(${q(w.value)}, ${opts}, ${body})` : `.onMessage(${q(w.value)}, ${opts}, ${body})`;
 }
 

@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SKILL = join(ROOT, "skills", "uipath-maestro-bpmn");
 const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
-const { moment, parse, schedule, short, uncomment, valueOf } = await load("outline.mjs");
+const { moment, parse, schedule, short, tree, uncomment, valueOf } = await load("outline.mjs");
 const { checkOutline, normalize } = await load("elements.mjs");
 const { emit } = await load("emit.mjs");
 const { misread, plan, returning, uncaught } = await load("plan.mjs");
@@ -40,12 +40,10 @@ const LIST = {
 const TIMERS = { Entries: [...LIST.Entries, el("bpmn:BoundaryEvent|bpmn:TimerEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:TimerEventDefinition", { Interrupting: true })]), ...["Timer", "Message"].map((k) => el(`bpmn:IntermediateCatchEvent|bpmn:${k}EventDefinition`, [at("intermediate", "bpmn:IntermediateCatchEvent", `bpmn:${k}EventDefinition`)]))] };
 const build = (outline, list = LIST) => {
   const o = parse(outline);
-  const ir = { name: "P", start: short(o.trigger), when: { n: o.n, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: o.anywhere, end: "Done", startTimes: [] };
+  const ir = tree(o, "P");
   const available = {};
   const errors = [...o.errors, ...checkOutline(ir, normalize(list), available), ...misread(ir), ...returning(ir)];
   if (errors.length) return { errors, available };
-  ir.startEl = ir.when.el;
-  ir.startTarget = ir.when.target;
   return { source: emit(ir), ir };
 };
 
@@ -61,11 +59,11 @@ test("an untagged step and an unknown element are both reported in one pass, wit
 test("an element the list does not offer is written as the nearest one it does, and one it offers is used as asked", () => {
   const outline = "when a claim arrives [bpmn:StartEvent]:\n  check the rule [Orchestrator.BusinessRules]\n  save the claim [DataFabric.CreateRecord]";
   const without = build(outline);
-  assert.deepEqual(without.ir.steps.map((s) => [s.asked, s.el.id]), [["Orchestrator.BusinessRules", "bpmn:BusinessRuleTask"], ["DataFabric.CreateRecord", "Intsvc.ActivityExecution"]]);
+  assert.deepEqual(without.ir.paths[0].steps.map((s) => [s.asked, s.el.id]), [["Orchestrator.BusinessRules", "bpmn:BusinessRuleTask"], ["DataFabric.CreateRecord", "Intsvc.ActivityExecution"]]);
   const offered = { Entries: [...LIST.Entries, el("DataFabric.CreateRecord", [at("step", "bpmn:ServiceTask")])] };
   const withIt = build(outline, offered);
-  assert.equal(withIt.ir.steps[1].el.id, "DataFabric.CreateRecord");
-  assert.equal(withIt.ir.steps[1].asked, undefined);
+  assert.equal(withIt.ir.paths[0].steps[1].el.id, "DataFabric.CreateRecord");
+  assert.equal(withIt.ir.paths[0].steps[1].asked, undefined);
 });
 
 test("variables take their type from how the outline reads them, and conditions and loops are `=js:`", () => {
@@ -315,7 +313,60 @@ test("a fail in a loop has to be caught, in the loop or around it", () => {
   const said = (text) => uncaught(parse(head + text));
   assert.match(said(loop + rest).join(), /^line 5 "fail: bad document": nothing catches this.*Keep this line.*"on error bad document:" and, indented under it, .*"end: bad document"/);
   assert.match(said(loop + "    on error something else:\n      end: stopped\n" + rest).join(), /line 5/);
-  for (const text of [loop + "    on error Bad document:\n      end: stopped\n" + rest, loop + "    on error:\n      fail: bad document\n" + rest, loop + rest + "on error bad document:\n  end: stopped", loop.replace("fail: bad document", "stop everything") + rest, "  if x is y:\n    fail: bad document\n" + rest]) assert.deepEqual(said(text), [], text);
+  for (const text of [loop + "    on error Bad document:\n      end: stopped\n" + rest, loop + "    on error bad document:\n      fail: bad document\n" + rest, loop + rest + "on error bad document:\n  end: stopped", loop.replace("fail: bad document", "stop everything") + rest, "  if x is y:\n    fail: bad document\n" + rest]) assert.deepEqual(said(text), [], text);
+  const plain = said(loop + "    on error:\n      note it [bpmn:Task]\n" + rest);
+  assert.match(plain.join(), /when only this item is over and the others go on, write "end:" here/, "a plain on error is about one item, so it does not catch what stops the loop");
+});
+
+const WIDER = { Entries: [...LIST.Entries,
+  el("bpmn:EndEvent|bpmn:ErrorEventDefinition", [at("end", "bpmn:EndEvent", "bpmn:ErrorEventDefinition")]),
+  el("bpmn:StartEvent|bpmn:TimerEventDefinition", [at("start", "bpmn:StartEvent", "bpmn:TimerEventDefinition", { Scope: "root" })]),
+  el("bpmn:StartEvent|bpmn:ErrorEventDefinition", [at("start", "bpmn:StartEvent", "bpmn:ErrorEventDefinition", { Scope: "eventSubprocess", Interrupting: true })]),
+] };
+test("a plain on error in a for each is about the one item that failed", () => {
+  const one = build("when run starts [bpmn:StartEvent]:\n  take claims (list)\n  for each claim in claims:\n    book it [bpmn:ServiceTask]\n    on error:\n      note it [bpmn:Task]\n  tell them [bpmn:Task]", WIDER).source;
+  assert.match(one, /\.plainTask\("bookIt", \{[^\n]*\}, \(t\) => t\s+\.onError\(true/, "on the step itself when the item has one");
+  const many = build("when run starts [bpmn:StartEvent]:\n  take claims (list)\n  for each claim in claims:\n    book it [bpmn:ServiceTask]\n    if claim.total > 5:\n      fail: too much\n    pay it [bpmn:ServiceTask]\n    on error too much:\n      end: stopped\n    on error:\n      note it [bpmn:Task]\n  tell them [bpmn:Task]", WIDER).source;
+  assert.match(many, /\.subProcess\("handleClaim"[\s\S]*?\.onError\("Too much"[\s\S]*?error: "Too much"[\s\S]*?\.onError\(true[\s\S]*?"noteIt"[\s\S]*?loop: \{/, "around the item's steps when it has several, and what stops the loop goes past it");
+  assert.match(many.slice(many.indexOf("loop: {")), /\.onError\("Too much"[\s\S]*?"stopped"/);
+});
+
+test("a handler reads what failed, and a step where it is in the loop", () => {
+  const text = "when run starts [bpmn:StartEvent]:\n  take claims (list)\n  for each claim in claims:\n    place = claim.loopCounter\n    book it [bpmn:ServiceTask]\n      on error:\n        reason = error.message\n        kind = error.category\n  on error:\n    why = error";
+  const s = build(text, WIDER).source;
+  assert.match(s, /errorVar: "failure"/);
+  assert.match(s, /"reason": "=js:vars\.failure\.message"/);
+  assert.match(s, /"kind": "=js:vars\.failure\.category"/);
+  assert.match(s, /"place": "=js:iterator\[0\]\.loopCounter"/);
+  assert.match(s, /\.var\("place", "integer"\)/);
+  assert.match(s, /"why": "=js:JSON\.parse\(vars\.onError\w*_Error\)\.message"/, "at the margin what failed arrives as text");
+  assert.doesNotMatch(s, /\.input\("error"/);
+  const own = build("when run starts [bpmn:StartEvent]:\n  error = none\n  book it [bpmn:ServiceTask]\n    on error:\n      last = error", WIDER).source;
+  assert.match(own, /"last": "=js:vars\.error"/, "a name of the outline's own stays that");
+  assert.doesNotMatch(own, /errorVar/);
+});
+
+test("what a start takes is an input, read or not, with the type it was given", () => {
+  const s = build("when run starts [bpmn:StartEvent]:\n  take order id, amount (number), pieces (integer), lines (list), rush (true or false)\n  look at it [bpmn:Task]", WIDER).source;
+  for (const [id, type] of [["orderId", "string"], ["amount", "number"], ["pieces", "integer"], ["lines", "array"], ["rush", "boolean"]]) assert.match(s, new RegExp(`\\.input\\("${id}", "${type}"\\)`));
+  assert.match(parse("when mail arrives [Intsvc.EventTrigger]:\n  take x (thing)\n  a [bpmn:Task]").errors.join(), /line 2/);
+});
+
+test("a process can start in more than one way", () => {
+  const same = build("when entered by hand [bpmn:StartEvent]:\n  take order id\nwhen sent by a system [bpmn:StartEvent]:\n  take order id, reference\n  check it [bpmn:Task]\n  note = reference", WIDER).source;
+  assert.equal(same.match(/\.startEvent\("Event_start\d*"/g).length, 2);
+  assert.match(same, /\.input\("orderId", "string", \{ name: "orderId", elementId: "Event_start" \}\)/);
+  assert.match(same, /\.input\("orderId2", "string", \{ name: "orderId", elementId: "Event_start2" \}\)/);
+  assert.match(same, /\.sequenceFlow\("Event_start2", "started"\)/, "one with no steps of its own leads into the next one's");
+  assert.equal(same.match(/"checkIt"/g).length, 1);
+  const own = build("when entered by hand [bpmn:StartEvent]:\n  check it [bpmn:Task]\nwhen every Monday at 09:00 [bpmn:StartEvent|bpmn:TimerEventDefinition]:\n  clean up [bpmn:Task]", WIDER).source;
+  assert.equal(own.match(/\.endEvent\("done/g).length, 2);
+  assert.doesNotMatch(own, /sequenceFlow/);
+});
+
+test("an internal message is a throw event before it is connected, as it is after", () => {
+  const throws = { Entries: [...LIST.Entries, el("bpmn:IntermediateThrowEvent|bpmn:MessageEventDefinition", [at("intermediate", "bpmn:IntermediateThrowEvent", "bpmn:MessageEventDefinition")])] };
+  assert.match(build("when run starts [bpmn:StartEvent]:\n  tell the warehouse process [Maestro.SendMessageEvent]", throws).source, /\.intermediateThrowEvent\(/);
 });
 
 test("code says which of its names are numbers, and whether it gives an object", () => {
@@ -324,6 +375,8 @@ test("code says which of its names are numbers, and whether it gives an object",
   assert.match(price, /\.input\("total", "number"\)/);
   assert.match(price, /\.input\("tier", "string"\)/);
   assert.match(price, /\.output\("resultOut", "object"/);
+  for (const js of ["return vars.a * 0.01 + vars.b * 2", "return vars.list.length;", "return Math.round(vars.a);"]) assert.match(on(js), /\.output\("resultOut", "number"/, js);
+  for (const js of ["return vars.a + vars.b", "return vars.a > 2", "return String(vars.a * 2);"]) assert.doesNotMatch(on(js), /\.output\("resultOut", "number"/, js);
   assert.match(on("return [vars.name];"), /\.output\("resultOut", "array"/);
   assert.match(on('return vars.name + "-" + vars.city;'), /\.input\("name", "string"\)[^]*\.output\("resultOut", "string"/);
 });
@@ -614,8 +667,8 @@ test("an arm of \"wait for first of\" may hold nothing, and any other block may 
   const list = { Entries: [...LIST.Entries, wait] }, start = "when a claim arrives [bpmn:StartEvent]:\n";
   const { errors, ir, source } = build(`${start}  wait for first of:\n    on email reply:\n    on portal reply:\n      check it [bpmn:Task]\n    on webhook reply:\n  pay it [bpmn:Task]`, list);
   assert.equal(errors, undefined);
-  assert.deepEqual(ir.steps[0].arms.map((a) => [a.event, a.steps.length]), [["email reply", 0], ["portal reply", 1], ["webhook reply", 0]]);
-  assert.equal(ir.steps[1].label, "Pay it");
+  assert.deepEqual(ir.paths[0].steps[0].arms.map((a) => [a.event, a.steps.length]), [["email reply", 0], ["portal reply", 1], ["webhook reply", 0]]);
+  assert.equal(ir.paths[0].steps[1].label, "Pay it");
   assert.equal(source.match(/\(b\) => b$/gm).length, 3);
   for (const body of ["  pay it [bpmn:Task]\n    on error:", "  wait for first of:", "  wait for first of:\n    on email reply:\n      group Checks:"])
     assert.match(build(start + body, list).errors[0], /nothing is indented under it/, body);
@@ -653,7 +706,7 @@ test("a comment ends at its line, and a # in quotes, in code or on a word is tex
   assert.equal(uncomment("pay it [bpmn:Task] # soon"), "pay it [bpmn:Task]");
   for (const x of ['say = "a # b"', "tell #general [bpmn:Task]"]) assert.equal(uncomment(x), x);
   const { ir } = build("when a claim arrives [bpmn:StartEvent]:\n  x = count [BPMN.ScriptTask] # one\n    js:\n      // a # b\n      return 1 # 2");
-  assert.equal(ir.steps[0].script, "// a # b\nreturn 1 # 2");
+  assert.equal(ir.paths[0].steps[0].script, "// a # b\nreturn 1 # 2");
 });
 
 test("a line that sets a value is written as an assignment, and a line of work is refused", () => {
@@ -884,9 +937,8 @@ const answers = (args) => {
   return { ok: false, data: {}, message: "no answer" };
 };
 const connected = async (outline) => {
-  const o = parse(outline), ir = { name: "P", start: "S", when: { n: 1, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: [], end: "Done", startTimes: [] };
+  const o = parse(outline), ir = tree(o, "P");
   const errors = [...o.errors, ...checkOutline(ir, normalize(JOBS)), ...misread(ir)];
-  ir.startEl = ir.when.el; ir.startTarget = ir.when.target;
   if (!errors.length) errors.push(...await binder(async (a) => answers(a), ".").bind(ir));
   if (!errors.length) errors.push(...plan(ir));
   return { errors, ir, source: errors.length ? null : emit(ir) };
@@ -912,7 +964,7 @@ test("a name, a value or a result the resource does not have is refused with wha
 
 test("a connector step keeps its connection when an input is still open, which is left blank and told", () => {
   const { ir } = build("when a claim arrives [bpmn:StartEvent]:\n  post it [bpmn:ServiceTask]\n    text = \"hi\"");
-  Object.assign(ir.steps[0], { uses: { kind: "connector", name: "send", operation: "send", connectorKey: "chat", binding: "connection1", takes: { channel: { type: "string", required: true, lookup: "channels" }, text: { type: "string", required: true }, size: { type: "number", required: true } } } });
+  Object.assign(ir.paths[0].steps[0], { uses: { kind: "connector", name: "send", operation: "send", connectorKey: "chat", binding: "connection1", takes: { channel: { type: "string", required: true, lookup: "channels" }, text: { type: "string", required: true }, size: { type: "number", required: true } } } });
   assert.deepEqual(plan(ir), []);
   assert.match(emit(ir), /\.connector\("postIt", "chat", "send", \{ "channel": "", "size": "=js:null", "text": "hi" \}/);
   assert.deepEqual(ir.openValues, ["Post it: channel (string; fixed text)", "Post it: size (number)"]);
@@ -926,9 +978,8 @@ test("a connector's page is read for its inputs, required ones and fixed choices
 // ---------- the process's own solution, and a connector's other connections ----------
 const CHILD = { Entries: [...JOBS.Entries, el("Orchestrator.StartAgenticProcess", [at("step", "bpmn:CallActivity")])] };
 const bindWith = async (outline, run, own) => {
-  const o = parse(outline), ir = { name: "P", start: "S", when: { n: 1, src: o.src, pin: o.pin, at: "start" }, steps: o.steps, anywhere: [], end: "Done", startTimes: [] };
+  const o = parse(outline), ir = tree(o, "P");
   const errors = [...o.errors, ...checkOutline(ir, normalize(CHILD))], b = binder(run, ".", own);
-  ir.startEl = ir.when.el; ir.startTarget = ir.when.target;
   if (!errors.length) errors.push(...await b.bind(ir));
   if (!errors.length) errors.push(...plan(ir));
   return { errors, ir, b, source: errors.length ? null : emit(ir) };
@@ -976,7 +1027,7 @@ test("a value one connection does not have is looked for on the connector's othe
       const id = a[a.indexOf("--connection-id") + 1]; tried.push([id, cwd === "/work"]);
       return has.includes(id) ? { ok: true, data: {} } : { ok: false, data: {}, detail: "", message: "uip maestro registry prepare: no record matches 'invoices'.", instructions: "Try another connection with --connection-id." };
     };
-    const ir = { steps: [{ t: "task", n: 2, src: "tell them", values: [{ name: "channel", value }], uses: { kind: "connector", connectorKey: "chat", operation: "send", connectionId: "c1", binding: "connection1", takes: { channel: { lookup: value.lit ? "channels" : undefined, by: "name" } } } }], anywhere: [] };
+    const ir = { starts: [], paths: [{ steps: [{ t: "task", n: 2, src: "tell them", values: [{ name: "channel", value }], uses: { kind: "connector", connectorKey: "chat", operation: "send", connectionId: "c1", binding: "connection1", takes: { channel: { lookup: value.lit ? "channels" : undefined, by: "name" } } } }] }], anywhere: [] };
     return { errors: await binder(run, "/work").prepare(ir), tried };
   };
   const one = await lines(["c2"]);

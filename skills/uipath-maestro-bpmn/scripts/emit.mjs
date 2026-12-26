@@ -1,9 +1,9 @@
 // Outline tree -> `.bpmn.ts`. Every string goes through JSON.stringify; ids are [A-Za-z0-9_].
 // Also fills ir.unbound (steps that need a resource), ir.openValues (what the outline still has to give) and ir.times (times to check).
-import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceArmLine, needsResource, blank, connectedLine } from './recipes.mjs';
+import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceArmLine, needsResource, blank, connectedLine, isActivity } from './recipes.mjs';
 import { ended, drops, all, flat } from './elements.mjs';
 import { condition, says, short, valueReads } from './outline.mjs';
-import { done, lands, setsOf } from './plan.mjs';
+import { done, eachItem, lands, reads, setsOf } from './plan.mjs';
 
 // Rewrites, before anything is written, the two places where a sub-process changes what an end does.
 // 1. A parallel join waits for every branch, so a branch where one path ends early runs as a sub-process: that path ends
@@ -33,16 +33,35 @@ function settle(steps) {
 }
 const inside = (s) => { if (raise(s.steps)) (s.handlers ??= []).push({ kind: 'error', event: STOP, code: STOP, interrupting: true, el: CATCH, target: { element: 'bpmn:BoundaryEvent', def: 'bpmn:ErrorEventDefinition' }, steps: [stop()] }); return s; };
 
+// 3. An "on error" of a "for each" handles one item: it goes on that item's work, inside the loop. A "fail:" in the loop still
+//    stops the loop, so it is raised again past it.
+const escapes = (steps) => new Set(steps.flatMap((s) => {
+  const kept = (s.handlers ?? []).filter((h) => h.kind === 'error' && !eachItem(s, h)).map((h) => h.code?.toLowerCase());
+  const inner = s.steps && s.t !== 'handler' ? [...escapes(s.steps)].filter((x) => !kept.some((c) => !c || c === x.toLowerCase())) : [];
+  return [...(s.error ? [s.label] : []), ...inner, ...[...(s.arms ?? []).map((a) => a.steps), ...(s.branches ?? []), ...(s.handlers ?? []).map((h) => h.steps)].flatMap((l) => [...escapes(l)])];
+}));
+const passOn = (label) => ({ kind: 'error', event: label, code: label, interrupting: true, el: CATCH, target: { element: 'bpmn:BoundaryEvent', def: 'bpmn:ErrorEventDefinition' }, steps: [{ t: 'end', label, error: true, el: RAISE, target: { element: 'bpmn:EndEvent', def: 'bpmn:ErrorEventDefinition' } }] });
+function perItem(steps) {
+  for (const s of flat(steps)) {
+    const own = s.t === 'loop' ? (s.handlers ?? []).filter((h) => eachItem(s, h)) : [];
+    if (!own.length) continue;
+    s.handlers = s.handlers.filter((h) => !own.includes(h));
+    const work = s.steps.filter((k) => k.t !== 'handler'), one = work.length === 1 && work[0].t === 'task' && isActivity(work[0].el, work[0].target) && !work[0].handlers?.some((h) => h.kind === 'error' && !h.code) ? work[0] : null;
+    if (one) { (one.handlers ??= []).push(...own); continue; }
+    s.steps = [{ t: 'block', label: `Handle ${s.label.replace(/^For each /, '')}`, steps: work, handlers: [...[...escapes(work)].map(passOn), ...own] }, ...s.steps.filter((k) => k.t === 'handler')];
+  }
+}
+
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-// The numbers in what a script returns as an object: [name, 'number'] where every `return` agrees on it.
+// The numbers in what a script returns: [name, 'number'] of an object's where every `return` agrees on it, ['', 'number'] when it is one itself.
 // `code` has its texts emptied, and `known` says which process names hold numbers. Anything unclear is left out.
 function fields(code, known) {
   const flat = (x) => { let y = x, z; do { z = y; y = y.replace(/\([^()]*\)/g, '\u0001'); } while (y !== z); return y.trim(); };
   const local = new Map([...flat(code).matchAll(/\b(const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+)/g)].filter((m) => m[1] === 'const').map((m) => [m[2], m[3]]));
   const number = (x, seen = []) => {
     const e = x.trim();
-    if (/^-?\d+(\.\d+)?$/.test(e) || /^(Number|parseFloat|parseInt|Math\.\w+)\u0001$/.test(e)) return true;
+    if (/^-?\d+(\.\d+)?$/.test(e) || /^(Number|parseFloat|parseInt|Math\.\w+)\u0001$/.test(e) || /^[\w$.]+\.length$/.test(e)) return true;
     if (/^vars\.[A-Za-z_]\w*$/.test(e)) return known(e.slice(5));
     if (local.has(e)) return !seen.includes(e) && number(local.get(e), [...seen, e]);
     if (/[?<>=!&|"'`[\]{}:%]/.test(e)) return false;
@@ -50,13 +69,16 @@ function fields(code, known) {
     return terms.length > 1 ? terms.every((t) => number(t, seen)) : /[^\s*/-]\s*[*/-]/.test(e);
   };
   const all_ = [...flat(code).matchAll(/\breturn\s*\{([^{}]*)\}/g)].map((m) => new Map(m[1].split(',').map((p) => /^\s*([A-Za-z_$][\w$]*)\s*(?::([^]*))?$/.exec(p)).filter(Boolean).map((p) => [p[1], number(p[2] ?? p[1])])));
+  const plain = [...flat(code).matchAll(/\breturn\b([^;\n]*)/g)].map((m) => m[1]);
+  if (plain.length && plain.every((x) => number(x))) return [['', 'number']];
   return all_.length ? [...all_[0].keys()].filter((k) => all_.every((r) => r.get(k))).map((k) => [k, 'number']) : [];
 }
 
 // a step's own gap, as the user is asked about it
 const LACKS = { 'no script yet': 'what it should work out', 'no URL yet': 'the address it calls', 'no correlation reference yet': 'which message it waits for' };
 export function emit(ir, seed = {}, reserved = new Set()) {
-  settle(ir.steps); settle(ir.anywhere);
+  const tops = [...ir.paths.map((p) => p.steps), ir.anywhere];
+  tops.forEach(perItem); tops.forEach(settle);
   // items that run side by side would each count from the same number, so a loop that counts takes them one at a time
   for (const s of all(ir)) if (s.t === 'loop' && flat(s.steps).some((k) => k.t === 'set' && k.values[0].value.own)) s.sequential = true;
   for (const h of ir.anywhere) if (!h.interrupting) raise(h.steps); // it runs beside the process, in its own scope
@@ -80,6 +102,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   for (const s of all(ir)) { setsOf(s).forEach(v); if (s.t === 'loop' && LIST.test(s.list)) v(s.list.split('.')[0]); }
   // a variable's type is what its reads say: a list a "for each" walks, or a value compared with a number or true/false
   const types = new Map([...held].map(([k, h]) => [k, h.type]));
+  for (const s of ir.starts) for (const x of s.takes) if (x.type) types.set(x.name, x.type);
   const declare = (name, extra = '') => { if (held.has(name)) return; const x = v(name); if (!vars.has(x)) vars.set(x, `  .var(${q(x)}, ${q(types.get(name) ?? 'string')}${extra})`); };
   // values each variable is compared with, so a human task's outcomes are the ones the process branches on
   const compared = {};
@@ -88,6 +111,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   for (const s of all(ir)) if (s.until) s.cond = compare(condition(s.until));
   for (const s of all(ir)) {
     if (s.t === 'loop' && /^[A-Za-z_]\w*$/.test(s.list)) types.set(s.list, 'array');
+    if (s.t === 'loop') types.set(`${s.item}.loopCounter`, 'integer');
     for (const c of [s.cond, ...(s.arms ?? []).map((a) => a.cond)]) for (const p of c?.parts ?? []) {
       if (p.lhs?.includes('.') && !types.has(p.lhs.split('.')[0])) types.set(p.lhs.split('.')[0], 'object');
       if (p.lhs && !types.has(p.lhs)) { if (/^-?\d/.test(p.rhs)) types.set(p.lhs, 'number'); else if (/^(true|false)$/.test(p.rhs)) types.set(p.lhs, 'boolean'); }
@@ -101,7 +125,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     for (const m of code.matchAll(/(?:([*/-])\s*)?\bvars\.([A-Za-z_]\w*)(?![\w.[(])(?:\s*([*/-]))?/g)) if ((m[1] || m[3]) && !types.has(m[2])) types.set(m[2], 'number');
     const gives = new Set([...code.matchAll(/\breturn\s*(\S)/g)].map((m) => ({ '{': 'object', '[': 'array' })[m[1]]));
     if (s.out && gives.size === 1 && [...gives][0] && !types.has(s.out)) types.set(s.out, [...gives][0]);
-    if (s.out) for (const [k, t] of fields(code, (n) => types.get(n) === 'number')) if (!types.has(`${s.out}.${k}`)) types.set(`${s.out}.${k}`, t);
+    if (s.out) for (const [k, t] of fields(code, (n) => ['number', 'integer'].includes(types.get(n)))) { const x = k ? `${s.out}.${k}` : s.out; if (!types.has(x)) types.set(x, t); }
   }
   for (const s of all(ir)) for (const x of s.values ?? []) { const t = s.uses?.takes?.[x.name]?.type; if (x.value.name && !x.value.name.includes('.') && t && !types.has(x.value.name)) types.set(x.value.name, t); }
   for (const s of all(ir)) for (const x of [...(s.values ?? []).flatMap((x) => valueReads(x.value)), ...(s.shows ?? [])]) if (x.includes('.') && !types.has(x.split('.')[0])) types.set(x.split('.')[0], 'object');
@@ -122,22 +146,29 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const named = new Set(all(ir).flatMap(setsOf));
   // A name that is read and no step sets comes from whatever starts the process: its caller's input when a plain start
   // takes one, the start's unbound event, or else something the next outline has to give.
-  const plain = ir.startTarget?.element === 'bpmn:StartEvent' && !ir.startTarget.def && ir.startEl.kind !== 'action';
-  const inputs = [];
+  const plain = (s) => s.target?.element === 'bpmn:StartEvent' && !s.target.def && s.el.kind !== 'action';
+  ir.starts.forEach((s, i) => { s._id = i ? `Event_start${i + 1}` : 'Event_start'; s.inputs = []; });
+  let here = ir.paths[0].starts; // the starts of the path being written
+  // Only a start reads an input of the process, so it hands it on in a variable. Two starts that take the same thing, or a step that
+  // changes it, share that variable.
+  const input = (name, starts) => {
+    const x = v(name), type = types.get(name) ?? 'string', free = (b) => { let y = b, n = 2; while (ids.has(y)) y = `${b}${n++}`; ids.add(y); return y; };
+    const to = named.has(name) ? x : free(`${x}In`);
+    if (to === x) declare(name); else taken.set(x, to);
+    starts.forEach((s, i) => {
+      const own = to === x ? free(`${x}In`) : i ? free(x) : x, of = ir.starts.length > 1 ? `elementId: ${q(s._id)}` : '';
+      vars.set(own, `  .input(${q(own)}, ${q(type)}${own === name && !of ? '' : `, { ${[`name: ${q(name)}`, of].filter(Boolean).join(', ')} }`})`);
+      s.inputs.push({ name, type, source: `=vars.${own}`, var: to });
+    });
+    if (to !== x) vars.set(to, `  .var(${q(to)}, ${q(type)}${starts.length > 1 ? '' : `, { elementId: ${q(starts[0]._id)} }`})`);
+  };
   const read = (name) => {
     if (held.has(name)) return;
-if (!named.has(name) && plain) {
-      const x = v(name), type = types.get(name) ?? 'string';
-      if (taken.has(x)) return;
-      let y = x + 'In', n = 2; while (ids.has(y)) y = `${x}In${n++}`;
-      ids.add(y); taken.set(x, y);
-      vars.set(x, `  .input(${q(x)}, ${q(type)}${x === name ? '' : `, { name: ${q(name)} }`})`); vars.set(y, `  .var(${q(y)}, ${q(type)}, { elementId: "Event_start" })`);
-      inputs.push({ name, type, source: `=vars.${x}`, var: y });
-      return;
-    }
+    const by = here.find((s) => plain(s) && !s.takes.length) ?? here.find(plain) ?? ir.starts.find(plain);
+    if (!named.has(name) && by) { if (!taken.has(v(name))) input(name, [by]); return; }
     declare(name);
     if (named.has(name)) return;
-    const start = ir.unbound.find((n) => n.id === 'Event_start');
+    const start = ir.unbound.find((n) => here.some((s) => s._id === n.id)) ?? ir.unbound.find((n) => ir.starts.some((s) => s._id === n.id));
     if (start) start.sets = [...new Set([...(start.sets ?? []), v(name)])]; else ir.openValues.push(`${name} (no step sets it)`);
   };
   // What the process gives back is its own output, which only an end event may write; ends that return the same name share it.
@@ -153,12 +184,16 @@ if (!named.has(name) && plain) {
   // A loop is named the way Studio Web names it, `iterator[N]` with its own N, and its item is read under `.item`; under any
   // other name the engine gives null, and nothing fails.
   const loops = new Map();
-  const item = (root) => `iterator[${loops.get(root)}].item`;
+  const item = (root) => (root === 'error' ? caught : `iterator[${loops.get(root)}].item`), counter = (x) => x.replace(/\]\.item\.loopCounter\b/g, '].loopCounter');
+  // `error` in an "on error" is what went wrong there, unless the outline has a name of its own for it
+  let caught = null;
+  const usesError = (h) => h.kind === 'error' && !named.has('error') && reads({ starts: [], paths: [{ steps: h.steps }], anywhere: [] }).some((x) => x.split('.')[0] === 'error');
+  const within = (as, items, write) => { const was = caught; caught = as; const out = write([...items.filter((x) => x !== 'error'), 'error']); caught = was; return out; };
   let loopCount = ir.loops ?? 0;
-  const ref = (name, items) => { const [root, ...rest] = name.split('.'); return items.includes(root) ? [item(root), ...rest].join('.') : `vars.${path(name)}`; };
+  const ref = (name, items) => { const [root, ...rest] = name.split('.'); return items.includes(root) ? counter([item(root), ...(root === 'error' && !rest.length ? ['message'] : rest)].join('.')) : `vars.${path(name)}`; };
   const value = (rhs, items) => { const w = rhs.startsWith('"') ? JSON.parse(rhs) : null; return w && (named.has(w.split('.')[0]) || items.includes(w.split('.')[0])) && /^[A-Za-z_][\w.]*$/.test(w) ? ref(w, items) : rhs; };
   // code the outline gives, with each variable under the id it got
-  const js = (code, items) => code.replace(/\bvars\.([A-Za-z_]\w*)/g, (_, root) => { if (items.includes(root)) return item(root); read(root); return `vars.${path(root)}`; });
+  const js = (code, items) => counter(code.replace(/\bvars\.([A-Za-z_]\w*)/g, (_, root) => { if (items.includes(root)) return item(root); read(root); return `vars.${path(root)}`; }));
   // a value the outline gives a step, as the builder takes it
   const give = (x, items) => {
     if (x.type) return `=js:${x.js.split(/("(?:[^"\\]|\\.)*")/).map((t, i) => (i % 2 ? t : js(t, items))).join('')}`;
@@ -179,8 +214,8 @@ if (!named.has(name) && plain) {
   const handlers = (line, hs, ind, items) => {
     if (!hs?.length || !line) return line;
     const pad = '  '.repeat(ind + 1), // a handler's path ends on its own: it never rejoins the steps after what it is on
-      path = (h) => { const own = !ended(h.steps) ? `\n${pad}      .endEvent(${q(id(h.event + ' done', 'handled'))})` : ''; return h.steps.length ? `(b) => b\n${chain(h.steps, ind + 3, items)}${own}` : `(b) => b${own}`; };
-    const calls = hs.map((h) => { const hid = id(h.event, 'on'); if (needsResource(h.el)) unbound(h.event, h.el, hid); timed(h, said(h)); return `${pad}  ${boundaryCall(h.el, h.target, { id: hid, name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting }, path(h))}`; });
+      path = (h, items) => { const own = !ended(h.steps) ? `\n${pad}      .endEvent(${q(id(h.event + ' done', 'handled'))})` : ''; return h.steps.length ? `(b) => b\n${chain(h.steps, ind + 3, items)}${own}` : `(b) => b${own}`; };
+    const calls = hs.map((h) => { const hid = id(h.event, 'on'); if (needsResource(h.el)) unbound(h.event, h.el, hid); timed(h, said(h)); const errorVar = usesError(h) ? id('failure', 'failure') : undefined; return `${pad}  ${boundaryCall(h.el, h.target, { id: hid, name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting, errorVar }, errorVar ? within(`vars.${errorVar}`, items, (all_) => path(h, all_)) : path(h, items))}`; });
     return line.replace(/\)$/, () => `, (t) => t\n${calls.join('\n')}\n${'  '.repeat(ind)})`);
   };
   // a scope's own event sub-processes ("anywhere" handlers) come after its flow, which they are not part of
@@ -192,7 +227,7 @@ if (!named.has(name) && plain) {
     const sid = id(h.event, 'handler'), pad = '  '.repeat(ind);
     if (needsResource(h.el)) unbound(h.event, h.el, sid);
     timed(h, said(h));
-    return `${pad}.eventSubProcess(${q(sid)}, ${eventSubProcessOpts(h.el, h.target, { name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting })}, (sp) => sp\n${chain(h.steps, ind + 1, items)}${ended(h.steps) ? '' : `\n${pad}  .endEvent(${q(sid + '_end')})`})`;
+    return `${pad}.eventSubProcess(${q(sid)}, ${eventSubProcessOpts(h.el, h.target, { name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting })}, (sp) => sp\n${usesError(h) ? within(`JSON.parse(vars.${sid}_Error)`, items, (all_) => chain(h.steps, ind + 1, all_)) : chain(h.steps, ind + 1, items)}${ended(h.steps) ? '' : `\n${pad}  .endEvent(${q(sid + '_end')})`})`;
   };
   // a handler's name is its event: "Claim withdrawn" for "on message claim withdrawn", "After 3 days" for "after 3 days, meanwhile"
   const said = (h) => short(h.kind === 'message' || h.kind === 'event' ? h.message : h.event);
@@ -222,7 +257,7 @@ if (!named.has(name) && plain) {
   const source = (base, f) => (f === null ? `=${base}` : /^[A-Za-z_$][\w$.]*$/.test(f) ? `=${base}.${f}` : `=this[${JSON.stringify(f)}]`);
   const object = (values, items) => `{ ${values.map((x) => `${q(x.name)}: ${s2(give(x.value, items))}`).join(', ')} }`, s2 = (x) => q(x);
   // a script sees a loop's item only when it is passed in
-  const passed = (code, items) => { const own = items.filter((x) => new RegExp(`\\bvars\\.${x}\\b`).test(code)); return own.length ? [`inputs: { ${own.map((x) => `'iterator[${loops.get(x)}]': '=iterator[${loops.get(x)}]'`).join(', ')} }`] : []; };
+  const passed = (code, items) => { const own = items.filter((x) => x !== 'error' && new RegExp(`\\bvars\\.${x}\\b`).test(code)); return own.length ? [`inputs: { ${own.map((x) => `'iterator[${loops.get(x)}]': '=iterator[${loops.get(x)}]'`).join(', ')} }`] : []; };
   // The line of a step that has all it needs, or null when it is still to be connected.
   const complete = (s, sid, pad, items) => {
     const type = s.el.variantOf ?? s.el.id, o = { id: sid, name: s.label, pad }, w = s.uses;
@@ -306,18 +341,26 @@ if (!named.has(name) && plain) {
     return `${pad}.choose(${q(gid)}, [\n${arms.join('\n')}\n${pad}], { name: ${q(short(s.arms[0]?.says ?? s.arms[0]?.text ?? 'Decision') + '?')}${s.inclusive ? ', inclusive: true' : ''} })`;
   }).filter(Boolean).join('\n'); }
   ir.unbound = []; ir.openValues = []; ir.conditions = []; ir.blanks = []; ir.times = [...ir.startTimes];
-  if (needsResource(ir.startEl)) unbound(ir.start, ir.startEl, 'Event_start');
-  const body = chain(ir.steps, 1);
+  for (const s of ir.starts) if (needsResource(s.el)) unbound(s.label, s.el, s._id);
+  for (const name of new Set(ir.starts.flatMap((s) => s.takes.map((x) => x.name)))) input(name, ir.starts.filter((s) => s.takes.some((x) => x.name === name)));
+  // each path with the start it opens on; other starts of it lead into the same place, through a merge
+  const parts = ir.paths.map((p) => {
+    here = p.starts;
+    const merge = here.length > 1 ? id('started', 'started') : null, steps = chain(p.steps, 1), end = ended(p.steps) ? '' : `\n  .endEvent(${q(id(ir.end, 'done'))}, { name: ${q(ir.end)} })`;
+    return { p, merge, steps, end };
+  });
+  here = ir.starts;
   const subs = ir.anywhere.map((h) => eventSub(h, 1, []));
   const lookups = all(ir).some((s) => Object.keys(s.uses?.takes ?? {}).some((k) => s.uses.takes[k].lookup && s.values?.some((x) => x.name === k)));
   const bindings = [...new Map(all(ir).filter((s) => s.uses?.rows).map((s) => [s.uses.binding, s.uses.rows])).values()].flat().map(([b, o]) => `  .binding(${q(b)}, ${q(o)})\n`).join('');
+  const begin = (s) => startLine(s.el, s.target, { id: s._id, name: s.label, cycle: s.cycle, inputs: s.inputs });
+  const body = parts.map(({ p, merge, steps, end }) => [begin(p.starts[0]), ...(merge ? [`  .choose(${q(merge)}, [{ otherwise: true, body: (b) => b }])`] : []), steps + end, ...p.starts.slice(1).map((s) => `${begin(s)}\n  .sequenceFlow(${q(s._id)}, ${q(merge)})`)].join('\n')).join('\n');
   return `import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';${lookups ? "\nimport { lookup } from '@uipath/maestro-builder-sdk';" : ''}
 
 export default bpmn(${q(seed.processId ?? 'Process_1')})
   .name(${q(ir.name)})
 ${seed.entryPointId ? `  .metadata({ entryPointId: ${q(seed.entryPointId)}${seed.migrationVersion ? `, migrationVersion: ${q(seed.migrationVersion)}` : ''} })\n` : ''}  .flowMode('sequence')
-${bindings}${[...vars.values()].filter(Boolean).map((x) => x + '\n').join('')}${startLine(ir.startEl, ir.startTarget, { id: 'Event_start', name: ir.start, cycle: ir.cycle, inputs })}
-${body}${ended(ir.steps) ? '' : `\n  .endEvent(${q(id(ir.end, 'done'))}, { name: ${q(ir.end)} })`}
+${bindings}${[...vars.values()].filter(Boolean).map((x) => x + '\n').join('')}${body}
 ${subs.join('\n')}${subs.length ? '\n' : ''}  .build();
 `;
 }

@@ -36,7 +36,7 @@ export function misread(ir, held = new Map()) {
   buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
   errors.push(...asText(ir, every, held));
   if (errors.length) return errors;
-  const set = new Set([...held.keys(), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
+  const set = new Set([...held.keys(), ...takes(ir), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
   const pressed = new Set(every.filter((s) => s.out && isForm(s)).map((s) => s.out));
   for (const s of every) if (s.out && !isForm(s)) pressed.delete(s.out);
   const at = (x) => `line ${x.n} "${x.src}"`;
@@ -102,25 +102,29 @@ function given(ir, every) {
     delete s.values;
   }
 }
+// A plain "on error" of a "for each" handles the one item that failed, and the others go on.
+export const eachItem = (s, h) => s.t === 'loop' && h.kind === 'error' && !h.code;
 // A `fail:` in a loop is meant to stop the loop. With nothing to catch it the whole process fails, so that has to be said.
 export function uncaught(ir) {
   const errors = [], key = (x) => x.trim().toLowerCase(), codes = (list) => (list ?? []).filter((h) => h.kind === 'error').map((h) => (h.code ? key(h.code) : '*'));
-  const walk = (steps, caught, inLoop) => {
+  const walk = (steps, caught, inLoop, plain) => {
     for (const s of steps ?? []) {
-      if (s.error && inLoop && !caught.some((c) => c === '*' || c === key(s.label))) errors.push(`line ${s.n} "${s.src}": nothing catches this, so it fails the whole process and what comes after the "for each" never runs. Keep this line, since the loop has to stop here, and add two lines at the end of the "for each", the first level with its steps: "on error ${s.label.toLowerCase()}:" and, indented under it, what happens then, such as "end: ${s.label.toLowerCase()}" ("${s.src}" again when the whole process should fail)`);
-      const here = [...caught, ...(s.t === 'loop' || s.t === 'block' ? codes(s.handlers) : [])];
-      walk(s.steps, here, inLoop || s.t === 'loop');
-      for (const part of [...(s.arms ?? []), ...(s.branches ?? [])]) walk(Array.isArray(part) ? part : part.steps, here, inLoop);
-      for (const h of s.handlers ?? []) walk(h.steps, caught, inLoop);
+      if (s.error && inLoop && !caught.some((c) => c === '*' || c === key(s.label))) errors.push(`line ${s.n} "${s.src}": nothing catches this, so it fails the whole process and what comes after the "for each" never runs. Keep this line, since the loop has to stop here, and add two lines at the end of the "for each", the first level with its steps: "on error ${s.label.toLowerCase()}:" and, indented under it, what happens then, such as "end: ${s.label.toLowerCase()}" ("${s.src}" again when the whole process should fail)${plain ? '. The plain "on error" is for an item whose step failed: when only this item is over and the others go on, write "end:" here in place of "fail:"' : ''}`);
+      // a plain "on error" of a loop is about one item, so it does not catch what stops the loop
+      const here = [...caught, ...(s.t === 'loop' || s.t === 'block' ? codes(s.handlers).filter((c) => s.t === 'block' || c !== '*') : [])];
+      const each = s.t === 'loop' ? (s.handlers ?? []).some((h) => eachItem(s, h)) : plain;
+      walk(s.steps, here, inLoop || s.t === 'loop', each);
+      for (const part of [...(s.arms ?? []), ...(s.branches ?? [])]) walk(Array.isArray(part) ? part : part.steps, here, inLoop, plain);
+      for (const h of s.handlers ?? []) walk(h.steps, eachItem(s, h) ? here : caught, inLoop || eachItem(s, h));
     }
   };
-  walk(ir.steps, codes(ir.anywhere), false);
+  for (const p of ir.paths) walk(p.steps, codes(ir.anywhere), false);
   return errors;
 }
 // Only an end of the process itself gives something back: one in a stage, a loop or a branch ends that part alone.
 export function returning(ir) {
   const errors = [], own = new Set(), walk = (steps) => { for (const s of steps ?? []) { own.add(s); if (s.t === 'choose' || s.t === 'race') s.arms.forEach((a) => walk(a.steps)); if (s.t === 'repeat') walk(s.steps); (s.handlers ?? []).forEach((h) => walk(h.steps)); } };
-  walk(ir.steps);
+  ir.paths.forEach((p) => walk(p.steps));
   for (const s of all(ir)) if (s.returns && (!own.has(s) || s.target?.def || s.el?.kind === 'action')) errors.push(`line ${s.n} "${s.src}": only a plain "end:" of the whole process can return values. Keep them with "name = …" and return them where the process ends`);
   return errors;
 }
@@ -152,7 +156,7 @@ const compared = (every, name) => every.flatMap((k) => [...(k.arms ?? []).map((a
 // A plain word that nothing sets or reads is text: "outcome = settled". One in the form of a name is left as one.
 function asText(ir, every, held) {
   const words = every.filter((s) => s.t === 'set' && /^[A-Za-z]+$/.test(s.values[0].value.name ?? '') && !/[a-z][A-Z]/.test(s.values[0].value.name));
-  const known = new Set([...held.keys(), ...every.flatMap((s) => [...setsOf(s), ...(s.t === 'loop' ? [s.item] : [])]), ...reads(ir, words).map((x) => x.split('.')[0])]);
+  const known = new Set([...held.keys(), ...takes(ir), ...every.flatMap((s) => [...setsOf(s), ...(s.t === 'loop' ? [s.item] : [])]), ...reads(ir, words).map((x) => x.split('.')[0])]);
   // a limit something is measured against is no text either
   const measured = new Set(every.flatMap((s) => [...(s.arms ?? []).map((a) => a.text), s.until]).flatMap((t) => (t && condition(t)?.parts) || []).filter((c) => /^[<>]/.test(c.op ?? '')).flatMap((c) => [c.lhs, c.rhs.replace(/^"|"$/g, '')]));
   for (const s of words) if (!known.has(s.values[0].value.name) && !measured.has(s.out)) s.values[0].value = { lit: s.values[0].value.name };
@@ -171,8 +175,9 @@ function asText(ir, every, held) {
   return errors;
 }
 
+const takes = (ir) => ir.starts.flatMap((s) => s.takes.map((x) => x.name));
 // Everything the outline reads, as written: "claim", "triage.rationale".
-function reads(ir, but = [], conditions = true) {
+export function reads(ir, but = [], conditions = true) {
   const out = [];
   for (const s of all(ir)) {
     if (!but.includes(s)) for (const x of s.values ?? []) out.push(...valueReads(x.value));

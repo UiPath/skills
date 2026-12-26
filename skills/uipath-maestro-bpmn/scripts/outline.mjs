@@ -132,6 +132,7 @@ export const says = (text) => { const m = /^(?:(.+?),\s*)?js:\s*(.+)$/.exec(text
 // a resource's name or folder may hold a pair of brackets of its own: [… -> Triage (Shared/[Fusion] Claims)]
 const TAG = /^(.*?\S)\s*\[((?:[^[\]]|\[[^[\]]*\])+)\]$/;
 const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(,?\s*one at a time)?$/i;
+const TYPES = { text: 'string', number: 'number', integer: 'integer', 'true or false': 'boolean', list: 'array', object: 'object', string: 'string', boolean: 'boolean', array: 'array', date: 'string' };
 const PHRASE = /^[A-Za-z][\w'-]*(?: [\w'-]+){1,4}$/;
 const PICK = /^ask\s+([A-Za-z_]\w*(?: [A-Za-z_]\w*){0,3})\s*:\s*([^:]*(?:,|\bor\b)[^:]*)$/i;
 const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <duration>, meanwhile", "every <duration>, meanwhile", "on message <name>", or "on <event> [element id]"';
@@ -161,7 +162,7 @@ export function parse(text) {
     if (each?.[1].includes(' ')) phrases.set(each[1], join(each[1]));
     if (m && !TAG.test(l.s) && (/^(true|false)$/.test(m[2]) || condition(m[2]))) flags.add(join(m[1]));
     // a field a person sees or fills in may be named in words too
-    for (const p of /^(show|ask) /.test(l.s) && !l.s.includes('=') ? spaced(l.s.replace(/^\w+ /, '')) : []) phrases.set(p, join(p));
+    for (const p of /^(show|ask|take) /.test(l.s) && !l.s.includes('=') && !TAG.test(l.s) ? spaced(l.s.replace(/^\w+ /, '').replace(/\([^)]*\)/g, '')) : []) phrases.set(p, join(p));
     above.push(l);
   }
   // "if years with us >= 3" reads a name in words too, unless it starts with something the process holds: "invoice total > 5"
@@ -207,9 +208,11 @@ export function parse(text) {
     if (bind && (opens || /^end\b/i.test(head))) bad(l, 'only a step can name a resource after "->"');
     if (opens) {
       if ((m = /^when\s+(.+)$/i.exec(head))) {
-        if (l.ind !== 0 || l !== lines[0]) { bad(l, 'the "when" line comes first, at the left margin, and only once'); kids(); return null; }
+        if (l.ind !== 0) { bad(l, 'a "when" line stands at the left margin'); kids(); return null; }
         if (!pin) bad(l, 'end the "when" line with its start element in square brackets, before the colon');
-        return { t: 'when', n: l.n, src: l.s, trigger: m[1].trim(), pin, at: 'start', steps: kids() };
+        const takes = taken(l), next = lines[i], on = next?.ind === 0 && /^when\b/i.test(next.s);
+        // with no steps of its own, it starts the steps of the "when" after it
+        return { t: 'when', n: l.n, src: l.s, trigger: m[1].trim(), label: short(m[1]), pin, at: 'start', takes, on, steps: on ? [] : kids() };
       }
       const h = /^(on|after|every)\b/i.test(head) && handler(l, head, pin);
       if (h) {
@@ -243,6 +246,7 @@ export function parse(text) {
         : 'unknown block; a sub-process is "group <Name>:"');
       kids(); return null;
     }
+    if (!pin && /^take\s/i.test(head)) { bad(l, '"take" goes right under a "when" line, before its steps, as "take <name>, <name> (integer)"'); kids(); return null; }
     // single lines: an end, a keyword, or a step tagged with its element
     if ((m = /^end(?::\s*(.+))?$/i.exec(head))) return { t: 'end', n: l.n, src: l.s, label: m[1] ? short(m[1]) : 'Done', pin: pin ?? KEYWORD_ELEMENT.end, at: 'end', ...returns(l), ...noKids(l) };
     if (!pin) {
@@ -351,6 +355,15 @@ export function parse(text) {
     for (let m; lines[i]?.ind > l.ind && (m = /^return\s+(.+)$/i.exec(lines[i].s)); i++) for (const n of named(m[1]).split(/\s*,\s*/).map(join)) { if (NAME.test(n)) names.push(n); else bad(lines[i], 'write "return" with the names of the values to give back, separated by commas; compute them in a step before'); }
     return names.length ? { returns: names } : {};
   }
+  // "take expense id, amount (number)" under a "when": what whoever starts the process hands over
+  function taken(l) {
+    const out = [];
+    for (let m; lines[i]?.ind > l.ind && !TAG.test(lines[i].s) && (m = /^take\s+(.+)$/i.exec(lines[i].s)); i++) for (const x of m[1].split(/\s*,\s*/)) {
+      const p = /^([A-Za-z_]\w*(?: [A-Za-z_]\w*){0,5})(?:\s+\(([a-z ]+)\))?$/i.exec(x), type = p?.[2] && TYPES[p[2].trim().toLowerCase()];
+      if (p && (!p[2] || type)) out.push({ name: join(p[1]), type }); else bad(lines[i], `write "take" with names separated by commas, each with its type after it when the request gives one: ${Object.keys(TYPES).slice(0, 5).map((t) => `(${t})`).join(', ')}`);
+    }
+    return out;
+  }
   function noKids(l, what = 'an end') { const k = block(l.ind); if (k.length) bad(l, `nothing may be indented under ${what}`); return {}; }
   function split(list) { return { steps: list.filter((k) => !isHandler(k) || k.anywhere), handlers: list.filter((k) => isHandler(k) && !k.anywhere) }; }
 
@@ -372,14 +385,19 @@ export function parse(text) {
     }
     return out;
   };
-  const when = top.find((k) => k.t === 'when');
-  if (!when && !errors.length) errors.push('the outline starts with a "when <trigger> [start element id]:" line');
+  const whens = top.filter((k) => k.t === 'when');
+  if (!whens.length && !errors.length) errors.push('the outline starts with a "when <trigger> [start element id]:" line');
   for (const k of top) if (k.t !== 'when' && !isHandler(k)) errors.push(`line ${k.n} "${k.src ?? ''}": everything but "on … anywhere:" handlers goes inside the "when" block`);
   // a handler in the "when" block, or at the left margin, covers the whole process: an event sub-process
-  const main = fold(when?.steps ?? []), anywhere = [...main.filter(isHandler), ...fold(top.filter(isHandler))].map((h) => Object.assign(h, { anywhere: true, at: 'eventStart' }));
-  const steps = main.filter((k) => !isHandler(k));
+  for (const w of whens) w.steps = fold(w.steps);
+  const anywhere = [...whens.flatMap((w) => w.steps.filter(isHandler)), ...fold(top.filter(isHandler))].map((h) => Object.assign(h, { anywhere: true, at: 'eventStart' }));
+  // the paths of the process: each has its steps, and one start or more that lead into them
+  const paths = []; let starts = [];
+  for (const w of whens) { const { steps, on, ...start } = w; starts.push(start); if (!on) { paths.push({ starts, steps: steps.filter((k) => !isHandler(k)) }); starts = []; } }
   // every handler, now that its place is known
   const walk = (list) => { for (const k of list) { if (isHandler(k)) settle(k); for (const x of ['steps', 'handlers']) if (k[x]) walk(k[x]); k.branches?.forEach(walk); k.arms?.forEach((a) => walk(a.steps)); } };
-  walk(steps); walk(anywhere);
-  return { trigger: when?.trigger ?? 'started manually', pin: when?.pin, n: when?.n, src: when?.src, steps, anywhere, errors };
+  paths.forEach((p) => walk(p.steps)); walk(anywhere);
+  return { paths, anywhere, errors };
 }
+// What the other scripts work on: the paths and handlers of the outline, with every start in one list.
+export const tree = (o, name, end = 'Done') => ({ name, end, paths: o.paths, starts: o.paths.flatMap((p) => p.starts), anywhere: o.anywhere, startTimes: [] });
