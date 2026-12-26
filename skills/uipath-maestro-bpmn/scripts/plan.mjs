@@ -1,6 +1,6 @@
 // What each step takes and gives, read from the outline and from what its resource declares. Pure: no network.
 import { all, ended, flat } from './elements.mjs';
-import { isActivity } from './recipes.mjs';
+import { isActivity, takesGiven } from './recipes.mjs';
 import { condition, valueReads } from './outline.mjs';
 
 const typeOf = (s) => s.el?.variantOf ?? s.el?.id;
@@ -9,9 +9,10 @@ const isForm = (s) => typeOf(s) === 'Actions.HITL', isScript = (s) => typeOf(s) 
 export const done = (s) => (isScript(s) && !!s.script) || (isHttp(s) && !!s.values?.some((x) => x.name === 'url'));
 // Every variable a step sets.
 export const setsOf = (s) => [...new Set([s.out, ...(s.sets ?? []).map((x) => x.name), ...(s.asks ?? [])].filter(Boolean))];
-// Where each result of a complete step goes: { name, base, from, type }; `from` null is the whole result.
+// Where each result of a step goes: { name, base, from, type }; `from` null is the whole result.
 export function lands(s) {
-  if (!s.uses && !done(s)) return [];
+  // what an open step will give isn't known, so its result is looked for under the name the process keeps it by
+  if (!s.uses && !done(s)) return s.t === 'task' && s.el && takesGiven(s.el) ? [...(s.out ? [{ name: s.out, base: 'result', from: s.keep === null ? null : s.out, whole: s.keep === null }] : []), ...(s.sets ?? []).filter((x) => x.name !== s.out).map((x) => ({ name: x.name, base: 'result', from: x.from, whole: x.from === null }))] : [];
   const base = s.uses ? (s.uses.kind === 'connector' ? 'response' : 'result') : isScript(s) ? 'result.response' : 'response.body';
   const gives = s.uses?.gives ?? {}, row = (name, from) => ({ name, base, from, type: from === null ? (isScript(s) ? undefined : 'object') : gives[from]?.type ?? gives[from] });
   const kept = (s.sets ?? []).map((x) => row(x.name, x.from));
@@ -296,6 +297,8 @@ export function plan(ir) {
         else if (t.required) (s.missing ??= []).push({ name: k, type: t.type, says: `${k} (${t.type}${t.help ? `: ${t.help}` : ''}${t.choices?.length ? `; one of ${t.choices.slice(0, 20).map((c) => `"${c}"`).join(', ')}` : t.lookup ? '; fixed text' : ''})` });
       }
     }
+    // nothing it takes is required, and it gets none of it: it would run on nothing
+    if (Object.keys(w.takes ?? {}).length && !s.values?.length && !s.missing) (ir.maybeEmpty ??= []).push(`${s.label}: gets nothing, and it takes ${list(w.takes)}`);
     if (!w.gives) { if (s.out) s.keep = null; continue; }
     const names = Object.keys(w.gives);
     for (const x of s.sets ?? []) if (names.length && !names.includes(x.from) && !names.includes(x.from.split('.')[0])) errors.push(`${at(x)}: "${w.name}" gives no "${x.from}"; it gives ${list(w.gives)}`);

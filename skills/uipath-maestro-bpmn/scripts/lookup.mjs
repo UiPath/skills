@@ -34,8 +34,8 @@ function best(rows, stems, tried = stems, max = 3) {
 const GENERIC = new Set('uipath microsoft google amazon apache cloud data api service services web http app apps platform online server business management connector for and of the events email mail 365'.split(' '));
 const MAIL = /\b(e-?mails?|mails?|mailbox|inbox)\b/i, MAILERS = new Set(['Gmail', 'Microsoft Outlook 365', 'Mail', 'Exchange Server']);
 const personal = (row) => /['’]s workspace$/i.test(row.Folder ?? '');
-// Every working connection is given, the only shared default first, so one the request names is never hidden. The user's own
-// personal ones are marked, since they are used only when the request names them; other people's are never given.
+// Every working shared connection is given, the only default first. The user's own personal ones are used only when the request
+// names them, so beside a shared one they are named apart from the choices (`own`); other people's are never given.
 function connections(rows, text, fabric, me) {
   const isMe = (r) => [me?.UserId, me?.Email].some((x) => x && String(x).toLowerCase() === String(r.Owner).toLowerCase());
   // a connection is its owner's identity, so a personal one is given only when it is surely the user's; when the user owns
@@ -48,9 +48,9 @@ function connections(rows, text, fabric, me) {
   const kinds = [...new Set(hits.map((r) => r.ConnectorName))].join(', '), on = hits.filter((r) => r.State === 'Enabled'), shared = on.filter((r) => !personal(r)), own = on.filter((r) => personal(r) && isMe(r)), left = !known && on.some(personal) ? 'personal ones not checked: their owner is unknown' : '';
   if (!on.length) return { rows: [], why: `the ${kinds} connections found have to be signed in again` };
   if (!shared.length && !own.length) return { rows: [], why: left ? `no shared ${kinds} connection works; ${left}` : `the only working ${kinds} connections are other people's personal ones` };
-  const main = shared.filter((r) => r.IsDefault === 'Yes'), first = main.length === 1 ? main : [], rest = shared.filter((r) => !first.includes(r)), n = shared.length + own.length;
+  const main = shared.filter((r) => r.IsDefault === 'Yes'), first = main.length === 1 ? main : [], rest = shared.filter((r) => !first.includes(r)), rows_ = shared.length ? [...first, ...rest] : own, n = rows_.length;
   const row = (r) => ({ name: r.Name, folder: r.Folder, ...(first.includes(r) ? { default: true } : {}), ...(personal(r) ? { personal: true } : {}), connector: r.ConnectorName, connectorKey: r.ConnectorKey, id: r.Id, folderKey: r.FolderKey });
-  return { rows: [...first, ...own, ...rest].slice(0, 10).map(row), why: [n > 1 ? `${n} ${kinds} connections to choose from` : '', left].filter(Boolean).join('; ') || undefined };
+  return { rows: rows_.slice(0, 10).map(row), ...(shared.length && own.length ? { own: own.map((r) => place({ name: r.Name, folder: r.Folder })) } : {}), why: [n > 1 ? `${n} ${kinds} connections to choose from` : '', left].filter(Boolean).join('; ') || undefined };
 }
 
 // Where a search looks: the tenant, and the process's own solution when it has one.
@@ -92,7 +92,7 @@ export function lookup(run, needs, solution, self) {
       const { rows: entities, why } = best([...seen.values()], p.stems, tried), c = rowsOf('Connection');
       if (!entities.length) return { rows: [], why: bad ? `not checked: ${bad.bad}` : why };
       const link = c.bad ? { rows: [], why: `not checked: ${c.bad}` } : connections(c.rows, '', true, me);
-      return link.rows.length ? { rows: entities.map((e) => ({ ...e, connections: link.rows })), why: [why, link.why].filter(Boolean).join('; ') || undefined } : link;
+      return link.rows.length ? { rows: entities.map((e) => ({ ...e, connections: link.rows })), ...(link.own ? { own: link.own } : {}), why: [why, link.why].filter(Boolean).join('; ') || undefined } : link;
     }
     const key = p.kind, a = rowsOf(key);
     if (a.bad) return { rows: [], why: `not checked: ${a.bad}` };
@@ -106,5 +106,5 @@ const place = (r) => (r.folder ? `${r.name} (${r.folder})` : r.name);
 export const need = (n, r) => ({
   step: n.step, id: n.id, type: n.asked ?? n.type, missing: kindOf(n.asked ?? n.type).noun,
   why: r.rows.length ? `not connected; ${r.why ? r.why + ', such as' : 'possible:'} ${r.rows.map(place).join(', ')}` : r.why ?? 'none found',
-  ...(n.sets ? { sets: n.sets } : {}), ...(n.given ? { given: n.given } : {}), ...(r.rows.length ? { found: r.rows } : {}),
+  ...(n.sets ? { sets: n.sets } : {}), ...(n.given ? { given: n.given } : {}), ...(r.rows.length ? { found: r.rows } : {}), ...(r.own ? { own: r.own } : {}),
 });

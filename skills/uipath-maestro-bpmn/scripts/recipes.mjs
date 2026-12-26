@@ -26,18 +26,22 @@ const standIn = (t) => (PLAIN.has(t.element) ? t.element : STAND_IN[t.element] ?
 // An unbound action: its own BPMN shape, with the type where connecting reads it.
 const unbound = (e, t, { id, name, pad = '  ' }) => `${pad}.plainTask(${q(id)}, { name: ${q(name)}, element: ${q(xml(standIn(t)))}, tags: { unboundType: ${q(e.variantOf ?? e.id)} } })`;
 // True when the step is written as a plain task standing for an unbound action.
-export const isUnbound = (e, t, at = 'step') => e.kind === 'action' && (at === 'end' || !native(e, t));
-const native = (e, t) => ['Actions.HITL', 'Orchestrator.StartJob', 'Orchestrator.StartAgentJob', 'BPMN.ScriptTask', 'Maestro.ReceiveMessageEvent'].includes(e.variantOf ?? e.id) || NATIVE.has(e.id);
+export const isUnbound = (e, t, at = 'step') => e.kind === 'action' && ((at === 'end' && !isSend(e)) || !native(e, t));
+const isSend = (e) => (e.variantOf ?? e.id) === 'Maestro.SendMessageEvent';
+const native = (e, t) => ['Actions.HITL', 'Orchestrator.StartJob', 'Orchestrator.StartAgentJob', 'BPMN.ScriptTask', 'Maestro.ReceiveMessageEvent', 'Maestro.SendMessageEvent'].includes(e.variantOf ?? e.id) || NATIVE.has(e.id);
 
-// A step: a task, a sub-process, or an intermediate event on the main path. o: { id, name, pad, outcomes, outcomeVar, timer, message, given, reference, outputVar }.
-// `given` is what the outline gives a step whose resource is still open, as source text; `takesGiven` says where that has a place.
+// What an internal message holds, as Studio Web writes it.
+const MESSAGE_SCHEMA = JSON.stringify({ $schema: 'http://json-schema.org/draft-07/schema#', type: 'object', properties: { Reference: { type: 'string', title: 'Reference' }, SpecificContent: { type: 'object', title: 'Item information' }, TimeToLive: { type: 'duration', title: 'Time to live' } }, required: ['Reference', 'name'] });
+// A step: a task, a sub-process, or an intermediate event on the main path. o: { id, name, pad, outcomes, outcomeVar, timer, message, given, keeps, reference, outputVar }.
+// `given` is what the outline gives a step whose resource is still open, and `keeps` where its results go, as source text; `takesGiven`
+// says which steps have a place for them.
 export const takesGiven = (e) => /^Orchestrator\.(Start\w+|Execute\w+|CreateQueueItem|CreateAndWaitForQueueItem)$/.test(e.variantOf ?? e.id) && (NATIVE.has(e.id) || ['Orchestrator.StartJob', 'Orchestrator.StartAgentJob'].includes(e.variantOf ?? e.id));
 export function stepLine(e, t, o) {
-  const { id, name, pad = '  ' } = o, i = q(id), n = `name: ${q(name)}`;
+  const { id, name, pad = '  ' } = o, i = q(id), n = `name: ${q(name)}`, kept = (o.keeps ?? []).map((x) => `, ${x}`).join('');
   if (e.kind === 'action') {
     switch (e.variantOf ?? e.id) {
-      case 'Orchestrator.StartAgentJob': return `${pad}.startAgent(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared'${o.given ? `, input: ${o.given}` : ''} })`;
-      case 'Orchestrator.StartJob': return `${pad}.startProcess(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared'${o.given ? `, input: ${o.given}` : ''} })`;
+      case 'Orchestrator.StartAgentJob': return `${pad}.startAgent(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared'${o.given ? `, input: ${o.given}` : ''}${kept} })`;
+      case 'Orchestrator.StartJob': return `${pad}.startProcess(${i}, { ${n}, process: ${q(UNBOUND)}, folder: 'Shared'${o.given ? `, input: ${o.given}` : ''}${kept} })`;
       // the quick form is complete as written; the action-app variant keeps its type for connecting, which binds an app
       case 'Actions.HITL': {
         const up = { ...(o.outcomeVar && o.shared ? { [o.outcomeVar]: '=Action' } : {}), ...o.form?.updates }, rows = (m) => Object.entries(m).map(([k, x]) => `${q(k)}: ${q(x)}`).join(', ');
@@ -45,8 +49,10 @@ export function stepLine(e, t, o) {
       }
       case 'BPMN.ScriptTask': return `${pad}.scriptTask(${i}, { ${n}, script: '' })`;
       case 'Maestro.ReceiveMessageEvent': return `${pad}.receiveMessage(${i}, { ${n}, message: ${q(o.message ?? name)}, reference: ${q(o.reference ?? '')}${o.outputVar ? `, outputVar: ${q(o.outputVar)}` : ''} })`;
+      // the engine sends nothing without a reference, and `validate` refuses it, so until there is one the event is a plain one
+      case 'Maestro.SendMessageEvent': return o.reference ? `${pad}.activity(${i}, ${q(e.id)}, { ${n}, context: { name: ${q(o.message ?? name)}, inputSchema: ${q(MESSAGE_SCHEMA)} }, inputs: { Reference: ${q(o.reference)}, SpecificContent: ${o.given ?? '{}'} } })` : `${pad}.intermediateThrowEvent(${i}, { ${n}, message: ${q(o.message ?? name)} })`;
     }
-    if (NATIVE.has(e.id)) return `${pad}.activity(${i}, ${q(e.id)}, { ${n}${e.version ? `, typeVersion: ${q(e.version)}` : ''}${o.given && takesGiven(e) ? `, inputs: ${o.given}` : ''} })`;
+    if (NATIVE.has(e.id)) return `${pad}.activity(${i}, ${q(e.id)}, { ${n}${e.version ? `, typeVersion: ${q(e.version)}` : ''}${o.given && takesGiven(e) ? `, inputs: ${o.given}` : ''}${kept} })`;
     return unbound(e, t, o);
   }
   if (PLAIN.has(t.element)) return `${pad}.plainTask(${i}, { ${n}, element: ${q(xml(t.element))} })`;
@@ -79,7 +85,7 @@ export const JOB = {
 const SELF_CONTAINED = new Set(['Actions.HITL', 'BPMN.ScriptTask', 'Intsvc.UnifiedHttpRequest', 'Maestro.ReceiveMessageEvent', 'Maestro.SendMessageEvent']);
 export const needsResource = (e) => e.kind === 'action' && !SELF_CONTAINED.has(e.variantOf ?? e.id);
 // What a step written complete but empty still needs before `check` passes, or null.
-export const blank = (e, t) => ({ 'BPMN.ScriptTask': 'no script yet', 'Intsvc.UnifiedHttpRequest': 'no URL yet', 'Maestro.ReceiveMessageEvent': 'no correlation reference yet' })[e.variantOf ?? e.id] ?? (t.element === 'bpmn:ScriptTask' ? 'no script yet' : null);
+export const blank = (e, t) => ({ 'BPMN.ScriptTask': 'no script yet', 'Intsvc.UnifiedHttpRequest': 'no URL yet', 'Maestro.ReceiveMessageEvent': 'no correlation reference yet', 'Maestro.SendMessageEvent': 'no correlation reference yet' })[e.variantOf ?? e.id] ?? (t.element === 'bpmn:ScriptTask' ? 'no script yet' : null);
 // True when the step is an activity, which may carry boundary handlers; an event may not.
 export const isActivity = (e, t) => e.kind === 'action' ? !['bpmn:IntermediateCatchEvent', 'bpmn:IntermediateThrowEvent'].includes(t.element) || isUnbound(e, t) : PLAIN.has(t.element) || ['bpmn:ScriptTask', 'bpmn:SubProcess'].includes(t.element);
 
@@ -96,9 +102,10 @@ export function startLine(e, t, o) {
   return null;
 }
 
-// An end of a path. An action end (a connector call or message as the last thing) is its unbound task, then a plain end.
+// An end of a path. An action end (a connector call as the last thing) is its unbound task, then a plain end.
 export function endLine(e, t, o) {
   const { id, name, pad = '  ' } = o, n = `name: ${q(name)}`;
+  if (isSend(e)) return `${pad}.endEvent(${q(id)}, { ${n}, message: ${q(o.message ?? name)} })`;
   if (e.kind === 'action') return `${unbound(e, t, { ...o, id: id + '_send' })}\n${pad}.endEvent(${q(id)}, { ${n} })`;
   const k = EV[t.def];
   if (!t.def) return `${pad}.endEvent(${q(id)}, { ${n}${o.returns ? `, payload: { type: 'BPMN.Variables', outputRows: ${JSON.stringify(o.returns)} }` : ''} })`;

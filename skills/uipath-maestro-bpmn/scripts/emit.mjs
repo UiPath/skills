@@ -143,6 +143,9 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       if (p.lhs && !types.has(p.lhs)) { if (/^-?\d/.test(p.rhs)) types.set(p.lhs, 'number'); else if (/^(true|false)$/.test(p.rhs)) types.set(p.lhs, 'boolean'); }
     }
   }
+  // an open step whose result is read by field gives all of it
+  const fielded = new Set(reads(ir).filter((x) => x.includes('.')).map((x) => x.split('.')[0]));
+  for (const s of all(ir)) if (s.t === 'task' && !s.uses && !done(s) && fielded.has(s.out)) s.keep = null;
   // what a step's own resource says about the values it takes and gives beats a guess from how they are read
   for (const s of all(ir)) for (const l of lands(s)) if (l.type) types.set(l.name, l.type);
   // code says what it works on and gives: a name it multiplies, divides or subtracts is a number, `return {` an object
@@ -269,7 +272,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // Where a step's results go: a variable the step owns takes the result as an output; one that another step also sets, or that
   // outlives the group or loop the step is in, belongs to the process and is updated.
   const outputs = (s, sid) => {
-    const job = s.uses?.kind === 'job', out = {}, up = {}, opts = [], own = (x, type) => vars.set(x, `  .var(${q(x)}, ${q(type ?? 'string')}, { elementId: ${q(sid)} })`);
+    const job = s.uses?.kind === 'job' || (!s.uses && !done(s) && !/Queue/.test(s.el.id)), out = {}, up = {}, opts = [], own = (x, type) => vars.set(x, `  .var(${q(x)}, ${q(type ?? 'string')}, { elementId: ${q(sid)} })`);
     const spare = (x) => { let y = `${x}Result`, n = 2; while (ids.has(y)) y = `${x}Result${n++}`; ids.add(y); return y; };
     for (const l of lands(s)) {
       const x = v(l.name), at = l.from === null ? '' : field(l.from);
@@ -330,7 +333,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       if (s.out) {
         if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Map([...(compared[s.out] ?? []), ...(s.buttons ?? [])].map((x) => [x.toLowerCase(), x]).reverse()).values()].reverse(); o.outcomes = vals.length > 1 ? vals : [...vals, vals.length ? opposite(vals[0], T.lang) ?? T.other : T.done]; o.outcomeVar = v(s.out); o.shared = shares(s); declare(s.out, o.shared ? '' : `, { elementId: ${q(sid)} }`); }
         else if ((s.el.variantOf ?? s.el.id) === 'Maestro.ReceiveMessageEvent' && !shares(s)) { o.outputVar = v(s.out); vars.set(o.outputVar, ''); }
-        else if (!s.uses && !done(s)) { declare(s.out); if (!needsResource(s.el)) ir.openValues.push(`${s.out} (set by "${s.label}")`); }
+        else if (!s.uses && !done(s) && !takesGiven(s.el)) { declare(s.out); if (!needsResource(s.el)) ir.openValues.push(`${s.out} (set by "${s.label}")`); }
       }
       if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL' && (s.shows || s.asks)) o.form = form(s, sid, items);
       timed(s, s.label, items); o.timer = s.timer;
@@ -341,15 +344,24 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       if (whole) for (const x of s.missing ?? []) ir.openValues.push(`${s.label}: ${x.says}`);
       if (whole) return handlers(again(whole, s.retry), s.handlers, ind, items);
       // what it is to be given stays with it: in the step where that has a place, else beside what it needs in the result file
-      if (s.values?.length && needsResource(s.el) && takesGiven(s.el)) o.given = object(s.values, items);
+      if (needsResource(s.el) && takesGiven(s.el)) {
+        if (s.values?.length) o.given = object(s.values, items);
+        // an agent or a queue item always has something to work on; a robot may not
+        else if (!s.tells?.length && /AgentJob|QueueItem/.test(s.el.id) && vars.size) ir.openValues.push(`${s.label}: nothing goes in yet; add what it works on`);
+        o.keeps = outputs(s, sid);
+      }
       if (needsResource(s.el)) unbound(s.label, s.el, sid, s.out && v(s.out), s.values?.length && !o.given ? Object.fromEntries(s.values.map((x) => [x.name, give(x.value, items)])) : undefined);
-      const own = (n) => (s.el.variantOf ?? s.el.id) === 'Maestro.ReceiveMessageEvent' && s.values?.find((x) => x.name.toLowerCase() === n)?.value, key = own('reference');
+      const sends = (s.el.variantOf ?? s.el.id) === 'Maestro.SendMessageEvent', own = (n) => (sends || (s.el.variantOf ?? s.el.id) === 'Maestro.ReceiveMessageEvent') && s.values?.find((x) => x.name.toLowerCase() === n)?.value, key = own('reference');
       if (key) o.reference = String(give(key, items));
-      if (own('message')?.lit) o.message = String(own('message').lit);
-      const empty = key ? null : blank(s.el, s.target); if (empty) { ir.openValues.push(`${s.label} (${empty})`); ir.blanks.push({ step: s.label, lacks: LACKS[empty] }); }
+      // what is sent may have a `message` in it: only one word is the name it is sent under
+      const called = own('message')?.lit, isName = called && !(sends && (s.message || /\s/.test(String(called))));
+      if (isName) o.message = String(called);
+      const content = sends ? (s.values ?? []).filter((x) => x.name.toLowerCase() !== 'reference' && !(isName && x.name.toLowerCase() === 'message')) : [];
+      if (content.length) o.given = object(content, items);
+      const empty = key ? null : blank(s.el, s.target); if (empty) { ir.openValues.push(`${s.label} (${empty}${/reference/.test(empty) ? ': add "reference = <a value both sides know>"' : ''})`); ir.blanks.push({ step: s.label, lacks: LACKS[empty] }); }
       return handlers(again(stepLine(s.el, s.target, o), s.retry), s.handlers, ind, items);
     }
-    if (s.t === 'end') { s._id = id(s.label, 'end'); if (needsResource(s.el)) unbound(s.label, s.el, s._id + '_send'); return endLine(s.el, s.target, { id: s._id, name: s.label, pad, returns: s.returns?.map((n) => back(n, items, s._id, s.returns)) }); }
+    if (s.t === 'end') { s._id = id(s.label, 'end'); if (needsResource(s.el)) unbound(s.label, s.el, s._id + '_send'); const empty = s.el.kind === 'action' && blank(s.el, s.target); if (empty) { ir.openValues.push(`${s.label} (${empty}: send it in a step before a plain end, with "reference = <a value both sides know>")`); ir.blanks.push({ step: s.label, lacks: LACKS[empty] }); } return endLine(s.el, s.target, { id: s._id, name: s.label, pad, returns: s.returns?.map((n) => back(n, items, s._id, s.returns)) }); }
     if (s.t === 'fork') return `${pad}.fork(${q((s._id = id('parallel', 'fork')))}, [\n${s.branches.map((b) => `${pad}  (b) => b\n${chain(b, ind + 2, items)},`).join('\n')}\n${pad}])`;
     if (s.t === 'race') {
       const rid = (s._id = id('wait for first', 'race'));
