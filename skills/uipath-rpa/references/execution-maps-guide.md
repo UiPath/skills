@@ -27,6 +27,11 @@ Use, in order:
 
 A clean `validate` + `build` does not prove runtime behavior. Silent failures that pass both include C# `//` in child/CDATA `InvokeCode` `Code` swallowing later code, `WriteTextFile` with explicit `Encoding` emitting a BOM, and stripped UIA `N*` `Version` failing only at runtime ([xaml/common-pitfalls.md](xaml/common-pitfalls.md)). For observable outputs (written files or entry-point out-arguments) with no external systems/UI, run exactly one `uip rpa run --skip-build`, then `cat` every output file; judge that chain in the report turn. Neither run nor output check gets another turn; the journey's gate and report rows ([execution-journeys-catalog.md](execution-journeys-catalog.md)) place them.
 
+Check these yourself, since both phases pass:
+
+- A settings or data file the project reads: neither phase opens it. In JSON, write every backslash of a path as `\\`, and parse each JSON file you wrote in the same call as `build`: `node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8').replace(/^\uFEFF/,''))" "<SETTINGS_FILE>"` prints nothing when the file parses. It misses a single backslash that makes another character: `"C:\temp"` parses, with a tab in the path.
+- A step that opens one item of a list the application shows in pages: it finds only the items of the page that is open. Have it go to the item's page first. When the workflow is run against the application, use an item beyond the first page.
+
 ## Sequential gates — never batch across these
 
 - Run `templates search` before `init` (Rule 2) only when the user names a template or domain pattern; use its result, including an `AskUserQuestion`, to choose `--template-package-id`.
