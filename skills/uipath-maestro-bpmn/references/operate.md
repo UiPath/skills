@@ -229,9 +229,19 @@ uip maestro bpmn debug-instances incidents <INSTANCE_ID> --output json
 <!--skill-flavor:debug-run:end-->
 
 <!--skill-flavor:offline-checks:start-->
-Never use `debug` as validation. `check`, `validate` and the local engine
-(`flow-debug`, which runs the compiled `.bpmn` on this machine with every
-service mocked) are the offline checks; `debug` executes against real services.
+Never use `debug` as validation: it executes against real services. `check` and `validate` are the
+offline checks. They prove structure, not behavior: a wrong branch or a retry loop that never ends
+passes both. Before the hand-off, trace each retry, timer and error path by hand, and say in the
+reply that behavior is unproven until a Maestro debug run.
+
+The local engine (`flow-debug`) runs the compiled `.bpmn` on this machine with every service mocked.
+It does not ship with `uip` or the builder SDK: use it only when `command -v flow-debug` finds it,
+and never install a package to get it. Force a step to fail with `--fail`:
+
+```bash
+flow-debug <Name>.bpmn --mock --virtual-time --no-journal --fail <ELEMENT_ID>
+```
+
 `flow-debug` does not model three runtime facts, so only a Maestro debug run proves them: loop
 iterator reads (it shows `loopCounter` 0-based and binds `itemVar` to the bare item), end-event
 output mapping (it reports a mapped output as undefined), and plain `=` expressions (it runs them
