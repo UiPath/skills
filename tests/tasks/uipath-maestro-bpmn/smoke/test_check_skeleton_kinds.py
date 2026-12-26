@@ -207,6 +207,12 @@ class TypedStepTests(unittest.TestCase):
         self.assertEqual(kinds.step_type(_step("userTask")), "bpmn:UserTask")
         self.assertIsNone(kinds.step_type(_step("task")))
 
+    def test_box_that_sets_a_value_needs_no_kind(self):
+        row = '<uipath:mapping><uipath:type value="BPMN.Variables" /><uipath:output name="x" var="x" /></uipath:mapping>'
+        self.assertEqual(kinds.step_type(_step("task", row)), "bpmn:Task")
+        self.assertEqual(kinds.check_types([("Set approved", "bpmn:Task")], self.TYPES), [])
+        self.assertIsNone(kinds.step_type(_step("task", "<uipath:mapping />")))
+
     def test_offered_types_pass_and_others_fail(self):
         offered = [("Review", "Actions.HITL"), ("Compute", "BPMN.ScriptTask"), ("Later", "bpmn:UserTask")]
         self.assertEqual(kinds.check_types(offered, self.TYPES), [])
