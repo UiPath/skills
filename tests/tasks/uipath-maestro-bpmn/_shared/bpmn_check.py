@@ -315,7 +315,7 @@ def tag_case_hint(root: ET.Element, local_name: str) -> str:
 
 
 def made_of(root: ET.Element) -> str:
-    """What the process has instead: each step and event by name, with its element. CI keeps no copy of the file."""
+    """What the process has instead: each step and event by name, with its element and the values it sets. CI keeps no copy of the file."""
     found = []
     for el in root.iter():
         tag = el.tag.rsplit("}", 1)[-1]
@@ -323,7 +323,8 @@ def made_of(root: ET.Element) -> str:
             kinds = [t.get("value") or "" for t in el.iter(f"{{{NS['uipath']}}}type")]
             kinds += [t.text or "" for t in el.iter(f"{{{NS['uipath']}}}tag") if t.get("key") == "unboundType"] + [el.get("stands-for") or ""]
             kind = next((k for k in kinds if k and k != "BPMN.Variables"), "")
-            found.append(f"{el.get('name') or el.get('id')!r} is {tag}" + (f" {kind}" if kind else ""))
+            sets = [f"{o.get('var')} = {(o.get('source') or '')[:80]}" for o in el.iter(f"{{{NS['uipath']}}}output") if o.get("custom") == "true" and o.get("var")]
+            found.append(f"{el.get('name') or el.get('id')!r} is {tag}" + (f" {kind}" if kind else "") + (f" ({'; '.join(sets)})" if sets else ""))
     return "; the process has: " + ", ".join(found)
 
 

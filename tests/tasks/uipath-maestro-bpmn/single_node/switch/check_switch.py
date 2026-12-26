@@ -11,6 +11,7 @@ from _shared.bpmn_check import (  # noqa: E402
     attr,
     elements,
     fail,
+    made_of,
     one_or_more,
     parse_bpmn,
     require_di_for_visible_elements,
@@ -41,7 +42,7 @@ def main() -> None:
         run = finished(process_run(root, {"quarter": quarter}), f"quarter {quarter}")
         got = run["outputs"].get("season")
         if got != season:
-            fail(f"quarter {quarter}: expected season {season!r}, the process returns {run['outputs']}")
+            fail(f"quarter {quarter}: expected season {season!r}, the process returns {run['outputs']}{made_of(root)}")
         if len(run["ends"]) != 1 or run["ends"][0] in ends:
             fail(f"quarter {quarter} ends at {run['ends']}, which is not an end of its own")
         ends[run["ends"][0]] = quarter
