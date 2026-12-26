@@ -8,7 +8,6 @@ canvas does not read the same way and must still fail.
 
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
 import sys
@@ -105,12 +104,19 @@ def test_simple_approval_still_rejects_wrong_end_mapping(tmp_path: Path, bad: st
     assert result.stderr.startswith("FAIL:")
 
 
+def test_simple_approval_accepts_an_end_that_works_the_decision_out(tmp_path: Path) -> None:
+    root = _copy(tmp_path, "simple_approval")
+    _edit(root, 'source="=js:vars.decisionValue"', "source=\"=js:vars.decisionValue === 'In review' ? 'in review' : 'approved'\"")
+    result = _run(SIMPLE_APPROVAL, root)
+    assert result.returncode == 0, result.stderr
+
+
 def test_simple_approval_still_requires_the_end_mapping(tmp_path: Path) -> None:
     root = _copy(tmp_path, "simple_approval")
     _edit(root, END_MAPPING, "")
     result = _run(SIMPLE_APPROVAL, root)
     assert result.returncode == 1
-    assert "expected an approved decision, the process returns ''" in result.stderr
+    assert "expected the decision 'approved', the process returns ''" in result.stderr
 
 
 def test_script_jint_accepts_js_end_mapping_and_start_scoped_inputs(tmp_path: Path) -> None:

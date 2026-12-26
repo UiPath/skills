@@ -122,3 +122,28 @@ def test_an_outcome_that_does_not_end_the_repeat_right_is_refused(tmp_path: Path
     result = grade(tmp_path, body)
     assert result.returncode == 1, result.stdout
     assert says in result.stdout + result.stderr
+
+
+def test_a_reply_that_was_never_good_counts_as_known_at_the_deadline(tmp_path: Path) -> None:
+    """The deadline sets a flag of its own, and the escalation runs because the reply's flag is still false."""
+    flags = until(overdue="true").replace("name='outcome' source='=js:true' var='outcome'", "name='gone' source='=js:true' var='gone'")
+    result = grade(tmp_path, flags.replace('vars.outcome != "waiting"', 'vars.outcome == "accepted" || vars.gone == true'))
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+ERROR_NET = (
+    '<b:subProcess id="net" triggeredByEvent="true"><b:startEvent id="caught"><b:errorEventDefinition/></b:startEvent>'
+    '<b:{kind} id="escalate"/><b:endEvent id="overdue"/>' + flow("caught", "escalate", "overdue") + "</b:subProcess>"
+)
+
+
+@pytest.mark.parametrize("kind, code", [("serviceTask", 0), ("task", 1)])
+def test_a_deadline_that_raises_an_error_escalates_where_it_is_caught(tmp_path: Path, kind: str, code: int) -> None:
+    body = (
+        race("<b:timeDate>=vars.dueDate</b:timeDate>")
+        .replace('<b:sendTask id="escalate"/>', "").replace('<b:endEvent id="overdue"/>', '<b:endEvent id="missed"><b:errorEventDefinition/></b:endEvent>')
+        .replace(flow("g", "late", "escalate", "overdue"), flow("g", "late", "missed"))
+    )
+    result = grade(tmp_path, body + ERROR_NET.replace("{kind}", kind))
+    assert result.returncode == code, result.stdout + result.stderr
+    assert code == 0 or "no escalation" in result.stdout + result.stderr

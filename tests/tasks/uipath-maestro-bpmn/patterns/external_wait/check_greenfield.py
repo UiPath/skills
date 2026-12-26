@@ -15,10 +15,13 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "_shared"))
 
 from bpmn_assertions import BPMN_NS, fail, load_bpmn  # noqa: E402
 from bpmn_check import made_of  # noqa: E402
+
+from _shared.process_run import process_run  # noqa: E402
 
 DI_NS = "http://www.omg.org/spec/BPMN/20100524/DI"
 BPMN = "VendorDocs/VendorDocs.bpmn"
@@ -45,7 +48,12 @@ def literal(text: str):
 
 def holds(condition: str, known: dict) -> bool | None:
     """Whether a condition is true with the values known so far; None when that can't be told."""
-    found = TEST.fullmatch(re.sub(r"^=(js:)?", "", condition.strip()))
+    condition = re.sub(r"^=(js:)?", "", condition.strip())
+    for joined, decides in (("||", True), ("&&", False)):
+        if joined in condition and "(" not in condition:
+            parts = [holds(part, known) for part in condition.split(joined)]
+            return decides if decides in parts else None if None in parts else not decides
+    found = TEST.fullmatch(condition.strip())
     if not found or found[2] not in known:
         return None
     value, against = known[found[2]], literal(found[4]) if found[4] else None
@@ -180,6 +188,20 @@ def works(graph: Graph, nodes: set[str]) -> bool:
     return any(graph.kind(n) in WORK for n in nodes)
 
 
+def when_late(root, graph: Graph, event: str) -> tuple[list[str], set[str]] | None:
+    """Run the process with the deadline coming first: the work done from then on, and where it ends.
+
+    None when the paper run can't show it, as for a timer that starts a sub-process of its own.
+    """
+    name = " ".join(graph.name(event).split())
+    run = process_run(root, fire=(f"^{re.escape(name)}$",))
+    if run.get("failed") or name not in run["visited"] or not run["ends"]:
+        return None
+    then = run["visited"][run["visited"].index(name) + 1 :]
+    does = {" ".join(graph.name(n).split()) for n in graph.by_id if graph.kind(n) in WORK and graph.kind(n) != "subProcess"}
+    return [step for step in then if step in does], set(run["ends"])
+
+
 def ends_named(graph: Graph, nodes: set[str]) -> set[str]:
     return {graph.name(n) for n in nodes if graph.kind(n) == "endEvent"}
 
@@ -219,11 +241,16 @@ def main() -> None:
     late: set[str] = set()
     for event, _, _ in deadlines:
         late |= graph.after(event)
-    if not works(graph, late):
-        fail("no escalation runs after the deadline")
+    runs = [when_late(root, graph, event) for event, _, _ in deadlines]
+    ran = all(runs)
+    if not (any(did for did, _ in runs) if ran else works(graph, late)):
+        fail(f"no escalation runs after the deadline; what can come after it: {sorted(f'{graph.name(n)} ({graph.kind(n)})' for n in late)}{made_of(root)}")
     reached = {to for targets in graph.out.values() for to in targets}
     top = {n for n in reached if graph.kind(n) == "endEvent" and local(graph.parent[graph.by_id[n]]) == "process"}
     overdue, received = ends_named(graph, late), ends_named(graph, top - late)
+    if ran:
+        overdue = set().union(*(ends for _, ends in runs))
+        received = {" ".join(name.split()) for name in ends_named(graph, top)} - overdue
     if not overdue or not received or overdue & received:
         fail(f"the two endings are not told apart: after the deadline {sorted(overdue)}, else {sorted(received)}")
 

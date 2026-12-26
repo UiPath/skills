@@ -17,8 +17,8 @@ reference:
 
 initial_prompt: |
   Build a BPMN process called "ComputedJsBpmn" that works out which rows of a big table
-  one worker handles. It takes `offset`, the worker's number counted from 0, and
-  `rowsPerShard`, how many rows each worker gets. It returns `startRow` and
+  one worker handles. It takes two numbers: `offset` says which worker it is, counted
+  from 0, and `rowsPerShard` says how many rows each worker gets. It returns `startRow` and
   `endRow`, the first and last row of that worker, with rows counted from 0. Worker
   3 with 100 rows each gets rows 300 to 399.
 
