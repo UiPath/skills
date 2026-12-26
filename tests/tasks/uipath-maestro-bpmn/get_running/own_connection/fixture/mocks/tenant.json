@@ -1,3 +1,4 @@
 {
-  "own_connection": "uipath-salesforce-slack"
+  "own_connection": "uipath-salesforce-slack",
+  "shared_from": "uipath-maestro-flow"
 }

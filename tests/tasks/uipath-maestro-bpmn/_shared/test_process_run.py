@@ -156,6 +156,16 @@ def test_a_person_nobody_answers_for_presses_the_first_button() -> None:
     assert process_run(person())["outputs"] == {"total": "Done"}
 
 
+def test_a_field_left_empty_does_not_stop_the_run() -> None:
+    text = ET.tostring(person("Approve"), encoding="unicode")
+    text = text.replace('"fields":[]', '"fields":[{"id":"comment","type":"string","direction":"output"}]').replace("=result.Action", "=comment")
+    root = ET.fromstring(text)
+    assert process_run(root)["outputs"] == {"total": ""}
+    assert process_run(root, steps={"manager": "({Action: 'Approve', comment: 'ok'})"})["outputs"] == {"total": "ok"}
+    with pytest.raises(SystemExit):
+        finished(process_run(ET.fromstring(text.replace('"id":"comment"', '"id":"remark"'))), "a field the form does not have")
+
+
 def test_a_form_without_a_way_to_say_no_fails() -> None:
     with pytest.raises(SystemExit, match="no way to say no"):
         decide(person("Approve", "Other"), "manager", False)

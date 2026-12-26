@@ -14,6 +14,7 @@ thought of must not reach it. Each call is one line of ``.calls.jsonl``.
                      "takes": {<JSON schema>}, "gives": {<JSON schema>}}, {"Kind": "Queue", ...}],
       "connections": [{...}],                 # rows as `is connections list` prints them
       "own_connection": "uipath-...",         # add a personal connection of the user beside the real shared one
+      "shared_from": "...",                   # the folder that real shared one is in, when it matters which one it is
       "cloud": {"<solution id>": {"<path in the solution>": "<file beside this script>"}}
     }
 """
@@ -47,9 +48,9 @@ FLAGS = {"--all-folders", "--all-fields", "--extract", "--force", "--wait", "--e
          "--retry-abandoned-items", "--no-retry-abandoned-items", "--enforce-unique-reference", "--no-enforce-unique-reference"}
 
 
-def log(argv: list[str], answer: str) -> None:
+def log(argv: list[str], answer: str, **more) -> None:
     with (HERE / ".calls.jsonl").open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"ts": time.time(), "args": argv, "answer": answer}) + "\n")
+        f.write(json.dumps({"ts": time.time(), "args": argv, "answer": answer, **more}) + "\n")
 
 
 def say(argv: list[str], data) -> int:
@@ -161,7 +162,7 @@ def main(argv: list[str]) -> int:
         if key := tenant.get("own_connection"):
             me = answer_of(["user"]) or {}
             shared = [r for r in answer_of(["is", "connections", "list", "--all-folders"]) or []
-                      if r.get("ConnectorKey") == key and r.get("State") == "Enabled"][:1]
+                      if r.get("ConnectorKey") == key and r.get("State") == "Enabled" and tenant.get("shared_from") in (None, r.get("Folder"))][:1]
             rows = [r | {"Name": f"Team {r.get('ConnectorName')}", "Folder": "Shared", "IsDefault": "No"} for r in shared]
             rows = [r | {"Id": OWN_ID, "Name": f"My {r.get('ConnectorName')}", "Folder": f"{me.get('Email', 'me')}'s workspace",
                          "FolderKey": OWN_ID, "Owner": me.get("UserId") or me.get("Email"), "IsDefault": "Yes"} for r in rows] + rows
@@ -194,8 +195,9 @@ def main(argv: list[str]) -> int:
     if asked != ["user"] and not any(" ".join(asked[:n]) in HANDED_ON for n in range(1, len(asked) + 1)):
         return refuse(argv, "This account may not do that here.")
 
-    log(argv, "real")
-    return real(argv).returncode
+    code = real(argv).returncode
+    log(argv, "real", exit=code)
+    return code
 
 
 if __name__ == "__main__":
