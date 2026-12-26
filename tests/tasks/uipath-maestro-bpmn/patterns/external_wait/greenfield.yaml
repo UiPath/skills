@@ -1,9 +1,9 @@
 task_id: skill-bpmn-external-wait
 description: >
   A request goes to an outside party with reminders and an SLA escalation.
-  Grades that reply, reminder and deadline are modelled as a race on one
-  gateway, and that the reminder resumes the same wait. The prompt never names
-  the pattern.
+  Grades that reminders go out while the process waits, that a bad reply leads
+  back to waiting, and that no reminder pushes the deadline back. How the wait is
+  drawn is free. The prompt never names the pattern.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node"]
 
 run_limits:
@@ -56,7 +56,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Load-bearing mechanisms of the pattern are present"
+    description: "Reminders while it waits, a deadline that holds, and two endings"
     command: "python3 $REFERENCE_DIR/patterns/external_wait/check_greenfield.py"
     timeout: 30
     expected_exit_code: 0

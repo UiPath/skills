@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="VendorDocs" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="reply" name="reply" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="verdict" name="verdict" type="string" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="A document is needed">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="10c54400-9d0a-4f0b-b691-7a2dc91f5e49" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_askVendorForTheDocument</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="askVendorForTheDocument" name="Ask vendor for the document">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_askVendorForTheDocument</bpmn:incoming>
+      <bpmn:outgoing>Flow_askVendorForTheDocument_waitForTheDocument</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:subProcess id="waitForTheDocument" name="Wait for the document">
+      <bpmn:incoming>Flow_askVendorForTheDocument_waitForTheDocument</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForTheDocument_documentReceived</bpmn:outgoing>
+      <bpmn:startEvent id="waitForTheDocument_start">
+        <bpmn:outgoing>Flow_waitForTheDocument_start_waitForVendorReply</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:receiveTask id="waitForVendorReply" name="Wait for vendor reply">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.WaitForEvent</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_waitForTheDocument_start_waitForVendorReply</bpmn:incoming>
+        <bpmn:incoming>Flow_verdictIsAccept_waitForVendorReply</bpmn:incoming>
+        <bpmn:outgoing>Flow_waitForVendorReply_checkTheDocument</bpmn:outgoing>
+      </bpmn:receiveTask>
+      <bpmn:boundaryEvent id="every3Days" name="Every 3 days" cancelActivity="false" attachedToRef="waitForVendorReply">
+        <bpmn:outgoing>Flow_every3Days_sendVendorANudge</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/P3D</bpmn:timeCycle>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:sendTask id="sendVendorANudge" name="Send vendor a nudge">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_every3Days_sendVendorANudge</bpmn:incoming>
+        <bpmn:outgoing>Flow_sendVendorANudge_every3DaysDone</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="every3DaysDone">
+        <bpmn:incoming>Flow_sendVendorANudge_every3DaysDone</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:userTask id="checkTheDocument" name="Check the document">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"66b67396-f3f9-5fb2-9a70-7b8092ff86ef","fields":[{"id":"reply","label":"Reply","type":"string","direction":"input","binding":"vars.reply"}],"outcomes":[{"id":"accept","name":"accept","type":"string","isPrimary":true,"action":"Continue"},{"id":"reject","name":"reject","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="66b67396-f3f9-5fb2-9a70-7b8092ff86ef" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"reply":"vars.reply"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Check the document" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"reply":{"type":"string","title":"Reply"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"reply":"=js:vars.reply"}]]></uipath:input>
+            <uipath:output name="verdict" type="string" source="=Action" var="verdict" custom="true" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_waitForVendorReply_checkTheDocument</bpmn:incoming>
+        <bpmn:outgoing>Flow_checkTheDocument_verdictIsAccept</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:exclusiveGateway id="verdictIsAccept" name="Verdict is accept?" default="Flow_verdictIsAccept_waitForVendorReply">
+        <bpmn:incoming>Flow_checkTheDocument_verdictIsAccept</bpmn:incoming>
+        <bpmn:outgoing>Flow_verdictIsAccept_waitForVendorReply</bpmn:outgoing>
+        <bpmn:outgoing>Flow_verdictIsAccept_waitForTheDocument_end</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="waitForTheDocument_end">
+        <bpmn:incoming>Flow_verdictIsAccept_waitForTheDocument_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_waitForTheDocument_start_waitForVendorReply" sourceRef="waitForTheDocument_start" targetRef="waitForVendorReply" />
+      <bpmn:sequenceFlow id="Flow_every3Days_sendVendorANudge" sourceRef="every3Days" targetRef="sendVendorANudge" />
+      <bpmn:sequenceFlow id="Flow_sendVendorANudge_every3DaysDone" sourceRef="sendVendorANudge" targetRef="every3DaysDone" />
+      <bpmn:sequenceFlow id="Flow_waitForVendorReply_checkTheDocument" sourceRef="waitForVendorReply" targetRef="checkTheDocument" />
+      <bpmn:sequenceFlow id="Flow_checkTheDocument_verdictIsAccept" sourceRef="checkTheDocument" targetRef="verdictIsAccept" />
+      <bpmn:sequenceFlow id="Flow_verdictIsAccept_waitForVendorReply" name="Again" sourceRef="verdictIsAccept" targetRef="waitForVendorReply" />
+      <bpmn:sequenceFlow id="Flow_verdictIsAccept_waitForTheDocument_end" name="Done" sourceRef="verdictIsAccept" targetRef="waitForTheDocument_end">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.verdict == "accept"</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent cancelActivity="true" id="onTimeout14Days" name="On timeout 14 days" attachedToRef="waitForTheDocument">
+      <bpmn:outgoing>Flow_onTimeout14Days_escalateToCompliance</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P14D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="escalateToCompliance" name="Escalate to compliance">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onTimeout14Days_escalateToCompliance</bpmn:incoming>
+      <bpmn:outgoing>Flow_escalateToCompliance_documentOverdue</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="documentOverdue" name="Document overdue">
+      <bpmn:incoming>Flow_escalateToCompliance_documentOverdue</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="documentReceived" name="Document received">
+      <bpmn:incoming>Flow_waitForTheDocument_documentReceived</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_askVendorForTheDocument" sourceRef="Event_start" targetRef="askVendorForTheDocument" />
+    <bpmn:sequenceFlow id="Flow_askVendorForTheDocument_waitForTheDocument" sourceRef="askVendorForTheDocument" targetRef="waitForTheDocument" />
+    <bpmn:sequenceFlow id="Flow_onTimeout14Days_escalateToCompliance" sourceRef="onTimeout14Days" targetRef="escalateToCompliance" />
+    <bpmn:sequenceFlow id="Flow_escalateToCompliance_documentOverdue" sourceRef="escalateToCompliance" targetRef="documentOverdue" />
+    <bpmn:sequenceFlow id="Flow_waitForTheDocument_documentReceived" sourceRef="waitForTheDocument" targetRef="documentReceived" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_askVendorForTheDocument" bpmnElement="askVendorForTheDocument"><dc:Bounds x="256" y="100" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_checkTheDocument" bpmnElement="checkTheDocument"><dc:Bounds x="712" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_documentOverdue" bpmnElement="documentOverdue"><dc:Bounds x="1566" y="100" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_documentReceived" bpmnElement="documentReceived"><dc:Bounds x="1470" y="100" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_escalateToCompliance" bpmnElement="escalateToCompliance"><dc:Bounds x="1662" y="100" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="160" y="100" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_every3Days" bpmnElement="every3Days"><dc:Bounds x="584" y="222" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_every3DaysDone" bpmnElement="every3DaysDone"><dc:Bounds x="1174" y="160" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onTimeout14Days" bpmnElement="onTimeout14Days"><dc:Bounds x="895" y="282" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_sendVendorANudge" bpmnElement="sendVendorANudge"><dc:Bounds x="1270" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_verdictIsAccept" bpmnElement="verdictIsAccept"><dc:Bounds x="872" y="160" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_waitForTheDocument" bpmnElement="waitForTheDocument" isExpanded="true"><dc:Bounds x="416" y="100" width="994" height="200" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_waitForTheDocument_end" bpmnElement="waitForTheDocument_end"><dc:Bounds x="982" y="160" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_waitForTheDocument_start" bpmnElement="waitForTheDocument_start"><dc:Bounds x="456" y="160" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_waitForVendorReply" bpmnElement="waitForVendorReply"><dc:Bounds x="552" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_askVendorForTheDocument_waitForTheDocument" bpmnElement="Flow_askVendorForTheDocument_waitForTheDocument"><di:waypoint x="356" y="140" /><di:waypoint x="416" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_checkTheDocument_verdictIsAccept" bpmnElement="Flow_checkTheDocument_verdictIsAccept"><di:waypoint x="812" y="200" /><di:waypoint x="872" y="185" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_escalateToCompliance_documentOverdue" bpmnElement="Flow_escalateToCompliance_documentOverdue"><di:waypoint x="1662" y="140" /><di:waypoint x="1602" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_askVendorForTheDocument" bpmnElement="Flow_Event_start_askVendorForTheDocument"><di:waypoint x="196" y="118" /><di:waypoint x="256" y="140" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_every3Days_sendVendorANudge" bpmnElement="Flow_every3Days_sendVendorANudge"><di:waypoint x="620" y="240" /><di:waypoint x="1270" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_onTimeout14Days_escalateToCompliance" bpmnElement="Flow_onTimeout14Days_escalateToCompliance"><di:waypoint x="931" y="300" /><di:waypoint x="1662" y="140" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_sendVendorANudge_every3DaysDone" bpmnElement="Flow_sendVendorANudge_every3DaysDone"><di:waypoint x="1270" y="200" /><di:waypoint x="1210" y="178" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_verdictIsAccept_waitForTheDocument_end" bpmnElement="Flow_verdictIsAccept_waitForTheDocument_end"><di:waypoint x="922" y="185" /><di:waypoint x="982" y="178" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_verdictIsAccept_waitForVendorReply" bpmnElement="Flow_verdictIsAccept_waitForVendorReply"><di:waypoint x="872" y="185" /><di:waypoint x="652" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_waitForTheDocument_documentReceived" bpmnElement="Flow_waitForTheDocument_documentReceived"><di:waypoint x="1410" y="200" /><di:waypoint x="1470" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_waitForTheDocument_start_waitForVendorReply" bpmnElement="Flow_waitForTheDocument_start_waitForVendorReply"><di:waypoint x="492" y="178" /><di:waypoint x="552" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_waitForVendorReply_checkTheDocument" bpmnElement="Flow_waitForVendorReply_checkTheDocument"><di:waypoint x="652" y="200" /><di:waypoint x="712" y="200" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
