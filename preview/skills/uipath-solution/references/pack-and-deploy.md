@@ -385,6 +385,15 @@ uip solution deploy config link config.json MyQueue \
 
 The two flags cannot combine (exit `3`, file unchanged); they affect existing deployments only. Relinking without a flag resets deletion to keep; `Data.LinkedTo.DeleteInstalledCopy` reports the written value. A missing key is sent as `false` without changing the file. Newer servers do not ask consent for an explicit link choice; older behavior is in [When a deploy would permanently delete resources](#when-a-deploy-would-permanently-delete-resources).
 
+**Check for connections that share a name before linking one.** A link carries a name and a folder, not a connection ID. A new Integration Service connection is named after the user's email unless someone renames it. Connections of different connectors can share a name: the server tells them apart. Two connections of the same connector with the same name in the same folder are ambiguous: the link does not say which one it means.
+
+List the target folder with `uip is connections list --folder-path "<FOLDER_PATH>" --refresh --output json`. If another row has the same `ConnectorKey` and the same `Name` (ignoring case) as the link target, do not deploy yet. Tell the user, and ask which one to use and which to rename, because other deploy configs may link it by its current name. Then rename it and link the one they chose:
+
+```bash
+uip is connections rename "<CONNECTION_ID>" --name "<NEW_NAME>" --output json
+uip solution deploy config link config.json "<RESOURCE>" --name "<NEW_NAME>" --folder-path "<FOLDER_PATH>" --output json
+```
+
 Four link refusals; `5028` and `5002` stop before installation but retain a pending draft with `ErrorCode: invalid_argument`, `Retry: RetryWillNotFix` (see [A deploy that stops in `Draft`](#a-deploy-that-stops-in-draft)):
 
 - **Error `5028`** (`'<name>' cannot be kept: it has the same name as the installed copy in the solution folder…`): a kept copy already holds the link target's name — this link keeps its own copy and targets its name, or another same-kind resource keeps a copy with that name in the same folder. The second case fires even when this link deletes its own copy, so `--delete-installed-copy` on this link does not help there. Delete the copy that holds the name (`deploy config link <file> <resource> --name <existing> --delete-installed-copy` on the link that keeps it), or link a target with a different name, then rerun.
