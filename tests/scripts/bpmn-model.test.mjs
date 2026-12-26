@@ -184,7 +184,9 @@ else if (a[0] === "is") say([{ Id: "c1", Name: "Team Slack", ConnectorKey: "uipa
 else if (a[0] === "solution" && a[1] === "download") {
   if (process.env.FAKE_CLOUD === "down") { console.log(JSON.stringify({ Result: "Failure", Message: "timed out", Instructions: "Try again." })); process.exit(1); }
   if (!process.env.FAKE_CLOUD) { console.log(JSON.stringify({ Result: "Failure", Message: "Failed to download solution", Instructions: "Studio Web API returned 404" })); process.exit(1); }
-  const dir = path.join(a[a.indexOf("-d") + 1], "Claims"); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, "Claims.bpmn"), process.env.FAKE_CLOUD); say({});
+  const dir = path.join(a[a.indexOf("-d") + 1], "Claims"); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, "..", "S.uipx"), "{}"); fs.writeFileSync(path.join(dir, "Claims.bpmn"), process.env.FAKE_CLOUD);
+  for (const [f, x] of Object.entries(JSON.parse(process.env.FAKE_FILES || "{}"))) { const to = path.join(dir, "..", f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, x); }
+  say({});
 }
 else if (cmd === "maestro bpmn compile" && process.env.FAKE_COMPILE_HANGS) setTimeout(() => {}, 20000);
 else if (cmd === "maestro bpmn compile") { if (process.env.FAKE_COMPILE_FAILS) { console.error("cannot compile"); process.exit(1); } fs.writeFileSync(a[a.indexOf("-o") + 1], process.env.FAKE_BUILT || "<built/>"); }
@@ -2048,4 +2050,21 @@ test("what upload.mjs put in Studio Web is not taken for an edit there by the ne
   assert.equal(s.finish([], { ...ON, FAKE_BUILT: "<three/>", FAKE_CLOUD: "<edited/>" }).json().stage, "cloud");
   const r = s.finish([], { ...ON, FAKE_BUILT: "<three/>", FAKE_CLOUD: "<two/>" });
   assert.equal(r.code, 0, r.out);
+});
+
+test("upload also stops for another project's file, and names the resources that differ", posix, (t) => {
+  const s = sandbox(t), old = join(s.work, "Old"), put = (f, x) => { mkdirSync(dirname(join(old, f)), { recursive: true }); writeFileSync(join(old, f), x); };
+  put("Old.uipx", '{"SolutionId":"s1"}'); put("Claims/Claims.bpmn", "<a/>"); put("Robot/Main.xaml", "<one/>"); put("Robot/project.json", '{"a":1,"b":2}'); put("resources/q.json", "{}");
+  const files = { "Robot/Main.xaml": "<one/>", "Robot/project.json": '{ "b": 2, "a": 1 }', "resources/q.json": "{}", "Claims/operate.json": "[]", "SolutionStorage.json": "{}" };
+  const up = (over = {}, args = []) => s.plain(["--solution", "Old", ...args], { FAKE_CLOUD: "<a/>", FAKE_FILES: JSON.stringify({ ...files, ...over }) }, "", "upload.mjs");
+  const same = up({}, ["--check"]);
+  assert.equal(same.json().same, true, "what Studio Web writes itself, or only lays out again, is no difference");
+  assert.equal(same.json().alsoDifferent, undefined);
+  assert.deepEqual(up({ "Robot/Main.xaml": "<two/>", "Robot/New.xaml": "<n/>" }).json().differences.sort(), ['"Robot/Main.xaml": it is not the same', '"Robot/New.xaml": it is only there']);
+  assert.deepEqual(up({ "Other/project.uiproj": "{}", "Other/Main.xaml": "<n/>" }).json().differences, ['"Other": the project is only there']);
+  assert.doesNotMatch(s.calls(), /^solution upload/m);
+  put("Robot/Main.xaml", "<three/>");
+  const r = up({ "resources/q.json": '{"x":1}' });
+  assert.equal(r.code, 0, "the file there is the one the change here started from");
+  assert.deepEqual(r.json().alsoDifferent, ["resources/q.json"]);
 });

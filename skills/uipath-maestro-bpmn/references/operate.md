@@ -108,7 +108,7 @@ A project initialized with `--skip-solution-registration` has no solution, and u
 Beside it, create the solution `"<SolutionName>"` for a BPMN project with the `uipath-solution` skill (pick a free name: a solution created over an existing one empties its `Projects`), `cd <SolutionName>`, import the BPMN project `<project-path>` with the `uipath-solution` skill, `<project-path>` relative to that folder (for example `../A/B`), and upload the solution.
 Ask before doing this when the user named the project's path, because the uploaded copy lives in the new solution folder, not at that path.
 When the solution declares resource dependencies, refresh them with the `uipath-solution` skill and confirm the generated resource files match.
-The script compares the two copies first and uploads nothing when that would erase a change made in Studio Web, or when it cannot compare them. `uip solution upload` replaces the copy unseen, so never run it yourself.
+The script compares the two copies first and uploads nothing when that would erase a change made in Studio Web, or when it cannot compare them. Resources of the solution that differ are only listed, in `alsoDifferent`: tell the user about the ones you did not change. `uip solution upload` replaces the copy unseen, so never run it yourself.
 With `--check` it only compares: run that before you change a project in a solution this run did not create, and before a debug or eval run of one, because those upload too.
 
 **Consent.** Modelling a process includes the upload that shows it, so upload without asking when the solution was made for it in this conversation, unless the request forbids an upload.
