@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "_shared"))
 
 from bpmn_assertions import BPMN_NS, fail, load_bpmn  # noqa: E402
+from bpmn_check import made_of  # noqa: E402
 
 DI_NS = "http://www.omg.org/spec/BPMN/20100524/DI"
 BPMN = "VendorDocs/VendorDocs.bpmn"
@@ -204,7 +205,8 @@ def main() -> None:
     nudges = [t for t in timers if t[2]]
     deadlines = [t for t in timers if not t[2]]
     if not any(works(graph, graph.after(event, frozenset({reply}))) for event, _, _ in nudges):
-        fail("no reminder goes out while the process keeps waiting")
+        seen = [f"{graph.name(e)} ({'the wait goes on' if on else 'the wait ends'})" for e, _, on in timers]
+        fail(f"no reminder goes out while the process keeps waiting; timers while it waits: {seen}{made_of(root)}")
     if not deadlines:
         fail(f"nothing ends the wait when the deadline passes; while it waits these run: {[graph.name(e) for e, _, _ in timers]}")
     for event, on, _ in deadlines:

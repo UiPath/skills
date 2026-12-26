@@ -50,7 +50,11 @@ const base = (at) => ({ vars, iterator: at.iterator, metadata: {}, Error: at.err
 
 function script(node, at) {
   const code = kids(node, 'script').map((s) => s.text).join('\n');
-  if (!code.trim()) broken(`"${label(node)}" has no script`);
+  if (!code.trim()) {
+    // one the request leaves open can be answered like any other open step
+    if (steps.some(([about]) => new RegExp(about, 'i').test(label(node)))) return outside(node, at);
+    broken(`"${label(node)}" has no script`);
+  }
   const row = payloads(node).flatMap((p) => kids(p, 'input')).find((r) => r.attrs.target === 'bodyField' || r.attrs.name === 'args');
   let seen = { vars, iterator: at.iterator, metadata: {} };
   if (row) {

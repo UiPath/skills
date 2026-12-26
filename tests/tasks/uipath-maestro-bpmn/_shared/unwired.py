@@ -9,7 +9,7 @@ one of these, and none of them can run yet:
 - a script task with no script.
 
 A draft may also hold what the drawing itself says (``wiring(..., draft=True)``):
-a person's quick form with the values it shows, and a plain box that sets a value.
+a person's quick form with the values it shows, a script, and a plain box that sets a value.
 """
 
 from __future__ import annotations
@@ -83,10 +83,11 @@ def bound_input(activity: ET.Element, bindings: dict[str, dict[str, str]], draft
 def wiring(root: ET.Element, step: ET.Element, draft: bool = False) -> str | None:
     """What makes ``step`` more than its shape, or None when it is unwired.
 
-    With ``draft``, a quick form and a value set in a plain box are part of the shape.
+    With ``draft``, a quick form, a script and a value set in a plain box are part of the shape:
+    each says what the request says, and nothing on the tenant is used.
     """
     if any((s.text or "").strip() for s in step.findall("bpmn:script", NS)):
-        return "a script"
+        return None if draft else "a script"
     ext = step.find("bpmn:extensionElements", NS)
     if ext is None:
         return None

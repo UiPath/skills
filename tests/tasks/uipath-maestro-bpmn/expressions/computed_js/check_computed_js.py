@@ -27,7 +27,8 @@ def main() -> None:
         got = {name: out.get(name) for name in wanted}
         # a number returned as text joins instead of adding in the next calculation
         if got != wanted:
-            fail(f"{case}: expected {wanted}, the process returns {got}")
+            code = [" ".join((s.text or "").split())[:300] for s in root.iter() if s.tag.endswith("}script")]
+            fail(f"{case}: expected {wanted}, the process returns {out}; its scripts: {code}")
 
     # The engine reads the prefix as written: any other spelling is a plain string to it.
     for element in root.iter():

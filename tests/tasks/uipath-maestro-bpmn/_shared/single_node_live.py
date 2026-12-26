@@ -47,7 +47,7 @@ FLOW_NODES = frozenset({
     "startEvent", "endEvent", "intermediateCatchEvent", "intermediateThrowEvent", "boundaryEvent",
     "exclusiveGateway", "parallelGateway", "inclusiveGateway", "eventBasedGateway", "complexGateway",
 })
-EVENT_DEFINITIONS = frozenset({"timerEventDefinition", "terminateEventDefinition"})
+EVENT_DEFINITIONS = frozenset({"timerEventDefinition", "terminateEventDefinition", "errorEventDefinition"})
 VARIABLES_ONLY = frozenset({"BPMN.Variables"})
 
 TENANT_NOT_READY = "TENANT NOT READY"
@@ -59,6 +59,8 @@ SOLUTION_DELETE_TIMEOUT = 30
 # Manifests of the solutions this process initialized in prepare(); run() deletes
 # exactly these. Read at delete time: the first debug upload replaces the SolutionId.
 CREATED_SOLUTIONS: list[Path] = []
+# The scripts of the process prepare() read, for run() to show when the engine refuses one.
+SCRIPTS: list[str] = []
 
 
 def _local(tag: str) -> str:
@@ -154,6 +156,7 @@ def prepare(
     if len(processes) != 1:
         raise CheckFailure(f"{bpmn_path} holds {len(processes)} bpmn:process elements, expected one")
     process = processes[0]
+    SCRIPTS[:] = [" ".join((s.text or "").split())[:400] for s in process.iter(q(BPMN_NS, "script"))]
     require_only(root, nodes, types)
     if check is not None:
         check(process)
@@ -198,7 +201,9 @@ def run(main: Callable[[], None]) -> None:
     try:
         main()
     except CheckFailure as error:
-        raise SystemExit(f"FAIL: {error}") from error
+        # CI keeps no copy of the file, and a script that fails on the engine can't be judged without its text
+        ran = f"; its scripts: {SCRIPTS}" if SCRIPTS and "final status" in str(error) else ""
+        raise SystemExit(f"FAIL: {error}{ran}") from error
     finally:
         delete_created()
 

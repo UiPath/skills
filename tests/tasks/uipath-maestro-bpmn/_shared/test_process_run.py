@@ -156,6 +156,12 @@ def test_a_person_nobody_answers_for_presses_the_first_button() -> None:
     assert process_run(person())["outputs"] == {"total": "Done"}
 
 
+def test_an_open_script_can_be_answered() -> None:
+    root = ET.fromstring(f'{HEAD}{START}<b:scriptTask id="t" name="Calculate pay"/>{END}{flow("s", "t")}{flow("t", "e")}</b:process></b:definitions>')
+    assert "has no script" in process_run(root)["failed"]
+    assert process_run(root, steps={"calculate pay": "({})"})["ends"] == ["Done"]
+
+
 def test_a_field_left_empty_does_not_stop_the_run() -> None:
     text = ET.tostring(person("Approve"), encoding="unicode")
     text = text.replace('"fields":[]', '"fields":[{"id":"comment","type":"string","direction":"output"}]').replace("=result.Action", "=comment")

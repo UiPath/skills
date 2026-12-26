@@ -403,9 +403,10 @@ class DraftWiringTests(unittest.TestCase):
     def test_values_set_on_a_typed_step_are_wiring(self):
         self.assertIsNotNone(self.draft_reason(self.SET, "serviceTask"))
 
-    def test_script_is_wiring(self):
+    def test_script_belongs_to_a_draft_only(self):
         root = process('<bpmn:scriptTask id="A"><bpmn:script>return 1</bpmn:script></bpmn:scriptTask>', "")
-        self.assertIsNotNone(skeleton.wiring(root, skeleton.steps(root)[0], draft=True))
+        self.assertIsNone(skeleton.wiring(root, skeleton.steps(root)[0], draft=True))
+        self.assertIsNotNone(skeleton.wiring(root, skeleton.steps(root)[0]))
 
 
 if __name__ == "__main__":

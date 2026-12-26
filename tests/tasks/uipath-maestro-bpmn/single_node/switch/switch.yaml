@@ -59,7 +59,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "BPMN has a multi-way exclusive gateway (3+ conditioned branches + default), full DI, resolvable flows"
+    description: "One decision has a path for each quarter; each returns its season at its own end when run on paper"
     command: "python3 $REFERENCE_DIR/single_node/switch/check_switch.py"
     timeout: 30
     expected_exit_code: 0
