@@ -105,7 +105,7 @@ const IN_REPEAT = (k) => {
 // Whether what an arm sets makes "until" hold: false when it can't, or when that also takes something the arm doesn't set.
 function met(k, steps) {
   const c = condition(k.until ?? ''), set = new Map(steps.filter((s) => s.t === 'set' && s.values?.[0]?.value).map((s) => [s.out, s.values[0].value]));
-  if (!c?.parts?.length || !c.parts.some((p) => set.has(p.lhs))) return true;
+  if (!c?.parts?.length) return true;
   const one = (p) => { const v = set.get(p.lhs); if (!v || v.lit === undefined) return null; const a = v.lit, b = p.rhs === 'null' ? null : JSON.parse(p.rhs), same = String(a).toLowerCase() === String(b).toLowerCase(); return p.op === '==' ? same : p.op === '!=' ? !same : { '>': +a > +b, '<': +a < +b, '>=': +a >= +b, '<=': +a <= +b }[p.op]; };
   let i = 0;
   const unit = () => { const p = c.parts[i++]; if (p !== '(') return one(p); const v = or(); i++; return v; };
