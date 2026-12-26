@@ -21,6 +21,12 @@ export function language(texts) {
   const [best, n] = Object.entries(LANGUAGES).map(([k, l]) => [k, count(l)]).sort((a, b) => b[1] - a[1])[0];
   return n >= 2 && n > count(ENGLISH) ? best : 'en';
 }
+// The other answer to one a decision asks for, so a person who is asked gets both: "approve" has "reject".
+const OPPOSITES = 'approve reject|approved rejected|accept reject|accepted rejected|accept decline|yes no|confirm reject|confirmed rejected|agree disagree|pass fail|valid invalid|genehmigen ablehnen|genehmigt abgelehnt|freigeben ablehnen|freigegeben abgelehnt|ja nein|approuver refuser|approuvé refusé|oui non|aprobar rechazar|aprobado rechazado|sí no|aprovar rejeitar|aprovado rejeitado|sim não|approva rifiuta|approvato rifiutato|sì no|goedkeuren afwijzen|goedgekeurd afgewezen|ja nee|承認 却下|はい いいえ'.split('|').map((x) => x.split(' '));
+export function opposite(word, lang) {
+  const w = word.toLowerCase(), hits = OPPOSITES.flatMap(([a, b]) => (a === w ? [b] : b === w ? [a] : [])), x = lang === 'nl' ? hits.at(-1) : hits[0];
+  return x && (/^\p{Lu}/u.test(word) ? x.replace(/^./u, (c) => c.toUpperCase()) : x);
+}
 export const words = (lang) => {
   const own = LANGUAGES[lang];
   if (!own) return { ...ENGLISH, lang: 'en' };

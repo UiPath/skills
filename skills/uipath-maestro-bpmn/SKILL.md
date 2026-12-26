@@ -45,10 +45,10 @@ Say what each step does and end its line with the [element](#elements) that does
 ## Step 2: Model it
 
 <!--skill-flavor:step-model:start-->
-The script builds the process, checks it and uploads it. Do this too when the user only wants to see the process first: the model is what they look at.
+The script builds the process, checks it and, with `--studio-web`, uploads it. When the user says not to upload anything, or not yet, write `--no-upload` in its place. Do this step too when the user only wants to see the process first: the model is what they look at.
 
 ```bash
-node "<SKILL_DIR>/scripts/model.mjs" --name <PascalCaseName> --outline - <<'END'
+node "<SKILL_DIR>/scripts/model.mjs" --name <PascalCaseName> --studio-web --outline - <<'END'
 <pseudocode>
 END
 ```
@@ -62,7 +62,6 @@ END
 | names an existing solution, not just a process with the same name | `--solution <DIR>` |
 | names a new solution | `--new-solution <NAME>` |
 | names a login profile | `--profile <NAME>` |
-| doesn't want an upload | `--no-upload` |
 
 **Message:** the one that fits. Fill in `cannot be built` yourself. After a `--model-only`, stop here, with that one line as the whole reply: the user opens the file to see the process. When they want it connected, run the same command without `--model-only`.
 

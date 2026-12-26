@@ -91,6 +91,9 @@ export function misread(ir, held = new Map()) {
   return [...new Set(errors)];
 }
 const STATE = /^(status|state|stage|phase|decision|outcome|reason|failure|error|problem|cause|note|remark|by)$/, NOUNS = /^(an?|the|no|not|this|some)\s/i;
+// Words that read as work to do: "validate the order", "look up customer", "Rechnung prüfen".
+const VERBS = 'add|analy[sz]e|apply|approve|archive|ask|assess|assign|book|build|calculate|call|cancel|capture|categori[sz]e|charge|check|choose|classify|clean|close|collect|combine|compare|compile|complete|compute|confirm|convert|copy|create|decide|delete|determine|download|draft|enrich|enter|escalate|estimate|evaluate|extract|fetch|figure|file|fill|find|forward|gather|generate|get|identify|import|inform|inspect|insert|judge|list|load|locate|log|look|make|match|merge|move|notify|obtain|parse|pay|pick|post|prepare|process|publish|pull|push|query|rank|read|receive|reconcile|record|register|reject|request|retrieve|review|route|run|save|scan|schedule|score|search|select|send|settle|sort|split|store|submit|sum|summari[sz]e|sync|tell|total|transform|translate|triage|trigger|update|upload|validate|verify|wait|work|write';
+const isWork = (t) => new RegExp(`^(re-?)?(${VERBS})\\s`, 'i').test(t) || /^\p{L}+\s+(the|an?|all|each|every|its|their|whether|if)\s/iu.test(t) && !NOUNS.test(t) || /^\p{Lu}.*\s\p{Ll}+(en|ern|eln)$/u.test(t);
 // A person's step takes no values. Who it is for is set in Studio Web, so it is told; a value of the process is something to show.
 const ASSIGNEE = /^(assignees?|assign(ed)?_?to|assign(ed)?_?user|approver|reviewer)$/i;
 function given(ir, every) {
@@ -174,10 +177,10 @@ function asText(ir, every, held) {
   for (const s of words) if (!known.has(s.values[0].value.name) && !measured.has(s.out)) s.values[0].value = { lit: s.values[0].value.name };
   // "result = validate", then "if result is ok": no text the name ever gets is one it is compared with, so work was lost
   const errors = [], read = new Set(reads(ir).map((x) => x.split('.')[0]));
-  // Several words with no quotes are text when a condition asks for them, or when the name is one that holds a state.
-  // Anything else may be a step that lost its element, and is not guessed at.
+  // Several words with no quotes are text, unless they read as work: that is a step that lost its element, and is not guessed
+  // at. A condition that asks for the words, or a name that holds a state, settles it.
   const phrases = every.filter((s) => s.phrase), asked = (s) => compared(every, s.out).includes(s.values[0].value.lit.toLowerCase());
-  for (const s of phrases) if (!asked(s) && !STATE.test(partsOf(s.out).at(-1)) && !NOUNS.test(s.values[0].value.lit)) errors.push(`line ${s.n} "${s.src}": for work, end the line with the element id that does it, in square brackets; a fixed text of several words goes in double quotes`);
+  for (const s of phrases) if (!asked(s) && !STATE.test(partsOf(s.out).at(-1)) && isWork(s.values[0].value.lit)) errors.push(`line ${s.n} "${s.src}": for work, end the line with the element id that does it, in square brackets; a fixed text of several words goes in double quotes`);
   for (const s of [...words, ...phrases].filter((w) => w.values[0].value.lit && !held.has(w.out))) {
     const setters = every.filter((k) => setsOf(k).includes(s.out)), texts = setters.map((k) => (k.t === 'set' ? k.values[0].value.lit : undefined));
     const against = compared(every, s.out);

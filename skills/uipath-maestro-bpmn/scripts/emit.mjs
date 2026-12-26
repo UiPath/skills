@@ -3,7 +3,7 @@
 import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceArmLine, needsResource, blank, connectedLine, isActivity } from './recipes.mjs';
 import { ended, drops, all, flat } from './elements.mjs';
 import { condition, latin, says, short, valueReads } from './outline.mjs';
-import { days, language, words } from './language.mjs';
+import { days, language, opposite, words } from './language.mjs';
 import { done, eachItem, lands, reads, setsOf } from './plan.mjs';
 
 // Rewrites, before anything is written, the two places where a sub-process changes what an end does.
@@ -58,11 +58,12 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // The numbers in what a script returns: [name, 'number'] of an object's where every `return` agrees on it, ['', 'number'] when it is one itself.
 // `code` has its texts emptied, and `known` says which process names hold numbers. Anything unclear is left out.
 function fields(code, known) {
-  const flat = (x) => { let y = x, z; do { z = y; y = y.replace(/\([^()]*\)/g, '\u0001'); } while (y !== z); return y.trim(); };
-  const local = new Map([...flat(code).matchAll(/\b(const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+)/g)].filter((m) => m[1] === 'const').map((m) => [m[2], m[3]]));
+  // what is in brackets is not looked into, but for a sum that starts at a number: `reduce((sum, x) => sum + x.total, 0)`
+  const flat = (x) => { let y = x, z; do { z = y; y = y.replace(/\([^()]*\)/g, (m) => (/,\s*-?\d+(\.\d+)?\s*\)$/.test(m) ? '\u0002' : '\u0001')); } while (y !== z); return y.trim(); };
+  const local = new Map([...flat(code).matchAll(/\b(const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+)/g)].filter((m) => m[1] === 'const' || /^-?\d+(\.\d+)?$|^\[/.test(m[3].trim())).map((m) => [m[2], m[3]]));
   const number = (x, seen = []) => {
     const e = x.trim();
-    if (/^-?\d+(\.\d+)?$/.test(e) || /^(Number|parseFloat|parseInt|Math\.\w+)\u0001$/.test(e) || /^[\w$.]+\.length$/.test(e)) return true;
+    if (/^-?\d+(\.\d+)?$/.test(e) || /^(Number|parseFloat|parseInt|Math\.\w+)[\u0001\u0002]$/.test(e) || /\.reduce\u0002$/.test(e) || /^[\w$.]+\.length$/.test(e)) return true;
     if (/^vars\.[A-Za-z_]\w*$/.test(e)) return known(e.slice(5));
     if (local.has(e)) return !seen.includes(e) && number(local.get(e), [...seen, e]);
     if (/[?<>=!&|"'`[\]{}:%]/.test(e)) return false;
@@ -72,6 +73,8 @@ function fields(code, known) {
   const all_ = [...flat(code).matchAll(/\breturn\s*\{([^{}]*)\}/g)].map((m) => new Map(m[1].split(',').map((p) => /^\s*([A-Za-z_$][\w$]*)\s*(?::([^]*))?$/.exec(p)).filter(Boolean).map((p) => [p[1], number(p[2] ?? p[1])])));
   const plain = [...flat(code).matchAll(/\breturn\b([^;\n]*)/g)].map((m) => m[1]);
   if (plain.length && plain.every((x) => number(x))) return [['', 'number']];
+  const list = (x) => { const e = x.trim(); return /^\[|(\.(filter|map|sort|reverse|flat|flatMap|split)|\bArray\.from|\bObject\.(keys|values|entries))[\u0001\u0002]$/.test(e) || (local.has(e) && list(local.get(e).replace(new RegExp(`\\b${e}\\b`, 'g'), ''))); };
+  if (plain.length && plain.every(list)) return [['', 'array']];
   return all_.length ? [...all_[0].keys()].filter((k) => all_.every((r) => r.get(k))).map((k) => [k, 'number']) : [];
 }
 
@@ -320,11 +323,13 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (s.t === 'task') {
       const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message, outcomes: [T.done] };
       if (s.out) {
-        if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Map([...(compared[s.out] ?? []), ...(s.buttons ?? [])].map((x) => [x.toLowerCase(), x]).reverse()).values()].reverse(); o.outcomes = vals.length > 1 ? vals : [...vals, vals.length ? T.other : T.done]; o.outcomeVar = v(s.out); o.shared = shares(s); declare(s.out, o.shared ? '' : `, { elementId: ${q(sid)} }`); }
+        if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Map([...(compared[s.out] ?? []), ...(s.buttons ?? [])].map((x) => [x.toLowerCase(), x]).reverse()).values()].reverse(); o.outcomes = vals.length > 1 ? vals : [...vals, vals.length ? opposite(vals[0], T.lang) ?? T.other : T.done]; o.outcomeVar = v(s.out); o.shared = shares(s); declare(s.out, o.shared ? '' : `, { elementId: ${q(sid)} }`); }
         else if (!s.uses && !done(s)) { declare(s.out); if (!needsResource(s.el)) ir.openValues.push(`${s.out} (set by "${s.label}")`); }
       }
       if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL' && (s.shows || s.asks)) o.form = form(s, sid, items);
       timed(s, s.label, items); o.timer = s.timer;
+      // what an open step is to be given is known already, so the process holds it, and asks its caller for what nothing sets
+      if (!s.uses && !done(s)) for (const n of [...(s.values ?? []).flatMap((x) => valueReads(x.value)), ...(s.tells ?? [])]) { const root = n.split('.')[0]; if (!items.includes(root)) read(root); }
       const whole = complete(s, sid, pad, items);
       for (const x of s.tells ?? []) ir.openValues.push(`${s.label}: has to say ${x}`);
       if (whole) for (const x of s.missing ?? []) ir.openValues.push(`${s.label}: ${x.says}`);

@@ -73,7 +73,7 @@ test("variables take their type from how the outline reads them, and conditions 
   assert.match(source, /\.input\("lines", "array"\)/);
   assert.match(source, /collection: "=js:vars\.linesIn"/);
   assert.match(source, /when: "=js:vars\.total > 500"/);
-  assert.match(source, /outcomes: \["rejected","Other"\]/);
+  assert.match(source, /outcomes: \["rejected","approved"\]/);
 });
 
 test("text from the outline cannot break out of a string in the source", () => {
@@ -156,7 +156,7 @@ test("going back to a parallel split goes through a merge, since the split waits
 
 test("a human step can answer what the \"until\" after it waits for", () => {
   const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  repeat:\n    decision = approve it [Actions.HITL]\n  until decision is approved");
-  assert.match(source, /outcomes: \["approved","Other"\]/);
+  assert.match(source, /outcomes: \["approved","rejected"\]/);
 });
 
 // ---------- the runner ----------
@@ -199,11 +199,13 @@ function sandbox(t) {
   writeFileSync(join(bin, "uip"), FAKE_UIP); chmodSync(join(bin, "uip"), 0o755);
   writeFileSync(join(dir, "list.json"), JSON.stringify({ Data: LIST })); writeFileSync(log, "");
   const own = { ...process.env, PATH: bin + delimiter + process.env.PATH, HOME: dir, FAKE_LOG: log, ELEMENT_LIST_FILE: join(dir, "list.json") };
-  const run = (args, env = {}, input = OUTLINE, script = "model.mjs") => {
+  const plain = (args, env = {}, input = OUTLINE, script = "model.mjs") => {
     const r = spawnSync(process.execPath, [join(SKILL, "scripts", script), ...(script === "model.mjs" ? ["--outline", "-"] : []), ...args], { cwd: work, input, encoding: "utf8", env: { ...own, ...env } });
     return { code: r.status, out: r.stdout, json: () => JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) };
   };
-  return { work, env: own, run, finish: (args = [], env = {}) => run(["--name", "Claims", ...args], env, "", "finish.mjs"), result: () => JSON.parse(readFileSync(join(work, "Claims.result.json"), "utf8")), calls: () => readFileSync(log, "utf8") };
+  // as SKILL.md writes the command, unless the test says where the model goes
+  const run = (args, env, input, script = "model.mjs") => plain(script === "model.mjs" && !args.some((a) => /upload$/.test(a)) ? ["--studio-web", ...args] : args, env, input, script);
+  return { work, env: own, run, plain, finish: (args = [], env = {}) => run(["--name", "Claims", ...args], env, "", "finish.mjs"), result: () => JSON.parse(readFileSync(join(work, "Claims.result.json"), "utf8")), calls: () => readFileSync(log, "utf8") };
 }
 
 test("a sign-in that fails keeps the project although the CLI logs braces, and does not upload", posix, (t) => {
@@ -396,6 +398,46 @@ test("several days of the week start every day and go on only on those", () => {
   const o = parse("when every Monday to Friday at 22:00 UTC [bpmn:StartEvent|bpmn:TimerEventDefinition]:\n  clean up [bpmn:Task]"), ir = tree(o, "P");
   checkOutline(ir, normalize(WIDER), {}); misread(ir); ir.starts[0].days = [1, 2, 3, 4, 5];
   assert.match(emit(ir), /\[1,2,3,4,5\]\.indexOf\(new Date\(\)\.getUTCDay\(\)\) >= 0"[\s\S]*?"No run today"[\s\S]*?"cleanUp"/);
+});
+
+test("a step a person answers has both answers, in the words the decision uses", () => {
+  const on = (x) => /outcomes: (\[[^\]]*\])/.exec(build(START + `  decision = review it [Actions.HITL]\n  if decision is ${x}:\n    pay it [bpmn:Task]\n  else:\n    tell them [bpmn:Task]`).source)[1];
+  assert.equal(on("approve"), '["approve","reject"]');
+  assert.equal(on("Rejected"), '["Rejected","Approved"]');
+  assert.equal(on("genehmigt"), '["genehmigt","abgelehnt"]');
+  assert.equal(on("escalate"), '["escalate","Other"]');
+});
+
+test("a list or a total that code gives back keeps its type", () => {
+  const on = (js) => /\.output\("xOut", "(\w+)"/.exec(build(START + `  x = work it out [BPMN.ScriptTask]\n    js: ${js}\n  end: done\n    return x`).source)[1];
+  for (const js of ["return vars.items.filter((i) => i.ok)", "const picked = vars.items.map((i) => ({ id: i.id })); return picked;", "return vars.names.split(',')"]) assert.equal(on(js), "array", js);
+  for (const js of ["return vars.items.reduce((sum, i) => sum + i.total, 0)", "let total = 0; for (const i of vars.items) { total += i.total; } return total;"]) assert.equal(on(js), "number", js);
+  for (const js of ["return vars.items.filter((i) => i.ok)[0].name", "return vars.items.map((i) => i.id).join(', ')"]) assert.equal(on(js), "string", js);
+});
+
+test("nothing is built until it is said whether the model is uploaded", (t) => {
+  const s = sandbox(t), r = s.plain(["--name", "Claims"], ON).json();
+  assert.equal(r.stage, "arguments");
+  assert.match(r.next, /--no-upload when the user said not to upload/);
+  assert.equal(existsSync(join(s.work, "Claims.bpmn.ts")), false);
+  assert.equal(s.plain(["--name", "Claims", "--studio-web", "--no-upload"], ON).json().stage, "arguments");
+  assert.equal(s.plain(["--name", "Claims", "--no-upload"], ON).code, 0);
+  assert.doesNotMatch(s.calls(), /upload/);
+  assert.equal(s.plain(["--name", "Claims", "--studio-web"], ON).json().url, "https://example.test/designer", "asked for later, it is uploaded");
+});
+
+test("fixed words need no quotes, and work with no element is still refused", () => {
+  const on = (x) => build(START + `  x = ${x}\n  note it [bpmn:Task]`);
+  for (const x of ["email reply", "front office", "waiting for the customer", "two of three signed"]) assert.ok(on(x).source?.includes(`"x": "${x}"`), x);
+  assert.match(on("email reply").ir.justText.join(), /When it is work to do/, "and it is told");
+  for (const x of ["validate the order", "look up customer", "recalculate price", "weigh each parcel", "Rechnung prüfen"]) assert.match(on(x).errors?.join() ?? "", /end the line with the element id/, x);
+});
+
+test("what an open step is given is an input of the process when nothing sets it", () => {
+  const s = build(START + "  plan = make one [bpmn:ServiceTask]\n  run customer sync [Intsvc.ActivityExecution]\n    customerId = customerId\n    note = \"For {requestedBy}\"\n    plan = plan.id").source;
+  assert.match(s, /\.input\("customerId", "string"\)/);
+  assert.match(s, /\.input\("requestedBy", "string"\)/);
+  assert.doesNotMatch(s, /\.input\("(plan|note)"/);
 });
 
 test("a value that is missing or empty is one that is not there, unless the process says that word", () => {

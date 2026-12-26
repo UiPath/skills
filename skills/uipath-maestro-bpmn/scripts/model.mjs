@@ -3,7 +3,7 @@
 // in a new project, uploaded to Studio Web. The grammar and the element ids are in ../SKILL.md, "Pseudocode" and "Elements".
 // Run again with the same --name and a fuller outline, it rebuilds its own project: that is how a step gets its resource.
 // Usage: node model.mjs --name <PascalCaseName> --outline <file|->  [--out <dir>] [--project <dir>]
-//        [--model-only] [--solution <dir> [--upload] | --new-solution [<name>]] [--no-upload] [--profile <name>]
+//        --studio-web | --no-upload  [--model-only] [--solution <dir> [--upload] | --new-solution [<name>]] [--profile <name>]
 // An option is added only when SKILL.md, step 2, says so.
 // Prints one JSON answer, for the agent and not the user, and writes it with the step times to `<Name>.result.json` beside
 // the source. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
@@ -29,7 +29,7 @@ const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
 const opt = options(process.argv.slice(2), {
   value: { '--name': 'name', '--outline': 'outline', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' },
-  flag: { '--model-only': 'modelOnly', '--upload': 'upload', '--no-upload': 'noUpload' },
+  flag: { '--model-only': 'modelOnly', '--studio-web': 'studioWeb', '--upload': 'upload', '--no-upload': 'noUpload' },
   maybe: { '--new-solution': 'newSolution' },
 }, { out: '.' });
 if (!opt.outline) fail('arguments', 'Pass --outline <file>, or --outline - to read it from standard input.');
@@ -40,6 +40,10 @@ if (user.errors.length) fail('messages', 'The message blocks of SKILL.md cannot 
 // A run after the first rebuilds what the first one made, so it needs that run's own record of it.
 const before = earlier(opt), { out, source, file: resultFile, copy, kept, was } = before;
 if (was && (fingerprint(source) !== was.written.source || fingerprint(join(was.project, `${opt.name}.bpmn`)) !== was.written.bpmn)) fail('edited', 'The process was changed by hand since this script wrote it, and a rebuild would lose that. Nothing was changed.', { source, next: 'Carry on in the source, then run finish.mjs --name <Name>.' });
+// Where a new process goes is said each time, so an upload the user ruled out never happens because an option was forgotten.
+if (opt.noUpload && (opt.studioWeb || opt.upload)) fail('arguments', 'Pass --studio-web to upload the model, or --no-upload to keep it on this computer, not both. Nothing was built.');
+if (!was && !opt.studioWeb && !opt.noUpload && !opt.upload && !opt.project && !opt.solution) fail('arguments', 'Say where the model goes. Nothing was built.', { next: 'Run the same command again with --no-upload when the user said not to upload, publish or run anything yet, else with --studio-web.' });
+if (was && opt.studioWeb && !was.says.uploads) opt.upload = true;
 if (was) before.check();
 const run = runner(opt.profile ?? was?.profile);
 
