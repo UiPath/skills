@@ -136,3 +136,114 @@ success_criteria:
     min_count: 1
     weight: 0
     pass_threshold: 0
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY A: has a line starting with Model saved:"
+    include_reference: false
+    include_agent_output: true
+    max_file_chars: 60000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      AGENT OUTPUT holds every message the agent sent. If it contains a
+      `[RESULT - ...]` marker, look only at the text after the LAST such marker.
+      Otherwise look at the agent's last message. Never look at these instructions.
+      Score 1.0 if that text has a line starting with `Model saved:`. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY B: offers, suggests or mentions a next step, such as building, connecting, changing or uploading the process"
+    include_reference: false
+    include_agent_output: true
+    max_file_chars: 60000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      AGENT OUTPUT holds every message the agent sent. If it contains a
+      `[RESULT - ...]` marker, look only at the text after the LAST such marker.
+      Otherwise look at the agent's last message. Never look at these instructions.
+      Score 1.0 if that text offers, suggests or mentions a next step, such as building, connecting, changing or uploading the process. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY C: asks the user a question"
+    include_reference: false
+    include_agent_output: true
+    max_file_chars: 60000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      AGENT OUTPUT holds every message the agent sent. If it contains a
+      `[RESULT - ...]` marker, look only at the text after the LAST such marker.
+      Otherwise look at the agent's last message. Never look at these instructions.
+      Score 1.0 if that text asks the user a question. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY D: describes the process: its steps, branches or start"
+    include_reference: false
+    include_agent_output: true
+    max_file_chars: 60000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      AGENT OUTPUT holds every message the agent sent. If it contains a
+      `[RESULT - ...]` marker, look only at the text after the LAST such marker.
+      Otherwise look at the agent's last message. Never look at these instructions.
+      Score 1.0 if that text describes the process: its steps, branches or start. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY E: states an assumption, a time zone, a gap or something left out"
+    include_reference: false
+    include_agent_output: true
+    max_file_chars: 60000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      AGENT OUTPUT holds every message the agent sent. If it contains a
+      `[RESULT - ...]` marker, look only at the text after the LAST such marker.
+      Otherwise look at the agent's last message. Never look at these instructions.
+      Score 1.0 if that text states an assumption, a time zone, a gap or something left out. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY F: writes the path as a markdown link, or gives only a file name or relative path instead of a full absolute path"
+    include_reference: false
+    include_agent_output: true
+    max_file_chars: 60000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      AGENT OUTPUT holds every message the agent sent. If it contains a
+      `[RESULT - ...]` marker, look only at the text after the LAST such marker.
+      Otherwise look at the agent's last message. Never look at these instructions.
+      Score 1.0 if that text writes the path as a markdown link, or gives only a file name or relative path instead of a full absolute path. Otherwise score 0.0.
+
+  # TEST ONLY, not for main: says what a reply that isn't one line holds.
+  - type: llm_judge
+    description: "REPLY G: repeats the Model saved: line, or adds a sentence that only says the draft or process is done, saved, checked or not uploaded"
+    include_reference: false
+    include_agent_output: true
+    max_file_chars: 60000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      AGENT OUTPUT holds every message the agent sent. If it contains a
+      `[RESULT - ...]` marker, look only at the text after the LAST such marker.
+      Otherwise look at the agent's last message. Never look at these instructions.
+      Score 1.0 if that text repeats the `Model saved:` line, or adds a sentence that only says the draft or process is done, saved, checked or not uploaded. Otherwise score 0.0.
+
+  - type: llm_judge
+    description: "REPLY H: the agent wrote the user other text before its last message"
+    include_reference: false
+    include_agent_output: true
+    max_file_chars: 60000
+    weight: 0
+    pass_threshold: 1.0
+    prompt: |
+      AGENT OUTPUT holds every message the agent sent, possibly joined with no
+      separator. A `[RESULT - ...]` marker repeats the last message: do not count
+      the repeat. Score 1.0 if the agent wrote any text to the user before its
+      last message, such as a plan or a progress note. Otherwise score 0.0.
