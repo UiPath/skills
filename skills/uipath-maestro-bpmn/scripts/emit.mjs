@@ -206,7 +206,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (to !== x) vars.set(to, `  .var(${q(to)}, ${q(type)}${shared ? '' : `, { elementId: ${q(starts[0]._id)} }`})`);
   };
   // the start says what it takes, and this name is not among it: it would come in empty, so it is told
-  const untaken = [];
+  const untaken = [], bareJobs = [];
   const read = (name) => {
     if (held.has(name)) return;
     if (brought.has(name)) return;
@@ -370,8 +370,8 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       // what it is to be given stays with it: in the step where that has a place, else beside what it needs in the result file
       if (needsResource(s.el) && takesGiven(s.el)) {
         if (s.values?.length) o.given = object(s.values, items);
-        // an agent or a queue item always has something to work on; a robot may not
-        else if (!s.tells?.length && /AgentJob|QueueItem/.test(s.el.id) && vars.size) ir.openValues.push(`${s.label}: nothing goes in yet; add what it works on`);
+        // an agent or a queue item always has something to work on; a robot may not, unless something the start takes is left over
+        else if (!s.tells?.length && vars.size) { if (/AgentJob|QueueItem/.test(s.el.id)) ir.openValues.push(`${s.label}: nothing goes in yet; add what it works on`); else bareJobs.push(s.label); }
         o.keeps = outputs(s, sid);
       }
       if (needsResource(s.el)) unbound(s.label, s.el, sid, setsOf(s).map(v), s.values?.length && !o.given ? Object.fromEntries(s.values.map((x) => [x.name, give(x.value, items)])) : undefined);
@@ -432,6 +432,8 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   });
   here = ir.starts;
   const subs = ir.anywhere.map((h) => eventSub(h, 1, []));
+  const used = new Set(reads(ir).map((n) => n.split('.')[0])), idle = ir.starts.filter(plain).flatMap((s) => s.takes.map((x) => x.name)).filter((n) => !used.has(n));
+  if (idle.length && bareJobs.length) ir.openValues.push(`${[...new Set(idle)].join(', ')} (the start takes ${idle.length > 1 ? 'them' : 'it'} and nothing reads ${idle.length > 1 ? 'them' : 'it'}, while nothing goes into ${bareJobs.map((x) => `"${x}"`).join(', ')}: write under a step what it works on)`);
   if (untaken.length) {
     const words = (n) => n.replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase();
     ir.openValues.push(...untaken.map((n) => `${n} (nothing sets it and no "take" names it: correct the name, set it in a step, or add it to "take")`));

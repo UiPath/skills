@@ -18,3 +18,28 @@ export function bare(code, names) {
   }
   return out;
 }
+
+const WORDS = new Set('true false null undefined typeof instanceof in of new void return if else const let var function this await async delete NaN Infinity'.split(' '));
+// The bare names in an expression that are nothing it can read: not its own, not JavaScript's.
+export function strays(code) {
+  const plain = code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|(?<![\w$)\]]\s*)\/(?:\\.|[^/\\\n])+\/[a-z]*/g, '""');
+  return [...new Set([...plain.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*(?!\s*:(?!:))/g)].map((m) => m[0]))].filter((n) => !WORDS.has(n) && !['vars', 'iterator'].includes(n) && !(n in globalThis) && !DECLARES(n).test(plain));
+}
+// `error` is held as an object already, so parsing it again would fail.
+export const ofError = (code) => code.replace(/\bvars\.Error\b/g, 'vars.error').replace(/\bJSON\.parse\(\s*(?:String\(\s*vars\.error\s*\)|vars\.error)(?:\s*(?:\|\||\?\?)\s*(?:"[^"]*"|'[^']*'))?\s*\)/g, 'vars.error');
+// The fields of the object the code gives, when every `return` spells one out; else null.
+export function gives(code) {
+  let x = code.replace(/\/\/[^\n]*|\/\*[^]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, (m) => (/^["']/.test(m) && /^[A-Za-z_$][\w$]*$/.test(m.slice(1, -1)) ? `"${m.slice(1, -1)}"` : m[0] === '/' ? ' ' : '""'));
+  const upTo = (at) => { let d = 0; for (let i = at; i < x.length; i++) { if (/[{[(]/.test(x[i])) d++; else if (/[}\])]/.test(x[i]) && !--d) return i + 1; } return x.length; };
+  // what a function inside the code returns is not what the code gives
+  for (let m; (m = /(?:=>\s*|\bfunction\b[^{]*)\{/.exec(x)); ) { const at = m.index + m[0].length - 1; x = `${x.slice(0, m.index)}""${x.slice(upTo(at))}`; }
+  const out = new Set(), all = [...x.matchAll(/\breturn\b\s*/g)];
+  for (const m of all) {
+    const at = m.index + m[0].length, end = x[at] === '{' ? upTo(at) : 0;
+    if (!end || !/^\s*(;|\}|$|\n)/.test(x.slice(end))) return null;
+    let d = 0, part = ''; const parts = [];
+    for (const c of x.slice(at + 1, end - 1)) { if (/[{[(]/.test(c)) d++; else if (/[}\])]/.test(c)) d--; if (c === ',' && !d) { parts.push(part); part = ''; } else part += c; }
+    for (const p of [...parts, part]) { if (!p.trim()) continue; const k = /^\s*"?([A-Za-z_$][\w$]*)"?\s*(:|$)/.exec(p); if (!k) return null; out.add(k[1]); }
+  }
+  return all.length && out.size ? out : null;
+}
