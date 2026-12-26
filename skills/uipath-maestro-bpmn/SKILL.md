@@ -91,6 +91,9 @@ some steps still open:
   [- and {more} more]
 
   Tell me what to use for each, or what I should make new.
+
+a task to assign:
+  In Studio Web, assign "{step}" to {who}, so nobody else can take it.
 ```
 
 ## Step 4: Get the rest running with the user

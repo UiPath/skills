@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fail } from './uip.mjs';
 
 const link = (f) => { try { return lstatSync(f).isSymbolicLink(); } catch { return false; } };
@@ -36,8 +36,8 @@ export function earlier(opt) {
     const named = { project: opt.project && resolve(out, opt.project), solution: opt.solution && resolve(out, opt.solution) }, under = (d, root) => { const r = relative(real(root), real(d)); return r === '' || !(r.startsWith('..') || isAbsolute(r)); };
     const here = (d, own) => !d || under(d, out) || (own && d === own) || (named.solution && under(d, named.solution));
     if (link(bpmn)) fail('arguments', 'The process is a link to another file. Nothing was changed.');
-    if (!here(was.project, named.project) || !here(was.solution, named.solution) || (named.project && was.project !== named.project) || (named.solution && was.solution !== named.solution) || (opt.noSolution && was.solution))
-      fail('arguments', `${opt.name} was built with another --project, --solution or --no-solution. Nothing was changed.`, { project: was.project, solution: was.solution, next: 'Pass the options of the first run again, or another --name.' });
+    if (!here(was.project, named.project) || !here(was.solution, named.solution) || (named.project && was.project !== named.project) || (named.solution && was.solution !== named.solution) || (opt.noSolution && was.solution) || (typeof opt.newSolution === 'string' && basename(was.solution ?? '') !== opt.newSolution))
+      fail('arguments', `${opt.name} was built with another --project or solution. Nothing was changed.`, { project: was.project, solution: was.solution, next: 'Pass the options of the first run again, or another --name.' });
     if (!opt.profile && was.says.profile !== was.profile) fail('arguments', `${opt.name} may have been built with another profile. Nothing was changed.`, { next: 'Pass --profile <name>. When the user has not said which, ask them; do not take it from the files.' });
     if (!opt.upload && !opt.noUpload && was.says.uploads && !was.uploads) fail('arguments', `${opt.name} was not uploaded by a run on this computer. Nothing was changed.`, { next: 'Pass --upload when the user wants it in Studio Web, else --no-upload.' });
   }

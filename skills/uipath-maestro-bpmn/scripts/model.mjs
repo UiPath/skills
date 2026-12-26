@@ -3,7 +3,7 @@
 // in a new project, uploaded to Studio Web. The grammar and the element ids are in ../SKILL.md, "Model".
 // Run again with the same --name and a fuller outline, it rebuilds its own project: that is how a step gets its resource.
 // Usage: node model.mjs --name <PascalCaseName> --outline <file|->  [--out <dir>] [--project <dir>]
-//        [--draft] [--solution <dir> [--upload] | --new-solution | --no-solution] [--no-upload] [--profile <name>]
+//        [--draft] [--solution <dir> [--upload] | --new-solution [<name>] | --no-solution] [--no-upload] [--profile <name>]
 // Prints one JSON answer, for the agent and not the user, and writes it with the step times to `<Name>.result.json` beside
 // the source. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
 // and after that the project and the source stay, for the caller to carry on from.
@@ -20,7 +20,7 @@ import { elementList } from './list.mjs';
 import { kindOf, lookup, need } from './lookup.mjs';
 import { messages } from './messages.mjs';
 import { parse, schedule, short } from './outline.mjs';
-import { done, misread, plan } from './plan.mjs';
+import { done, misread, plan, toAssign } from './plan.mjs';
 import { earlier } from './record.mjs';
 import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
 
@@ -28,10 +28,12 @@ const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
 const opt = options(process.argv.slice(2), {
   value: { '--name': 'name', '--outline': 'outline', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' },
-  flag: { '--draft': 'draft', '--new-solution': 'newSolution', '--no-solution': 'noSolution', '--upload': 'upload', '--no-upload': 'noUpload' },
+  flag: { '--draft': 'draft', '--no-solution': 'noSolution', '--upload': 'upload', '--no-upload': 'noUpload' },
+  maybe: { '--new-solution': 'newSolution' },
 }, { out: '.' });
 if (!opt.outline) fail('arguments', 'Pass --outline <file>, or --outline - to read it from standard input.');
 if ([opt.solution, opt.noSolution, opt.newSolution].filter(Boolean).length > 1) fail('arguments', 'Pass one of --solution, --new-solution and --no-solution.');
+if (typeof opt.newSolution === 'string' && !/^[^\s.\\/:*?"<>|-][^\\/:*?"<>|]*$/.test(opt.newSolution)) fail('arguments', 'Pass --new-solution with a plain name, not a path.');
 const user = messages(new URL('../SKILL.md', import.meta.url));
 if (user.errors.length) fail('messages', 'The message blocks of SKILL.md cannot be read. Nothing was changed.', { lines: user.errors, next: 'Tell the user which lines to correct.' });
 // A run after the first rebuilds what the first one made, so it needs that run's own record of it.
@@ -83,10 +85,19 @@ if (!was && !solution && !opt.noSolution) {
   if (opt.newSolution && found.length) fail('solution', 'This folder is inside a solution, which a new project would join. Nothing was created.', { solutions: found, next: 'Make the new solution as references/workflow-guide.md step 1 says, then run the same command with --solution <dir> --upload; keep --no-upload when it was given.' });
   if (!project && !opt.newSolution && existsSync(out)) for (const e of readdirSync(out, { withFileTypes: true })) if (e.isDirectory()) found.push(...uipx(join(out, e.name)));
   if (found.length) fail('solution', 'A solution already exists here. Nothing was created.', { solutions: found, say: user.say('which solution', { solutions: names().join(', ') }),
-    next: 'When the request names the solution, use it; when it says nobody will answer, use a new one, never one that exists. Otherwise send `say` and end the turn. Then run the same command with --new-solution, or with --solution <dir>, and --upload too when the user picked that one after this question and has not ruled an upload out.' });
+    next: 'When the request names the solution, use it; when it says nobody will answer, use a new one, never one that exists. Otherwise your whole reply is the text in `say`, copied exactly; write nothing before or after it, and end the turn. Then run the same command with --new-solution, plus the name when the user gave one, or with --solution <dir>, and --upload too when the user picked that one after this question and has not ruled an upload out.' });
+}
+// A new solution gets the name the user gave, else the process's own; `init` makes the latter by itself unless it is taken.
+const plain = `${ir.name}Solution`, named = typeof opt.newSolution === 'string' ? opt.newSolution : null, taken = (n) => existsSync(join(out, n));
+if (!was && named && taken(named)) fail('solution', `${join(out, named)} already exists. Nothing was created.`, { next: 'Pass --solution <dir> when the user meant that one, else ask them for another name.' });
+if (named && project) fail('arguments', 'Pass --new-solution without --project: the project goes inside the new solution.');
+let fresh = null;
+if (!was && !solution && !opt.noSolution && !project) {
+  if (named) fresh = named;
+  else if (taken(plain)) for (let n = 2; !fresh; n++) if (!taken(plain + n)) fresh = plain + n;
 }
 const home = project ?? join(solution ?? out, ir.name);
-if (!was) for (const f of [source, join(home, 'project.uiproj'), ...(solution || project || opt.noSolution ? [] : [join(out, `${ir.name}Solution`)])]) if (existsSync(f)) fail('scaffold', `${f} already exists. Nothing was changed.`, { next: 'Edit it when it is the process asked for (Workflow step 8), else pass another --name.' });
+if (!was) for (const f of [source, join(home, 'project.uiproj')]) if (existsSync(f)) fail('scaffold', `${f} already exists. Nothing was changed.`, { next: 'Edit it when it is the process asked for (Workflow step 8), else pass another --name.' });
 mkdirSync(out, { recursive: true });
 
 // ---------- build ----------
@@ -145,12 +156,12 @@ const reserved = new Set();
 
 // The source is built while `init` runs, on the ids its template is known to carry; they are checked when it lands.
 const tInit = now();
-const scaffold = was ? Promise.resolve({ ...was.seed, dir: was.project, solution: was.solution }) : run(['maestro', 'bpmn', 'init', ir.name, ...(project ? ['--path', project] : []), ...(opt.noSolution ? ['--skip-solution-registration'] : []), '--output', 'json'], project ? out : solution ?? out)
+const scaffold = was ? Promise.resolve({ ...was.seed, dir: was.project, solution: was.solution }) : (fresh ? run(['solution', 'init', fresh, '--output', 'json'], out) : Promise.resolve({ ok: true })).then((s) => (!s.ok ? s : run(['maestro', 'bpmn', 'init', ir.name, ...(project ? ['--path', project] : []), ...(opt.noSolution ? ['--skip-solution-registration'] : []), '--output', 'json'], project ? out : solution ?? (fresh ? join(out, fresh) : out))))
   .then((r) => {
     if (!r.ok || !r.data.Path) return { failed: r.detail };
     const dir = resolve(out, r.data.Path), stub = readFileSync(join(dir, `${ir.name}.bpmn`), 'utf8');
     step('Create the project', tInit);
-    return { dir, solution: solution ?? r.data.AutoCreatedSolution?.Path, processId: stub.match(/<bpmn:process id="([^"]+)"/)?.[1], migrationVersion: stub.match(/migrationVersion version="([^"]+)"/)?.[1] ?? null };
+    return { dir, solution: solution ?? (fresh ? join(out, fresh) : r.data.AutoCreatedSolution?.Path), processId: stub.match(/<bpmn:process id="([^"]+)"/)?.[1], migrationVersion: stub.match(/migrationVersion version="([^"]+)"/)?.[1] ?? null };
   });
 const seed = was?.seed ?? { processId: 'Process_1', migrationVersion: '21', entryPointId: randomUUID() };
 const built = join(temp, `${ir.name}.bpmn`);
@@ -239,17 +250,18 @@ Object.assign(record, { needs, notWired, checkTimes: ir.times, notOffered, writt
 
 const good = !answer.signInError && !answer.uploadError, lacking = all(ir).filter((s) => s.missing);
 // Connecting ends with the user: what is open is asked, unless nothing was looked up, as for a signed-out run.
-const ask = good && !looked?.off ? user.ask([...needs.map((n) => ({ step: n.step, lacks: [n.found || !/^a connection$/.test(n.missing) ? n.missing : 'a connection, and which app it is for'], found: (n.found ?? []).map(placed) })), ...lacking.map((s) => ({ step: s.label, lacks: s.missing.map((x) => x.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()) })),
-  ...ir.blanks.map((b) => ({ step: b.step, lacks: [b.lacks] })), ...ir.conditions.map((c) => ({ step: short(c.text), lacks: ['how to tell'] }))]) : null;
+const pending = good && !looked?.off ? user.ask([...needs.map((n) => ({ step: n.step, lacks: [n.found || !/^a connection$/.test(n.missing) ? n.missing : 'a connection, and which app it is for'], found: (n.found ?? []).map(placed) })), ...lacking.map((s) => ({ step: s.label, lacks: s.missing.map((x) => x.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()) })),
+  ...ir.blanks.map((b) => ({ step: b.step, lacks: [b.lacks] })), ...ir.conditions.map((c) => ({ step: short(c.text), lacks: ['how to tell'] }))]) : null, assign = good ? toAssign(ir).map((a) => user.say('a task to assign', a)) : [];
+const ask = [pending, ...assign].filter(Boolean).join('\n\n') || null;
 const rows = needs.map((n) => ({ step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(ask && kindOf(n.type).maker ? { newOneFrom: kindOf(n.type).maker } : {}), ...(n.found ? { found: binds.offer(n) } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
-const more = good && (rows.some((n) => n.found) || unbindable.length || notWired.length), close = ask ? 'send `say` and `ask` in one message and end the turn' : 'send `say` and end the turn';
+const more = good && (rows.some((n) => n.found) || unbindable.length || notWired.length), only = (what) => `your whole reply is the text in ${what}, copied exactly. Write nothing before or after it, and end the turn`, close = only(ask ? '`say`, an empty line, then the text in `ask`' : '`say`');
 const fill = 'complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `notWired` lists, from the request and from what earlier steps give. Any other plain name stands for what the start brings. Leave the rest';
 const next = !more ? `${close[0].toUpperCase()}${close.slice(1)}.`
   : was ? `When the request settles something still open, ${fill}. Otherwise ${close}.`
-  : `Send \`say\`. Then ${fill}. When there is nothing to complete, ${ask ? 'send `ask`' : 'end here'}.`;
+  : `Send the text in \`say\`, copied exactly, with nothing before or after it. Then ${fill}. When there is nothing to complete, ${ask ? only('`ask`') : 'end the turn with no further text'}.`;
 const reason = (x) => x.replace(/\.$/, ''), allSet = was && !needs.length && !notWired.length && !unbindable.length;
 const say = answer.signInError ? user.say('sign-in failed', { reason: reason(answer.signInError) }) : answer.uploadError ? user.say('upload failed', { reason: reason(answer.uploadError), folder: p.dir }) : answer.url ? user.say(allSet ? 'everything connected' : 'uploaded', { link: answer.url }) : user.say('not uploaded', { file: bpmn });
-const told = opt.draft && good ? { ...answer, say, next: 'Send `say` and end the turn. When the user wants it built, run the same command without --draft.', ...(unbindable.length ? { lines: unbindable } : {}), result: resultFile } : { ...answer, say, ...(ask ? { ask } : {}), next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
+const told = opt.draft && good ? { ...answer, say, next: `${close[0].toUpperCase()}${close.slice(1)}.`, ...(unbindable.length ? { lines: unbindable } : {}), result: resultFile } : { ...answer, say, ...(ask ? { ask } : {}), next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
 writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');
 await keep({ ...record, ...answer });
 console.log(JSON.stringify(told, null, 1));

@@ -331,7 +331,7 @@ export function parse(text) {
   // outside "wait for first of", an "on <event>" handler names its element
   function settle(h) {
     // "on reminder timer 3 days" says a timer in other words
-    if (h.kind === 'event' && !h.pin && h.timer && (h.timer.date || /\b(timer|timeout|deadline|reminder)\b/i.test(h.event))) Object.assign(h, { kind: 'timer', event: h.message });
+    if (h.kind === 'event' && !h.pin && h.timer && (h.timer.date || /\b(timer|timeout|deadline|reminder)\b/i.test(h.event) || /^(\d+|an?|[a-z]+) (minute|hour|day|week|month)s?$/i.test(h.message))) Object.assign(h, { kind: 'timer', event: h.message });
     if (h.kind === 'event' && !h.pin) errors.push(`line ${h.n} "${h.src}": ${EVENTS}`);
     else if (!h.pin) h.pin = handlerElement(h);
     return h;
