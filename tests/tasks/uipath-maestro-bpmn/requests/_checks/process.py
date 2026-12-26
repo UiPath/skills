@@ -48,6 +48,15 @@ OPEN_KINDS = (
     (r"\([^)]*uipath-crewai|\([^)]*external agent", "Intsvc.AsyncExecution"),
 )
 
+# A choice on a fixed answer, such as =js:vars.decision == "approve", with nothing else in it.
+IS_TEXT = re.compile(r"""^\s*=js:\s*\(*vars\.(\w+)\s*(===?|!==?)\s*["']([^"']*)["']\)*\s*$""")
+
+
+def _clash(x: tuple[str, str, bool], y: tuple[str, str, bool]) -> bool:
+    if x[0] != y[0]:
+        return False
+    return x[1] == y[1] and x[2] != y[2] or x[1] != y[1] and x[2] and y[2]
+
 
 def _local(element: ET.Element) -> str:
     return element.tag.rsplit("}", 1)[-1]
@@ -214,6 +223,37 @@ class Graph:
         for i in [a] if isinstance(a, str) else a:
             found |= self.reach([*self.e.get(i, ()), *self.e.get(i + "/out", ())], without)
         return found
+
+    def _choices(self, i: str) -> list[tuple[str, frozenset]]:
+        """Where ``i`` can go, each with what a choice there settles: (value, text, whether it is that text)."""
+        known = {f["b"]: IS_TEXT.search(f["cond"]) for f in self.flows if f["a"] == i and f["cond"]}
+        settled = {b: (m[1], m[3], m[2][0] == "=") for b, m in known.items() if m}
+        otherwise = frozenset((v, text, not same) for v, text, same in settled.values())
+        return [
+            (j, frozenset([settled[j]]) if j in settled else frozenset() if j in known else otherwise)
+            for out in (i, i + "/out")
+            for j in self.e.get(out, ())
+        ]
+
+    def together(self, a: str) -> list[set[str]]:
+        """What one run can pass after ``a``, for every way through. A later choice on the same answer agrees with the
+        earlier one, so "if approved" followed by "if rejected" never runs both."""
+        runs, todo, seen = [], [(a, frozenset(), frozenset())], set()
+        while todo:
+            i, facts, passed = todo.pop()
+            if (i, facts, passed) in seen:
+                continue
+            seen.add((i, facts, passed))
+            ways = []
+            for j, new in self._choices(i):
+                if j in passed or any(_clash(x, y) for x in facts for y in new):
+                    continue
+                kept = {x for x in facts | new if f'var="{x[0]}"' not in (self.n[j]["xml"] if j in self.n else "")}
+                ways.append((j, frozenset(kept), passed | {j}))
+            todo += ways
+            if not ways:
+                runs.append(set(passed))
+        return runs
 
     def all(self) -> set[str]:
         return self.reach(self.starts + self.globals)

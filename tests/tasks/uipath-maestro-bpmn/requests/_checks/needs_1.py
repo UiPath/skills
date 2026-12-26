@@ -176,9 +176,8 @@ def payslips(q):
             "b",
             "a no from Ines sends HR an email and nothing to the bank",
             bool(hr and bank)
-            and (not set(bank) & g.after(hr))
-            and (not set(hr) & g.after(bank))
-            and any(set(hr) & g.after(i) for i in ok),
+            and any(set(hr) & run for i in ok for run in g.together(i))
+            and not any(set(hr) & run and set(bank) & run for i in ok for run in g.together(i)),
         ),
     ]
 
@@ -425,7 +424,9 @@ def catering(q):
     inv = [i for i in q.F(APP, "invoice") if i not in pay]
     quote = q.F(APP, "quote")
     buy = [
-        i for i in q.F(PERSON + "|" + WORK + "|^bpmn:", r"\b(buy|food|purchase|order)\b") if i not in pay + inv + quote
+        i
+        for i in q.F(PERSON + "|" + WORK + "|^bpmn:", r"\b(buy|food|purchase|order)\b")
+        if i not in pay + inv + quote and not re.search("cancel", q.n[i]["name"], re.I)
     ]
     ev = [
         i
