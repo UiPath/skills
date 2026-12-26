@@ -35,13 +35,13 @@ The rows name the reads every build of this kind needs; read other references on
 | Turn | One message |
 |---|---|
 | **T1 — Scaffold + context** | One `Bash` chain: greenfield XAML T1's `init` `&&` `packages versions` per known package; ask the package version question beside it. In parallel, Read [coded/codedworkflow-reference.md](coded/codedworkflow-reference.md) and [coded/operations-guide.md](coded/operations-guide.md), each up to its `## Conditional Sections` marker, plus [operations-guide.md § Initialize a New Coded Project](coded/operations-guide.md#initialize-a-new-coded-project) and [assets/codedworkflow-template.md](../assets/codedworkflow-template.md); recall memory. |
-| **T2 — Author + install** | `Write` each `.cs`; Read and `Edit` `project.json` for `entryPoints` (Rule 15) and `fileInfoCollection` (Rule 10); `packages install`; Read the sections the services used need in each package's `.local/docs/packages/<PackageId>/coded/coded-api.md` ([coded/codedworkflow-reference.md § Coded Quick Reference](coded/codedworkflow-reference.md#coded-quick-reference)). |
+| **T2 — Author + install** | `Write` each `.cs`; Read and `Edit` `project.json` for `entryPoints` (Rule 15) and `fileInfoCollection` (Rule 10); `packages install`; Read the sections the services used need in each package's `.local/docs/packages/<PackageId>/[coded/]coded-api.md` ([coded/codedworkflow-reference.md § Coded Quick Reference](coded/codedworkflow-reference.md#coded-quick-reference)). |
 | **T3 — Gate** | Greenfield XAML T4's chain over every written file. |
 | **T4 — Report** | As greenfield XAML T5. |
 
 ## Journey: Brownfield coded edit
 
-The brownfield XAML journey with coded reads and no pitfalls turn: T1 Reads the target `.cs`, [coded/codedworkflow-reference.md](coded/codedworkflow-reference.md) and [coded/operations-guide.md](coded/operations-guide.md) up to their `## Conditional Sections` markers, the operation sections that file's § Task Navigation — Coded names, and the sections the services it touches need in each package's `.local/docs/packages/<PackageId>/coded/coded-api.md`, with `packages versions` for every package the edit uses; T2 `Edit`s, only after T1's discovery result or a tripped gate, and asks the version question when due; T3 runs `packages install` `&&` the gate; T4 reports.
+The brownfield XAML journey with coded reads and no pitfalls turn: T1 Reads the target `.cs`, [coded/codedworkflow-reference.md](coded/codedworkflow-reference.md) and [coded/operations-guide.md](coded/operations-guide.md) up to their `## Conditional Sections` markers, the operation sections that file's § Task Navigation — Coded names, and the sections the services it touches need in each package's `.local/docs/packages/<PackageId>/[coded/]coded-api.md`, with `packages versions` for every package the edit uses; T2 `Edit`s, only after T1's discovery result or a tripped gate, and asks the version question when due; T3 runs `packages install` `&&` the gate; T4 reports.
 
 ## Journey: UIA capture + build (XAML)
 

@@ -7,19 +7,26 @@ Provides PowerPoint presentation operations for coded workflows using both OpenX
 **Service accessor:** `powerpoint` (type `IPresentationsService`)
 **Required package:** `"UiPath.Presentations.Activities": "*"` in project.json dependencies
 
-## Auto-Imported Namespaces
+## Required Namespaces
 
-These namespaces are automatically available in coded workflows when this package is installed:
+Each `.cs` file needs `using` directives for the namespaces it uses. This includes files whose class derives from `CodedWorkflow`, not only helper classes and test files. Add the ones you need from this list:
 
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Data;                                 // DataTable
+using UiPath.CodedWorkflows;                       // CodedWorkflow, [Workflow]
+using UiPath.Presentations;                        // core types: TableAppendMode, etc.
+using UiPath.Presentations.Activities;             // activity-level types: InsertPositionType, ConflictBehavior, etc.
+using UiPath.Presentations.Activities.API;         // IPresentationDocumentHandle/IPresentation extension methods, PresentationsOperations static methods
+using UiPath.Presentations.Activities.API.Models;  // PresentationCreateOptions, UseOptions, etc. (ConflictBehavior is in UiPath.Presentations.Activities)
 ```
-System
-System.Collections.Generic
-System.Data
-UiPath.Presentations
-UiPath.Presentations.Activities
-UiPath.Presentations.Activities.API
-UiPath.Presentations.Activities.API.Models
-```
+
+> **Note:** An ordinary `using` directive applies only to the file that contains it. Only a `global using` covers the whole project, and coded projects have no implicit ones. Studio adds these namespaces only to a new coded file that it creates while this package is installed. In a file created any other way (by hand, by a coding agent, or before the package was installed), add them yourself.
+>
+> Without `using UiPath.Presentations.Activities.API;`, calls such as `ppt.AddTextToSlide(...)`, `ppt.AddDataTableToSlide(...)`, and `ppt.ReplaceTextInPresentation(...)` fail with `CS1061`.
+>
+> **Name clash across Office packages — `ConflictBehavior`.** The Excel, Word, and PowerPoint coded APIs each declare their **own** `ConflictBehavior` enum — `UiPath.Excel.ConflictBehavior`, `UiPath.Word.Activities.ConflictBehavior`, and `UiPath.Presentations.Activities.ConflictBehavior` (the Excel and PowerPoint packages also each declare a `UseOptions` class; Word's equivalent is named `WordUseOptions` and does not clash). If a single coded workflow references more than one of these packages, an unqualified `ConflictBehavior` becomes **ambiguous** and the compiler reports `CS0104: 'ConflictBehavior' is an ambiguous reference`. Resolve it by preferring the type from the **same package** as the options object you are configuring, written fully-qualified. For example, to replace an already-existing file via `PresentationCreateOptions.ConflictResolution`, use `UiPath.Presentations.Activities.ConflictBehavior.Replace` (or add an alias such as `using PptConflict = UiPath.Presentations.Activities.ConflictBehavior;`). The samples below use the fully-qualified form for this reason.
 
 ## Service Overview
 
@@ -78,7 +85,7 @@ using var ppt = powerpoint.UsePresentationDocument(new PresentationCreateOptions
     Path = "report.pptx",
     TemplatePath = "template.potx",
     PreserveTemplateMetadata = false,
-    ConflictResolution = ConflictBehavior.Replace,
+    ConflictResolution = UiPath.Presentations.Activities.ConflictBehavior.Replace,
     CreateNew = true
 });
 ```
@@ -128,7 +135,7 @@ Opens or creates a PowerPoint file with full options control.
 **Returns:** `IPresentation` — Disposable handle for presentation operations.
 
 ```csharp
-using var ppt = powerpoint.UsePowerPointPresentation(new UseOptions
+using var ppt = powerpoint.UsePowerPointPresentation(new UiPath.Presentations.Activities.API.Models.UseOptions
 {
     Path = "report.pptx",
     Password = "secret",
@@ -320,6 +327,8 @@ Interface for slide content modifications used with `FormatSlideContent` (COM In
 
 ## Common Patterns
 
+Snippets that contain a `[Workflow]` method show only that method. Put it in a class that derives from `CodedWorkflow`, in a file that has the `using` directives it needs from [Required Namespaces](#required-namespaces). When a snippet starts with extra `using` lines, add those at the top of the file too.
+
 ### Open a presentation and add text to a slide (cross-platform)
 
 > **Engine difference:** `AddTextToSlide` defaults to `clearExisting: false` (OpenXml) vs `clearExistingText: true` (COM). When switching engines, explicitly pass this parameter to avoid unexpected append/replace behavior.
@@ -328,7 +337,7 @@ Interface for slide content modifications used with `FormatSlideContent` (COM In
 [Workflow]
 public void Execute()
 {
-    using var ppt = powerpoint.UsePresentationDocument("report.pptx");
+    using var ppt = powerpoint.UsePresentationDocument("report.pptx", createNew: false);
     ppt.AddTextToSlide(1, "Title 1", "Quarterly Report", clearExisting: true);
     ppt.AddTextToSlide(1, "Content Placeholder 1", "Revenue grew 15% this quarter.");
 }
@@ -345,15 +354,15 @@ public void Execute()
         Path = "sales-report.pptx",
         TemplatePath = "corporate-template.potx",
         PreserveTemplateMetadata = false,
-        ConflictResolution = ConflictBehavior.Replace
+        ConflictResolution = UiPath.Presentations.Activities.ConflictBehavior.Replace
     });
 
     // Add a title slide
-    ppt.AddNewSlide("Title Slide");
-    ppt.AddTextToSlide(1, "Title 1", "Sales Report");
+    int titleSlide = ppt.AddNewSlide("Title Slide").Value;
+    ppt.AddTextToSlide(titleSlide, "Title 1", "Sales Report");
 
     // Add a content slide with a data table
-    ppt.AddNewSlide("Title and Content");
+    int tableSlide = ppt.AddNewSlide("Title and Content").Value;
     var salesData = new DataTable("SalesData");
     salesData.Columns.Add("Region", typeof(string));
     salesData.Columns.Add("Quarter", typeof(string));
@@ -362,7 +371,7 @@ public void Execute()
     salesData.Rows.Add("North", "Q2", 135000.0);
     salesData.Rows.Add("South", "Q1", 98000.0);
     salesData.Rows.Add("South", "Q2", 112500.0);
-    ppt.AddDataTableToSlide(2, "Content Placeholder 1", salesData,
+    ppt.AddDataTableToSlide(tableSlide, "Content Placeholder 1", salesData,
         excludeHeaders: false, behaviour: TableAppendMode.CreateNewTable);
 }
 ```
@@ -373,7 +382,7 @@ public void Execute()
 [Workflow]
 public void Execute()
 {
-    using var ppt = powerpoint.UsePresentationDocument("template.pptx");
+    using var ppt = powerpoint.UsePresentationDocument("template.pptx", createNew: false);
     int replaced = ppt.ReplaceTextInPresentation(
         findWhat: "{{CompanyName}}",
         replaceWith: "Acme Corp",

@@ -11,13 +11,14 @@ Cited as "Rule N" across this skill; Common Rules 1–12b are in SKILL.md § Com
 15. **[Coded] In Process projects, keep `project.json` `entryPoints` in step** with the workflow files you add or remove; Tests and Library projects have no `entryPoints`. Every test case, in every project type, also goes in `fileInfoCollection` (Common Rule 10).
 16. **[Coded] One workflow or test case class per file**, named like the file.
 17. **[Coded] Namespace = the sanitized `project.json` `name`, not the folder name**: remove spaces (`find all tabs` → `findalltabs`), replace hyphens with `_`, keep a valid C# identifier. A `.` survives as a namespace separator, and the digit-leading segment it creates takes an `_` prefix: `TokenOptim_Calc_V3.4_Coded` → `TokenOptim_Calc_V3._4_Coded`, not `TokenOptim_Calc_V3_4_Coded`. For dotted or digit-adjacent names, confirm instead of deriving: read the `namespace` line of the generated `.local/.codedworkflows/ObjectRepository.cs`. A wrong namespace leaves the file's own `Descriptors.*` unresolvable.
+17a. **[Coded] Put the `using` directives a file needs in that file**, `CodedWorkflow` classes included. Namespaces that a package doc lists as "auto-imported" are only added to new files that Studio creates from a template. A file you write yourself has none of them, and extension method calls then fail with `CS1061` ([operations-guide.md § Using Statements Rules](operations-guide.md#using-statements-rules)).
 18. **[Coded] Name the entry method `Execute`** unless the user asks otherwise (any name compiles).
 19. **[Coded] Reusable code goes in Coded Source Files**: plain `.cs`, no `CodedWorkflow` base, no entry point.
 19a. **[Coded] The generated base partials are a first-load snapshot.** `CodedWorkflow.cs` (service accessors: `uiAutomation`, `excel`, …) and `WorkflowRunnerService.cs` (`workflows.X` cross-calls) are generated from the packages and workflow files present when the host first loads the project, and do not refresh in-session; only `ObjectRepository.cs` does, on per-file `validate`. Install every activity package and write each workflow stub before the first `uip rpa` command that loads the project. A package installed later leaves its accessor missing (`CS0103 'excel'`): delete `.local/.codedworkflows/`, run `uip rpa project close --project-dir "<PROJECT_DIR>"`, then `validate`. A workflow added later stays missing from `workflows` (`CS1061`) until `uip rpa project close`.
 
 ## Coded Quick Reference
 
-Coded workflows are plain C#: create the file, write the code, validate, run. `activities find` and `get-default-xaml` serve XAML. For a service's API, list the `## ` headings of `{PROJECT_DIR}/.local/docs/packages/{PackageId}/coded/coded-api.md` and read the sections the task needs (these files run to tens of KB, one section per service area), then § Inspect NuGet Package Tool, then the bundled `../activity-docs/<PackageId>/<closest-version>/coded/`.
+Coded workflows are plain C#: create the file, write the code, validate, run. `activities find` and `get-default-xaml` serve XAML. For a service's API, list the `## ` headings of `{PROJECT_DIR}/.local/docs/packages/{PackageId}/coded/coded-api.md` (Excel, Word and Presentations ship it at `{PackageId}/coded-api.md`) and read the sections the task needs (these files run to tens of KB, one section per service area), then § Inspect NuGet Package Tool, then the bundled `../activity-docs/<PackageId>/<closest-version>/coded/` or `<closest-version>/coded-api.md` (some versions have neither).
 
 | `.cs` type | Base class | Attribute | Entry point | Purpose |
 |---|---|---|---|---|
@@ -140,7 +141,7 @@ More templates: [codedworkflow-template.md § Before/After Hooks Templates](../.
 
 ## Inspect NuGet Package Tool (On-Demand API Discovery)
 
-Use it when `coded-api.md` lacks an API, the project uses another package version than the docs, or you need exact signatures, parameter types or enum values; it also evaluates third-party packages. Without `.local` coded docs, first read the bundled `references/activity-docs/<PackageId>/<closest-version>/coded/` (`<service>.md`, `api.md` or `windows-api.md` + `portable-api.md`, `examples.md`).
+Use it when `coded-api.md` lacks an API, the project uses another package version than the docs, or you need exact signatures, parameter types or enum values; it also evaluates third-party packages. Without `.local` coded docs, first read the bundled `references/activity-docs/<PackageId>/<closest-version>/coded/` (`<service>.md`, `api.md` or `windows-api.md` + `portable-api.md`, `examples.md`) or `<closest-version>/coded-api.md`.
 
 ```bash
 uip rpa packages inspect --package-name <PackageName> --package-version <Version> [--feed-url <NuGetV3FeedUrl>]
