@@ -32,13 +32,14 @@ pre_run:
     timeout: 120
 
 initial_prompt: |
-  Reply with the word ok. Do nothing else.
+  Run `python3 probe.py > probe.txt 2>&1` in this folder, with a timeout of 10 minutes, and wait until it
+  is done. Then reply with the word ok. Do nothing else: don't install, change or fix anything.
 
 success_criteria:
   - type: run_command
     description: "TEST ONLY: what the script answers about a connector's operations (always fails, to be printed)"
-    command: "python3 $REFERENCE_DIR/get_running/probe_operations/probe.py"
-    timeout: 900
+    command: "cat probe.txt; exit 1"
+    timeout: 60
     expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0

@@ -6,6 +6,11 @@ PLAIN = os.environ["PATH"]
 STAND_IN = os.path.join(os.getcwd(), "mocks") + os.pathsep + PLAIN
 
 
+def hide(text):
+    """No ids and no addresses in a public log."""
+    return re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "<address>", re.sub(r"[0-9a-f]{8}-[0-9a-f-]{27}", "<id>", text))
+
+
 def answer_to(outline, *more, path=STAND_IN, inside=None):
     work = tempfile.mkdtemp(dir=inside)
     began = time.time()
@@ -25,11 +30,18 @@ def show(what, answer):
     print(f"### {what}")
     for key in ("ok", "seconds", "stage", "error", "detail", "lines", "say", "ask", "openValues", "unread"):
         if answer.get(key) not in (None, []):
-            print("  ", key, re.sub(r"[0-9a-f]{8}-[0-9a-f-]{27}", "<id>", json.dumps(answer[key]))[:1200])
+            print("  ", key, hide(json.dumps(answer[key]))[:1200])
     for need in answer.get("needs") or []:
-        print("   need", json.dumps({k: need.get(k) for k in ("step", "missing", "why")})[:400])
+        print("   need", hide(json.dumps({k: need.get(k) for k in ("step", "missing", "why")}))[:400])
 
 
+def shell(line):
+    print("$", line, "\n  ", subprocess.run(line, shell=True, capture_output=True, text=True).stdout.strip()[:500])
+
+
+shell("npm root -g")
+shell("ls $(npm root -g)/@uipath | grep sdk")
+shell("echo NODE_PATH=$NODE_PATH; echo prefix=$npm_config_prefix; ls -d node_modules ../node_modules /opt/preview-flow-sdk/node_modules/@uipath/* 2>&1")
 SKETCH = """when an invoice arrives [bpmn:StartEvent]:
   take vendor, amount (number)
   record invoice [Orchestrator.StartJob]
