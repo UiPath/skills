@@ -125,13 +125,13 @@ export function returning(ir) {
   return errors;
 }
 // { step, who } of each task the user has to assign, in words.
-// "approver.email" and "approverEmail" are the approver, whom the step that sets it picks.
+// "approver.email", "approverEmail" and "people.approverEmail" are the approver, whom the step that sets it picks.
 export const toAssign = (ir) => all(ir).filter((s) => s.assign).map((s) => {
   const person = (n) => {
-    const words = n.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[._]/g, ' ').toLowerCase().trim().split(/\s+/), whole = words.join(' ');
-    while (words.length > 1 && /^(emails?|e|mail|address|ids?|names?|full|display|user|username|upn|login|value|result)$/.test(words.at(-1))) words.pop();
+    const parts = n.split('.').map((p) => p.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase().trim());
+    const role = (p) => { const words = p.split(/\s+/); while (words.length && /^(emails?|e|mail|address|ids?|names?|full|display|user|username|upn|login|value|result)$/.test(words.at(-1))) words.pop(); return words.join(' '); };
     const from = all(ir).find((x) => x.t === 'task' && setsOf(x).includes(n.split('.')[0]));
-    return `the ${words.join(' ') || whole}${from ? ` that "${from.label}" gives` : ''}`;
+    return `the ${parts.map(role).reverse().find(Boolean) ?? parts.join(' ')}${from ? ` that "${from.label}" gives` : ''}`;
   };
   const a = s.assign;
   return { step: s.label, who: a.name ? person(a.name) : a.lit !== undefined ? String(a.lit) : valueReads(a).map(person).join(' or ') };

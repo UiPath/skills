@@ -782,6 +782,7 @@ test("who a task is for is told to the user, and nothing written under a person'
   writeFileSync(list, JSON.stringify({ Data: { Entries: [...LIST.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")]), el("Actions.HITL", [at("step", "bpmn:UserTask")])] } }));
   const on = (line, ...more) => s.run(["--name", `Pay${s.calls().length}`, "--no-upload", "--new-solution", `Own${s.calls().length}`, ...more], { ELEMENT_LIST_FILE: list }, body(line)).json();
   assert.equal(on("assignee = approver.email").ask, 'In Studio Web, assign "Approve payment" to the approver that "Find approver" gives, so nobody else can take it.');
+  assert.match(on("assignee = approver.paymentApproverEmail").ask, /to the payment approver that "Find approver" gives,/);
   assert.match(on("assignee = approverEmail").ask, /to the approver, so nobody/);
   assert.match(on('assigned to = "Finance leads"').ask, /to Finance leads,/);
   assert.equal(on("assignee = approver.email", "--draft").ask, undefined);
