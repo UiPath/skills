@@ -480,6 +480,56 @@
         "file": "references/python-function-node-guide.md",
         "command": "function setup",
         "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/tenant-catalog-guide.md",
+        "command": "extension",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/tenant-catalog-guide.md",
+        "command": "extension install",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/tenant-catalog-guide.md",
+        "command": "extension outdated",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/tenant-catalog-guide.md",
+        "command": "extension search",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/tenant-catalog-guide.md",
+        "command": "extension uninstall",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/tenant-catalog-guide.md",
+        "command": "extension upgrade",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/tenant-catalog-guide.md",
+        "command": "extension view",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/tenant-catalog-guide.md",
+        "command": "login",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/tenant-catalog-guide.md",
+        "command": "login status",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
+      },
+      {
+        "file": "references/tenant-catalog-guide.md",
+        "command": "login tenant set",
+        "reason": "Local developer workflow only. The Studio Web scope in SKILL.md bars all commands in this skill."
       }
     ],
     "ceiling": {}
