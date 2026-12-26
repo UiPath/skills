@@ -90,7 +90,7 @@ function numberIn(text) {
   return n === null ? null : `${minus || minus2}${times ? Number((Number(n) * times).toFixed(6)) : n}`;
 }
 // Left in what "is" compares with, it measures in a way that is not read: comparing it as text would always or never hold.
-const UNREAD = new RegExp(`[<>]|\\bthan\\b|\\b(?:within|exceed\\w*)\\s|\\b(?:over|above|under|below|at least|at most|up to|between|about|around|nearly|almost|roughly)\\s+${NUMBER}`, 'i');
+const UNREAD = new RegExp(`[<>]|^(?:after|before|later|earlier|(?:one|any|either)\\s+of)\\s|\\bthan\\b|\\b(?:within|exceed\\w*)\\s|\\b(?:over|above|under|below|at least|at most|up to|between|about|around|nearly|almost|roughly)\\s+${NUMBER}`, 'i');
 
 // A number among other words, "a minimum of 500" or "from 100 to 500", measures in a way that is not read. "Tier 1", or "level 2"
 // for a level, is a name; so is anything in quotes.
@@ -133,11 +133,14 @@ export function joint(text) {
   return /(^|\b(and|or)\s+|\()\s*(both|either|neither)\s.*([<>=]|\bis\b)/i.test(s) ? null : full(s);
 }
 
+// "is one of a, b" names each thing it may be, as "is a or b" does
+const eachOf = (text) => text.replace(/\b(is\s+(?:not\s+)?)(?:one|any|either)\s+of:?\s+[([]?((?:"[^"]*"|[^\s,()[\]"]+)(?:\s*,?\s+(?:or\s+(?!not\b|[(]|(?:vars\.)?[A-Za-z_][\w.]*\s*(?:is\b|has\b|does\b|[<>=!]|over\b|under\b|above\b|below\b|at\b|exceeds?\b|contains\b)))?(?:"[^"]*"|(?!and\b|or\b)[^\s,()[\]"]+))*)[)\]]?(?=\s+(?:and|or)\s|\s*\)|\s*$)/gi, (all, is, list) => { const each = list.match(/("[^"]*"|[^,"]+?)(?=\s*,|\s+or\s|\s*$)/g)?.map((x) => x.replace(/^[\s,]*(or\s+)?/i, '').trim()).filter(Boolean) ?? []; return each.length > 1 && !each.some((x) => x[0] !== '"' && /\b(is|not|has|does)\b|[<>=!]/i.test(x)) ? `${is}${each.map((x) => (/\s/.test(x) && x[0] !== '"' ? `"${x}"` : x)).join(' or ')}` : all; });
 // "<name> is <value>", "<name> is not <value>", "<name> > 5000", joined by and/or -> { parts, reads[], values{name:[...]} } or null.
 export function condition(text) {
   const js = /^(?:.+?,\s*)?js:\s*(.+)$/.exec(text);
   if (js) return { js: js[1].trim(), parts: [], reads: [...new Set(jsReads(js[1]).map((p) => p.split('.')[0]))], values: {} };
   const reads = new Set(), values = {}, parts = [];
+  text = eachOf(text);
   // one comparison, or null
   const compare = (bit) => {
     const m = /^([A-Za-z_][\w.]*)\s*(is not\b|is\b|==|!=|>=|<=|>|<)\s*(.+)$/.exec(bit.trim());

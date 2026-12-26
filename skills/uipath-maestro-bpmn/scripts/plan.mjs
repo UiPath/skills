@@ -82,6 +82,9 @@ export function misread(ir, held = new Map()) {
     for (const a of s.arms ?? []) if (/\bjs:/.test(a.text ?? '')) fix(a, 'text');
     if (/\bjs:/.test(s.until ?? '')) fix(s, 'until');
   }
+  // two plain starts that bring the same are one: whoever fills in the form, the process is called the same way
+  const brings = (s) => [...new Set(s.takes.map((x) => x.name))].sort().join();
+  for (const { starts } of ir.paths) starts.forEach((s, i) => { const same = starts.slice(0, i).find((k) => k.pin === 'bpmn:StartEvent' && s.pin === k.pin && (brings(k) === brings(s) || !k.takes.length || !s.takes.length)); if (same) errors.push(`line ${s.n} "${s.src}": this starts the process the same way as line ${same.n} does, so leave it out, and keep one "when" line with one "take" line under it. Another person who fills in the same form is no second start`); });
   // a loop that counts takes its items one at a time, so what one of them waits for holds up all the others: said, not done in silence
   for (const s of every) if (s.t === 'loop' && !s.sequential) {
     const inside = flat(s.steps), adds = inside.find((k) => k.t === 'set' && k.values?.[0]?.value?.own), waits = inside.find((k) => k.t === 'race' || (k.t === 'task' && (isForm(k) || /^bpmn:(UserTask|ReceiveTask|IntermediateCatchEvent)|WaitForEvent|ReceiveMessage/.test(k.el?.id ?? ''))));
@@ -346,6 +349,7 @@ function unread(ir, every, held) {
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
     if (s.t === 'task' && s.el?.id?.startsWith('Actions.HITL') && (s.out || s.el.id.endsWith('|quick')) && (!list[i + 1] || list[i + 1].t === 'end') && !setsOf(s).some((n) => read.has(n.split('.')[0]))) (ir.onlyEnds ??= []).push(`${s.label} (line ${s.n}): nothing uses what the person answers`);
   });
+  for (const s of every) if (s.pin === 'bpmn:ManualTask') (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): the process tells nobody to do this and goes straight on. When the person hears of it from this process, end the line with [Actions.HITL]; when they already know to do it, leave it`);
   // a way out of a person's answer that only ends, while another one does something
   const answers = new Set(every.filter((s) => s.el?.id?.startsWith('Actions.HITL') && s.out).map((s) => s.out)), ends = (list) => list.every((s) => s.t === 'end' && s.el?.id === 'bpmn:EndEvent' && !s.error);
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
