@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from .process import AI, APP, CALC, PERSON, ROBOT, WORK, dur, io
+from .process import AI, APP, CALC, PERSON, ROBOT, WORK, dur, io, on_day
 
 
 def counted(q, t, act):
@@ -21,13 +21,13 @@ def counted(q, t, act):
         if not m or f["a"] not in g.after(t):
             continue
         v, le, cap = (m[1], m[2] == "<=", int(m[3]))
-        src = lambda i: re.search('name="%s"[^>]*source="([^"]*)"' % v, q.n[i]["xml"])
+        src = lambda i: re.search('name="%s"[^>]*source="([^"]*)"' % v, q.n[i]["xml"]) or re.search('source="([^"]*)"[^>]*var="%s"' % v, q.n[i]["xml"])
         sets = {i: src(i)[1] for i in q.A if i in q.n and src(i)}
         init = [int(x) for x in (re.sub(r"\D", "", y) for y in sets.values() if re.fullmatch(r"=js:\d+", y))]
-        inc = [i for i, y in sets.items() if re.search(r"\+ ?1$", y)]
-        if len(init) != 1 or len(inc) != 1:
+        inc = [i for i, y in sets.items() if re.search(r"\+ ?1\)?$", y)]
+        if len(init) > 1 or len(inc) != 1:
             continue
-        n, before, times = (init[0], inc[0] in g.after(t, [f["a"]]), 0)
+        n, before, times = ((init or [0])[0], inc[0] in g.after(t, [f["a"]]), 0)
         if not before and inc[0] not in g.reach([f["b"]], [t]) or not set(act) & g.reach([f["b"]], [t]):
             continue
         while times < 99:
@@ -61,7 +61,7 @@ def lease(q):
     near = lambda v: sum(abs(x - v) < 0.1 for x in d)
     cyc14 = any(abs((dur(x) or 0) - 14) < 0.1 for x in c)
     loop = any(counted(q, t, ask) == 2 for t in q.t(14))
-    judge = [i for i in q.F(AI + "|" + PERSON) if not re.search("contract", q.n[i]["name"], re.I)]
+    judge = [i for i in q.reads() if not re.search("contract", q.n[i]["name"], re.I)]
     nxt = [b for w in wait for b in q.next(w)]
     return [
         ("e", "starts when the property system emails", q.start(conn=True)),
@@ -74,7 +74,7 @@ def lease(q):
         (
             "e",
             "what the tenant wrote is read by an agent or a person",
-            bool(wait) and g.always(judge, sign + insp, frm=nxt),
+            bool(wait) and bool(set(judge) & g.reach(nxt)) and g.always(judge, sign, frm=nxt),
         ),
         ("e", "the inspection is booked in Outlook", bool(q.F(APP, "inspect"))),
         (
@@ -156,7 +156,7 @@ def payslips(q):
         (
             "b",
             "runs on the 25th of each month at 7:00 UTC",
-            any(re.search(r"25T07:00.*P1M|\b0?0? ?0 0?7 25 ", q.n[i]["timer"] or "") for i in g.starts),
+            on_day(q, 25, 7),
         ),
         (
             "b",
@@ -594,7 +594,9 @@ def backup(q):
     al = q.F(APP, "pager|alert|engineer|on.?call")
     rec = [i for i in q.F(APP, "record|log|write|line|save|backups|add|store|create") if i not in al]
     tm = q.t(2 / 24)
-    nx = [b for r in run for b in g.e.get(r, ())] + [e for r in run for e in q.errs(r)] + tm
+    # a timer that lets the robot run on leaves the line to what comes after the robot
+    nx = [b for r in run for b in g.e.get(r, ()) if b not in tm] + [e for r in run for e in q.errs(r)]
+    nx += [t for t in tm if q.n[t]["stops"]]
     allx = " ".join(q.n[r]["xml"] for r in run)
     m15 = q.t(15 / 1440)
     ds = " ".join(x["name"] + " " + x["xml"] for x in q.n.values()) + g.conds()

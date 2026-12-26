@@ -25,7 +25,7 @@ def told(q, name):
         and (
             re.search(SEND, x["type"] or "")
             or x["k"] in ("sendTask", "intermediateThrowEvent")
-            or (x["type"] is None and x["k"] in ("task", "serviceTask"))
+            or (x.get("empty") and x["k"] in ("task", "serviceTask"))
         )
         and re.search(name, x["name"], re.I)
     ]

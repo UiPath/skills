@@ -40,9 +40,13 @@ KINDS = (
     (r"\[Execute HTTP request\]", "Intsvc.UnifiedHttpRequest"),
 )
 CONNECTOR_EVENT = " (Wait for connector, not bound)"
-# What a box with nothing behind it may stand for when a check asks what the process does: work for a system or a person,
-# unless its name says that it only prepares or keeps a value.
-KEEPS = r"\b(set|mark|record|flag|init\w*|work out|calculate|compute|compose|prepare|count|reset|remember|store)\b"
+# A step nobody could connect or decide on yet says so behind its name, such as "(uipath-xero-xero / create-bill, unresolved)".
+OPEN = re.compile(r"\([^)]*(unresolved|not [^)]*\byet|\bno [^)]*(connector|connection|process|model|system))", re.I)
+APP_OPEN = re.compile(r"\([^)]*(unresolved|connector)", re.I)
+OPEN_KINDS = (
+    (r"\([^)]*(\bIXP\b|document (understanding|extraction))", "IXP.DocumentExtraction"),
+    (r"\([^)]*uipath-crewai|\([^)]*external agent", "Intsvc.AsyncExecution"),
+)
 
 
 def _local(element: ET.Element) -> str:
@@ -115,14 +119,18 @@ class Graph:
             if re.search(r"\(Intsvc\.(EventTrigger|WaitForEvent)\b", x["message"]) or CONNECTOR_KEY.search(named):
                 if "Wait for connector" not in x["name"]:
                     x["name"] += CONNECTOR_EVENT
-        # a box that only sets variables is as empty as one without a type, when its name says it is an app's step
-        empty = x["type"] is None or x["type"] == "BPMN.Variables"
+        # A box that only sets variables is as empty as one without a type when it says that its step is still open.
+        # One that sets values is what it is.
+        opened = bool(OPEN.search(x["name"]) or CONNECTOR_KEY.search(named))
+        empty = x["type"] is None or x["type"] == "BPMN.Variables" and (opened or "output " not in x["xml"])
         if empty and x["k"].lower().endswith("task"):
-            kind = next((t for pattern, t in KINDS if re.search(pattern, x["name"], re.I)), None)
-            if CONNECTOR_KEY.search(named):
+            kind = next((t for pattern, t in KINDS + OPEN_KINDS if re.search(pattern, x["name"], re.I)), None)
+            if kind is None and (CONNECTOR_KEY.search(named) or APP_OPEN.search(x["name"])):
                 kind = "Intsvc.WaitForEvent" if x["k"] == "receiveTask" else "Intsvc.ActivityExecution"
             x["type"] = kind or x["type"]
-            empty = kind is None
+            x["empty"] = empty = kind is None
+        elif x["k"] == "startEvent" and x["ev"] is None and CONNECTOR_KEY.search(named):
+            x["name"] += CONNECTOR_EVENT
         if not lenient:
             return
         if empty and x["k"] in ("userTask", "manualTask"):
@@ -130,7 +138,7 @@ class Graph:
         elif empty and x["k"] == "sendTask":
             x["type"] = "Intsvc.ActivityExecution"
         elif empty and x["k"] in ("task", "serviceTask"):
-            x["any"] = not re.search(KEEPS, x["name"], re.I)
+            x["any"] = True
         waits = x["k"] in ("receiveTask", "intermediateCatchEvent", "boundaryEvent")
         if waits and (x["ev"] == "message" or x["k"] == "receiveTask") and "Wait for connector" not in x["name"]:
             x["name"] += CONNECTOR_EVENT
@@ -265,6 +273,16 @@ class Graph:
         return " ; ".join(parts + [x["name"] for x in self.n.values() if "Gateway" in x["k"]])
 
 
+def on_day(q: Process, day: int, hour: int) -> bool:
+    """Runs on this day of the month at this hour: a monthly timer, or a daily one and a choice that looks at the date."""
+    timers = [q.n[i]["timer"] or "" for i in q.g.starts]
+    if any(re.search(rf"-{day:02}T{hour:02}:00.*P1M|\b0?0? ?0 0?{hour} 0?{day} ", t) for t in timers):
+        return True
+    daily = any(re.search(rf"T{hour:02}:00.*P1D|\b0?0? ?0 0?{hour} (\*|\?) ", t) for t in timers)
+    text = q.g.conds() + " " + " ".join(x["xml"] for x in q.n.values() if x["type"] and re.search(CALC, x["type"]))
+    return daily and bool(re.search(rf"(Date\(|day)[^;]*\b0?{day}\b", text, re.I))
+
+
 def dur(text: str | None) -> float | None:
     """An ISO duration in days; None when it is a date or an expression."""
     m = re.search(r"P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$", text or "")
@@ -320,6 +338,10 @@ class Process:
 
     def errs(self, i: str) -> list[str]:
         return self.g.on(i, "error")
+
+    def reads(self) -> list[str]:
+        """Who can make sense of free text: an agent, a person, or an app step that says it reads it."""
+        return self.F(AI + "|" + PERSON) + self.F("^Intsvc.ActivityExecution", r"read|classif|interpret|understand|analy|work out|decide")
 
     def field(self, i: str) -> bool:
         """The task has a field a person fills in."""

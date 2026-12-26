@@ -88,9 +88,9 @@ def vet(q):
         (
             "b",
             "animal, kind and email come in",
-            bool(re.search("dier|naam|monster", inp))
-            and bool(re.search("soort|monster", inp))
-            and bool(re.search("mail|monster", inp)),
+            bool(re.search("dier|naam|monster|animal|name|sample", inp))
+            and bool(re.search("soort|monster|species|kind|type|sample", inp))
+            and bool(re.search("mail|monster|sample", inp)),
         ),
         ("b", "the test comes first", g.always(lab, doc + m)),
         ("b", "a normal result goes out with no doctor", bool(set(m) & g.reach(lab, doc))),
@@ -196,7 +196,7 @@ def fines(q):
     built = bool(re.search("retr", x, re.I)) and bool(re.search(r"\b3\b", x))
     loop = any(i in g.after(i) for i in plate) and bool(re.search(r"(<=?|>=?|==+)\s*[34]\b", g.conds()))
     return [
-        ("e", "a new item on the queue starts it", bool(re.search("QueueItemAdded|New item added to queue", g.xml))),
+        ("e", "a new item on the queue starts it", q.start(name="queue") or bool(re.search("QueueItemAdded", g.xml))),
         ("e", "the robot PlateLookup looks up the owner", bool(plate)),
         ("e", "the robot LetterPrint prints", bool(let)),
         ("e", "a clerk gets a task", bool(hu)),

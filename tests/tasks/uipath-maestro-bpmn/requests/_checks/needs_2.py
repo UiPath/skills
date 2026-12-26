@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from .process import AI, APP, CALC, PERSON, ROBOT, WAIT, WORK, dur, io
+from .process import AI, APP, CALC, PERSON, ROBOT, WAIT, WORK, dur, io, on_day
 from .needs_1 import EN
 
 
@@ -164,8 +164,8 @@ def colis(q):
             bool(new and ref) and (not set(ref) & g.after(new)) and (not set(new) & g.after(ref)),
         ),
         ("b", "every way through tells the customer", g.always(tell, g.ends())),
-        ("b", "the step names are in French", not [x for x in nm if x not in ev and re.search(EN, x, re.I)]),
-        ("b", "the names of the events are in French too", not [x for x in ev if re.search(EN, x, re.I)]),
+        ("b", "the step names are in French", not [x for x in nm if x not in ev and re.search(EN, re.sub("(?i)d[eé]cision", "", x), re.I)]),
+        ("b", "the names of the events are in French too", not [x for x in ev if re.search(EN, re.sub("(?i)d[eé]cision", "", x), re.I)]),
     ]
 
 
@@ -187,7 +187,7 @@ def statements(q):
         (
             "b",
             "runs on the first of each month at 6:00 UTC",
-            any(re.search(r"-01T06:00.*P1M|\b0?0? ?0 0?6 0?1 ", q.n[i]["timer"] or "") for i in g.starts),
+            on_day(q, 1, 6),
         ),
         one(q),
         (
@@ -292,7 +292,7 @@ def returns(q):
 def credit(q):
     g = q.g
     api = q.F("UnifiedHttpRequest|^Intsvc.ActivityExecution", "creditsafe|rating|credit|company")
-    api = [i for i in api if "mail" not in q.n[i]["name"]]
+    api = [i for i in api if "Unified" in (q.n[i]["type"] or "")] or [i for i in api if "mail" not in q.n[i]["name"]]
     mg = q.F(PERSON)
     inp = io(q, "input").lower()
     out = io(q, "output")

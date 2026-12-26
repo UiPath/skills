@@ -102,15 +102,20 @@ def test_a_plain_box_is_no_element_but_still_does_its_work(tmp_path: Path) -> No
     assert [x["type"] for x in graph(tmp_path, box, lenient=True).n.values()] == ["Intsvc.ActivityExecution", "Actions.HITL"]
 
 
-def test_an_empty_box_that_only_sets_a_value_counts_by_its_name(tmp_path: Path) -> None:
-    empty = '<bpmn:extensionElements><uipath:mapping><uipath:type value="BPMN.Variables"/></uipath:mapping></bpmn:extensionElements>'
-    box = (
-        f'<bpmn:task id="a" name="Refund through Stripe (uipath-stripe-stripe / create-refund, unresolved)">{empty}</bpmn:task>'
-        f'<bpmn:task id="b" name="Refund the customer">{empty}</bpmn:task><bpmn:task id="c" name="Mark refund as done">{empty}</bpmn:task>'
-    )
+def test_an_open_step_counts_by_its_name(tmp_path: Path) -> None:
+    empty = '<bpmn:extensionElements><uipath:mapping><uipath:type value="BPMN.Variables"/>%s</uipath:mapping></bpmn:extensionElements>'
+    names = {
+        "key": "Refund through Stripe (uipath-stripe-stripe / create-refund, unresolved)",
+        "app": "Refund at Adyen (no Adyen connector set up)",
+        "undecided": "Refund the customer (system not decided yet)",
+        "sets": "Refund refused",
+    }
+    sets = empty % '<uipath:output name="x" source="=js:1" var="x"/>'
+    box = "".join(f'<bpmn:task id="{i}" name="{name}">{sets}</bpmn:task>' for i, name in names.items())
+    box += f'<bpmn:task id="bare" name="Refund">{empty % ""}</bpmn:task>'
     strict, lenient = graph(tmp_path, box), graph(tmp_path, box, lenient=True)
-    assert strict.find(r"^Intsvc\.ActivityExecution", "refund") == ["a"]
-    assert lenient.find(r"^Intsvc\.ActivityExecution", "refund") == ["a", "b"]
+    assert strict.find(r"^Intsvc\.ActivityExecution", "refund") == ["key", "app"]
+    assert lenient.find(r"^Intsvc\.ActivityExecution", "refund") == ["key", "app", "undecided", "bare"]
 
 
 def test_an_event_that_names_its_connector_waits_for_that_app(tmp_path: Path) -> None:

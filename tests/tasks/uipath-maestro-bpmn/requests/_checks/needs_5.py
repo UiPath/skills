@@ -305,7 +305,7 @@ def portrait(q):
         (
             "e",
             "an agent or a person reads what they wrote",
-            bool(rep) and any(i in g.after(rep) for i in q.F(AI + "|" + PERSON) if i not in ship and i not in art),
+            bool(rep) and any(i in g.after(rep) for i in q.reads() if i not in ship and i not in art),
         ),
         ("e", "Stripe pays the refund", bool(ref)),
         one(q),
