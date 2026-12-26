@@ -66,7 +66,7 @@ GOLDEN_BPMN = """<?xml version="1.0" encoding="UTF-8"?>
       <bpmn:script><![CDATA[
 var amount = vars.Var_Amount;
 var daysOverdue = vars.Var_DaysOverdue;
-var score = amount * 0.02 + daysOverdue * 1.5;
+var score = amount / 1000 + daysOverdue * 2;
 if (score < 0) { score = 0; }
 if (score > 100) { score = 100; }
 return score;
@@ -250,7 +250,7 @@ if (!isFinite(daysOverdue) || daysOverdue &lt; 0 || Math.floor(daysOverdue) !== 
   throw new Error('daysOverdue must be a non-negative integer');
 }
 var amountComponent = Math.min(amount / 1000, 50);
-var overdueComponent = Math.min(daysOverdue * 0.5, 50);
+var overdueComponent = Math.min(daysOverdue * 2, 50);
 return Math.round((amountComponent + overdueComponent) * 100) / 100;</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:boundaryEvent cancelActivity="true" id="calculateRiskScore_onError" name="Risk score failed" attachedToRef="calculateRiskScore">
