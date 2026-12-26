@@ -20,9 +20,7 @@ From a deployed job key, run and parse the instance id, folder, process key, and
 uip maestro bpmn job status <JOB_KEY> --folder-key <FOLDER_KEY> --output json
 ```
 
-<!--skill-flavor:debug-handle:start-->
 For a **debug** run, use the `instanceId` returned by the debug command as the handle and read it with `debug-instances` (see [Debug runs](#debug-runs); [uip version note](operate.md#debug--a-controlled-studio-web-run)); keep deployed-instance and debug-session reads separate.
-<!--skill-flavor:debug-handle:end-->
 
 ## Step 2 — read incidents
 
@@ -88,13 +86,11 @@ uip maestro bpmn job traces <JOB_KEY> --output json
 
 A debug instance is ephemeral. Read it immediately in the same session; the debug command's output lists element status, never variable values.
 
-<!--skill-flavor:debug-reads:start-->
 ```bash
 uip maestro bpmn debug-instances incidents <INSTANCE_ID> --output json
 uip maestro bpmn debug-instances variables <INSTANCE_ID> --output json
 uip maestro bpmn debug-instances variables-all <INSTANCE_ID> --output json
 ```
-<!--skill-flavor:debug-reads:end-->
 
 ## The diagnosis
 
@@ -104,7 +100,7 @@ Report concisely:
 - user-visible symptom;
 - likely root cause;
 - **who owns the fix**, using these labels even when a category is not implicated: `BPMN source` (the `.bpmn.ts`: structure, variables, mappings, conditions), `Generated package metadata` (the four files `refresh` writes), `Integration Service enrichment` (connector metadata, connection binding, dynamic schemas), `Cloud configuration` (folder, process, release, connection state on the tenant);
-- the safe next action: owner and repair (source fix rebuilt through the validation loop, package refresh, or operator hand-off), followed by the one read-only command that shows run state before any Operate decision, for example "`BPMN source` fixes `<ELEMENT_ID>`, then re-read `uip maestro bpmn instance incidents <INSTANCE_ID> -f <FOLDER_KEY> --output json`". Name the read; do not run it now. For debug, use the `incidents` read under [Debug runs](#debug-runs). If no repair is needed, the read alone is the next action. The repair ends at the fix even when a redeploy or republish must follow: write "`Cloud configuration` points the `<BINDING_ID>` binding at the folder holding the resource, then re-read the same `instance incidents` command", never "update the binding and redeploy"; that step is an Operate decision on its own line.
+- the safe next action: owner and repair (source fix built again, package refresh, or something the user has to do), followed by the one read-only command that shows run state before any Operate decision, for example "`BPMN source` fixes `<ELEMENT_ID>`, then re-read `uip maestro bpmn instance incidents <INSTANCE_ID> -f <FOLDER_KEY> --output json`". Name the read; do not run it now. For debug, use the `incidents` read under [Debug runs](#debug-runs). If no repair is needed, the read alone is the next action. The repair ends at the fix even when a redeploy or republish must follow: write "`Cloud configuration` points the `<BINDING_ID>` binding at the folder holding the resource, then re-read the same `instance incidents` command", never "update the binding and redeploy"; that step is an Operate decision on its own line.
 
 Retry, cancel, pause, resume, migrate, cursor movement, debug, process run, upload, publish and deploy are never the next action. If one may fit later, name it on its own line as an Operate decision outside the diagnosis. When the request says not to ask for approval, do not ask. Redact tenant, user, connection, folder, URL, payload and secret values.
 
@@ -113,8 +109,8 @@ Retry, cancel, pause, resume, migrate, cursor movement, debug, process run, uplo
 The builder catches some defects before execution: `compile` refuses unparsable XML, an element with no id, and a flow to nowhere. `check` reports undeclared `vars.<id>` reads as `EXPR_UNDECLARED_REF` (error), declared-variable reads without `vars.` as `EXPR_BARE_VAR_REF` (error), and gateways whose every flow is conditioned as `NO_DEFAULT_FLOW` (warning). `compile` writes these as authored, so a process compiled without clean `check` can carry them. A run reading undefined `vars.<id>` requires re-running `bpmn check --source` on authored source and fixing its report. This behavior is from the SDK release with UiPath/builder-sdk#1712; an older `compile` refuses the undeclared read itself. These are the ones that survive both:
 
 - **Binding resolution:** A node reads `=bindings.<id>` but its resource is unreachable from the run's folder or absent from `bindings_v2.json`. Incident category: `BindingResolution`; element id: the node. Owner is `Cloud configuration` when the resource is in another folder or the connection is disabled; `Generated package metadata` when `refresh` was skipped after the source changed; `BPMN source` when `.binding()` names the wrong resource. Name the binding fix without its redeploy ([The diagnosis](#the-diagnosis)).
-- **A folder binding keyed by the folder:** A `folderKey` binding whose `resourceKey` is the folder's own key fails connection resolution (`MISSING_BINDING` at validate; `BindingResolution` at runtime). The compiler keys it by the companion connection. If the artifact was hand-edited, fix `.bpmn.ts` and rebuild through the validation loop.
-- **Integration Service enrichment missing:** A connector reaches runtime with draft context, no connection binding, or stale dynamic schema. The incident points to the connector and variables show missing/malformed output. Owner: `Integration Service enrichment`; use the CLI enrichment path and `refresh`, never a hand-written connection id.
+- **A folder binding keyed by the folder:** A `folderKey` binding whose `resourceKey` is the folder's own key fails connection resolution (`MISSING_BINDING` at validate; `BindingResolution` at runtime). The compiler keys it by the companion connection. If the artifact was hand-edited, fix `.bpmn.ts` and build it again.
+- **Integration Service enrichment missing:** A connector reaches runtime with no connection binding or a stale dynamic schema. The incident points to the connector and variables show missing/malformed output. Owner: `Integration Service enrichment`; use the CLI enrichment path and `refresh`, never a hand-written connection id.
 - **Stale generated package files:** `entry-points.json` names an old start event/file, `package-descriptor.json` omits current BPMN, or `bindings_v2.json` disagrees with BPMN references. Owner: `Generated package metadata`; run `refresh`.
 - **Gateway takes the wrong branch or stalls:** Conditions are syntactically valid but semantically wrong, or the default points incorrectly. Read gateway variables and element executions before changing conditions. Owner: `BPMN source`.
 - **Expression treated as literal:** A plain string was authored where an `=` expression was intended. Owner: `BPMN source`.
@@ -131,7 +127,7 @@ The builder catches some defects before execution: `compile` refuses unparsable 
 - **Never assume the local BPMN is the deployed asset.**
 - **Never retry before the root cause is known.**
 - **Never paste private incident payloads or connection details** into notes, commits or issues.
-- **Never patch generated package files as the only fix for a source defect** — fix `.bpmn.ts`, rebuild through the validation loop, and `refresh`.
+- **Never patch generated package files as the only fix for a source defect** — fix `.bpmn.ts`, build it again, and `refresh`.
 
 ## Command reference
 
@@ -150,12 +146,10 @@ uip maestro bpmn incident summary --output json
 uip maestro bpmn processes incidents <PROCESS_DEFINITION_KEY> --folder-key <FOLDER_KEY> --output json
 ```
 
-<!--skill-flavor:debug-reference:start-->
 ```bash
 uip maestro bpmn debug-instances incidents <INSTANCE_ID> --output json
 uip maestro bpmn debug-instances variables <INSTANCE_ID> --output json
 uip maestro bpmn debug-instances variables-all <INSTANCE_ID> --output json
 ```
-<!--skill-flavor:debug-reference:end-->
 
 Lifecycle commands are deliberately absent; they are in [operate.md](operate.md), for after diagnosis and the user's decision.

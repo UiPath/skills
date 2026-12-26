@@ -1,20 +1,23 @@
 #!/usr/bin/env node
-// Finishes wiring: the edited `<Name>.bpmn.ts` that model.mjs wrote -> checked, compiled and validated `<Name>.bpmn`, uploaded
-// again when model.mjs uploaded it, with what is still missing in `<Name>.result.json`. See ../SKILL.md, "Wire".
-// Usage: node finish.mjs --name <Name> [--out <dir>] [--needs <text>]... [--assumed <text>]... [--unverified <text>]...
-//        [--project <dir>] [--solution <dir>] [--profile <name>] [--upload | --no-upload]
+// After a change by hand to the `<Name>.bpmn.ts` that model.mjs wrote: checked, compiled and validated `<Name>.bpmn`, uploaded
+// again when model.mjs uploaded it. See ../references/by-hand-guide.md, "Check and compile".
+// Usage: node finish.mjs --name <Name> [--out <dir>] [--project <dir>] [--solution <dir>] [--profile <name>] [--upload | --no-upload]
 // Run it from the directory `uip maestro registry prepare` ran in. Prints one JSON answer, for the agent and not the user.
 // Exits 1 with { ok: false, stage, ... } when it stops; the project keeps its last good file, and the command can be run again.
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cloud, editedStop } from './cloud.mjs';
-import { lookup, need } from './lookup.mjs';
+import { place as placed } from './bind.mjs';
+import { messages } from './messages.mjs';
+import { short } from './outline.mjs';
 import { earlier } from './record.mjs';
 import { fail, fingerprint, now, options, runner, step, timing } from './uip.mjs';
-import { jobOutputs, stillUnbound, unfilled } from './unbound.mjs';
+import { stillUnbound, unfilled } from './unbound.mjs';
 
-const opt = options(process.argv.slice(2), { value: { '--name': 'name', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' }, flag: { '--upload': 'upload', '--no-upload': 'noUpload' }, list: { '--needs': 'needs', '--assumed': 'assumed', '--unverified': 'unverified' } }, { out: '.' });
+const opt = options(process.argv.slice(2), { value: { '--name': 'name', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' }, flag: { '--upload': 'upload', '--no-upload': 'noUpload' } }, { out: '.' });
+const user = messages(new URL('../SKILL.md', import.meta.url));
+if (user.errors.length) fail('messages', 'The message blocks of SKILL.md cannot be read. Nothing was changed.', { lines: user.errors, next: 'Tell the user which lines to correct.' });
 const before = earlier(opt), { file, source } = before;
 if (!before.was) fail('arguments', 'Cannot read what the first script wrote, or its project is gone. Nothing was changed.', { next: 'Run this from the folder the first script ran in, or pass its --out.' });
 before.check();
@@ -33,9 +36,6 @@ const again = !opt.noUpload && ((was.uploads && !!was.url) || !!opt.upload);
 // With no note of the upload, the copy there may only be replaced when it is the one here.
 const checkingCloud = again ? timed('Compare with Studio Web', cloud(run, { solution: was.solution, uploaded: was.uploaded ?? fingerprint(bpmn) }, opt.name, temp)) : null;
 
-// A lookup that did not answer in time for Model is asked once more, while the source builds.
-const late = (was.needs ?? []).filter((n) => n.id && /^not checked/.test(n.why ?? '')), asking = late.length && again ? lookup(run, late) : null;
-
 const built = join(temp, `${opt.name}.bpmn`);
 // compile reads what `prepare` recorded by itself; check has to be told
 const recorded = join('.flow-sdk', 'bindings.json');
@@ -45,13 +45,6 @@ if (!checked.ok) stop('Check', checked);
 if (!compiled.ok) stop('Compile', compiled);
 const formatted = await timed('Format', run(['maestro', 'bpmn', 'format', built]));
 if (!formatted.ok) stop('Format', formatted);
-// The steps Model left unbound, kept over every run. One that is bound now should fill the variables Model named for it.
-const flat = (t) => String(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), tells = (t, x) => ` ${flat(t)} `.includes(` ${flat(x)} `);
-const modelled = was.modelled ?? (was.needs ?? []).filter((n) => n.id).map(({ step, id, type, sets }) => ({ step, id, type, sets }));
-const made = readFileSync(built, 'utf8'), bound = modelled.filter((n) => !stillUnbound(made, n.id));
-const told = [...(opt.needs ?? []), ...(was.needs ?? []).map((n) => n.note ?? (n.id ? '' : n.missing))];
-const empty = bound.flatMap((n) => unfilled(made, n.sets ?? []).filter((x) => !told.some((t) => tells(t, x))).map((x) => `"${n.step}" (${n.id}) is bound, but nothing fills "${x}"`));
-if (empty.length) fail('Fill', 'A variable Model declared is never filled. Nothing was uploaded.', { detail: empty, source, next: "Map the step's result to the variable in its `outputs`, or drop the variable when nothing reads it. When the resource does not return the value, pass --needs \"<variable>: <what is missing>\". Then run this command once more." });
 const seen = await checkingCloud;
 if (seen?.edited) { keep = true; fail(...editedStop(seen.edited, source)); }
 // refresh reads the project's own file, so the last good one is put back when it or validate refuses the new one
@@ -64,43 +57,24 @@ for (const [label, args] of [['Refresh', ['refresh', was.project]], ['Validate',
   if (label === 'Validate') warned = String(r.data.Warnings ?? '');
 }
 
-const xml = readFileSync(bpmn, 'utf8'), { needResource, notWired, timing: first, uploadError, ...kept } = was;
-const answer = { ...kept, modelled, ok: true, needs: [] };
-if (uploadError && !again) answer.uploadError = uploadError;
+const xml = readFileSync(bpmn, 'utf8'), { needResource, openValues, timing: first, uploadError, signInError, warnings: _, ...kept } = was;
+const answer = { ...kept, ok: true };
 if (again && seen.unchecked) answer.uploadError = `could not check the copy in Studio Web first: ${seen.unchecked}`;
 else if (again) {
   const r = await timed('Upload', run(['solution', 'upload', was.solution, '--output', 'json']));
   if (r.ok) { answer.url = r.data.DesignerUrl ?? was.url; answer.uploaded = fingerprint(bpmn); } else answer.uploadError = r.message ?? r.detail.slice(-400);
 }
 
-// ---------- what is still missing ----------
-answer.needs = (was.needs ?? []).filter((n) => !n.condition && (!n.id || stillUnbound(xml, n.id)));
-// Rows that were not looked up in time, with what the second lookup found.
-const news = new Map(asking ? asking.read().map((r, i) => [late[i].id, need(late[i], r)]).filter(([, n]) => !/^not checked/.test(n.why)) : []);
-answer.needs = answer.needs.map((n) => (news.has(n.id) ? { ...news.get(n.id), ...(n.note ? { note: n.note } : {}) } : n));
-// A condition Model could not read, which nothing decides yet.
-for (const c of was.conditions ?? []) if (xml.includes(`vars.${c.var}`) && unfilled(xml, [c.var]).length) answer.needs.push({ missing: `what decides "${c.text}"`, condition: c.var });
-// A gap told again, by this run or an earlier one, is written once; one about a step already listed goes on that step's line.
-for (const t of opt.needs ?? []) {
-  const row = answer.needs.find((n) => n.id && [n.step, n.id].some((x) => tells(t, x)));
-  if (row) row.note = t; else if (!answer.needs.some((n) => !n.id && flat(n.missing) === flat(t))) answer.needs.push({ missing: t });
-}
+// ---------- what is still open ----------
+answer.needs = (was.needs ?? []).filter((n) => !n.id || stillUnbound(xml, n.id));
+// a condition the pseudocode gave only in words, which no step decides yet
+const undecided = (was.conditions ?? []).filter((c) => xml.includes(`vars.${c.var}`) && unfilled(xml, [c.var]).length);
 // what validate still warns about, without what `needs` already says: a step with no resource, and what it would have set
-const about = (n, l) => {
-  if (n.id && (l.includes(`#${n.id} `) || l.includes(`[${n.id}]`))) return true;
-  if (n.type === 'Orchestrator.StartJob' && l.includes('is a literal, not a binding')) return true;
-  const empty = /"vars\.(\w+)" is read but never/.exec(l)?.[1]; // a variable the step sets once it is bound
-  return !!empty && ([...(n.sets ?? []), n.condition].includes(empty) || tells(n.note ?? n.missing, empty));
-};
-answer.warnings = warned.split('\n').filter((l) => /^\s*- /.test(l)).map((l) => l.trim().slice(2)).filter((l) => !answer.needs.some((n) => about(n, l)));
-// a job's result names come from its declaration, or a guess: only a run shows them, and this script runs nothing
-const UNSEEN = ': no run has shown what it returns as ';
-const unseen = bound.filter((n) => jobOutputs(xml, n.id).length).map((n) => `${n.step}${UNSEEN}${jobOutputs(xml, n.id).join(', ')}`);
-was.unverified = [...(was.unverified ?? []).filter((l) => !l.includes(UNSEEN)), ...unseen];
-if (!was.unverified.length) delete was.unverified;
-delete answer.unverified;
-for (const k of ['assumed', 'unverified']) if (opt[k] || was[k]) answer[k] = [...new Set([...(was[k] ?? []), ...(opt[k] ?? [])])];
+const about = (n, l) => (n.id && (l.includes(`#${n.id} `) || l.includes(`[${n.id}]`))) || (n.type === 'Orchestrator.StartJob' && l.includes('is a literal, not a binding')) || (n.sets ?? []).includes(/"vars\.(\w+)" is read but never/.exec(l)?.[1]);
+answer.warnings = warned.split('\n').filter((l) => /^\s*- /.test(l)).map((l) => l.trim().slice(2)).filter((l) => !answer.needs.some((n) => about(n, l)) && !undecided.some((c) => l.includes(`vars.${c.var}`)));
 answer.uploads = again || (!opt.noUpload && was.uploads);
 if (!answer.uploadError || !again) before.keep(answer, { account: before.kept?.account, seen: before.kept?.seen ?? [] });
 writeFileSync(file, JSON.stringify({ ...answer, timing: first, finishTiming: timing() }, null, 1) + '\n');
-console.log(JSON.stringify({ ok: true, project: answer.project, result: file, ...(answer.uploadError ? { uploadError: answer.uploadError } : answer.signInError ? { signInError: answer.signInError } : again ? { url: answer.url } : {}), needs: answer.needs.map((n) => (n.step ? `${n.step}: ${n.missing}${news.get(n.id)?.found ? `, ${n.why}` : ''}` : n.missing)), warnings: answer.warnings }, null, 1));
+const ask = answer.uploadError ? null : user.ask([...answer.needs.map((n) => ({ step: n.step, lacks: [n.missing], found: (n.found ?? []).map(placed) })), ...undecided.map((c) => ({ step: short(c.text), lacks: ['how to tell'] }))]);
+const reason = (x) => String(x).replace(/\.$/, ''), say = answer.uploadError ? user.say('upload failed', { reason: reason(answer.uploadError), folder: was.project }) : again ? user.say(ask ? 'uploaded' : 'everything connected', { link: answer.url }) : user.say('not uploaded', { file: bpmn });
+console.log(JSON.stringify({ ok: true, project: answer.project, ...(answer.uploadError ? { uploadError: answer.uploadError } : again ? { url: answer.url } : {}), say, ...(ask ? { ask } : {}), ...(answer.warnings.length ? { warnings: answer.warnings } : {}), result: file, next: `${answer.warnings.length ? 'Fix each warning the process causes, once, and run this command again. Then your' : 'Your'} whole reply is the text in ${ask ? '`say`, an empty line, then the text in `ask`' : '`say`'}, copied exactly.` }, null, 1));

@@ -28,9 +28,7 @@
 
 <!-- RULE:bpmn.activity.inline-spec -->
 - If `registry get` says `Extension type not found`, emit with `.activity(id, 'Type.Name', { spec, context, inputs })`, where `spec` is a `RegistryTypeSpec` containing BPMN element/tag, typed/default context fields, `inputPattern`, and output row; it is used as is, in place of the snapshot and the tenant. `decompile` writes a spec for an imported unknown node holding only the element and payload tag, with every `contextRows`/`inputRows`/`outputRows` row beside it; leave it as written. Editing a row's value is fine; the row is written exactly as it reads. That spec does not say which fields the type needs, so a new node of that type needs the full spec.
-<!--skill-flavor:sdk-inline-spec:start-->
   Needs `@uipath/maestro-builder-sdk` 6.85.7 or later; upgrade the SDK copy `uip` uses (workspace copy, else global) when older decompile reports `BPMN_TYPE_UNKNOWN`.
-<!--skill-flavor:sdk-inline-spec:end-->
 
 <!-- RULE:bpmn.activity.offsnapshot-resolve -->
 - You need not transcribe the shape by hand: a type outside the SDK snapshot is resolved from the registry at compile time. The build warns that it needed a tenant and names the snapshot refresh; report that warning, never suppress it: until refreshed, the project no longer compiles offline.

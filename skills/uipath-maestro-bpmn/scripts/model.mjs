@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Builds a new process: an outline, each step tagged with its element -> `<Name>.bpmn.ts` -> a validated `<Name>.bpmn`
-// in a new project, uploaded to Studio Web. The grammar and the element ids are in ../SKILL.md, "Model".
+// in a new project, uploaded to Studio Web. The grammar and the element ids are in ../SKILL.md, "Pseudocode" and "Elements".
 // Run again with the same --name and a fuller outline, it rebuilds its own project: that is how a step gets its resource.
 // Usage: node model.mjs --name <PascalCaseName> --outline <file|->  [--out <dir>] [--project <dir>]
-//        [--draft] [--solution <dir> [--upload] | --new-solution [<name>]] [--no-upload] [--profile <name>]
+//        [--model-only] [--solution <dir> [--upload] | --new-solution [<name>]] [--no-upload] [--profile <name>]
 // An option is added only when SKILL.md, step 2, says so.
 // Prints one JSON answer, for the agent and not the user, and writes it with the step times to `<Name>.result.json` beside
 // the source. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
@@ -29,7 +29,7 @@ const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
 const opt = options(process.argv.slice(2), {
   value: { '--name': 'name', '--outline': 'outline', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' },
-  flag: { '--draft': 'draft', '--upload': 'upload', '--no-upload': 'noUpload' },
+  flag: { '--model-only': 'modelOnly', '--upload': 'upload', '--no-upload': 'noUpload' },
   maybe: { '--new-solution': 'newSolution' },
 }, { out: '.' });
 if (!opt.outline) fail('arguments', 'Pass --outline <file>, or --outline - to read it from standard input.');
@@ -81,15 +81,17 @@ const uipx = (d) => { try { return readdirSync(d).filter((f) => f.endsWith('.uip
 if (solution && !uipx(solution).length) fail('solution', `${solution} holds no .uipx.`);
 // a solution called after the process may be a guess, so it is asked about as well
 const alike = (n) => [ir.name, `${ir.name}Solution`].some((x) => x.toLowerCase() === n.toLowerCase());
+let inside = false; // this folder is in a solution, which a new project would join by itself
 if (!was && (!solution || (alike(basename(solution)) && !before.asked()))) {
   // a new project joins any solution above it, and one beside it is probably where the user wants it: theirs to choose
   const found = [], names = () => [...new Set(found.map((f) => basename(dirname(f))))];
   for (let d = project ?? out; ; d = dirname(d)) { found.push(...uipx(d)); if (d === dirname(d)) break; }
-  if (opt.newSolution && found.length) fail('solution', 'This folder is inside a solution, which a new project would join. Nothing was created.', { solutions: found, next: 'Make the new solution as references/workflow-guide.md step 1 says, then run the same command with --solution <dir> --upload; keep --no-upload when it was given.' });
+  inside = found.length > 0;
+  if (opt.newSolution && inside && project) fail('solution', 'That path is inside a solution, which a project there joins. Nothing was created.', { solutions: found, next: 'Leave out --project to make the new solution in this folder, or --new-solution to use the one that is there.' });
   // the user is asked once, whatever this run was told: an option only stands for their answer after the question
   const answered = typeof opt.newSolution === 'string' || ((opt.newSolution || project) && before.asked());
   if (!answered && existsSync(out)) for (const e of readdirSync(out, { withFileTypes: true })) if (e.isDirectory()) found.push(...uipx(join(out, e.name)));
-  if (found.length && (before.ask() || !(opt.newSolution || project || solution))) fail('solution', 'A solution already exists here. Nothing was created.', { solutions: found, say: user.say('which solution', { solutions: names().join(', ') }),
+  if (!answered && found.length && (before.ask() || !(opt.newSolution || project || solution))) fail('solution', 'A solution already exists here. Nothing was created.', { solutions: found, say: user.say('which solution', { solutions: names().join(', ') }),
     next: `When the request itself names one of these solutions, use it.${names().filter(alike).map((n) => ` ${n} only shares the process's name: use it only when the request writes "${n}" itself.`).join('')}` + ' When it asks for a new one or says nobody will answer, run the same command with --new-solution, never with one that exists. Otherwise your whole reply is the text in `say`, copied exactly; write nothing before or after it, and end the turn. Then run the same command with --new-solution, plus the name when the user gave one, with the same --project when the request names that path, or with --solution <dir>, and --upload too when the user picked that one after this question and has not ruled an upload out.' });
 }
 // A new solution gets the name the user gave, else the process's own; `init` makes the latter by itself unless it is taken.
@@ -99,10 +101,11 @@ if (named && project) fail('arguments', 'Pass --new-solution without --project: 
 let fresh = null;
 if (!was && !solution && !project) {
   if (named) fresh = named;
+  else if (inside && !taken(plain)) fresh = plain;
   else if (taken(plain)) for (let n = 2; !fresh; n++) if (!taken(plain + n)) fresh = plain + n;
 }
 const home = project ?? join(solution ?? out, ir.name);
-if (!was) for (const f of [source, join(home, 'project.uiproj')]) if (existsSync(f)) fail('scaffold', `${f} already exists. Nothing was changed.`, { next: 'Edit it when it is the process asked for (Workflow step 8), else pass another --name.' });
+if (!was) for (const f of [source, join(home, 'project.uiproj')]) if (existsSync(f)) fail('scaffold', `${f} already exists. Nothing was changed.`, { next: 'Edit it when it is the process asked for (references/by-hand-guide.md), else pass another --name.' });
 mkdirSync(out, { recursive: true });
 
 // ---------- build ----------
@@ -123,12 +126,12 @@ if (all(ir).some((s) => s.bind)) {
   unbindable.push(...wrong);
 }
 {
-  const wrong = plan(ir), bound = all(ir).filter((s) => s.wire);
+  const wrong = plan(ir), bound = all(ir).filter((s) => s.uses);
   if (wrong.length && (was || !bound.length)) fail('outline', 'Fix each line below, then run the same command once more. Nothing was changed.', { lines: wrong });
-  if (wrong.length) { unbindable.push(...wrong); bound.forEach((s) => { delete s.wire; delete s.keep; }); }
+  if (wrong.length) { unbindable.push(...wrong); bound.forEach((s) => { delete s.uses; delete s.keep; }); }
   const t = now(), refused = await binds.prepare(ir);
-  if (all(ir).some((s) => s.wire?.kind === 'connector')) step('Prepare the connectors', t);
-  if (refused.length) { if (was) fail('outline', 'Fix each line below, then run the same command once more. Nothing was changed.', { lines: refused }); unbindable.push(...refused); all(ir).forEach((s) => { if (s.wire?.kind === 'connector') delete s.wire; }); }
+  if (all(ir).some((s) => s.uses?.kind === 'connector')) step('Prepare the connectors', t);
+  if (refused.length) { if (was) fail('outline', 'Fix each line below, then run the same command once more. Nothing was changed.', { lines: refused }); unbindable.push(...refused); all(ir).forEach((s) => { if (s.uses?.kind === 'connector') delete s.uses; }); }
 }
 // What the tenant has for the steps that need a resource, looked up while the process is built and uploaded, so it adds no
 // time. With no upload the user is not signed in for it: a signed-out run looks nothing up.
@@ -136,7 +139,7 @@ let looking;
 async function look() {
   const needs = needed();
   if (!needs.length) return null;
-  if (opt.draft) return { off: 'a draft' };
+  if (opt.modelOnly) return { off: 'only the model was asked for' };
   const why = uploads ? await signedIn : (await run(['login', 'status', '--output', 'json'])).data.Status === 'Logged in' ? null : 'not signed in';
   if (why) return { off: why };
   account();
@@ -145,7 +148,7 @@ async function look() {
   const rows = () => l.read().map((r, i) => need(needs[i], r)), described = l.done.then(async () => { step('Look up resources', t); const n = rows(); await binds.describe(n); step('Read what they take', t); return n; });
   return { done: described, rows };
 }
-// The steps wiring has to give a resource, with the action asked for where this uip's list did not offer it.
+// The steps connecting has to give a resource, with the action asked for where this uip's list did not offer it.
 const asked = () => new Map([ir.when, ...all(ir)].filter((n) => n.asked).map((n) => [short(n.label ?? n.event ?? ir.start), n.asked]));
 const needed = () => { const a = asked(); return ir.unbound.map((n) => ({ ...n, ...(a.has(n.step) ? { asked: a.get(n.step) } : {}) })); };
 // The engine's reserved expression names, from the builder SDK the CLI compiles with (workspace copy first, then the
@@ -184,7 +187,7 @@ async function stop(stage, detail) {
   if (p.failed) fail('scaffold', 'Creating the project failed.', { detail: p.failed });
   if (!was) await note(p);
   if (was) { writeFileSync(source, last.source); writeFileSync(join(p.dir, `${ir.name}.bpmn`), last.bpmn); await run(['maestro', 'bpmn', 'refresh', p.dir, '--output', 'json']); fail(stage, `${stage} failed. The project is as it was.`, { detail, next: 'Fix the outline, then run the same command once more.' }); }
-  fail(stage, `${stage} failed.`, { detail, project: p.dir, source, next: 'When the detail is about something the outline says, fix the outline and run the same command once more. Else fix the source, then references/workflow-guide.md, from step 5.' });
+  fail(stage, `${stage} failed.`, { detail, project: p.dir, source, next: 'When the detail is about something the outline says, fix the outline and run the same command once more. Else fix the source, then run finish.mjs --name <Name>.' });
 }
 async function build() {
   writeFileSync(source, emit(ir, seed, reserved));
@@ -199,10 +202,10 @@ async function build() {
 // recorded by itself, and check has to be told
 const recorded = join('.flow-sdk', 'bindings.json');
 async function check() {
-  if (!all(ir).some((s) => s.wire || s.values || s.script)) return;
+  if (!all(ir).some((s) => s.uses || s.values || s.script)) return;
   const t = now(), r = await run(['maestro', 'bpmn', 'check', source, '--source', ...(existsSync(join(out, recorded)) ? ['--bindings', recorded] : [])], out);
   step('Check', t);
-  // a blank the outline still has is under `notWired`, not a mistake in what was written
+  // a blank the outline still has is under `openValues`, not a mistake in what was written
   const wrong = (r.data.Diagnostics ?? []).filter((d) => d.Level === 'error' && !open(d));
   if (!r.ok && (wrong.length || !r.data.Diagnostics)) await stop('Check', wrong.length ? wrong : r.detail);
 }
@@ -256,25 +259,25 @@ const looked = await looking;
 const described = looked?.done ? await Promise.race([looked.done, new Promise((r) => setTimeout(() => r(null), 2500))]) : null;
 const needs = described ?? looked?.rows?.() ?? needed().map((n) => need(n, { rows: [], why: `not checked: ${looked?.off}` }));
 for (const n of notOffered) if (!needs.some((k) => k.step === n.step)) needs.push({ step: n.step, type: n.asked, missing: 'its action', why: `this version of uip does not offer ${n.asked}` });
-const notWired = [...new Set(ir.unwired)];
-Object.assign(record, { needs, notWired, checkTimes: ir.times, notOffered, written: { source: fingerprint(source), bpmn: fingerprint(bpmn) } });
+const openValues = [...new Set(ir.openValues)];
+Object.assign(record, { needs, openValues, checkTimes: ir.times, notOffered, written: { source: fingerprint(source), bpmn: fingerprint(bpmn) } });
 // ---------- what the agent does with it ----------
 
 const good = !answer.signInError && !answer.uploadError, lacking = all(ir).filter((s) => s.missing);
-// Connecting ends with the user: what is open is asked, unless nothing was looked up, as for a signed-out run.
-const pending = good && !looked?.off ? user.ask([...needs.map((n) => ({ step: n.step, lacks: [n.found || !/^a connection$/.test(n.missing) ? n.missing : 'a connection, and which app it is for'], found: (n.found ?? []).map(placed) })), ...lacking.map((s) => ({ step: s.label, lacks: s.missing.map((x) => x.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()) })),
-  ...ir.blanks.map((b) => ({ step: b.step, lacks: [b.lacks] })), ...ir.conditions.map((c) => ({ step: short(c.text), lacks: ['how to tell'] }))]) : null, assign = good ? toAssign(ir).map((a) => user.say('a task to assign', a)) : [];
+// Connecting ends with the user: what is open is asked, unless the user only wants to see the model or nothing was looked up, as for a signed-out run.
+const asks = good && !opt.modelOnly, pending = asks && !looked?.off ? user.ask([...needs.map((n) => ({ step: n.step, lacks: [n.found || !/^a connection$/.test(n.missing) ? n.missing : 'a connection, and which app it is for'], found: (n.found ?? []).map(placed) })), ...lacking.map((s) => ({ step: s.label, lacks: s.missing.map((x) => x.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()) })),
+  ...ir.blanks.map((b) => ({ step: b.step, lacks: [b.lacks] })), ...ir.conditions.map((c) => ({ step: short(c.text), lacks: ['how to tell'] }))]) : null, assign = asks ? toAssign(ir).map((a) => user.say('a task to assign', a)) : [];
 const ask = [pending, ...assign].filter(Boolean).join('\n\n') || null;
 const rows = needs.map((n) => ({ step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(ask && kindOf(n.type).maker ? { newOneFrom: kindOf(n.type).maker } : {}), ...(n.found ? { found: binds.offer(n) } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
-const more = good && (rows.some((n) => n.found) || unbindable.length || notWired.length), only = (what) => `your whole reply is the text in ${what}, copied exactly. Write nothing before or after it, and end the turn`, close = only(ask ? '`say`, an empty line, then the text in `ask`' : '`say`');
-const fill = 'complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `notWired` lists, from the request and from what earlier steps give. Any other plain name stands for what the start brings. Leave the rest';
+const more = good && (rows.some((n) => n.found) || unbindable.length || openValues.length), only = (what) => `your whole reply is the text in ${what}, copied exactly. Write nothing before or after it, and end the turn`, close = only(ask ? '`say`, an empty line, then the text in `ask`' : '`say`');
+const fill = 'complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `openValues` lists, from the request and from what earlier steps give. Any other plain name stands for what the start brings. Leave the rest';
 const next = !more ? `${close[0].toUpperCase()}${close.slice(1)}.`
   : was ? `When the request settles something still open, ${fill}. Otherwise ${close}.`
   : `Send the text in \`say\`, copied exactly, with nothing before or after it, as a progress update and not as your last message. Then, in the same turn, ${fill}. When there is nothing to complete, ${ask ? only('`ask`') : 'end the turn with no further text'}.`;
-const reason = (x) => x.replace(/\.$/, ''), allSet = was && !needs.length && !notWired.length && !unbindable.length;
+const reason = (x) => x.replace(/\.$/, ''), allSet = was && !needs.length && !openValues.length && !unbindable.length;
 const say = answer.signInError ? user.say('sign-in failed', { reason: reason(answer.signInError) }) : answer.uploadError ? user.say('upload failed', { reason: reason(answer.uploadError), folder: p.dir }) : answer.url ? user.say(allSet ? 'everything connected' : 'uploaded', { link: answer.url }) : user.say('not uploaded', { file: bpmn });
 // `next` comes last, as what to do after all the rest is read
-const told = opt.draft && good ? { ...answer, say, ...(unbindable.length ? { lines: unbindable } : {}), result: resultFile, next: `The file is what the user asked to see, so describe nothing: ${close}.` } : { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile, next };
+const told = opt.modelOnly && good ? { ...answer, say, ...(unbindable.length ? { lines: unbindable } : {}), result: resultFile, next: `The file is what the user asked to see, so describe nothing: ${close}.` } : { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(openValues.length ? { openValues } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile, next };
 writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');
 await keep({ ...record, ...answer });
 console.log(JSON.stringify(told, null, 1));

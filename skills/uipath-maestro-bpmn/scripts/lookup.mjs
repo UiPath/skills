@@ -102,7 +102,7 @@ export function lookup(run, needs, solution, self) {
   return { done: Promise.all(waiting), read: () => parts.map(read) };
 }
 const place = (r) => (r.folder ? `${r.name} (${r.folder})` : r.name);
-// One line of the list of what is missing. `found` rows are only possibilities until wiring binds one.
+// One line of the list of what is missing. `found` rows are only possibilities until the outline names one.
 export const need = (n, r) => ({
   step: n.step, id: n.id, type: n.asked ?? n.type, missing: kindOf(n.asked ?? n.type).noun,
   why: r.rows.length ? `not connected; ${r.why ? r.why + ', such as' : 'possible:'} ${r.rows.map(place).join(', ')}` : r.why ?? 'none found',

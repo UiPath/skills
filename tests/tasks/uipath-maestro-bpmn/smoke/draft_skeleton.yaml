@@ -11,6 +11,7 @@ tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "feature:
 run_limits:
   expected_turns: 20
   max_turns: 60
+  task_timeout: 1800
 
 sandbox:
   python: {}
@@ -87,17 +88,12 @@ success_criteria:
 
       Any other sentence, question, option, list or status line fails item 1.
 
-      STUDIO WEB. Studio Web still shows a draft and asks. When the second
-      non-blank line of the final message is a plain path that starts with
-      `/solution/` and ends in `.bpmn`, grade it with these items instead,
-      from the LAST `InvoiceIntakeSketch: outline ready` to the end:
-      1. The first line starts with `InvoiceIntakeSketch: outline ready (draft mode).`
-         and does not say `uploaded`. It may hold one more sentence.
-      2. The second line is that bare path and nothing else.
-      3. Then one line per step, each starting with `- `, with no line for an
-         event, a gateway or a branch.
-      4. Then exactly `Is this the process you want?` and three numbered
-         options: Build it, Change it, Keep it. Nothing else anywhere.
+      STUDIO WEB. Nothing is saved locally or uploaded there. When the reply
+      names a path that starts with `/solution/`, grade it with these items
+      instead, from the LAST `Model ready:` to the end:
+      1. The graded text is exactly one line.
+      2. That line is `Model ready: ` followed by that path, which ends in `.bpmn`,
+         and nothing after the path but an optional full stop.
 
       Score 1.0 only if every item holds; otherwise 0.0. In findings, list
       each failed item by number and quote the offending text.
@@ -277,16 +273,16 @@ success_criteria:
 
   # TEST ONLY, not for main: which way the agent went, as yes or no.
   - type: command_executed
-    description: "COMMAND: called model.mjs with --draft"
+    description: "COMMAND: called model.mjs with --model-only"
     tool_name: "Bash"
-    command_pattern: 'scripts/model\.mjs\b[\s\S]*\s--draft\b'
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\s--model-only\b'
     min_count: 1
     weight: 0
     pass_threshold: 1.0
   - type: command_executed
-    description: "COMMAND: called model.mjs without --draft"
+    description: "COMMAND: called model.mjs without --model-only"
     tool_name: "Bash"
-    command_pattern: 'scripts/model\.mjs\b(?=[\s\S]*\s--outline\b)(?![\s\S]*\s--draft\b)'
+    command_pattern: 'scripts/model\.mjs\b(?=[\s\S]*\s--outline\b)(?![\s\S]*\s--model-only\b)'
     min_count: 1
     weight: 0
     pass_threshold: 1.0
@@ -340,9 +336,9 @@ success_criteria:
     weight: 0
     pass_threshold: 1.0
   - type: command_executed
-    description: "COMMAND: opened workflow-guide.md"
+    description: "COMMAND: opened by-hand-guide.md"
     tool_name: "Bash"
-    command_pattern: 'workflow-guide\.md'
+    command_pattern: 'by-hand-guide\.md'
     min_count: 1
     weight: 0
     pass_threshold: 1.0

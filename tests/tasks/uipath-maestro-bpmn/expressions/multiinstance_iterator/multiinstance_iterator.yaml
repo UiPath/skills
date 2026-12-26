@@ -4,7 +4,7 @@ description: >
   a multi-instance SUBPROCESS bound as `inputElement="iterator[0]"` (the way
   Studio Web writes it) whose body reads the current item and 1-based loop
   position as `iterator[0].item` and `iterator[0].loopCounter`. Grades the loop
-  rule in references/patterns/high-volume-batch-guide.md. Authoring only — no
+  rule in references/by-hand-guide.md. Authoring only — no
   cloud effects.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "node:loop"]
 

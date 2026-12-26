@@ -1,10 +1,11 @@
 // The user's messages. Their wording lives only in SKILL.md, in the ```message blocks of its steps; this fills it in.
 import { readFileSync } from 'node:fs';
 
-// what the scripts can fill in, per message; the agent fills in the two they never send
+// what the scripts can fill in, per message; the agent fills in what they never send
 const PARTS = {
   'which solution': ['solutions'], 'uploaded': ['link'], 'not uploaded': ['file'],
   'everything connected': ['link'], 'some steps still open': ['step', 'missing', 'found', 'more'], 'a task to assign': ['step', 'who'], 'before making something new': ['what', 'where'],
+  'changed': ['file', 'what'],
   'sign-in failed': ['reason'], 'upload failed': ['reason', 'folder'], 'cannot be built': ['reason'],
 };
 const MOST = 5;

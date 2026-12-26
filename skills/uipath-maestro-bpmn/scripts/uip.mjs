@@ -10,14 +10,13 @@ export const STEPS = [];
 export const step = (label, t) => STEPS.push({ step: label, startMs: Math.round(t), ms: Math.round(now() - t) });
 export const timing = () => ({ startedAt: Math.round(performance.timeOrigin), totalMs: Math.round(now()), steps: STEPS });
 
-// `value` options take the next argument, `list` ones may repeat, `flag` ones stand alone, `maybe` ones may take one; each maps an option to its key.
-export function options(argv, { value = {}, flag = {}, list = {}, maybe = {} }, opt) {
+// `value` options take the next argument, `flag` ones stand alone, `maybe` ones may take one; each maps an option to its key.
+export function options(argv, { value = {}, flag = {}, maybe = {} }, opt) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (flag[a]) opt[flag[a]] = true;
     else if (maybe[a]) opt[maybe[a]] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
     else if (value[a] && argv[i + 1] !== undefined) opt[value[a]] = argv[++i];
-    else if (list[a] && argv[i + 1] !== undefined) (opt[list[a]] ??= []).push(argv[++i]);
     else fail('arguments', `Unknown argument, or one with no value: ${a}`);
   }
   if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(opt.name ?? '')) fail('arguments', 'Pass --name <PascalCaseName>: a letter, then letters, digits, "_" or "-".');

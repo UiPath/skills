@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Adds steps to a process that exists: an outline of the new steps alone, and the step they come after. Every other element,
-// its layout included, stays as it is. The grammar and the element ids are those of model.mjs (../SKILL.md, "Model").
+// its layout included, stays as it is. The grammar and the element ids are those of model.mjs (../SKILL.md, "Pseudocode" and "Elements").
 // Usage: node add.mjs --bpmn <Project>/<Name>.bpmn --after <id or name> [--before <id or name>] --outline <file|-> [--profile <name>]
 // `--before` names the step the new ones lead to, for a place more than one path leaves. Prints one JSON answer for the agent.
 // Exits 1 with { ok: false, stage, ... } when it stops, and the process is then as it was. Uploads nothing.
@@ -11,12 +11,16 @@ import { binder, solutionOf } from './bind.mjs';
 import { all, checkOutline, ended } from './elements.mjs';
 import { emit } from './emit.mjs';
 import { elementList } from './list.mjs';
-import { parse } from './outline.mjs';
+import { parse, short } from './outline.mjs';
+import { kindOf } from './lookup.mjs';
+import { messages } from './messages.mjs';
 import { done, misread, plan, toAssign } from './plan.mjs';
 import { blank } from './recipes.mjs';
 import { insert, scan } from './splice.mjs';
 import { fail, options, runner } from './uip.mjs';
 
+const user = messages(new URL('../SKILL.md', import.meta.url));
+if (user.errors.length) fail('messages', 'The message blocks of SKILL.md cannot be read. Nothing was changed.', { lines: user.errors, next: 'Tell the user which lines to correct.' });
 const opt = options(process.argv.slice(2), { value: { '--bpmn': 'bpmn', '--after': 'after', '--before': 'before', '--outline': 'outline', '--profile': 'profile' } }, { name: 'Added' });
 if (!opt.bpmn || !opt.after || !opt.outline) fail('arguments', 'Pass --bpmn <file>, --after <id or name> and --outline <file|->.');
 const bpmn = resolve(opt.bpmn), name = basename(bpmn, '.bpmn'), cwd = process.cwd(), run = runner(opt.profile);
@@ -97,4 +101,7 @@ if (state.errors.length) {
   copyFileSync(next, bpmn); await act(['refresh', dirname(bpmn)]);
 }
 const added = all(ir).filter((s) => s._id).map((s) => s._id), mine = state.warnings.filter((l) => /^\s*- /.test(l) && added.some((x) => l.includes(`#${x} `) || l.includes(`[${x}]`))).map((l) => l.trim().slice(2));
-console.log(JSON.stringify({ ok: true, bpmn, added, between: [at.from, at.to], ...(ir.unbound.length ? { needs: ir.unbound.map((n) => `${n.step} (${n.id})`) } : {}), ...(ir.unwired.length ? { notWired: [...new Set(ir.unwired)] } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(toAssign(ir).length ? { tellUserToAssign: toAssign(ir) } : {}), ...(mine.length ? { warnings: mine } : {}), ...(before.length ? { wrongBefore: before } : {}), next: 'Nothing was uploaded. Finish as references/final-report-template.md says.' }, null, 1));
+// The reply: what was added, and under it what is still open or to assign.
+const names = all(ir).filter((s) => s._id && s.t === 'task').map((s) => `"${s.label}"`), what = `added ${names.length > 3 ? `${names.length} steps` : names.join(', ').replace(/, ([^,]*)$/, ' and $1')} after "${was.called(at.from)}"`;
+const ask = [user.ask([...ir.unbound.map((n) => ({ step: n.step, lacks: [kindOf(n.type).noun] })), ...ir.blanks.map((b) => ({ step: b.step, lacks: [b.lacks] })), ...ir.conditions.map((c) => ({ step: short(c.text), lacks: ['how to tell'] }))]), ...toAssign(ir).map((a) => user.say('a task to assign', a))].filter(Boolean).join('\n\n') || null;
+console.log(JSON.stringify({ ok: true, bpmn, added, between: [at.from, at.to], say: user.say('changed', { file: bpmn, what }), ...(ask ? { ask } : {}), ...(ir.unbound.length ? { needs: ir.unbound.map((n) => `${n.step} (${n.id})`) } : {}), ...(ir.openValues.length ? { openValues: [...new Set(ir.openValues)] } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(mine.length ? { warnings: mine } : {}), ...(before.length ? { wrongBefore: before } : {}), next: `Your whole reply is the text in ${ask ? '`say`, an empty line, then the text in `ask`' : '`say`'}, copied exactly. Nothing was uploaded: do that only when the user asks, as references/operate.md, "Studio Web upload", says.` }, null, 1));

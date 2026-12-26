@@ -29,14 +29,10 @@ Each hit carries what the call needs:
 ```
 
 The **action** is the final `nodeType` segment (`create-issue`), not the label or REST path.
-<!--skill-flavor:field-reference:start-->
 `markdownPath` is the field reference; read it instead of guessing input names.
-<!--skill-flavor:field-reference:end-->
 
 `"total": 0` is a real miss: the step is either `http()` or a connector the searched catalog does not carry (§4). Connector-mode `http()` calls the vendor method relative to the connection base URL, such as Slack `/emoji.list` for custom emoji; not an Integration Service resource name or `Path` from `uip is resources list`/`describe` (those belong to `.connector()` and `.activity()`), and not an `admin.*` method (Enterprise Grid org admin, such as `admin.emoji.list`) unless the request is org administration. See [HTTP and Orchestrator work](bpmn-runtime.md#http-and-orchestrator-work).
-<!--skill-flavor:library-pull:start-->
 Without a pulled library, search uses the tenant catalog through `uip` (`"source": "tenant"`) and omits `markdownPath`; run `uip maestro registry describe <nodeType>` to fetch the page. On failure, fix `uip`'s stated reason: log in again for a session problem or run the named upgrade for an old SDK.
-<!--skill-flavor:library-pull:end-->
 
 ## 2. Write the node
 
@@ -50,7 +46,7 @@ Without a pulled library, search uses the tenant catalog through `uip` (`"source
   { connection: 'jira', folder: 'jiraFolder' })
 ```
 
-Use declared names, flat (`fields.project.key`) or naturally nested (`fields: { project: { key } }`); both target the same wire slot. `connection` and `folder` are symbolic `bindings.json` names, never inline ids; the folder is the connection's companion. See [Connections and bindings](bpmn-runtime.md#connectors-and-bindings).
+Use declared names, flat (`fields.project.key`) or naturally nested (`fields: { project: { key } }`); both reach the same field. `connection` and `folder` are symbolic `bindings.json` names, never inline ids; the folder is the connection's companion. See [Connections and bindings](bpmn-runtime.md#connectors-and-bindings).
 
 - Id fields take `lookup()`, not pasted values; §3 resolves them. Import `lookup` from `@uipath/maestro-builder-sdk`, not `/bpmn` (`TS2305`). In string form use `.by('<Field>', value)`; `.byFullName()` exists only on a prepared module.
 - A field with a `<FIELD>_folderKey` input beside it in `registry describe` picks a solution resource (Data Fabric `folderEntityName`, `primaryFolderEntityName`, `secondaryFolderEntityName`). On a task or an event, give it `{ name: '<ENTITY_NAME>', folder: '<FOLDER_PATH>' }`; compile writes the picker, its folder key, the binding pair and the solution resource, so a deploy re-points it. Never write `<FIELD>_folderKey` in source (`RESOURCE_PICKER_COMPANION`); its one place is `registry prepare … -f <FIELD>_folderKey=<FOLDER_KEY>` when several folders hold the name. `registry prepare` may list the picker, its `_folderKey` and `entityScope` as lookup fields to resolve; keep `{ name, folder }` and the plain `'folder'` or `'tenant'`, with no `lookup()` and no `--resolve`. A resource in a field that picks none is refused (`RESOURCE_PICKER_UNSUPPORTED`). Only entity pickers are written today; another kind (an Orchestrator asset, queue or process field with a `_folderKey` beside it) is refused with `RESOURCE_PICKER_KIND_UNSUPPORTED`, or `CONNECTOR_INPUT … expected string` where the definition does not mark the field: write its value as text, or tell the user to pick it in Studio Web. Needs `@uipath/maestro-builder-sdk` 6.127.0 or later; Data Fabric's forms are in §5 and §6.
@@ -87,7 +83,7 @@ For missing schema, lookup, or binding, run the named `uip maestro registry prep
 uip maestro registry search retrieve --connector <CONNECTOR_KEY> --limit 50 --output json
 ```
 
-Read each row's field reference; rerun with `--limit <TOTAL>` when `Data.Total` is higher. If none exists, each lookup is an open question: ask the user, or, when the request says nobody will answer, choose one of that lookup's listed values and put it on the final report's `Assumed:` line.
+Read each row's field reference; rerun with `--limit <TOTAL>` when `Data.Total` is higher. If none exists, each lookup is an open question: ask the user, or, when the request says nobody will answer, choose one of that lookup's listed values and say which.
 
 `--object`, `--resolve`, and `-f NAME=VALUE` compose in one invocation, for example:
 
@@ -98,7 +94,7 @@ uip maestro registry prepare uipath-atlassian-jira --action create-issue \
 
 `prepare` discovers the connection (`--connection` or `--connection-folder` selects among several), writes `./.flow-sdk/bindings.json` using source names, and writes schemas/recorded ids under `./.flow-sdk/connectors-local/` despite help naming `./bindings.json` and `./connectors-local/`.
 
-When `--resolve` reports no matching record, the value is absent on that connection only. Re-run the same `prepare` with `--connection-id <ID>` (or `--connection-folder`) for each other Enabled connection (its error lists them; else `uip is connections list`); treat the value as absent (ask the user, or `Assumed:` as above) only after every one misses. `prepare` scans every page. Never decide a value is absent from `uip is resources run list`: it returns one page, and `Data.Pagination.HasMore: true` means more records exist.
+When `--resolve` reports no matching record, the value is absent on that connection only. Re-run the same `prepare` with `--connection-id <ID>` (or `--connection-folder`) for each other Enabled connection (its error lists them; else `uip is connections list`); treat the value as absent (ask the user, or choose and say so, as above) only after every one misses. `prepare` scans every page. Never decide a value is absent from `uip is resources run list`: it returns one page, and `Data.Pagination.HasMore: true` means more records exist.
 
 Re-run `check` and compile from the directory you ran `prepare` in. `compile` reads `.flow-sdk/bindings.json` and both read `.flow-sdk/connectors-local/`, relative to the current directory, not beside the source; elsewhere `compile` writes a stand-in connection id. When you must run from elsewhere, pass the paths explicitly:
 
@@ -117,17 +113,15 @@ uip is connections list <CONNECTOR_KEY> --all-folders --output json   # Id, Name
 uip is connections ping <CONNECTION_ID> --output json                 # Data.Status must be "Enabled"
 ```
 
-If several Enabled matches exist, `prepare` refuses and lists them; rerun with `--connection-id <CONNECTION_ID>` (or `--connection <CONNECTION_NAME>`, `--connection-folder <FOLDER>`). It never chooses the default. Ask the user which one when the request does not say; when the request says nobody will answer, bind the Enabled match in the process folder, else `IsDefault: Yes`, else first listed, skipping every connection the next paragraph rules out (including the requester's own personal one), and report it on `Assumed:`.
+If several Enabled matches exist, `prepare` refuses and lists them; rerun with `--connection-id <CONNECTION_ID>` (or `--connection <CONNECTION_NAME>`, `--connection-folder <FOLDER>`). It never chooses the default. Ask the user which one when the request does not say; when the request says nobody will answer, bind the Enabled match in the process folder, else `IsDefault: Yes`, else first listed, skipping every connection the next paragraph rules out (including the requester's own personal one), and say which.
 
-A connection is a sender's identity. Never bind or offer another person's personal connection (folder `<USER_NAME>'s workspace`). A shared-folder connection belongs to the team whoever its `Owner` is, even when its Name is an email: a normal candidate, chosen by the preceding rule. "Use whatever exists" means nobody will answer which one. Never bind any connection as a stand-in for a mailbox, channel or account the request names (`ar@…`) that has no connection. Bind the requester's personal connection only when explicitly requested or *Build it* is selected on a draft gate naming it. If none remains, leave the step unbound (§7; for `http()`, use the next rule) and put the missing connection on `Needs:`.
+A connection is a sender's identity. Never bind or offer another person's personal connection (folder `<USER_NAME>'s workspace`). A shared-folder connection belongs to the team whoever its `Owner` is, even when its Name is an email: a normal candidate, chosen by the preceding rule. "Use whatever exists" means nobody will answer which one. Never bind any connection as a stand-in for a mailbox, channel or account the request names (`ar@…`) that has no connection. Bind the requester's personal connection only when they name it. If none remains, leave the step unbound (§7; for `http()`, use the next rule) and put the missing connection on `Needs:`.
 
-Bind `http()` only when `uip is connections base-url <CONNECTION_ID> --output json` is the target API host. A different host is wrong even if sole or named; state that and write manual `.http()` with the absolute URL under `RULE:bpmn.http.manual` in [HTTP and Orchestrator work](bpmn-runtime.md#http-and-orchestrator-work). It carries no credential; credentialed APIs reject it (Slack can return HTTP 200 with `ok: false`). Put missing `<API_HOST>` connection on `Needs:` and say to rebuild as connected `.http()` once it exists.
+Bind `http()` only when `uip is connections base-url <CONNECTION_ID> --output json` is the target API host. A different host is wrong even if sole or named; state that and write manual `.http()` with the absolute URL under `RULE:bpmn.http.manual` in [HTTP and Orchestrator work](bpmn-runtime.md#http-and-orchestrator-work). It carries no credential; credentialed APIs reject it (Slack can return HTTP 200 with `ok: false`). Name the `<API_HOST>` connection among what is still to connect.
 
 `prepare` refuses non-Enabled connections; `check`, `compile`, and `refresh` do not. `validate` reports `MISSING_BINDING`; `debug` faults `[102002] Integration Services operation failed`. Never bind one; ask the user to re-authenticate. `prepare` JSON `Message` retains only the last explanation line; read stderr for the full refusal. Report Name and Folder from the `connections list` row whose `Id` equals `prepare` `Data.ConnectionId`; `Owner` is a user id. `uip maestro bpmn validate` checks tenant bindings; outside Studio Web pass the same `--profile` as `prepare`, or a correct binding reports `MISSING_BINDING`.
 
-<!--skill-flavor:prepare-live:start-->
 **`prepare` is a live call.** It reads through a real connection, so it needs `uip login` and a connection on the tenant. Run it when `check` asks for it, not speculatively.
-<!--skill-flavor:prepare-live:end-->
 
 Fix these source errors and rerun `check`; `prepare` does not:
 
@@ -163,7 +157,7 @@ Author the printed `.connector()` call. `check` enforces the real contract (for 
 
 An unfindable action is refused with Integration Service action ids; rerun with one. `prepare` does not query Integration Service for a catalog-served connector, so a misspelled Jira action receives the catalog's closest action.
 
-Only when `prepare` cannot reach the tenant may you use a hand-filled `.activity(id, 'Intsvc.ActivityExecution', …)`, and only on evidence gathered while the tenant was reachable: the commands below are the same tenant reads `prepare` makes, so they fail for the same reason. Use a connection id, an activity row and a `registry get` template saved from an earlier session (or carried in the task), never a guess; with none of those, wait for access. A draft that cannot wait for access takes the form in §7. The reads that produce that evidence:
+Only when `prepare` cannot reach the tenant may you use a hand-filled `.activity(id, 'Intsvc.ActivityExecution', …)`, and only on evidence gathered while the tenant was reachable: the commands below are the same tenant reads `prepare` makes, so they fail for the same reason. Use a connection id, an activity row and a `registry get` template saved from an earlier session (or carried in the task), never a guess; with none of those, wait for access. A step that can't wait for access takes the form in §7. The reads that produce that evidence:
 
 ```bash
 uip is connections list <CONNECTOR_KEY> --all-folders --output json      # the connection id
@@ -205,9 +199,7 @@ Each picker takes `{ name, folder }` as on an [entity trigger](#6-connector-even
 - `object` names what a generic event watches (`record-created` and related Data Fabric, Salesforce, ServiceNow, Jira events). It is required: omission emits `objectName: ""`, which validates and watches nothing; `check` reports `EVENT_GENERIC_NO_OBJECT`; curated events reject it with `EVENT_OBJECT_NOT_GENERIC`.
 - Data Fabric entity triggers `record-created`/`record-updated` (object `EntityTriggers_V3`; when `check` refuses one with `EVENT_UNKNOWN` listing `record-created-preview-`, the SDK predates plain event names: write that `-preview-` spelling) take the entity as plain fields in `parameters`: `{ entityScope: 'tenant', tenantEntityName: 'Invoices' }` or `{ entityScope: 'folder', folderEntityName: { name, folder: '<FOLDER_PATH>' } }`. `folderEntityName` is a solution-resource picker ([§2](#2-write-the-node)); it compiles to the picker Studio Web saves, so `refresh` declares the entity and a deploy re-points it. Never write `folderEntityName_folderKey` beside it (`RESOURCE_PICKER_COMPANION`), nor the other scope's field (`EVENT_PARAMETER_CLEARED`). Never `filter: { entityScope, … }`: the filter is matched against the event payload, which has no `entityScope`, so the trigger never fires.
   The resource form needs `@uipath/maestro-builder-sdk` 6.127.0 or later; an older SDK compiles it without an error but writes the object itself, with no picker and no binding pair. Below 6.127.0, write the folder entity as `entity: { name, folder: '<FOLDER_PATH>' }` (6.123.0 or later); from 6.127.0 there is no `entity` option (`BPMN_UNKNOWN_OPTION`): write `parameters`. Tenant fields in `parameters` work on both. `RESOURCE_PICKER_KIND_UNKNOWN` prints the `prepare` to re-run for an event prepared before its picker was recorded.
-<!--skill-flavor:sdk-event-entity:start-->
   From the directory you run `uip` in (the workspace root), print the copy `uip` resolves and its version: `node -p "const p=require.resolve('@uipath/maestro-builder-sdk/package.json',{paths:[process.cwd()]}); p+' '+require(p).version"`. On error the copy is global (`npm ls -g @uipath/maestro-builder-sdk`). Below 6.127.0, upgrade that copy: when a `package.json` sits beside the `node_modules` holding it (possibly in a parent directory), upgrade it there; otherwise tell the user the path, and never create a `package.json`. A global copy: upgrade it. Then run `check` again. When you cannot upgrade: on 6.123.0 to 6.126.x use the `entity` form; below 6.123.0 tell the user this SDK cannot write a folder entity's picker. Never fall back to the literal `filter`.
-<!--skill-flavor:sdk-event-entity:end-->
   `check` reports `RESOURCE_UNRESOLVED` and prints the `uip maestro registry prepare --entity <ENTITY_NAME> --folder-path <FOLDER_PATH>` that records the keys, as for `.dataService()`, and warns `EVENT_RULES_UNPREPARED` with the `uip maestro registry prepare uipath-uipath-dataservice --action <EVENT>` to re-run when the event's rules are missing; the trigger and a task on that entity share one binding pair. Run `uip maestro bpmn refresh` after `compile`.
 
 ```bash
@@ -217,9 +209,9 @@ uip is triggers describe <connector> <EVENT> <object> --connection-id <id> --out
 
 Payload/failure go to `outputVar` (default `<id>_result`) and `<id>_Error`; downstream payload fields use `=js:vars.<id>_result.subject`. `outputs` sources read under `response`, e.g. `outputs: { subject: '=response.subject' }`; bare `'=subject'` reads nothing. `folderPath` is deprecated and ignored: the task names its folder by the `folder` binding alone, so drop it. Test Manager (`uipath-uipath-testmanager`) has no usable event: the library has none and `uip is triggers` uppercases names (`Created` → 404 `Event operation 'CREATED' was not found`). Do not author `.eventTrigger()` or `.waitForEvent()` for it; tell the user and poll with an activity.
 
-## 7. Draft with an unresolved connector
+## 7. A connector step with no connection yet
 
-A source-only draft may lack a connection, operation, tenant access, or permitted real ids. Write the step so that `check` passes and the CLI, not prose, says what is missing:
+Source files made to be connected later may lack a connection, an operation, tenant access, or permitted real ids. Write the step so that `check` passes and the CLI, not prose, says what is missing:
 
 - If §1 finds the operation in the library (a local cache, so this works offline) and `check` names no `uip maestro registry prepare` for it (`OBJECT_UNPREPARED`, `CUSTOM_FIELDS_UNPREPARED`, or a `CONNECTOR_INPUT` for a field only the connection discovers; only a live `prepare` clears those), write the §2 `.connector()` with symbolic `connection`/`folder` and no `bindings.json`. Leave no `lookup()`, because `compile` refuses one until `prepare` records it (`LOOKUP_UNRESOLVED`); use runtime `=js:vars.<id>` or fixed-vocabulary literals such as `send_as: 'bot'`. `check`, `compile`, and `format` pass, emitting `Intsvc.ActivityExecution` reading `=bindings.<name>`, while `LOOKUP_RUNTIME_VALUE`/`LOOKUP_LITERAL_ID` are warnings. `refresh` refuses `Connection binding "<name>" default must be a GUID.` and `validate` reports `MISSING_BINDING`; stop there; do not edit bindings or package files.
 - Otherwise, with no tenant for `prepare` to reach (the operation is not in the library, or `check` asks for a `prepare`), write a bare `.task(id, { name })` naming the action, exact connector key, and operation, such as `'Send Slack digest (uipath-salesforce-slack / send-message-to-channel, unresolved)'` or `.task('sendDigest', { name: 'Send digest via uipath-salesforce-slack' })`. The operation may be unresolved, but the name must contain the exact library key (`uipath-salesforce-slack`, not "Slack" or "Integration Service") and a verb. The whole loop passes; notes must say it is a placeholder.
@@ -230,12 +222,10 @@ Leave `README.md` beside the source naming each CLI-owned blocker exactly, what 
 
 | Blocker | What it is | Resolved by |
 | --- | --- | --- |
-| connection binding | Tenant connection and folder companion read by `=bindings.<name>`; draft has only symbolic name. | `uip maestro registry prepare <key> --action <action>` against a live connection writes `./.flow-sdk/bindings.json`. |
+| connection binding | Tenant connection and folder companion read by `=bindings.<name>`; the source has only its symbolic name. | `uip maestro registry prepare <key> --action <action>` against a live connection writes `./.flow-sdk/bindings.json`. |
 | dynamic schemas | Connection-specific input/output schemas, custom fields, objects, and lookup ids. | Same `prepare`, with `--resolve` / `--object`, writes `./.flow-sdk/connectors-local/`. |
 | connector operation metadata (bare `.task()` only) | `objectName`, `method`, path, and generated outputs (`<id>_response`, `<id>_Error`). | `prepare`, then replace `.task()` with its printed `.connector()` call. |
 | `bindings_v2.json` | Packaged binding resources. | `uip maestro bpmn refresh <project>` after `compile`, once the connection binding resolves. |
-<!--skill-flavor:package-metadata-row:start-->
 | package metadata | `entry-points.json`, `operate.json`, `package-descriptor.json` | the same `refresh`; for the solution, its resource refresh (the `uipath-solution` skill) |
-<!--skill-flavor:package-metadata-row:end-->
 
 Name blockers exactly as written, not "the connection" or "the schema"; name the artifact and resolution step. Name no private value: no connection id, folder key, tenant URL, resource key, or schema copied from a tenant.

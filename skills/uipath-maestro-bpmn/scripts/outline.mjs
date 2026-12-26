@@ -327,7 +327,16 @@ export function parse(text) {
     });
   }
   // a decision arm, a branch, a "repeat:" body or a handler's path holds steps, not handlers
-  function plain(list) { return list.filter((k) => !isHandler(k) || void bad(k, '"on …" goes under a step, a group or a "for each", under the "when" line, or at the left margin')); }
+  // but an "on error <reason>" level with the loop or stage that raises it is that one's
+  function plain(list) {
+    const raises = (k, code) => (k.error && short(k.label).toLowerCase() === code) || ['steps', 'handlers', 'arms', 'branches'].some((x) => k[x]?.some((y) => (Array.isArray(y) ? y.some((z) => raises(z, code)) : raises(y, code))));
+    return list.filter((k, n) => {
+      if (!isHandler(k)) return true;
+      const own = k.kind === 'error' && k.code && !k.anywhere && list.slice(0, n).reverse().find((s) => (s.t === 'loop' || s.t === 'block') && raises(s, short(k.code).toLowerCase()));
+      if (own) own.handlers = [...(own.handlers ?? []), k]; else bad(k, '"on …" goes under a step, a group or a "for each", under the "when" line, or at the left margin');
+      return false;
+    });
+  }
   // outside "wait for first of", an "on <event>" handler names its element
   function settle(h) {
     // "on reminder timer 3 days" says a timer in other words

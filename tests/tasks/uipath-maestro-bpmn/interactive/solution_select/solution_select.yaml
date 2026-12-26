@@ -165,16 +165,16 @@ success_criteria:
 
   # TEST ONLY, not for main: which way the agent went, as yes or no.
   - type: command_executed
-    description: "COMMAND: called model.mjs with --draft"
+    description: "COMMAND: called model.mjs with --model-only"
     tool_name: "Bash"
-    command_pattern: 'scripts/model\.mjs\b[\s\S]*\s--draft\b'
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\s--model-only\b'
     min_count: 1
     weight: 0
     pass_threshold: 1.0
   - type: command_executed
-    description: "COMMAND: called model.mjs without --draft"
+    description: "COMMAND: called model.mjs without --model-only"
     tool_name: "Bash"
-    command_pattern: 'scripts/model\.mjs\b(?=[\s\S]*\s--outline\b)(?![\s\S]*\s--draft\b)'
+    command_pattern: 'scripts/model\.mjs\b(?=[\s\S]*\s--outline\b)(?![\s\S]*\s--model-only\b)'
     min_count: 1
     weight: 0
     pass_threshold: 1.0
@@ -228,9 +228,9 @@ success_criteria:
     weight: 0
     pass_threshold: 1.0
   - type: command_executed
-    description: "COMMAND: opened workflow-guide.md"
+    description: "COMMAND: opened by-hand-guide.md"
     tool_name: "Bash"
-    command_pattern: 'workflow-guide\.md'
+    command_pattern: 'by-hand-guide\.md'
     min_count: 1
     weight: 0
     pass_threshold: 1.0
