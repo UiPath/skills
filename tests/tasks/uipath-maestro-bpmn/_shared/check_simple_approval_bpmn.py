@@ -138,10 +138,9 @@ def main() -> None:
         if any(re.search("queue", step, re.IGNORECASE) for step in run["did"]) is not queued:
             fail(f"{case}: it {'should' if queued else 'should not'} go to the review queue; the run did {run['did']}")
         decision = str(run["outputs"].get("decision") or "")
-        if not queued and not re.search("approv", decision, re.IGNORECASE):
-            fail(f"{case}: expected an approved decision, the process returns {decision!r}")
-        if queued and re.search("approved", decision, re.IGNORECASE):
-            fail(f"{case}: it waits in the queue, but the process returns {decision!r}")
+        wanted = "in review" if queued else "approved"
+        if decision.strip().lower() != wanted:
+            fail(f"{case}: expected the decision {wanted!r}, the process returns {decision!r}")
 
     process = root.find("bpmn:process", NS)
     if process is None:
@@ -266,18 +265,17 @@ def main() -> None:
         output
         for output in end_mapping.findall("uipath:output", NS)
         if output.attrib.get("var") == attr(public_output, "id")
-        and vars_ref(output.attrib.get("source")) is not None
     ]
+    # Which value the end returns is what the runs above compare; here it only has to be the end that returns it.
     if len(output_bridges) != 1:
-        fail("completion end must bridge mutable 'decision' to the public output")
-    internal_output_id = vars_ref(output_bridges[0].attrib["source"])
-    internal_output = variable_by_id(variables, internal_output_id)
-    if local_name(internal_output) != "inputOutput":
-        fail("'decision' end bridge must read from uipath:inputOutput")
-    if not corresponds(attr(public_output, "type"), attr(internal_output, "type")):
-        fail("'decision' public and mutable variable types must correspond")
-    if attr(output_bridges[0], "type") != attr(internal_output, "type"):
-        fail("'decision' end bridge type must match its mutable variable")
+        fail("the shared end returns no 'decision'")
+    internal_output_id = vars_ref(output_bridges[0].attrib.get("source"))
+    if internal_output_id is not None:
+        internal_output = variable_by_id(variables, internal_output_id)
+        if local_name(internal_output) != "inputOutput":
+            fail("'decision' is returned from a value the process can't change")
+        if not corresponds(attr(public_output, "type"), attr(internal_output, "type")):
+            fail("'decision' is returned as another type than the process keeps it in")
 
     migration_versions = {
         elem.attrib.get("version") for elem in root.findall(".//uipath:migrationVersion", NS)

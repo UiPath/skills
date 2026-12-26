@@ -68,7 +68,7 @@
       <bpmn:extensionElements>
         <uipath:mapping version="v1">
           <uipath:type value="BPMN.Variables" version="v1" />
-          <uipath:output name="decisionValue" type="string" source="=js:&#34;Queued&#34;" var="decisionValue" custom="true" />
+          <uipath:output name="decisionValue" type="string" source="=js:&#34;In review&#34;" var="decisionValue" custom="true" />
         </uipath:mapping>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_createQueueItem_markQueued</bpmn:incoming>
