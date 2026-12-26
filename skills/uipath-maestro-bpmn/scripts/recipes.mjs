@@ -83,13 +83,15 @@ export const blank = (e, t) => ({ 'BPMN.ScriptTask': 'no script yet', 'Intsvc.Un
 // True when the step is an activity, which may carry boundary handlers; an event may not.
 export const isActivity = (e, t) => e.kind === 'action' ? !['bpmn:IntermediateCatchEvent', 'bpmn:IntermediateThrowEvent'].includes(t.element) || isUnbound(e, t) : PLAIN.has(t.element) || ['bpmn:ScriptTask', 'bpmn:SubProcess'].includes(t.element);
 
-// The process's start. An action start has no unbound form the SDK can tag yet, so its name says what it stands for.
+// An event has no unbound form the SDK can tag yet, so the message it stands for says which it is. Its name is what the user sees.
+const awaited = (name, e) => `${name} (${e.id})`;
+// The process's start.
 export function startLine(e, t, o) {
   const { id, name, pad = '  ' } = o, n = `name: ${q(name)}`;
-  if (e.kind === 'action') return `${pad}.startEvent(${q(id)}, { name: ${q(`${name} (${e.label}, not bound)`)}, message: ${q(name)} })`;
+  if (e.kind === 'action') return `${pad}.startEvent(${q(id)}, { ${n}, message: ${q(awaited(name, e))} })`;
   const k = EV[t.def];
   if (!t.def) return `${pad}.startEvent(${q(id)}, { ${n}${o.inputs?.length ? `, payload: { type: 'BPMN.Variables', outputRows: ${q(o.inputs)} }` : ''} })`;
-  if (k === 'timer') return `${pad}.startEvent(${q(id)}, { ${n}, timer: { cycle: ${q(o.cycle ?? 'R/P1D')} } })`;
+  if (k === 'timer') return `${pad}.startEvent(${q(id)}, { ${n}, timer: ${o.cycle?.date ? `{ date: ${q(o.cycle.date)} }` : `{ cycle: ${q(o.cycle ?? 'R/P1D')} }`} })`;
   if (k === 'message') return `${pad}.startEvent(${q(id)}, { ${n}, message: ${q(name)} })`;
   return null;
 }
@@ -107,10 +109,9 @@ export function endLine(e, t, o) {
 }
 
 // What an event waits for, as the SDK's handler and event-sub-process options take it: { kind, value, name } or null.
-// An action (a connector event, an internal message) waits as a message for now, its name saying what it stands for:
-// the SDK takes no tags on events yet.
+// An action (a connector event, an internal message) waits as a message for now.
 function waitsFor(e, t, { name, timer, code, message }) {
-  if (e.kind === 'action') return ['bpmn:MessageEventDefinition', undefined].includes(t.def) ? { kind: 'message', value: message ?? name, name: `${name} (${e.label}, not bound)` } : null;
+  if (e.kind === 'action') return ['bpmn:MessageEventDefinition', undefined].includes(t.def) ? { kind: 'message', value: e.id.startsWith('Maestro.') ? message ?? name : awaited(message ?? name, e) } : null;
   const k = EV[t.def];
   if (k === 'error') return { kind: 'error', value: code ?? true };
   if (k === 'timer') return { kind: 'timer', value: due(timer) };

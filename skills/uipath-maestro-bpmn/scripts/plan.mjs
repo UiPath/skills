@@ -1,5 +1,5 @@
 // What each step takes and gives, read from the outline and from what its resource declares. Pure: no network.
-import { all } from './elements.mjs';
+import { all, ended, flat } from './elements.mjs';
 import { isActivity } from './recipes.mjs';
 import { condition, valueReads } from './outline.mjs';
 
@@ -35,8 +35,11 @@ export function misread(ir, held = new Map()) {
   given(ir, every);
   buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
   absent(every);
-  errors.push(...asText(ir, every, held));
+  errors.push(...asText(ir, every, held), ...judged(ir));
   if (errors.length) return errors;
+  errors.push(...handBack(ir, every, held));
+  if (errors.length) return errors;
+  goesOn(ir);
   const set = new Set([...held.keys(), ...takes(ir), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
   const pressed = new Set(every.filter((s) => s.out && isForm(s)).map((s) => s.out));
   for (const s of every) if (s.out && !isForm(s)) pressed.delete(s.out);
@@ -92,7 +95,7 @@ export function misread(ir, held = new Map()) {
 }
 const STATE = /^(status|state|stage|phase|decision|outcome|reason|failure|error|problem|cause|note|remark|by)$/, NOUNS = /^(an?|the|no|not|this|some)\s/i;
 // Words that read as work to do: "validate the order", "look up customer", "Rechnung prüfen".
-const VERBS = 'add|analy[sz]e|apply|approve|archive|ask|assess|assign|book|build|calculate|call|cancel|capture|categori[sz]e|charge|check|choose|classify|clean|close|collect|combine|compare|compile|complete|compute|confirm|convert|copy|create|decide|delete|determine|download|draft|enrich|enter|escalate|estimate|evaluate|extract|fetch|figure|file|fill|find|forward|gather|generate|get|identify|import|inform|inspect|insert|judge|list|load|locate|log|look|make|match|merge|move|notify|obtain|parse|pay|pick|post|prepare|process|publish|pull|push|query|rank|read|receive|reconcile|record|register|reject|request|retrieve|review|route|run|save|scan|schedule|score|search|select|send|settle|sort|split|store|submit|sum|summari[sz]e|sync|tell|total|transform|translate|triage|trigger|update|upload|validate|verify|wait|work|write';
+const VERBS = 'add|analy[sz]e|apply|approve|archive|ask|assess|assign|book|build|calculate|call|cancel|capture|categori[sz]e|charge|check|choose|classify|clean|close|collect|combine|compare|compile|complete|compute|confirm|convert|copy|create|decide|delete|determine|download|draft|enrich|enter|escalate|estimate|evaluate|extract|fetch|figure|file|fill|find|forward|gather|generate|get|identify|import|inform|inspect|insert|judge|list|load|locate|log|look|make|match|merge|move|notify|obtain|parse|pay|pick|post|prepare|process|publish|pull|push|query|rank|read|receive|reconcile|record|register|reject|request|retrieve|review|route|run|save|scan|schedule|score|search|select|send|settle|sort|split|store|submit|sum|summari[sz]e|sync|tell|total|transform|translate|triage|trigger|update|upload|validate|verify|wait|work out|write';
 const isWork = (t) => new RegExp(`^(re-?)?(${VERBS})\\s`, 'i').test(t) || /^\p{L}+\s+(the|an?|all|each|every|its|their|whether|if)\s/iu.test(t) && !NOUNS.test(t) || /^\p{Lu}.*\s\p{Ll}+(en|ern|eln)$/u.test(t);
 // A person's step takes no values. Who it is for is set in Studio Web, so it is told; a value of the process is something to show.
 const ASSIGNEE = /^(assignees?|assign(ed)?_?to|assign(ed)?_?user|approver|reviewer)$/i;
@@ -190,13 +193,63 @@ function asText(ir, every, held) {
   return errors;
 }
 
+// Work only a system does cannot stay a box that stands for anything.
+const SYSTEM = /^(re-?)?(retrieve|fetch|query|load|download|upload|import|export|sync|synchroni[sz]e|extract|calculate|compute|generate|e-?mail|notify|look up)\s/i;
+export function placeholders(ir) {
+  const boxes = all(ir).filter((s) => s.t === 'task' && s.pin === 'bpmn:Task'), sure = boxes.filter((s) => SYSTEM.test(s.label)), rest = boxes.filter((s) => !sure.includes(s));
+  return sure.map((s, k) => `line ${s.n} "${s.src}": a system does this, so end the line with the element that does it, also when the user connects it later; bpmn:ServiceTask only when no element fits${!k && rest.length ? `. Look at these again too: ${rest.map((x) => `"${x.label}"`).join(', ')}` : ''}`);
+}
+// What went wrong comes as free text, so no fixed words will match it.
+function judged(ir) {
+  if (all(ir).some((s) => setsOf(s).includes('error')) || takes(ir).includes('error')) return [];
+  return all(ir).flatMap((s) => (s.arms ?? []).filter((a) => a.kw && a.kw !== 'else' && condition(a.text)?.parts?.some((p) => /^error(\.message)?$/.test(p.lhs ?? '') && p.rhs[0] === '"')).map((a) => `line ${a.n} "${a.src}": an error comes as free text, which never equals fixed words. Add a step before this that judges {error.message} and keeps its answer, such as an agent, and ask for that answer here`));
+}
+// What the process gives back has to come from somewhere: a step, the start, or a field of what one script returns.
+function handBack(ir, every, held) {
+  const errors = [], ends = every.filter((s) => s.returns);
+  if (!ends.length) return errors;
+  const set = new Set([...held.keys(), ...takes(ir), ...every.flatMap(setsOf), ...(ir.events?.keys() ?? [])]), open = !ir.starts.some((s) => s.takes.length);
+  const fieldOf = (n) => { const of = every.filter((s) => s.script && s.out && [...s.script.matchAll(/\breturn\s*\{([^]*?)\}/g)].some((m) => new RegExp(`(^|[,\\s])${n}\\s*(,|:|$)`).test(m[1]))); return of.length === 1 ? of[0].out : null; };
+  for (const s of ends) s.returns = s.returns.map((n) => { const root = n.split('.')[0]; if (set.has(root)) return n; const from = fieldOf(root); if (from) return `${from}.${n}`; if (!open) errors.push(`line ${s.n} "${s.src}": nothing sets "${n}", which it returns. Keep it from the step that finds it, or add it to the "take" line when whoever starts the process gives it`); return n; });
+  // a value set on only some of the ways to an end is empty on the others
+  const said = new Set(), check = (s, has) => { for (const n of s.returns ?? []) { const root = n.split('.')[0]; if (!has.has(root) && set.has(root) && !said.has(root)) { said.add(root); (ir.maybeEmpty ??= []).push(`${root} (returned at line ${s.n} and set on only some of the ways there, so it comes back empty on the others: set it before the ways part, unless the request means it to be empty)`); } } };
+  const walk = (steps, before) => {
+    let has = new Set(before);
+    for (const s of steps ?? []) {
+      check(s, has);
+      for (const h of s.handlers ?? []) walk(h.steps, has);
+      const ways = (lists, all_) => { const out = lists.map((l) => [walk(l, has), ended(l)]).filter(([, e]) => !e).map(([x]) => x); if (out.length) has = all_ ? new Set(out.flatMap((x) => [...x])) : new Set([...out[0]].filter((n) => out.every((x) => x.has(n)))); };
+      if (s.t === 'choose') ways([...s.arms.map((a) => a.steps), ...(s.inclusive || !s.arms.some((a) => a.kw === 'else') ? [[]] : [])]);
+      else if (s.t === 'race') ways(s.arms.map((a) => a.steps)); else if (s.t === 'fork') ways(s.branches, true); else if (s.steps && s.t !== 'handler') has = walk(s.steps, has);
+      setsOf(s).forEach((n) => has.add(n));
+    }
+    return has;
+  };
+  const base = new Set([...held.keys(), ...(ir.events?.keys() ?? [])]);
+  for (const p of ir.paths) walk(p.steps, new Set([...base, ...(p.starts.length ? p.starts[0].takes.map((x) => x.name).filter((n) => p.starts.every((s) => s.takes.some((x) => x.name === n))) : [])]));
+  return errors;
+}
+// What an "on" line that stops a step leads to ends there. One that only sets values the steps after it read is a value to go on with:
+// "on error: score = 0", so that path goes on with the next step.
+function goesOn(ir) {
+  const every = all(ir), last = (s) => Math.max(...flat([s]).map((k) => k.n ?? 0));
+  for (const s of every) for (const h of [...(s.handlers ?? []), ...(s.t === 'race' ? s.arms.filter((a) => a.cuts) : [])]) {
+    if (h.interrupting === false || h.meanwhile || eachItem(s, h) || !h.steps.length || !h.steps.every((k) => k.t === 'set')) continue;
+    const end = last(s), names = new Set(h.steps.map((k) => k.out)), after = every.filter((k) => k.n > end || (k.untilAt?.n ?? 0) > end);
+    if (after.some((k) => readsOf(k).some((n) => names.has(n.split('.')[0])))) h.rejoins = true;
+  }
+}
+
 const takes = (ir) => ir.starts.flatMap((s) => s.takes.map((x) => x.name));
 // Everything the outline reads, as written: "claim", "triage.rationale".
 export function reads(ir, but = [], conditions = true) {
+  return all(ir).flatMap((s) => readsOf(s, !but.includes(s), conditions));
+}
+function readsOf(s, own = true, conditions = true) {
   const out = [];
-  for (const s of all(ir)) {
-    if (!but.includes(s)) for (const x of s.values ?? []) out.push(...valueReads(x.value));
-    out.push(...valueReads(s.assign), ...(s.shows ?? []), ...(s.returns ?? []), ...(s.script ? valueReads({ js: s.script }) : []));
+  {
+    if (own) for (const x of s.values ?? []) out.push(...valueReads(x.value));
+    out.push(...valueReads(s.assign), ...(s.shows ?? []), ...(own ? s.returns ?? [] : []), ...(s.script ? valueReads({ js: s.script }) : []));
     if (s.t === 'loop') out.push(s.list);
     for (const x of [s, ...(s.handlers ?? []), ...(s.t === 'race' ? s.arms : [])]) if (x.timer?.name) out.push(x.timer.name);
     if (conditions) for (const t of [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), ...(s.until ? [s.until] : [])]) {

@@ -2,68 +2,14 @@
 // else is an error naming the line. Pure text handling: no network, no eval. Element tags are checked against the
 // registry by the caller (model.mjs), which knows the elements; this file only knows where each tag stands.
 
-const UNIT = { second: 'S', sec: 'S', minute: 'M', min: 'M', hour: 'H', hr: 'H', day: 'D', week: 'W', month: 'MO' };
-const WORDNUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+import { COUNT, duration, moment, schedule } from './times.mjs';
 
-// "3 days", "an hour", "30 minutes" -> ISO-8601 duration, or null. The engine reads days, hours, minutes and seconds only, and
-// a schedule in months besides: a week is 7 days, and a month that is waited for is 30.
-export function duration(text) {
-  const m = /\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten)\s+(second|sec|minute|min|hour|hr|day|week|month)s?\b/i.exec(text);
-  if (!m) return null;
-  const n = /^\d+$/.test(m[1]) ? Number(m[1]) : WORDNUM[m[1].toLowerCase()], u = UNIT[m[2].toLowerCase()];
-  return u === 'MO' ? `P${n * 30}D` : u === 'W' ? `P${n * 7}D` : u === 'D' ? `P${n}D` : `PT${n}${u}`;
-}
-
-// A date in digits or in words, "until" and a time with it -> { date } when that is all it says, or null. A date with no time is its
-// start; `day` tells the caller so. Times are UTC, like a schedule's, unless the text gives an offset.
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-export function moment(text) {
-  const month = `(${MONTHS.join('|')})[a-z]*\\.?`, day = '(\\d{1,2})(?:st|nd|rd|th)?';
-  const m = new RegExp(`^(?:(?:until|by|at|on)\\s+)?(?:(\\d{4})-(\\d{2})-(\\d{2})|${day}\\s+${month},?\\s+(\\d{4})|${month}\\s+${day},?\\s+(\\d{4}))(?:(?:T|,?\\s+(?:at\\s+)?)(\\d{1,2})(?::(\\d{2}))?(?::(\\d{2})(?:\\.\\d+)?)?\\s*(am|pm)?\\s*(z|utc|gmt|[+-]\\d{2}:\\d{2})?)?$`, 'i').exec(text.trim());
-  if (!m) return null;
-  const two = (x) => String(x).padStart(2, '0'), [y, mo, d] = m[1] ? [m[1], Number(m[2]), Number(m[3])] : m[4] ? [m[6], MONTHS.indexOf(m[5].toLowerCase()) + 1, Number(m[4])] : [m[9], MONTHS.indexOf(m[7].toLowerCase()) + 1, Number(m[8])];
-  const h = m[10] === undefined ? 0 : Number(m[10]) % (m[13] ? 12 : 100) + (/pm/i.test(m[13] ?? '') ? 12 : 0), at = `${y}-${two(mo)}-${two(d)}T${two(h)}:${m[11] ?? '00'}:${m[12] ?? '00'}`, real = new Date(`${at}Z`);
-  if (Number.isNaN(real.getTime()) || real.toISOString().slice(0, 19) !== at) return null;
-  return { date: `${at}${/^[+-]/.test(m[14] ?? '') ? m[14] : 'Z'}`, ...(m[10] === undefined ? { day: true } : {}) };
-}
 // What a timer waits: a duration, or a date.
 const clock = (text) => moment(text) ?? duration(text);
 // A name in letters an id cannot hold, in ones it can: "einschätzung" -> "einschaetzung".
 const LETTERS = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', æ: 'ae', Æ: 'Ae', ø: 'o', Ø: 'O', å: 'a', Å: 'A', ł: 'l', Ł: 'L', œ: 'oe' };
 export const latin = (word) => word.normalize('NFC').replace(/[^\x00-\x7f]/g, (c) => LETTERS[c] ?? c.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
 const FOREIGN = /[\p{L}_][\p{L}\p{N}_]*/gu;
-
-// "every day at 08:00", "every Monday at 9am", "every 2 weeks", "monthly on the 15th" -> { period, time, weekday, monthDay,
-// utc, ok } or null when the trigger is not a schedule. ok is false when it says what one repeating interval cannot
-// (several weekdays, working days, "the first Monday"); the period is then a guess the caller reports.
-const COUNT = { ...WORDNUM, other: 2, second: 2, third: 3, fourth: 4 };
-// The days of the week in "Monday to Friday", "Mon-Fri", "Monday and Thursday", "every working day", Sunday being 0.
-function weekdays(t) {
-  if (/\b(weekdays?|business days?|working days?|work days?)\b/.test(t)) return [1, 2, 3, 4, 5];
-  if (/\bweekends?\b/.test(t)) return [0, 6];
-  const at = (x) => DAYS.findIndex((d) => d.startsWith(x.slice(0, 3))), range = /\b((?:sun|mon|tue|wed|thu|fri|sat)[a-z]*)\s*(?:-|–|to|through|until)\s*((?:sun|mon|tue|wed|thu|fri|sat)[a-z]*)\b/.exec(t);
-  if (range) { const a = at(range[1]), n = (at(range[2]) - a + 7) % 7; return Array.from({ length: n + 1 }, (_, k) => (a + k) % 7).sort(); }
-  return DAYS.flatMap((d, k) => (new RegExp(`\\b${d}s?\\b`).test(t) ? [k] : []));
-}
-const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-export function schedule(text) {
-  const t = text.toLowerCase();
-  if (!/\bevery\b|\bdaily\b|\bweekly\b|\bhourly\b|\bmonthly\b|\bnightly\b|\bquarterly\b|\byearly\b|\bannually\b|\b(bi-?weekly|fortnightly)\b|\beach (day|week|month|quarter|year|hour|minute|morning|night)\b/.test(t)) return null;
-  const iso = (n, u) => (['second', 'minute', 'hour'].includes(u) ? `PT${n}${u[0].toUpperCase()}` : u === 'month' ? `P${n}M` : u === 'quarter' ? `P${3 * n}M` : u === 'year' ? `P${12 * n}M` : u === 'day' ? `P${n}D` : `P${n * (u === 'fortnight' ? 14 : 7)}D`);
-  // "every two weeks", "every 2nd week", "every second week"; a count before a weekday counts weeks: "every other Friday"
-  const every = new RegExp(`\\b(?:every|each)\\s+(?:(\\d+)(?:st|nd|rd|th)?\\s+|(${Object.keys(COUNT).join('|')})\\s+)?(second|minute|hour|day|week|month|fortnight|quarter|year|${DAYS.join('|')})s?\\b`).exec(t);
-  const week = weekdays(t), days = week.map((k) => DAYS[k]), md = /\b(\d{1,2})(?:st|nd|rd|th)\b/.exec(every ? t.replace(every[0], ' ') : t);
-  const ofMonth = /\bof (the|each|every) month\b/.test(t);
-  const period = every && !(md && ofMonth && !days.length) ? iso(Number(every[1] ?? COUNT[every[2]] ?? 1), DAYS.includes(every[3]) ? 'week' : every[3])
-    : /\b(bi-?weekly|fortnightly)\b/.test(t) ? 'P14D' : /\bquarterly\b/.test(t) ? 'P3M' : /\b(yearly|annually)\b/.test(t) ? 'P12M' : /\bhourly\b/.test(t) ? 'PT1H' : /\bweekly\b/.test(t) || days.length ? 'P7D' : /\bmonthly\b/.test(t) || md && ofMonth ? 'P1M' : 'P1D';
-  const ok = days.length <= 1 && !(days.length && ofMonth) && !/\b(weekdays?|business days?|working days?|weekends?|first|last|bi-?weekly|twice|times an?|times per)\b/.test(t) && (!md || period.endsWith('M') && !period.startsWith('PT'));
-  // several days of the week: it starts every day, and goes on only on those
-  if (week.length > 1 && !every?.[1] && !every?.[2] && !ofMonth && !md && !/\b(first|last|bi-?weekly|fortnightly|twice|times an?|times per|hours?|minutes?)\b/.test(t)) return { ...schedule(`every day ${t.replace(/\b(weekdays?|weekends?|(business|working|work) days?)\b/g, ' ').replace(new RegExp(`\\b(${DAYS.flatMap((d) => [`${d}s?`, d.slice(0, 3)]).join('|')})\\b|\\bevery\\b`, 'g'), ' ')}`), days: week };
-  const c = /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/.exec(t) ?? /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/.exec(t);
-  let time = /\bnoon\b/.test(t) ? '12:00' : /\bmidnight\b/.test(t) ? '00:00' : null;
-  if (c) { let h = Number(c[1]); if (c[3] === 'pm' && h < 12) h += 12; if (c[3] === 'am' && h === 12) h = 0; if (h < 24 && Number(c[2] ?? 0) < 60) time = `${String(h).padStart(2, '0')}:${c[2] ?? '00'}`; }
-  return { period, time, weekday: days.length === 1 ? DAYS.indexOf(days[0]) : null, monthDay: md && ok ? Number(md[1]) : null, utc: /\b(utc|gmt)\b/.test(t), ok };
-}
 
 // A comment runs from a "#" that starts a line or follows a space, and is followed by a space, to the end of the line; one
 // inside quotes is text, and so is "#general".
@@ -147,12 +93,67 @@ export const says = (text) => { const m = /^(?:(.+?),\s*)?js:\s*(.+)$/.exec(text
 // a resource's name or folder may hold a pair of brackets of its own: [… -> Triage (Shared/[Fusion] Claims)]
 const TAG = /^(.*?\S)\s*\[((?:[^[\]]|\[[^[\]]*\])+)\]$/;
 const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(,?\s*one at a time)?$/i;
-const TYPES = { text: 'string', number: 'number', integer: 'integer', 'whole number': 'integer', 'true or false': 'boolean', list: 'array', object: 'object', string: 'string', boolean: 'boolean', array: 'array', date: 'string' };
+const TYPES = { text: 'string', number: 'number', integer: 'integer', 'whole number': 'integer', 'true or false': 'boolean', list: 'array', object: 'object', string: 'string', boolean: 'boolean', array: 'array', date: 'string', file: 'file', document: 'file', files: 'array', json: 'object', record: 'object',
+  whole: 'integer', int: 'integer', decimal: 'number', amount: 'number', money: 'number', currency: 'number', 'true/false': 'boolean', 'yes or no': 'boolean', 'yes/no': 'boolean', bool: 'boolean', checkbox: 'boolean' };
+// The type a note in brackets says, or undefined for one that says something else, such as "(optional)".
+const typeIn = (note) => TYPES[note.trim().toLowerCase()] ?? (/^(list|array) of\b/i.test(note.trim()) ? 'array' : undefined);
+// "amount (number), choice (yes, no)" -> its parts: a comma in brackets or quotes splits nothing.
+const parts = (s) => s.match(/(?:"(?:[^"\\]|\\.)*"|\([^()]*\)|[^,])+/g)?.map((x) => x.trim()).filter(Boolean) ?? [];
+const NOTED = /^(.+?)\s*\(([^()]*)\)$/;
 // A message goes by its own name when the line gives one in quotes, else by the line's words.
 const messageIn = (s) => /"([^"]+)"/.exec(s)?.[1] ?? s;
 const PHRASE = /^[\p{L}][\p{L}\p{N}_'-]*(?: [\p{L}\p{N}_'-]+){1,13}$/u;
 const PICK = /^ask\s+([A-Za-z_]\w*(?: [A-Za-z_]\w*){0,3})\s*:\s*([^:]*(?:,|\bor\b)[^:]*)$/i;
 const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <duration>, meanwhile", "every <duration>, meanwhile", "on message <name>", or "on <event> [element id]"';
+
+// Other ways of writing what the language already says, put into its own words before anything is read. `typed` gets the types noted.
+function tidy(lines, typed) {
+  // whether a line sets this name, or takes or asks for it: "end: return goods" may only be the name of an end
+  const holds = (x) => { const n = x.replace(NOTED, '$1').split('.')[0].trim().replace(/[^\p{L}\p{N}_ ]/gu, ''); const code = new RegExp(`\\breturn\\b.*\\b${n}\\b|^${n}\\s*[:,]`); return lines.some((l) => ((l.code || /^js:/.test(l.s)) && code.test(l.s)) || new RegExp(`^${n}\\s*(\\([^()]*\\)\\s*)?(=|<-)|^(take|ask)\\s(.*[\\s,])?${n}\\s*(,|\\(|:|$)`, 'iu').test(l.s)); };
+  const note = (name, type) => type && typed.push([name.trim(), type]), put = (k, ...now) => lines.splice(k, 1, ...now.map((x) => ({ ...lines[k], ...x })));
+  // steps written at the left margin under a "when" belong to it
+  for (let k = 0, open = false; k < lines.length; k++) {
+    const l = lines[k], when = /^when\b/i.test(l.s);
+    if (when) { open = l.ind === 0 && lines[k + 1]?.ind === 0 && !/^(when|on|after|every)\b/i.test(lines[k + 1].s); continue; }
+    if (open) Object.assign(l, { ind: l.ind + 2, raw: `  ${l.raw}` });
+  }
+  // "take" among the steps of a "when" goes to the top, where what the start is given stands
+  for (let k = 0, w = -1; k < lines.length; k++) {
+    if (/^when\b/i.test(lines[k].s)) { w = k; continue; }
+    if (w < 0 || !/^take\s/i.test(lines[k].s) || TAG.test(lines[k].s) || lines[k].ind !== lines[w + 1].ind) continue;
+    let to = w + 1; while (/^take\s/i.test(lines[to].s) && to < k) to++;
+    if (to < k) lines.splice(to, 0, ...lines.splice(k, 1));
+  }
+  for (let k = 0; k < lines.length; k++) {
+    const l = lines[k]; let m;
+    if (/^js:/.test(l.s) || l.code) continue;
+    if (/^end:$/i.test(l.s)) l.s = 'end';
+    const parent = lines.slice(0, k).reverse().find((x) => x.ind < l.ind), under = parent && TAG.test(parent.s), ends = parent && /^end\b/i.test(parent.s);
+    // "end: return risk", and "return risk" with no "end:" above it
+    if ((m = /^end:?\s*return\s+(.+)$/i.exec(l.s)) && parts(m[1]).every((x) => /^[\p{L}_][\p{L}\p{N}_.]*(\s*(\(|=).*)?$/u.test(x) && (x.includes('=') || holds(x)))) { put(k, { s: 'end' }, { s: `return ${m[1]}`, ind: l.ind + 2 }); k--; continue; }
+    if ((m = /^return\s+(.+)$/i.exec(l.s)) && !ends && !under && !TAG.test(l.s) && parent) { put(k, { s: 'end' }, { s: l.s, ind: l.ind + 2 }); k--; continue; }
+    // "return result = "blocked"" sets it first
+    if (m && ends && parts(m[1]).some((x) => /^[^"=]+=(?!=)/.test(x))) {
+      const at = lines.indexOf(parent), sets = [], names = parts(m[1]).map((x) => { const p = /^([^"=]+?)\s*=\s*(.+)$/.exec(x); if (!p) return x; if (p[1].replace(NOTED, '$1') !== p[2]) sets.push({ ...l, s: `${p[1]} = ${p[2]}`, ind: parent.ind }); return p[1]; });
+      l.s = `return ${names.join(', ')}`; lines.splice(at, 0, ...sets); k += sets.length; continue;
+    }
+    if (under && (m = /^(?:buttons?|options|choices|outcomes):?\s+(.+)$/i.exec(l.s)) && !/[=]/.test(l.s) && /,|\bor\b/.test(m[1])) { l.s = `ask ${/^([A-Za-z_][\w ]*?)\s*=/.exec(parent.s)?.[1] ?? 'decision'}: ${m[1]}`; continue; }
+    // what a person's step takes is what they fill in; any other step is given it
+    if (under && (m = /^take\s+(.+)$/i.exec(l.s))) { if (/Actions\.HITL/i.test(parent.s)) l.s = `ask ${m[1]}`; else { put(k, ...parts(m[1]).map((x) => ({ s: `${x} = ${x.replace(NOTED, '$1')}` }))); k--; continue; } }
+    // the type of a value, where the line names it
+    if ((m = /^(show|ask)\s+([^:]+)$/i.exec(l.s)) && m[2].includes('(')) {
+      const picks = [], names = parts(m[2]).map((x) => { const p = NOTED.exec(x); if (!p) return x; const type = typeIn(p[2]); note(p[1], type); if (!type && m[1] === 'ask' && /,|\/|\bor\b/.test(p[2])) { picks.push({ s: `ask ${p[1]}: ${p[2].replace(/\s*\/\s*/g, ', ')}` }); return null; } return p[1]; }).filter(Boolean);
+      put(k, ...(names.length ? [{ s: `${m[1]} ${names.join(', ')}` }] : []), ...picks); k += (names.length ? 1 : 0) + picks.length - 1; continue;
+    }
+    if ((m = /^([\p{L}_][\p{L}\p{N}_ ]*?)\s*\(([^()]*)\)\s*(=(?!=)|<-)\s*(.*)$/u.exec(l.s))) { note(m[1], typeIn(m[2])); l.s = `${m[1]} ${m[3]} ${m[4]}`; }
+    if (/^for each\s/i.test(l.s)) l.s = l.s.replace(/\s*\([^()]*\)(?=\s+in\s|\s*,|\s*:$)/gi, '');
+  }
+  // "permit = work permit added" right under that "when", or its "on": what comes with the event
+  lines.forEach((l, k) => {
+    const m = k && /^([A-Za-z_]\w*)\s*=\s*([^"=[\]]+)$/.exec(l.s), of = m && /^when\s+(.+?)\s*\[[^\]]*\]:$/i.exec(lines[k - 1].s)?.[1];
+    if (of && of.toLowerCase() === m[2].trim().toLowerCase()) l.s = `take ${m[1]}${lines.some((x) => new RegExp(`\\b${m[1]}\\.\\w`).test(x.s)) ? ' (object)' : ''}`;
+  });
+}
 
 // Each node carries `n` (its line, counting the "when" line as line 1) and `src` (the line as written), and `pin` with
 // `at` when it names an element: `at` is where the element stands (start, step, end, boundary, eventStart, raceArm).
@@ -164,9 +165,11 @@ export function parse(text) {
   const lines = rows.map((raw, k) => {
     const ind = raw.search(/\S/), inCode = code >= 0 && (ind < 0 || ind > code);
     if (!inCode) code = /^\s*js:\s*(#\s.*)?$/.test(raw) ? ind : -1;
-    return { n: k + 1, ind, raw, s: (inCode || /^\s*js:/.test(raw) ? raw : uncomment(raw)).trim() };
+    return { n: k + 1, ind, raw, ...(inCode ? { code: true } : {}), s: (inCode || /^\s*js:/.test(raw) ? raw : uncomment(raw)).trim() };
   }).filter((l) => l.s);
   const bad = (l, why) => errors.push(`line ${l.n} "${l.s ?? l.src}": ${why}`); // a raw line, or a node
+  const typed = []; // [name, type] of the values whose line says what they are
+  tidy(lines, typed);
   // a name may be written in words: "review limit = 1000" is read as reviewLimit wherever a line reads a value
   const inWords = (s) => /^([A-Za-z_]\w*(?: [A-Za-z_]\w*){0,3})\s*=(?!=)\s*(.+)$/.exec(s.replace(/^(?:set|let)\s+(?=\S+(?: \S+)*\s*=)/i, '')), join = (s) => s.split(' ').map((w, k) => (k ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
   const phrases = new Map(), above = [];
@@ -254,7 +257,7 @@ export function parse(text) {
     if ((m = /^on timeout\s+(.+)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'timer', timer: due(m[1]) };
     if ((m = /^after\s+(.+)$/i.exec(e)) && meanwhile) return { ...base, kind: 'timer', timer: due(m[1]) };
     // "every 3 days, meanwhile": again and again while the step goes on
-    if (/^every\s/i.test(e)) return { ...base, kind: 'timer', meanwhile: true, timer: schedule(e) && { cycle: `R/${schedule(e).period}` } };
+    if (/^every\s/i.test(e)) return { ...base, kind: 'timer', meanwhile: true, timer: schedule(e).period && { cycle: `R/${schedule(e).period}` } };
     if ((m = /^on message\s+(.+)$/i.exec(e))) return { ...base, kind: 'message', message: messageIn(m[1].trim()) };
     if ((m = /^on\s+(.+)$/i.exec(e)) && !/^(error|timeout)\b/i.test(m[1])) return { ...base, kind: 'event', message: messageIn(m[1].trim()), timer: due(m[1], !/TimerEvent/.test(pin ?? '')) };
     return null;
@@ -313,11 +316,11 @@ export function parse(text) {
     if (!pin) {
       if ((m = /^fail:\s*(.+)$/i.exec(head))) return { t: 'end', n: l.n, src: l.s, label: short(m[1]), error: true, pin: KEYWORD_ELEMENT.fail, at: 'end', ...noKids(l) };
       if (/^stop everything$/i.test(head)) return { t: 'end', n: l.n, src: l.s, label: 'Stopped', pin: KEYWORD_ELEMENT.stop, at: 'end', ...noKids(l) };
-      if ((m = /^wait for\s+(.+)$/i.exec(head))) return { t: 'task', n: l.n, src: l.s, label: short(`Wait for ${m[1].replace(/"/g, '')}`), message: messageIn(m[1]), pin: KEYWORD_ELEMENT.waitMessage, at: 'step', handlers: handlersOnly(l, kids()) };
+      if ((m = /^wait for\s+(.+)$/i.exec(head))) return waiting(l, { t: 'task', n: l.n, src: l.s, label: short(`Wait for ${m[1].replace(/"/g, '')}`), message: messageIn(m[1]), pin: KEYWORD_ELEMENT.waitMessage, at: 'step', handlers: handlersOnly(l, kids()) });
       if ((m = /^wait\s+(until\s+)?(.+)$/i.exec(head))) {
         const d = m[1] ? moment(m[2]) ?? due(m[2]) : clock(m[2]);
         if (!m[1] && !d) bad(l, 'no duration, such as "wait 3 days"');
-        return { t: 'task', n: l.n, src: l.s, label: short(head), timer: d, pin: KEYWORD_ELEMENT.waitTimer, at: 'step', handlers: handlersOnly(l, kids()) };
+        return waiting(l, { t: 'task', n: l.n, src: l.s, label: short(head), timer: d, pin: KEYWORD_ELEMENT.waitTimer, at: 'step', handlers: handlersOnly(l, kids()) });
       }
       // "<name> = <value>": the process sets a variable, with no step's work in it
       if ((m = inWords(head)) && valueOf(named(m[2]))) { const out = join(m[1]); return { t: 'set', n: l.n, src: l.s, label: short(`Set ${m[1]}`), out, values: [{ name: out, value: fromNothing(valueOf(named(m[2])), out), n: l.n, src: l.s }], ...noKids(l, 'a value') }; }
@@ -332,6 +335,20 @@ export function parse(text) {
       kids(); return null;
     }
     if (/^when\b/i.test(head)) { bad(l, 'the "when" line ends with ":"'); kids(); return null; }
+    // a wait has no handlers of its own. What cuts it short races it; what runs beside it goes on a stage around it.
+    if (WAITS.test(pin) && lines[i]?.ind > l.ind && !bind) return waiting(l, step(l, head, pin));
+    return step(l, head, pin, bind);
+  }
+  const WAITS = /^(Maestro\.ReceiveMessageEvent|Intsvc\.WaitForEvent|Queue\.WaitForEvent|bpmn:IntermediateCatchEvent\b.*)$/i;
+  function waiting(l, s) {
+    const hs = s.handlers ?? [];
+    if (!hs.length) return s;
+    const inner = { ...s, handlers: [] };
+    if (s.out || s.values || s.sets || hs.some((h) => h.meanwhile || h.kind === 'error')) return { t: 'block', n: l.n, src: l.s, label: s.label, steps: [inner], handlers: hs };
+    const arm = (k, steps) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+(timeout\s+)?/i, ''), timer: k.timer, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', steps });
+    return { t: 'race', n: l.n, src: l.s, arms: [arm({ ...inner, event: s.label }, []), ...hs.map((h) => ({ ...arm(h, h.steps), cuts: true }))] };
+  }
+  function step(l, head, pin, bind) {
     // a step: [name =] what happens, who or what does it [element id]; "on …" handlers may sit under it
     const a = !/^(set|let|make|mark|update|calculate|compute)\s/i.test(head) && inWords(head), sentence = a ? a[2] : head;
     return { t: 'task', n: l.n, src: l.s, label: short(sentence), text: sentence, out: a ? join(a[1]) : undefined, pin, at: 'step', timer: duration(sentence), message: messageIn(sentence), ...(bind ? { bind } : {}), ...stepBody(l) };
@@ -413,15 +430,15 @@ export function parse(text) {
   // "return price, saved" under the end of the process: what whoever started it gets back
   function returns(l) {
     const names = [], given = [];
-    for (let m; lines[i]?.ind > l.ind && (m = /^return\s+(.+)$/i.exec(lines[i].s)); i++) for (const x of named(m[1]).split(/\s*,\s*/)) { const p = /^(.+?)\s+\(([a-z ]+)\)$/i.exec(x), type = TYPES[p?.[2].toLowerCase()], n = join(type ? p[1] : x); if (type) given.push([n, type]); if (NAME.test(n)) names.push(n); else bad(lines[i], 'write "return" with the names of the values to give back, separated by commas; compute them in a step before'); }
+    for (let m; lines[i]?.ind > l.ind && (m = /^return\s+(.+)$/i.exec(lines[i].s)); i++) for (const x of parts(named(m[1]))) { const p = NOTED.exec(x), type = p && typeIn(p[2]), n = join(p ? p[1] : x); if (type) given.push([n, type]); if (NAME.test(n)) names.push(n); else bad(lines[i], 'write "return" with the names of the values to give back, separated by commas; compute them in a step before'); }
     return names.length ? { returns: names, ...(given.length ? { returnTypes: given } : {}) } : {};
   }
   // "take expense id, amount (number)" under a "when": what whoever starts the process hands over
   function taken(l) {
     const out = [];
-    for (let m; lines[i]?.ind > l.ind && !TAG.test(lines[i].s) && (m = /^take\s+(.+)$/i.exec(lines[i].s)); i++) for (const x of m[1].split(/\s*,\s*/)) {
-      const p = /^([A-Za-z_]\w*(?: [A-Za-z_]\w*){0,5})(?:\s+\(([a-z ]+)\))?$/i.exec(x), type = p?.[2] && TYPES[p[2].trim().toLowerCase()];
-      if (p && (!p[2] || type)) out.push({ name: join(p[1]), type }); else bad(lines[i], `write "take" with names separated by commas, each with its type after it when the request gives one: ${Object.keys(TYPES).slice(0, 5).map((t) => `(${t})`).join(', ')}`);
+    for (let m; lines[i]?.ind > l.ind && !TAG.test(lines[i].s) && (m = /^take\s+(.+)$/i.exec(lines[i].s)); i++) for (const x of parts(m[1])) {
+      const p = /^([A-Za-z_]\w*(?: [A-Za-z_]\w*){0,5})(?:\s*\(([^()]*)\))?$/i.exec(x), type = p?.[2] && typeIn(p[2]);
+      if (p) out.push({ name: join(p[1]), type }); else bad(lines[i], `write "take" with names separated by commas, each with its type after it when the request gives one: ${Object.keys(TYPES).slice(0, 5).map((t) => `(${t})`).join(', ')}`);
     }
     return out;
   }
@@ -458,7 +475,7 @@ export function parse(text) {
   // every handler, now that its place is known
   const walk = (list) => { for (const k of list) { if (isHandler(k)) settle(k); for (const x of ['steps', 'handlers']) if (k[x]) walk(k[x]); k.branches?.forEach(walk); k.arms?.forEach((a) => walk(a.steps)); } };
   paths.forEach((p) => walk(p.steps)); walk(anywhere);
-  return { paths, anywhere, errors, events, spelled };
+  return { paths, anywhere, errors, events, spelled, typed: typed.map(([n, t]) => [join(latin(n)), t]) };
 }
 // What the other scripts work on: the paths and handlers of the outline, with every start in one list.
-export const tree = (o, name, end = 'Done') => ({ name, end, paths: o.paths, starts: o.paths.flatMap((p) => p.starts), anywhere: o.anywhere, events: o.events, spelled: o.spelled, startTimes: [] });
+export const tree = (o, name, end = 'Done') => ({ name, end, paths: o.paths, starts: o.paths.flatMap((p) => p.starts), anywhere: o.anywhere, events: o.events, spelled: o.spelled, typed: o.typed, startTimes: [] });

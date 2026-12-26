@@ -12,10 +12,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SKILL = join(ROOT, "skills", "uipath-maestro-bpmn");
 const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
 const { language } = await load("language.mjs");
-const { moment, parse, schedule, short, tree, uncomment, valueOf } = await load("outline.mjs");
+const { parse, short, tree, uncomment, valueOf } = await load("outline.mjs");
+const { cycle, moment, schedule, unreadable } = await load("times.mjs");
 const { checkOutline, normalize } = await load("elements.mjs");
 const { emit } = await load("emit.mjs");
-const { misread, plan, returning, uncaught } = await load("plan.mjs");
+const { misread, placeholders, plan, returning, uncaught } = await load("plan.mjs");
 const { binder, operationPage } = await load("bind.mjs");
 const { insert, scan } = await load("splice.mjs");
 const { lookup, need, words } = await load("lookup.mjs");
@@ -352,7 +353,7 @@ test("a handler reads what failed, and a step where it is in the loop", () => {
 test("what a start takes is an input, read or not, with the type it was given", () => {
   const s = build("when run starts [bpmn:StartEvent]:\n  take order id, amount (number), pieces (integer), lines (list), rush (true or false)\n  look at it [bpmn:Task]", WIDER).source;
   for (const [id, type] of [["orderId", "string"], ["amount", "number"], ["pieces", "integer"], ["lines", "array"], ["rush", "boolean"]]) assert.match(s, new RegExp(`\\.input\\("${id}", "${type}"\\)`));
-  assert.match(parse("when mail arrives [Intsvc.EventTrigger]:\n  take x (thing)\n  a [bpmn:Task]").errors.join(), /line 2/);
+  assert.deepEqual(parse("when mail arrives [Intsvc.EventTrigger]:\n  take x (thing), y (optional, as text)\n  a [bpmn:Task]").paths[0].starts[0].takes.map((x) => x.name), ["x", "y"], "a note that is no type is left out");
 });
 
 test("a process can start in more than one way", () => {
@@ -475,6 +476,84 @@ test("what a step is given stays with it while its resource is open", () => {
   assert.deepEqual(ir.unbound.map((n) => n.given), [undefined, undefined, { channel: "ops" }], "where the step has no place for it, it is noted beside what the step needs");
   assert.match(s, /\.receiveMessage\([^\n]*message: "order-ready", reference: "=js:vars\.orderIdIn", outputVar: "reply"/);
   assert.deepEqual(ir.blanks, [], "nothing is left to ask about the message");
+});
+
+test("a schedule runs when its words say, also when one interval cannot hold it", () => {
+  const p = (x) => { const c = schedule(x); return [c.period, c.time, c.weekday, c.monthDay, c.days?.join("") ?? null, c.only ?? null]; };
+  for (const x of ["Monday to Friday at 22:00 UTC", "every Monday to Friday at 10pm", "weekdays at 22:00", "Mon-Fri 22:00"]) assert.deepEqual(p(x), ["P1D", "22:00", null, null, "12345", null], x);
+  assert.deepEqual(p("Mondays at 9:00"), ["P7D", "09:00", 1, null, null, null]);
+  for (const x of ["on the 1st at 6:00", "the first of every month at 6:00", "first day of every month at 6 am", "every first of the month at 06:00", "every 1st day of every month at 6:00"]) assert.deepEqual(p(x), ["P1M", "06:00", null, 1, null, null], x);
+  assert.deepEqual(p("every day except Sunday at 8:00"), ["P1D", "08:00", null, null, "123456", null]);
+  assert.deepEqual(p("every hour on Mondays").slice(0, 5), ["PT1H", null, null, null, "1"]);
+  for (const x of ["an order arrives", "every day at 9:00 and 17:00", "three times a week", "every month on Monday", "15 March"]) assert.match(unreadable({ n: 1, src: x, trigger: x }), /line 1/, x);
+  assert.equal(unreadable({ n: 1, src: "", trigger: "every day" }), null);
+  assert.deepEqual(cycle(schedule("on 5 January 2099 at 9:00 UTC"), "x", []), { date: "2099-01-05T09:00:00Z" });
+});
+
+test("the days one interval cannot name are the right ones, over a whole year", () => {
+  const runs = (x) => { const { only } = schedule(x), out = []; for (let t = Date.UTC(2027, 0, 1, 9); t < Date.UTC(2028, 0, 1); t += 864e5) { class Then extends Date { constructor(...a) { super(...(a.length ? a : [t])); } } if (new Function("Date", `return ${only}`)(Then)) out.push(new Date(t)); } return out; };
+  const month = (d) => d.getUTCMonth(), last = (d) => new Date(Date.UTC(2027, month(d) + 1, 0)).getUTCDate();
+  const end = runs("the last day of the month at 9:00"); assert.deepEqual([end.length, end.every((d) => d.getUTCDate() === last(d))], [12, true]);
+  assert.equal(runs("1st and 15th at 9:00").length, 24);
+  for (const [x, pick] of [["first working day of the month", (l) => l[0]], ["last working day of the month", (l) => l.at(-1)]]) {
+    const want = Array.from({ length: 12 }, (_, m) => pick(Array.from({ length: new Date(Date.UTC(2027, m + 1, 0)).getUTCDate() }, (_, k) => new Date(Date.UTC(2027, m, k + 1, 9))).filter((d) => d.getUTCDay() % 6)));
+    assert.deepEqual(runs(x).map(String), want.map(String), x);
+  }
+  const mondays = (x) => runs(x).filter((d) => d.getUTCDay() === 1).map((d) => d.getUTCDate());
+  assert.ok(mondays("the first Monday of every month").every((d) => d <= 7) && mondays("the first Monday of every month").length === 12);
+  assert.ok(mondays("last Monday of the month").every((d) => d > 21) && mondays("last Monday of the month").length === 12);
+});
+
+test("a type is taken wherever a line names a value", () => {
+  const { source: s } = build(START + "  size (number) = 0\n  decision = review it [Actions.HITL]\n    show total (number), note (as written)\n    ask amount (number), reason (text), channel (mail or phone)\n  for each line (object) in lines (list):\n    check it [bpmn:Task]", LIST);
+  assert.match(s, /collection: "=js:vars\.linesIn"/);
+  const ok = build(START + "  size (number) = 0\n  decision = review it [Actions.HITL]\n    show total (number), note (as written)\n    ask amount (number), reason (text), channel (mail or phone)", LIST);
+  assert.equal(ok.errors, undefined);
+  assert.match(ok.source, /"id":"total","label":"Total","type":"number"/); assert.match(ok.source, /"id":"amount","label":"Amount","type":"number","direction":"output"/);
+  assert.match(ok.source, /mail \/ phone|\["mail","phone"\]/);
+});
+
+test("what an end returns is read however it is written, and has to come from somewhere", () => {
+  const head = "when run starts [bpmn:StartEvent]:\n  take size (number)\n", of = (t) => { const r = build(head + t); return r.errors?.join() ?? [...r.source.matchAll(/\.output\("(\w+)Out"/g)].map((m) => m[1]).join(); };
+  for (const t of ["  score = size\n  end: return score", "  score = size\n  return score", "  score = size\n  end:\n    return score (number)", "  end: done\n    return score = size"]) assert.equal(of(t), "score", t);
+  assert.match(build(head + "  give back [bpmn:Task]\n  end: return goods").source, /name: "Return goods"/, "the name of an end stays one");
+  assert.equal(of("  rows = split it [BPMN.ScriptTask]\n    js: return { startRow: 1, endRow: vars.size }\n  end: return startRow, endRow"), "startRow,endRow");
+  assert.match(of("  end: done\n    return total"), /nothing sets "total"/);
+  const some = build(head + "  if size > 3:\n    note = \"big\"\n  end: done\n    return note").ir;
+  assert.match(some.openValues.join(), /note \(returned .* only some of the ways/);
+  assert.deepEqual(build(head + "  if size > 3:\n    note = \"big\"\n  else:\n    note = \"small\"\n  end: done\n    return note").ir.openValues, []);
+});
+
+test("a value set when a step fails is one to go on with, when later steps read it", () => {
+  const s = (after) => build(START + `  group Scoring:\n    look at it [bpmn:Task]\n    on error:\n      score = 0\n${after}`, PARALLEL).source;
+  assert.match(s("  if score is 0:\n    tell them [bpmn:Task]"), /\.task\("setScore"[^\n]*\)\)\n/, "no end of its own");
+  assert.match(s("  tell them [bpmn:Task]"), /\.task\("setScore"[^\n]*\n\s*\.endEvent/, "nothing reads it, so that path is over");
+  assert.match(s("  in parallel:\n    branch:\n      x = score\n    branch:\n      y = 1"), /\.choose\("goesOn", \[\{ otherwise: true[^\n]*\n\s*\.fork\(/, "a split would wait for both ways in");
+});
+
+test("a wait that something cuts short races it, and one with a reminder keeps going beside it", () => {
+  const cut = build(START + '  wait for "packed" [Maestro.ReceiveMessageEvent]\n    on timeout 2 days:\n      tell them [bpmn:Task]\n  pay it [bpmn:Task]', { Entries: [...TIMED.Entries, el("Maestro.ReceiveMessageEvent", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:MessageEventDefinition")], { Kind: "action", Executes: undefined })] });
+  assert.equal(cut.errors, undefined);
+  assert.match(cut.source, /\.race\([^]*message: "packed"[^]*timer: "P2D"[^]*"tellThem"[^\n]*\n\s*\.endEvent\([^]*"payIt"/);
+  const late = build(START + "  repeat:\n    ask them [bpmn:Task]\n    wait for first of:\n      on reply:\n        done = true\n      on 3 days:\n      on 14 days:\n        end: late\n  until done is true", TIMED);
+  assert.match(late.errors.join(), /"on 14 days:": the "repeat:" starts this wait again/);
+});
+
+test("steps at the left margin, and a take below them, belong to the when above", () => {
+  const { ir, errors } = build("when run starts [bpmn:StartEvent]:\nlook at it [bpmn:Task]\ntake order id\npay it [bpmn:Task]\n  on error:\n    tell them [bpmn:Task]", PARALLEL);
+  assert.equal(errors, undefined);
+  assert.deepEqual([ir.paths[0].steps.map((x) => x.label), ir.starts[0].takes.map((x) => x.name)], [["Look at it", "Pay it"], ["orderId"]]);
+});
+
+test("a box that stands for anything is no place for a system's work, and an error's text is not compared", () => {
+  assert.match(placeholders(build(START + "  retrieve the orders [bpmn:Task]\n  prepare summary [bpmn:Task]").ir).join(), /a system does this.*"Prepare summary"/);
+  assert.deepEqual(placeholders(build(START + "  prepare summary [bpmn:Task]").ir), []);
+  assert.match(build(START + "  look at it [bpmn:Task]\n    on error:\n      if error is bad data:\n        end: bad", PARALLEL).errors.join(), /free text/);
+});
+
+test("the name of an event the user sees holds no element id", () => {
+  const { source } = build("when email arrives [Intsvc.EventTrigger]:\n  look at it [bpmn:Task]", { Entries: [...LIST.Entries.filter((x) => x.Id !== "Intsvc.EventTrigger"), el("Intsvc.EventTrigger", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition")], { Kind: "action", Executes: undefined })] });
+  assert.match(source, /name: "Email arrives", message: "Email arrives \(Intsvc\.EventTrigger\)"/);
 });
 
 test("a value that is missing or empty is one that is not there, unless the process says that word", () => {
@@ -831,8 +910,8 @@ test("a schedule keeps its count in words, and says so when one interval cannot 
   assert.equal(p("every second")[0], "PT1S");
   assert.equal(p("every three days")[0], "P3D");
   assert.deepEqual(p("every 15th of the month"), ["P1M", null, 15, true]);
-  for (const x of ["biweekly", "twice a day, every day", "every 3rd Friday of the month"]) assert.equal(p(x)[3], false, x);
-  assert.equal(schedule("an order arrives"), null);
+  for (const x of ["biweekly", "twice a day, every day", "22:00 UTC"]) assert.equal(p(x)[3], false, x);
+  assert.equal(schedule("an order arrives").period, undefined);
 });
 
 test("a wait is written in days at most, and a month is said to be 30 of them", () => {

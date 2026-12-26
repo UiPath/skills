@@ -128,9 +128,8 @@ before making something new:
 Include everything the request says or plainly implies: waits, deadlines, reminders, cancellations, failures, parallel work. Keep the request's own words, two to five per step.
 
 ```text
-when invoice received by email [Intsvc.EventTrigger]:       # always first, and no step receives it again; a schedule's time is in UTC
-when entered by hand [bpmn:StartEvent]:                     # only when the request has a second way to start; with steps under each, each has its own
-  take file, copies (integer), urgent (true or false)       # what this start is given, all the request names; also: number, list, object
+when invoice received by email [Intsvc.EventTrigger]:       # always first, and no step receives it again
+  take file, copies (integer), urgent (true or false)       # what the start brings, all the request names; also: number, list, object, file
   invoice = extract invoice fields [IXP.Extraction]         # "name =" keeps the result
   in parallel:                                              # goes on when every branch is done
     branch:
@@ -179,7 +178,11 @@ when entered by hand [bpmn:StartEvent]:                     # only when the requ
           open Jira ticket [Intsvc.ActivityExecution]
 ```
 
-That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path. An `on` line at the left margin covers the whole process. A message with a name of its own keeps it, in quotes, where it is sent and where it is waited for: `tell warehouse "order-ready" [Maestro.SendMessageEvent]`, `wait for "order-ready"`.
+That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path, except an `on` that only sets a value the later steps read: `on error:` with `score = 0` under it goes on with the next step. An `on` line at the left margin covers the whole process.
+
+A schedule is said in English with its time in UTC: `when every Monday to Friday at 07:30 [bpmn:StartEvent|bpmn:TimerEventDefinition]:`, `on the last working day of the month at 18:00`, `every hour between 9:00 and 17:00`. Only when the request has a second way to start does a second `when` line follow the first; the steps go under the last, or under each when they differ.
+
+A message with a name of its own keeps it, in quotes, where it is sent and where it is waited for: `tell warehouse "order-ready" [Maestro.SendMessageEvent]`, `wait for "order-ready"`.
 
 The process never learns who completed a person's task. When it matters who does it, such as an approver who may not be the submitter, choose that person in a step before the task, check them there, and write `assignee = <who>` under the task. The assignee is set in Studio Web, and the message tells the user so.
 
@@ -269,7 +272,7 @@ In step 3, a step also names its resource and what goes in and out:
 
 ### Nothing chosen yet
 
-Only when no element above does the step. A step that names a system or its data has one.
+Only when no element above does the step. A step that names a system or its data has one, and so has a step whose robot, agent, mailbox or message the user picks later: `[Orchestrator.StartJob]` with nothing after it is a robot not chosen yet.
 
 - `bpmn:UserTask`: Human work with no action chosen yet.
 - `bpmn:BusinessRuleTask`: A decision by business rules with no rule chosen yet.

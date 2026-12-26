@@ -127,6 +127,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // a variable's type is what its reads say: a list a "for each" walks, or a value compared with a number or true/false
   const types = new Map([...held].map(([k, h]) => [k, h.type]));
   for (const s of ir.starts) for (const x of s.takes) if (x.type) types.set(x.name, x.type);
+  for (const [name, type] of ir.typed ?? []) types.set(name, type);
   for (const s of all(ir)) for (const [name, type] of s.returnTypes ?? []) types.set(name, type);
   const declare = (name, extra = '') => { if (held.has(name)) return; const x = v(name); if (!vars.has(x)) vars.set(x, `  .var(${q(x)}, ${q(types.get(name) ?? 'string')}${extra})`); };
   // values each variable is compared with, so a human task's outcomes are the ones the process branches on
@@ -243,8 +244,8 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   };
   const handlers = (line, hs, ind, items) => {
     if (!hs?.length || !line) return line;
-    const pad = '  '.repeat(ind + 1), // a handler's path ends on its own: it never rejoins the steps after what it is on
-      path = (h, items) => { const own = !ended(h.steps) ? `\n${pad}      .endEvent(${q(id(h.event + ' done', 'handled'))})` : ''; return h.steps.length ? `(b) => b\n${chain(h.steps, ind + 3, items)}${own}` : `(b) => b${own}`; };
+    const pad = '  '.repeat(ind + 1), // a handler's path ends on its own, unless it only brings a value to go on with
+      path = (h, items) => { const own = !ended(h.steps) && !h.rejoins ? `\n${pad}      .endEvent(${q(id(h.event + ' done', 'handled'))})` : ''; return h.steps.length ? `(b) => b\n${chain(h.steps, ind + 3, items)}${own}` : `(b) => b${own}`; };
     const calls = hs.map((h) => { const hid = id(h.event, 'on'); if (needsResource(h.el)) unbound(h.event, h.el, hid); timed(h, said(h), items); const errorVar = usesError(h) ? id('failure', 'failure') : undefined; return `${pad}  ${boundaryCall(h.el, h.target, { id: hid, name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting, errorVar }, errorVar ? within(`vars.${errorVar}`, items, (all_) => path(h, all_)) : path(h, items))}`; });
     return line.replace(/\)$/, () => `, (t) => t\n${calls.join('\n')}\n${'  '.repeat(ind)})`);
   };
@@ -317,9 +318,12 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   };
   // the step's own `on error` runs once the last try has failed
   const again = (line, r) => (r && line ? line.replace(/ \}\)$/, () => `, retry: { maxRetries: ${r.times}${r.wait ? `, backoff: ${q(r.wait)}` : ''}, allErrors: true } })`) : line);
+  // a parallel or "any of" split waits for every flow into it, so what can reach it two ways is merged first
+  const twoWays = (s) => s?.handlers?.some((h) => h.rejoins);
   function chain(steps, ind, items = []) {
-    return steps.map((s) => {
+    return steps.map((s, at) => {
     const pad = '  '.repeat(ind);
+    if ((s.t === 'fork' || s.inclusive) && twoWays(steps[at - 1])) return `${pad}.choose(${q(id('goes on', 'merge'))}, [{ otherwise: true, body: (b) => b }])\n${chain([s], ind, items)}`;
     if (s.t === 'set') { const sid = (s._id = id(s.label, 'set')), to = s.until ? when(s.cond, s.until, sid, items) : give(s.values[0].value, items); declare(s.out); return `${pad}.task(${q(sid)}, { name: ${q(s.label)}, set: { ${q(v(s.out))}: ${q(typeof to === 'string' ? to : `=js:${JSON.stringify(to)}`)} } })`; }
     if (s.t === 'task') {
       const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message, outcomes: [T.done] };
@@ -350,7 +354,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (s.t === 'race') {
       const rid = (s._id = id('wait for first', 'race'));
       const arm = (a) => { const aid = id(a.event, 'event'); if (needsResource(a.el)) unbound(a.event, a.el, aid); timed(a, a.event, items); return raceArmLine(a.el, a.target, { pad: pad + '    ', id: aid, name: short(a.event), timer: a.timer, message: a.message ?? a.event }); };
-      return `${pad}.race(${q(rid)}, [\n${s.arms.map((a) => `${pad}  (b) => b\n${arm(a)}${a.steps.length ? '\n' + chain(a.steps, ind + 2, items) : ''},`).join('\n')}\n${pad}])`;
+      return `${pad}.race(${q(rid)}, [\n${s.arms.map((a) => `${pad}  (b) => b\n${arm(a)}${a.steps.length ? '\n' + chain(a.steps, ind + 2, items) : ''}${a.cuts && !a.rejoins && !ended(a.steps) ? `\n${pad}    .endEvent(${q(id(a.event + ' done', 'handled'))})` : ''},`).join('\n')}\n${pad}])`;
     }
     if (s.t === 'loop' || s.t === 'block') {
       const sid = (s._id = id(s.label, 'block')), inner = s.t === 'loop' ? [...items, s.item] : items;
@@ -378,7 +382,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (!s.arms.some((a) => a.kw === 'else')) arms.push(`${pad}  { otherwise: true, label: ${q(T.otherwise)}, body: (b) => b },`);
     return `${pad}.choose(${q(gid)}, [\n${arms.join('\n')}\n${pad}], { name: ${q(short(s.arms[0]?.says ?? s.arms[0]?.text ?? 'Decision') + '?')}${s.inclusive ? ', inclusive: true' : ''} })`;
   }).filter(Boolean).join('\n'); }
-  ir.unbound = []; ir.openValues = []; ir.conditions = []; ir.blanks = []; ir.times = [...ir.startTimes];
+  ir.unbound = []; ir.openValues = [...(ir.maybeEmpty ?? [])]; ir.conditions = []; ir.blanks = []; ir.times = [...ir.startTimes];
   for (const s of ir.starts) if (needsResource(s.el)) unbound(s.label, s.el, s._id);
   for (const name of new Set(ir.starts.flatMap((s) => s.takes.map((x) => x.name)))) { const by = ir.starts.filter((s) => s.takes.some((x) => x.name === name)), own = by.filter(plain); if (own.length) input(name, own, by.length > 1); by.filter((s) => !plain(s)).forEach((s) => arrives(name, s)); }
   // each path with the start it opens on; other starts of it lead into the same place, through a merge
@@ -394,9 +398,9 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const begin = (s) => startLine(s.el, s.target, { id: s._id, name: s.label, cycle: s.cycle, inputs: s.inputs });
   // one interval cannot name several days of the week, so it starts every day and ends at once on the others
   const onDays = (s, go) => {
-    if (!s.days) return '';
-    const name = days(s.days, T.lang);
-    return `\n  .choose(${q(id('runs today', 'today'))}, [\n    { when: ${q(`=js:${JSON.stringify(s.days)}.indexOf(new Date().getUTCDay()) >= 0`)}, label: ${q(name)}, body: (b) => b${go} },\n    { otherwise: true, label: ${q(T.otherwise)}, body: (b) => b.endEvent(${q(id('no run today', 'off'))}, { name: ${q(T.off)} }) },\n  ], { name: ${q(`${name}?`)} })`;
+    if (!s.days && !s.only) return '';
+    const name = s.only ? short(s.label) : days(s.days, T.lang), runs = [...(s.days ? [`${JSON.stringify(s.days)}.indexOf(new Date().getUTCDay()) >= 0`] : []), ...(s.only ? [s.only] : [])].join(' && ');
+    return `\n  .choose(${q(id('runs today', 'today'))}, [\n    { when: ${q(`=js:${runs}`)}, label: ${q(name)}, body: (b) => b${go} },\n    { otherwise: true, label: ${q(T.otherwise)}, body: (b) => b.endEvent(${q(id('no run today', 'off'))}, { name: ${q(T.off)} }) },\n  ], { name: ${q(`${name}?`)} })`;
   };
   const body = parts.map(({ p, merge, steps, end }) => [begin(p.starts[0]) + onDays(p.starts[0], ''), ...(merge ? [`  .choose(${q(merge)}, [{ otherwise: true, body: (b) => b }])`] : []), steps + end, ...p.starts.slice(1).map((s) => begin(s) + (onDays(s, `.goto(${q(merge)})`) || `\n  .sequenceFlow(${q(s._id)}, ${q(merge)})`))].join('\n')).join('\n');
   return `import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';${lookups ? "\nimport { lookup } from '@uipath/maestro-builder-sdk';" : ''}
@@ -407,22 +411,4 @@ ${seed.entryPointId ? `  .metadata({ entryPointId: ${q(seed.entryPointId)}${seed
 ${bindings}${[...vars.values()].filter(Boolean).map((x) => x + '\n').join('')}${body}
 ${subs.join('\n')}${subs.length ? '\n' : ''}  .build();
 `;
-}
-
-// The start's ISO-8601 repeating interval, from the first matching day at the stated time (UTC). What it could not read,
-// and the time zone, are added to `times` so the user checks them.
-export function cycle(sch, start, times) {
-  if (!sch) { times.push(`"${start}" runs every day from when it is published`); return 'R/P1D'; }
-  const said = [];
-  if (!sch.ok) { const m = /^P(T?)(\d+)([SMHDW])$/.exec(sch.period), u = m && { S: 'second', M: m[1] ? 'minute' : 'month', H: 'hour', D: 'day', W: 'week' }[m[3]]; said.push(`runs every ${!m ? sch.period : m[2] === '1' ? u : `${m[2]} ${u}s`}`); }
-  let out = `R/${sch.period}`;
-  if (sch.time || sch.weekday != null || sch.monthDay != null) {
-    const time = sch.time ?? '00:00', d = new Date(); d.setUTCHours(0, 0, 0, 0);
-    if (sch.weekday != null) d.setUTCDate(d.getUTCDate() + ((sch.weekday - d.getUTCDay() + 7) % 7));
-    if (sch.monthDay != null) { if (d.getUTCDate() > sch.monthDay) d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(sch.monthDay); }
-    if (!sch.utc) said.push(`at ${time} UTC`);
-    out = `R/${d.toISOString().slice(0, 10)}T${time}:00Z/${sch.period}`;
-  }
-  if (said.length) times.push(`"${start}" ${said.join(', ')}`);
-  return out;
 }
