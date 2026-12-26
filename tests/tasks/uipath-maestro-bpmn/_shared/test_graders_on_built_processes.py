@@ -69,6 +69,7 @@ BROKEN = {
     "cities one after the other": ("MultiCityWeatherBpmn", 'isSequential="false"', 'isSequential="true"', "one after the other"),
     "either flag is enough": ("CustomerEscalation", "=js:vars.urgent == true &amp;&amp; vars.vip", "=js:vars.urgent == true || vars.vip", "urgent, not a VIP"),
     "counts the quiet days too": ("WikiPageviews", "d.views &gt; 500", "d.views &gt; 0", "expected"),
+    "nothing catches the 404": ("WikiPageviews", "<bpmn:errorEventDefinition />", "<bpmn:escalationEventDefinition />", "an unknown article"),
     "texts whoever wants email": ("NotificationFanout", "=js:vars.wantsSmsIn == true", "=js:vars.wantsEmailIn == true", "SMS not wanted"),
     "items overwrite each other": ("MultiInstanceIteratorBpmn", 'isSequential="true"', 'isSequential="false"', "same time"),
     "error code is another one": ("ErrorMappingBpmn", 'errorCode="SERVICE_UNAVAILABLE"', 'errorCode="OUT_OF_STOCK"', "the service is unavailable"),
