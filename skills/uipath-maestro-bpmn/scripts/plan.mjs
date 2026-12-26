@@ -2,7 +2,7 @@
 import { all, ended, flat } from './elements.mjs';
 import { isActivity, takesGiven } from './recipes.mjs';
 import { condition, valueReads, pieces, short } from './outline.mjs';
-import { bare, gives, ofError, strays } from './code.mjs';
+import { bare, gives, ofError, strays, fieldless } from './code.mjs';
 
 const typeOf = (s) => s.el?.variantOf ?? s.el?.id;
 const isForm = (s) => typeOf(s) === 'Actions.HITL', isScript = (s) => typeOf(s) === 'BPMN.ScriptTask' || s.target?.element === 'bpmn:ScriptTask', isHttp = (s) => typeOf(s) === 'Intsvc.UnifiedHttpRequest';
@@ -36,6 +36,7 @@ export function misread(ir, held = new Map()) {
   const errors = [], every = all(ir);
   const failing = new Set([...ir.anywhere, ...every.flatMap((s) => s.handlers ?? [])].filter((h) => h.kind === 'error').flatMap((h) => flat(h.steps))), holds = [...held.keys(), ...takes(ir), ...(ir.events?.keys() ?? []), ...every.flatMap((s) => [...setsOf(s), ...(s.t === 'loop' ? [s.item] : [])])];
   for (const s of every) if (s.t === 'task' && isScript(s) && !s.bind) errors.push(...code(s));
+  errors.push(...every.filter((s) => s.script && s.sets).flatMap(kept));
   // the loop a step is in, whose count its code may read by its bare name
   const loopOf = new Map(); for (const s of every) if (s.t === 'loop') for (const k of flat(s.steps)) loopOf.set(k, s.item);
   // `iterator` is how the engine calls the loop's item: said by the item's own name, it reaches the step
@@ -367,6 +368,20 @@ function code(s) {
   const wrong = parses(s.script);
   if (wrong) return [`${at}: its code cannot run (${wrong}). Correct the lines under "js:"`];
   return /\breturn\b/.test(s.script) ? [] : [`${at}: its code gives nothing back. End it with "return <what it works out>"`];
+}
+// "people <- result.response" under a script keeps all its code gives; a field the code plainly doesn't give is always empty.
+function kept(s) {
+  const has = gives(s.script), none = !has && fieldless(s.script), errors = [];
+  for (const x of [...s.sets]) {
+    if (has?.has(x.from.split('.')[0])) continue;
+    const from = x.from.replace(/^(?:(?:result|response|output)(?:\.|$))+/i, ''), all_ = !from || (none && s.sets.length === 1 && [x.name, s.out].includes(from));
+    if (all_) { if (!s.out || s.out === x.name) { s.out = x.name; s.keep = null; s.sets = s.sets.filter((y) => y !== x); } else x.from = null; continue; }
+    x.from = from;
+    const root = from.split('.')[0];
+    if ((has && !has.has(root) && root !== s.out) || none) errors.push(`line ${x.n} "${x.src}": the code ${has ? `gives no "${root}"; it gives ${[...has].join(', ')}` : 'gives one value, with no fields'}. To keep all of it, write "${x.name} <- result"`);
+  }
+  if (!s.sets.length) delete s.sets;
+  return errors;
 }
 const takes = (ir) => ir.starts.flatMap((s) => s.takes.map((x) => x.name));
 // Everything the outline reads, as written: "claim", "triage.rationale".

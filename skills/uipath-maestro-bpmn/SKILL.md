@@ -58,13 +58,13 @@ END
 
 | The user | Add |
 |---|---|
-| only wants to see the process first, for example asks for a draft, a sketch or its outline: they get the model, never the steps as text | `--model-only` |
+| only wants to see the process first, for example asks for a draft, a sketch or its outline: they get the model, never the steps as text | `--model-only`, beside `--studio-web` |
 | names the `.bpmn` path | `--project <ITS_FOLDER>`, with the file's name as `--name` |
 | names an existing solution, not just a process with the same name | `--solution <DIR>` |
 | names a new solution | `--new-solution <NAME>` |
 | names a login profile | `--profile <NAME>` |
 
-**Message:** the one that fits. Fill in `cannot be built` yourself. After a `--model-only`, stop here, with the text in `say`, and in `ask` when there is one, as the whole reply: the user opens the file to see the process. When they say to go ahead, run it again with `--studio-web`, and without `--model-only` or `--no-upload`.
+**Message:** the one that fits. Fill in `cannot be built` yourself. After a `--model-only`, stop here, with the text in `say`, and in `ask` when there is one, as the whole reply: the user opens the link or the file to see the process. When they say to go ahead, run it again with `--studio-web`, and without `--model-only` or `--no-upload`.
 
 ```message
 which solution:
