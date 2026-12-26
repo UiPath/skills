@@ -70,7 +70,7 @@ if (errors.length) {
   const at = (e) => Number(/^line (\d+)/.exec(e)?.[1]) || 0;
   fail('outline', 'Fix each line below, then run the same command once more. Lines count from the "when" line.', { lines: errors.sort((a, b) => at(a) - at(b)), ...(Object.keys(unknown).length ? { available: unknown } : {}) });
 }
-for (const s of ir.starts) if (s.target.def === 'bpmn:TimerEventDefinition') s.cycle = cycle(schedule(s.trigger), s.label, ir.startTimes);
+for (const s of ir.starts) if (s.target.def === 'bpmn:TimerEventDefinition') { const at = schedule(s.trigger); s.cycle = cycle(at, s.label, ir.startTimes); s.days = at?.days; }
 step('Check the outline', t0);
 
 

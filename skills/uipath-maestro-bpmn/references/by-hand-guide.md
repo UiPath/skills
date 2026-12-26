@@ -163,6 +163,8 @@ What `check`, `compile` and `validate` don't tell you about these. The code for 
 
 - Each arm starts with something that waits: `.receiveMessage()`, `.waitForEvent()`, or an `.intermediateCatchEvent()` with a timer or message.
 - Going back to the race, as a reminder does with `.goto('<race id>')`, starts all its timers again. So a deadline beside a reminder is a date computed once before the race (`timer: { date: '=js:vars.dueAt' }`), never a duration.
+- A date the process holds goes into a timer as `date: '=js:new Date(vars.dueAt).toISOString()'`.
+- A schedule repeats one interval, so it cannot say "Monday to Friday". Start every day (`R/<START_TIMESTAMP>/P1D`), then `.choose()` on `[1,2,3,4,5].indexOf(new Date().getUTCDay()) >= 0` and end at once on the other days.
 - A reply finds its waiting process only through a `reference` that went out with the request: `.receiveMessage(id, { message, reference })`. A plain message catch has none.
 - When several arms write one variable, the first owns it through `outputVar` and the others write it with `updates` ([Variable owners](bpmn-runtime.md#variables-and-the-process-contract)).
 

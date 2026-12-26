@@ -106,7 +106,7 @@ export function unreachable(list, errors = []) {
   }
   return errors;
 }
-export const checkOutline = (ir, CAT, available) => [...resolveTags([...ir.starts, ...all(ir)].filter((k) => k.pin), CAT, available), ...ir.starts.filter((s) => s.takes.length && s.target && (s.target.def || s.el.kind === 'action')).map((s) => `line ${s.n} "${s.src}": only a start by hand or by a call takes values. What the event brings is read by its name, with no "take" line`), ...ir.paths.flatMap((p) => unreachable(p.steps)), ...unreachable(ir.anywhere)];
+export const checkOutline = (ir, CAT, available) => [...resolveTags([...ir.starts, ...all(ir)].filter((k) => k.pin), CAT, available), ...ir.starts.filter((s) => s.takes.length && s.target && (/Timer/.test(s.target.def ?? ''))).map((s) => `line ${s.n} "${s.src}": only a start by hand or by a call takes values. What the event brings is read by its name, with no "take" line`), ...ir.paths.flatMap((p) => unreachable(p.steps)), ...unreachable(ir.anywhere)];
 
 // every node of the process, at any depth: branches, loop and block bodies, handler paths, race arms
 export const flat = (steps, acc = []) => { for (const s of steps) { acc.push(s); s.arms?.forEach((a) => { if (s.t === 'race') acc.push(a); flat(a.steps, acc); }); s.branches?.forEach((b) => flat(b, acc)); if (s.steps) flat(s.steps, acc); s.handlers?.forEach((h) => { acc.push(h); flat(h.steps, acc); }); } return acc; };

@@ -130,6 +130,8 @@ Include everything the request says or plainly implies: waits, deadlines, remind
 
 ```text
 when invoice received by email [Intsvc.EventTrigger]:       # always first, and no step receives it again; a schedule's time is in UTC
+when entered by hand [bpmn:StartEvent]:                     # only when the request has a second way to start; with steps under each, each has its own
+  take file, copies (integer), urgent (true or false)       # what this start is given, all the request names; also: number, list, object
   invoice = extract invoice fields [IXP.Extraction]         # "name =" keeps the result
   in parallel:                                              # goes on when every branch is done
     branch:
@@ -142,8 +144,10 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first, and 
           fail: amount is negative                          # one line stops the loop, and the lines left are skipped
         on error amount is negative:                        # in the loop it stops, like an "on" in a stage
           stop everything
+        on error:                                           # a step failed for one line: the other lines go on
+          problem = "Line {line.loopCounter}: {error.message}"
   risk = supplier.risk                                      # sets a value, with no element; also: checks = checks + 1
-  if invoice.amount > 5000 and risk is not low:             # also: is, or, else if, else
+  if invoice.amount > 5000 and risk is not low:             # also: is, is missing, or, else if, else
     group Approval:                                         # a stage: an "on" line in it covers all of it
       repeat:
         decision = manager approves invoice [Actions.HITL]  # keeps the button the person presses
@@ -153,7 +157,7 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first, and 
             email manager a reminder [Intsvc.ActivityExecution]
           every 3 days, meanwhile:                          # again and again
             alert finance lead [Intsvc.ActivityExecution]
-          on timeout 10 days:                               # the step stops; a date works too: <YYYY-MM-DD>
+          on timeout 10 days:                               # the step stops; a date works too: <YYYY-MM-DD>, or one the process holds
             fail: approval overdue
       until decision is not send back
       on message invoice withdrawn:                         # stops the stage; ", meanwhile" lets it go on
@@ -165,7 +169,7 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first, and 
       add supplier to SAP [Intsvc.ActivityExecution]
     if invoice.currency is not EUR:
       convert amount [BPMN.ScriptTask]
-  wait 2 days                                               # also: wait until <YYYY-MM-DD>, wait for <message>
+  wait 2 days                                               # also: wait until <a date>, wait for <message>
   wait for first of:                                        # the first to happen wins
     on payment confirmed [Intsvc.WaitForEvent]:
       end: invoice paid                                     # ends this path; in a group only the group, in a "for each" only that item

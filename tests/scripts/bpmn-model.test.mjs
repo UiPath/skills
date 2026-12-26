@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SKILL = join(ROOT, "skills", "uipath-maestro-bpmn");
 const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
+const { language } = await load("language.mjs");
 const { moment, parse, schedule, short, tree, uncomment, valueOf } = await load("outline.mjs");
 const { checkOutline, normalize } = await load("elements.mjs");
 const { emit } = await load("emit.mjs");
@@ -369,6 +370,75 @@ test("an internal message is a throw event before it is connected, as it is afte
   assert.match(build("when run starts [bpmn:StartEvent]:\n  tell the warehouse process [Maestro.SendMessageEvent]", throws).source, /\.intermediateThrowEvent\(/);
 });
 
+const TIMED = { Entries: [...WIDER.Entries,
+  el("bpmn:BoundaryEvent|bpmn:TimerEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:TimerEventDefinition", { Interrupting: true })]),
+  el("bpmn:BoundaryEvent|bpmn:TimerEventDefinition|nonInterrupting", [at("boundary", "bpmn:BoundaryEvent", "bpmn:TimerEventDefinition", { Interrupting: false })]),
+  el("bpmn:BoundaryEvent|bpmn:MessageEventDefinition", [at("boundary", "bpmn:BoundaryEvent", "bpmn:MessageEventDefinition", { Interrupting: true })]),
+  ...["Timer", "Message"].map((k) => el(`bpmn:IntermediateCatchEvent|bpmn:${k}EventDefinition`, [at("intermediate", "bpmn:IntermediateCatchEvent", `bpmn:${k}EventDefinition`)])),
+] };
+const START = "when booked [bpmn:StartEvent]:\n";
+
+test("a wait or a deadline takes a date the process holds", () => {
+  const { source: s, ir } = build(START + "  take loan date, visit day\n  dates = work them out [bpmn:ServiceTask]\n  wait until dates.reminder\n  ask them [bpmn:Task]\n    on timeout loan date:\n      end: late\n  wait for first of:\n    on loanDate:\n      note it [bpmn:Task]\n    on 2 days before visit day:\n      call them [bpmn:Task]\n    on order updated:\n      end: cancelled", TIMED);
+  assert.match(s, /timer: \{"date":"=js:new Date\(vars\.dates\.reminder\)\.toISOString\(\)"\}/);
+  assert.match(s, /\.onTimer\(\{"date":"=js:new Date\(vars\.loanDateIn\)\.toISOString\(\)"\}/);
+  assert.match(s, /"LoanDate", timer: \{"date":"=js:new Date\(vars\.loanDateIn\)/);
+  assert.match(s, /new Date\(new Date\(vars\.visitDayIn\)\.getTime\(\) - 172800000\)/);
+  assert.match(s, /message: "order updated"/, "an event that is no date stays a message");
+  assert.deepEqual(ir.times, []);
+  const lost = build(START + "  wait until the moon is full\n  note it [bpmn:Task]", TIMED).ir;
+  assert.match(lost.openValues.join(), /no date or duration in it that can be read, so it waits 1 day/);
+});
+
+test("several days of the week start every day and go on only on those", () => {
+  for (const [text, on] of [["every Monday to Friday at 22:00 UTC", [1, 2, 3, 4, 5]], ["every working day at 9am", [1, 2, 3, 4, 5]], ["every Monday and Friday", [1, 5]], ["at weekends, every day at 10:00", [0, 6]], ["every Fri-Mon at 8am", [0, 1, 5, 6]]]) { const c = schedule(text); assert.deepEqual([c.period, c.days, c.ok, c.weekday], ["P1D", on, true, null], text); }
+  assert.equal(schedule("every Monday to Friday at 22:00 UTC").time, "22:00");
+  const o = parse("when every Monday to Friday at 22:00 UTC [bpmn:StartEvent|bpmn:TimerEventDefinition]:\n  clean up [bpmn:Task]"), ir = tree(o, "P");
+  checkOutline(ir, normalize(WIDER), {}); misread(ir); ir.starts[0].days = [1, 2, 3, 4, 5];
+  assert.match(emit(ir), /\[1,2,3,4,5\]\.indexOf\(new Date\(\)\.getUTCDay\(\)\) >= 0"[\s\S]*?"No run today"[\s\S]*?"cleanUp"/);
+});
+
+test("a value that is missing or empty is one that is not there, unless the process says that word", () => {
+  const s = build(START + "  if phone is missing or files is not empty:\n    ask for it [bpmn:Task]\n  if email is not given:\n    write it [bpmn:Task]").source;
+  assert.match(s, /\(vars\.phoneIn == null \|\| vars\.phoneIn\.length === 0\) \|\| !\(vars\.filesIn == null/);
+  assert.match(s, /label: "Phone is missing or files is not empty"/);
+  assert.match(s, /when: "=js:\(vars\.emailIn == null/);
+  const own = build(START + '  papers = "missing"\n  if papers is missing:\n    ask for it [bpmn:Task]\n  if check.status is empty:\n    note it [bpmn:Task]').source;
+  assert.match(own, /vars\.papers == \\"missing\\"/);
+  assert.match(own, /vars\.checkIn\.status == \\"empty\\"/);
+});
+
+test("names of events are in the language of the steps, and a name may have any letters", () => {
+  const s = build("when Antrag eingegangen [bpmn:StartEvent]:\n  take einschätzung, höhe des kredits (number)\n  Prüfung für den Kunden [Actions.HITL]\n    show einschätzung\n    after 5 days, meanwhile:\n      Kunden erinnern [bpmn:Task]\n    on timeout 10 days:\n      end: Frist abgelaufen\n  if einschätzung is schlecht:\n    grund = \"Höhe {höhe des kredits}\"\n  wait 2 days", TIMED).source;
+  for (const name of ["5 Tage", "10 Tage", "2 Tage warten", "Grund setzen", "Einschätzung ist schlecht?", "Fertig"]) assert.ok(s.includes(`name: "${name}"`), name);
+  assert.doesNotMatch(s, /Otherwise|"Done"|After|timeout 10/);
+  assert.match(s, /\.input\("einschaetzung", "string"\)/);
+  assert.match(s, /"label":"Einschätzung"/);
+  assert.match(s, /"grund": "=js:\\"Höhe \\" \+ vars\.hoeheDesKreditsIn"/);
+  assert.equal(language(["Check the invoice", "Tell der Spiegel", "Pay it"]), "en");
+  assert.equal(language(["Vérifier la facture pour le client", "Envoyer les documents"]), "fr");
+});
+
+test("an event that starts the process brings what it takes, and the caller is not asked for it", () => {
+  const both = build("when mail arrives [bpmn:StartEvent|bpmn:MessageEventDefinition]:\n  take subject, amount (number)\nwhen entered by hand [bpmn:StartEvent]:\n  take amount (number)\n  if subject is empty:\n    check it [bpmn:Task]", { Entries: [...WIDER.Entries, el("bpmn:StartEvent|bpmn:MessageEventDefinition", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition", { Scope: "root" })])] });
+  assert.doesNotMatch(both.source, /\.input\("subject"/);
+  assert.match(both.source, /\.input\("amount", "number"/);
+  assert.match(both.source, /\.var\("amountIn", "number"\)/, "both starts write it, so the process owns it");
+  assert.match(both.ir.openValues.join(), /subject \(comes with "Mail arrives"\)/);
+});
+
+test("what the start brings, and what an event brings, may be said in other words", () => {
+  const s = build(START + "  request = refund request with order number, amount and email\n  check it [bpmn:Task]").source;
+  for (const x of ["orderNumber", "amount", "email"]) assert.match(s, new RegExp(`\\.input\\("${x}"`));
+  assert.match(build(START + "  receives order number, amount\n  check it [bpmn:Task]").source, /\.input\("amount"/);
+  assert.match(build(START + "  request = refund request with order number, amount\n  if request.amount > 5:\n    check it [bpmn:Task]").source, /\.input\("request", "object"\)/, "when its parts are read, it is one object");
+  const ev = build(START + "  check it [bpmn:Task]\n    on message guest number changed:\n      guests = guest number changed.guests", TIMED);
+  assert.match(ev.source, /"guests": "=js:vars\.guestNumberChanged\.guests"/);
+  assert.doesNotMatch(ev.source, /\.input\(/, "the caller does not bring it");
+  assert.match(ev.ir.openValues.join(), /guestNumberChanged \(comes with "guest number changed"\)/);
+  assert.deepEqual(build(START + "  settledBy = front office\n  reason = compliance did not decide within 24 hours\n  check it [bpmn:Task]").errors, undefined);
+});
+
 test("code says which of its names are numbers, and whether it gives an object", () => {
   const on = (js) => build(`when checkout starts [bpmn:StartEvent]:\n  result = work out price [BPMN.ScriptTask]\n    js: ${js}\n  end: done\n    return result`).source;
   const price = build("when checkout starts [bpmn:StartEvent]:\n  result = work out price [BPMN.ScriptTask]\n    js: X\n  end: done\n    return result".replace("X", 'const saved = vars.total * (vars.tier === "gold - 1" ? 0.1 : 0.02); return { price: vars.total - saved, saved };')).source;
@@ -682,7 +752,7 @@ test("a schedule keeps its count in words, and says so when one interval cannot 
   assert.equal(p("every second")[0], "PT1S");
   assert.equal(p("every three days")[0], "P3D");
   assert.deepEqual(p("every 15th of the month"), ["P1M", null, 15, true]);
-  for (const x of ["biweekly", "twice a day, every day", "every 3rd Friday of the month", "every Monday and Friday"]) assert.equal(p(x)[3], false, x);
+  for (const x of ["biweekly", "twice a day, every day", "every 3rd Friday of the month"]) assert.equal(p(x)[3], false, x);
   assert.equal(schedule("an order arrives"), null);
 });
 

@@ -34,6 +34,7 @@ export function misread(ir, held = new Map()) {
   const errors = [], every = all(ir);
   given(ir, every);
   buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
+  absent(every);
   errors.push(...asText(ir, every, held));
   if (errors.length) return errors;
   const set = new Set([...held.keys(), ...takes(ir), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
@@ -89,7 +90,7 @@ export function misread(ir, held = new Map()) {
   }
   return [...new Set(errors)];
 }
-const STATE = /^(status|state|stage|phase|decision|outcome|reason|failure|error|problem|cause|note|remark)$/, NOUNS = /^(an?|the|no|not|this|some)\s/i;
+const STATE = /^(status|state|stage|phase|decision|outcome|reason|failure|error|problem|cause|note|remark|by)$/, NOUNS = /^(an?|the|no|not|this|some)\s/i;
 // A person's step takes no values. Who it is for is set in Studio Web, so it is told; a value of the process is something to show.
 const ASSIGNEE = /^(assignees?|assign(ed)?_?to|assign(ed)?_?user|approver|reviewer)$/i;
 function given(ir, every) {
@@ -151,6 +152,17 @@ function buttons(every, read) {
     delete s.picks;
   }
 }
+// "phone is missing" asks whether it has a value, unless "missing" is a text the process gives it.
+const NONE = /^(missing|empty|blank|absent|unset)$/i, SOME = /^(set|given|provided|filled in)$/i;
+function absent(every) {
+  const texts = new Set(every.flatMap((s) => [...(s.values ?? []).map((x) => x.value.lit), ...(s.buttons ?? []), ...(s.script ? [...s.script.matchAll(/["'](\w+)["']/g)].map((m) => m[1]) : [])]).filter((x) => typeof x === 'string').map((x) => x.toLowerCase()));
+  const read = (text) => (/\bjs:/.test(text) ? text : text.split(/(\s+(?:and|or)\s+)/i).map((b) => {
+    const m = /^([A-Za-z_][\w.]*)\s+is\s+(not\s+)?(.+)$/i.exec(b.trim());
+    if (!m || !(NONE.test(m[3]) || SOME.test(m[3])) || texts.has(m[3].toLowerCase()) || /^(status|state|decision|outcome|result)$/i.test(partsOf(m[1]).at(-1))) return b;
+    return `${m[1]} is ${NONE.test(m[3]) === !m[2] ? '' : 'not '}null`;
+  }).join(''));
+  for (const s of every) { for (const a of s.arms ?? []) if (a.kw && a.kw !== 'else') a.text = read(a.text); if (s.until) { s.says ??= s.until; s.until = read(s.until); } }
+}
 // The texts conditions compare a name with, in small letters.
 const compared = (every, name) => every.flatMap((k) => [...(k.arms ?? []).map((a) => a.text), k.until]).flatMap((t) => (t && condition(t)?.values?.[name]) || []).map((x) => x.toLowerCase());
 // A plain word that nothing sets or reads is text: "outcome = settled". One in the form of a name is left as one.
@@ -183,6 +195,7 @@ export function reads(ir, but = [], conditions = true) {
     if (!but.includes(s)) for (const x of s.values ?? []) out.push(...valueReads(x.value));
     out.push(...valueReads(s.assign), ...(s.shows ?? []), ...(s.returns ?? []), ...(s.script ? valueReads({ js: s.script }) : []));
     if (s.t === 'loop') out.push(s.list);
+    for (const x of [s, ...(s.handlers ?? []), ...(s.t === 'race' ? s.arms : [])]) if (x.timer?.name) out.push(x.timer.name);
     if (conditions) for (const t of [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), ...(s.until ? [s.until] : [])]) {
       const c = condition(t);
       if (c?.js) out.push(...valueReads({ js: c.js })); else for (const p of c?.parts ?? []) if (p.lhs) out.push(p.lhs);
