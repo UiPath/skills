@@ -78,6 +78,50 @@ uip agent eval remove <id_or_name> --set "<eval_set_name>" --path <agent_dir> --
 
 `--inputs` JSON keys must match the `input` schema in `entry-points.json`. Mismatched keys do not block `eval add` (the CLI stores the JSON verbatim) but will fail at run time when the Agent Runtime invokes the agent. Run `uip agent validate --output json` after adding test cases to surface schema drift.
 
+### File inputs
+
+For an input declared as `{"$ref": "#/definitions/job-attachment"}`, a test case needs two things.
+
+1. A reference in `--inputs`. For an array of files, pass an array of these objects:
+
+   ```json
+   {"invoice": {"ID": "evaluationFiles/march.pdf", "FullName": "march.pdf", "MimeType": "application/pdf"}}
+   ```
+
+2. The file at `<agent_dir>/evaluationFiles/march.pdf`, in Studio Web's storage format. **Do not copy a PDF, image, or Office file there as is** — the agent then reads blank pages. Store it as text: a header with the MIME type and the original size in bytes, a delimiter line, then the content in base64.
+
+   ```text
+   BINARY_FILE:application/pdf:202495
+   ---BASE64---
+   JVBERi0xLjQK...
+   ```
+
+   Store plain-text files (`.txt`, `.csv`, `.tsv`, `.json`, `.md`, `.log`, `.xml`, `.html`, `.yaml`) unchanged.
+
+Convert each file with this script. Save it outside `<agent_dir>`, for example as `store-eval-file.cjs`:
+
+```js
+const fs = require("fs");
+const path = require("path");
+const [source, agentDir, mimeType] = process.argv.slice(2);
+const bytes = fs.readFileSync(source);
+const dir = path.join(agentDir, "evaluationFiles");
+fs.mkdirSync(dir, { recursive: true });
+fs.writeFileSync(
+  path.join(dir, path.basename(source)),
+  `BINARY_FILE:${mimeType}:${bytes.length}\n---BASE64---\n${bytes.toString("base64")}`,
+);
+```
+
+```bash
+node store-eval-file.cjs ./march.pdf <agent_dir> application/pdf
+```
+
+- `FullName` must equal the file name in `evaluationFiles/`. Studio Web finds the file by that name.
+- **Start the run in Studio Web** after `uip solution upload`. A run started from the CLI does not upload these files, so every case fails with `INVALID_ATTACHMENT_ID`.
+- To change a file, store it under a new name and update the reference. Studio Web can keep using the first copy uploaded under a name.
+- `uip solution download` returns these files in the storage format, even when the name ends in `.pdf`. Do not open them as PDFs and do not wrap them again.
+
 ### Matching evaluator to test case fields
 
 The `--inputs` and `--expected` flags populate `inputs` and `expectedOutput` on the test case. Each evaluator type sources its placeholder values from a different combination of test-case fields and agent run trace:
