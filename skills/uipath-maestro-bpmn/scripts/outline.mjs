@@ -33,6 +33,10 @@ export function valueOf(text) {
   if (/^(true|false|null)$/.test(t)) return { lit: JSON.parse(t) };
   if (/^".*"$/s.test(t)) {
     let v; try { v = JSON.parse(t); } catch { return null; }
+    // "{count + 1} left": a sum in braces is worked out, and other code there is not text either
+    const inside = [...v.matchAll(/\{([^{}"]+)\}/g)].map((m) => m[1].trim()).filter((x) => !/^[A-Za-z_]\w*(\.[\w$]+)*$/.test(x));
+    if (inside.some((x) => valueOf(x)?.type)) return { js: v.split(/(\{[^{}"]+\})/).map((b) => { const x = /^\{([^{}"]+)\}$/.exec(b)?.[1].trim(), of = x && valueOf(x); return !b ? '' : of?.type ? `(${of.js})` : of?.name ? `vars.${x}` : JSON.stringify(b); }).filter(Boolean).reduce((s, b, i) => (i ? `${s} + ${b}` : b[0] === '"' ? b : `"" + ${b}`), ''), type: 'string' };
+    if (inside.some((x) => /^[A-Za-z_][\w.$]*\s*(\(|\[|\|\||&&|\?)/.test(x))) return null;
     const bits = v.split(/\{([A-Za-z_]\w*(?:\.[\w$]+)*)\}/);
     return bits.length === 1 ? { lit: v } : { parts: bits.map((b, i) => (i % 2 ? { name: b } : { lit: b })).filter((b) => b.name || b.lit) };
   }
@@ -294,6 +298,19 @@ function tidy(lines, typed) {
     const parent = lines.slice(0, k).reverse().find((x) => x.ind < l.ind), under = parent && TAG.test(parent.s), ends = parent && /^end\b/i.test(parent.s);
     // "end: return risk", and "return risk" with no "end:" above it
     if ((m = /^end:?\s*return\s+(.+)$/i.exec(l.s)) && parts(m[1]).every((x) => /^[\p{L}_][\p{L}\p{N}_.]*( [\p{L}\p{N}_]+){0,3}(\s*(\(|=).*)?$/u.test(x)) && parts(m[1]).some((x) => x.includes('=') || holds(x))) { put(k, { s: 'end' }, { s: `return ${m[1]}`, ind: l.ind + 2 }); k--; continue; }
+    // "end: done, return lines"
+    if ((m = /^end:\s*(.+?)(?:\s*[,;]|\s+and)\s+returns?\s+(.+)$/i.exec(l.s)) && !TAG.test(l.s) && parts(m[2]).every((x) => /^[\p{L}_][\p{L}\p{N}_.]*( [\p{L}\p{N}_]+){0,3}(\s*(\(|=).*)?$/u.test(x)) && parts(m[2]).some((x) => x.includes('=') || holds(x))) { put(k, { s: `end: ${m[1]}` }, { s: `return ${m[2]}`, ind: l.ind + 2 }); k--; continue; }
+    // a fixed value under a step, 'season <- "Spring"', is what the process holds after it, and no result of the step's
+    if (tag && kid) {
+      const plain = /^(set|update|mark)\s+(\S.*)$/i.exec(tag[1])?.[2], own = /^bpmn:(Service|Manual)?Task$/i.test(tag[2]), FIXED = /^("(?:[^"\\]|\\.)*"|-?\d+(\.\d+)?|true|false)$/;
+      let to = k + 1; while (lines[to]?.ind > l.ind) to++;
+      const moved = lines.slice(k + 1, to).filter((x) => { const y = x.ind === kid.ind && !x.code && /^([\p{L}_][\p{L}\p{N}_ ]*?)\s*(<-|=(?!=))\s*(.+)$/u.exec(x.s); return y && ((y[2] === '<-' && FIXED.test(y[3])) || (y[2] === '=' && own && plain && y[1].toLowerCase() === plain.toLowerCase())); });
+      if (moved.length) {
+        lines.splice(k + 1, to - k - 1, ...lines.slice(k + 1, to).filter((x) => !moved.includes(x)), ...moved.map((x) => ({ ...x, s: x.s.replace(/\s*<-\s*/, ' = '), ind: l.ind })));
+        if (own && plain && moved.length === to - k - 1) lines.splice(k--, 1);
+        continue;
+      }
+    }
     if ((m = /^return\s+(.+)$/i.exec(l.s)) && !ends && !under && !TAG.test(l.s) && parent) { put(k, { s: 'end' }, { s: l.s, ind: l.ind + 2 }); k--; continue; }
     // "return result = "blocked"" sets it first
     if (m && ends && parts(m[1]).some((x) => /^[^"=]+=(?!=)/.test(x))) {
