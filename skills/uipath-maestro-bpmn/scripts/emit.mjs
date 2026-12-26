@@ -176,10 +176,13 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const shares = (s, name = s.out) => ir.inner || s.t === 'set' || held.has(name) || setters.get(name) > 1 || nested.has(s);
   // a compared value that is itself a name the outline sets ("roll is comeout") is read as that variable, not as text
   const named = new Set(all(ir).flatMap(setsOf)), taking = new Set(ir.starts.flatMap((s) => s.takes.map((x) => x.name)));
+  const dated = (n) => { const w = n.replace(/([a-z\d])([A-Z])/g, '$1_$2').toLowerCase().split(/[_.]/); return w.some((x) => /^(date|day|deadline|time|timestamp)$/.test(x)) || /^(due|start|end)$/.test(w.length === 1 || !/^(amount|total|balance|sum|cost|price|fee|payment|rent|tax|interest)$/.test(w.at(-2)) ? w.at(-1) : ''); };
+  // what a person answers is one of their buttons, never what a value of the same name holds
+  const answers = new Set(all(ir).filter((s) => s.el?.id === 'Actions.HITL' || s.target?.element === 'bpmn:UserTask').map((s) => s.out));
   // two values held against each other for size are numbers, unless their names say they are dates: "amount > limit"
   for (const s of all(ir)) for (const c of [s.cond, ...(s.arms ?? []).map((a) => a.cond)]) for (const p of c?.parts ?? []) {
     const other = /^[<>]/.test(p.op ?? '') && p.rhs[0] === '"' ? JSON.parse(p.rhs) : null;
-    if (other && [other, p.lhs].every((n) => (taking.has(n) || named.has(n)) && !/(date|day|deadline|due|time|start|end)$/i.test(n))) for (const n of [other, p.lhs]) if (!types.has(n)) types.set(n, 'number');
+    if (other && [other, p.lhs].every((n) => (taking.has(n) || named.has(n)) && !dated(n))) for (const n of [other, p.lhs]) if (!types.has(n)) types.set(n, 'number');
   }
   // A name that is read and no step sets comes from whatever starts the process: its caller's input when a plain start
   // takes one, the start's unbound event, or else something the next outline has to give.
@@ -209,7 +212,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (brought.has(name)) return;
     if (!named.has(name) && ir.events?.has(name)) { if (!vars.has(v(name)) || ir.arrive?.includes(name)) ir.openValues.push(`${name} (comes with "${ir.events.get(name)}")`); return declare(name); }
     const by = here.find((s) => plain(s) && !s.takes.length) ?? here.find(plain) ?? ir.starts.find(plain);
-    if (!named.has(name) && by) { if (!taken.has(v(name))) { input(name, [by]); if (taking.size) untaken.push(name); } return; }
+    if (!named.has(name) && by) { if (!taken.has(v(name))) { input(name, [by]); if (taking.size || ir.doubtful?.includes(name)) untaken.push(name); else (ir.fromTheStart ??= []).push(name); } return; }
     declare(name);
     if (named.has(name)) return;
     const start = ir.unbound.find((n) => here.some((s) => s._id === n.id)) ?? ir.unbound.find((n) => ir.starts.some((s) => s._id === n.id));
@@ -237,7 +240,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const ref = (name, items) => { const [root, ...rest] = name.split('.'); return items.includes(root) ? counter([item(root), ...(root === 'error' && !rest.length ? ['message'] : rest)].join('.')) : `vars.${path(name)}`; };
   // what the start takes is read as a value where sizes are compared, or where both are of one type: "priority is urgent" is text beside a yes-or-no called urgent
   const like = (p, w) => /^[<>]/.test(p.op) || (types.get(p.lhs) ?? 'string') === (types.get(w) ?? 'string');
-  const value = (p, items) => { const rhs = p.rhs, w = rhs.startsWith('"') ? JSON.parse(rhs) : null; return w && (named.has(w.split('.')[0]) || (taking.has(w.split('.')[0]) && like(p, w)) || items.includes(w.split('.')[0])) && /^[A-Za-z_][\w.]*$/.test(w) ? ref(w, items) : rhs; };
+  const value = (p, items) => { const rhs = p.rhs, w = rhs.startsWith('"') ? JSON.parse(rhs) : null; return w && !p.quoted && !(/=$/.test(p.op) && !/^[<>]/.test(p.op) && answers.has(p.lhs)) && (named.has(w.split('.')[0]) || (taking.has(w.split('.')[0]) && like(p, w)) || items.includes(w.split('.')[0])) && /^[A-Za-z_][\w.]*$/.test(w) ? ref(w, items) : rhs; };
   // code the outline gives, with each variable under the id it got
   const js = (code, items) => counter(code.replace(/\bvars\.([A-Za-z_]\w*)/g, (_, root) => { if (items.includes(root)) return item(root); read(root); return `vars.${path(root)}`; }));
   // a value the outline gives a step, as the builder takes it
@@ -254,10 +257,11 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const address = (x, items) => (x.parts ? '=js:' + x.parts.map((p, i) => (!p.name ? JSON.stringify(p.lit) : i === 0 ? give(p, items).slice(4) : `encodeURIComponent(${give(p, items).slice(4)})`)).join(' + ') : x.type ? give(x, items).replace(/"(?:[^"\\]|\\.)*"|(?:vars|iterator\[\d+\])\.[\w.$]+/g, (m, at) => (m[0] === '"' || at <= 4 ? m : `encodeURIComponent(${m})`)) : give(x, items));
   const expr = (c, items) => '=js:' + (c.js ? js(c.js, items) : c.parts.map((p) => typeof p === 'string' ? p : p.rhs === 'null' ? `${p.op === '!=' ? '!' : ''}(${ref(p.lhs, items)} == null || ${ref(p.lhs, items)}.length === 0)` : `${ref(p.lhs, items)} ${p.op} ${value(p, items)}`).join(' '));
   // a number held against words, or a size against words the process holds no value for, never holds or always does: it is told
-  const pointless = (c, items) => c.parts?.some((p) => p.rhs?.[0] === '"' && !/^"\d{4}-\d\d(-\d\d(T[\d:.]+(Z|[+-][\d:]+)?)?)?"$/.test(p.rhs) && value(p, items) === p.rhs && (/^[<>]/.test(p.op) || types.get(p.lhs) === 'number'));
+  const number = (n) => types.get(n) === 'number' || all(ir).some((s) => s.sets?.some((x) => `${s.out}.${x.from}` === n && types.get(x.name) === 'number'));
+  const pointless = (c, items) => c.parts?.some((p) => p.rhs?.[0] === '"' && !/^"\d{4}-\d\d(-\d\d(T[\d:.]+(Z|[+-][\d:]+)?)?)?"$/.test(p.rhs) && value(p, items) === p.rhs && (/^[<>]/.test(p.op) || number(p.lhs)));
   const when = (c, text, gid, items, said = text) => {
     if (c && !pointless(c, items)) { if (!c.js) c.reads.filter((r) => !items.includes(r)).forEach(read); return expr(c, items); }
-    const h = id(text, gid) + 'Holds'; vars.set(h, `  .var(${q(h)}, 'string')`); ir.openValues.push(said); ir.conditions.push({ text: said, var: h }); return `=js:vars.${h} == "true"`;
+    const h = id(said, gid) + 'Holds'; vars.set(h, `  .var(${q(h)}, 'string')`); ir.openValues.push(/\bmeasured than\b/.test(text) ? `${said} (with >, >=, < or <= when both are numbers; with the answer in quotes when it is one)` : said); ir.conditions.push({ text: said, var: h }); return `=js:vars.${h} == "true"`;
   };
   const handlers = (line, hs, ind, items) => {
     if (!hs?.length || !line) return line;
