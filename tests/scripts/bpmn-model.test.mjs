@@ -2247,3 +2247,23 @@ test("an error the service names is kept, and a success nobody promised is told"
   assert.ok(ir.openValues.some((x) => /^r\.success .*"on error:"/.test(x)));
   assert.ok(!s("  r = find it [Intsvc.ActivityExecution]\n  if r.amount > 5:\n    end: fine").ir.openValues.some((x) => x.includes("on error")));
 });
+
+test("the scripts' own words follow the outline's language, also in short names that share their accents", () => {
+  const names = {
+    pt: ["Funcionário pede férias", "Chefe decide férias", "Enviar motivo por e-mail", "Pedido recusado"],
+    nl: ["Dierenarts meldt bloedmonster aan", "Laborant vult uitslag in", "Arts schrijft advies", "Mail dierenarts uitslag"],
+    it: ["Ricevi fattura", "Controlla importo", "Paga fornitore"], es: ["Empleado pide vacaciones", "Jefe decide", "Avisar empleado"],
+    fr: ["Nouvelle facture", "Valider montant", "Payer fournisseur"], de: ["Rechnung geht ein", "Betrag prüfen", "Lieferant bezahlen"],
+    en: ["Job d", "Job n", "Lead arrives", "Log call in Salesforce", "Café visit", "Do no harm check"],
+  };
+  for (const [lang, said] of Object.entries(names)) assert.equal(language(said), lang, said.join());
+  assert.match(build("when dierenarts meldt bloedmonster aan [bpmn:StartEvent]:\n  laborant vult uitslag in [Actions.HITL]\n  mail dierenarts uitslag [bpmn:ServiceTask]\n  end: done", { Entries: [...LIST.Entries, el("bpmn:ServiceTask", [at("step", "bpmn:ServiceTask")])] }).source ?? "", /name: "Klaar"|name: "Gereed"|name: "Voltooid"/);
+});
+
+test("a loop that counts does not make everyone wait for one person in silence", () => {
+  const s = (each, inside) => build(`when run starts [bpmn:StartEvent]:\n  take people (list)\n  total = 0\n  for each person in people${each}:\n${inside}    total = total + person.pay\n  end: done`);
+  const asks = "    manager fills in hours [Actions.HITL]\n      ask hours (number)\n";
+  assert.match(s("", asks).errors?.[0] ?? "", /^line 4 .*"total = total \+ person\.pay" \(line 7\).*one at a time:"$/);
+  assert.match(s(", one at a time", asks).source, /sequential: true/);
+  assert.match(s("", "").source, /sequential: true/);
+});

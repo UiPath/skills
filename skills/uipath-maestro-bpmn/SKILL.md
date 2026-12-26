@@ -186,9 +186,9 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first, and 
           open Jira ticket [Intsvc.ActivityExecution]
 ```
 
-That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path, except an `on` that only sets values: `on error:` with `score = 0` under it goes on with the next step. An `on` line at the left margin covers the whole process. A web request that comes back with 400 or more fails: `on error 404:` under it says what happens then. An error the request names keeps its name: `on error FINANCE_DOWN:`. When the request treats other kinds of failure differently, `on error:` begins with a step that judges `{error.message}`, and an `if` on its answer follows.
+That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path, except an `on` that only sets values: `on error:` with `score = 0` under it goes on with the next step. An `on` line at the left margin covers the whole process. When two things stop being possible at different moments, such as a change and a cancellation, each has a `group` of its own that ends at that moment, one inside the other. A web request that comes back with 400 or more fails: `on error 404:` under it says what happens then. An error the request names keeps its name: `on error FINANCE_DOWN:`. When the request treats other kinds of failure differently, `on error:` begins with a step that judges `{error.message}`, and an `if` on its answer follows.
 
-A schedule is said in English with its time in UTC: `when every Monday to Friday at 07:30 [bpmn:StartEvent|bpmn:TimerEventDefinition]:`, `on the last working day of the month at 18:00`, `every hour between 9:00 and 17:00`. Never pick a day or time the request doesn't give: write `when payroll day arrives`, and the user is asked for it. The same goes for a deadline, a reminder or a wait: `on timeout reply deadline:`. Only when the request has a second way to start does a second `when` line follow the first; the steps go under the last, or under each when they differ.
+A schedule is said in English with its time in UTC: `when every Monday to Friday at 07:30 [bpmn:StartEvent|bpmn:TimerEventDefinition]:`, `on the last working day of the month at 18:00`, `every hour between 9:00 and 17:00`. Never pick a day or time the request doesn't give: write `when payroll day arrives`, and the user is asked for it. The same goes for a deadline, a reminder or a wait: `on timeout reply deadline:`. Only when the request has a second way to start, not a second person who fills in the same form, does a second `when` line follow the first; the steps go under the last, or under each when they differ.
 
 A message with a name of its own keeps it, in quotes, where it is sent and where it is waited for: `tell warehouse "order-ready" [Maestro.SendMessageEvent]`, `wait for "order-ready"`. Under one between two Maestro processes, on each side, `reference = <a value both know>` says which case it is about.
 
@@ -294,7 +294,7 @@ Only when no element above does the step. A step that names a system or its data
 
 - `Intsvc.EventTrigger`: An event in an outside app through its connector, such as an email received, a file added, a record or ticket created.
 - `Orchestrator.QueueItemAdded`: A new item on an Orchestrator queue: one process instance per item.
-- `bpmn:StartEvent`: Started by hand or by an API call, with no trigger.
+- `bpmn:StartEvent`: Started by hand or by an API call, with no trigger: also a form on the company's own website, portal or app.
 - `bpmn:StartEvent|bpmn:MessageEventDefinition`: A message from an external system.
 - `bpmn:StartEvent|bpmn:TimerEventDefinition`: A schedule: a date, or a repeating cycle.
 
