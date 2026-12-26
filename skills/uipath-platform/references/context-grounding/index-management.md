@@ -18,9 +18,19 @@ uip context-grounding list --folder-path "<FOLDER_PATH>" --output json
 
 Returns an array of index objects (`id`, `name`, `last_ingestion_status`, `data_source`, …). Use to confirm an index exists and resolve its name before `retrieve` / `search` / `ingest`.
 
+`list` reads one folder, while the index limit counts the whole tenant. To find an index whose folder you do not know, do not loop over folders. List every folder you can access in one call:
+
+```bash
+uip api "ecs_/v2/indexes/AllAcrossFolders?\$select=name,folderFullyQualifiedName,folderKey&\$count=true" --output json
+```
+
+Each entry in `Data.Body.value` names its folder. Pass its `folderKey` to the other commands. If `@odata.count` is lower than the number of indexes in use, the rest are probably in folders you cannot access.
+
 ## Create an Index
 
 Creation does **not** ingest — trigger ingestion separately (see [Ingest](#trigger-ingestion)).
+
+**Index names are unique across the tenant**, not per folder, and letter case does not count. `list` and `retrieve` only see the folder you pass, so a name can be free there and still be taken elsewhere. To give each folder or user an index, put the folder or user in the name (`policy-<FOLDER>`), or share one index from a common folder.
 
 ### Bucket-backed
 
@@ -120,4 +130,5 @@ Always `--dry-run` first to confirm the target. `--confirm` skips the interactiv
 
 - **Searching before ingestion finishes.** `create` does not ingest, and `ingest` is async. Always poll `retrieve` for `last_ingestion_status: Successful` first.
 - **Omitting the folder.** → `400 "A folder is required for this action."` Pass `--folder-path`/`--folder-key` or set `UIPATH_FOLDER_PATH`.
+- **Retrying `create` after a `409`.** `"Cannot perform operation due to a duplicate data error."` means the name is taken in another folder, possibly one the user cannot see. Pick another `--index-name`.
 - **`delete` without `--confirm` in an agent run.** The interactive prompt hangs. Use `--dry-run` to preview, then `--confirm` to execute.
