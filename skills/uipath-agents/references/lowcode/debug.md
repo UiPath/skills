@@ -15,6 +15,8 @@ Run a low-code autonomous agent end-to-end on Studio Web and stream the result �
 <!--skill-flavor:debug-refresh-command:end-->
    ```
 
+3. **The user's Personal Workspace has a serverless machine.** Debug runs there. A workspace that Studio Web has not set up has none, and the job start fails with HTTP 409 and error code `4309`. No `uip` command adds the machine. Ask the user to open Studio Web on the tenant once, then run debug again. If it still fails, a tenant administrator turns on "Automatically configure Serverless machines in Personal Workspace for Studio Web users" (Orchestrator → Tenant → Settings → General), and the user opens Studio Web again.
+
 ## Consent gate
 
 `uip agent debug` **executes the agent for real** — it calls its tools, escalations, and external APIs, and consumes model tokens. It also overwrites the agent's Studio Web solution. Per [critical-rules/critical-rules.md](critical-rules/critical-rules.md) Rule 8 (consent before upload/publish/deploy — debug uploads), confirm with the user before running it.
