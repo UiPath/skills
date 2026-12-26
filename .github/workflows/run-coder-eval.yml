@@ -1038,6 +1038,10 @@ jobs:
               tl = p.with_name('task.log')
               if tl.is_file() and any('Validating ' in x and '-live/' in x for x in tl.read_text(encoding='utf-8', errors='replace').splitlines()):
                   print(f"YES {r.get('task_id')} SECURITY a check's live copy was there before grading")
+              if tl.is_file():
+                  for x in tl.read_text(encoding='utf-8', errors='replace').splitlines():
+                      if 'SHAPE ' in x and ' in=' in x and ' loop=' in x:
+                          print('SHAPEOF ' + x[x.index('SHAPE '):][:710])
               if r.get('final_status') == 'SUCCESS':
                   continue
               print(f"\n## {r.get('task_id')} {r.get('final_status')} {r.get('error_phase')} {r.get('duration_seconds')}s")
