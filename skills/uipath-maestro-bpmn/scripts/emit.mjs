@@ -84,10 +84,12 @@ const LACKS = { 'no script yet': 'what it should work out', 'no URL yet': 'the a
 function answers(ir, T) {
   const every = all(ir), elsewhere = new Set(reads(ir, [], false).map((n) => n.split('.')[0])), conds = every.flatMap((s) => [...(s.arms ?? []).filter((a) => a.text && a.kw !== 'else').map((a) => [a, 'text']), ...(s.until ? [[s, 'until']] : [])]);
   for (const name of new Set(every.filter((s) => s.t === 'task' && s.out && (s.el?.variantOf ?? s.el?.id) === 'Actions.HITL').map((s) => s.out))) {
-    const asks = every.filter((s) => setsOf(s).includes(name)), mine = conds.filter(([o, k]) => new RegExp(`(?<![\\w.])${name}(?!\\w)`).test(o[k]));
+    const asks = every.filter((s) => setsOf(s).includes(name)), mine = conds.filter(([o, k]) => new RegExp(`(?<![\\w.])(?:vars\\.)?${name}(?!\\w)`).test(o[k]));
     if (elsewhere.has(name) || ir.held?.has(name) || asks.some((s) => (s.el?.variantOf ?? s.el?.id) !== 'Actions.HITL') || mine.some(([o, k]) => !condition(o[k]) || condition(o[k]).js)) continue;
     const used = [...new Set([...mine.flatMap(([o, k]) => condition(o[k]).values[name] ?? []), ...asks.flatMap((s) => s.buttons ?? [])])], to = new Map(used.map((w) => [w, T.answer(w) ?? w]));
     if (new Set([...to.values()].map((x) => x.toLowerCase())).size !== new Set(used.map((x) => x.toLowerCase())).size) continue;
+    // only its own comparisons may change: another value held against the same word keeps what its step gives
+    if (mine.some(([o, k]) => condition(o[k]).parts.some((p) => p.lhs && [p.lhs, ...(p.lhs === name ? [] : [String(p.rhs).replace(/^"|"$/g, '')])].some((x) => used.some((w) => T.answer(w) && x.toLowerCase() === w.toLowerCase()))))) continue;
     const swap = (text) => [...to].reduce((s, [w, x]) => (w === x ? s : s.replace(new RegExp(`(?<![\\p{L}\\d_.])${w}(?![\\p{L}\\d_.])`, 'gu'), x)), text);
     for (const [o, k] of mine) { o[k] = swap(o[k]); if (o.says) o.says = swap(o.says); }
     for (const s of asks) if (s.buttons) s.buttons = s.buttons.map((w) => to.get(w) ?? w);

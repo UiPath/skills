@@ -2302,3 +2302,16 @@ test("one form that two people fill in is one start, and work nobody is told of 
   const { ir } = build("when tool is late [bpmn:StartEvent]:\n  shop calls customer [bpmn:ManualTask]\n", { Entries: [...LIST.Entries, el("bpmn:ManualTask", [at("step", "bpmn:ManualTask")])] });
   assert.ok(ir.openValues.some((x) => /^Shop calls customer \(line 2\).*\[Actions\.HITL\]/.test(x)));
 });
+
+test("a list of values stops where the next comparison starts, and a button is renamed only where it is the answer", () => {
+  const s = (c) => build(`when order arrives [bpmn:StartEvent]:\n  take x, y, n (number)\n  if ${c}:\n    end: gone\n  end: done`);
+  assert.match(s("x is one of a, b or y is c").source, /xIn == \\"a\\" \|\| vars\.xIn == \\"b\\" \) \|\| vars\.yIn == \\"c\\"/);
+  assert.match(s("x is one of a, b or n > 5").source, /xIn == \\"b\\" \) \|\| vars\.nIn > 5/);
+  assert.match(s("x is not one of a, b or y is c").source, /xIn != \\"a\\" && vars\.xIn != \\"b\\" \) \|\| vars\.yIn == \\"c\\"/);
+  assert.match(s("x is one of a, b or c and y is d").source, /xIn == \\"c\\" \) && vars\.yIn == \\"d\\"/);
+  for (const c of ["x is one of a", "x is one of a, y is b"]) assert.doesNotMatch(s(c).source ?? "", /== \\"[^"]*(one of|y is)/, c);
+  const p = (c) => build(`when funcionário pede férias [bpmn:StartEvent]:\n  take risco\n  decisao = chefe decide férias [Actions.HITL]\n    ask decisao: Approve, Reject\n  if ${c}:\n    end: pedido recusado\n  end: férias aprovadas`).source;
+  assert.match(p("decisao is Reject and risco is alto"), /decisao == \\"Rejeitar\\"/);
+  assert.match(p("decisao is Reject or risco is Reject"), /decisao == \\"Reject\\" \|\| vars\.riscoIn == \\"Reject\\"/);
+  for (const js of ['js: vars.decisao == "Reject"', 'js: decisao === "Reject"']) { const x = p(js); assert.match(x, /Reject\\"/); assert.match(x, /outcomes: \["Approve","Reject"\]/); }
+});
