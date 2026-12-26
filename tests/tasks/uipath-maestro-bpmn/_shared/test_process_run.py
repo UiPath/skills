@@ -180,3 +180,20 @@ def test_a_form_without_a_way_to_say_no_fails() -> None:
 def test_finished_names_the_case_that_stopped() -> None:
     with pytest.raises(SystemExit, match="a small order: it stopped"):
         finished({"failed": "it stopped"}, "a small order")
+
+
+def reads_response(kind: str) -> str:
+    return START + (
+        f'<b:serviceTask id="get" name="Get"><b:extensionElements><u:activity><u:type value="{kind}"/>'
+        '<u:output name="r" source="=response.body" var="out"/></u:activity></b:extensionElements></b:serviceTask>'
+    ) + END + flow("s", "get") + flow("get", "e")
+
+
+@pytest.mark.parametrize("kind", ["Intsvc.UnifiedHttpRequest", "Intsvc.ActivityExecution"])
+def test_a_call_no_grader_answers_gives_an_empty_response(kind: str) -> None:
+    assert run(reads_response(kind))["ends"] == ["Done"]
+    assert run(reads_response(kind), steps={"^Get$": "({response: {body: 7}})"})["outputs"] == {"total": 7}
+
+
+def test_a_robot_gives_no_response_to_read() -> None:
+    assert "response is not defined" in run(reads_response("Orchestrator.StartJob"))["failed"]

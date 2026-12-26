@@ -81,12 +81,16 @@ function empty(node) {
   return Object.fromEntries(fields.filter((f) => /^(output|inOut)$/i.test(f.direction)).map((f) => [f.id, f.type === 'boolean' ? false : /^(number|integer)$/.test(f.type) ? null : '']));
 }
 
+// a web request or connector gives a `response`, a robot or person doesn't; with no answer from the caller it's an empty one
+const calls = (node) => payloads(node).flatMap((p) => kids(p, 'type')).some((x) => /^Intsvc\./.test(x.attrs.value ?? ''));
+const nothingBack = () => ({ response: { code: 200, headers: {}, body: {} } });
+
 function outside(node, at) {
   const rows = payloads(node).filter((p) => p.tag !== 'mapping').flatMap((p) => kids(p, 'input'));
   const sent = Object.fromEntries(rows.map((r) => { let v; try { v = body(contents(r), base(at), label(node)); } catch { v = undefined; } return [r.attrs.name, v]; }));
   (sentBy[label(node)] ??= []).push(sent);
   const answer = steps.find(([about]) => new RegExp(about, 'i').test(label(node)));
-  let result = answer ? evaluate(answer[1], { ...base(at), sent, fail: fault }, `the answer for "${label(node)}"`) : {};
+  let result = answer ? evaluate(answer[1], { ...base(at), sent, fail: fault }, `the answer for "${label(node)}"`) : calls(node) ? nothingBack() : {};
   if (node.tag === 'userTask' && result && typeof result === 'object') result = { ...empty(node), ...result };
   apply(node, { ...base(at), ...(result && typeof result === 'object' ? result : {}), result, Error: undefined });
 }
