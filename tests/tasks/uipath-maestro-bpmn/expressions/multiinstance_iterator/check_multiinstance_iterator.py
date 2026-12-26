@@ -4,7 +4,7 @@
 Grades that a multi-instance SUBPROCESS body reads the current item and loop
 index at subprocess depth — `iterator[0].item` and `iterator[0].loopCounter`
 with the loop bound as `inputElement="iterator[0]"` the way Studio Web writes it
-(NOT the task-level `iterator.item`), per references/patterns/high-volume-batch-guide.md.
+(NOT the task-level `iterator.item`), per references/by-hand-guide.md.
 Reuses the shared uipath-maestro-bpmn check helpers (stdlib ElementTree).
 """
 
