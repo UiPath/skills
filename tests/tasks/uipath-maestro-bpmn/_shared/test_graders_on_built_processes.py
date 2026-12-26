@@ -30,6 +30,7 @@ GRADERS = {
     "SlackDigestBoundaryBpmn": "_shared/check_integration_service_boundary.py",
     "ClaimsNightly": "patterns/composition/check_nested_review.py",
     "ApproverCountAgent": "_shared/check_agent_job.py",
+    "VendorDocs": "patterns/external_wait/check_greenfield.py",
     "PayrollRun": "patterns/failure_escalation/check_greenfield.py",
 }
 
@@ -70,6 +71,7 @@ BROKEN = {
     ),
     "the agent never gets the sentence": ("ApproverCountAgent", '{"sentence":"=vars.sentence"}', "{}", "never gets the sentence"),
     "the count is not returned": ("ApproverCountAgent", 'id="approverCountOut" name="approverCount"', 'id="approverCountOut" name="note"', "does not return approverCount"),
+    "each bad reply restarts the deadline": ("VendorDocs", 'attachedToRef="waitForTheDocument"', 'attachedToRef="waitForVendorReply"', "starts over"),
     "the decision never sees the error": ("PayrollRun", "=vars.onError_Error", "=vars.runId", "depends on what went wrong"),
 }
 
