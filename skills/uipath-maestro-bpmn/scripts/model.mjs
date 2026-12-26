@@ -21,7 +21,7 @@ import { elementList } from './list.mjs';
 import { kindOf, lookup, need } from './lookup.mjs';
 import { messages } from './messages.mjs';
 import { parse, schedule, short } from './outline.mjs';
-import { done, misread, plan, toAssign } from './plan.mjs';
+import { done, misread, plan, toAssign, uncaught } from './plan.mjs';
 import { earlier } from './record.mjs';
 import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
 
@@ -65,7 +65,7 @@ let who;
 const account = () => (who ??= run(['login', 'status', '--output', 'json']).then(({ data: d }) => (d.Status === 'Logged in' ? createHash('sha256').update(JSON.stringify([opt.profile ?? was?.profile, d.BaseUrl, d.Organization, d.OrganizationName, d.Tenant, d.TenantName, d.UserId, d.UserEmail])).digest('hex').slice(0, 16) : null)));
 const t0 = now(), list = await elementList(run);
 // tags are checked even when a line could not be read, so one rerun fixes everything
-const unknown = {}, errors = [...o.errors, ...checkOutline(ir, list, unknown), ...misread(ir)];
+const unknown = {}, errors = [...o.errors, ...checkOutline(ir, list, unknown), ...misread(ir), ...uncaught(ir)];
 if (errors.length) {
   const at = (e) => Number(/^line (\d+)/.exec(e)?.[1]) || 0;
   fail('outline', 'Fix each line below, then run the same command once more. Lines count from the "when" line.', { lines: errors.sort((a, b) => at(a) - at(b)), ...(Object.keys(unknown).length ? { available: unknown } : {}) });
@@ -79,7 +79,9 @@ step('Check the outline', t0);
 const project = opt.project && resolve(out, opt.project), solution = opt.solution && resolve(out, opt.solution);
 const uipx = (d) => { try { return readdirSync(d).filter((f) => f.endsWith('.uipx')).map((f) => join(d, f)); } catch { return []; } };
 if (solution && !uipx(solution).length) fail('solution', `${solution} holds no .uipx.`);
-if (!was && !solution) {
+// a solution called after the process may be a guess, so it is asked about as well
+const alike = (n) => [ir.name, `${ir.name}Solution`].some((x) => x.toLowerCase() === n.toLowerCase());
+if (!was && (!solution || (alike(basename(solution)) && !before.asked()))) {
   // a new project joins any solution above it, and one beside it is probably where the user wants it: theirs to choose
   const found = [], names = () => [...new Set(found.map((f) => basename(dirname(f))))];
   for (let d = project ?? out; ; d = dirname(d)) { found.push(...uipx(d)); if (d === dirname(d)) break; }
@@ -87,8 +89,8 @@ if (!was && !solution) {
   // the user is asked once, whatever this run was told: an option only stands for their answer after the question
   const answered = typeof opt.newSolution === 'string' || ((opt.newSolution || project) && before.asked());
   if (!answered && existsSync(out)) for (const e of readdirSync(out, { withFileTypes: true })) if (e.isDirectory()) found.push(...uipx(join(out, e.name)));
-  if (found.length && (before.ask() || !(opt.newSolution || project))) fail('solution', 'A solution already exists here. Nothing was created.', { solutions: found, say: user.say('which solution', { solutions: names().join(', ') }),
-    next: 'When the request itself names one of these solutions, use it; one called after the process is not named by that. When it asks for a new one or says nobody will answer, run the same command with --new-solution, never with one that exists. Otherwise your whole reply is the text in `say`, copied exactly; write nothing before or after it, and end the turn. Then run the same command with --new-solution, plus the name when the user gave one, with the same --project when the request names that path, or with --solution <dir>, and --upload too when the user picked that one after this question and has not ruled an upload out.' });
+  if (found.length && (before.ask() || !(opt.newSolution || project || solution))) fail('solution', 'A solution already exists here. Nothing was created.', { solutions: found, say: user.say('which solution', { solutions: names().join(', ') }),
+    next: `When the request itself names one of these solutions, use it.${names().filter(alike).map((n) => ` ${n} only shares the process's name: use it only when the request writes "${n}" itself.`).join('')}` + ' When it asks for a new one or says nobody will answer, run the same command with --new-solution, never with one that exists. Otherwise your whole reply is the text in `say`, copied exactly; write nothing before or after it, and end the turn. Then run the same command with --new-solution, plus the name when the user gave one, with the same --project when the request names that path, or with --solution <dir>, and --upload too when the user picked that one after this question and has not ruled an upload out.' });
 }
 // A new solution gets the name the user gave, else the process's own; `init` makes the latter by itself unless it is taken.
 const plain = `${ir.name}Solution`, named = typeof opt.newSolution === 'string' ? opt.newSolution : null, taken = (n) => existsSync(join(out, n));
@@ -268,7 +270,7 @@ const more = good && (rows.some((n) => n.found) || unbindable.length || notWired
 const fill = 'complete the same outline and run the same command again: name each `found` resource whose name and folder show it does the step\'s work ("-> …"), and add what `notWired` lists, from the request and from what earlier steps give. Any other plain name stands for what the start brings. Leave the rest';
 const next = !more ? `${close[0].toUpperCase()}${close.slice(1)}.`
   : was ? `When the request settles something still open, ${fill}. Otherwise ${close}.`
-  : `Send the text in \`say\`, copied exactly, with nothing before or after it. Then ${fill}. When there is nothing to complete, ${ask ? only('`ask`') : 'end the turn with no further text'}.`;
+  : `Send the text in \`say\`, copied exactly, with nothing before or after it, as a progress update and not as your last message. Then, in the same turn, ${fill}. When there is nothing to complete, ${ask ? only('`ask`') : 'end the turn with no further text'}.`;
 const reason = (x) => x.replace(/\.$/, ''), allSet = was && !needs.length && !notWired.length && !unbindable.length;
 const say = answer.signInError ? user.say('sign-in failed', { reason: reason(answer.signInError) }) : answer.uploadError ? user.say('upload failed', { reason: reason(answer.uploadError), folder: p.dir }) : answer.url ? user.say(allSet ? 'everything connected' : 'uploaded', { link: answer.url }) : user.say('not uploaded', { file: bpmn });
 const told = opt.draft && good ? { ...answer, say, next: `The file is what the user asked to see, so describe nothing: ${close}.`, ...(unbindable.length ? { lines: unbindable } : {}), result: resultFile } : { ...answer, say, ...(ask ? { ask } : {}), next, ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(notWired.length ? { notWired } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile };
