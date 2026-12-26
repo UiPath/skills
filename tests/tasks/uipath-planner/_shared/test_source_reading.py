@@ -1542,3 +1542,14 @@ def test_the_first_row_of_a_table_without_headings_is_numbered(tmp_path):
     book, headed = workbook([{"A": "InputFolder", "B": "C:\\RPA\\In"}, {"A": "Limit", "B": "500"}]), workbook([{"A": "Name", "B": "Value"}, {"A": "Limit", "B": "500"}])
     lines = numbered(read(make(tmp_path / "Bot", {"Main.xaml": says("Hi"), "Bare.xlsx": book, "Config.xlsx": headed, "One.xlsx": workbook([{"A": "Only row"}])}), tmp_path / "work")[1]["Bot"]).values()
     assert "InputFolder | C:\\RPA\\In" in lines and "Only row" in lines and "Name | Value" not in lines, lines
+
+
+def test_a_manifest_that_is_a_link_gives_nothing_of_the_file_it_leads_to(tmp_path):
+    (tmp_path / "elsewhere.json").write_text(json.dumps({"name": "Elsewhere", "description": "Of another folder"}), encoding="utf-8")
+    write(tmp_path / "Bot", {"Main.xaml": says("Hi")})
+    try:
+        os.symlink(tmp_path / "elsewhere.json", tmp_path / "Bot" / "project.json")
+    except OSError:
+        pytest.skip("this machine makes no links to files")
+    out, texts = read(tmp_path / "Bot", tmp_path / "work")
+    assert list(texts) == ["Bot"] and "Hi" in texts["Bot"] and "lsewhere" not in out + texts["Bot"] and "another folder" not in texts["Bot"], out
