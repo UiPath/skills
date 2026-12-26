@@ -82,6 +82,11 @@ export function misread(ir, held = new Map()) {
     for (const a of s.arms ?? []) if (/\bjs:/.test(a.text ?? '')) fix(a, 'text');
     if (/\bjs:/.test(s.until ?? '')) fix(s, 'until');
   }
+  // a loop that counts takes its items one at a time, so what one of them waits for holds up all the others: said, not done in silence
+  for (const s of every) if (s.t === 'loop' && !s.sequential) {
+    const inside = flat(s.steps), adds = inside.find((k) => k.t === 'set' && k.values?.[0]?.value?.own), waits = inside.find((k) => k.t === 'race' || (k.t === 'task' && (isForm(k) || /^bpmn:(UserTask|ReceiveTask|IntermediateCatchEvent)|WaitForEvent|ReceiveMessage/.test(k.el?.id ?? ''))));
+    if (adds && waits) errors.push(`line ${s.n} "${s.src}": "${adds.src}" (line ${adds.n}) needs the items one at a time, and then all the others wait while "${waits.label ?? waits.src}" (line ${waits.n}) is open for one. When they should go on, take that line out, have a step in the loop record each item's result where the request keeps such data, and add them up in a step after the loop, from what was recorded. When one after another is right, end this line with ", one at a time:"`);
+  }
   given(ir, every);
   buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
   absent(every);
