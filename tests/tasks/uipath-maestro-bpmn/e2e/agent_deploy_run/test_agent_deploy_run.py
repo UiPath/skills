@@ -195,6 +195,19 @@ class ProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(CheckFailure, "scriptGender"):
             check_behavior.assert_agent_provenance(proc, variables(), "female")
 
+    def test_gender_copied_from_the_agent_answer_passes(self):
+        """`gender = answer.gender` as a step of its own: one field, copied unchanged."""
+        copied = PROCESS_XML.replace('var="scriptGender"', 'var="genderCopy"').replace(
+            "=js:vars.classifyGender", "=js:vars.genderCopy"
+        )
+        script = 'source="=result.response" var="genderCopy"'
+        whole = process(copied.replace(script, 'source="=js:vars.classify_processResponse.gender" var="genderCopy"'))
+        check_behavior.assert_agent_provenance(whole, variables(), "female")
+        itself = process(copied.replace(script, 'source="=js:vars.genderCopy" var="genderCopy"'))
+        for not_the_agent in (process(copied), itself):
+            with self.assertRaisesRegex(CheckFailure, "genderCopy"):
+                check_behavior.assert_agent_provenance(not_the_agent, variables(), "female")
+
     def test_gender_with_a_literal_fallback_fails(self):
         proc = process(PROCESS_XML.replace("=js:vars.classifyGender", "=js:vars.classifyGender || 'female'"))
         with self.assertRaisesRegex(CheckFailure, "gender"):
