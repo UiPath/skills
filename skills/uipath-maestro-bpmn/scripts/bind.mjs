@@ -104,7 +104,7 @@ export function binder(run, cwd, { solution, self } = {}) {
     if (!r.ok || !Array.isArray(r.data)) return { why: r.message ?? 'the lookup failed' };
     const me = (await ask(['user', '--output', 'json'])).data, mine = (x) => [me?.UserId, me?.Email].some((y) => y && same(y, x.Owner));
     const others = r.data.filter((x) => /['’]s workspace$/i.test(x.Folder ?? '') && !mine(x)), rest = r.data.filter((x) => !others.includes(x));
-    return { others, rest, rows: rest.filter((x) => x.State === 'Enabled') };
+    return { others, rest, own: rest.filter((x) => /['’]s workspace$/i.test(x.Folder ?? '')), rows: rest.filter((x) => x.State === 'Enabled') };
   }
 
   // The one row a step names, or why there is not one.
@@ -175,9 +175,10 @@ export function binder(run, cwd, { solution, self } = {}) {
     return errors;
   }
   // A value may be missing on one connection and there on another. The same step is tried on the connector's other
-  // connections, each in a folder of its own that is thrown away, so nothing of theirs is recorded.
+  // connections, each in a folder of its own that is thrown away, so nothing of theirs is recorded. The user's own ones are
+  // tried only when the step is on one of them already.
   async function elsewhere(w, args) {
-    const c = await connections(), tried = (c.rows ?? []).filter((x) => x.ConnectorKey === w.connectorKey && x.Id !== w.connectionId).slice(0, 5).map((x) => ({ name: x.Name, folder: x.Folder, id: x.Id }));
+    const c = await connections(), own = new Set((c.own ?? []).map((x) => x.Id)), tried = (c.rows ?? []).filter((x) => (!own.has(x.Id) || own.has(w.connectionId)) && x.ConnectorKey === w.connectorKey && x.Id !== w.connectionId).slice(0, 5).map((x) => ({ name: x.Name, folder: x.Folder, id: x.Id }));
     const got = await Promise.all(tried.map(async (x) => { const dir = mkdtempSync(join(tmpdir(), 'bpmn-try-')); try { return (await run(args(x.id), dir)).ok; } finally { rmSync(dir, { recursive: true, force: true }); } }));
     return { tried, has: tried.filter((_, i) => got[i]) };
   }

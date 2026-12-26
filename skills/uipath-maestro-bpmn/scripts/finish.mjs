@@ -13,7 +13,7 @@ import { messages } from './messages.mjs';
 import { short } from './outline.mjs';
 import { earlier } from './record.mjs';
 import { fail, fingerprint, now, options, runner, step, timing } from './uip.mjs';
-import { stillUnbound, unfilled } from './unbound.mjs';
+import { notFilledBy, stillUnbound, unfilled } from './unbound.mjs';
 
 const opt = options(process.argv.slice(2), { value: { '--name': 'name', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' }, flag: { '--upload': 'upload', '--no-upload': 'noUpload' } }, { out: '.' });
 const user = messages(new URL('../SKILL.md', import.meta.url));
@@ -75,6 +75,8 @@ const timeless = (was.timeless ?? []).filter((x) => xml.split(/(?=<bpmn:(?:start
 // what validate still warns about, without what `needs` already says: a step with no resource, and what it would have set
 const about = (n, l) => (n.id && (l.includes(`#${n.id} `) || l.includes(`[${n.id}]`))) || (n.type === 'Orchestrator.StartJob' && l.includes('is a literal, not a binding')) || (n.sets ?? []).includes(/"vars\.(\w+)" is read but never/.exec(l)?.[1]);
 answer.warnings = warned.split('\n').filter((l) => /^\s*- /.test(l)).map((l) => l.trim().slice(2)).filter((l) => !answer.needs.some((n) => about(n, l)) && !undecided.some((c) => l.includes(`vars.${c.var}`)));
+// a step or start connected by hand still has to hand on what the steps after it read
+for (const n of was.needs ?? []) if (n.id && n.sets?.length && !stillUnbound(xml, n.id)) { const none = notFilledBy(xml, n.id, n.sets).filter((x) => xml.includes(`vars.${x}`)); if (none.length) answer.warnings.push(`"${n.step}" (${n.id}) is connected but fills nothing into ${none.join(', ')}, which later steps read. Add them to its "outputs", such as { ${none[0]}: '=response.<field>' } for a connector`); }
 answer.uploads = again || (!opt.noUpload && was.uploads);
 if (!answer.uploadError || !again) before.keep(answer, { account: before.kept?.account, seen: before.kept?.seen ?? [] });
 writeFileSync(file, JSON.stringify({ ...answer, timing: first, finishTiming: timing() }, null, 1) + '\n');

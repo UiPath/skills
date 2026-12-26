@@ -578,6 +578,32 @@ test("names of events are in the language of the steps, and a name may have any 
   assert.equal(language(["Vérifier la facture pour le client", "Envoyer les documents"]), "fr");
 });
 
+test("starts that lead into the same steps share one take", () => {
+  const list = { Entries: [...WIDER.Entries, ...ACTIONS.Entries, el("bpmn:StartEvent|bpmn:MessageEventDefinition", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition", { Scope: "root" })])] };
+  const on = (first, take = "") => build(`when form sent [${first}]:\n${take}when alarm raised [bpmn:StartEvent|bpmn:MessageEventDefinition]:\n  take address, phone number\n  if address is empty:\n    check it [bpmn:Task]`, list);
+  const plain = on("bpmn:StartEvent");
+  assert.match(plain.source, /\.input\("address(In)?",[^\n]*elementId: "Event_start"/);
+  assert.match(plain.source, /\.input\("phoneNumber",[^\n]*elementId: "Event_start"/);
+  const sent = on("bpmn:StartEvent|bpmn:MessageEventDefinition");
+  assert.match(sent.ir.openValues.join(), /address \(comes with "Form sent"\)/); assert.match(sent.ir.openValues.join(), /address \(comes with "Alarm raised"\)/);
+  assert.deepEqual(sent.ir.blanks, ["Form sent", "Alarm raised"].map((step) => ({ step, lacks: "what sends it, with address and phone number" })));
+  assert.match(on("bpmn:StartEvent", "  take address\n").ir.openValues.join(), /^address \(comes with "Alarm raised"\),phoneNumber \(comes with "Alarm raised"\)$/, "a start with a take of its own keeps to it");
+  const o = parse("when every Monday at 09:00 [bpmn:StartEvent|bpmn:TimerEventDefinition]:\nwhen form sent [bpmn:StartEvent]:\n  take address\n  check it [bpmn:Task]");
+  assert.deepEqual(o.paths[0].starts.map((s) => [s.takes.length, s.without]), [[0, ["address"]], [1, undefined]]);
+});
+
+test("the one agent step given nothing gets what the start brings and nothing reads", () => {
+  const given = (rest, take = "sentence") => build(START + `  take ${take}\n  mood = classify it [Orchestrator.StartAgentJob]\n${rest}`, ACTIONS);
+  assert.match(given("  end: return mood").source, /"sentence": "=js:vars\.sentenceIn"/); assert.deepEqual(given("  end: return mood").ir.openValues, []);
+  assert.doesNotMatch(given("  end: return mood, order id", "sentence, order id").source, /"orderId": "=js/, "what is read elsewhere is not handed on");
+  assert.equal(given("  file it [Orchestrator.CreateAndWaitForQueueItem]").ir.openValues.length, 2, "which of two gets it is not guessed");
+});
+
+test("\"end: return\" gives back names of several words, and a name nothing sets is refused", () => {
+  assert.deepEqual(parse(START + "  take phone number, city\n  check it [bpmn:Task]\n  end: return phone number, city").paths[0].steps.at(-1).returns, ["phoneNumber", "city"]);
+  assert.match(build(START + "  take city\n  check it [bpmn:Task]\n  end: return city, phone number").errors?.join() ?? "", /phoneNumber|phone number/);
+});
+
 test("an event that starts the process brings what it takes, and the caller is not asked for it", () => {
   const both = build("when mail arrives [bpmn:StartEvent|bpmn:MessageEventDefinition]:\n  take subject, amount (number)\nwhen entered by hand [bpmn:StartEvent]:\n  take amount (number)\n  if subject is empty:\n    check it [bpmn:Task]", { Entries: [...WIDER.Entries, el("bpmn:StartEvent|bpmn:MessageEventDefinition", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition", { Scope: "root" })])] });
   assert.doesNotMatch(both.source, /\.input\("subject"/);
@@ -903,6 +929,15 @@ test("model writes what is missing to the result file, and finish takes off what
   const done = s.finish([], { ...ON, FAKE_BUILT: boundFile, FAKE_CLOUD: unboundFile });
   assert.deepEqual([done.json().say, done.json().ask, s.result().needs], ["Model uploaded: https://example.test/designer", undefined, []], done.out);
   assert.equal(s.calls().match(/solution upload/g).length, 3);
+});
+
+test("finish says which values a start or step connected by hand leaves empty", posix, (t) => {
+  const mail = "when mail arrives [Intsvc.EventTrigger]:\n  take subject\n  if subject is empty:\n    check it [bpmn:Task]\n", list = JSON.stringify({ Data: { Entries: [...LIST.Entries, el("Intsvc.EventTrigger", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition", { Scope: "root" })])] } });
+  const file = (out) => `<uipath:binding id="c" default="c1" /><bpmn:startEvent id="Event_start"><uipath:input name="connection" value="=bindings.c" />${out}</bpmn:startEvent><bpmn:conditionExpression>=js:vars.subject == null</bpmn:conditionExpression>`;
+  const s = sandbox(t), env = { ...ON, ELEMENT_LIST_FILE: join(s.work, "list.json") }; writeFileSync(env.ELEMENT_LIST_FILE, list);
+  assert.equal(s.run(["--name", "Claims", "--no-upload"], { ...env, FAKE_BUILT: "<bpmn:startEvent id=\"Event_start\" />" }, mail).code, 0);
+  assert.match(s.finish(["--no-upload"], { ...env, FAKE_BUILT: file("") }).json().warnings.join(), /"Mail arrives" \(Event_start\) is connected but fills nothing into subject/);
+  assert.equal(s.finish(["--no-upload"], { ...env, FAKE_BUILT: file('<uipath:output name="subject" source="=response.subject" var="subject" />') }).json().warnings, undefined);
 });
 
 test("finish replaces nothing when the canvas was edited, does not upload when that cannot be checked, and does when there is no copy", posix, (t) => {
@@ -1397,6 +1432,8 @@ test("a value one connection does not have is looked for on the connector's othe
   const one = await lines(["c2"]);
   assert.match(one.errors.join(), /^line 2 "tell them": no record matches 'invoices'\. Finance \(Shared\) has it: name that connection/);
   assert.deepEqual(one.tried, [["c1", true], ["c2", false]], "only a working one of the same connector, and not where the process's records are kept");
+  const mine = [...rows, row("c6", "Mine", { Folder: "me's workspace", Owner: "me" })];
+  assert.deepEqual((await lines(["c6"], mine)).tried.map((x) => x[0]), ["c1", "c2"], "the user's own one is not tried for a step on a shared one");
   assert.match((await lines([])).errors.join(), /Not found on Finance \(Shared\) either\. Try another connection with --connection-id\.$/);
   assert.match((await lines([], rows.slice(0, 1))).errors.join(), /'invoices'\. Try another connection/);
   assert.deepEqual((await lines(["c1"])).tried, [["c1", true]]);
