@@ -2066,5 +2066,5 @@ test("upload also stops for another project's file, and names the resources that
   put("Robot/Main.xaml", "<three/>");
   const r = up({ "resources/q.json": '{"x":1}' });
   assert.equal(r.code, 0, "the file there is the one the change here started from");
-  assert.deepEqual(r.json().alsoDifferent, ["resources/q.json"]);
+  assert.deepEqual(r.json().alsoDifferent, ['"resources/q.json"']);
 });

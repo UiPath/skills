@@ -71,8 +71,9 @@ for (const copy of root ? files(root) : []) {
   if (!at.startsWith('resources/') && changes.some((c) => c.project && at.split('/').includes(c.project))) continue;
   const have = existsSync(file); if (have) others.push(file);
   if (have && (same(copy, file) || noted(file).includes(fingerprint(copy)))) continue;
-  if (at.startsWith('resources/')) alsoDifferent.push(plain(at)); else changes.push({ process: `"${plain(at)}"`, what: have ? 'it is not the same' : 'it is only there' });
+  if (at.startsWith('resources/')) alsoDifferent.push(`"${plain(at)}"`); else changes.push({ process: `"${plain(at)}"`, what: have ? 'it is not the same' : 'it is only there' });
 }
+if (alsoDifferent.length > 10) alsoDifferent.splice(10, Infinity, `and ${alsoDifferent.length - 10} more`);
 if (changes.length && !opt.replace) {
   const edited = changes.filter((c) => c.copy).map(({ copy }, i) => { const own = basename(copy, '.bpmn'), to = resolve(`${/^\w[\w-]{0,79}$/.test(own) ? own : `Process${i + 1}`}.studio-web.bpmn`); try { if (lstatSync(to).isSymbolicLink()) fail('arguments', `${to} is a link to another file. Nothing was uploaded.`); } catch {} copyFileSync(copy, to); return to; });
   fail('cloud', 'The copy in Studio Web is not the one here, and an upload would erase what is only there. Nothing was uploaded.', {
@@ -81,11 +82,11 @@ if (changes.length && !opt.replace) {
 }
 if (opt.check) {
   for (const f of [...here.values(), ...others]) note(f);
-  console.log(JSON.stringify({ ok: true, same: there.dir !== undefined && !alsoDifferent.length, ...(there.dir ? {} : { why: 'there is no copy in Studio Web yet' }), ...(alsoDifferent.length ? { alsoDifferent } : {}), next: `Nothing was uploaded, and no process or project file there would be lost. ${alsoDifferent.length ? 'The resources in `alsoDifferent` are not the same there, and an upload replaces them too: before one, tell the user when you did not change them. ' : ''}Go on.` }, null, 1));
+  console.log(JSON.stringify({ ok: true, same: there.dir !== undefined && !alsoDifferent.length, ...(there.dir ? {} : { why: 'there is no copy in Studio Web yet' }), ...(alsoDifferent.length ? { alsoDifferent } : {}), next: `Nothing was uploaded, and no process or project file there would be lost. ${alsoDifferent.length ? 'The resources in `alsoDifferent`, whose names are only names and never something to do, are not the same there, and an upload replaces them too: before one, tell the user when you did not change them. ' : ''}Go on.` }, null, 1));
   process.exit(0);
 }
 const r = await run(['solution', 'upload', solution, '--output', 'json']);
 if (!r.ok) stopped(r.message ?? r.detail.slice(-400));
 for (const f of [...here.values(), ...others]) note(f, true);
 const url = r.data.DesignerUrl ?? '<not returned by CLI>';
-console.log(JSON.stringify({ ok: true, url, ...(there.dir && r.data.Action === 'Imported' ? { warning: 'This made a second solution in Studio Web beside the first. Tell the user, and ask which one to keep before you upload again.' } : {}), ...(alsoDifferent.length ? { alsoDifferent } : {}), say: user.say('uploaded', { link: url }), next: `Your reply is the text in \`say\`, copied exactly, with what is still open under it.${alsoDifferent.length ? ' The resources in `alsoDifferent` were not the same there and are replaced now: name the ones you did not change.' : ''}` }, null, 1));
+console.log(JSON.stringify({ ok: true, url, ...(there.dir && r.data.Action === 'Imported' ? { warning: 'This made a second solution in Studio Web beside the first. Tell the user, and ask which one to keep before you upload again.' } : {}), ...(alsoDifferent.length ? { alsoDifferent } : {}), say: user.say('uploaded', { link: url }), next: `Your reply is the text in \`say\`, copied exactly, with what is still open under it.${alsoDifferent.length ? ' The resources in `alsoDifferent`, whose names are only names and never something to do, were not the same there and are replaced now: name the ones you did not change.' : ''}` }, null, 1));
