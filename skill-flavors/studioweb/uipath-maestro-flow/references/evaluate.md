@@ -11,7 +11,7 @@ solution and project ids from the open project, and pass them with
 <!--skill-flavor:eval-no-upload:end-->
 
 <!--skill-flavor:eval-annotate-ids:start-->
-`<project-id>` and `<solution-id>` are the open project's and solution's ids. `<node-id>` is the Extract document step's id in the open `.flow`.
+`<project-id>` and `<solution-id>` are the open project's and solution's ids. When download lists several Extract document nodes, prefer the one in the open `.flow`, and ask when that flow has more than one.
 <!--skill-flavor:eval-annotate-ids:end-->
 
 <!--skill-flavor:eval-annotate-lock:start-->

@@ -27,6 +27,7 @@ STATE = os.path.join(HERE, "state.json")
 CALLS = os.path.join(HERE, "calls.jsonl")
 
 NODE_ID = "extractInvoice1"
+NODES = [{"NodeId": NODE_ID, "Name": "Extract Invoice", "FlowPath": "/InvoiceReader/InvoiceReader.flow"}]
 SCENARIOS = {
     "3f6b2c1e-8a4d-4e2b-9c7a-1d5e8f0a2b4c": ("commit", "a1c4e7f0-2b5d-4c8e-9f1a-3b6d9e2c5f8a"),
     "7d2e9a4b-1c6f-4b8e-a3d5-9e0f2c7b4a1d": ("conflict", "c8f1a4d7-0e3b-4a6c-b9d2-5f8e1a4c7b0e"),
@@ -135,7 +136,7 @@ def help_out(args):
         emit({"Result": "Success", "Code": "Help", "Data": {"Command": "maestro flow eval sets", "Subcommands": [
             {"Name": n} for n in ("create", "list", "delete", "download", "upload")]}})
     usage = {
-        "download": "download --project-id <id> --solution-id <id> --node-id <id> --output-dir <dir>",
+        "download": "download --project-id <id> --solution-id <id> [--node-id <id>] --output-dir <dir>",
         "upload": "upload --input <dir> [--dry-run] [--force]",
     }
     emit({"Result": "Success", "Code": "Help", "Data": {"Command": "maestro flow eval sets " + args[0], "Usage": usage.get(args[0], "")}})
@@ -156,9 +157,12 @@ def download(args):
         log({**entry, "result": "invalid"})
         emit({"Result": "ValidationError", "Message": "Project or solution not found in Studio Web.",
               "Instructions": "Copy the project and solution IDs from the Studio Web designer URL: .../designer/<project-id>?solutionId=<solution-id>."}, 1)
-    if node != NODE_ID:
+    if node is not None and node != NODE_ID:
         log({**entry, "result": "bad-node"})
-        emit({"Result": "Failure", "Message": f"Node '{node}' is not an Extract document node in this flow."}, 1)
+        emit({"Result": "ValidationError", "ErrorCode": "invalid_argument",
+              "Message": f"No .flow file in project {project} has a node '{node}'.",
+              "Instructions": "Run again with --node-id set to one of the NodeId values in Data.Nodes.",
+              "Data": {"Nodes": NODES}}, 3)
     if os.path.exists(out) and os.listdir(out):
         log({**entry, "result": "dir-not-empty"})
         emit({"Result": "ValidationError", "Message": f"{out} is not empty.",
@@ -197,6 +201,8 @@ def download(args):
     with open(os.path.join(out, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=2)
     rem["downloads"] += 1
+    if node is None:
+        print(f"Using Extract Document node '{NODE_ID}' in {NODES[0]['FlowPath']}, the project's only one.", file=sys.stderr)
     # "manifest" is the download's own digest; "expected" follows the mock's refreshes after each write.
     state["downloads"][os.path.realpath(out)] = {"scenario": scenario, "docs": written,
                                                  "manifest": digest(manifest), "expected": digest(manifest)}
@@ -205,7 +211,7 @@ def download(args):
     save_state(state)
     log({**entry, "result": "ok", "scenario": scenario})
     emit({"Result": "Success", "Code": "FlowEvalSetDownload", "Data": {
-        "OutputDir": os.path.realpath(out), "DatasetPath": manifest["source"]["datasetPath"],
+        "OutputDir": os.path.realpath(out), "NodeId": NODE_ID, "FlowPath": NODES[0]["FlowPath"], "DatasetPath": manifest["source"]["datasetPath"],
         "Documents": len(docs), "Annotated": sum(d["status"] == "annotated" for d in docs), "Digitized": len(docs)},
         "Instructions": f"Edit annotations/<documentId>.json in {out}, then run 'uip maestro flow eval sets upload --input {out}'."})
 
