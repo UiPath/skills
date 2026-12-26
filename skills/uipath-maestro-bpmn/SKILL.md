@@ -39,10 +39,10 @@ Say what each step does and end its line with the [element](#elements) that does
 
 ## Step 2: Model it
 
-The script builds the process, checks it and, with `--studio-web`, uploads it. When the user says not to upload anything, or not yet, write `--no-upload` in its place.
+The script builds the process and checks it. `<WHERE>` is `--no-upload` when the user says not to upload, publish or run anything, or not yet. Otherwise it is `--studio-web`, which also uploads the model.
 
 ```bash
-node "<SKILL_DIR>/scripts/model.mjs" --name <PascalCaseName> --studio-web --outline - <<'END'
+node "<SKILL_DIR>/scripts/model.mjs" --name <PascalCaseName> <WHERE> --outline - <<'END'
 <pseudocode>
 END
 ```
@@ -51,13 +51,13 @@ END
 
 | The user | Add |
 |---|---|
-| wants to see the process before it is built | `--model-only`, beside `--studio-web`, or beside `--no-upload` when they say not to upload |
+| asks for a draft, a sketch or an outline, or wants to see the process before it is built | `--model-only` |
 | names the `.bpmn` path | `--project <ITS_FOLDER>`, with the file's name as `--name` |
 | names an existing solution, not just a process with the same name | `--solution <DIR>` |
 | names a new solution | `--new-solution <NAME>` |
 | names a login profile | `--profile <NAME>` |
 
-**Message:** the one that fits. Fill in `cannot be built` yourself. After a `--model-only`, stop here, with the text in `say`, and in `ask` when there is one, as the whole reply: the user opens the link or the file to see the process. When they say to go ahead, run it again with `--studio-web`, and without `--model-only` or `--no-upload`.
+**Message:** the one that fits. Fill in `cannot be built` yourself. After a `--model-only`, do what `next` says and stop here, with the text in `say`, and in `ask` when there is one, as the whole reply: the user opens the link or the file to see the process. When they say to go ahead, run it again with `--studio-web`, and without `--model-only` or `--no-upload`.
 
 ```message
 which solution:

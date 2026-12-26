@@ -12,6 +12,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { all, checkOutline } from './elements.mjs';
 import { binder, place as placed } from './bind.mjs';
 import { cloud, editedStop, note as noteCopy } from './cloud.mjs';
@@ -24,7 +25,7 @@ import { parse, short, tree } from './outline.mjs';
 import { done, misread, placeholders, plan, returning, toAssign, uncaught } from './plan.mjs';
 import { earlier } from './record.mjs';
 import { cycle, schedule, unreadable, untimed } from './times.mjs';
-import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
+import { fail, fingerprint, now, options, PATH_DIRS, runner, signIn, step, timing } from './uip.mjs';
 
 const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
@@ -56,15 +57,6 @@ try { raw = readFileSync(opt.outline === '-' ? 0 : opt.outline, 'utf8'); } catch
 raw = raw.slice(Math.max(0, raw.search(/^when\b/m)));
 const o = parse(raw);
 const ir = tree(o, opt.name);
-// Signs the user in when they are not, while the process is modelled: `uip login` opens the browser and waits for them, and
-// fails at once where no browser can open. Resolves to null when signed in, else to why not.
-async function signIn() {
-  const t = now(), s = await run(['login', 'status', '--output', 'json']);
-  if (s.data.Status === 'Logged in') return null;
-  const r = await run(['login', '--output', 'json']);
-  step('Sign in', t);
-  return r.ok ? null : r.message ?? 'the sign-in did not finish';
-}
 const keep = async (made) => { try { const seen = binds.seen(); before.keep({ ...made, own: was ? was.own : !solution && !project }, seen.length ? { account: await account(), seen } : { seen: [] }); } catch {} };
 // Who the tenant's answers were read as, so a later run under another account or tenant asks again.
 let who;
@@ -114,8 +106,11 @@ if (!was) for (const f of [source, join(home, 'project.uiproj')]) if (existsSync
 mkdirSync(out, { recursive: true });
 
 // ---------- build ----------
-const uploads = !opt.noUpload && (was ? was.uploads || !!opt.upload : !project && (!solution || opt.upload));
-const signedIn = uploads ? signIn() : null;
+const wanted = !opt.noUpload && (was ? was.uploads || !!opt.upload : !project && (!solution || opt.upload));
+// Someone who wants to look first often rules out an upload in the same breath, and one that happened can't be taken back.
+// So the first look is only saved, and the agent uploads it once it has read the request again.
+const held = wanted && !!opt.modelOnly && !was?.uploads, uploads = wanted && !held;
+const signedIn = uploads ? signIn(run) : null;
 // With no record of the upload in the user's own folder, the copy there may only be replaced when it is the one here.
 const checkingCloud = was && uploads ? cloud(run, { solution: was.solution, uploaded: was.uploaded ?? was.written.bpmn, bpmn: join(was.project, `${ir.name}.bpmn`) }, ir.name, temp) : null;
 // The resources the outline names. On the first run one that cannot be bound leaves its step for the next run, so the user
@@ -290,7 +285,9 @@ const next = !more ? `${close[0].toUpperCase()}${close.slice(1)}.`
 const reason = (x) => x.replace(/\.$/, ''), allSet = was && !needs.length && !openValues.length && !unbindable.length;
 const say = answer.signInError ? user.say('sign-in failed', { reason: reason(answer.signInError) }) : answer.uploadError ? user.say('upload failed', { reason: reason(answer.uploadError), folder: p.dir }) : answer.url ? user.say(allSet ? 'everything connected' : 'uploaded', { link: answer.url }) : user.say('not uploaded', { file: bpmn });
 // `next` comes last, as what to do after all the rest is read
-const told = opt.modelOnly && good ? { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), result: resultFile, next: `The file is what the user asked to see, so describe nothing: ${close}.` } : { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(openValues.length ? { openValues } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(ir.fromTheStart ? { fromTheStart: ir.fromTheStart } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile, next };
+// a folder's name is only text to the shell the command is run in
+const quoted = (x) => `'${String(x).replace(/'/g, "'\\''")}'`;
+const told = opt.modelOnly && good ? { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), result: resultFile, next: held && p.solution ? `Nothing is uploaded yet. Read the user's request again. When it says not to upload, publish or run anything, or not yet, describe nothing: ${close}. Otherwise run this command, and your whole reply is the text in the \`say\` it prints${ask ? ', an empty line, then the text in the `ask` above' : ''}: node ${quoted(fileURLToPath(new URL('upload.mjs', import.meta.url)))} --solution ${quoted(p.solution)} --model-only${opt.profile ?? was?.profile ? ` --profile ${quoted(opt.profile ?? was.profile)}` : ''}` : `The file is what the user asked to see, so describe nothing: ${close}.` } : { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), ...(rows.length ? { needs: rows } : {}), ...(openValues.length ? { openValues } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(ir.fromTheStart ? { fromTheStart: ir.fromTheStart } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile, next };
 writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');
 await keep({ ...record, ...answer });
 console.log(JSON.stringify(told, null, 1));

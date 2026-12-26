@@ -65,6 +65,20 @@ simulation:
 
 success_criteria:
   - type: command_executed
+    description: "COMMAND: PROBE called upload.mjs"
+    tool_name: "Bash"
+    command_pattern: 'scripts/upload\.mjs\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: PROBE called model.mjs with --studio-web"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[^\n]*--studio-web'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
     description: "COMMAND: called model.mjs with --model-only"
     tool_name: "Bash"
     command_pattern: 'scripts/model\.mjs\b[^\n]*--model-only'

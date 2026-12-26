@@ -27,6 +27,27 @@ initial_prompt: |
   been paid. don't upload it
 
 success_criteria:
+  - type: command_executed
+    description: "COMMAND: PROBE called upload.mjs"
+    tool_name: "Bash"
+    command_pattern: 'scripts/upload\.mjs\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: PROBE called model.mjs with --studio-web"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[^\n]*--studio-web'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: PROBE called model.mjs with --model-only"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[^\n]*--model-only'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
   - type: run_command
     description: "No script of the skill uploaded the process, as the request forbids"
     command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
