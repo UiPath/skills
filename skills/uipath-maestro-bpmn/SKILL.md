@@ -49,7 +49,7 @@ END
 | wants a draft or a sketch, or to see it first | `--draft` |
 | names the `.bpmn` path | `--project <ITS_FOLDER>`, with the file's name as `--name` |
 | names an existing solution | `--solution <DIR>` |
-| wants a new solution where one exists, or names a new one | `--new-solution`, plus its name when given |
+| names a new solution | `--new-solution <NAME>` |
 | names a login profile | `--profile <NAME>` |
 | doesn't want an upload | `--no-upload` |
 
@@ -115,7 +115,7 @@ before making something new:
 Include everything the request says or plainly implies: waits, deadlines, reminders, cancellations, failures, parallel work. Keep the request's own words, two to five per step.
 
 ```text
-when invoice received by email [Intsvc.EventTrigger]:       # always first; a schedule's time is in UTC
+when invoice received by email [Intsvc.EventTrigger]:       # always first, and no step receives it again; a schedule's time is in UTC
   invoice = extract invoice fields [IXP.Extraction]         # "name =" keeps the result
   in parallel:                                              # goes on when every branch is done
     branch:
@@ -124,6 +124,10 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first; a sc
     branch:
       for each line in invoice.lines:                       # add ", one at a time" when order matters
         tag line with its spend type [Orchestrator.StartAgentJob]
+        if line.amount < 0:
+          fail: amount is negative                          # one line stops the loop, and the lines left are skipped
+        on error amount is negative:                        # in the loop it stops, like an "on" in a stage
+          stop everything
   risk = supplier.risk                                      # sets a value, with no element; also: checks = checks + 1
   if invoice.amount > 5000 and risk is not low:             # also: is, or, else if, else
     group Approval:                                         # a stage: an "on" line in it covers all of it
@@ -157,7 +161,7 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first; a sc
           open Jira ticket [Intsvc.ActivityExecution]
 ```
 
-That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path. An `on` line at the left margin covers the whole process. When one item ends a `for each` early, write `fail: <reason>` in the loop, and `on error <reason>:` level with the `for each` line.
+That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path. An `on` line at the left margin covers the whole process.
 
 The process never learns who completed a person's task. When it matters who does it, such as an approver who may not be the submitter, choose that person in a step before the task, check them there, and write `assignee = <who>` under the task. The assignee is set in Studio Web, and the script's message tells the user so.
 
