@@ -2,6 +2,17 @@
 
 Operate context-grounding indexes from the terminal: list, create, ingest, poll status, search, delete. Context-grounding indexes back semantic search / RAG over your organization's documents; agents and flows consume them as tools.
 
+<!--skill-flavor:cg-python-setup:start-->
+## Python Setup (once per machine)
+
+These commands run on the UiPath Python SDK. Until it is set up, every one of them, `--help` included, fails with `ConfigError: Python not configured.` `setup` finds Python 3.11 or later and the `uipath` package; it installs neither. In an active virtual environment:
+
+```bash
+pip install --upgrade uipath
+uip context-grounding setup --force --output json
+```
+<!--skill-flavor:cg-python-setup:end-->
+
 ## Folder Targeting
 
 Every command needs a folder. Pass `--folder-path "<PATH>"` (e.g. `"Shared"`) or `--folder-key "<UUID>"`, or set `UIPATH_FOLDER_PATH`. Missing folder → `400 "A folder is required for this action."` Permissions live on the folder; missing index permission → `403 "User is missing required index permissions."` (switch folders; personal workspace is the safe default for self-serve).
