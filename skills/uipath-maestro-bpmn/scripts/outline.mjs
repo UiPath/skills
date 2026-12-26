@@ -55,10 +55,23 @@ export const valueReads = (v) => (!v ? [] : v.name ? [v.name] : v.js ? jsReads(v
 
 // A condition's comparisons, with what stands between them ("and", "or", brackets) at every odd place. Quoted text is kept whole.
 export const pieces = (text) => { const out = ['']; for (const [x] of text.matchAll(/"(?:[^"\\]|\\.)*"|\s+(?:and|or)\s+|\s*\(\s*|\s*\)|[^]/gi)) if (/^(\s+(and|or)\s+|\s*\(\s*|\s*\))$/i.test(x)) out.push(x, ''); else out[out.length - 1] += x; return out; };
-// "score is between 1 and 5" -> both ends of it, each a comparison of its own
-const spans = (text) => text.replace(/([A-Za-z_][\w.]*)\s+(?:is\s+)?(not\s+)?between\s+([-$€£]?\d[\d.,]*)\s+and\s+([-$€£]?\d[\d.,]*)/gi, (_, x, not, a, b) => (not ? `(${x} < ${a} or ${x} > ${b})` : `(${x} >= ${a} and ${x} <= ${b})`));
-// "is at least 85", "over 300": only before a number, since "is under review" is a state
-const MEASURES = [['at least|no less than|not less than|not under|not below', '>='], ['at most|no more than|not more than|up to|not over|not above', '<='], ['more than|greater than|higher than|over|above|exceeds', '>'], ['less than|fewer than|lower than|under|below', '<']].map(([w, op]) => [new RegExp(`\\s+(?:is\\s+)?(?:${w})\\s+(?=[-$€£]?\\d)`, 'i'), op]);
+const NUMBER = '[-$€£]?\\s*-?\\d[\\d.,]*';
+const MORE = '(?:more|greater|higher|larger|bigger)', LESS = '(?:less|fewer|lower|smaller)', AGAINST = { '>': '<=', '>=': '<', '<': '>=', '<=': '>' };
+// each sign, the words for it that end in "than" or the sign itself, and those that count only before a number: "is under review" is a state
+const MEASURES = [['>=', `${MORE} than or equal to|no ${LESS} than|>=`, 'at least'], ['<=', `${LESS} than or equal to|no ${MORE} than|<=`, 'at most|up to'], ['>', `${MORE} than|>`, 'over|above|exceeds?'], ['<', `${LESS} than|<`, 'under|below']]
+  .map(([op, any, number]) => [op, new RegExp(`\\s+(?:is\\s+|does\\s+)?(not\\s+)?(?:(?:${any})\\s*(?=${NUMBER}|[A-Za-z_])|(?:${number})\\s+(?=${NUMBER}))`, 'gi')]);
+const BETWEEN = new RegExp(`([A-Za-z_][\\w.]*)\\s+(?:is\\s+)?(not\\s+)?between\\s+(${NUMBER})\\s+and\\s+(${NUMBER})`, 'gi');
+const OR_MORE = new RegExp(`\\s+is\\s+(not\\s+)?(${NUMBER}\\s*(?:%|[a-z]+)?)\\s+or\\s+(?:(more|higher|greater|above|over)|less|fewer|lower|below|under)\\b(?!\\s+than|\\s+${NUMBER})`, 'gi');
+// What is measured, said with signs: "is not over 300" -> "<= 300", "is 5 or more" -> ">= 5", "is between 1 and 5" -> both ends.
+const signs = (text) => {
+  const plain = text.replace(/\b(is|does)n['’]t\b/gi, '$1 not').replace(/\s+(?:is\s+(not\s+)?equal\s+to|(does\s+not\s+)equal|equals)\s+/gi, (_, a, b) => (a || b ? ' is not ' : ' is '))
+    .replace(BETWEEN, (_, n, not, a, b) => (not ? `(${n} < ${a} or ${n} > ${b})` : `(${n} >= ${a} and ${n} <= ${b})`))
+    .replace(OR_MORE, (_, not, n, up) => { const op = up ? '>=' : '<='; return ` ${not ? AGAINST[op] : op} ${n}`; });
+  return MEASURES.reduce((s, [op, re]) => s.replace(re, (_, not) => ` ${not ? AGAINST[op] : op} `), plain);
+};
+const spans = (text) => text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x : signs(x))).join('');
+// Left in what "is" compares with, it measures in a way that is not read: comparing it as text would always or never hold.
+const UNREAD = new RegExp(`[<>]|\\bthan\\b|\\b(?:over|above|under|below|exceed\\w*|at least|at most|up to|between|about|around|nearly|almost|roughly)\\s+${NUMBER}`, 'i');
 
 // "<name> is <value>", "<name> is not <value>", "<name> > 5000", joined by and/or -> { parts, reads[], values{name:[...]} } or null.
 export function condition(text) {
@@ -67,8 +80,8 @@ export function condition(text) {
   const reads = new Set(), values = {}, parts = [];
   // one comparison, or null
   const compare = (bit) => {
-    const m = /^([A-Za-z_][\w.]*)\s*(is not|is|==|!=|>=|<=|>|<)\s*(.+)$/.exec(MEASURES.reduce((t, [re, op]) => t.replace(re, ` ${op} `), bit.trim()));
-    if (!m) return null;
+    const m = /^([A-Za-z_][\w.]*)\s*(is not\b|is\b|==|!=|>=|<=|>|<)\s*(.+)$/.exec(bit.trim());
+    if (!m || (/^is/.test(m[2]) && !/^["']/.test(m[3]) && UNREAD.test(m[3]))) return null;
     const [, lhs, op, raw] = m, rhs = raw.trim().replace(/^["']|["']$/g, ''), as = { is: '==', 'is not': '!=' }[op] ?? op;
     if (rhs === 'null' && /^[=!]=$/.test(as)) { reads.add(lhs.split('.')[0]); return { lhs, op: as, rhs }; }
     const plain = /^[$€£]?\s*(-?\d[\d,]*(?:\.\d+)?)\s*(?:%|percent|[$€£]|usd|eur|gbp|euros?|dollars?)?$/i.exec(rhs), num = raw.trim()[0] !== '"' && plain && (/^[<>]/.test(as) || plain[1] === rhs) ? plain[1].replace(/,/g, '') : null, bool = /^(true|false)$/i.test(rhs) ? rhs.toLowerCase() : null;
@@ -315,7 +328,9 @@ export function parse(text) {
   const named = (text) => (phrases.size ? text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x.replace(/\{([^{}]+)\}/g, (all, p) => (phrases.has(p.trim()) ? `{${phrases.get(p.trim())}}` : all)) : [...phrases].sort((a, b) => b[0].length - a[0].length).reduce((t, [p, n]) => t.replace(new RegExp(`\\b${p}\\b`, 'g'), n), x))).join('') : text);
   // "if all approved": a name that holds true or false says it all by itself. A person's answer is a button, which it is not.
   const pressed = new Set(lines.filter((l) => /\[Actions\.HITL/i.test(l.s)).map((l) => inWords(l.s)?.[1]).filter(Boolean).map(join));
-  const asked = (text) => (/^(?:.+?,\s*)?js:/.test(text) ? text : pieces(named(spans(text))).map((b) => { const m = /^(not\s+)?([A-Za-z_]\w*(?:\.\w+)*)$/i.exec(b.trim()), name = m?.[2], type = name && typed.find((x) => join(x[0]) === name)?.[1];
+  // "amount is over limit", where the process holds a limit: a measure, not a state it is in
+  const against = (text) => text.replace(/\b(over|above|under|below|at least|at most|up to)\s+(?:the\s+)?([A-Za-z_][\w.]*)(?=\s+(?:and|or)\b|\s*[)]|\s*$)/gi, (all, w, n) => (holds.has(n.split('.')[0]) ? `${{ over: 'more than', above: 'more than', under: 'less than', below: 'less than', 'at least': 'no less than' }[w.toLowerCase()] ?? 'no more than'} ${n}` : all));
+  const asked = (text) => (/^(?:.+?,\s*)?js:/.test(text) ? text : pieces(spans(against(named(spans(text))))).map((b) => { const m = /^(not\s+)?([A-Za-z_]\w*(?:\.\w+)*)$/i.exec(b.trim()), name = m?.[2], type = name && typed.find((x) => join(x[0]) === name)?.[1];
     if (!m || !(flags.has(name) || holds.has(name.split('.')[0])) || pressed.has(name)) return b;
     return type && type !== 'boolean' ? `${name} is ${m[1] ? '' : 'not '}null` : `${name} is ${!m[1] ? 'true' : flags.has(name) ? 'false' : 'not true'}`; }).join(''));
   // a date the process holds: "wait until dates.reminder", "on timeout loan date", "2 days before the event date"
