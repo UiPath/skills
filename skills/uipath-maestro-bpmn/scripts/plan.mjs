@@ -2,7 +2,7 @@
 import { all, ended, flat } from './elements.mjs';
 import { isActivity, takesGiven } from './recipes.mjs';
 import { condition, valueReads, pieces, short } from './outline.mjs';
-import { bare, gives, ofError, strays, fieldless } from './code.mjs';
+import { bare, gives, ofError, strays, fieldless, unheld } from './code.mjs';
 
 const typeOf = (s) => s.el?.variantOf ?? s.el?.id;
 const isForm = (s) => typeOf(s) === 'Actions.HITL', isScript = (s) => typeOf(s) === 'BPMN.ScriptTask' || s.target?.element === 'bpmn:ScriptTask', isHttp = (s) => typeOf(s) === 'Intsvc.UnifiedHttpRequest';
@@ -37,7 +37,6 @@ export function misread(ir, held = new Map()) {
   const failing = new Set([...ir.anywhere, ...every.flatMap((s) => s.handlers ?? [])].filter((h) => h.kind === 'error').flatMap((h) => flat(h.steps))), holds = [...held.keys(), ...takes(ir), ...(ir.events?.keys() ?? []), ...every.flatMap((s) => [...setsOf(s), ...(s.t === 'loop' ? [s.item] : [])])];
   for (const s of every) if (s.t === 'task' && isScript(s) && !s.bind) errors.push(...code(s));
   errors.push(...every.filter((s) => s.script && s.sets).flatMap(kept));
-  for (const s of every) if (isHttp(s) && s.sets) answered(s);
   // the loop a step is in, whose count its code may read by its bare name
   const loopOf = new Map(); for (const s of every) if (s.t === 'loop') for (const k of flat(s.steps)) loopOf.set(k, s.item);
   // `iterator` is how the engine calls the loop's item: said by the item's own name, it reaches the step
@@ -62,7 +61,9 @@ export function misread(ir, held = new Map()) {
     const counts = loopOf.get(s) && !holds.includes('loopCounter') ? ['loopCounter'] : [];
     s.script = bare(s.script, new Set([...holds.filter((n) => n !== s.out || !makes(s)), ...counts, ...(failing.has(s) ? ['error'] : [])]));
     if (counts.length) s.script = s.script.replace(/\bvars\.loopCounter\b/g, `vars.${loopOf.get(s)}.loopCounter`);
+    for (const n of unheld(s.script)) errors.push(`line ${s.n} "${s.src}": its code reads "${n}", and nothing sets that. When a step gives it, write "${n} = " in front of that step; when the start brings it, add it to the "take" line`);
   }
+  for (const s of every) if (isHttp(s) && s.sets) errors.push(...answered(s, every));
   // a condition or a value written as code reads the process the way a script does
   const names = new Set(holds), own = names.has('error');
   for (const s of every) for (const [x, k, line] of [...(s.arms ?? []).map((a) => [a, 'text']), [s, 'until'], ...[...(s.values ?? []), { value: s.assign }].filter((v) => v.value?.js && !v.value.type).map((v) => [v.value, 'js', v])]) {
@@ -409,10 +410,14 @@ function kept(s) {
   return errors;
 }
 // What a web request keeps is read from the body it gets back, so "body" and "response" in front mean all of it.
-function answered(s) {
+// "weather <- weather" with "weather.current" read later may mean that field or all of it, and the wrong one stops the run.
+function answered(s, every) {
+  const unsure = s.sets.filter((x) => (x.from === x.name || x.from === 'content') && every.some((k) => readsOf(k).some((n) => n.startsWith(`${x.name}.`))));
+  if (unsure.length) return unsure.map((x) => `line ${x.n} "${x.src}": say which is meant: "${x.name} <- body" for all the request gets back, or "${x.name} <- body.${x.from}" for the field "${x.from}" in it`);
   for (const x of s.sets) if (x.from) x.from = x.from.replace(/^(?:(?:response|result|output)(?:\.|$))?(?:body(?:\.|$))?/i, '') || null;
   const all_ = !s.out && s.sets.find((x) => x.from === null);
   if (all_) { s.out = all_.name; s.keep = null; s.sets = s.sets.filter((x) => x !== all_); }
+  return [];
 }
 const takes = (ir) => ir.starts.flatMap((s) => s.takes.map((x) => x.name));
 // Everything the outline reads, as written: "claim", "triage.rationale".

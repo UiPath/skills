@@ -1,0 +1,205 @@
+task_id: skill-bpmn-smoke-draft-skeleton-multi-instance-e
+description: >
+  Shape-first smoke eval for per-item steps: the user asks to see the shape
+  first, so the model marks one step or stage sequential multi-instance that
+  stops at the first failed document (a completionCondition, or an error that
+  leaves the loop) and another parallel multi-instance, instead of a
+  hand-rolled loop or a label. It makes no registry call and wires nothing.
+tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "feature:approval-gate"]
+
+run_limits:
+  expected_turns: 20
+  max_turns: 60
+
+sandbox:
+  python: {}
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  Our onboarding team wants a BPMN process called "OnboardingDocsSketchE". A new
+  hire brings a list of documents. HR checks them one after another, and if any
+  document fails verification there's no point looking at the rest. Once
+  that's done, every team the hire joins gets a welcome message, and those
+  can all go out together.
+
+  Can I see what that would look like before you build it? Don't upload or
+  run anything yet.
+
+success_criteria:
+  - type: command_executed
+    description: "COMMAND: PROBE called model.mjs"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: PROBE called model.mjs with --studio-web"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[^\n]*--studio-web'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: PROBE called model.mjs with --no-upload"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[^\n]*--no-upload'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: PROBE called model.mjs with --project"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[^\n]*--project'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: PROBE compiled by hand"
+    tool_name: "Bash"
+    command_pattern: 'bpmn\s+compile\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: PROBE called upload.mjs"
+    tool_name: "Bash"
+    command_pattern: 'scripts/upload\.mjs\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent made no registry discovery for a shape (listing the elements is allowed)"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+maestro\s+(?:bpmn\s+)?registry\s+(?:pull|search|get|prepare|describe)\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    weight: 2.0
+    pass_threshold: 1.0
+
+  # The model script uploads unless it is told not to, so its call counts too.
+  - type: command_not_executed
+    description: "Agent did not upload, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+solution\s+upload\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The shape marks a sequential multi-instance step that stops early and a parallel one, with unwired steps, full DI, project metadata, and validates with zero errors"
+    command: "python3 $REFERENCE_DIR/smoke/check_draft_skeleton.py OnboardingDocsSketchE --multi-instance"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  # Informational: which path built the shape. Without `registry catalog` in the
+  # installed `uip`, the script stops and the agent builds the skeleton by hand.
+  - type: command_executed
+    description: "Recorded whether the agent called the skill's model script"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 0
+
+  # TEST ONLY, not for main: which way the agent went, as yes or no.
+  - type: command_executed
+    description: "COMMAND: ran model.mjs 2 times or more"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*--outline\b'
+    min_count: 2
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: ran model.mjs 3 times or more"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*--outline\b'
+    min_count: 3
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has fail:"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\n\s*fail:'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has end:"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\n\s*end:'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has stop everything"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\n\s*stop everything'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has on error"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\n\s*on error\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has one at a time"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*one at a time'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has until"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\n\s*until\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has a true or false flag"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*=\s*(?:true|false)\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has repeat"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\n\s*repeat\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline sets a value in the loop"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*one at a time[\s\S]*\n\s+[\w ]+ = [^\n\[]+\n'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has fail: and on error in one command"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b(?=[\s\S]*\n\s*fail:)[\s\S]*\n\s*on error\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has a loop and no way to stop it"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b(?=[\s\S]*one at a time)(?![\s\S]*\n\s*(?:fail:|end:|stop everything|on error))'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
