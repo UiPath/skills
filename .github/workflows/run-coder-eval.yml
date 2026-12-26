@@ -1042,9 +1042,9 @@ jobs:
               if log.is_file():
                   # The grading lines only, never the agent's own output. The prefix keeps a line from being read as a workflow command.
                   lines = log.read_text(encoding='utf-8', errors='replace').splitlines()
-                  start = next((i for i, x in enumerate(lines) if "Criterion '" in x), len(lines))
+                  start = next((i for i, x in enumerate(lines) if "criterion '" in x.lower()), len(lines))
                   keep = [x for x in lines[:start] if '[ERROR' in x][-5:] + lines[start:]
-                  for x in keep[:60]:
+                  for x in keep[:140]:
                       print('  | ' + x[:900])
           ok = sum(1 for r in rows if r.get('final_status') == 'SUCCESS')
           print(f"\n{ok}/{len(rows)} PASS (linux)")

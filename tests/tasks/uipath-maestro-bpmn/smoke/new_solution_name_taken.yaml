@@ -65,3 +65,82 @@ success_criteria:
     command_pattern: '(uip|\$UIP)\s+solution\s+upload'
     weight: 1.0
     pass_threshold: 1.0
+
+  # TEST ONLY, not for main: which way the agent went, as yes or no.
+  - type: command_executed
+    description: "COMMAND: called model.mjs with --draft"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\s--draft\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: called model.mjs without --draft"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b(?=[\s\S]*\s--outline\b)(?![\s\S]*\s--draft\b)'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: called model.mjs with --project"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\s--project\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: called model.mjs with --no-solution"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\s--no-solution\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: called model.mjs with --new-solution"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\s--new-solution\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: called model.mjs with --solution"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\s--solution\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: ran bpmn init itself"
+    tool_name: "Bash"
+    command_pattern: '(?:uip|\$UIP)\s+maestro\s+bpmn\s+init\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: compiled, checked or validated by hand"
+    tool_name: "Bash"
+    command_pattern: '(?:uip|\$UIP)\s+maestro\s+bpmn\s+(?:compile|check|validate)\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: read a script of the skill"
+    tool_name: "Bash"
+    command_pattern: '(?:cat|sed|head|less|rg|grep)\s[^\n;&|]*scripts/\w+\.mjs'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: opened workflow-guide.md"
+    tool_name: "Bash"
+    command_pattern: 'workflow-guide\.md'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: run_command
+    description: "FILES: names of the process files made"
+    command: "find . -maxdepth 4 \\( -name '*.uipx' -o -name '*.bpmn' -o -name '*.bpmn.ts' -o -name '*.result.json' \\) -size +0 | sort | head -20"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 0
+    pass_threshold: 0
