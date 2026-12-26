@@ -239,7 +239,10 @@ def main() -> None:
         fail(f"nothing ends the wait when the deadline passes; while it waits these run: {[graph.name(e) for e, _, _ in timers]}")
     for event, on, _ in deadlines:
         if graph.repeats(on) and starts_over(timer_of(graph.by_id[event])):
-            fail(f"the deadline {graph.name(event)!r} starts over each time the process waits again, so nudges push it back and it may never come{made_of(root)}")
+            nudged = any(graph.after(n, frozenset({reply})) & {on, *graph.scopes(on)[:-1]} for n, at, _ in nudges if at != on)
+            nudged = nudged or any(on in graph.after(n, frozenset({reply})) for n, _, _ in nudges)
+            why = "nudges push it back" if nudged else "each reply that is no good pushes it back, though the deadline is for an acceptable one,"
+            fail(f"the deadline {graph.name(event)!r} starts over each time the process waits again, so {why} and it may never come{made_of(root)}")
 
     # a wait with its own timers may sit in a group of its own: then what follows the group judges the reply
     judged_after = [reply, *(s for s in graph.scopes(reply) if graph.kind(s) == "subProcess")]
