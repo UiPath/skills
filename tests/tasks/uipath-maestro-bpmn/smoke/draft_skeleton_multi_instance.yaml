@@ -125,3 +125,31 @@ success_criteria:
     min_count: 1
     weight: 0
     pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has repeat"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\n\s*repeat\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline sets a value in the loop"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*one at a time[\s\S]*\n\s+[\w ]+ = [^\n\[]+\n'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has fail: and on error in one command"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b(?=[\s\S]*\n\s*fail:)[\s\S]*\n\s*on error\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has a loop and no way to stop it"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b(?=[\s\S]*one at a time)(?![\s\S]*\n\s*(?:fail:|end:|stop everything|on error))'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
