@@ -2,6 +2,7 @@
 // registry offers at that place, Maestro runs it, the builder SDK can write it there, and every line can run.
 // Shared by model.mjs and its test.
 import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceArmLine, isActivity } from './recipes.mjs';
+import { condition } from './outline.mjs';
 
 // The element list command's `Data` -> Map of lowercase id -> entry, or null when it holds none.
 export function normalize(data) {
@@ -101,13 +102,24 @@ const IN_REPEAT = (k) => {
   const race = k.t === 'repeat' ? find(k.steps) : null, waits = (race?.arms ?? []).filter((a) => typeof a.timer === 'string').map((a) => [a, lasts(a.timer)]);
   return { race, never: waits.filter(([, d]) => waits.some(([b, e]) => e < d && !ended(b.steps))).map(([a]) => a) };
 };
+// Whether what an arm sets makes "until" hold: false when it can't, or when that also takes something the arm doesn't set.
+function met(k, steps) {
+  const c = condition(k.until ?? ''), set = new Map(steps.filter((s) => s.t === 'set' && s.values?.[0]?.value).map((s) => [s.out, s.values[0].value]));
+  if (!c?.parts?.length || !c.parts.some((p) => set.has(p.lhs))) return true;
+  const one = (p) => { const v = set.get(p.lhs); if (!v || v.lit === undefined) return null; const a = v.lit, b = p.rhs === 'null' ? null : JSON.parse(p.rhs), same = String(a).toLowerCase() === String(b).toLowerCase(); return p.op === '==' ? same : p.op === '!=' ? !same : { '>': +a > +b, '<': +a < +b, '>=': +a >= +b, '<=': +a <= +b }[p.op]; };
+  let i = 0;
+  const unit = () => { const p = c.parts[i++]; if (p !== '(') return one(p); const v = or(); i++; return v; };
+  const and = () => { let v = unit(); while (c.parts[i] === '&&') { i++; const w = unit(); v = v === false || w === false ? false : v && w ? true : null; } return v; };
+  const or = () => { let v = and(); while (c.parts[i] === '||') { i++; const w = and(); v = v || w ? true : v === false && w === false ? false : null; } return v; };
+  return or() === true;
+}
 // A deadline among the waits of a "repeat:" starts again each time round. One that only sets values, or ends there, means the
 // same as a deadline on all of the "repeat:", so it is put there. So does one that does some work and then sets what "until" asks for.
 export function overall(list) {
   list.forEach((k, i) => {
     for (const x of ['steps', 'handlers']) if (k[x]) overall(k[x]);
     k.branches?.forEach(overall); k.arms?.forEach((a) => overall(a.steps));
-    const { race, never } = IN_REPEAT(k), out = never.filter((a) => !a.pin || /TimerEventDefinition/.test(a.pin)).filter((a) => ended(a.steps) || (a.steps.length && (a.steps.every((s) => s.t === 'set') || a.steps.some((s) => s.t === 'set' && new RegExp(`\\b${s.out}\\b`).test(k.until ?? '')))));
+    const { race, never } = IN_REPEAT(k), out = never.filter((a) => !a.pin || /TimerEventDefinition/.test(a.pin)).filter((a) => ended(a.steps) || (a.steps.length && (a.steps.every((s) => s.t === 'set') || a.steps.some((s) => s.t === 'set' && new RegExp(`\\b${s.out}\\b`).test(k.until ?? '')))) && met(k, a.steps));
     if (!out.length || out.length < never.length || race.arms.length - out.length < 2) return;
     race.arms = race.arms.filter((a) => !out.includes(a));
     list[i] = { t: 'block', n: k.n, src: k.src, label: race.arms[0].event.replace(/^./, (c) => c.toUpperCase()), steps: [k], handlers: out.map((a) => ({ t: 'handler', n: a.n, src: a.src, kind: 'timer', event: a.event, timer: a.timer, soon: a.soon, pin: 'bpmn:BoundaryEvent|bpmn:TimerEventDefinition', at: 'boundary', anywhere: false, meanwhile: false, ...(ended(a.steps) ? {} : { rejoins: true }), steps: a.steps })) };

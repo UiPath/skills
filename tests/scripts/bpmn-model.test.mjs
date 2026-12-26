@@ -178,6 +178,8 @@ else if (cmd === "maestro bpmn init") {
   say({ Path: dir, ...(own ? { AutoCreatedSolution: { Path: path.dirname(dir) } } : {}) });
 }
 else if (cmd === "maestro bpmn check") { if (process.env.FAKE_CHECK_FAILS) { say({ Diagnostics: [{ Level: "error", Message: "bad line" }] }); process.exit(1); } }
+else if (cmd === "maestro registry describe" && process.env.FAKE_NO_CONNECTIONS) console.log("# Send\\n## Required inputs\\n- \\x60text\\x60 (string)");
+else if (cmd === "maestro registry prepare" && process.env.FAKE_NO_CONNECTIONS) { console.log(JSON.stringify({ Result: "Failure", Message: "listing connections failed: 'uip is connections list' is not available through this uip mcp serve: it runs only read-only commands" })); process.exit(1); }
 else if (a[0] === "is") say([{ Id: "c1", Name: "Team Slack", ConnectorKey: "uipath-slack", ConnectorName: "Slack", State: "Enabled", IsDefault: "No", Folder: "Shared", FolderKey: "f1" }]);
 else if (a[0] === "solution" && a[1] === "download") {
   if (process.env.FAKE_CLOUD === "down") { console.log(JSON.stringify({ Result: "Failure", Message: "timed out", Instructions: "Try again." })); process.exit(1); }
@@ -1426,8 +1428,8 @@ test("a value one connection does not have is looked for on the connector's othe
       const id = a[a.indexOf("--connection-id") + 1]; tried.push([id, cwd === "/work"]);
       return has.includes(id) ? { ok: true, data: {} } : { ok: false, data: {}, detail: "", message, instructions: "Try another connection with --connection-id." };
     };
-    const ir = { starts: [], paths: [{ steps: [{ t: "task", n: 2, src: "tell them", values: [{ name: "channel", value }], uses: { kind: "connector", connectorKey: "chat", operation: "send", connectionId: "c1", binding: "connection1", takes: { channel: { lookup: value.lit ? "channels" : undefined, by: "name" } } } }] }], anywhere: [] };
-    return { errors: await binder(run, "/work").prepare(ir), tried };
+    const ir = { starts: [], paths: [{ steps: [{ t: "task", n: 2, src: "tell them", values: [{ name: "channel", value }], uses: { kind: "connector", name: "send", row: { name: "Main", folder: "Shared" }, connectorKey: "chat", operation: "send", connectionId: "c1", binding: "connection1", takes: { channel: { lookup: value.lit ? "channels" : undefined, by: "name" } } } }] }], anywhere: [] };
+    return { errors: await binder(run, "/work").prepare(ir), tried, refused: ir.paths[0].steps.map((s) => s.refused).filter(Boolean) };
   };
   const one = await lines(["c2"]);
   assert.match(one.errors.join(), /^line 2 "tell them": no record matches 'invoices'\. Finance \(Shared\) has it: name that connection/);
@@ -1439,7 +1441,9 @@ test("a value one connection does not have is looked for on the connector's othe
   assert.deepEqual((await lines(["c1"])).tried, [["c1", true]]);
   assert.deepEqual((await lines([], rows, { name: "x" })).tried, [["c1", true]], "with no value to look for, no other connection is tried");
   const broken = await lines(["c2"], rows, undefined, "listing connections failed: 'uip is connections list' is not available through this uip mcp serve");
-  assert.match(broken.errors.join(), /cannot look up "channel" by name, whatever its value/);
+  assert.deepEqual([broken.errors, broken.refused], [[], ["Main (Shared)"]], "the step is left open, with what the user has to pick");
+  assert.deepEqual((await lines([], rows, { name: "x" }, "listing connections failed: 'uip is connections list' is not available through this uip mcp serve")).refused, ["Main (Shared)"], "also with nothing to look up");
+  assert.match((await lines([], rows.slice(0, 1), undefined, "listing connections failed: Not logged in")).errors.join(), /Not logged in/, "any other failure is told as it is");
   assert.deepEqual(broken.tried, [["c1", true]], "uip's own fault says nothing about the value, so no other connection is tried");
 });
 
@@ -1792,4 +1796,35 @@ test("a slip that would do nothing, or the wrong thing, is refused or told", () 
   assert.match(no(`y = A ${T}\ny = B ${T}\nif y is z:\n  A ${T}`).ir.openValues.join(), /line 4 replaces what line 3 gave/);
   assert.doesNotMatch(no(`y = A ${T}\ny = B ${T}\n  from = y\nif y is z:\n  A ${T}`).ir.openValues.join(), /replaces/);
   assert.match(no(`A ${T}\n  on failure:\n    B ${T}`).source, /\.onError\(true/);
+});
+
+test("a word in quotes, or one a person presses, stays text beside a value of the same name", () => {
+  const s = (take, said, before = "") => build(`when run starts [bpmn:StartEvent]:\n  take ${take}\n${before}  if ${said}:\n    A ${T}`, EVERY).source;
+  assert.match(s("status, urgent", 'status is "urgent"'), /vars\.statusIn == \\"urgent\\"/);
+  assert.match(s("colour, favourite", "colour is favourite"), /vars\.colourIn == vars\.favouriteIn/);
+  assert.match(s("amount due, credit limit", "amount due > credit limit"), /\.input\("amountDue", "number"/);
+  assert.match(s("start, end", "start > end"), /\.input\("start", "string"/);
+});
+
+test("a deadline leaves a repeat only when what it sets is what the repeat waits for", () => {
+  const s = (set, until) => build(`when run starts [bpmn:StartEvent]:\n  repeat:\n    wait for first of:\n      on reply arrives:\n        answer = "yes"\n      on timeout 1 day:\n        nudge ${T}\n      on timeout 5 days:\n        escalate ${T}\n        answer = "${set}"\n  until ${until}\n  A ${T}`, EVERY);
+  assert.equal(s("expired", "answer is expired or yes").errors, undefined);
+  assert.match(s("late", "answer is yes").errors.join(), /never ends/);
+  assert.match(s("yes", "answer is yes and checked is true").errors.join(), /never ends/);
+});
+
+test("a result named through the step's own name is read from inside that result", async () => {
+  const { source } = await bindWith(`when run starts [bpmn:StartEvent]:\n  take n (number)\n  bounds = work out rows [BPMN.ScriptTask]\n    js: return { first: vars.n * 2, last: vars.n * 3 }\n    first <- bounds.first\n    last <- last\n  if first > 3:\n    A ${T}\n  if last > 3:\n    A ${T}`, async () => ({ ok: true, data: [] }), {});
+  assert.match(source, /result\.response\.first/); assert.match(source, /result\.response\.last/); assert.doesNotMatch(source, /response\.bounds/);
+});
+
+test("when uip refuses to read connections, the user is told what to pick in Studio Web and is not asked again", posix, (t) => {
+  const s = sandbox(t), bound = SEND.replace("[Intsvc.ActivityExecution]", "[Intsvc.ActivityExecution -> Team Slack (Shared): send]\n    text = \"hi\"");
+  s.run(["--name", "Claims"], ON, SEND);
+  const r = s.run(["--name", "Claims"], { ...ON, FAKE_NO_CONNECTIONS: "1", FAKE_BUILT: "<two/>" }, bound), told = r.json();
+  assert.equal(r.code, 0, r.out);
+  assert.match(told.ask, /pick Team Slack \(Shared\) for "[^"]+"\. This version of uip can't read your connections/);
+  assert.doesNotMatch(told.ask, /Still to connect/);
+  assert.equal(told.needs[0].found, undefined); assert.match(told.needs[0].why, /naming it again changes nothing/);
+  assert.match(told.say, /^Model uploaded: /);
 });

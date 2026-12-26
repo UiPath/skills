@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 // what the scripts can fill in, per message; the agent fills in what they never send
 const PARTS = {
   'which solution': ['solutions'], 'uploaded': ['link'], 'not uploaded': ['file'], 'no time yet': ['step', 'does'],
-  'everything connected': ['link'], 'some steps still open': ['step', 'missing', 'found', 'more'], 'a task to assign': ['step', 'who'], 'before making something new': ['what', 'where'],
+  'everything connected': ['link'], 'some steps still open': ['step', 'missing', 'found', 'more'], 'a task to assign': ['step', 'who'], 'uip cannot connect it': ['step', 'name'], 'before making something new': ['what', 'where'],
   'changed': ['file', 'what'],
   'sign-in failed': ['reason'], 'upload failed': ['reason', 'folder'], 'cannot be built': ['reason'],
 };
