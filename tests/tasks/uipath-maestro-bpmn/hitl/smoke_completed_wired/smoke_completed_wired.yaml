@@ -25,7 +25,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent ran no lifecycle command, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
     weight: 1.0
     pass_threshold: 1.0
 

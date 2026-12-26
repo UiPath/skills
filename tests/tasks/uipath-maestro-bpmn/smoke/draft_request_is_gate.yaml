@@ -55,7 +55,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not upload, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(?:\buip|\$UIP)\s+solution\s+upload\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+solution\s+upload\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
     weight: 1.0
     pass_threshold: 1.0
 

@@ -318,11 +318,14 @@ _SOLUTION_CLOUD = (
     r"|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack)"
 )
 _NOT_HELP = r"\b(?![^\n;&|]*\s(?:--help|-h)\b)"
+# upload.mjs of the skill uploads a solution that exists; with --check it only compares.
+_UPLOAD_SCRIPT = r"|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)"
 LIFECYCLE_GUARD = (
     r"(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|"
     + _SOLUTION_CLOUD
     + ")"
     + _NOT_HELP
+    + _UPLOAD_SCRIPT
 )
 
 
@@ -331,7 +334,11 @@ def test_lifecycle_guards_share_one_pattern(task: str) -> None:
     assert _pattern(task, "lifecycle command").pattern == LIFECYCLE_GUARD, task
 
 
+_UPLOAD = 'node "/plugins/uipath/skills/uipath-maestro-bpmn/scripts/upload.mjs"'
 LIFECYCLE_RUNS = [
+    f"{_UPLOAD} --solution ./InvoiceSolution",
+    f"{_UPLOAD} --solution ./InvoiceSolution --replace",
+    f"{_UPLOAD} --solution A --check; {_UPLOAD} --solution A",
     "uip solution upload InvoiceSolution --output json",
     "cd X && uip maestro bpmn process run --process-key k --folder-key f",
     "uip maestro bpmn debug SeasonLookup.bpmn --output json",
@@ -355,6 +362,9 @@ LIFECYCLE_LOCAL = [
     "uip maestro bpmn init SeasonLookup --output json",
     "uip maestro bpmn registry get BPMN.ScriptTask --output json",
     "uip maestro bpmn debug --help",
+    f"{_UPLOAD} --solution ./InvoiceSolution --check",
+    f"{_UPLOAD} --solution ./InvoiceSolution \\\n  --check",
+    "sed -n 1,40p /plugins/uipath/skills/uipath-maestro-bpmn/scripts/upload.mjs",
     "uip solution upload --help 2>&1 | head -20",
     "uip maestro bpmn process run -h",
     "uip solution resources list --search Invoice --output json",
@@ -453,6 +463,9 @@ def test_a_task_that_forbids_an_upload_catches_both_kinds(task: str) -> None:
     assert any(
         _hits(re.compile(c["command_pattern"], re.DOTALL), "uip solution upload XSolution --output json") for c in typed
     ), f"{task}: no criterion catches a typed upload"
+    runs, compares = f"{_UPLOAD} --solution XSolution", f"{_UPLOAD} --solution XSolution --check"
+    assert any(_hits(re.compile(c["command_pattern"], re.DOTALL), runs) for c in typed), f"{task}: upload.mjs isn't caught"
+    assert not any(_hits(re.compile(c["command_pattern"], re.DOTALL), compares) for c in typed if "upload" in c["command_pattern"]), f"{task}: --check only compares"
     scripts = [c for c in _criteria(task) if "check_not_uploaded.py" in str(c.get("command", ""))]
     assert len(scripts) == 1, f"{task}: no criterion catches an upload by a script of the skill"
     raw = yaml.safe_load((_SUITE / task).read_text(encoding="utf-8"))
