@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -195,9 +196,16 @@ def main(argv: list[str]) -> int:
     if asked != ["user"] and not any(" ".join(asked[:n]) in HANDED_ON for n in range(1, len(asked) + 1)):
         return refuse(argv, "This account may not do that here.")
 
-    code = real(argv).returncode
-    log(argv, "real", exit=code)
-    return code
+    if head != "maestro registry prepare":
+        code = real(argv).returncode
+        log(argv, "real", exit=code)
+        return code
+    done = real(argv, capture=True)
+    sys.stderr.write(done.stderr)
+    print(done.stdout, end="")
+    found = re.search(r'"Message":\s*"((?:[^"\\]|\\.)*)"', done.stdout)
+    log(argv, "real", exit=done.returncode, said=json.loads(f'"{found[1]}"') if found else "")
+    return done.returncode
 
 
 if __name__ == "__main__":

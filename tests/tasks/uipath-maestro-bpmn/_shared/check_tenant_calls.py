@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
 
 MOCKS = Path("mocks")
+ID = re.compile(r"[0-9a-f]{8}-[0-9a-f-]{27}", re.IGNORECASE)
 MAKES = {"create", "add", "deploy", "publish", "import", "start", "invoke"}
 
 
@@ -51,7 +53,7 @@ def built_on(ran: list[dict], own: str) -> str:
         if words(c)[:3] == ["maestro", "registry", "prepare"] and c["answer"] != "help":
             text = " ".join(c["args"])
             tried.append(("the user's own" if own in text else "the shared one" if "--connection" in text else "none named")
-                         + (", a value looked up" if "--resolve" in text else "") + (": worked" if c.get("exit") == 0 else ": refused"))
+                         + (", a value looked up" if "--resolve" in text else "") + (": worked" if c.get("exit") == 0 else f": refused ({ID.sub('<id>', c.get('said') or 'no reason given')[:300]})"))
     return "; ".join(tried) or "none"
 
 
