@@ -106,5 +106,5 @@ const place = (r) => (r.folder ? `${r.name} (${r.folder})` : r.name);
 export const need = (n, r) => ({
   step: n.step, id: n.id, type: n.asked ?? n.type, missing: kindOf(n.asked ?? n.type).noun,
   why: r.rows.length ? `not connected; ${r.why ? r.why + ', such as' : 'possible:'} ${r.rows.map(place).join(', ')}` : r.why ?? 'none found',
-  ...(n.sets ? { sets: n.sets } : {}), ...(r.rows.length ? { found: r.rows } : {}),
+  ...(n.sets ? { sets: n.sets } : {}), ...(n.given ? { given: n.given } : {}), ...(r.rows.length ? { found: r.rows } : {}),
 });

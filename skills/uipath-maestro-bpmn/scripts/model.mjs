@@ -3,7 +3,7 @@
 // in a new project, uploaded to Studio Web. The grammar and the element ids are in ../SKILL.md, "Pseudocode" and "Elements".
 // Run again with the same --name and a fuller outline, it rebuilds its own project: that is how a step gets its resource.
 // Usage: node model.mjs --name <PascalCaseName> --outline <file|->  [--out <dir>] [--project <dir>]
-//        [--model-only] [--solution <dir> [--upload] | --new-solution [<name>]] [--no-upload] [--profile <name>]
+//        --studio-web | --no-upload  [--model-only] [--solution <dir> [--upload] | --new-solution [<name>]] [--profile <name>]
 // An option is added only when SKILL.md, step 2, says so.
 // Prints one JSON answer, for the agent and not the user, and writes it with the step times to `<Name>.result.json` beside
 // the source. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
@@ -20,7 +20,7 @@ import { blank } from './recipes.mjs';
 import { elementList } from './list.mjs';
 import { kindOf, lookup, need } from './lookup.mjs';
 import { messages } from './messages.mjs';
-import { parse, schedule, short } from './outline.mjs';
+import { parse, schedule, short, tree } from './outline.mjs';
 import { done, misread, plan, returning, toAssign, uncaught } from './plan.mjs';
 import { earlier } from './record.mjs';
 import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
@@ -29,7 +29,7 @@ const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
 const opt = options(process.argv.slice(2), {
   value: { '--name': 'name', '--outline': 'outline', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' },
-  flag: { '--model-only': 'modelOnly', '--upload': 'upload', '--no-upload': 'noUpload' },
+  flag: { '--model-only': 'modelOnly', '--studio-web': 'studioWeb', '--upload': 'upload', '--no-upload': 'noUpload' },
   maybe: { '--new-solution': 'newSolution' },
 }, { out: '.' });
 if (!opt.outline) fail('arguments', 'Pass --outline <file>, or --outline - to read it from standard input.');
@@ -40,6 +40,11 @@ if (user.errors.length) fail('messages', 'The message blocks of SKILL.md cannot 
 // A run after the first rebuilds what the first one made, so it needs that run's own record of it.
 const before = earlier(opt), { out, source, file: resultFile, copy, kept, was } = before;
 if (was && (fingerprint(source) !== was.written.source || fingerprint(join(was.project, `${opt.name}.bpmn`)) !== was.written.bpmn)) fail('edited', 'The process was changed by hand since this script wrote it, and a rebuild would lose that. Nothing was changed.', { source, next: 'Carry on in the source, then run finish.mjs --name <Name>.' });
+// Where a new process goes is said each time, so an upload the user ruled out never happens because an option was forgotten.
+if (opt.noUpload && (opt.studioWeb || opt.upload)) fail('arguments', 'Pass --studio-web to upload the model, or --no-upload to keep it on this computer, not both. Nothing was built.');
+if (!was && !opt.studioWeb && !opt.noUpload && !opt.upload && !opt.project && !opt.solution) fail('arguments', 'Say where the model goes. Nothing was built.', { next: 'Run the same command again with --no-upload when the user said not to upload, publish or run anything yet, else with --studio-web.' });
+// Only a solution an earlier run made for this process: uploading one the user named replaces their copy, and takes `--upload`.
+if (was?.own && !was.says.uploads && opt.studioWeb) opt.upload = true;
 if (was) before.check();
 const run = runner(opt.profile ?? was?.profile);
 
@@ -49,7 +54,7 @@ try { raw = readFileSync(opt.outline === '-' ? 0 : opt.outline, 'utf8'); } catch
 // the outline starts at its "when" line; anything before it is not read
 raw = raw.slice(Math.max(0, raw.search(/^when\b/m)));
 const o = parse(raw);
-const ir = { name: opt.name, start: short(o.trigger), when: { n: o.n, src: o.src, pin: o.pin, at: 'start' }, steps: o.steps, anywhere: o.anywhere, end: 'Done', startTimes: [] };
+const ir = tree(o, opt.name);
 // Signs the user in when they are not, while the process is modelled: `uip login` opens the browser and waits for them, and
 // fails at once where no browser can open. Resolves to null when signed in, else to why not.
 async function signIn() {
@@ -59,7 +64,7 @@ async function signIn() {
   step('Sign in', t);
   return r.ok ? null : r.message ?? 'the sign-in did not finish';
 }
-const keep = async (made) => { try { const seen = binds.seen(); before.keep(made, seen.length ? { account: await account(), seen } : { seen: [] }); } catch {} };
+const keep = async (made) => { try { const seen = binds.seen(); before.keep({ ...made, own: was ? was.own : !solution && !project }, seen.length ? { account: await account(), seen } : { seen: [] }); } catch {} };
 // Who the tenant's answers were read as, so a later run under another account or tenant asks again.
 let who;
 const account = () => (who ??= run(['login', 'status', '--output', 'json']).then(({ data: d }) => (d.Status === 'Logged in' ? createHash('sha256').update(JSON.stringify([opt.profile ?? was?.profile, d.BaseUrl, d.Organization, d.OrganizationName, d.Tenant, d.TenantName, d.UserId, d.UserEmail])).digest('hex').slice(0, 16) : null)));
@@ -70,8 +75,7 @@ if (errors.length) {
   const at = (e) => Number(/^line (\d+)/.exec(e)?.[1]) || 0;
   fail('outline', 'Fix each line below, then run the same command once more. Lines count from the "when" line.', { lines: errors.sort((a, b) => at(a) - at(b)), ...(Object.keys(unknown).length ? { available: unknown } : {}) });
 }
-ir.startEl = ir.when.el; ir.startTarget = ir.when.target;
-if (ir.startTarget.def === 'bpmn:TimerEventDefinition') ir.cycle = cycle(schedule(o.trigger), ir.start, ir.startTimes);
+for (const s of ir.starts) if (s.target.def === 'bpmn:TimerEventDefinition') { const at = schedule(s.trigger); s.cycle = cycle(at, s.label, ir.startTimes); s.days = at?.days; }
 step('Check the outline', t0);
 
 
@@ -149,7 +153,7 @@ async function look() {
   return { done: described, rows };
 }
 // The steps connecting has to give a resource, with the action asked for where this uip's list did not offer it.
-const asked = () => new Map([ir.when, ...all(ir)].filter((n) => n.asked).map((n) => [short(n.label ?? n.event ?? ir.start), n.asked]));
+const asked = () => new Map([...ir.starts, ...all(ir)].filter((n) => n.asked).map((n) => [short(n.label ?? n.event), n.asked]));
 const needed = () => { const a = asked(); return ir.unbound.map((n) => ({ ...n, ...(a.has(n.step) ? { asked: a.get(n.step) } : {}) })); };
 // The engine's reserved expression names, from the builder SDK the CLI compiles with (workspace copy first, then the
 // global one beside a PATH directory). Read as text: a workspace's code is never run for a list of names.
@@ -253,7 +257,7 @@ if (uploads && p.solution) {
 }
 
 // ---------- what is left ----------
-const notOffered = [ir.when, ...all(ir)].filter((n) => n.asked).map((n) => ({ step: short(n.label ?? n.event ?? ir.start), id: n._id, asked: n.asked, writtenAs: n.el.id }));
+const notOffered = [...ir.starts, ...all(ir)].filter((n) => n.asked).map((n) => ({ step: short(n.label ?? n.event), id: n._id, asked: n.asked, writtenAs: n.el.id }));
 const looked = await looking;
 // the link does not wait for a slow lookup
 const described = looked?.done ? await Promise.race([looked.done, new Promise((r) => setTimeout(() => r(null), 2500))]) : null;
