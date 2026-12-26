@@ -18,6 +18,7 @@ What can cause it:
 - Tenant doesn't have Integration Service enabled (**Admin > Tenant > Services**)
 - Webhook config references a non-existent object on the external side
 - Stale folder key baked into a cross-imported solution - discriminator: failure started right after a solution import AND the incident's `folderKey` does not exist in the destination tenant. Same root cause as [folder-not-accessible](folder-not-accessible.md) (`#1100`); that playbook owns the diagnosis and fix - continue there
+- The connection is healthy, but the deployed process stores another folder for it - discriminator: `Missing instance <connection-id>` for a connection that exists, and the folder in the message is not the connection's folder. Seen on a process that a solution upgrade added over a linked connection
 - For Data Fabric writes: missing instance, folder, or tenant permission on the target
 
 What to look for:
@@ -33,8 +34,9 @@ What to look for:
 1. Get the incident: `uip maestro <type> instance incidents <instance-id> -f <folder-key> --output json`
 2. Identify the failing connector activity: `uip maestro <type> instance element-executions <instance-id> -f <folder-key> --output json`
 3. Check the IS connection: Orchestrator UI → **Integration Service > Connections** — verify exists, not expired
-4. Confirm IS is enabled on the tenant
-5. For Data Fabric writes, verify the target entity/instance exists in the destination folder and the robot has permission
+4. Compare the folder the process stores with the connection's own: `OverwriteProperties.folderKey` of the `Connection` row in `uip or processes resources <process-key> --output json`, against `FolderKey` for the same connection `Id` in `uip is connections list --all-folders --output json`. `ValidationResult: Success` does not rule out a difference
+5. Confirm IS is enabled on the tenant
+6. For Data Fabric writes, verify the target entity/instance exists in the destination folder and the robot has permission
 
 ## Resolution
 
@@ -43,6 +45,7 @@ What to look for:
 - **If IS not enabled on the tenant:** enable via **Admin > Tenant > Services**
 - **If webhook config stale:** regenerate the webhook URL and update the external system
 - **If stale folder key from cross-import:** fix per [folder-not-accessible](folder-not-accessible.md) - it owns the bindings update; deploy stays a later decision
+- **If the process stores the wrong folder for the connection:** select the connection again on the process in Orchestrator, then repeat the comparison before the next run. A successful `solution deploy upgrade --config-file` that links the same connection can leave the folder as it was
 - **If Data Fabric target missing:** create the entity/instance in the destination folder, or fix the binding
 
 ## Notes
