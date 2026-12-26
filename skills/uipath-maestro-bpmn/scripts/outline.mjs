@@ -2,14 +2,14 @@
 // else is an error naming the line. Pure text handling: no network, no eval. Element tags are checked against the
 // registry by the caller (model.mjs), which knows the elements; this file only knows where each tag stands.
 
-import { COUNT, duration, moment, schedule } from './times.mjs';
+import { COUNT, duration, moment, passes, saysTime, schedule } from './times.mjs';
 
 // What a timer waits: a duration, or a date.
 const clock = (text) => moment(text) ?? duration(text);
 // A name in letters an id cannot hold, in ones it can: "einschätzung" -> "einschaetzung".
 const LETTERS = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', æ: 'ae', Æ: 'Ae', ø: 'o', Ø: 'O', å: 'a', Å: 'A', ł: 'l', Ł: 'L', œ: 'oe' };
 export const latin = (word) => word.normalize('NFC').replace(/[^\x00-\x7f]/g, (c) => LETTERS[c] ?? c.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
-const FOREIGN = /[\p{L}_][\p{L}\p{N}_]*/gu;
+const FOREIGN = /[\p{L}_][\p{L}\p{N}_]*(?:-\p{L}[\p{L}\p{N}_]*)*/gu;
 
 // A comment runs from a "#" that starts a line or follows a space, and is followed by a space, to the end of the line; one
 // inside quotes is text, and so is "#general".
@@ -53,24 +53,58 @@ export const jsReads = (code) => [...code.matchAll(/\bvars\.([A-Za-z_]\w*(?:\.[A
 // Everything a value reads.
 export const valueReads = (v) => (!v ? [] : v.name ? [v.name] : v.js ? jsReads(v.js) : (v.parts ?? []).map((p) => p.name).filter(Boolean));
 
+// A condition's comparisons, with what stands between them ("and", "or", brackets) at every odd place. Quoted text is kept whole.
+export const pieces = (text) => { const out = ['']; for (const [x] of text.matchAll(/"(?:[^"\\]|\\.)*"|\s+(?:and|or)\s+|\s*\(\s*|\s*\)|[^]/gi)) if (/^(\s+(and|or)\s+|\s*\(\s*|\s*\))$/i.test(x)) out.push(x, ''); else out[out.length - 1] += x; return out; };
+// "score is between 1 and 5" -> both ends of it, each a comparison of its own
+const spans = (text) => text.replace(/([A-Za-z_][\w.]*)\s+(?:is\s+)?(not\s+)?between\s+([-$€£]?\d[\d.,]*)\s+and\s+([-$€£]?\d[\d.,]*)/gi, (_, x, not, a, b) => (not ? `(${x} < ${a} or ${x} > ${b})` : `(${x} >= ${a} and ${x} <= ${b})`));
+// "is at least 85", "over 300": only before a number, since "is under review" is a state
+const MEASURES = [['at least|no less than|not less than|not under|not below', '>='], ['at most|no more than|not more than|up to|not over|not above', '<='], ['more than|greater than|higher than|over|above|exceeds', '>'], ['less than|fewer than|lower than|under|below', '<']].map(([w, op]) => [new RegExp(`\\s+(?:is\\s+)?(?:${w})\\s+(?=[-$€£]?\\d)`, 'i'), op]);
+
 // "<name> is <value>", "<name> is not <value>", "<name> > 5000", joined by and/or -> { parts, reads[], values{name:[...]} } or null.
 export function condition(text) {
   const js = /^(?:.+?,\s*)?js:\s*(.+)$/.exec(text);
   if (js) return { js: js[1].trim(), parts: [], reads: [...new Set(jsReads(js[1]).map((p) => p.split('.')[0]))], values: {} };
   const reads = new Set(), values = {}, parts = [];
-  const bits = text.split(/\s+(and|or)\s+/i);
-  for (let i = 0; i < bits.length; i += 2) {
-    const m = /^([A-Za-z_][\w.]*)\s*(is not|is|==|!=|>=|<=|>|<)\s*(.+)$/.exec(bits[i].trim());
+  // one comparison, or null
+  const compare = (bit) => {
+    const m = /^([A-Za-z_][\w.]*)\s*(is not|is|==|!=|>=|<=|>|<)\s*(.+)$/.exec(MEASURES.reduce((t, [re, op]) => t.replace(re, ` ${op} `), bit.trim()));
     if (!m) return null;
-    if (/^null$/.test(m[3].trim()) && /^(is|is not|==|!=)$/.test(m[2])) { reads.add(m[1].split('.')[0]); parts.push({ lhs: m[1], op: /not|!/.test(m[2]) ? '!=' : '==', rhs: 'null' }); if (bits[i + 1]) parts.push(bits[i + 1].toLowerCase() === 'and' ? '&&' : '||'); continue; }
-    const [, lhs, op, raw] = m, rhs = raw.trim().replace(/^["']|["']$/g, '');
-    const num = /^-?\d[\d,]*(\.\d+)?$/.test(rhs) ? rhs.replace(/,/g, '') : null, bool = /^(true|false)$/i.test(rhs) ? rhs.toLowerCase() : null;
+    const [, lhs, op, raw] = m, rhs = raw.trim().replace(/^["']|["']$/g, ''), as = { is: '==', 'is not': '!=' }[op] ?? op;
+    if (rhs === 'null' && /^[=!]=$/.test(as)) { reads.add(lhs.split('.')[0]); return { lhs, op: as, rhs }; }
+    const plain = /^[$€£]?\s*(-?\d[\d,]*(?:\.\d+)?)\s*(?:%|percent|[$€£]|usd|eur|gbp|euros?|dollars?)?$/i.exec(rhs), num = raw.trim()[0] !== '"' && plain && (/^[<>]/.test(as) || plain[1] === rhs) ? plain[1].replace(/,/g, '') : null, bool = /^(true|false)$/i.test(rhs) ? rhs.toLowerCase() : null;
     reads.add(lhs.split('.')[0]);
     if (num === null && bool === null) (values[lhs] ??= []).push(rhs);
-    parts.push({ lhs, op: { is: '==', 'is not': '!=' }[op] ?? op, rhs: num ?? bool ?? JSON.stringify(rhs) });
-    if (bits[i + 1]) parts.push(bits[i + 1].toLowerCase() === 'and' ? '&&' : '||');
+    return { lhs, op: as, rhs: num ?? bool ?? JSON.stringify(rhs) };
+  };
+  // "decision is pay or reject" and "decision is (pay or reject)" name the thing once; "is not a or b" is neither of them
+  if (/\s(and|or)\s*$/i.test(text)) return null;
+  const all = pieces(spans(text)), more = (x) => /^("[^"]*"|'[^']*'|[\w-]+)$/.test(x.trim());
+  let last = null, from = -1, open = null, inherits = false;
+  const shut = () => { if (inherits) parts.push(')'); inherits = false; };
+  for (let i = 0; i < all.length; i++) {
+    const x = all[i].trim(), next = all[i + 1]?.trim();
+    if (i % 2) {
+      if (x === '(' ) { if (!open) shut(); parts.push('('); if (open) open.deep++; } else if (x === ')') { shut(); parts.push(')'); if (open && !--open.deep) open = null; last = null; } else {
+        const goes = !open && last && /^[=!]=$/.test(last.op) && more(all[i + 1] ?? '') && (x.toLowerCase() === 'or' || last.op === '!=');
+        if (goes && !inherits) { parts.splice(from, 0, '('); inherits = true; }
+        if (!goes) shut();
+        const not = (goes && last.op === '!=') || open?.not;
+        parts.push(x.toLowerCase() === 'and' || not ? '&&' : '||');
+      }
+      continue;
+    }
+    if (!x) continue;
+    const head = next === '(' && /^([A-Za-z_][\w.]*)\s+is(\s+not)?$/i.exec(x);
+    if (head) { open = { lhs: head[1], not: !!head[2], deep: 0 }; continue; }
+    const c = open ? more(x) && compare(`${open.lhs} is ${open.not ? 'not ' : ''}${x}`) : inherits || (last && more(x) && i && /^(and|or)$/i.test(all[i - 1].trim())) ? compare(`${last.lhs} is ${last.op === '!=' ? 'not ' : ''}${x}`) : compare(x);
+    if (!c) return null;
+    if (!inherits) from = parts.length;
+    parts.push(c); last = c;
   }
-  return { parts, reads: [...reads], values };
+  shut();
+  let shape = parts.map((p) => (typeof p !== 'string' ? 'v' : /^[()]$/.test(p) ? p : 'o')).join('');
+  for (let was; was !== shape;) { was = shape; shape = shape.replace(/\(v(ov)*\)/g, 'v'); }
+  return /^v(ov)*$/.test(shape) ? { parts, reads: [...reads], values } : null;
 }
 
 export const short = (s) => { const w = s.trim().split(/\s+/); return (w.length > 9 ? w.slice(0, 9).join(' ') + '…' : s.trim()).replace(/^./, (c) => c.toUpperCase()); };
@@ -104,7 +138,30 @@ const NOTED = /^(.+?)\s*\(([^()]*)\)$/;
 const messageIn = (s) => /"([^"]+)"/.exec(s)?.[1] ?? s;
 const PHRASE = /^[\p{L}][\p{L}\p{N}_'-]*(?: [\p{L}\p{N}_'-]+){1,13}$/u;
 const PICK = /^ask\s+([A-Za-z_]\w*(?: \w+){0,3})\s*:\s*([^:]*(?:,|\bor\b)[^:]*)$/i;
+const NO_TIME = 'this time cannot be read. Write a duration such as "3 days", a date as YYYY-MM-DD, or the name of a date the process holds; when the request gives no time, leave the number out, as "reply deadline", and the user is asked';
 const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <duration>, meanwhile", "every <duration>, meanwhile", "on message <name>", or "on <event> [element id]"';
+
+// A block line as the language has it: its colon, no tag of its own but on a "when" or an "on", and its steps on lines of their own.
+const BLOCK = /^(?:if\s.+|else(?:\s+if\s.+)?|for each\s.+|in parallel|any of|repeat|group\s.+|branch(?:\s.*)?|wait for first of|on\s.+|after\s.+|every\s.+|when\s.+)$/i;
+function blocks(lines, k) {
+  const l = lines[k], kid = lines[k + 1]?.ind > l.ind ? lines[k + 1] : null; let m;
+  if (/^(otherwise|elif|else ?if)\b/i.test(l.s)) l.s = l.s.replace(/^otherwise\b/i, 'else').replace(/^(elif|else ?if)\b/i, 'else if');
+  // "if x > 3: step [...]" on one line
+  if (!kid && (m = /^((?:else\s+)?if\s[^:"]+|else|branch|(?:on|after|every)\s[^:"[]+):\s+(\S.*)$/i.exec(l.s)) && !/\bjs$/i.test(m[1])) { lines.splice(k, 1, { ...l, s: `${m[1]}:` }, { ...l, s: m[2], ind: l.ind + 1 }); return; }
+  if (/^until\s.*:$/i.test(l.s)) l.s = l.s.slice(0, -1);
+  if (/^repeat until\s/i.test(l.s) && kid) { let to = k + 1; while (lines[to]?.ind > l.ind) to++; lines.splice(to, 0, { ...l, s: l.s.replace(/^repeat\s+/i, '').replace(/:$/, '') }); l.s = 'repeat:'; return; }
+  if (kid && !l.s.endsWith(':') && BLOCK.test(TAG.exec(l.s)?.[1] ?? l.s) && (!TAG.test(l.s) || /^(when|on|if|else|for each|in parallel|any of|repeat|group|branch)\b/i.test(l.s))) l.s += ':';
+  const own = l.s.endsWith(':') && TAG.exec(l.s.slice(0, -1).trim());
+  if (own && !/^(when|on)\s/i.test(own[1])) l.s = BLOCK.test(own[1]) ? `${own[1]}:` : l.s.slice(0, -1).trim();
+  if (/^on error\b.*,\s*meanwhile/i.test(l.s)) l.s = l.s.replace(/,\s*meanwhile/i, '');
+  if ((m = /^on timeout\s+(.+?),\s*meanwhile(.*)$/i.exec(l.s))) l.s = `after ${m[1]}, meanwhile${m[2]}`;
+  // "after 3 days:" lets the step go on, unless what it leads to ends there
+  if (kid && (m = /^after\s+(.+?)(\s+anywhere)?:$/i.exec(l.s)) && !/\bmeanwhile\b/i.test(l.s)) { let to = k + 1; while (lines[to + 1]?.ind > l.ind) to++; l.s = /^(end|fail|stop)\b/i.test(lines[to].s) && !TAG.test(lines[to].s) ? `on timeout ${m[1]}${m[2] ?? ''}:` : `after ${m[1]}, meanwhile${m[2] ?? ''}:`; }
+  if (/^retry\b.*:$/i.test(l.s)) l.s = l.s.slice(0, -1);
+  if (/^retry\b/i.test(l.s) && !TAG.test(l.s) && k && lines[k - 1].ind === l.ind && TAG.test(lines[k - 1].s)) l.ind++;
+  // 'single quotes' around a text
+  if ((m = /^([^"'=]+=\s*)'([^'"]*)'$/.exec(l.s))) l.s = `${m[1]}"${m[2]}"`;
+}
 
 // Other ways of writing what the language already says, put into its own words before anything is read. `typed` gets the types noted.
 function tidy(lines, typed) {
@@ -134,6 +191,8 @@ function tidy(lines, typed) {
     const l = lines[k]; let m;
     if (/^js:/.test(l.s) || l.code) continue;
     if (/^end:$/i.test(l.s)) l.s = 'end';
+    if (/^(stop|(end|stop) (the )?(whole )?process)$/i.test(l.s)) l.s = 'stop everything';
+    blocks(lines, k);
     const tag = TAG.exec(l.s), kid = lines[k + 1]?.ind > l.ind ? lines[k + 1] : null;
     // "startRow, endRow = work out rows [...]" keeps several results
     if (tag && (m = /^([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)\s*=(?!=)\s*(.+)$/.exec(tag[1]))) { l.s = `${m[2]} [${tag[2]}]`; lines.splice(k + 1, 0, ...m[1].split(',').map((x) => ({ ...l, ind: kid?.ind ?? l.ind + 2, s: `${x.trim()} <- ${x.trim()}` }))); continue; }
@@ -202,8 +261,8 @@ export function parse(text) {
   const phrases = new Map(), above = [];
   // names written in letters an id cannot hold get ones it can, wherever a line reads or sets them; `spelled` keeps how they were
   const spelled = new Map();
-  if (/[^\x00-\x7f]/.test(text)) {
-    const plainly = (s) => s.replace(FOREIGN, (w) => { const x = latin(w); if (x !== w) spelled.set(x, w); return x; }), up = [];
+  if (/[^\x00-\x7f]|\p{L}-\p{L}/u.test(text)) {
+    const plainly = (s) => s.replace(FOREIGN, (w) => { const x = latin(w).replace(/-+(\w)/g, (_, c) => c.toUpperCase()); if (x !== w) spelled.set(x, w); return x; }), up = [];
     const upTo = (s, re) => { const m = re.exec(s); return m ? plainly(m[0]) + s.slice(m[0].length) : s; };
     for (const l of lines) {
       while (up.length && up[up.length - 1].ind >= l.ind) up.pop();
@@ -256,7 +315,7 @@ export function parse(text) {
   const named = (text) => (phrases.size ? text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x.replace(/\{([^{}]+)\}/g, (all, p) => (phrases.has(p.trim()) ? `{${phrases.get(p.trim())}}` : all)) : [...phrases].sort((a, b) => b[0].length - a[0].length).reduce((t, [p, n]) => t.replace(new RegExp(`\\b${p}\\b`, 'g'), n), x))).join('') : text);
   // "if all approved": a name that holds true or false says it all by itself. A person's answer is a button, which it is not.
   const pressed = new Set(lines.filter((l) => /\[Actions\.HITL/i.test(l.s)).map((l) => inWords(l.s)?.[1]).filter(Boolean).map(join));
-  const asked = (text) => (/^(?:.+?,\s*)?js:/.test(text) ? text : named(text).split(/(\s+(?:and|or)\s+)/i).map((b) => { const m = /^(not\s+)?([A-Za-z_]\w*(?:\.\w+)*)$/i.exec(b.trim()), name = m?.[2], type = name && typed.find((x) => join(x[0]) === name)?.[1];
+  const asked = (text) => (/^(?:.+?,\s*)?js:/.test(text) ? text : pieces(named(spans(text))).map((b) => { const m = /^(not\s+)?([A-Za-z_]\w*(?:\.\w+)*)$/i.exec(b.trim()), name = m?.[2], type = name && typed.find((x) => join(x[0]) === name)?.[1];
     if (!m || !(flags.has(name) || holds.has(name.split('.')[0])) || pressed.has(name)) return b;
     return type && type !== 'boolean' ? `${name} is ${m[1] ? '' : 'not '}null` : `${name} is ${!m[1] ? 'true' : flags.has(name) ? 'false' : 'not true'}`; }).join(''));
   // a date the process holds: "wait until dates.reminder", "on timeout loan date", "2 days before the event date"
@@ -267,7 +326,9 @@ export function parse(text) {
     const t = away && /^P(T?)(\d+)([SMHD])$/.exec(away);
     return { name, ...(t ? { away: (m[2].toLowerCase() === 'before' ? -1 : 1) * Number(t[2]) * { S: 1e3, M: 6e4, H: 36e5, D: 864e5 }[t[3]] } : {}) };
   };
-  const due = (text, strict) => (/\b(before|after)\b/i.test(text) ? held(text, strict) : null) ?? clock(text) ?? held(text, strict);
+  const due = (text, strict) => (!text ? null : (/\b(before|after)\b/i.test(text) ? held(text, strict) : null) ?? clock(text) ?? held(text, strict));
+  // a timer the request gives no time for: it waits a day for now, and the user is asked
+  const soon = (timer, text, sure) => (timer || saysTime(text) || !(sure || passes(text)) ? { timer } : { timer: 'P1D', soon: true });
   let i = 0;
   const block = (ind, inRace) => { const out = []; while (i < lines.length && lines[i].ind > ind) { const k = node(inRace); if (k) out.push(k); } return out; };
   const isHandler = (k) => k.t === 'handler';
@@ -284,12 +345,12 @@ export function parse(text) {
     const base = { t: 'handler', n: l.n, src: l.s, anywhere, meanwhile, event: e, pin, at: anywhere ? 'eventStart' : 'boundary' };
     let m;
     if ((m = /^on error\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'error', code: m[1].trim() || null };
-    if ((m = /^on timeout\s+(.+)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'timer', timer: due(m[1]) };
-    if ((m = /^after\s+(.+)$/i.exec(e)) && meanwhile) return { ...base, kind: 'timer', timer: due(m[1]) };
+    if ((m = /^on timeout\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'timer', ...soon(due(m[1]), m[1], true) };
+    if ((m = /^after\s+(.+)$/i.exec(e)) && meanwhile) return { ...base, kind: 'timer', ...soon(due(m[1]), m[1], true) };
     // "every 3 days, meanwhile": again and again while the step goes on
-    if (/^every\s/i.test(e)) return { ...base, kind: 'timer', meanwhile: true, timer: schedule(e).period && { cycle: `R/${schedule(e).period}` } };
+    if (/^every\s/i.test(e)) return { ...base, kind: 'timer', meanwhile: true, ...((p) => (p ? { timer: { cycle: `R/${p}` } } : saysTime(e) ? {} : { timer: { cycle: 'R/P1D' }, soon: true }))(schedule(e).period) };
     if ((m = /^on message\s+(.+)$/i.exec(e))) return { ...base, kind: 'message', message: messageIn(m[1].trim()) };
-    if ((m = /^on\s+(.+)$/i.exec(e)) && !/^(error|timeout)\b/i.test(m[1])) return { ...base, kind: 'event', message: messageIn(m[1].trim()), timer: due(m[1], !/TimerEvent/.test(pin ?? '')) };
+    if ((m = /^on\s+(.+)$/i.exec(e)) && !/^(error|timeout)\b/i.test(m[1])) return { ...base, kind: 'event', message: messageIn(m[1].trim()), ...(pin ? { timer: due(m[1], !/TimerEvent/.test(pin)) } : soon(due(m[1], true), m[1])) };
     return null;
   }
 
@@ -297,9 +358,9 @@ export function parse(text) {
   function node(inRace = false) {
     const l = lines[i++], opens = l.s.endsWith(':');
     const body = opens ? l.s.slice(0, -1).trim() : l.s, tagged = TAG.exec(body), [pin, bind] = boundTo(l, tagged?.[2]), head = tagged ? tagged[1] : body;
-    const race = /^wait for first of$/i.test(head), kids = () => { const k = block(l.ind, race); if (opens && !k.length && !(inRace && /^on\b/i.test(head)) && !errors.some((x) => x.startsWith(`line ${l.n} `))) bad(l, 'nothing is indented under it; a line ending in ":" holds the lines under it'); return k; };
+    const race = /^wait for first of$/i.test(head), kids = () => { const k = block(l.ind, race); if (opens && !k.length && !(inRace && /^on\b/i.test(head)) && !/^(if|else)\b/i.test(head) && !errors.some((x) => x.startsWith(`line ${l.n} `))) bad(l, 'nothing is indented under it; a line ending in ":" holds the lines under it'); return k; };
     let m;
-    if (bind && (opens || /^end\b/i.test(head))) bad(l, 'only a step can name a resource after "->"');
+    if (bind && (opens || /^end\b/i.test(head))) bad(l, `only a step can name a resource after "->". Write this line as "${head} [${pin}]${opens ? ':' : ''}"; it is connected by hand once the rest is (references/connectors.md#6-connector-events)`);
     if (opens) {
       if ((m = /^when\s+(.+)$/i.exec(head))) {
         if (l.ind !== 0) { bad(l, 'a "when" line stands at the left margin'); kids(); return null; }
@@ -313,19 +374,19 @@ export function parse(text) {
         // what comes with the message or event the process waits for
         if (['message', 'event'].includes(h.kind) && !h.timer) for (const x of taken(l)) { events.set(x.name, h.message); arrive.push(x.name); if (lines[i] && lines[i].ind <= l.ind) return { ...h, steps: [] }; }
         const steps = plain(kids());
-        if (h.kind === 'timer' && !h.timer) bad(l, 'no duration such as "3 days", date as YYYY-MM-DD, or name of a date the process holds');
+        if (h.kind === 'timer' && !h.timer) bad(l, NO_TIME);
         return { ...h, steps };
       }
       if (pin) { bad(l, 'only "when" and "on …" blocks take an element tag'); kids(); return null; }
       if ((m = /^(else if|if)\s+(.+)$/i.exec(head))) return { t: 'arm', n: l.n, src: l.s, kw: m[1].toLowerCase(), text: asked(m[2]), says: says(m[2]), steps: plain(kids()) };
       if (/^else$/i.test(head)) return { t: 'arm', n: l.n, src: l.s, kw: 'else', text: 'Otherwise', steps: plain(kids()) };
       if (/^any of$/i.test(head)) return { t: 'choose', n: l.n, src: l.s, inclusive: true, arms: only(l, kids(), (k) => k.t === 'arm', '"any of" holds only "if" and "else" blocks') };
-      if (/^in parallel$/i.test(head)) return { t: 'fork', n: l.n, src: l.s, branches: only(l, kids(), (k) => k.t === 'branch', '"in parallel" holds only "branch:" blocks').map((k) => k.steps) };
+      if (/^in parallel$/i.test(head)) return { t: 'fork', n: l.n, src: l.s, branches: only(l, kids(), (k) => !isHandler(k), '"in parallel" holds steps and "branch:" blocks').map((k) => (k.t === 'branch' ? k.steps : [k])) };
       if (/^branch\b/i.test(head)) return { t: 'branch', n: l.n, src: l.s, steps: plain(kids()) };
       if (race) {
         const arms = only(l, kids(), (k) => k.t === 'handler' && !k.anywhere && !k.meanwhile && k.kind !== 'error', '"wait for first of" holds only "on <event>:" blocks');
         // an arm is the event it waits for: its tag, else a timer when it names a duration, else a message
-        return { t: 'race', n: l.n, src: l.s, arms: arms.map((k) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+/i, ''), timer: k.timer, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', steps: k.steps })) };
+        return { t: 'race', n: l.n, src: l.s, arms: arms.map((k) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', steps: k.steps })) };
       }
       if ((m = EACH.exec(head))) return { t: 'loop', n: l.n, src: l.s, item: join(m[1]), list: named(m[2].trim()), sequential: !!m[3], label: `For each ${m[1]}`, ...split(kids()) };
       if ((m = /^group\s+(.+)$/i.exec(head))) return { t: 'block', n: l.n, src: l.s, label: m[1].trim(), ...split(kids()) };
@@ -339,6 +400,7 @@ export function parse(text) {
         : /^on timeout\b.*,\s*meanwhile/i.test(head) ? 'a timer that lets the step go on is "after <duration>, meanwhile"'
         : /^after\b/i.test(head) ? '"after <duration>" needs ", meanwhile"; a timer that stops the step is "on timeout <duration>"'
         : /^on\b/i.test(head) ? EVENTS
+        : /^while\b/i.test(head) ? 'write "repeat:" with these steps under it, then "until <the opposite>" at the same indent as "repeat:"; put both under an "if" with this condition when it may not hold the first time'
         : 'unknown block; a sub-process is "group <Name>:"');
       kids(); return null;
     }
@@ -348,11 +410,11 @@ export function parse(text) {
     if (!pin) {
       if ((m = /^fail:\s*(.+)$/i.exec(head))) return { t: 'end', n: l.n, src: l.s, label: short(m[1]), error: true, pin: KEYWORD_ELEMENT.fail, at: 'end', ...noKids(l) };
       if (/^stop everything$/i.test(head)) return { t: 'end', n: l.n, src: l.s, label: 'Stopped', pin: KEYWORD_ELEMENT.stop, at: 'end', ...noKids(l) };
-      if ((m = /^wait for\s+(.+)$/i.exec(head))) return waiting(l, { t: 'task', n: l.n, src: l.s, label: short(`Wait for ${m[1].replace(/"/g, '')}`), message: messageIn(m[1]), pin: KEYWORD_ELEMENT.waitMessage, at: 'step', handlers: handlersOnly(l, kids()) });
-      if ((m = /^wait\s+(until\s+)?(.+)$/i.exec(head))) {
+      if ((m = /^wait for\s+(.+)$/i.exec(head)) && !passes(m[1])) return waiting(l, { t: 'task', n: l.n, src: l.s, label: short(`Wait for ${m[1].replace(/"/g, '')}`), message: messageIn(m[1]), pin: KEYWORD_ELEMENT.waitMessage, at: 'step', handlers: handlersOnly(l, kids()) });
+      if ((m = /^wait\s+(until\s+|for\s+(?!\d))?(.+)$/i.exec(head))) {
         const d = m[1] ? moment(m[2]) ?? due(m[2]) : clock(m[2]);
-        if (!m[1] && !d) bad(l, 'no duration, such as "wait 3 days"');
-        return waiting(l, { t: 'task', n: l.n, src: l.s, label: short(head), timer: d, pin: KEYWORD_ELEMENT.waitTimer, at: 'step', handlers: handlersOnly(l, kids()) });
+        if (!d && saysTime(m[2])) bad(l, NO_TIME);
+        return waiting(l, { t: 'task', n: l.n, src: l.s, label: short(head), ...soon(d, m[2], true), pin: KEYWORD_ELEMENT.waitTimer, at: 'step', handlers: handlersOnly(l, kids()) });
       }
       // "<name> = <value>": the process sets a variable, with no step's work in it
       if ((m = inWords(head)) && valueOf(named(m[2]))) { const out = join(m[1]); return { t: 'set', n: l.n, src: l.s, label: short(`Set ${m[1]}`), out, values: [{ name: out, value: fromNothing(valueOf(named(m[2])), out), n: l.n, src: l.s }], ...noKids(l, 'a value') }; }
@@ -363,7 +425,7 @@ export function parse(text) {
       if (/^retry\b/i.test(head)) bad(l, '"retry" goes under the step to try again, as "retry 3 times, 1 minute apart"');
       else if (/^until\b/i.test(head)) bad(l, '"until" goes right after its "repeat:" block, at the same indent as "repeat:"');
       else if (/^(else|if|when|for each|in parallel|any of|repeat|group|branch|on|after|every)\b/i.test(head)) bad(l, 'a block line ends with ":"');
-      else bad(l, `end each step with its element id in square brackets, or use a keyword${m ? '; a fixed text goes in double quotes' : ''}`);
+      else bad(l, `end each step with its element id in square brackets, or use a keyword${m ? '; a fixed text goes in double quotes' : ''}; a remark starts with "# "`);
       kids(); return null;
     }
     if (/^when\b/i.test(head)) { bad(l, 'the "when" line ends with ":"'); kids(); return null; }
@@ -377,7 +439,7 @@ export function parse(text) {
     if (!hs.length) return s;
     const inner = { ...s, handlers: [] };
     if (s.out || s.values || s.sets || hs.some((h) => h.meanwhile || h.kind === 'error')) return { t: 'block', n: l.n, src: l.s, label: s.label, steps: [inner], handlers: hs };
-    const arm = (k, steps) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+(timeout\s+)?/i, ''), timer: k.timer, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', steps });
+    const arm = (k, steps) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+(timeout\s+)?/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', steps });
     return { t: 'race', n: l.n, src: l.s, arms: [arm({ ...inner, event: s.label }, []), ...hs.map((h) => ({ ...arm(h, h.steps), cuts: true }))] };
   }
   function step(l, head, pin, bind) {
@@ -396,7 +458,7 @@ export function parse(text) {
   }
   // What is indented under a step: the values it takes, the results it keeps, its code, its form's fields, then handlers.
   function stepBody(l) {
-    const values = [], sets = [], shows = [], asks = [], picks = [], handlers = [];
+    const values = [], sets = [], shows = [], asks = [], picks = [], handlers = [], vague = [];
     let script, retry;
     while (i < lines.length && lines[i].ind > l.ind) {
       const k = lines[i]; let m;
@@ -408,7 +470,8 @@ export function parse(text) {
         script = body;
       } else if (/^retry\b/i.test(k.s) && !k.s.includes('=')) {
         i++;
-        const times = /^retry\s+(?:up to\s+)?(\d+|[a-z]+)\s+(?:more\s+)?times?\b(.*)$/i.exec(k.s), n = times && Number(COUNT[times[1].toLowerCase()] ?? times[1]), wait = times?.[2] ? duration(times[2]) : undefined;
+        const times = /^retry\s+(?:up to\s+)?(\d+|[a-z]+)\s+(?:more\s+)?times?\b(.*)$/i.exec(k.s), n = times ? Number(COUNT[times[1].toLowerCase()] ?? times[1]) : /^retry\s+once\b/i.test(k.s) ? 1 : /^retry\s+twice\b/i.test(k.s) ? 2 : saysTime(k.s) ? null : 3, late = times?.[2] ?? (n && /(?:after|every|,)\s*(.*)$/i.exec(k.s)?.[1]), wait = late && (duration(late) || saysTime(late)) ? duration(late) : undefined;
+        if (n && !times && !/^retry\s+(once|twice)\b/i.test(k.s)) vague.push('tried again 3 times for now, since no number is given');
         if (!n || wait === null) bad(k, 'write "retry <number> times, <duration> apart", as "retry 3 times, 1 minute apart"');
         else retry = { times: n, wait };
       } else if ((m = PICK.exec(k.s))) {
@@ -420,7 +483,10 @@ export function parse(text) {
       else if (!k.s.endsWith(':') && (m = /^"?([A-Za-z_$][^="]*?)"?\s*=\s*(.+)$/.exec(k.s)) && (/^(js:|"|[[{])/.test(m[2]) || !TAG.test(m[2]))) {
         i++;
         const value = valueOf(named(m[2]));
-        if (!value) bad(k, 'a value is "text" in double quotes, a number, a name the process holds, or js: <expression>');
+        // a text to read needs no quotes; other words may stand for something the process holds, so they are told instead of written
+        if (!value && /^(message|subject|body|text|title|note|comment|content|description|summary|reason)$/i.test(m[1].trim()) && /^[^"=[\]]+ [^"=[\]]+$/.test(m[2])) values.push({ name: m[1].trim(), value: valueOf(named(JSON.stringify(m[2]))), n: k.n, src: k.s });
+        else if (!value && /^[\p{L}][^"=[\]{}()]* [^"=[\]{}()]+$/u.test(m[2])) vague.push(`${m[1].trim()} = ${m[2]} (write the name of the value that is, or a fixed text in quotes)`);
+        else if (!value) bad(k, 'a value is "text" in double quotes, a number, a name the process holds, or js: <expression>');
         else values.push({ name: m[1].trim(), value, n: k.n, src: k.s });
       } else {
         const h = node(); if (!h) continue;
@@ -429,7 +495,7 @@ export function parse(text) {
         else bad(l, 'only values, results and "on …" handlers may be indented under a step');
       }
     }
-    return { handlers, ...(values.length ? { values } : {}), ...(sets.length ? { sets } : {}), ...(script ? { script } : {}), ...(retry ? { retry } : {}), ...(shows.length ? { shows } : {}), ...(asks.length ? { asks } : {}), ...(picks.length ? { picks } : {}) };
+    return { handlers, ...(vague.length ? { vague } : {}), ...(values.length ? { values } : {}), ...(sets.length ? { sets } : {}), ...(script ? { script } : {}), ...(retry ? { retry } : {}), ...(shows.length ? { shows } : {}), ...(asks.length ? { asks } : {}), ...(picks.length ? { picks } : {}) };
   }
   function only(l, list, ok, why) { const keep = list.filter(ok); if (keep.length < list.length) bad(l, why); return keep; }
   function handlersOnly(l, list) {
@@ -454,9 +520,10 @@ export function parse(text) {
   // outside "wait for first of", an "on <event>" handler names its element
   function settle(h) {
     // "on reminder timer 3 days" says a timer in other words
-    if (h.kind === 'event' && !h.pin && h.timer && (h.timer.date || h.timer.name || /\b(timer|timeout|deadline|reminder)\b/i.test(h.event) || /^(\d+|an?|[a-z]+) (minute|hour|day|week|month)s?$/i.test(h.message))) Object.assign(h, { kind: 'timer', event: h.message });
-    if (h.kind === 'event' && !h.pin) errors.push(`line ${h.n} "${h.src}": ${EVENTS}`);
-    else if (!h.pin) h.pin = handlerElement(h);
+    if (h.kind === 'event' && !h.pin && h.timer && (h.soon || h.timer.date || h.timer.name || /\b(timer|timeout|deadline|reminder)\b/i.test(h.event) || /^(\d+|an?|[a-z]+) (minute|hour|day|week|month)s?$/i.test(h.message))) Object.assign(h, { kind: 'timer', event: h.message });
+    // an event of no kind given is a message, and the user is asked what sends it
+    if (h.kind === 'event' && !h.pin) h.kind = 'message';
+    if (!h.pin) h.pin = handlerElement(h);
     return h;
   }
   // "return price, saved" under the end of the process: what whoever started it gets back
@@ -509,8 +576,10 @@ export function parse(text) {
     const said = p.starts.filter((s) => s.takes.length), names = said[0]?.takes.map((x) => x.name);
     if (said.length === 1) for (const s of p.starts) if (!s.takes.length) { if (/TimerEventDefinition/.test(s.pin)) s.without = names; else s.takes = said[0].takes.map((x) => ({ ...x })); }
   }
+  // of several with no time given, a reminder comes before a deadline
+  const first = (x) => (x.meanwhile ? 0 : /remind|nudge|follow|chase/i.test(x.event) ? 1 : 2);
   // every handler, now that its place is known
-  const walk = (list) => { for (const k of list) { if (isHandler(k)) settle(k); for (const x of ['steps', 'handlers']) if (k[x]) walk(k[x]); k.branches?.forEach(walk); k.arms?.forEach((a) => walk(a.steps)); } };
+  const walk = (list) => { for (const k of list) { if (isHandler(k)) settle(k); [...(k.handlers ?? []), ...(k.t === 'race' ? k.arms : [])].filter((x) => x.soon && !x.timer.cycle).sort((a, b) => first(a) - first(b)).forEach((x, n) => { x.timer = `P${n + 1}D`; }); for (const x of ['steps', 'handlers']) if (k[x]) walk(k[x]); k.branches?.forEach(walk); k.arms?.forEach((a) => walk(a.steps)); } };
   paths.forEach((p) => walk(p.steps)); walk(anywhere);
   return { paths, anywhere, errors, events, arrive, spelled, typed: typed.map(([n, t]) => [join(latin(n)), t]) };
 }

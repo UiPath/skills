@@ -95,6 +95,22 @@ export const drops = (steps) => steps.some((s) =>
   || s.arms?.some((a) => (a.cuts && !a.rejoins && !ended(a.steps)) || drops(a.steps))
   || s.handlers?.some((h) => h.interrupting && (!ended(h.steps) || drops(h.steps))));
 const lasts = (iso) => { const m = /^P(T?)(\d+)([SMHD])$/.exec(iso); return m ? Number(m[2]) * { S: 1, M: 60, H: 3600, D: 86400 }[m[3]] : 0; };
+const IN_REPEAT = (k) => {
+  const race = k.t === 'repeat' && k.steps.find((s) => s.t === 'race'), waits = (race?.arms ?? []).filter((a) => typeof a.timer === 'string').map((a) => [a, lasts(a.timer)]);
+  return { race, never: waits.filter(([, d]) => waits.some(([b, e]) => e < d && !ended(b.steps))).map(([a]) => a) };
+};
+// A deadline among the waits of a "repeat:" starts again each time round. One that only sets values, or ends there, means the
+// same as a deadline on all of the "repeat:", so it is put there.
+export function overall(list) {
+  list.forEach((k, i) => {
+    for (const x of ['steps', 'handlers']) if (k[x]) overall(k[x]);
+    k.branches?.forEach(overall); k.arms?.forEach((a) => overall(a.steps));
+    const { race, never } = IN_REPEAT(k), out = never.filter((a) => !a.pin || /TimerEventDefinition/.test(a.pin)).filter((a) => ended(a.steps) || (a.steps.length && a.steps.every((s) => s.t === 'set')));
+    if (!out.length || out.length < never.length || race.arms.length - out.length < 2) return;
+    race.arms = race.arms.filter((a) => !out.includes(a));
+    list[i] = { t: 'block', n: k.n, src: k.src, label: race.arms[0].event.replace(/^./, (c) => c.toUpperCase()), steps: [k], handlers: out.map((a) => ({ t: 'handler', n: a.n, src: a.src, kind: 'timer', event: a.event, timer: a.timer, soon: a.soon, pin: 'bpmn:BoundaryEvent|bpmn:TimerEventDefinition', at: 'boundary', anywhere: false, meanwhile: false, steps: a.steps })) };
+  });
+}
 // A line that comes after every path before it has ended can never run.
 export function unreachable(list, errors = []) {
   const steps = list.filter((k) => k.t !== 'handler');
@@ -102,15 +118,14 @@ export function unreachable(list, errors = []) {
   if (cut >= 0) { const k = steps[cut + 1]; errors.push(`line ${k.n} "${k.src ?? k.label ?? k.t}": nothing reaches this line, because every path before it has ended`); }
   for (const k of list) {
     // the first of several waits in a "repeat:" starts every one of them again, so a longer one that is to end it never comes
-    const race = k.t === 'repeat' && k.steps.find((s) => s.t === 'race'), waits = (race?.arms ?? []).filter((a) => typeof a.timer === 'string').map((a) => [a, lasts(a.timer)]);
-    for (const [a, d] of waits) if (waits.some(([b, e]) => e < d && !ended(b.steps))) errors.push(`line ${a.n} "${a.src}": the "repeat:" starts this wait again each time, so it never ends. Put the "repeat:" in a "group <Name>:" and this under the group, as "on timeout ${(/(\d+|an?|[a-z]+) (second|minute|hour|day|week|month)s?/i.exec(a.src) ?? ['<duration>'])[0]}:"`);
+    for (const a of IN_REPEAT(k).never) errors.push(`line ${a.n} "${a.src}": the "repeat:" starts this wait again each time, so it never ends. Put the "repeat:" in a "group <Name>:" and this under the group, as "on timeout ${(/(\d+|an?|[a-z]+) (second|minute|hour|day|week|month)s?/i.exec(a.src) ?? [a.event.replace(/^(on\s+)?timeout\s*/i, '') || 'deadline'])[0]}:"`);
     if (k.t === 'repeat' && k.untilAt && ended(k.steps)) errors.push(`line ${k.untilAt.n} "${k.untilAt.src}": nothing reaches this check, because every path in the "repeat:" body ends`);
     for (const x of ['steps', 'handlers']) if (k[x]) unreachable(k[x], errors);
     k.branches?.forEach((b) => unreachable(b, errors)); k.arms?.forEach((a) => unreachable(a.steps, errors));
   }
   return errors;
 }
-export const checkOutline = (ir, CAT, available) => [...resolveTags([...ir.starts, ...all(ir)].filter((k) => k.pin), CAT, available), ...ir.starts.filter((s) => s.takes.length && s.target && (/Timer/.test(s.target.def ?? ''))).map((s) => `line ${s.n} "${s.src}": only a start by hand or by a call takes values. What the event brings is read by its name, with no "take" line`), ...ir.paths.flatMap((p) => unreachable(p.steps)), ...unreachable(ir.anywhere)];
+export const checkOutline = (ir, CAT, available) => { for (const p of ir.paths) overall(p.steps); return [...resolveTags([...ir.starts, ...all(ir)].filter((k) => k.pin), CAT, available), ...ir.starts.filter((s) => s.takes.length && s.target && (/Timer/.test(s.target.def ?? ''))).map((s) => `line ${s.n} "${s.src}": only a start by hand or by a call takes values. What the event brings is read by its name, with no "take" line`), ...ir.paths.flatMap((p) => unreachable(p.steps)), ...unreachable(ir.anywhere)]; };
 
 // every node of the process, at any depth: branches, loop and block bodies, handler paths, race arms
 export const flat = (steps, acc = []) => { for (const s of steps) { acc.push(s); s.arms?.forEach((a) => { if (s.t === 'race') acc.push(a); flat(a.steps, acc); }); s.branches?.forEach((b) => flat(b, acc)); if (s.steps) flat(s.steps, acc); s.handlers?.forEach((h) => { acc.push(h); flat(h.steps, acc); }); } return acc; };

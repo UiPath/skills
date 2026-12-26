@@ -119,6 +119,7 @@ Work through the open steps with the user in normal conversation, and do step 3 
 
 - **They name something that exists:** put it on the step's line.
 - **They want a new one:** make it with the skill that owns it (the step's `newOneFrom`), then put it on the step's line. It goes in the process's own solution. All but another Maestro process have to be [deployed first](references/bpmn-runtime.md#http-and-orchestrator-work).
+- **They leave a decision to you, such as "use your best judgment":** settle it in the process, as an `if` or a few lines of `js:` in a `BPMN.ScriptTask`, and say in one sentence which rule you wrote. Never leave that step open.
 
 **Message:** before you create or deploy anything on the tenant, send this, filled in by you, and wait for a yes.
 
@@ -129,7 +130,7 @@ before making something new:
 
 ## Pseudocode
 
-Include everything the request says or plainly implies: waits, deadlines, reminders, cancellations, failures, parallel work. Keep the request's own words, two to five per step, and its language: also for names, values and the buttons a person presses.
+Include everything the request says or plainly implies: waits, deadlines, reminders, cancellations, failures, parallel work. Keep the request's own words, two to five per step, and its language: also for names, values and the buttons a person presses. A formula, a web address or a text it gives goes under its step right away, as `js:`, `url =` or `message =`.
 
 ```text
 when invoice received by email [Intsvc.EventTrigger]:       # always first, and no step receives it again
@@ -182,9 +183,9 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first, and 
           open Jira ticket [Intsvc.ActivityExecution]
 ```
 
-That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path, except an `on` that only sets a value the later steps read: `on error:` with `score = 0` under it goes on with the next step. An `on` line at the left margin covers the whole process.
+That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path, except an `on` that only sets values: `on error:` with `score = 0` under it goes on with the next step. An `on` line at the left margin covers the whole process.
 
-A schedule is said in English with its time in UTC: `when every Monday to Friday at 07:30 [bpmn:StartEvent|bpmn:TimerEventDefinition]:`, `on the last working day of the month at 18:00`, `every hour between 9:00 and 17:00`. Never pick a day or time the request doesn't give: write `when payroll day arrives`, and the user is asked for it. Only when the request has a second way to start does a second `when` line follow the first; the steps go under the last, or under each when they differ.
+A schedule is said in English with its time in UTC: `when every Monday to Friday at 07:30 [bpmn:StartEvent|bpmn:TimerEventDefinition]:`, `on the last working day of the month at 18:00`, `every hour between 9:00 and 17:00`. Never pick a day or time the request doesn't give: write `when payroll day arrives`, and the user is asked for it. The same goes for a deadline, a reminder or a wait: `on timeout reply deadline:`. Only when the request has a second way to start does a second `when` line follow the first; the steps go under the last, or under each when they differ.
 
 A message with a name of its own keeps it, in quotes, where it is sent and where it is waited for: `tell warehouse "order-ready" [Maestro.SendMessageEvent]`, `wait for "order-ready"`. Under one between two Maestro processes, on each side, `reference = <a value both know>` says which case it is about.
 
