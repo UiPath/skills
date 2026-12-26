@@ -391,7 +391,7 @@ Both are positional: `<PROJECT_DIR>` holds `project.json`; `<OUTPUT_DIR>` must e
 - `--shared-libraries`: host shared libraries; without one, `No accessible shared (host) libraries feed was found.`
 - `--feed-id <UUID>`: the specified feed.
 
-Invalid package/destination combinations are refused before upload with `The selected destination does not accept <Type> packages.` and `Instructions` lists the destinations that do — re-run with one of them. A library or test package sent to `--personal-workspace` is refused this way. The Orchestrator package ID is project `name`, shown as `Id` by `uip or packages list --output json`; `uip tm testcases link-automation` uses it as `--package-name`, while `uip or processes create` uses it as `--package-key` with `--package-version`.
+Invalid package/destination combinations are refused before upload with `The selected destination does not accept <Type> packages.` and `Instructions` lists the destinations that do — re-run with one of them. The Orchestrator package ID is [`Name` in `project.uiproj`](environment-setup.md#name-description-and-main-workflow), shown as `Id` by `uip or packages list --output json`; `uip tm testcases link-automation` uses it as `--package-name`, while `uip or processes create` uses it as `--package-key` with `--package-version`.
 
 A test package includes only test cases whose `project.json` `fileInfoCollection` entry has `"editingStatus": "Publishable"`. With none, upload fails `A testing project should contain at least one entry point.` (`errorCode` 2006). Marking cases Publishable is the user's decision; see [testing-guide.md § project.json Registration](testing-guide.md#projectjson-registration). There is no `uip or packages publish`; use `uip rpa publish`.
 
