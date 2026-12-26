@@ -208,6 +208,8 @@ Use `Data.OrchestratorUrl` for the deployment overview and `Data.FolderUrl` for 
 
 Newer CLIs check after install that the deployment folder has a runtime for unattended jobs of RPA processes, test cases, and MCP servers. A missing runtime appears in `Data.Warnings` while deploy succeeds: do not redeploy; assign a machine to the folder. See [Folder runtime check](deploy-folder-runtimes.md).
 
+The CLI does not check who the jobs run as. Without a robot account or a user with unattended rights in the folder, unattended jobs are refused although the deploy reports success. After a deploy to a folder outside a Personal Workspace, run the check in [Who the jobs run as](deploy-folder-runtimes.md#who-the-jobs-run-as) before you say the automation is ready.
+
 ### A deploy that stops in `Draft`
 
 `Draft` means installation never completed, usually because validation rejected a virtual resource without `value`, a conflict, or a missing folder. Nothing advances it on its own, and it cannot be activated: `deploy activate` fails. It may briefly be `Draft` before `InProgress`; one remaining after command return or wait is abnormal.
