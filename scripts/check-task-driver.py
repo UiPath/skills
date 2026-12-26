@@ -758,7 +758,7 @@ def main(argv: list[str]) -> int:
             "arrives through agent.plugins, which is what selects the generation under\n"
             "test — a copy in the working directory feeds a preview-arm run the shipped\n"
             "v1 guidance. Drop the entry (delete the `sandbox:` block if it becomes\n"
-            "empty). See \"Arm neutrality\" in tests/tasks/uipath-maestro-bpmn/README.md."
+            "empty). See \"Rules for prompts\" in tests/tasks/uipath-maestro-bpmn/README.md."
         )
         print()
 

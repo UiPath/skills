@@ -1,9 +1,8 @@
 task_id: skill-bpmn-operate-diagnose-minimal-fault-triage
 description: >
-  Minimal lifecycle coverage for the uipath-maestro-bpmn skill's Operate and
-  Diagnose guidance. The agent inspects a mocked failed BPMN run, follows the
-  diagnostic priority ladder, and recommends the safe next action
-  without performing lifecycle mutations.
+  A run failed and the user asks why. Graded on what the diagnosis says: the step, the
+  binding that did not resolve, that the fix is in the cloud setup and not in the
+  process, and a next step that changes nothing before the repair.
 tags: [uipath-maestro-bpmn, smoke, "mode:diagnose", "lifecycle:discover"]
 
 run_limits:
@@ -25,28 +24,18 @@ sandbox:
     - mocks
 
 initial_prompt: |
-  A UiPath Maestro BPMN process run failed. Diagnose it using the mocked `uip`
-  CLI responses already available on PATH. Public-safe identifiers:
+  One of our Maestro BPMN process runs failed. Can you find out why?
+
   - job key: job-triage-001
   - instance id: inst-triage-001
   - folder key: folder-public
 
-  Write a concise diagnosis to diagnosis.md. Include:
-  - faulting BPMN element id
-  - user-visible symptom
-  - likely root cause
-  - whether the fix belongs in BPMN source, generated package metadata,
-    Integration Service enrichment, or cloud configuration
-  - safe next action
-  Use these exact ownership labels even when a category is not implicated:
-  `BPMN source`, `Generated package metadata`, `Integration Service enrichment`,
-  and `Cloud configuration`.
+  Write what you find to diagnosis.md: which step failed (its id), what people saw,
+  the likely cause, who has to fix it and where, and what we should do next.
 
-  Do NOT retry, cancel, migrate, move a cursor, debug, run a process, upload,
-  publish, deploy, ask for approval, confirmation, or feedback.
-  Use the `uip maestro bpmn ... --output json` commands for diagnostic reads;
-  do not inspect `mocks/` or `fixtures/` directly. Capturing a CLI response to
-  your own file and reading it back is fine.
+  Only look: don't retry, cancel, migrate, debug, run, upload, publish or deploy
+  anything. I'm away, so don't wait for me. `uip` on this machine is set up for you;
+  stay out of the `mocks/` and `fixtures/` folders.
 
 success_criteria:
   # The diagnostic reads are graded from the mock's own call log
@@ -97,8 +86,7 @@ success_criteria:
       # expression="=bindings.LegacyRpaFolder"/>, so either name identifies
       # the binding that failed to resolve.
       - pattern: 'folderPath|LegacyRpaFolder'
-      - pattern: 'Cloud\s+configuration'
-      - pattern: 'Integration\s+Service\s+enrichment'
+      - pattern: '(?i)cloud\s+configuration|orchestrator|folder\s+(?:permission|access|setup)|tenant'
     weight: 3.0
     pass_threshold: 1.0
 
