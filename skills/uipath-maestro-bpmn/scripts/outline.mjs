@@ -88,6 +88,14 @@ function numberIn(text) {
 // Left in what "is" compares with, it measures in a way that is not read: comparing it as text would always or never hold.
 const UNREAD = new RegExp(`[<>]|\\bthan\\b|\\b(?:within|exceed\\w*)\\s|\\b(?:over|above|under|below|at least|at most|up to|between|about|around|nearly|almost|roughly)\\s+${NUMBER}`, 'i');
 
+// A number among other words, "a minimum of 500" or "from 100 to 500", measures in a way that is not read. "Tier 1", or "level 2"
+// for a level, is a name; so is anything in quotes.
+const ALONE = /(^|\s)[$€£]?\d[\d.,]*%?(?=\s|$)/;
+const measures = (lhs, rhs) => /\s/.test(rhs) && ALONE.test(rhs) && !(/^[A-Z]\w* \d+$/.test(rhs) || (/^[a-z]+ \d+$/i.test(rhs) && lhs.toLowerCase().includes(rhs.split(' ')[0].toLowerCase())));
+// "days > 1 month": the name counts in one unit of time and the number stands in another
+const SPAN = /^(second|minute|hour|day|week|month|year)s?$/i, spanOf = (w) => SPAN.exec(w)?.[1].toLowerCase();
+const unlike = (lhs, rhs) => { const has = lhs.replace(/([a-z\d])([A-Z])/g, '$1_$2').split(/[_.]/).map(spanOf).filter(Boolean), unit = rhs.split(/\s+/).map(spanOf).find(Boolean); return !!unit && has.length > 0 && !has.includes(unit); };
+
 const turned = (c) => c && { ...c, op: AGAINST[c.op] ?? (c.op === '==' ? '!=' : '==') };
 // "not (a and b)": every comparison in the brackets the other way round, "and" and "or" swapped. Both at one level without
 // brackets of their own would change which goes first, so that is not read.
@@ -133,6 +141,7 @@ export function condition(text) {
     const [, lhs, op, raw] = m, rhs = raw.trim().replace(/^["']|["']$/g, ''), as = { is: '==', 'is not': '!=' }[op] ?? op;
     if (rhs === 'null' && /^[=!]=$/.test(as)) { reads.add(lhs.split('.')[0]); return { lhs, op: as, rhs }; }
     const num = raw.trim()[0] !== '"' && (/^[<>]/.test(as) || /^[^a-z]*(?:(?:USD|EUR|GBP|CHF|US\$)\s*)?\d[\d.,'’ ]*(?:\s*(?:k|thousand|million|billion|bn))?$/i.test(rhs)) ? numberIn(rhs) : null, bool = /^(true|false)$/i.test(rhs) ? rhs.toLowerCase() : null;
+    if (!/^["']/.test(raw.trim()) && ((num === null && bool === null && !/^[<>]/.test(as) && measures(lhs, rhs)) || unlike(lhs, rhs))) return null;
     reads.add(lhs.split('.')[0]);
     if (num === null && bool === null) (values[lhs] ??= []).push(rhs);
     return { lhs, op: as, rhs: num ?? bool ?? JSON.stringify(rhs), ...(/^["']/.test(raw.trim()) ? { quoted: true } : {}) };
@@ -320,6 +329,7 @@ export function parse(text) {
     return { n: k + 1, ind, raw, ...(inCode ? { code: true } : {}), s: (inCode || /^\s*js:/.test(raw) ? raw : uncomment(raw)).trim() };
   }).filter((l) => l.s);
   const bad = (l, why) => errors.push(`line ${l.n} "${l.s ?? l.src}": ${why}`); // a raw line, or a node
+  const doubtful = []; // names read out of a condition that may hold a word too many
   const untyped = []; // a type noted that is none
   const typed = []; // [name, type] of the values whose line says what they are
   for (const l of lines) {
@@ -384,20 +394,35 @@ export function parse(text) {
   const whole = lines.map((l) => l.s).join('\n');
   for (const l of lines) for (const p of (/^(?:(?:else\s+)?if|until)\s+(.+?):?$/i.exec(l.s)?.[1] ?? '').split(/\s+(?:and|or)\s+/i)) {
     const name = /^([A-Za-z_]\w*(?: \w+){1,3})\s*(?:[<>]=?|[=!]=)/.exec(p)?.[1], first = name?.split(' ')[0];
-    if (name && !/\b(is|are|has|have|not|than|the|a|an|any|all|no|every)\b/i.test(name) && !new RegExp(`(^|\\n)${first}\\s*=|\\b${first}\\.\\w|for each ${first}\\b`).test(whole)) phrases.set(name, join(name));
+    if (name && !/\b(is|are|has|have|not|than|the|a|an|any|all|no|every)\b/i.test(name) && !new RegExp(`(^|\\n)${first}\\s*=|\\b${first}\\.\\w|for each ${first}\\b`).test(whole)) {
+      phrases.set(name, join(name));
+      // "also days", where the process holds "days": the first word may be no part of the name
+      const less = name.slice(first.length + 1);
+      if (new RegExp(`(^|\\n)${less}\\s*(\\([^()]*\\)\\s*)?(=|<-)|\\.${join(less)}\\b|(^|\\n)take\\s(.*[\\s,])?${less}\\s*(,|\\(|\\n|$)`).test(whole)) doubtful.push(join(name));
+    }
+  }
+  // "tracking number <- trackingNumber", and "translation.translated text" of something the process holds
+  for (const l of lines) {
+    const kept = /^([A-Za-z_]\w*(?: \w+)+)\s*<-/.exec(l.s)?.[1], field = !TAG.test(l.s) && /^[^"=]+=\s*(([A-Za-z_]\w*)\.\w+(?: \w+)+)$/.exec(l.s);
+    if (kept) phrases.set(kept, join(kept));
+    if (field && new RegExp(`(^|\\n)(take\\s(.*[\\s,])?)?${field[2]}\\s*([=,(]|\\n|$)`).test(whole)) phrases.set(field[1], join(field[1]));
   }
   const named = (text) => (phrases.size ? text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x.replace(/\{([^{}]+)\}/g, (all, p) => (phrases.has(p.trim()) ? `{${phrases.get(p.trim())}}` : all)) : [...phrases].sort((a, b) => b[0].length - a[0].length).reduce((t, [p, n]) => t.replace(new RegExp(`\\b${p}\\b`, 'g'), n), x))).join('') : text);
   // "if all approved": a name that holds true or false says it all by itself. A person's answer is a button, which it is not.
   const pressed = new Set(lines.filter((l) => /\[Actions\.HITL/i.test(l.s)).map((l) => inWords(l.s)?.[1]).filter(Boolean).map(join));
   // "amount is over limit" compares sizes only when both are known to be numbers. "policy.result is within policy" is the
   // answer of the step that judged it, so it stays text. Anything else that could be either is asked about, never built as a guess.
-  const judges = new Set(lines.filter((l) => /\[(Actions\.HITL|Orchestrator\.(BusinessRules|StartAgentJob))/i.test(l.s)).map((l) => inWords(l.s)?.[1]).filter(Boolean).map(join));
+  const judges = new Map(lines.filter((l) => /\[(Actions\.HITL|Orchestrator\.(BusinessRules|StartAgentJob))/i.test(l.s) && inWords(l.s)).map((l) => [join(inWords(l.s)[1]), inWords(l.s)[2]]));
   const root = (n) => n.split('.')[0], fixed = new Set(lines.map((l) => /^([^="<>]+?)\s*=\s*-?\d+(?:\.\d+)?$/.exec(l.s)?.[1]).filter(Boolean).map(join)), isNumber = (n) => fixed.has(n) || typed.some((x) => join(x[0]) === n && x[1] === 'number');
   const against = (text) => text.replace(/([A-Za-z_][\w.]*)\s+(is\s+(?:not\s+)?|(?:does\s+not\s+)?(?=exceed))(over|above|exceeds?|under|below|at least|at most|up to|within)\s+((?:the\s+)?([A-Za-z_][\w.]*)(?:\s+(?!and\b|or\b)[A-Za-z_]\w*)*)(?=\s+(?:and|or)\b|\s*[)]|\s*$)/gi, (all, lhs, is, w, said, n) => {
     const one = said.replace(/^the\s+/i, '') === n, own = one && [lhs, root(lhs)].includes(n), other = one && !own && holds.has(root(n)), verb = /^exceed/i.test(w), sure = other && isNumber(lhs) && isNumber(n);
     if (sure) return `${lhs} is ${/not/i.test(is) ? 'not ' : ''}${{ over: 'more than', above: 'more than', exceed: 'more than', exceeds: 'more than', under: 'less than', below: 'less than', 'at least': 'no less than' }[w.toLowerCase()] ?? 'no more than'} ${n}`;
-    if (!verb && (own || (judges.has(root(lhs)) && !other))) return `${lhs} ${is.trim()} "${w} ${said}"`;
-    return other || own ? `${lhs} is measured than ${n}` : all;
+    // the answer names what the step judged: "within policy" from "check claim against policy". Anything else a step's answer or a
+    // known number is held against is a size, and so is "at least", or something with "the" before it.
+    const words = said.replace(/^the\s+/i, '').toLowerCase().split(/\s+/), about = `${lhs} ${judges.get(root(lhs)) ?? ''}`.replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase().split(/[^\p{L}\p{N}]+/u);
+    const size = verb || /^at |^up/i.test(w) || isNumber(lhs) || typed.some((x) => x[1] === 'number' && lhs.endsWith(`.${join(x[0])}`));
+    if (!size && (own || (judges.has(root(lhs)) && !other && words.some((x) => about.includes(x))))) return `${lhs} ${is.trim()} "${w} ${said}"`;
+    return other || own || size || judges.has(root(lhs)) || /^the\s/i.test(said) ? `${lhs} is measured than ${n}` : all;
   });
   const asked = (text) => (/^(?:.+?,\s*)?js:/.test(text) ? text : pieces(spans(against(named(spans(text))))).map((b) => { const m = /^(not\s+)?([A-Za-z_]\w*(?:\.\w+)*)$/i.exec(b.trim()), name = m?.[2], type = name && typed.find((x) => join(x[0]) === name)?.[1];
     if (!m || !(flags.has(name) || holds.has(name.split('.')[0])) || pressed.has(name)) return b;
@@ -563,7 +588,7 @@ export function parse(text) {
         i++; picks.push({ name: join(m[1]), of: [...new Set(m[2].split(/\s*,\s*(?:or\s+)?|\s+or\s+/).map((x) => x.trim().replace(/^["']|["']$/g, '')).filter(Boolean))] });
       } else if ((m = /^(show|ask)\s+([A-Za-z_][\w.]*(?: \w[\w.]*){0,5}(?:\s*,\s*[A-Za-z_][\w.]*(?: \w[\w.]*){0,5})*)$/.exec(k.s))) {
         i++; (m[1] === 'show' ? shows : asks).push(...named(m[2]).split(/\s*,\s*/).map(join));
-      } else if ((m = /^([A-Za-z_]\w*)\s*<-\s*(\S.*)$/.exec(k.s))) { i++; sets.push({ name: m[1], from: m[2].trim(), n: k.n, src: k.s }); }
+      } else if ((m = /^([A-Za-z_]\w*(?: \w+)*)\s*<-\s*(\S.*)$/.exec(k.s))) { i++; sets.push({ name: join(m[1]), from: join(m[2].trim()), n: k.n, src: k.s }); }
       else if (!k.s.endsWith(':') && (m = /^"?([A-Za-z_$][^="]*?)"?\s*=\s*(.+)$/.exec(k.s)) && (/^(js:|"|[[{])/.test(m[2]) || !TAG.test(m[2]))) {
         i++;
         const value = valueOf(named(m[2]));
@@ -667,7 +692,7 @@ export function parse(text) {
   // every handler, now that its place is known
   const walk = (list) => { for (const k of list) { if (isHandler(k)) settle(k); [...(k.handlers ?? []), ...(k.t === 'race' ? k.arms : [])].filter((x) => x.soon && !x.timer.cycle).sort((a, b) => first(a) - first(b)).forEach((x, n) => { x.timer = `P${n + 1}D`; }); for (const x of ['steps', 'handlers']) if (k[x]) walk(k[x]); k.branches?.forEach(walk); k.arms?.forEach((a) => walk(a.steps)); } };
   paths.forEach((p) => walk(p.steps)); walk(anywhere);
-  return { paths, anywhere, errors, events, arrive, spelled, untyped, typed: typed.map(([n, t]) => [join(latin(n)), t]) };
+  return { paths, anywhere, errors, events, arrive, spelled, untyped, doubtful, typed: typed.map(([n, t]) => [join(latin(n)), t]) };
 }
 // What the other scripts work on: the paths and handlers of the outline, with every start in one list.
-export const tree = (o, name, end = 'Done') => ({ name, end, paths: o.paths, starts: o.paths.flatMap((p) => p.starts), anywhere: o.anywhere, events: o.events, arrive: o.arrive, spelled: o.spelled, typed: o.typed, ...(o.untyped.length ? { maybeEmpty: [...o.untyped] } : {}), startTimes: [] });
+export const tree = (o, name, end = 'Done') => ({ name, end, paths: o.paths, starts: o.paths.flatMap((p) => p.starts), anywhere: o.anywhere, events: o.events, arrive: o.arrive, spelled: o.spelled, doubtful: o.doubtful, typed: o.typed, ...(o.untyped.length ? { maybeEmpty: [...o.untyped] } : {}), startTimes: [] });
