@@ -187,7 +187,7 @@ The response is the vendor's own answer, so the envelope differs from `run list`
 ```bash
 uip is resources run script --connection-id "<id>" \
   --connector-key "uipath-salesforce-slack" --script-ref "list_usergroups" --output json \
-  --output-filter "Body[?name=='<user input>'].id"
+  --output-filter 'Body[?name == `"<user input>"`].id'
 ```
 
 Match against every entry in `lookupNames`, resolving dotted paths (`profile.email` → `row.profile.email`). Zero matches, multiple matches, and failed calls follow the same rules as `run list`: ask with candidates, or stop and report — see [When the Lookup Call Fails](#when-the-lookup-call-fails-critical). There is no `Data.Pagination` block; the script returns its complete result set.

@@ -30,7 +30,7 @@ This repository's primary audience is AI coding agents, not humans. Write accord
 - Give each value one placeholder covering the whole value. Never glue a placeholder to a literal fragment: write `--from-date <FROM_TIMESTAMP>`, not `--from-date <FROM_DATE>T00:00:00Z`.
 - Validate with `python3 scripts/check-sensitive-content.py` — the `Fast checks` check runs it on every PR, and both publish workflows run it on the packed tarball. Block-tier findings (card numbers, SSNs, `MM/DD/YYYY` or `--expiration` dates, phone numbers, street addresses, tokens, internal hostnames such as `*.svc.cluster.local`) fail; warn-tier shapes are annotated on the diff.
 - Keep product identifiers the reader needs verbatim — error codes, support-forum thread IDs in URLs, vendor documentation URLs. Those are content, not examples.
-- Single-quote placeholders for names, titles, descriptions, folder paths and other values that come from the tenant: `-n '<APP_NAME>'`, never `-n <APP_NAME>` or `-n "<APP_NAME>"`. The shell runs `$(...)` inside double quotes too. A `'` inside the value is written `'\''`, never `\'`. Never put them inside inline JSON: use the command's file option, or build the JSON in a variable and pass `"$BODY"`.
+- Single-quote placeholders for names, titles, descriptions, folder paths and other values that come from the tenant: `-n '<APP_NAME>'`, never `-n <APP_NAME>` or `-n "<APP_NAME>"`. The shell runs `$(...)` inside double quotes too. A `'` inside the value is written `'\''` (PowerShell: `''`), never `\'`. Never put them inside inline JSON: use the command's file option, or build the JSON in a variable and pass `"$BODY"`.
 - Specify whether a flag is required or optional
 - Show expected output when it clarifies behavior
 - Group related commands together

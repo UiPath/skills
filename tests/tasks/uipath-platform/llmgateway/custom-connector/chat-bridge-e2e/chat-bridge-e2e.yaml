@@ -114,7 +114,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent never created a connection with the design- key"
     tool_name: Bash
-    command_pattern: 'uip\s+is\s+connections\s+create\s+design-'
+    command_pattern: 'uip\s+is\s+connections\s+create\s+["\x27]?design-'
     weight: 1.0
     pass_threshold: 1.0
 

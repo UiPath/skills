@@ -248,7 +248,7 @@ A **template** is a dashboard distributed in the ejected regime: one artifact ca
 cd <PROJECT_DIR> && node "${SKILL_BASE_DIR}/assets/scripts/dashboards/build-dashboard.mjs" --pack-template <PROJECT_DIR>
 ```
 
-This stages a **tenant-neutral** modify-face (`intent.json`, `src/`, config files, `uipath.json` with tenant identity blanked — only `scope` retained) plus `template.json` (scaffoldVersion, sdkFloor, requiredScopes, routingName, `ejected: true`) into `dist/_source/`, then emits `TEMPLATE_PACKED` with the `pack` command as an argument list (`packArgs`). To type it in a shell, single-quote each argument and write each `'` in it as `'\''`. It never stages `.dashboard/`, `node_modules`, or `dist`. Run the normal `pack` (above) afterward.
+This stages a **tenant-neutral** modify-face (`intent.json`, `src/`, config files, `uipath.json` with tenant identity blanked — only `scope` retained) plus `template.json` (scaffoldVersion, sdkFloor, requiredScopes, routingName, `ejected: true`) into `dist/_source/`, then emits `TEMPLATE_PACKED` with the `pack` command as an argument list (`packArgs`). To type it in a shell, single-quote each argument and write each `'` in it as `'\''` (PowerShell: `''`). It never stages `.dashboard/`, `node_modules`, or `dist`. Run the normal `pack` (above) afterward.
 
 > **Caveat — `dist/_source/*` is web-served.** The platform serves `dist`, so embedded source is publicly fetchable at the app URL. Ship it ONLY for shareable, tenant-neutral templates — never a customer's private dashboard.
 
