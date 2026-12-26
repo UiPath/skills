@@ -161,7 +161,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   }
   for (const s of all(ir)) for (const x of s.values ?? []) { const t = s.uses?.takes?.[x.name]?.type; if (x.value.name && !x.value.name.includes('.') && t && !types.has(x.value.name)) types.set(x.value.name, t); }
   for (const s of all(ir)) for (const x of [...(s.values ?? []).flatMap((x) => valueReads(x.value)), ...(s.shows ?? [])]) if (x.includes('.') && !types.has(x.split('.')[0])) types.set(x.split('.')[0], 'object');
-  for (const s of all(ir)) if (s.t === 'set' && !types.has(s.out)) { const x = s.values[0].value, t = x.type ?? (x.name ? types.get(x.name) : x.parts ? 'string' : x.lit == null ? undefined : Array.isArray(x.lit) ? 'array' : typeof x.lit); if (t) types.set(s.out, t); }
+  for (const s of all(ir)) if (s.t === 'set' && !types.has(s.out)) { const x = s.values[0].value, t = x.type ?? (/^[[{]/.test(x.js ?? '') ? (x.js[0] === '[' ? 'array' : 'object') : null) ?? (x.name ? types.get(x.name) : x.parts ? 'string' : x.lit == null ? undefined : Array.isArray(x.lit) ? 'array' : typeof x.lit); if (t) types.set(s.out, t); }
   for (const s of all(ir)) if (s.t === 'set') { const x = s.values[0].value.name; if (x && !x.includes('.') && !types.has(x) && types.has(s.out)) types.set(x, types.get(s.out)); }
   for (const s of all(ir)) for (const c of [s.cond, ...(s.arms ?? []).map((a) => a.cond)]) for (const p of c?.parts ?? []) if (/^[<>]=?$/.test(p.op) && p.rhs[0] === '"' && types.get(JSON.parse(p.rhs)) === 'number' && !types.has(p.lhs)) types.set(p.lhs, 'number');
   // An error is caught under the name it is raised with: "on error contract rejected" is "fail: Contract rejected".
@@ -206,7 +206,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (to !== x) vars.set(to, `  .var(${q(to)}, ${q(type)}${shared ? '' : `, { elementId: ${q(starts[0]._id)} }`})`);
   };
   // the start says what it takes, and this name is not among it: it would come in empty, so it is told
-  const untaken = [], bareJobs = [];
+  const untaken = [], unset = [], bareJobs = [];
   const read = (name) => {
     if (held.has(name)) return;
     if (brought.has(name)) return;
@@ -216,7 +216,9 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     declare(name);
     if (named.has(name)) return;
     const start = ir.unbound.find((n) => here.some((s) => s._id === n.id)) ?? ir.unbound.find((n) => ir.starts.some((s) => s._id === n.id));
-    if (start) start.sets = [...new Set([...(start.sets ?? []), v(name)])]; else ir.openValues.push(`${name} (no step sets it)`);
+    const says = here.length ? here : ir.starts;
+    // an event that starts the process brings what the outline says it does, and nothing else
+    if (start && !says.some((s) => s.takes.length)) start.sets = [...new Set([...(start.sets ?? []), v(name)])]; else { ir.openValues.push(`${name} (no step sets it)`); unset.push(name); }
   };
   // What the process gives back is its own output, which only an end event may write; ends that return the same name share it.
   const givenBack = new Map();
@@ -240,7 +242,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const ref = (name, items) => { const [root, ...rest] = name.split('.'); return items.includes(root) ? counter([item(root), ...(root === 'error' && !rest.length ? ['message'] : rest)].join('.')) : `vars.${path(name)}`; };
   // what the start takes is read as a value where sizes are compared, or where both are of one type: "priority is urgent" is text beside a yes-or-no called urgent
   const like = (p, w) => /^[<>]/.test(p.op) || (types.get(p.lhs) ?? 'string') === (types.get(w) ?? 'string');
-  const value = (p, items) => { const rhs = p.rhs, w = rhs.startsWith('"') ? JSON.parse(rhs) : null; return w && !p.quoted && !(/=$/.test(p.op) && !/^[<>]/.test(p.op) && answers.has(p.lhs)) && (named.has(w.split('.')[0]) || (taking.has(w.split('.')[0]) && like(p, w)) || items.includes(w.split('.')[0])) && /^[A-Za-z_][\w.]*$/.test(w) ? ref(w, items) : rhs; };
+  const value = (p, items) => { const rhs = p.rhs, w = rhs.startsWith('"') ? JSON.parse(rhs) : null; return w && !p.quoted && !(/=$/.test(p.op) && !/^[<>]/.test(p.op) && answers.has(p.lhs)) && (named.has(w.split('.')[0]) || (taking.has(w.split('.')[0]) && like(p, w)) || items.includes(w.split('.')[0])) && /^[A-Za-z_][\w.]*$/.test(w) ? (items.includes(w.split('.')[0]) || read(w.split('.')[0]), ref(w, items)) : rhs; };
   // code the outline gives, with each variable under the id it got
   const js = (code, items) => counter(code.replace(/\bvars\.([A-Za-z_]\w*)/g, (_, root) => { if (items.includes(root)) return item(root); read(root); return `vars.${path(root)}`; }));
   // a value the outline gives a step, as the builder takes it
@@ -286,7 +288,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // an action with no resource yet: the user is told, and connecting it gives it one
   const unbound = (step, el, id, sets, given) => ir.unbound.push({ step: short(step), id, type: el.variantOf ?? el.id, ...(sets?.length ? { sets } : {}), ...(given ? { given } : {}) });
   // a timer whose text names no duration it can read waits 1 day, and the user is told
-  const timed = (n, label, items) => { if (n.target?.def !== 'bpmn:TimerEventDefinition') return; if (n.timer?.name) { const x = give({ name: n.timer.name }, items).slice(4); n.timer = { date: `=js:new Date(${n.timer.away ? `new Date(${x}).getTime() ${n.timer.away < 0 ? '-' : '+'} ${Math.abs(n.timer.away)}` : x}).toISOString()` }; } else if (!n.timer) { ir.times.push(`"${short(label)}" waits 1 day`); ir.openValues.push(`${short(label)} (no date or duration in it that can be read, so it waits 1 day)`); ir.timeless.push({ step: short(label), does: 'waits 1 day' }); } else if (n.soon) { const does = n.timer.cycle ? 'repeats every day' : `waits ${n.timer === 'P1D' ? '1 day' : `${n.timer.slice(1, -1)} days`}`; ir.times.push(`"${short(label)}" ${does}`); ir.openValues.push(`${short(label)} (no time given, so it ${does} for now)`); ir.timeless.push({ step: short(label), does }); } else if (typeof n.timer === 'string' && /\b(business|working)\s+days?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" counts weekends too`); else if (n.timer.day) ir.times.push(`"${short(label)}" is ${n.timer.date}, the start of that day`); else if (typeof n.timer === 'string' && /\bmonths?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" waits ${n.timer.slice(1, -1)} days`); };
+  const timed = (n, label, items) => { if (n.target?.def !== 'bpmn:TimerEventDefinition') return; if (n.timer?.name) { const x = give({ name: n.timer.name }, items).slice(4); n.timer = { date: `=js:new Date(${n.timer.away ? `new Date(${x}).getTime() ${n.timer.away < 0 ? '-' : '+'} ${Math.abs(n.timer.away)}` : x}).toISOString()` }; if (n.first && n.soon) { const does = `waits ${n.first === 'P1D' ? '1 day' : `${n.first.slice(1, -1)} days`}`; ir.times.push(`"${short(label)}" ${does}`); ir.openValues.push(`${short(label)} (no time given, so it ${does} for now)`); ir.timeless.push({ step: short(label), does }); } } else if (!n.timer) { ir.times.push(`"${short(label)}" waits 1 day`); ir.openValues.push(`${short(label)} (no date or duration in it that can be read, so it waits 1 day)`); ir.timeless.push({ step: short(label), does: 'waits 1 day' }); } else if (n.soon) { const does = n.timer.cycle ? 'repeats every day' : `waits ${n.timer === 'P1D' ? '1 day' : `${n.timer.slice(1, -1)} days`}`; ir.times.push(`"${short(label)}" ${does}`); ir.openValues.push(`${short(label)} (no time given, so it ${does} for now)`); ir.timeless.push({ step: short(label), does }); } else if (typeof n.timer === 'string' && /\b(business|working)\s+days?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" counts weekends too`); else if (n.timer.day) ir.times.push(`"${short(label)}" is ${n.timer.date}, the start of that day`); else if (typeof n.timer === 'string' && /\bmonths?\b/i.test(n.src ?? label)) ir.times.push(`"${short(label)}" waits ${n.timer.slice(1, -1)} days`); };
   // a plain message waits for whoever sends it, and nothing in the model says who: the user is asked
   const heard = (n, label) => { if (n.target?.def === 'bpmn:MessageEventDefinition' && n.target.element !== 'bpmn:IntermediateThrowEvent' && n.el.kind !== 'action') ir.blanks.push({ step: short(label), lacks: 'what sends it' }); };
   // Where a step's results go: a variable the step owns takes the result as an output; one that another step also sets, or that
@@ -294,11 +296,13 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const outputs = (s, sid) => {
     const job = s.uses?.kind === 'job' || (!s.uses && !done(s) && !/Queue/.test(s.el.id)), out = {}, up = {}, opts = [], own = (x, type) => vars.set(x, `  .var(${q(x)}, ${q(type ?? 'string')}, { elementId: ${q(sid)} })`);
     const spare = (x) => { let y = `${x}Result`, n = 2; while (ids.has(y)) y = `${x}Result${n++}`; ids.add(y); return y; };
+    // a job's result is under one name: the variable that keeps all of it, when there is one
+    const all_ = job && lands(s).find((l) => l.whole && !(shares(s, l.name) && s.uses?.kind !== 'rule')), from = all_ ? v(all_.name) : `${sid}_processResponse`;
     for (const l of lands(s)) {
       const x = v(l.name), at = l.from === null ? '' : field(l.from);
       if (!shares(s, l.name) || s.uses?.kind === 'rule') { if (l.whole) { opts.push(`outputVar: ${q(x)}`); vars.set(x, ''); } else { own(x, l.type ?? types.get(l.name)); out[x] = source(l.base, l.from); } continue; }
       declare(l.name);
-      if (job) { up[x] = `=js:vars.${sid}_processResponse${at}`; continue; }
+      if (job) { up[x] = `=js:vars.${from}${at}`; continue; }
       const y = spare(x);
       if (l.whole) opts.push(`outputVar: ${q(y)}`); else out[y] = source(l.base, l.from);
       up[x] = `=js:vars.${y}`;
@@ -342,6 +346,22 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // the step's own `on error` runs once the last try has failed
   const again = (line, r) => (r && line ? line.replace(/ \}\)$/, () => `, retry: { maxRetries: ${r.times}${r.wait ? `, backoff: ${q(r.wait)}` : ''}, allErrors: true } })`) : line);
   // a parallel or "any of" split waits for every flow into it, so what can reach it two ways is merged first
+  // A deadline that does some work and then goes on goes the way of what the wait was for: the user says whether that is meant.
+  const passes = (list, after = null) => list.forEach((s, i) => {
+    const next = list[i + 1] ?? after;
+    if (s.t === 'race' && next && next.t !== 'end') {
+      const late = (a) => !!a.timer || a.target?.def === 'bpmn:TimerEventDefinition', others = s.arms.filter((a) => !late(a) && !ended(a.steps));
+      const told = new Set([...others.flatMap((a) => flat(a.steps).flatMap(setsOf)), ...(ir.events?.keys() ?? [])]), splits = [next, ...(next.arms ?? [])].some((x) => (x.cond?.reads ?? []).some((n) => told.has(n.split('.')[0])));
+      for (const a of others.length && !splits ? s.arms : []) if (late(a) && !a.cuts && !a.goesOn && a.steps.length && !ended(a.steps) && !flat(a.steps).some((k) => setsOf(k).length)) {
+        const step = short(a.event), then = `goes on with "${short(next.label ?? next.arms?.[0]?.says ?? next.src ?? 'the next step')}"`;
+        ir.openValues.push(`${step} (${then}, as if what it waited for had come: end its lines with "end: <name>", "fail: <what went wrong>" or "stop everything", or with "go on" when going on is meant)`);
+        ir.blanks.push({ step, lacks: `what happens after it, since for now it ${then}` });
+      }
+    }
+    if (s.t === 'loop' || s.t === 'repeat') passes(s.steps); else if (s.steps) passes(s.steps, next);
+    for (const l of [...(s.branches ?? []), ...(s.arms ?? []).map((a) => a.steps)]) passes(l, next);
+    for (const h of s.handlers ?? []) passes(h.steps);
+  });
   const twoWays = (s) => s?.handlers?.some((h) => h.rejoins);
   function chain(steps, ind, items = []) {
     return steps.map((s, at) => {
@@ -435,10 +455,11 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const used = new Set(reads(ir).map((n) => n.split('.')[0])), idle = ir.starts.filter(plain).flatMap((s) => s.takes.map((x) => x.name)).filter((n) => !used.has(n));
   if (idle.length && bareJobs.length) ir.openValues.push(`${[...new Set(idle)].join(', ')} (the start takes ${idle.length > 1 ? 'them' : 'it'} and nothing reads ${idle.length > 1 ? 'them' : 'it'}, while nothing goes into ${bareJobs.map((x) => `"${x}"`).join(', ')}: write under a step what it works on)`);
   if (untaken.length) {
-    const words = (n) => n.replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase();
     ir.openValues.push(...untaken.map((n) => `${n} (nothing sets it and no "take" names it: correct the name, set it in a step, or add it to "take")`));
-    ir.blanks.push({ step: ir.starts[0].label, lacks: `where ${untaken.map(words).join(', ').replace(/, ([^,]*)$/, ' and $1')} ${untaken.length > 1 ? 'come' : 'comes'} from` });
   }
+  const nowhere = [...untaken, ...unset].map((n) => n.replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase());
+  if (nowhere.length) ir.blanks.push({ step: ir.starts[0]?.label ?? ir.name, lacks: `where ${nowhere.join(', ').replace(/, ([^,]*)$/, ' and $1')} ${nowhere.length > 1 ? 'come' : 'comes'} from` });
+  ir.paths.forEach((p) => passes(p.steps)); ir.anywhere.forEach((h) => passes(h.steps));
   const lookups = all(ir).some((s) => Object.keys(s.uses?.takes ?? {}).some((k) => s.uses.takes[k].lookup && s.values?.some((x) => x.name === k)));
   const bindings = [...new Map(all(ir).filter((s) => s.uses?.rows).map((s) => [s.uses.binding, s.uses.rows])).values()].flat().map(([b, o]) => `  .binding(${q(b)}, ${q(o)})\n`).join('');
   const begin = (s) => startLine(s.el, s.target, { id: s._id, name: s.label, cycle: s.cycle, inputs: s.inputs });

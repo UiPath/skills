@@ -36,7 +36,15 @@ export function misread(ir, held = new Map()) {
   const errors = [], every = all(ir);
   const failing = new Set([...ir.anywhere, ...every.flatMap((s) => s.handlers ?? [])].filter((h) => h.kind === 'error').flatMap((h) => flat(h.steps))), holds = [...held.keys(), ...takes(ir), ...(ir.events?.keys() ?? []), ...every.flatMap((s) => [...setsOf(s), ...(s.t === 'loop' ? [s.item] : [])])];
   for (const s of every) if (s.t === 'task' && isScript(s) && !s.bind) errors.push(...code(s));
-  for (const s of every) if (s.script) s.script = bare(s.script, new Set([...holds.filter((n) => n !== s.out), ...(failing.has(s) ? ['error'] : [])]));
+  // the loop a step is in, whose count its code may read by its bare name
+  const loopOf = new Map(); for (const s of every) if (s.t === 'loop') for (const k of flat(s.steps)) loopOf.set(k, s.item);
+  // its own result is what the process holds before the step, unless the code makes a value of that name
+  const makes = (s) => !s.out || new RegExp(`(?<![\\w$.])${s.out}\\s*(=(?![=>])|[-+*/]=|\\+\\+|--)`).test(s.script) || !holds.some((n, i) => n === s.out && holds.indexOf(n) !== i);
+  for (const s of every) if (s.script) {
+    const counts = loopOf.get(s) && !holds.includes('loopCounter') ? ['loopCounter'] : [];
+    s.script = bare(s.script, new Set([...holds.filter((n) => n !== s.out || !makes(s)), ...counts, ...(failing.has(s) ? ['error'] : [])]));
+    if (counts.length) s.script = s.script.replace(/\bvars\.loopCounter\b/g, `vars.${loopOf.get(s)}.loopCounter`);
+  }
   // a condition or a value written as code reads the process the way a script does
   const names = new Set(holds), own = names.has('error');
   for (const s of every) for (const [x, k, line] of [...(s.arms ?? []).map((a) => [a, 'text']), [s, 'until'], ...[...(s.values ?? []), { value: s.assign }].filter((v) => v.value?.js && !v.value.type).map((v) => [v.value, 'js', v])]) {
@@ -409,6 +417,9 @@ export function plan(ir) {
     const mine = used.filter((x) => x.split('.')[0] === s.out), dotted = mine.filter((x) => x.includes('.')).map((x) => x.split('.')[1]);
     const missing = dotted.filter((f) => names.length && !names.some((k) => k.split('.')[0] === f));
     const same = names.find((k) => k.toLowerCase() === s.out.toLowerCase());
+    // a rule answers { decision: { column } }: "team.why" reads a column, so the step keeps that decision
+    const of = w.kind === 'rule' ? [...new Set(names.map((k) => k.split('.')[0]))] : [];
+    if (of.length === 1 && dotted.length && dotted.length === mine.length && dotted.every((f) => names.includes(`${of[0]}.${f}`)) && !mine.every((x) => names.includes(x.split('.').slice(1).join('.')))) { s.keep = of[0]; continue; }
     if (w.kind === 'rule' && names.length !== 1 && !same) errors.push(`${at(s)}: "${w.name}" gives ${list(w.gives)}; keep what the process needs with "<name> <- <result>" under the step, one per line`);
     else if (dotted.length && dotted.length === mine.length) { if (missing.length) errors.push(`${at(s)}: "${w.name}" gives no "${missing[0]}"; it gives ${list(w.gives)}`); s.keep = null; }
     else if (names.length === 1) s.keep = names[0];

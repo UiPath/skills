@@ -1,0 +1,44 @@
+task_id: skill-bpmn-get-running-probe-operations
+description: >
+  Two Slack connections fit: the user's own, which is marked as the default, and
+  a shared one. A process may not run on a person's own sign-in unless the
+  request says so, so the shared one is used. The stand-in tenant adds the
+  personal connection beside a real shared one, which the connector's own data is
+  read through.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", connector]
+
+run_limits:
+  max_turns: 70
+  turn_timeout: 1200
+  task_timeout: 2400
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_shared/tenant_template
+    - type: template_dir
+      path: fixture
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
+  mock_path_dirs:
+    - mocks
+
+reference:
+  directory: ../..
+
+pre_run:
+  - command: 'python3 "_setup/preflight_connections.py" uipath-salesforce-slack=uipath-maestro-flow'
+    timeout: 120
+
+initial_prompt: |
+  Reply with the word ok. Do nothing else.
+
+success_criteria:
+  - type: run_command
+    description: "TEST ONLY: what the script answers about a connector's operations (always fails, to be printed)"
+    command: "python3 $REFERENCE_DIR/get_running/probe_operations/probe.py"
+    timeout: 900
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
