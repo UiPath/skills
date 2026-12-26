@@ -2,6 +2,7 @@
 // Offline: a small element list stands in for `uip maestro bpmn registry catalog`, and a fake `uip` for the CLI.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
@@ -188,6 +189,7 @@ else if (a[0] === "solution" && a[1] === "download") {
 }
 else if (cmd === "maestro bpmn compile" && process.env.FAKE_COMPILE_HANGS) setTimeout(() => {}, 20000);
 else if (cmd === "maestro bpmn compile") { if (process.env.FAKE_COMPILE_FAILS) { console.error("cannot compile"); process.exit(1); } fs.writeFileSync(a[a.indexOf("-o") + 1], process.env.FAKE_BUILT || "<built/>"); }
+else if (cmd === "maestro bpmn validate" && process.env.FAKE_INVALID) say({ Status: "Invalid", Errors: ["no way out"] });
 else if (cmd === "maestro bpmn validate") say({ Status: "Valid" });
 else if (cmd === "maestro bpmn registry") { console.log(JSON.stringify({ Result: "ValidationError", Message: "error: unknown command 'catalog'" })); process.exit(1); }
 else if (a[0] === "solution" && a[1] === "init") { fs.mkdirSync(a[2]); fs.writeFileSync(path.join(a[2], a[2] + ".uipx"), "{}"); say({}); }
@@ -1986,4 +1988,52 @@ test("a deadline starts again when the round asks again, and not when it only re
   assert.deepEqual(s("14 days", { nudge: true }), [0, true, null], "a group holds the one deadline");
   assert.deepEqual([s("reply deadline"), s("14 days")], [[1, false, null], [0, false, "starts again"]]);
   assert.deepEqual([s("14 days, in all"), s("14 days, each round")], [[1, false, null], [0, false, null]], "the outline settles it");
+});
+
+test("upload replaces a copy in Studio Web only when nothing there would be lost", posix, (t) => {
+  const s = sandbox(t), dir = join(s.work, "Old", "Claims"), file = join(dir, "Claims.bpmn");
+  const xml = (...names) => `<bpmn:process>${names.map((n) => `<bpmn:task id="${n}" name="Do ${n} &amp; go"><x/></bpmn:task>`).join("")}</bpmn:process>`;
+  mkdirSync(dir, { recursive: true }); writeFileSync(join(s.work, "Old", "Old.uipx"), '{"SolutionId":"s1"}'); writeFileSync(file, xml("a"));
+  const up = (args = [], FAKE_CLOUD = "") => s.plain(["--solution", "Old", ...args], { FAKE_CLOUD }, "", "upload.mjs"), uploads = () => (s.calls().match(/^solution upload/gm) ?? []).length;
+  const theirs = up(["--check"], xml("a", "b")).json();
+  assert.deepEqual(theirs.differences, ['Claims: only there: "Do b & go"']);
+  assert.match(theirs.say, /Do b & go/);
+  assert.equal(readFileSync(theirs.edited[0], "utf8"), xml("a", "b"));
+  assert.equal(up([], xml("a", "b")).code, 1);
+  assert.match(up([], "down").json().say, /Upload failed: could not check the copy/);
+  assert.equal(uploads(), 0);
+  assert.equal(up(["--check"], xml("a")).json().same, true);
+  writeFileSync(file, xml("a", "c"));
+  assert.equal(up([], xml("a")).code, 0, "the copy there is the one the change was made from");
+  assert.equal(uploads(), 1);
+  writeFileSync(file, xml("c"));
+  assert.deepEqual(up([], xml("a")).json().differences, ['Claims: only there: "Do a & go"; only here: "Do c & go"'], "once replaced, the older version is one the user went back to");
+  writeFileSync(join(s.work, "Claims.bpmn.ts"), `// @decompiled-from Claims.bpmn sha256:${createHash("sha256").update(xml("d")).digest("hex")} style=nested\n`);
+  assert.equal(up([], xml("d")).code, 0, "a decompiled source says what it was made from");
+  assert.equal(up(["--replace"], xml("e")).code, 0);
+  assert.equal(up().json().url, "https://example.test/designer", "no copy there yet");
+  assert.equal(uploads(), 4);
+  rmSync(file);
+  assert.deepEqual(up([], xml("a")).json().differences, ["Claims: it is only there"]);
+});
+
+test("a build that stops says why in the result file, and keeps what was drawn", posix, (t) => {
+  const s = sandbox(t), args = ["--name", "Claims", "--no-upload"], at = (r) => readFileSync(join(r.json().project, "Claims.bpmn"), "utf8");
+  const bad = s.run(args, { FAKE_INVALID: "1", FAKE_BUILT: "<drawn/>" });
+  assert.equal(bad.json().stage, "Validate");
+  assert.deepEqual(s.result().stopped, { stage: "Validate", detail: ["no way out"] });
+  assert.equal(at(bad), "<drawn/>");
+  assert.match(bad.json().next, /never end here/);
+  assert.equal(s.run(args, { FAKE_BUILT: "<drawn/>", FAKE_COMPILE_FAILS: "1" }).code, 1);
+  assert.equal(s.result().stopped.stage, "Compile");
+  assert.equal(s.run(args, { FAKE_BUILT: "<fixed/>" }).code, 0);
+  assert.equal(s.result().stopped, undefined);
+});
+
+test("a step whose verb no operation says is also offered the ones that send", async () => {
+  const op = (id, Label) => ({ NodeType: `uipath.connector.slack.${id}`, Label }), asked = [];
+  const run = async (a) => { if (a[1] === "registry" && a[2] === "search") asked.push(a[3]); return { ok: true, data: { Operations: { user: [op("get-user", "Get User")], send: [op("send-message", "Send Message")], file: [op("post-file", "Post File")] }[a[3]] ?? [] } }; };
+  const offer = async (step) => { const b = binder(run, ".", {}), n = { step, type: "Intsvc.ActivityExecution", found: [{ name: "Team", folder: "Shared", connector: "Slack", connectorKey: "slack", id: "c1", folderKey: "f" }] }; await b.describe([n]); return n.operations.map((o) => o.operation); };
+  assert.deepEqual(await offer("post late payment to user"), ["get-user", "send-message"]);
+  assert.deepEqual(await offer("post the file"), ["post-file"]);
 });

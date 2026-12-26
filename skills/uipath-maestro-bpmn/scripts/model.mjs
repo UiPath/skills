@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { all, checkOutline } from './elements.mjs';
 import { binder, place as placed } from './bind.mjs';
-import { cloud, editedStop } from './cloud.mjs';
+import { cloud, editedStop, note as noteCopy } from './cloud.mjs';
 import { emit } from './emit.mjs';
 import { blank } from './recipes.mjs';
 import { elementList } from './list.mjs';
@@ -183,17 +183,21 @@ const seed = was?.seed ?? { processId: 'Process_1', migrationVersion: '21', entr
 const built = join(temp, `${ir.name}.bpmn`);
 const last = was && { source: readFileSync(source), bpmn: readFileSync(join(was.project, `${ir.name}.bpmn`)) };
 // A first run notes the project as soon as there is one, so a run that is cut short can be run again.
-async function note(p) {
-  const made = { project: p.dir, source, solution: p.solution, profile: opt.profile, uploads, seed: { ...seed, processId: p.processId, migrationVersion: p.migrationVersion }, needs: [], written: { source: fingerprint(source), bpmn: fingerprint(join(p.dir, `${ir.name}.bpmn`)) } };
+async function note(p, stopped) {
+  const made = { ...(stopped ? { stopped } : {}), project: p.dir, source, solution: p.solution, profile: opt.profile, uploads, seed: { ...seed, processId: p.processId, migrationVersion: p.migrationVersion }, needs: [], written: { source: fingerprint(source), bpmn: fingerprint(join(p.dir, `${ir.name}.bpmn`)) } };
   writeFileSync(resultFile, JSON.stringify(made, null, 1) + '\n'); await keep(made);
 }
 // Once the project is there it stays, with the source: the caller fixes the source and carries on by hand.
 async function stop(stage, detail) {
   const p = await scaffold;
   if (p.failed) fail('scaffold', 'Creating the project failed.', { detail: p.failed });
-  if (!was) await note(p);
-  if (was) { writeFileSync(source, last.source); writeFileSync(join(p.dir, `${ir.name}.bpmn`), last.bpmn); await run(['maestro', 'bpmn', 'refresh', p.dir, '--output', 'json']); fail(stage, `${stage} failed. The project is as it was.`, { detail, next: 'Fix the outline, then run the same command once more.' }); }
-  fail(stage, `${stage} failed.`, { detail, project: p.dir, source, next: 'When the detail is about something the outline says, fix the outline and run the same command once more. Else fix the source, then run finish.mjs --name <Name>, and no compile of your own: without its layout the file cannot be opened.' });
+  const stopped = { stage, detail };
+  if (was) { writeFileSync(source, last.source); writeFileSync(join(p.dir, `${ir.name}.bpmn`), last.bpmn); await run(['maestro', 'bpmn', 'refresh', p.dir, '--output', 'json']); writeFileSync(resultFile, JSON.stringify({ ...before.raw, stopped }, null, 1) + '\n'); fail(stage, `${stage} failed. The project is as it was.`, { detail, next: 'Fix the outline, then run the same command once more.' }); }
+  // what was drawn is there to look at and carry on from, and not the empty process the project began with
+  const drew = stage !== 'Compile' && stage !== 'Format' && existsSync(built);
+  if (drew) { copyFileSync(built, join(p.dir, `${ir.name}.bpmn`)); await run(['maestro', 'bpmn', 'refresh', p.dir, '--output', 'json']); }
+  await note(p, stopped);
+  fail(stage, `${stage} failed.`, { detail, project: p.dir, source, result: resultFile, next: `The process ${drew ? 'has a mistake in it' : 'is still empty'}, so never end here. ` + 'When the detail is about something the outline says, fix the outline and run the same command once more. Else fix the source, then run finish.mjs --name <Name>, and no compile of your own: without its layout the file cannot be opened.' });
 }
 async function build() {
   writeFileSync(source, emit(ir, seed, reserved));
@@ -254,7 +258,7 @@ if (uploads && p.solution) {
   else {
     const tUp = now(), r = await run(['solution', 'upload', p.solution, '--output', 'json']);
     step('Upload', tUp);
-    if (r.ok) { answer.url = r.data.DesignerUrl ?? '<not returned by CLI>'; record.uploaded = fingerprint(bpmn); } else answer.uploadError = r.message ?? r.detail.slice(-400);
+    if (r.ok) { answer.url = r.data.DesignerUrl ?? '<not returned by CLI>'; record.uploaded = fingerprint(bpmn); noteCopy(bpmn, true); } else answer.uploadError = r.message ?? r.detail.slice(-400);
   }
 }
 

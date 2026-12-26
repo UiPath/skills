@@ -8,6 +8,7 @@ import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileS
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { binder, solutionOf } from './bind.mjs';
+import { note } from './cloud.mjs';
 import { all, checkOutline, ended } from './elements.mjs';
 import { emit } from './emit.mjs';
 import { elementList } from './list.mjs';
@@ -67,7 +68,7 @@ const open = [...ir.unbound.map((n) => n.id), ...all(ir).filter((s) => s.el && b
 const bad = (checked.data?.Diagnostics ?? []).filter((d) => d.Level === 'error' && d.Origin !== 'pre-existing' && !(d.Code === 'MISSING_CONDITION_EXPRESSION' && d.NodeId === at.id) && !left(d));
 if (!checked.ok && (bad.length || !checked.data?.Diagnostics)) fail('Check', 'Check failed. Nothing was changed.', { detail: bad.length ? bad : checked.detail });
 
-const last = join(temp, 'last.bpmn'), next = join(temp, 'next.bpmn'); copyFileSync(bpmn, last);
+const last = join(temp, 'last.bpmn'), next = join(temp, 'next.bpmn'); copyFileSync(bpmn, last); note(bpmn);
 const act = (args) => run(['maestro', 'bpmn', ...args, '--output', 'json'], cwd);
 const findings = (r) => (r.instructions ?? r.data?.Errors ?? '').toString().split('\n').map((l) => l.trim());
 // Brings the project's other files in line with the process, and checks it all. What is wrong comes back one per line.

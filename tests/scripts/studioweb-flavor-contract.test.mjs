@@ -707,7 +707,7 @@ const BPMN_TERMINAL_ONLY = [
   "npm ",
   "npx flow-sdk",
   "resources refresh --solution-folder",
-  "uip solution upload <",
+  "scripts/upload.mjs",
   "uip solution pack <",
   "uip maestro bpmn pack <",
   "uip maestro bpmn debug <project-path>",
