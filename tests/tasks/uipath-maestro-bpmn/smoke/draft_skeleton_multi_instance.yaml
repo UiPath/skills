@@ -60,3 +60,68 @@ success_criteria:
     min_count: 1
     weight: 0
     pass_threshold: 0
+
+  # TEST ONLY, not for main: which way the agent went, as yes or no.
+  - type: command_executed
+    description: "COMMAND: ran model.mjs 2 times or more"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*--outline\b'
+    min_count: 2
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: ran model.mjs 3 times or more"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*--outline\b'
+    min_count: 3
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has fail:"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\n\s*fail:'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has end:"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\n\s*end:'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has stop everything"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\n\s*stop everything'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has on error"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\n\s*on error\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has one at a time"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*one at a time'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has until"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*\n\s*until\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: the outline has a true or false flag"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b[\s\S]*=\s*(?:true|false)\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0

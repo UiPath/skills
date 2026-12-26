@@ -154,7 +154,7 @@ when invoice received by email [Intsvc.EventTrigger]:       # always first, and 
   wait 2 days                                               # also: wait until <YYYY-MM-DD>, wait for <message>
   wait for first of:                                        # the first to happen wins
     on payment confirmed [Intsvc.WaitForEvent]:
-      end: invoice paid                                     # ends this path; in a group or "for each", only that part
+      end: invoice paid                                     # ends this path; in a group only the group, in a "for each" only that item
     on 5 days:
       tell finance on Teams [Intsvc.ActivityExecution]
         on error:
