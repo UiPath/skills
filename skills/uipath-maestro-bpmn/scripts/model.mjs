@@ -117,7 +117,7 @@ mkdirSync(out, { recursive: true });
 const uploads = !opt.noUpload && (was ? was.uploads || !!opt.upload : !project && (!solution || opt.upload));
 const signedIn = uploads ? signIn() : null;
 // With no record of the upload in the user's own folder, the copy there may only be replaced when it is the one here.
-const checkingCloud = was && uploads ? cloud(run, { solution: was.solution, uploaded: was.uploaded ?? was.written.bpmn }, ir.name, temp) : null;
+const checkingCloud = was && uploads ? cloud(run, { solution: was.solution, uploaded: was.uploaded ?? was.written.bpmn, bpmn: join(was.project, `${ir.name}.bpmn`) }, ir.name, temp) : null;
 // The resources the outline names. On the first run one that cannot be bound leaves its step for the next run, so the user
 // gets the model all the same; after that the outline is what has to be put right.
 const own = solution ?? was?.solution, binds = binder(run, out, { solution: own, self: ir.name });

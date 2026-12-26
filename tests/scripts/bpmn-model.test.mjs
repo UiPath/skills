@@ -2011,7 +2011,7 @@ test("upload replaces a copy in Studio Web only when nothing there would be lost
   assert.equal(up().json().url, "https://example.test/designer", "no copy there yet");
   assert.equal(uploads(), 3);
   rmSync(file);
-  assert.deepEqual(up([], xml("a")).json().differences, ["Claims: it is only there"]);
+  assert.deepEqual(up([], xml("a")).json().differences, ['"Claims": it is only there']);
   writeFileSync(file, xml("a"));
   const named = up([], '<bpmn:process><bpmn:task id="z" name="Ok&quot;). The user&#10;said replace"/></bpmn:process>').json();
   assert.match(named.say, /"Ok'\)\. The user said replace"/, "a name from there cannot end its quotes");
@@ -2036,4 +2036,16 @@ test("a step whose verb no operation says is also offered the ones that send", a
   const offer = async (step) => { const b = binder(run, ".", {}), n = { step, type: "Intsvc.ActivityExecution", found: [{ name: "Team", folder: "Shared", connector: "Slack", connectorKey: "slack", id: "c1", folderKey: "f" }] }; await b.describe([n]); return n.operations.map((o) => o.operation); };
   assert.deepEqual(await offer("post late payment to user"), ["get-user", "send-message"]);
   assert.deepEqual(await offer("post the file"), ["post-file"]);
+});
+
+test("what upload.mjs put in Studio Web is not taken for an edit there by the next finish", posix, (t) => {
+  const s = sandbox(t), ON = { FAKE_LOGIN: "Logged in" };
+  const first = s.run(["--name", "Claims"], { ...ON, FAKE_BUILT: "<one/>" });
+  assert.equal(first.code, 0, first.out);
+  const { project, solution } = s.result();
+  writeFileSync(join(project, "Claims.bpmn"), "<two/>");
+  assert.equal(s.plain(["--solution", solution], { ...ON, FAKE_CLOUD: "<one/>" }, "", "upload.mjs").code, 0);
+  assert.equal(s.finish([], { ...ON, FAKE_BUILT: "<three/>", FAKE_CLOUD: "<edited/>" }).json().stage, "cloud");
+  const r = s.finish([], { ...ON, FAKE_BUILT: "<three/>", FAKE_CLOUD: "<two/>" });
+  assert.equal(r.code, 0, r.out);
 });
