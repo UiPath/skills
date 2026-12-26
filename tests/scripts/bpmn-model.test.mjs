@@ -310,7 +310,7 @@ test("a solution called after the process is asked about before it is used, and 
 test("a fail in a loop has to be caught, in the loop or around it", () => {
   const head = "when documents arrive [bpmn:StartEvent]:\n", loop = "  for each document in documents:\n    check it [bpmn:Task]\n    if document.ok is no:\n      fail: bad document\n", rest = "  welcome them [bpmn:Task]\n";
   const said = (text) => uncaught(parse(head + text));
-  assert.match(said(loop + rest).join(), /^line 5 "fail: bad document": nothing catches this.*Add "on error bad document:"/);
+  assert.match(said(loop + rest).join(), /^line 5 "fail: bad document": nothing catches this.*Keep this line.*"on error bad document:" and, indented under it, .*"end: bad document"/);
   assert.match(said(loop + "    on error something else:\n      end: stopped\n" + rest).join(), /line 5/);
   for (const text of [loop + "    on error Bad document:\n      end: stopped\n" + rest, loop + "    on error:\n      fail: bad document\n" + rest, loop + rest + "on error bad document:\n  end: stopped", loop.replace("fail: bad document", "stop everything") + rest, "  if x is y:\n    fail: bad document\n" + rest]) assert.deepEqual(said(text), [], text);
 });
@@ -351,7 +351,7 @@ test("the fields a script returns are numbers where its code works them out", ()
 
 test("a draft looks nothing up and answers with its one message, and is built on by the same command", posix, (t) => {
   const s = sandbox(t), r = s.run(["--name", "Claims", "--draft", "--no-upload"], ON, SEND);
-  assert.deepEqual(Object.keys(r.json()), ["ok", "say", "next", "result"], r.out);
+  assert.deepEqual(Object.keys(r.json()), ["ok", "say", "result", "next"], r.out);
   assert.match(r.json().say, /^Model saved: \S+$/);
   assert.equal(r.json().next, "The file is what the user asked to see, so describe nothing: your whole reply is the text in `say`, copied exactly. Write nothing before or after it, and end the turn.");
   assert.doesNotMatch(s.calls(), /^is |resources list/m);

@@ -107,7 +107,7 @@ export function uncaught(ir) {
   const errors = [], key = (x) => x.trim().toLowerCase(), codes = (list) => (list ?? []).filter((h) => h.kind === 'error').map((h) => (h.code ? key(h.code) : '*'));
   const walk = (steps, caught, inLoop) => {
     for (const s of steps ?? []) {
-      if (s.error && inLoop && !caught.some((c) => c === '*' || c === key(s.label))) errors.push(`line ${s.n} "${s.src}": nothing catches this, so it fails the whole process and what comes after the "for each" never runs. Add "on error ${s.label.toLowerCase()}:" in the "for each", with what happens then; when the whole process should fail, that is "${s.src}" again`);
+      if (s.error && inLoop && !caught.some((c) => c === '*' || c === key(s.label))) errors.push(`line ${s.n} "${s.src}": nothing catches this, so it fails the whole process and what comes after the "for each" never runs. Keep this line, since the loop has to stop here, and add two lines at the end of the "for each", the first level with its steps: "on error ${s.label.toLowerCase()}:" and, indented under it, what happens then, such as "end: ${s.label.toLowerCase()}" ("${s.src}" again when the whole process should fail)`);
       const here = [...caught, ...(s.t === 'loop' || s.t === 'block' ? codes(s.handlers) : [])];
       walk(s.steps, here, inLoop || s.t === 'loop');
       for (const part of [...(s.arms ?? []), ...(s.branches ?? [])]) walk(Array.isArray(part) ? part : part.steps, here, inLoop);
