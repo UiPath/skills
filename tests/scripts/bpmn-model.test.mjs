@@ -13,7 +13,8 @@ const SKILL = join(ROOT, "skills", "uipath-maestro-bpmn");
 const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
 const { language } = await load("language.mjs");
 const { parse, short, tree, uncomment, valueOf } = await load("outline.mjs");
-const { cycle, moment, schedule, unreadable } = await load("times.mjs");
+const { cycle, moment, schedule, unreadable, untimed } = await load("times.mjs");
+const { bare } = await load("code.mjs");
 const { checkOutline, normalize } = await load("elements.mjs");
 const { emit } = await load("emit.mjs");
 const { misread, placeholders, plan, returning, uncaught } = await load("plan.mjs");
@@ -485,7 +486,7 @@ test("a schedule runs when its words say, also when one interval cannot hold it"
   for (const x of ["on the 1st at 6:00", "the first of every month at 6:00", "first day of every month at 6 am", "every first of the month at 06:00", "every 1st day of every month at 6:00"]) assert.deepEqual(p(x), ["P1M", "06:00", null, 1, null, null], x);
   assert.deepEqual(p("every day except Sunday at 8:00"), ["P1D", "08:00", null, null, "123456", null]);
   assert.deepEqual(p("every hour on Mondays").slice(0, 5), ["PT1H", null, null, null, "1"]);
-  for (const x of ["an order arrives", "every day at 9:00 and 17:00", "three times a week", "every month on Monday", "15 March"]) assert.match(unreadable({ n: 1, src: x, trigger: x }), /line 1/, x);
+  for (const x of ["cada lunes", "jeden Montag", "every day at 9:00 and 17:00", "three times a week", "every month on Monday", "15 March"]) assert.match(unreadable({ n: 1, src: x, trigger: x }), /line 1/, x);
   assert.equal(unreadable({ n: 1, src: "", trigger: "every day" }), null);
   assert.deepEqual(cycle(schedule("on 5 January 2099 at 9:00 UTC"), "x", []), { date: "2099-01-05T09:00:00Z" });
 });
@@ -785,6 +786,48 @@ test("an internal message is sent by a message event, under its own name", () =>
   const end = build(START + "  end: tell warehouse [Maestro.SendMessageEvent]", ACTIONS);
   assert.match(end.source, /\.endEvent\([^\n]*message: "Tell warehouse"/);
   assert.equal(end.ir.blanks.length, 1);
+});
+
+test("a schedule the request gives no time for is built, and its time stays open", () => {
+  const s = { n: 1, src: "x", trigger: "payroll day arrives" };
+  assert.equal(unreadable(s), null); assert.equal(untimed(s), true); assert.equal(untimed({ trigger: "every Monday" }), false);
+  const o = parse("when payroll day arrives [bpmn:StartEvent|bpmn:TimerEventDefinition]:\n  run it [bpmn:Task]"), ir = tree(o, "P"); checkOutline(ir, normalize(WIDER)); misread(ir); ir.starts[0].untimed = true; emit(ir);
+  assert.match(ir.openValues.join(), /no time given/); assert.match(ir.blanks[0].lacks, /when it runs/);
+});
+
+test("what comes with a message is read by the names its \"take\" line gives", () => {
+  const { source, ir } = build(START + "  group Fulfil:\n    pack it [bpmn:Task]\n    on message address changed:\n      take new address, floor (number)\n      update label [Orchestrator.StartJob]\n        address = new address\n        floor = floor", { Entries: [...ACTIONS.Entries, ...TIMED.Entries, ...PARALLEL.Entries] });
+  assert.match(source, /input: \{ "address": "=js:vars\.newAddress", "floor": "=js:vars\.floor" \}/);
+  assert.match(source, /\.var\("floor", "number"\)/);
+  assert.match(ir.openValues.join(), /newAddress \(comes with "address changed"\)/);
+});
+
+test("steps at the left margin after a \"when\" that only takes values belong to it", () => {
+  const o = parse("when sent [bpmn:StartEvent]:\n    take a\nwhen mailed [bpmn:StartEvent]:\n    take a\nif a is x:\n  note [bpmn:Task]\nend: done");
+  assert.deepEqual(o.errors, []);
+  assert.equal(o.paths.length, 1); assert.equal(o.paths[0].starts.length, 2); assert.equal(o.paths[0].steps.length, 2);
+});
+
+test("a name on its own is a test of what it holds", () => {
+  const s = build(START + "  take international (true or false), weight (number), info (object)\n  if international and weight:\n    note [bpmn:Task]\n  if not info.urgent:\n    note [bpmn:Task]").source;
+  assert.match(s, /when: "=js:vars\.internationalIn == true && !\(vars\.weightIn == null/);
+  assert.match(s, /when: "=js:vars\.infoIn\.urgent != true"/);
+});
+
+test("a step may keep several results, and one that is only a sum works it out", () => {
+  const list = { Entries: [...LIST.Entries, el("BPMN.ScriptTask", [at("step", "bpmn:ScriptTask")], { Kind: "action", Executes: undefined })] };
+  const s = build(START + "  take weight (number)\n  startRow, endRow = work out rows [BPMN.ScriptTask]\n    js: return { startRow: 1, endRow: 5 }\n  quote = 5 + (2 * weight) [bpmn:Task]\n  total = quote * 2 [BPMN.ScriptTask]\n  end: done\n    return startRow, total", list).source;
+  assert.match(s, /outputs: \{ "startRow": "=result\.response\.startRow", "endRow": "=result\.response\.endRow" \}/);
+  assert.match(s, /\.var\("startRow", "number"/);
+  assert.match(s, /set: \{ "quote": "=js:5 \+ \( 2 \* vars\.weightIn \)" \}/);
+  assert.match(s, /script: "return vars\.quote \* 2"/);
+});
+
+test("code that reads a value by its bare name gets it", () => {
+  const names = new Set(["total", "rate", "item"]);
+  for (const [from, to] of [["return total * rate", "return vars.total * vars.rate"], ["return { total, rate: 2, x: [total, item] }", "return { total: vars.total, rate: 2, x: [vars.total, vars.item] }"],
+    ["const total = 1; return total", "const total = 1; return total"], ["return a.total + vars.rate", "return a.total + vars.rate"], ["return list.map((item) => item.total)", "return list.map((item) => item.total)"],
+    ["return `total ${total}` + 'rate' // item", "return `total ${vars.total}` + 'rate' // item"], ["return ok ? total : rate", "return ok ? vars.total : vars.rate"], ["return f({ ...total }, item)", "return f({ ...vars.total }, vars.item)"]]) assert.equal(bare(from, names), to);
 });
 
 test("a lookup that fails is not taken for an empty tenant", async () => {

@@ -23,7 +23,7 @@ import { messages } from './messages.mjs';
 import { parse, short, tree } from './outline.mjs';
 import { done, misread, placeholders, plan, returning, toAssign, uncaught } from './plan.mjs';
 import { earlier } from './record.mjs';
-import { cycle, schedule, unreadable } from './times.mjs';
+import { cycle, schedule, unreadable, untimed } from './times.mjs';
 import { fail, fingerprint, now, options, PATH_DIRS, runner, step, timing } from './uip.mjs';
 
 const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
@@ -76,7 +76,7 @@ if (errors.length) {
   const at = (e) => Number(/^line (\d+)/.exec(e)?.[1]) || 0;
   fail('outline', 'Fix each line below, then run the same command once more. Lines count from the "when" line.', { lines: errors.sort((a, b) => at(a) - at(b)), ...(Object.keys(unknown).length ? { available: unknown } : {}) });
 }
-for (const s of ir.starts) if (s.target.def === 'bpmn:TimerEventDefinition') { const at = schedule(s.trigger); s.cycle = cycle(at, s.label, ir.startTimes); s.days = at.days; s.only = at.only; }
+for (const s of ir.starts) if (s.target.def === 'bpmn:TimerEventDefinition') { if (untimed(s)) { s.untimed = true; continue; } const at = schedule(s.trigger); s.cycle = cycle(at, s.label, ir.startTimes); s.days = at.days; s.only = at.only; }
 step('Check the outline', t0);
 
 
