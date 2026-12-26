@@ -57,7 +57,7 @@ END
 | names a new solution | `--new-solution <NAME>` |
 | names a login profile | `--profile <NAME>` |
 
-**Message:** the one that fits. Fill in `cannot be built` yourself. After a `--model-only`, stop here, with that one line as the whole reply: the user opens the file to see the process. When they say to go ahead, run it again with `--studio-web`, and without `--model-only` or `--no-upload`.
+**Message:** the one that fits. Fill in `cannot be built` yourself. After a `--model-only`, stop here, with the text in `say`, and in `ask` when there is one, as the whole reply: the user opens the file to see the process. When they say to go ahead, run it again with `--studio-web`, and without `--model-only` or `--no-upload`.
 
 ```message
 which solution:
@@ -68,6 +68,9 @@ uploaded:
 
 not uploaded:
   Model saved: {file}
+
+no time yet:
+  "{step}" has no time yet, so for now it {does}. When should it be?
 
 sign-in failed:
   Sign-in failed: {reason}.

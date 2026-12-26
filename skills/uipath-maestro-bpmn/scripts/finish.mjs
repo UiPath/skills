@@ -69,12 +69,15 @@ else if (again) {
 answer.needs = (was.needs ?? []).filter((n) => !n.id || stillUnbound(xml, n.id));
 // a condition the pseudocode gave only in words, which no step decides yet
 const undecided = (was.conditions ?? []).filter((c) => xml.includes(`vars.${c.var}`) && unfilled(xml, [c.var]).length);
+// a start or wait that still has the day it was given in place of a time
+const xmlText = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const timeless = (was.timeless ?? []).filter((x) => xml.split(/(?=<bpmn:(?:startEvent|intermediateCatchEvent|boundaryEvent)\b)/).some((e) => /^<bpmn:\w+Event\b[^>]*>/.exec(e)?.[0].includes(`name="${xmlText(x.step)}"`) && /<bpmn:time(?:Cycle|Duration)\b[^>]*>(?:R\/)?P1D</.test(e.split(/<\/bpmn:(?:startEvent|intermediateCatchEvent|boundaryEvent)>/)[0])));
 // what validate still warns about, without what `needs` already says: a step with no resource, and what it would have set
 const about = (n, l) => (n.id && (l.includes(`#${n.id} `) || l.includes(`[${n.id}]`))) || (n.type === 'Orchestrator.StartJob' && l.includes('is a literal, not a binding')) || (n.sets ?? []).includes(/"vars\.(\w+)" is read but never/.exec(l)?.[1]);
 answer.warnings = warned.split('\n').filter((l) => /^\s*- /.test(l)).map((l) => l.trim().slice(2)).filter((l) => !answer.needs.some((n) => about(n, l)) && !undecided.some((c) => l.includes(`vars.${c.var}`)));
 answer.uploads = again || (!opt.noUpload && was.uploads);
 if (!answer.uploadError || !again) before.keep(answer, { account: before.kept?.account, seen: before.kept?.seen ?? [] });
 writeFileSync(file, JSON.stringify({ ...answer, timing: first, finishTiming: timing() }, null, 1) + '\n');
-const ask = answer.uploadError ? null : user.ask([...answer.needs.map((n) => ({ step: n.step, lacks: [n.missing], found: (n.found ?? []).map(placed) })), ...undecided.map((c) => ({ step: short(c.text), lacks: ['how to tell'] }))]);
+const ask = answer.uploadError ? null : [...timeless.map((x) => user.say('no time yet', x)), user.ask([...answer.needs.map((n) => ({ step: n.step, lacks: [n.missing], found: (n.found ?? []).map(placed) })), ...undecided.map((c) => ({ step: short(c.text), lacks: ['how to tell'] }))])].filter(Boolean).join('\n\n') || null;
 const reason = (x) => String(x).replace(/\.$/, ''), say = answer.uploadError ? user.say('upload failed', { reason: reason(answer.uploadError), folder: was.project }) : again ? user.say(ask ? 'uploaded' : 'everything connected', { link: answer.url }) : user.say('not uploaded', { file: bpmn });
 console.log(JSON.stringify({ ok: true, project: answer.project, ...(answer.uploadError ? { uploadError: answer.uploadError } : again ? { url: answer.url } : {}), say, ...(ask ? { ask } : {}), ...(answer.warnings.length ? { warnings: answer.warnings } : {}), result: file, next: `${answer.warnings.length ? 'Fix each warning the process causes, once, and run this command again. Then your' : 'Your'} whole reply is the text in ${ask ? '`say`, an empty line, then the text in `ask`' : '`say`'}, copied exactly.` }, null, 1));
