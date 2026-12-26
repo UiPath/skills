@@ -169,11 +169,11 @@ Principals are managed in Identity Service (IS), not in Orchestrator. `users imp
 uip or users import --username "jane.doe@example.com" --type DirectoryUser --domain "uipath" --output json
 
 # Robot account — requires --directory-id (the IS UUID)
-uip admin robot-accounts create "InvoiceRunner" --output json   # capture .Data.id
+uip admin robot-accounts create "InvoiceRunner" --output json   # capture .Data.Id
 uip or users import --directory-id <id-from-above> --type DirectoryRobot --domain autogen --output json
 
 # External application — requires --directory-id (the IS UUID)
-uip admin external-apps list --search "MyApp" --output json   # capture .id
+uip admin external-apps list --output-filter "[?Name=='MyApp'].Id" --output json   # capture .Data[0]
 uip or users import --directory-id <id-from-above> --type DirectoryExternalApplication --domain autogen --output json
 ```
 
@@ -191,10 +191,10 @@ Principal identifier — provide exactly one of:
 
 - `--username <name>` — IS principal name. Works for `DirectoryUser` / `DirectoryGroup` when the principal resolves as `<domain>\<name>` in IS (on-prem AD setups, classic IS configurations). For cloud SSO users this lookup typically fails — use `--directory-id` instead.
 - `--directory-id <uuid>` — IS UUID. **Required for `DirectoryRobot` and `DirectoryExternalApplication`** — the server-side `UserService.CreateAsync` rejects these types with HTTP 400 unless the tenant user-record `Key` matches the IS identifier, and `Key` is only populated when `--directory-id` is set. Find the UUID via:
-  - `uip admin robot-accounts create <name>` — returns the new robot's `.Data.id`.
-  - `uip admin robot-accounts list --search <name>` — `.Data[].id` of an existing robot.
-  - `uip admin external-apps list` — `.Data[].appId` for IS-registered external apps.
-  - `uip admin users list --search <name>` — `.Data[].id` for human users (when you'd prefer the UUID over `--username`).
+  - `uip admin robot-accounts create <name>` — returns the new robot's `.Data.Id`.
+  - `uip admin robot-accounts list --search <name>` — `.Data[].Id` of an existing robot.
+  - `uip admin external-apps list` — `.Data[].Id` for IS-registered external apps.
+  - `uip admin users list --search <name>` — `.Data[].Id` for human users (when you'd prefer the UUID over `--username`).
 
 Optional one-shot folder assignment:
 

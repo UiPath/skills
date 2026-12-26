@@ -31,7 +31,7 @@ Run `uip admin audit org <verb>` or `uip admin audit tenant <verb>`. Never use `
 | Verb | `Data` shape |
 |---|---|
 | `audit <scope> sources` | array of `AuditEventSourceDto` |
-| `audit <scope> events` | object `{auditEvents, next, previous}` |
+| `audit <scope> events` | object `{AuditEvents, Next, Previous}` |
 | `audit <scope> export` | object `{Path, Format, Bytes, Days, NonEmptyDays}`; `Files` for `json`, `Events` for `--file-format csv` |
 | `audit org exclusions list` | array of `ExclusionRuleDto` |
 | `audit org exclusions get/create/update` | one `ExclusionRuleDto` |
@@ -46,7 +46,7 @@ uip admin audit org sources --output json
 uip admin audit tenant sources --output json
 ```
 
-List visible audit event sources. Pass inner `id` GUIDs from `eventTargets[]` and `eventTypes[]` to `events --source/--target/--type`. `Data` is always an array, including when empty.
+List visible audit event sources. Pass inner `Id` GUIDs from `EventTargets[]` and `EventTypes[]` to `events --source/--target/--type`. `Data` is always an array, including when empty.
 
 | Flag | Required | Description |
 |---|---|---|
@@ -55,7 +55,7 @@ List visible audit event sources. Pass inner `id` GUIDs from `eventTargets[]` an
 
 **Output `Code`:** `AuditOrgSources` / `AuditTenantSources`.
 
-**Output `Data`:** `AuditEventSourceDto` objects containing `id`, `name`, `eventTargets`, and `eventTypes`; nested targets and types contain `id` and `name`.
+**Output `Data`:** `AuditEventSourceDto` objects containing `Id`, `Name`, `EventTargets`, and `EventTypes`; nested targets and types contain `Id` and `Name`.
 
 ## `uip admin audit <scope> events`
 
@@ -85,35 +85,35 @@ uip admin audit tenant events --from-date <FROM_TIMESTAMP> --to-date <TO_TIMESTA
 
 ```json
 {
-  "auditEvents": [
+  "AuditEvents": [
     {
-      "id": "...",
-      "createdOn": "...",
-      "organizationId": "...",
-      "organizationName": "...",
-      "tenantId": "...",
-      "tenantName": "...",
-      "actorId": "...",
-      "actorName": "...",
-      "actorEmail": "...",
-      "eventType": "...",
-      "eventSource": "...",
-      "eventTarget": "...",
-      "eventDetails": "{...}",
-      "eventSummary": "...",
-      "status": 0,
-      "clientInfo": {
-        "ipAddress": "...",
-        "ipCountry": "..."
+      "Id": "...",
+      "CreatedOn": "...",
+      "OrganizationId": "...",
+      "OrganizationName": "...",
+      "TenantId": "...",
+      "TenantName": "...",
+      "ActorId": "...",
+      "ActorName": "...",
+      "ActorEmail": "...",
+      "EventType": "...",
+      "EventSource": "...",
+      "EventTarget": "...",
+      "EventDetails": "{...}",
+      "EventSummary": "...",
+      "Status": 0,
+      "ClientInfo": {
+        "IpAddress": "...",
+        "IpCountry": "..."
       }
     }
   ],
-  "next": null,
-  "previous": "/{org}/{tenant}/tenantaudit_/api/query/events?to=...&before=...&beforeId=...&maxCount=...&qw=..."
+  "Next": null,
+  "Previous": "/{org}/{tenant}/tenantaudit_/api/query/events?to=...&before=...&beforeId=...&maxCount=...&qw=..."
 }
 ```
 
-`tenantId` and `tenantName` are null on org-scope events. `eventDetails` is a JSON-encoded string with type-specific fields. `clientInfo` is optional and absent on server-originated events; when present it contains `ipAddress` and `ipCountry`. `status` is `0=Success, 1=Failure`. Cursor naming is chronological: `next` means newer and is often null when anchored at now; `previous` means older and is normally followed to scroll backward.
+`TenantId` and `TenantName` are null on org-scope events. `EventDetails` is a JSON-encoded string with type-specific fields. `ClientInfo` is optional and absent on server-originated events; when present it contains `IpAddress` and `IpCountry`. `Status` is `0=Success, 1=Failure`. Cursor naming is chronological: `Next` means newer and is often null when anchored at now; `Previous` means older and is normally followed to scroll backward.
 
 ## `uip admin audit <scope> export`
 

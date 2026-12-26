@@ -64,11 +64,11 @@ Each rule is part of the agent contract.
 ### Audit
 
 23. **Disambiguate `org` versus `tenant` before querying.** If vague and no prior turn fixes scope, ask one clarifying question, using AskUserQuestion when available; do not silently default. If non-interactive clarification is impossible, query both and combine. Scope is positional: `uip admin audit org sources` or `uip admin audit tenant events`; `--scope` is invalid. See [Audit scope disambiguation](references/audit-workflow-guide.md#scope-selection).
-24. **Events return `{auditEvents, next, previous}`**, not a bare array. Read `Data.auditEvents[]`; `next` is newer, `previous` older, and newest-backward traversal follows `previous`.
+24. **Events return `{AuditEvents, Next, Previous}`**, not a bare array. Read `Data.AuditEvents[]`; `Next` is newer, `Previous` older, and newest-backward traversal follows `Previous`.
 25. **`--limit` paginates internally.** Do not date-loop for pagination. Each server request is clamped to `[10, 200]`; CLI limits are up to 10000. `--limit` must be `[1, 10000]`; above 10000 returns `Result: "ValidationError"`. Omit it or stay within range for “everything.”
 26. **Run `audit <scope> sources` first.** Never invent source, target, or type GUIDs; use live catalog GUIDs. The response also answers availability questions.
 27. **Bound event windows in UTC ISO 8601.** Do not query noisy tenants without `--from-date` and `--to-date`. Accept date-only or timestamp forms such as `2026-04-01T14:30:00Z`. `--to-date` includes the exact instant; use the next day’s start or `T23:59:59.999Z` for a full final day. Resolve relative dates using actual UTC (`date -u`), never guessing, and echo the window.
-27b. **An empty targeted query is complete.** State that no matching event was found, with scope, filters, and window; offer widening, the other scope, or checking resource existence. Never infer an actor from adjacent resources, event types, or broad searches, and never loosen filters merely to find a culprit. Name an actor only when the matching event supports both requested resource and verb; quote `createdOn` and identifying `eventDetails`. See [Step 5](references/audit-workflow-guide.md#step-5--report-no-match-safely).
+27b. **An empty targeted query is complete.** State that no matching event was found, with scope, filters, and window; offer widening, the other scope, or checking resource existence. Never infer an actor from adjacent resources, event types, or broad searches, and never loosen filters merely to find a culprit. Name an actor only when the matching event supports both requested resource and verb; quote `CreatedOn` and identifying `EventDetails`. See [Step 5](references/audit-workflow-guide.md#step-5--report-no-match-safely).
 28. **`--tenant-id` is ignored for org audit.** Use `audit tenant` instead.
 29. **On audit 401, do not retry.** The token lacks `Audit.Read`; ask the user to run `uip login` for a new token (Critical Rule 4).
 29b. **Retry transient audit 5xx errors** (`ErrorCode: server_error` / `Retry: RetryLater`, such as 503/504) up to two more times with several seconds of backoff, using the identical query. Do not change limit or window. Never present or save an error envelope as data; report failed retrieval.
@@ -122,7 +122,7 @@ The rest are the inverse of the Critical Rules — never:
 | Data Fabric roles: list, who has a role, assign, revoke | `uip df roles list --output json`; `uip df directory list --output json`. Confirm every write first. See [Data Fabric role assignments](references/authorization/role-assignment-management.md#data-fabric-role-assignments) |
 | Create tenant | [tenant-management.md](references/tenant-management.md) |
 | Add tenant service | `tenants services list-available --region <R>`; add; verify post-state |
-| Find public IP | `ip-restriction my-ip --output json`; return `Data.ipAddress` |
+| Find public IP | `ip-restriction my-ip --output json`; return `Data.IpAddress` |
 | Enable IP enforcement | `my-ip` → verify range → `enforcement enable --confirm` |
 | Query/export audit | [audit-workflow-guide.md](references/audit-workflow-guide.md) |
 | Stop recording noisy audit events | `audit org sources` → propose + confirm → `uip admin audit org exclusions create --name "<RULE_NAME>" --type <EVENT_TYPE_ID> --status Success --output json` → verify with `exclusions get "<RULE_NAME>"` (Rules 30b–30e, [audit-exclusions-guide.md](references/audit-exclusions-guide.md)) |

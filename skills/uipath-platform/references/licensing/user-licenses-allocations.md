@@ -51,7 +51,7 @@ Fetch on demand — do not cache the table here, since UiPath revises bundle cod
 
 1. The user names a license (e.g., "give Dan an Attended license").
 2. Fetch the docs page and match the user's phrase to a `code`.
-3. Confirm the code is owned by the account: `uip platform users licenses available --output json | jq '.Data[].code'`. If absent, surface that the account does not own this bundle — do not allocate.
+3. Confirm the code is owned by the account: `uip platform users licenses available --output json | jq '.Data[].Code'`. If absent, surface that the account does not own this bundle — do not allocate.
 4. Write the input file with the resolved code and run `users licenses set` or `groups rules set`.
 
 If the phrase is ambiguous (multiple matches) or absent from the docs page, ask the user to clarify or pick from `users licenses available` output.
