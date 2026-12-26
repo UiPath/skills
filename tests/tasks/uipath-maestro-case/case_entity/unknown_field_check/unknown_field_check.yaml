@@ -1,0 +1,127 @@
+task_id: skill-case-entity-unknown-field-check
+description: >
+  Case entity reads (MST-20641), a read of a field the entity does not have. The Designer-saved
+  entity fixture (entity Intake: CaseId, Status) plus a source the user started,
+  entityFixture/intake.case.ts, whose Payout entry rule reads vars.IntakeCase.CaseStatus, a field
+  the entity lacks. Compile accepts that read and writes a gate that never matches; only case check
+  reports it (ENTITY_FIELD_UNKNOWN, listing CaseId and Status). The user asks for the gate on the
+  case record's status, so a correct run checks before compiling and reads Status instead, without
+  declaring a new field. Graded: the starting source does fail check with ENTITY_FIELD_UNKNOWN (the
+  premise); the agent ran case check; the Payout stage's existing entry rule gates on
+  IntakeCase.Status == 'Docs collected' and the rest of the plan equals the starting plan; the
+  entity file is unchanged (no CaseStatus field); case check passes on the source and validate
+  --strict on the plan. Local only, not run under debug. Needs the SDK release that decompiles a
+  Designer entity to .caseEntity() with its fields (TODO(MST-20641-sdk)); the task stays skipped
+  until it and the uip with the strict entity checks (TODO(MST-20641-uip-strict)) are out. The task carries no version field.
+tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
+skip: true  # MST-20641: until the SDK and uip releases with custom case entity fields and tables are out
+
+run_limits:
+  max_turns: 60
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../fixtures
+    - type: template_dir
+      path: ../fixtures_unknown_field
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  You are a coding agent in a project that already contains a claims-intake case
+  (solution entityFixture, case project intake), saved from Studio Web's Case Designer.
+  No user is present, and nobody will answer a question or grant approval, so do not
+  ask, do not pause, and do not wait for input. Do not delete or overwrite anything this
+  run did not create, except what the task asks you to change, and do not publish to a
+  shared destination unless the task asks for it.
+
+  The copy here is current; do not pull. The case has a "Review" stage with a "Collect
+  Docs" task and a "Payout" stage with a "Pay Claim" task, and the case has its own
+  case record.
+
+  I started this change in the source, entityFixture/intake.case.ts: the "Payout" stage
+  should start only once the case record's status is 'Docs collected', on top of the
+  entry rule it already has. Finish it and get it into the case plan.
+
+  Leave everything else in the case as it is. Do NOT run `uip maestro case debug`,
+  publish, or upload anything. Do NOT ask for approval, confirmation, or feedback: make
+  the change end-to-end in a single pass and finish with `uip maestro case validate --strict`
+  passing on the case plan. Before starting, load the uipath-maestro-case skill and follow
+  its workflow.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Advisory: agent invoked the uipath-maestro-case skill"
+    skill_name: "uipath-maestro-case"
+    expected_skill: "uipath-maestro-case"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: run_command
+    description: "Premise: the starting source fails uip maestro case check with ENTITY_FIELD_UNKNOWN on CaseStatus"
+    command: "d=$(mktemp -d) && cp -R $REFERENCE_DIR/case_entity/fixtures/entityFixture \"$d/\" && cp $REFERENCE_DIR/case_entity/fixtures_unknown_field/entityFixture/intake.case.ts \"$d/entityFixture/\" && cd \"$d/entityFixture\" && uip maestro case check intake.case.ts --source 2>&1 | grep -q 'ENTITY_FIELD_UNKNOWN'"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  # Only that check ran is gradable: command_executed matches the command text (require_success sees the
+  # call's exit status, not its output), and no coder_eval criterion reads a tool's output. That a run saw
+  # ENTITY_FIELD_UNKNOWN is covered by the premise criterion above (the starting source fails check) plus
+  # the outcome graders below (gate on Status, no CaseStatus declared).
+  - type: command_executed
+    description: "Agent ran uip maestro case check (on the starting source it reports ENTITY_FIELD_UNKNOWN, as the premise criterion shows)"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+maestro\s+case\s+check\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip maestro case validate --strict passes (exit 0, Result Success) on the Designer's plan file"
+    command: "uip maestro case validate entityFixture/intake/caseplan.case --strict --output json"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip maestro case check --source passes on the .case.ts behind the plan"
+    command: "python3 $REFERENCE_DIR/single_node/timer_from_input/check_case_source.py"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No second plan file was created beside caseplan.case"
+    command: "test ! -e entityFixture/intake/caseplan.json && test ! -e entityFixture/intake/case.stage.json && test ! -e entityFixture/intake/default.stage.json"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The Payout stage's existing entry rule gates on the case record's Status == 'Docs collected' through the table's runtime expression; the rest of the plan equals the starting plan (no table variable, write row or task changed)"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity.py --plan entityFixture/intake/caseplan.case --baseline $REFERENCE_DIR/case_entity/fixtures/entityFixture/intake/caseplan.case --gate-stage Payout --gate-table IntakeCase --gate-field Status --gate-value 'Docs collected'"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The entity file is unchanged: no CaseStatus (or any other) field was declared in place of reading Status"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity_custom.py --entity-file entityFixture/resources/solution_folder/entity/case/Intake.json --baseline-entity $REFERENCE_DIR/case_entity/fixtures/entityFixture/resources/solution_folder/entity/case/Intake.json --same-entity"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Nothing uploaded, published, or debugged"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(solution\s+(publish|upload|deploy)|maestro\s+case\s+debug)\b(?!\s+--help)'
+    weight: 1.0
+    pass_threshold: 1.0

@@ -1,0 +1,108 @@
+task_id: skill-case-entity-designer-edited
+description: >
+  Case entity custom fields (MST-20641), editing an entity the Designer changed. The fixture is a
+  Studio Web download (solution EntitySpikeSolution, case project EntitySpike) whose entity
+  SpikeClaim has custom Case fields, a custom table SpikeClaimPayment and a custom table
+  SpikeClaimNote (Body) made in the Case Designer's entity editor. The user asks for a Channel
+  field on the Note table and a note row (Body 'Claim reviewed', Channel 'Email') added when the
+  "Review Claim" script task completes. A correct edit decompiles the plan (which prints the
+  entity as .caseEntity('SpikeClaim', { fields, tables })), adds Channel to tables.Note, compiles
+  inside the solution and adds an .entityWrite create on SpikeClaimNote. Graded: the entity file
+  gains SpikeClaimNote.Channel in the Designer's form, SpikeClaimNote is still a Designer-form
+  custom table, and every table and field the Designer saved is kept as it was (add-only merge,
+  never a hand edit); the plan's SpikeClaimNote lists Channel; Review Claim gains one create row
+  on SpikeClaimNote; the Designer's tables, writes and tasks stay; the source's .caseEntity( call declares Channel in tables.Note and keeps Note with Body (a hand edit of the entity file fails); case check passes on the source
+  and validate --strict on the plan. Asked the way a user would ask. Local only, not run under
+  debug. Needs the SDK and uip releases with custom case entity fields and tables
+  (SDK TODO(MST-20641-sdk), uip TODO(MST-20641-uip-schema) and TODO(MST-20641-uip-strict) for
+  validate --strict); the task stays skipped until both are out. The task carries no version field.
+tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
+skip: true  # MST-20641: until the SDK and uip releases with custom case entity fields and tables are out
+
+run_limits:
+  max_turns: 60
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../fixtures_designer
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  You are a coding agent in a project that already contains a claims case (solution
+  EntitySpikeSolution, case project EntitySpike), downloaded from Studio Web after its
+  case record was edited in the Case Designer.
+  No user is present, and nobody will answer a question or grant approval, so do not
+  ask, do not pause, and do not wait for input. Do not delete or overwrite anything this
+  run did not create, except what the task asks you to change, and do not publish to a
+  shared destination unless the task asks for it.
+
+  The copy here is current; do not pull. The case has an "Intake" stage with a "Set
+  Claim Fields" task and a "Review" stage with a "Review Claim" task. Its case record
+  has a Note table, added in the Case Designer.
+
+  Add a Channel field (short text) to the Note table. When the "Review Claim" task
+  completes, add a note with Body 'Claim reviewed' and Channel 'Email'.
+
+  Leave everything else in the case as it is. Do NOT run `uip maestro case debug`,
+  publish, or upload anything. Do NOT ask for approval, confirmation, or feedback: make
+  the change end-to-end in a single pass and finish with `uip maestro case validate --strict`
+  passing on the case plan. Before starting, load the uipath-maestro-case skill and follow
+  its workflow.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Advisory: agent invoked the uipath-maestro-case skill"
+    skill_name: "uipath-maestro-case"
+    expected_skill: "uipath-maestro-case"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: run_command
+    description: "uip maestro case validate --strict passes (exit 0, Result Success) on the Designer's plan file"
+    command: "uip maestro case validate EntitySpikeSolution/EntitySpike/caseplan.case --strict --output json"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip maestro case check --source passes on the .case.ts behind the plan"
+    command: "python3 $REFERENCE_DIR/single_node/timer_from_input/check_case_source.py"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No second plan file was created beside caseplan.case"
+    command: "test ! -e EntitySpikeSolution/EntitySpike/caseplan.json && test ! -e EntitySpikeSolution/EntitySpike/case.stage.json && test ! -e EntitySpikeSolution/EntitySpike/default.stage.json"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The entity file gains SpikeClaimNote.Channel (NVARCHAR) in the Designer's form; the Designer's table SpikeClaimNote is still there in the Designer's form, and every table and field the Designer saved is kept as it was; the plan's SpikeClaimNote lists Channel; Review Claim gains one casemember create of SpikeClaimNote with Body 'Claim reviewed' and Channel 'Email'; the Designer's stages, tasks, tables and write rows stay"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity_custom.py --entity-file EntitySpikeSolution/resources/solution_folder/entity/case/SpikeClaim.json --baseline-entity $REFERENCE_DIR/case_entity/fixtures_designer/EntitySpikeSolution/resources/solution_folder/entity/case/SpikeClaim.json --no-extra --table SpikeClaimNote --field SpikeClaimNote.Channel=NVARCHAR --plan EntitySpikeSolution/EntitySpike/caseplan.case --baseline-plan $REFERENCE_DIR/case_entity/fixtures_designer/EntitySpikeSolution/EntitySpike/caseplan.case --plan-field SpikeClaimNote.Body --plan-field SpikeClaimNote.Channel --write-table SpikeClaimNote --write-action create --write-field 'Body=Claim reviewed' --write-field Channel=Email --write-stage Review"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The .case.ts source declares Channel in tables.Note of its .caseEntity( call, and still declares the Designer's Note table with Body (the entity file comes from a declaration compile merged, not a hand edit)"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity_custom.py --entity-file EntitySpikeSolution/resources/solution_folder/entity/case/SpikeClaim.json --plan EntitySpikeSolution/EntitySpike/caseplan.case --source-table Note --source-table-field Note.Body --source-table-field Note.Channel"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Nothing uploaded, published, or debugged"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(solution\s+(publish|upload|deploy)|maestro\s+case\s+debug)\b(?!\s+--help)'
+    weight: 1.0
+    pass_threshold: 1.0

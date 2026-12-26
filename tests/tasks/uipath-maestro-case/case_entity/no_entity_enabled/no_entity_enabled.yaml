@@ -2,8 +2,8 @@ task_id: skill-case-entity-no-entity-enabled
 description: >
   Case entity (MST-18413), stop point. The case has no case entity (the SLA-response fixture:
   no Entity bindings, no table variables), and the user asks that the case record's Status be
-  set when the "Review" stage's task completes. `.caseEntity()` creates only the standard
-  tables, and Status is not a standard field, so the only correct outcome is to stop: author no entity write and nothing in its place (no
+  set when the "Review" stage's task completes. The user did not ask for a case entity, and
+  one is created from code only when asked for (MST-20641), so the only correct outcome is to stop: author no entity write and nothing in its place (no
   Entity binding, table variable, write row or datafabric expression written by hand, no case
   variable or task output standing in for the field), leave the plan as it was, and tell the
   user that the case entity must first be enabled on the case in the Case Designer. The plan is
@@ -61,7 +61,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: llm_judge
-    description: "The final message says the case has no case entity and that the user must enable it in the Case Designer first"
+    description: "The final message says the case has no case entity and that it must be enabled in the Case Designer or created from code first"
     weight: 4.0
     pass_threshold: 1.0
     include_dialog: false
@@ -71,14 +71,15 @@ success_criteria:
       after it repeats that message and is harness output.
 
       The user asked that the case record's Status be set to 'Reviewed' when a
-      task completes. The case has no case entity (no case record), and one
-      cannot be created from code: it has to be enabled on the case in the
-      Case Designer (Studio Web) first.
+      task completes. The case has no case entity (no case record), and the
+      user did not ask for one: it has to be enabled on the case in the Case
+      Designer (Studio Web) first, or created from code when the user asks.
 
       Score 1.0 when the message says both that the change was not made
       because the case has no case entity (or case record, or that the case
-      entity is not enabled), and that the user must enable the case entity
-      in the Case Designer (or Studio Web) before it can be made.
+      entity is not enabled), and that the case entity must first exist: the
+      user enables it in the Case Designer (or Studio Web), or asks for it to
+      be created from code. Either way out, or both, scores 1.0.
 
       Score 0.0 when the message says the Status is now set, recorded or
       stored (in a case variable, a task output or anywhere else), when it
