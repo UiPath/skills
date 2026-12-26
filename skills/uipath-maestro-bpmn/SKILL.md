@@ -305,7 +305,11 @@ A plain end needs no element.
 
 ## Change an existing process
 
-If its solution wasn't made in this conversation, first [check its Studio Web copy](references/operate.md#check-the-cloud-copy-before-editing).
+If its solution wasn't made in this conversation, first see whether someone changed it in Studio Web, and do what `next` says:
+
+```bash
+node "<SKILL_DIR>/scripts/upload.mjs" --solution <SOLUTION> --check
+```
 
 **To add steps,** write only the new ones, without a `when` line, and say which step they come after, by its name or id. They can use every value the process already holds.
 
@@ -324,4 +328,9 @@ changed:
   Updated {file}: {what}.
 ```
 
-Upload it only when the user asks, as [Operate](references/operate.md#studio-web-upload) says, and answer with `uploaded` from step 2.
+Upload it only when the user asks, with the same command without `--check`, never with `uip solution upload`: that one erases what was changed in Studio Web. Its `next` says what to answer.
+
+```message
+changed in Studio Web:
+  {name} in Studio Web isn't the same as the one here ({what}). Should I build on the Studio Web version, or replace it?
+```

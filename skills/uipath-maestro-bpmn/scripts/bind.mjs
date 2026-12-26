@@ -74,7 +74,14 @@ export function binder(run, cwd, { solution, self } = {}) {
   // The operations of a connector that could do a step: the search takes words, so the step's own go in without the service's.
   // What a message says is no help in finding who sends it. When none of the words finds one, the words of the operation that was asked for do, and then what most steps do.
   async function operations(connectorKey, step, limit = 5, wanted = '') {
-    for (const terms of [words(step.replace(/"[^"]*"|\{[^{}]*\}/g, ' ')), words(wanted), ['send', 'create', 'get', 'list']]) { const found = await search(connectorKey, terms, limit); if (found.length) return found; }
+    for (const terms of [words(step.replace(/"[^"]*"|\{[^{}]*\}/g, ' ')), words(wanted), ['send', 'create', 'get', 'list']]) {
+      const found = await search(connectorKey, terms, limit);
+      if (!found.length) continue;
+      // "post the news" finds what says "news": when nothing found does what the step's first word says, the ones that send go between
+      const verb = words(step)[0]; if (found.some((o) => words(`${o.does} ${o.operation}`).includes(verb))) return found;
+      const send = (await search(connectorKey, ['send'], 2)).filter((o) => !found.some((f) => f.operation === o.operation));
+      return found.flatMap((o, i) => (send[i] ? [o, send[i]] : [o])).slice(0, limit);
+    }
     return [];
   }
   async function search(connectorKey, all_, limit) {
