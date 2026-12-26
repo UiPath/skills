@@ -250,11 +250,11 @@ function asText(ir, every, held) {
 // Work only a system does cannot stay a box that stands for anything.
 const SYSTEM = /^(re-?)?(retrieve|fetch|query|load|download|upload|import|export|sync|synchroni[sz]e|extract|calculate|compute|generate|e-?mail|notify|look up)\s/i;
 // Nor can a message: nobody would get it.
-const TELLS = /^(tell|inform|remind|nudge|notify|alert|e-?mail)\s/i, SENDS = /^(re-?send|send|give|forward|share)\s/i;
+const TELLS = /^(tell|inform|remind|nudge|notify|alert|e-?mail|escalate)\s/i, SENDS = /^(re-?send|send|give|forward|share)\s/i;
 export function placeholders(ir) {
   const tasks = all(ir).filter((s) => s.t === 'task'), unsent = tasks.filter((s) => (/^bpmn:(Manual)?Task$/.test(s.pin) && TELLS.test(s.label)) || (s.pin === 'bpmn:Task' && SENDS.test(s.label)));
   const boxes = tasks.filter((s) => s.pin === 'bpmn:Task' && !unsent.includes(s)), sure = boxes.filter((s) => SYSTEM.test(s.label)), rest = boxes.filter((s) => !sure.includes(s));
-  return [...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person hands over or sends' : ''}`), ...systems(sure, rest)];
+  return [...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later, or [Actions.HITL] when that person does something the process waits for${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person hands over or sends' : ''}`), ...systems(sure, rest)];
 }
 function systems(sure, rest) {
   return sure.map((s, k) => `line ${s.n} "${s.src}": a system does this, so end the line with the element that does it, also when the user connects it later; bpmn:ServiceTask only when no element fits${!k && rest.length ? `. Look at these again too: ${rest.map((x) => `"${x.label}"`).join(', ')}` : ''}`);

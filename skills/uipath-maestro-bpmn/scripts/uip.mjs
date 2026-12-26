@@ -55,3 +55,13 @@ export function runner(profile) {
 }
 // A fingerprint of a .bpmn file: line ends do not count as a change.
 export const fingerprint = (file) => createHash('sha256').update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim()).digest('hex');
+
+// Signs the user in when they are not: `uip login` opens the browser and waits for them, and fails at once where no browser
+// can open. Resolves to null when signed in, else to why not.
+export async function signIn(run) {
+  const t = now(), s = await run(['login', 'status', '--output', 'json']);
+  if (s.data.Status === 'Logged in') return null;
+  const r = await run(['login', '--output', 'json']);
+  step('Sign in', t);
+  return r.ok ? null : r.message ?? 'the sign-in did not finish';
+}

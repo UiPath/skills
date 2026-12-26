@@ -1995,7 +1995,7 @@ test("upload replaces a copy in Studio Web only when nothing there would be lost
   const s = sandbox(t), dir = join(s.work, "Old", "Claims"), file = join(dir, "Claims.bpmn");
   const xml = (...names) => `<bpmn:process>${names.map((n) => `<bpmn:task id="${n}" name="Do ${n} &amp; go"><x/></bpmn:task>`).join("")}</bpmn:process>`;
   mkdirSync(dir, { recursive: true }); writeFileSync(join(s.work, "Old", "Old.uipx"), '{"SolutionId":"s1"}'); writeFileSync(file, xml("a"));
-  const up = (args = [], FAKE_CLOUD = "") => s.plain(["--solution", "Old", ...args], { FAKE_CLOUD }, "", "upload.mjs"), uploads = () => (s.calls().match(/^solution upload/gm) ?? []).length;
+  const up = (args = [], FAKE_CLOUD = "") => s.plain(["--solution", "Old", ...args], { FAKE_LOGIN: "Logged in", FAKE_CLOUD }, "", "upload.mjs"), uploads = () => (s.calls().match(/^solution upload/gm) ?? []).length;
   const theirs = up(["--check"], xml("a", "b")).json();
   assert.deepEqual(theirs.differences, ['Claims: only there: "Do b & go"']);
   assert.match(theirs.say, /Do b & go/);
@@ -2056,7 +2056,7 @@ test("upload also stops for another project's file, and names the resources that
   const s = sandbox(t), old = join(s.work, "Old"), put = (f, x) => { mkdirSync(dirname(join(old, f)), { recursive: true }); writeFileSync(join(old, f), x); };
   put("Old.uipx", '{"SolutionId":"s1"}'); put("Claims/Claims.bpmn", "<a/>"); put("Robot/Main.xaml", "<one/>"); put("Robot/project.json", '{"a":1,"b":2}'); put("resources/q.json", "{}");
   const files = { "Robot/Main.xaml": "<one/>", "Robot/project.json": '{ "b": 2, "a": 1 }', "resources/q.json": "{}", "Claims/operate.json": "[]", "SolutionStorage.json": "{}" };
-  const up = (over = {}, args = []) => s.plain(["--solution", "Old", ...args], { FAKE_CLOUD: "<a/>", FAKE_FILES: JSON.stringify({ ...files, ...over }) }, "", "upload.mjs");
+  const up = (over = {}, args = []) => s.plain(["--solution", "Old", ...args], { FAKE_LOGIN: "Logged in", FAKE_CLOUD: "<a/>", FAKE_FILES: JSON.stringify({ ...files, ...over }) }, "", "upload.mjs");
   const same = up({}, ["--check"]);
   assert.equal(same.json().same, true, "what Studio Web writes itself, or only lays out again, is no difference");
   assert.equal(same.json().alsoDifferent, undefined);
@@ -2149,6 +2149,7 @@ test("a way out of a person's answer that only ends, while another does somethin
 test("a step that tells someone something is refused on an element that sends nothing", () => {
   const s = (step) => placeholders(build(`${START}  ${step}`).ir).join("\n"), told = /sends nothing, so nobody hears of it/;
   for (const x of ["send full summary to manager [bpmn:Task]", "give manager short summary [bpmn:Task]", "tell billing [bpmn:Task]", "nudge vendor [bpmn:Task]"]) assert.match(s(x), told, x);
+  assert.match(s("escalate to specialist [bpmn:Task]"), /\[Actions\.HITL\] when that person does something/);
   assert.match(s("send parcel [bpmn:Task]"), /ManualTask\] only for goods/);
   assert.match(s("retrieve orders [bpmn:Task]"), /a system does this/);
   assert.equal(s("prepare summary [bpmn:Task]"), "");
@@ -2159,4 +2160,19 @@ test("what a web request gives back is kept whole under any of its names", () =>
   const s = (keep) => build(`when run starts [bpmn:StartEvent]:\n  get them [Intsvc.UnifiedHttpRequest]\n    url = "https://example.com/a"\n    ${keep}\n  end: done\n    return sheets`, list).source;
   for (const x of ["body", "response", "result", "response.body"]) assert.match(s(`sheets <- ${x}`), /\.http\([^\n]*outputVar: "sheets"/, x);
   for (const x of ["items", "body.items", "response.body.items"]) assert.match(s(`sheets <- ${x}`), /"sheets": "=response\.body\.items"/, x);
+});
+
+test("a first look is only saved, and uploaded by a command of its own", posix, (t) => {
+  const s = sandbox(t), o = "when a claim arrives [bpmn:StartEvent]:\n  book it [bpmn:Task]\n", env = { ...ON, FAKE_BUILT: "<one/>" }, uploads = () => (s.calls().match(/^solution upload/gm) ?? []).length;
+  const first = s.plain(["--name", "Claims", "--model-only", "--studio-web", "--outline", "-"], env, o).json();
+  assert.equal(first.url, undefined); assert.equal(uploads(), 0); assert.match(first.say, /^Model saved: /);
+  assert.match(first.next, /^Nothing is uploaded yet\. Read the user's request again/);
+  const [, solution] = /upload\.mjs" --solution "([^"]+)" --model-only$/.exec(first.next);
+  const up = s.plain(["--solution", solution, "--model-only"], env, "", "upload.mjs").json();
+  assert.equal(up.say, "Model uploaded: https://example.test/designer"); assert.match(up.next, /^Your whole reply is/); assert.equal(uploads(), 1);
+  const on = s.plain(["--name", "Claims", "--studio-web", "--outline", "-"], { ...env, FAKE_CLOUD: "<one/>" }, o).json();
+  assert.equal(on.url, "https://example.test/designer"); assert.equal(uploads(), 2, "going ahead uploads as always");
+  const said = sandbox(t), kept = said.plain(["--name", "Claims", "--model-only", "--no-upload", "--outline", "-"], env, o).json();
+  assert.match(kept.next, /^The file is what the user asked to see/); assert.doesNotMatch(kept.next, /upload\.mjs/);
+  assert.equal(said.plain(["--solution", solution], { FAKE_LOGIN: "Not logged in" }, "", "upload.mjs").json().stage, "sign-in");
 });
