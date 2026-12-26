@@ -99,7 +99,10 @@ def real(argv: list[str], capture: bool = False) -> subprocess.CompletedProcess:
     uip = shutil.which("uip", path=path)
     if uip is None:
         sys.exit("the real uip is not on PATH")
-    return subprocess.run([uip, *argv], env={**os.environ, "PATH": path}, capture_output=capture, text=True)
+    # `registry prepare` asks its own questions through one long-lived uip, and in the released CLI that one refuses to list
+    # connections, so no value can be looked up. "0" makes it start a uip for each question.
+    env = {**os.environ, "PATH": path, "FLOW_SDK_UIP_HOST": "0"}
+    return subprocess.run([uip, *argv], env=env, capture_output=capture, text=True)
 
 
 def answer_of(argv: list[str]):
