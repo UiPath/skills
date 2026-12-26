@@ -23,6 +23,7 @@ from _shared.bpmn_check import (  # noqa: E402
     text_content,
     vars_ref,
 )
+from _shared.process_run import finished, process_run  # noqa: E402
 
 FORBIDDEN = (
     "require(",
@@ -384,8 +385,11 @@ def require_error_envelope(
     if not error_row.attrib.get("var"):
         fail(f"the {description} row must name the variable it writes")
     error = variable_by_id(variables, attr(error_row, "var"))
+    # The SDK keeps the envelope as plain `json`: what a handler reads from it is the same.
+    if error.attrib.get("type") == "json":
+        return error
     if error.attrib.get("type") != "jsonSchema" or error_row.attrib.get("type") != "jsonSchema":
-        fail(f"the {description} variable and row must use type='jsonSchema'")
+        fail(f"the {description} variable must use type 'json', or 'jsonSchema' on it and its row")
     # The envelope schema sits on the variable (the canvas template, the SDK's
     # `varSchema`) or, when an author spelled it on the row, in the row's body
     # (R15 v2). Either is the same declaration.
@@ -690,10 +694,9 @@ def main() -> None:
     ]
     for error_row in boundary_error_rows:
         require_error_envelope(variables, error_row, "error boundary Error")
-    error = None
     if error_rows:
         error_row = exactly_one(error_rows, "ScriptTask Error output row")
-        error = require_error_envelope(variables, error_row, "ScriptTask Error")
+        require_error_envelope(variables, error_row, "ScriptTask Error")
 
     # Public inputs reach the script one of two ways, and both are the platform's:
     # the canvas template BRIDGES each public input into a process-scoped internal
@@ -923,6 +926,12 @@ def main() -> None:
         )
         if risk_mapping.attrib.get("custom") != "true":
             fail("the optional business-result mapping must be marked custom=true")
+
+    for amount, days, wanted in ((5000, 3, 11), (0, 0, 0), (250, 10, 20.25)):
+        case = f"an amount of {amount}, {days} days overdue"
+        got = finished(process_run(root, {"amount": amount, "daysOverdue": days}), case)["outputs"].get("riskScore")
+        if not isinstance(got, (int, float)) or abs(got - wanted) > 1e-9:
+            fail(f"{case}: expected a riskScore of {wanted}, the process returns {got!r}")
 
     require_sequence_integrity(root)
     require_di_for_visible_elements(root)

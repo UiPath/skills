@@ -120,6 +120,8 @@ def test_script_jint_accepts_js_end_mapping_and_start_scoped_inputs(tmp_path: Pa
     text = _bpmn(root).read_text(encoding="utf-8")
     assert JINT_END_MAPPING in text
     assert 'id="amountIn" name="amountIn" type="number" elementId="Event_start"' in text
+    # The request that run answered asked for another sum.
+    _edit(root, "vars.amountIn) * 0.01", "vars.amountIn) / 1000")
     result = _run(SCRIPT_JINT, root)
     assert result.returncode == 0, result.stderr
 
