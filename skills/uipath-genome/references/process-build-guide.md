@@ -1,6 +1,6 @@
 # Process Build Guide — a process genome's solution, projects and handoffs
 
-Read before the first project is created, when the genome is a process genome ([execution-guide.md § 1.4](execution-guide.md)), and § Retired and folded components in any genome whose Build With or Components Rationale opens `Retired:` or `Folded into`. Bare section numbers below are that guide's.
+Read before the first project is created, when the genome is a process genome ([execution-guide.md § 1.4](execution-guide.md)); by the sections [new-automation-build-guide.md](new-automation-build-guide.md) names, when the light genome of a new automation has several projects; and § Retired and folded components in any genome whose Build With or Components Rationale opens `Retired:` or `Folded into`. Bare section numbers below are that guide's.
 
 ## Solution and projects
 

@@ -54,6 +54,15 @@ Build it with `uipath-genome`. Change it with `uipath-planner`. -->
 | Project | Kind | What it does and hands on | Takes over from the source {migration only} |
 |---|---|---|---|
 
+### Between the Projects
+
+{several projects only: a row for each hand-over}
+
+| From, to | Started how | Values passed: name, type | What comes back: name, type | When it fails |
+|---|---|---|---|---|
+
+{Each table, queue or file several of them use: its name, who writes it, who reads it, and each field with its type and what it holds.}
+
 ### Systems
 
 | System | Reached by |

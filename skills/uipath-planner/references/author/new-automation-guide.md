@@ -7,7 +7,7 @@ A new automation has no export, so its light genome holds the steps too: what is
 | Phase | Condition | Read |
 |---|---|---|
 | start | — | every file of the request; the [template](../../assets/templates/light-genome-template.md); [author-guide.md](author-guide.md) § Step 6, its item "What the description rules out", and § Step 8, its list of gaps; [genome-questions-guide.md](../shared/genome-questions-guide.md) § What settles an entry and § What no single step shows; [light-genome-guide.md](../extract/light-genome-guide.md) § 4. Get it approved |
-| start | a step reads documents, judges or classifies, waits for a person, or works in a SaaS system | [skill-mapping-guide.md](../shared/skill-mapping-guide.md) § Decision Tree for Ambiguous Steps; a part that is to be an agent, a flow, an app or a trained model, or a rule table the business maintains outside the robot, takes the request to [author-guide.md](author-guide.md); a rule the robot applies itself does not |
+| start | a step reads documents, judges or classifies, waits for a person, calls an API or works in a SaaS system, or the request names a product other than a robot | [skill-mapping-guide.md](../shared/skill-mapping-guide.md) § Decision Tree for Ambiguous Steps |
 | start | the robot runs on Automation Suite or a standalone Orchestrator | [platform-availability-guide.md](../shared/platform-availability-guide.md) § Gating Rules and § Availability Matrix, the rows of the services used |
 
 ## Steps
@@ -21,9 +21,9 @@ Open every file the automation will read or write, as it stands today: its colum
 Before anything is written, every question a person has to answer, in the words of the people who do the work, each with what the files and the application show and what you would do:
 
 1. **The gaps** of author-guide.md § Step 8, and what the run does on finding each state that its § Step 6 names.
-2. **What no single step shows:** the runs of that section, and what each leaves behind.
+2. **What no single step shows:** the runs of that section, and what each leaves behind; where something waits for a person or for another system, what goes on meanwhile, and what the next run finds.
 3. **What people do around the automation:** who makes each input, what they do with each result, and what they do with an item the robot leaves or fails.
-4. **What the build needs, where the request does not say it:** where the robot runs; the applications the build can reach, and whether it may run the robot on them and with which data; who may receive what a test run sends; what it may create in the tenant; the folder for the project; the team's preferences file.
+4. **What the build needs, where the request does not say it:** where the robot runs; the applications the build can reach, and whether it may run the robot on them and with which data; who may receive what a test run sends; what it may create in the tenant, and which of the services and connections the parts need it has; the folder for the projects; the team's preferences file.
 
 What you are nearly sure of goes into one list of plain statements to confirm or correct. A technical choice the user leaves to you is no question: it is a decision, written with its reason. Answers are checked as § What settles an entry states, and what they open is asked again, until nothing is open.
 
@@ -34,7 +34,8 @@ What you are nearly sure of goes into one list of plain statements to confirm or
 - **The Normal Course holds every step,** numbered through the whole automation: what is done, on what, with which values, and what comes out of it. A step on a screen names the page and what is chosen, typed or read there as the application names it.
 - **Every rule once,** with its condition, its boundary, what follows, and the text it gives, spelled as the user or the application spells it, in the order the run applies them.
 - **A value that differs between environments is a setting:** addresses, paths, mailboxes, recipients, the names of queues and credentials.
-- **One project does the work,** unless items are shared between robots or collected on another schedule than they are worked: then one project fills a queue and another works it. A project that works items one by one starts from the REFramework template, unless the request or the preferences file says otherwise; its Kind says which.
+- **As few projects as the work needs.** A robot's work is one project, unless items are shared between robots or collected on another schedule than they are worked: then one project fills a queue and another works it. A project that works items one by one starts from the REFramework template, unless the request or the preferences file says otherwise. A part that § Decision Tree gives to another product is a project of that product, and what it leaves inside the coordinator or the robot stays there. Kind names the product, the template where there is one, and the skill that builds it.
+- **What passes between projects is settled here,** since each may be built by an agent that sees this file and its own project alone. Between the Projects says for each hand-over who starts whom and how, each value under the one name and type both sides use, what comes back, and what the caller does when the other fails; and describes each table, queue or file that several projects use, field by field.
 - **Cases to Check** names each case the user's files or the application give, with the result the rules lead to.
 - **Each decision has a row in Decided:** its date, who took it (the user by role, you as `planner`), and why. A line that rests on neither the request nor an answer ends with `*[Inferred]*`, and Still Open holds its question.
 
