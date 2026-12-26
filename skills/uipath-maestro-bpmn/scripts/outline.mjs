@@ -109,7 +109,7 @@ const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <du
 // Other ways of writing what the language already says, put into its own words before anything is read. `typed` gets the types noted.
 function tidy(lines, typed) {
   // whether a line sets this name, or takes or asks for it: "end: return goods" may only be the name of an end
-  const holds = (x) => { const n = x.replace(NOTED, '$1').split('.')[0].trim().replace(/[^\p{L}\p{N}_ ]/gu, ''); const code = new RegExp(`\\breturn\\b.*\\b${n}\\b|^${n}\\s*[:,]`); return lines.some((l) => ((l.code || /^js:/.test(l.s)) && code.test(l.s)) || new RegExp(`^${n}\\s*(\\([^()]*\\)\\s*)?(=|<-)|^(take|ask)\\s(.*[\\s,])?${n}\\s*(,|\\(|:|$)`, 'iu').test(l.s)); };
+  const holds = (x, upTo = lines.length) => { const n = x.replace(NOTED, '$1').split('.')[0].trim().replace(/[^\p{L}\p{N}_ ]/gu, ''); const code = new RegExp(`\\breturn\\b.*\\b${n}\\b|^${n}\\s*[:,]`); return lines.slice(0, upTo).some((l) => ((l.code || /^js:/.test(l.s)) && code.test(l.s)) || new RegExp(`^${n}\\s*(\\([^()]*\\)\\s*)?(=|<-)|^(take|ask)\\s(.*[\\s,])?${n}\\s*(,|\\(|:|$)`, 'iu').test(l.s)); };
   const note = (name, type) => type && typed.push([name.trim(), type]), put = (k, ...now) => lines.splice(k, 1, ...now.map((x) => ({ ...lines[k], ...x })));
   // steps written at the left margin under a "when" belong to it
   // also when only its "take" lines are indented, and then the steps go as deep as those
@@ -154,6 +154,19 @@ function tidy(lines, typed) {
     if (under && (m = /^(?:buttons?|options|choices|outcomes):?\s+(.+)$/i.exec(l.s)) && !/[=]/.test(l.s) && /,|\bor\b/.test(m[1])) { l.s = `ask ${/^([A-Za-z_][\w ]*?)\s*=/.exec(parent.s)?.[1] ?? 'decision'}: ${m[1]}`; continue; }
     // what a person's step takes is what they fill in; any other step is given it
     if (under && (m = /^take\s+(.+)$/i.exec(l.s))) { if (/Actions\.HITL/i.test(parent.s)) l.s = `ask ${m[1]}`; else { put(k, ...parts(m[1]).map((x) => ({ s: `${x} = ${x.replace(NOTED, '$1')}` }))); k--; continue; } }
+    // "result (within policy or outside policy), reason" under a step names what it gives, or, when the process holds it, what it gets
+    if (under && !kid && !/[:"=<>[\]]/.test(l.s) && !/^(show|ask|retry|return|end|stop|fail|wait|take)\b/i.test(l.s) && parts(l.s).every((x) => /^[A-Za-z_]\w*( [A-Za-z_]\w*){0,2}(\s*\([^()]*\))?$/.test(x)) && (/[,(]/.test(l.s) || /^\w+$/.test(l.s))) {
+      const own = /^([A-Za-z_]\w*)\s*=/.exec(parent.s)?.[1], at = lines.indexOf(parent), camel = (x) => x.split(' ').map((w, j) => (j ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
+      const rows = parts(l.s).flatMap((x) => {
+        const p = NOTED.exec(x), name = camel(p ? p[1] : x), type = p && typeIn(p[2]);
+        if (holds(p ? p[1] : x, at)) return [/Actions\.HITL/i.test(parent.s) ? `show ${name}` : `${name} = ${name}`];
+        if (/Actions\.HITL/i.test(parent.s)) return [p ? `ask ${name} (${p[2]})` : `ask ${name}`];
+        if (type) typed.push([own ? `${own}.${name}` : name, type]);
+        // read as a field of the whole result, it needs no line
+        return own && (own === name || lines.some((y) => new RegExp(`\\b${own}\\.${name}\\b`).test(y.s))) ? [] : [`${name} <- ${name}`];
+      });
+      put(k, ...rows.map((s) => ({ s }))); k -= rows.length && /Actions\.HITL/i.test(parent.s) ? 1 : 1 - rows.length; continue;
+    }
     // the type of a value, where the line names it
     if ((m = /^(show|ask)\s+([^:]+)$/i.exec(l.s)) && m[2].includes('(')) {
       const picks = [], names = parts(m[2]).map((x) => { const p = NOTED.exec(x); if (!p) return x; const type = typeIn(p[2]); note(p[1], type); if (!type && m[1] === 'ask' && /,|\/|\bor\b/.test(p[2])) { picks.push({ s: `ask ${p[1]}: ${p[2].replace(/\s*\/\s*/g, ', ')}` }); return null; } return p[1]; }).filter(Boolean);
