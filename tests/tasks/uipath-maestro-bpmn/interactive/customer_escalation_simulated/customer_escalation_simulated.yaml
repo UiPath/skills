@@ -140,6 +140,78 @@ success_criteria:
     weight: 1.0
     pass_threshold: 0
 
+  # TEST ONLY, not for main: how the connector steps were connected.
+  - type: command_executed
+    description: "COMMAND: set FLOW_SDK_UIP_HOST itself"
+    tool_name: "Bash"
+    command_pattern: 'FLOW_SDK_UIP_HOST'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: ran uip maestro registry prepare itself"
+    tool_name: "Bash"
+    command_pattern: 'maestro\s+registry\s+prepare'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: ran the SDK's own registry prepare"
+    tool_name: "Bash"
+    command_pattern: 'flow-sdk\S*\s+registry\s+prepare'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: ran uip mcp serve or UIP_REPLAY_DIR"
+    tool_name: "Bash"
+    command_pattern: 'mcp\s+serve|UIP_REPLAY_DIR|allow-destructive'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: listed connections itself"
+    tool_name: "Bash"
+    command_pattern: 'is\s+connections\s+list'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: ran bpmn compile itself"
+    tool_name: "Bash"
+    command_pattern: 'maestro\s+bpmn\s+compile'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: ran finish.mjs"
+    tool_name: "Bash"
+    command_pattern: 'scripts/finish\.mjs'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: changed a .bpmn or .bpmn.ts file with a shell command"
+    tool_name: "Bash"
+    command_pattern: '(?:sed\s+-i|cat\s*>|tee|apply_patch|writeFile|write_text)[\s\S]*\.bpmn'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: edited a .bpmn or .bpmn.ts file"
+    tool_name: "Edit"
+    command_pattern: '\.bpmn(?:\.ts)?\"'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: wrote a .bpmn or .bpmn.ts file"
+    tool_name: "Write"
+    command_pattern: '\.bpmn(?:\.ts)?\"'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+
 # A build request authorizes the Studio Web upload of the solution the run
 # created, so delete it after grading.
 post_run:
