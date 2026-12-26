@@ -2,7 +2,7 @@
 
 Parallel fans control into two or more arms and joins them on a Merge.
 
-Signature: `.parallel(name, [armFn, armFn, ...])`; `name` identifies the Merge.
+Signature: `.parallel(name, [armFn, armFn, ...], options?)`; `name` identifies the Merge.
 
 ```ts
 .parallel('ready', [
