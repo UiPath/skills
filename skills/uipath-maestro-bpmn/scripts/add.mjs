@@ -49,7 +49,7 @@ if (misreads.length) fail('outline', FIX, { lines: misreads.map(shift) });
 Object.assign(ir, { held: was.held, ids: was.ids, loops: was.loops, inner: at.inner });
 const binds = binder(run, cwd, { solution: solutionOf(dirname(bpmn)), self: name }), wrong = all(ir).some((s) => s.bind) ? await binds.bind(ir) : [];
 wrong.push(...(wrong.length ? [] : plan(ir)));
-if (!wrong.length) wrong.push(...await binds.prepare(ir), ...all(ir).filter((s) => s.refused).map((s) => `line ${s.n} "${s.src}": this version of uip refuses to read connections. Take the "->" part off, keep the values under it, and tell the user to pick ${s.refused} for it in Studio Web`));
+if (!wrong.length) wrong.push(...await binds.prepare(ir));
 if (wrong.length) fail('outline', FIX, { lines: wrong.map(shift) });
 
 // The new steps are compiled on their own, and what they come to is put between the two steps.

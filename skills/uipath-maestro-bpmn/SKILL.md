@@ -99,9 +99,6 @@ some steps still open:
 
   Tell me what to use for each, or what I should make new.
 
-uip cannot connect it:
-  In Studio Web, pick {name} for "{step}". This version of uip can't read your connections, so I couldn't.
-
 a task to assign:
   In Studio Web, assign "{step}" to {who}, so nobody else can take it.
 ```

@@ -11,6 +11,4 @@ case " $* " in
     printf '%s\n' "$out" | jq -r 'select(.Data.Action? == "Imported") | .Data.SolutionId // empty' 2>/dev/null >> "${CREATED_SOLUTIONS:-/tmp/created-solutions}"
     exit "$code" ;;
 esac
-# Stands in for a CLI with UiPath/builder-sdk#2614: connections can be read again.
-export FLOW_SDK_UIP_HOST=0
 exec "$real" "$@"
