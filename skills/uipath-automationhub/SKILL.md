@@ -64,6 +64,7 @@ Classify what the user wants, then follow the matching reference. The **raw-API 
 | **Get / read / fetch / download** a process (+ its documents) from AH | [`references/get-process-cli-guide.md`](references/get-process-cli-guide.md) | [`references/get-process.md`](references/get-process.md) |
 | **Change / convert** an automation's idea flow (e.g. idea → Business Process, or a publish that landed in the wrong flow) | [`references/change-idea-flow-cli-guide.md`](references/change-idea-flow-cli-guide.md) | CLI only — tell the user to update `uip`; don't automate the UI |
 | **Read / post comments** on an automation (idea or Business Process), reply to one, or **edit / delete** one the caller posted | [`references/comments-cli-guide.md`](references/comments-cli-guide.md) | CLI only — tell the user to update `uip`; don't automate the UI |
+| **Look up** the pipeline by phase, Automation Store listings or reviews, the **Automation Hub audit log**, an automation's business case (cost/benefit), or the assessment questions | [`references/read-lookups-cli-guide.md`](references/read-lookups-cli-guide.md) | CLI only — tell the user to update `uip`; don't automate the UI |
 | Shared **command / endpoint catalog** | [`references/cli-commands.md`](references/cli-commands.md) | [`references/api-endpoints.md`](references/api-endpoints.md) |
 | _(future AH Open API operation — add a row here)_ <!-- uip-check-skip --> | _add `references/<operation>.md` and route to it_ |
 

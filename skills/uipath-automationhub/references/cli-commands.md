@@ -56,6 +56,13 @@ Failure: `Result` is `Failure`/`ValidationError` with a `Message` and usually an
 | `uip ah automations list --search <text> --limit 20` | name → process id | projected records with `Id`, `Name`, `Phase` |
 | `uip ah automations get <id> [--all-fields]` | one process record | default projection has `Id`/`Name`/`Phase`/`PhaseStatus` (display names)/`PhaseKey`/`PhaseStatusKey` (the variables, the latter as `<PHASE>_<STATUS>`)/`SubmissionType` (the flow type it is in)/`Tags`; `--all-fields` for the raw record (needed for `process_slug`) |
 | `uip ah components list --automation-id <id>` | linked components (optional, get flow) | same record shape as the tenant-wide catalogue |
+| `uip ah pipelines list` | automations with their phase and estimates | entries carry `Id`, `Name`, `Phase`, `PhaseStatus`, `PhaseOrder`, `EstimatedBenefitPerYear`; flow: `read-lookups-cli-guide.md` |
+| `uip ah store-listings list` | what is published in the Automation Store | entries carry `Id`, `Name`, `ReviewCount`, `ReviewScore`, `DownloadCount` |
+| `uip ah store-reviews list <automation-id>` | reviews of one store listing | entries carry `Score`, `Title`, `Description`, `UserId` |
+| `uip ah audit-logs list` | Automation Hub's own audit log, one file per week | entries carry `Name`, `EntryCount`; `--start-date` / `--end-date` as `YYYY-MM-DD` |
+| `uip ah audit-logs download --uri <name> --destination <path>` | save one week of the audit log as CSV | `--uri` is the `Name` from `audit-logs list`; the file holds personal data |
+| `uip ah business-cases get <automation-id>` | cost and benefit of one automation | `Data.Sections` (nested), `BaselineIsSet` |
+| `uip ah questionnaires list --assessment <high-level\|detailed\|citizen-development>` | the tenant's assessment questions | pass `--all-fields` to get each question's text (`QuestionText`) |
 | `uip ah comments list <automation-id>` | read the discussion on an automation (comments flow) | top-level comments newest first, each `{ Id, Text, AuthorEmail, CreatedEpoch, ReplyCount, Replies }`; `--limit`/`--offset` count top-level comments |
 | `uip ah comments create <automation-id> --text <t> [--reply-to <comment-id>]` | **post a comment** or a reply (notifies followers) | `Data.Id`, `Data.ParentId`; plain text ≤ 2000 chars; `--reply-to` must be a top-level comment |
 | `uip ah comments update <comment-id> --automation <automation-id> --text <t>` | **edit (replace the text of)** a comment or reply the caller posted | the updated comment; author only (403 otherwise); safe to repeat |

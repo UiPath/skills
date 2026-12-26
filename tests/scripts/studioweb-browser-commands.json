@@ -183,7 +183,78 @@
     }
   },
   "uipath-automationhub": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "references/cli-commands.md",
+        "command": "ah audit-logs download",
+        "reason": "Node-only command catalog: the skill's Step 0 preflight (`uip ah --help`) must pass before this file is used, and Studio Web has no `uip ah`."
+      },
+      {
+        "file": "references/cli-commands.md",
+        "command": "ah audit-logs list",
+        "reason": "Node-only command catalog: the skill's Step 0 preflight (`uip ah --help`) must pass before this file is used, and Studio Web has no `uip ah`."
+      },
+      {
+        "file": "references/cli-commands.md",
+        "command": "ah business-cases get",
+        "reason": "Node-only command catalog: the skill's Step 0 preflight (`uip ah --help`) must pass before this file is used, and Studio Web has no `uip ah`."
+      },
+      {
+        "file": "references/cli-commands.md",
+        "command": "ah pipelines list",
+        "reason": "Node-only command catalog: the skill's Step 0 preflight (`uip ah --help`) must pass before this file is used, and Studio Web has no `uip ah`."
+      },
+      {
+        "file": "references/cli-commands.md",
+        "command": "ah questionnaires list",
+        "reason": "Node-only command catalog: the skill's Step 0 preflight (`uip ah --help`) must pass before this file is used, and Studio Web has no `uip ah`."
+      },
+      {
+        "file": "references/cli-commands.md",
+        "command": "ah store-listings list",
+        "reason": "Node-only command catalog: the skill's Step 0 preflight (`uip ah --help`) must pass before this file is used, and Studio Web has no `uip ah`."
+      },
+      {
+        "file": "references/cli-commands.md",
+        "command": "ah store-reviews list",
+        "reason": "Node-only command catalog: the skill's Step 0 preflight (`uip ah --help`) must pass before this file is used, and Studio Web has no `uip ah`."
+      },
+      {
+        "file": "references/read-lookups-cli-guide.md",
+        "command": "ah audit-logs download",
+        "reason": "Node-only flow: the guide says to use it only after the Step 0 preflight (`uip ah --help`) passes, and Studio Web has no `uip ah`."
+      },
+      {
+        "file": "references/read-lookups-cli-guide.md",
+        "command": "ah audit-logs list",
+        "reason": "Node-only flow: the guide says to use it only after the Step 0 preflight (`uip ah --help`) passes, and Studio Web has no `uip ah`."
+      },
+      {
+        "file": "references/read-lookups-cli-guide.md",
+        "command": "ah business-cases get",
+        "reason": "Node-only flow: the guide says to use it only after the Step 0 preflight (`uip ah --help`) passes, and Studio Web has no `uip ah`."
+      },
+      {
+        "file": "references/read-lookups-cli-guide.md",
+        "command": "ah pipelines list",
+        "reason": "Node-only flow: the guide says to use it only after the Step 0 preflight (`uip ah --help`) passes, and Studio Web has no `uip ah`."
+      },
+      {
+        "file": "references/read-lookups-cli-guide.md",
+        "command": "ah questionnaires list",
+        "reason": "Node-only flow: the guide says to use it only after the Step 0 preflight (`uip ah --help`) passes, and Studio Web has no `uip ah`."
+      },
+      {
+        "file": "references/read-lookups-cli-guide.md",
+        "command": "ah store-listings list",
+        "reason": "Node-only flow: the guide says to use it only after the Step 0 preflight (`uip ah --help`) passes, and Studio Web has no `uip ah`."
+      },
+      {
+        "file": "references/read-lookups-cli-guide.md",
+        "command": "ah store-reviews list",
+        "reason": "Node-only flow: the guide says to use it only after the Step 0 preflight (`uip ah --help`) passes, and Studio Web has no `uip ah`."
+      }
+    ],
     "ceiling": {
       "ah": 9,
       "ah applications": 1,
