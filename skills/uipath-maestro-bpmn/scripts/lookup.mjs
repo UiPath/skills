@@ -50,7 +50,7 @@ function connections(rows, text, fabric, me) {
   if (!shared.length && !own.length) return { rows: [], why: left ? `no shared ${kinds} connection works; ${left}` : `the only working ${kinds} connections are other people's personal ones` };
   const main = shared.filter((r) => r.IsDefault === 'Yes'), first = main.length === 1 ? main : [], rest = shared.filter((r) => !first.includes(r)), rows_ = shared.length ? [...first, ...rest] : own, n = rows_.length;
   const row = (r) => ({ name: r.Name, folder: r.Folder, ...(first.includes(r) ? { default: true } : {}), ...(personal(r) ? { personal: true } : {}), connector: r.ConnectorName, connectorKey: r.ConnectorKey, id: r.Id, folderKey: r.FolderKey });
-  return { rows: rows_.slice(0, 10).map(row), ...(shared.length && own.length ? { own: own.map((r) => place({ name: r.Name, folder: r.Folder })) } : {}), why: [n > 1 ? `${n} ${kinds} connections to choose from` : '', left].filter(Boolean).join('; ') || undefined };
+  return { rows: rows_.slice(0, 10).map(row), ...(shared.length && own.length ? { own: own.map((r) => r.Name) } : {}), why: [n > 1 ? `${n} ${kinds} connections to choose from` : '', left].filter(Boolean).join('; ') || undefined };
 }
 
 // Where a search looks: the tenant, and the process's own solution when it has one.

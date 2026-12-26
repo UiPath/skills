@@ -1,7 +1,7 @@
 // What each step takes and gives, read from the outline and from what its resource declares. Pure: no network.
 import { all, ended, flat } from './elements.mjs';
 import { isActivity, takesGiven } from './recipes.mjs';
-import { condition, valueReads, pieces } from './outline.mjs';
+import { condition, valueReads, pieces, short } from './outline.mjs';
 import { bare } from './code.mjs';
 
 const typeOf = (s) => s.el?.variantOf ?? s.el?.id;
@@ -43,9 +43,11 @@ export function misread(ir, held = new Map()) {
   errors.push(...asText(ir, every, held), ...judged(ir));
   if (errors.length) return errors;
   errors.push(...handBack(ir, every, held));
+  if (!errors.length) errors.push(...outside(ir, held));
   if (errors.length) return errors;
   goesOn(ir);
-  handOn(ir, every);
+  unread(ir, every, held);
+  lost(ir);
   const set = new Set([...held.keys(), ...takes(ir), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
   const pressed = new Set(every.filter((s) => s.out && isForm(s)).map((s) => s.out));
   for (const s of every) if (s.out && !isForm(s)) pressed.delete(s.out);
@@ -249,6 +251,37 @@ function goesOn(ir) {
   }
 }
 
+// A value the steps set and nothing reads or returns is lost when the process ends.
+function unread(ir, every, held) {
+  const read = new Set(reads(ir).map((n) => n.split('.')[0])), said = (ir.maybeEmpty ?? []).join('\n'), lost = new Map();
+  for (const s of every) if (s.t === 'set' && s.out && !s.until && !read.has(s.out.split('.')[0]) && !held.has(s.out) && !new RegExp(`(^|\\n|, )${s.out}\\b`).test(said)) lost.set(s.out, [...(lost.get(s.out) ?? []), s.n]);
+  for (const [n, at] of lost) (ir.maybeEmpty ??= []).push(`${n} (set at line ${at.join(', ')}, and nothing reads or returns it: when it is the result, write "return ${n}" under the "end:" of the whole process, else read it in a step or leave it out)`);
+}
+
+// Lists of steps that run one after the other.
+const rows = (steps) => [steps, ...steps.flatMap((s) => [s.steps, ...(s.branches ?? []), ...(s.arms ?? []).map((a) => a.steps), ...(s.handlers ?? []).map((h) => h.steps)].filter(Boolean).flatMap(rows))];
+// A result another step replaces before anything reads it, and an "on error <name>" that no "fail:" raises: neither does anything.
+function lost(ir) {
+  const tell = (x) => (ir.maybeEmpty ??= []).push(x), every = all(ir), fails = new Set(every.filter((s) => s.error).map((s) => s.label.toLowerCase()));
+  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
+    if (s.t !== 'task' || !s.out) return;
+    const next = list.findIndex((k, n) => n > i && k.t === 'task' && k.out === s.out); if (next < 0) return;
+    const between = list.slice(i + 1, next + 1).flatMap((k) => flat([k])).concat(s.handlers ?? []);
+    if (!between.some((k) => readsOf(k).some((n) => n.split('.')[0] === s.out))) tell(`${s.out} (line ${list[next].n} replaces what line ${s.n} gave before anything reads it: give each its own name)`);
+  });
+  for (const h of [...ir.anywhere, ...every.flatMap((s) => s.handlers ?? [])]) if (h.kind === 'error' && h.code && !fails.has(short(h.code).toLowerCase())) tell(`"${h.src}" (line ${h.n}) never runs, since nothing raises it: write "fail: ${h.code}" where that is found out, or "on error:" for a step that fails`);
+}
+// The item of a "for each" is known in it alone.
+function outside(ir, held) {
+  const errors = [], every = all(ir), items = new Set(every.filter((s) => s.t === 'loop').map((s) => s.item)), known = new Set([...held.keys(), ...takes(ir), ...every.flatMap(setsOf)]);
+  const walk = (steps, here) => { for (const s of steps ?? []) {
+    for (const n of new Set(readsOf(s).map((x) => x.split('.')[0]))) if (items.has(n) && !here.has(n) && !known.has(n)) errors.push(`line ${s.n} "${s.src ?? s.label}": "${n}" is known only inside its "for each". Put this step in there, or keep what it needs with "name = ${n}.<field>" in the loop`);
+    walk(s.steps, s.t === 'loop' ? new Set([...here, s.item]) : here); s.branches?.forEach((b) => walk(b, here)); s.arms?.forEach((a) => walk(a.steps, here)); s.handlers?.forEach((h) => walk(h.steps, s.t === 'loop' ? new Set([...here, s.item]) : here));
+  } };
+  ir.paths.forEach((p) => walk(p.steps, new Set())); ir.anywhere.forEach((h) => walk(h.steps, new Set()));
+  return errors;
+}
+
 // A script gives back what its code returns. One expression needs no "return", and code in quotes or a formula is code too.
 const CODE = /^(script|code|js|javascript|formula|expression|calculation|result|value)$/i;
 function code(s) {
@@ -265,14 +298,6 @@ function code(s) {
   if (wrong) return [`${at}: its code cannot run (${wrong}). Correct the lines under "js:"`];
   return /\breturn\b/.test(s.script) ? [] : [`${at}: its code gives nothing back. End it with "return <what it works out>"`];
 }
-// What the start brings and nothing reads goes to the one agent or queue step that is given nothing yet: it has to work on something.
-function handOn(ir, every) {
-  const empty = every.filter((s) => s.t === 'task' && s.el && !s.bind && !s.uses && /AgentJob|QueueItem/.test(s.el.id) && !s.values?.length && !s.tells?.length);
-  if (empty.length !== 1) return;
-  const used = new Set([...reads(ir), ...every.flatMap((s) => s.tells ?? [])].map((x) => x.split('.')[0])), left = [...new Set(takes(ir))].filter((n) => !used.has(n));
-  if (left.length) empty[0].values = left.map((name) => ({ name, value: { name }, n: empty[0].n, src: empty[0].src }));
-}
-
 const takes = (ir) => ir.starts.flatMap((s) => s.takes.map((x) => x.name));
 // Everything the outline reads, as written: "claim", "triage.rationale".
 export function reads(ir, but = [], conditions = true) {

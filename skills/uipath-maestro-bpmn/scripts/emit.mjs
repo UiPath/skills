@@ -175,7 +175,12 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   for (const h of ir.anywhere) for (const k of flat(h.steps)) nested.add(k);
   const shares = (s, name = s.out) => ir.inner || s.t === 'set' || held.has(name) || setters.get(name) > 1 || nested.has(s);
   // a compared value that is itself a name the outline sets ("roll is comeout") is read as that variable, not as text
-  const named = new Set(all(ir).flatMap(setsOf));
+  const named = new Set(all(ir).flatMap(setsOf)), taking = new Set(ir.starts.flatMap((s) => s.takes.map((x) => x.name)));
+  // two values held against each other for size are numbers, unless their names say they are dates: "amount > limit"
+  for (const s of all(ir)) for (const c of [s.cond, ...(s.arms ?? []).map((a) => a.cond)]) for (const p of c?.parts ?? []) {
+    const other = /^[<>]/.test(p.op ?? '') && p.rhs[0] === '"' ? JSON.parse(p.rhs) : null;
+    if (other && [other, p.lhs].every((n) => (taking.has(n) || named.has(n)) && !/(date|day|deadline|due|time|start|end)$/i.test(n))) for (const n of [other, p.lhs]) if (!types.has(n)) types.set(n, 'number');
+  }
   // A name that is read and no step sets comes from whatever starts the process: its caller's input when a plain start
   // takes one, the start's unbound event, or else something the next outline has to give.
   const plain = (s) => s.target?.element === 'bpmn:StartEvent' && !s.target.def && s.el.kind !== 'action';
@@ -197,12 +202,14 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     });
     if (to !== x) vars.set(to, `  .var(${q(to)}, ${q(type)}${shared ? '' : `, { elementId: ${q(starts[0]._id)} }`})`);
   };
+  // the start says what it takes, and this name is not among it: it would come in empty, so it is told
+  const untaken = [];
   const read = (name) => {
     if (held.has(name)) return;
     if (brought.has(name)) return;
     if (!named.has(name) && ir.events?.has(name)) { if (!vars.has(v(name)) || ir.arrive?.includes(name)) ir.openValues.push(`${name} (comes with "${ir.events.get(name)}")`); return declare(name); }
     const by = here.find((s) => plain(s) && !s.takes.length) ?? here.find(plain) ?? ir.starts.find(plain);
-    if (!named.has(name) && by) { if (!taken.has(v(name))) input(name, [by]); return; }
+    if (!named.has(name) && by) { if (!taken.has(v(name))) { input(name, [by]); if (taking.size) untaken.push(name); } return; }
     declare(name);
     if (named.has(name)) return;
     const start = ir.unbound.find((n) => here.some((s) => s._id === n.id)) ?? ir.unbound.find((n) => ir.starts.some((s) => s._id === n.id));
@@ -228,7 +235,9 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const within = (as, items, write) => { const was = caught; caught = as; const out = write([...items.filter((x) => x !== 'error'), 'error']); caught = was; return out; };
   let loopCount = ir.loops ?? 0;
   const ref = (name, items) => { const [root, ...rest] = name.split('.'); return items.includes(root) ? counter([item(root), ...(root === 'error' && !rest.length ? ['message'] : rest)].join('.')) : `vars.${path(name)}`; };
-  const value = (rhs, items) => { const w = rhs.startsWith('"') ? JSON.parse(rhs) : null; return w && (named.has(w.split('.')[0]) || items.includes(w.split('.')[0])) && /^[A-Za-z_][\w.]*$/.test(w) ? ref(w, items) : rhs; };
+  // what the start takes is read as a value where sizes are compared, or where both are of one type: "priority is urgent" is text beside a yes-or-no called urgent
+  const like = (p, w) => /^[<>]/.test(p.op) || (types.get(p.lhs) ?? 'string') === (types.get(w) ?? 'string');
+  const value = (p, items) => { const rhs = p.rhs, w = rhs.startsWith('"') ? JSON.parse(rhs) : null; return w && (named.has(w.split('.')[0]) || (taking.has(w.split('.')[0]) && like(p, w)) || items.includes(w.split('.')[0])) && /^[A-Za-z_][\w.]*$/.test(w) ? ref(w, items) : rhs; };
   // code the outline gives, with each variable under the id it got
   const js = (code, items) => counter(code.replace(/\bvars\.([A-Za-z_]\w*)/g, (_, root) => { if (items.includes(root)) return item(root); read(root); return `vars.${path(root)}`; }));
   // a value the outline gives a step, as the builder takes it
@@ -243,12 +252,12 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const literal = (x) => (typeof x === 'string' ? (x.startsWith('=') ? `=js:${JSON.stringify(x)}` : x) : Array.isArray(x) ? x.map(literal) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, literal(y)])) : x);
   // a value put into the middle of a URL is escaped, so a space or a slash in it cannot change the address
   const address = (x, items) => (x.parts ? '=js:' + x.parts.map((p, i) => (!p.name ? JSON.stringify(p.lit) : i === 0 ? give(p, items).slice(4) : `encodeURIComponent(${give(p, items).slice(4)})`)).join(' + ') : x.type ? give(x, items).replace(/"(?:[^"\\]|\\.)*"|(?:vars|iterator\[\d+\])\.[\w.$]+/g, (m, at) => (m[0] === '"' || at <= 4 ? m : `encodeURIComponent(${m})`)) : give(x, items));
-  const expr = (c, items) => '=js:' + (c.js ? js(c.js, items) : c.parts.map((p) => typeof p === 'string' ? p : p.rhs === 'null' ? `${p.op === '!=' ? '!' : ''}(${ref(p.lhs, items)} == null || ${ref(p.lhs, items)}.length === 0)` : `${ref(p.lhs, items)} ${p.op} ${value(p.rhs, items)}`).join(' '));
+  const expr = (c, items) => '=js:' + (c.js ? js(c.js, items) : c.parts.map((p) => typeof p === 'string' ? p : p.rhs === 'null' ? `${p.op === '!=' ? '!' : ''}(${ref(p.lhs, items)} == null || ${ref(p.lhs, items)}.length === 0)` : `${ref(p.lhs, items)} ${p.op} ${value(p, items)}`).join(' '));
   // a number held against words, or a size against words the process holds no value for, never holds or always does: it is told
-  const pointless = (c, items) => c.parts?.some((p) => p.rhs?.[0] === '"' && !/^"\d{4}-\d\d(-\d\d(T[\d:.]+(Z|[+-][\d:]+)?)?)?"$/.test(p.rhs) && value(p.rhs, items) === p.rhs && (/^[<>]/.test(p.op) || types.get(p.lhs) === 'number'));
-  const when = (c, text, gid, items) => {
+  const pointless = (c, items) => c.parts?.some((p) => p.rhs?.[0] === '"' && !/^"\d{4}-\d\d(-\d\d(T[\d:.]+(Z|[+-][\d:]+)?)?)?"$/.test(p.rhs) && value(p, items) === p.rhs && (/^[<>]/.test(p.op) || types.get(p.lhs) === 'number'));
+  const when = (c, text, gid, items, said = text) => {
     if (c && !pointless(c, items)) { if (!c.js) c.reads.filter((r) => !items.includes(r)).forEach(read); return expr(c, items); }
-    const h = id(text, gid) + 'Holds'; vars.set(h, `  .var(${q(h)}, 'string')`); ir.openValues.push(text); ir.conditions.push({ text, var: h }); return `=js:vars.${h} == "true"`;
+    const h = id(text, gid) + 'Holds'; vars.set(h, `  .var(${q(h)}, 'string')`); ir.openValues.push(said); ir.conditions.push({ text: said, var: h }); return `=js:vars.${h} == "true"`;
   };
   const handlers = (line, hs, ind, items) => {
     if (!hs?.length || !line) return line;
@@ -338,7 +347,10 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (s.t === 'task') {
       const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message, outcomes: [T.done] };
       if (s.out) {
-        if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Map([...(compared[s.out] ?? []), ...(s.buttons ?? [])].map((x) => [x.toLowerCase(), x]).reverse()).values()].reverse(); o.outcomes = vals.length > 1 ? vals : [...vals, vals.length ? opposite(vals[0], T.lang) ?? T.other : T.done]; o.outcomeVar = v(s.out); o.shared = shares(s); declare(s.out, o.shared ? '' : `, { elementId: ${q(sid)} }`); }
+        if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Map([...(compared[s.out] ?? []), ...(s.buttons ?? [])].map((x) => [x.toLowerCase(), x]).reverse()).values()].reverse(); // "if approve / else if reject / else": the last way needs a button too, and the user says what it is called
+          const third = vals.length > 1 && all(ir).some((k) => { const ways = (k.arms ?? []).filter((a) => a.kw && a.kw !== 'else'), rest = k.arms?.find((a) => a.kw === 'else'); return rest?.steps.some((x) => x.t !== 'end') && ways.length && ways.every((a) => a.cond?.values?.[s.out]) && vals.every((x) => ways.some((a) => a.cond.values[s.out].some((y) => y.toLowerCase() === x.toLowerCase()))); });
+          if (third) { ir.blanks.push({ step: s.label, lacks: `what its third button says (now "${T.other}")` }); vals.push(T.other); }
+          o.outcomes = vals.length > 1 ? vals : [...vals, vals.length ? opposite(vals[0], T.lang) ?? T.other : T.done]; o.outcomeVar = v(s.out); o.shared = shares(s); declare(s.out, o.shared ? '' : `, { elementId: ${q(sid)} }`); }
         else if ((s.el.variantOf ?? s.el.id) === 'Maestro.ReceiveMessageEvent' && !shares(s)) { o.outputVar = v(s.out); vars.set(o.outputVar, ''); }
         else if (!s.uses && !done(s) && !takesGiven(s.el)) { declare(s.out); if (!needsResource(s.el)) ir.openValues.push(`${s.out} (set by "${s.label}")`); }
       }
@@ -394,11 +406,11 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       const body = (split ? `${pad}.choose(${q(merge)}, [{ otherwise: true, body: (b) => b }])\n` : '') + inner;
       if (ended(s.steps)) return body; // refused by the outline check; kept so emit never throws
       const gid = id((s.says ?? says(s.until)), 'until');
-      return `${body}\n${pad}.choose(${q(gid)}, [\n${pad}  { when: ${q(when(s.cond, s.until, gid, items))}, label: ${q(T.done)}, body: (b) => b },\n${pad}  { otherwise: true, label: ${q(T.again)}, body: (b) => b${first ? `.goto(${q(first)})` : ''} },\n${pad}], { name: ${q(short((s.says ?? says(s.until))) + '?')} })`;
+      return `${body}\n${pad}.choose(${q(gid)}, [\n${pad}  { when: ${q(when(s.cond, s.until, gid, items, s.says))}, label: ${q(T.done)}, body: (b) => b },\n${pad}  { otherwise: true, label: ${q(T.again)}, body: (b) => b${first ? `.goto(${q(first)})` : ''} },\n${pad}], { name: ${q(short((s.says ?? says(s.until))) + '?')} })`;
     }
     // if / else if / else, or "any of"
     const gid = (s._id = id(s.arms[0]?.says ?? s.arms[0]?.text ?? 'decision', 'decision'));
-    const arms = s.arms.map((a) => `${pad}  { ${a.kw === 'else' ? 'otherwise: true' : `when: ${q(when(a.cond, a.text, gid, items))}`}, label: ${q(short(a.says ?? a.text))}, body: ${a.steps.length ? `(b) => b\n${chain(a.steps, ind + 2, items)}` : '(b) => b'} },`);
+    const arms = s.arms.map((a) => `${pad}  { ${a.kw === 'else' ? 'otherwise: true' : `when: ${q(when(a.cond, a.text, gid, items, a.says))}`}, label: ${q(short(a.says ?? a.text))}, body: ${a.steps.length ? `(b) => b\n${chain(a.steps, ind + 2, items)}` : '(b) => b'} },`);
     if (!s.arms.some((a) => a.kw === 'else')) arms.push(`${pad}  { otherwise: true, label: ${q(T.otherwise)}, body: (b) => b },`);
     return `${pad}.choose(${q(gid)}, [\n${arms.join('\n')}\n${pad}], { name: ${q(short(s.arms[0]?.says ?? s.arms[0]?.text ?? 'Decision') + '?')}${s.inclusive ? ', inclusive: true' : ''} })`;
   }).filter(Boolean).join('\n'); }
@@ -416,6 +428,11 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   });
   here = ir.starts;
   const subs = ir.anywhere.map((h) => eventSub(h, 1, []));
+  if (untaken.length) {
+    const words = (n) => n.replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase();
+    ir.openValues.push(...untaken.map((n) => `${n} (nothing sets it and no "take" names it: correct the name, set it in a step, or add it to "take")`));
+    ir.blanks.push({ step: ir.starts[0].label, lacks: `where ${untaken.map(words).join(', ').replace(/, ([^,]*)$/, ' and $1')} ${untaken.length > 1 ? 'come' : 'comes'} from` });
+  }
   const lookups = all(ir).some((s) => Object.keys(s.uses?.takes ?? {}).some((k) => s.uses.takes[k].lookup && s.values?.some((x) => x.name === k)));
   const bindings = [...new Map(all(ir).filter((s) => s.uses?.rows).map((s) => [s.uses.binding, s.uses.rows])).values()].flat().map(([b, o]) => `  .binding(${q(b)}, ${q(o)})\n`).join('');
   const begin = (s) => startLine(s.el, s.target, { id: s._id, name: s.label, cycle: s.cycle, inputs: s.inputs });

@@ -131,6 +131,11 @@ export function binder(run, cwd, { solution, self } = {}) {
       rows = all.filter((x) => fits({ kind, ...x })).map((x) => add(kind, x));
       if (!rows.length) { const near = all.slice(0, 5).map(place); return { why: `there is no ${noun.replace(/^an? /, '')} "${place(b)}"${near.length ? `; there is ${near.join(', ')}` : ''}` }; }
     }
+    // the user's own account acts only when they ask for it: beside a shared connection it takes the folder to say so
+    if (base === 'Connection' && b.folder === undefined) {
+      const c = await connections(), row = rows[0], shared = (c.rows ?? []).filter((x) => !c.own.includes(x) && x.ConnectorKey === row.connectorKey);
+      if (shared.length && c.own?.some((x) => x.Id === row.id)) return { why: `"${b.name}" is the user's own connection, and ${shared.slice(0, 5).map((x) => place({ name: x.Name, folder: x.Folder })).join(', ')} is shared: take a shared one. Only when the request asks for the user's own account, write "-> ${place(row)}${b.operation ? `: ${b.operation}` : ''}"` };
+    }
     if (rows.length > 1) return { why: `"${b.name}" is in several folders; name one: ${rows.map(place).join(', ')}` };
     return { row: rows[0] };
   }

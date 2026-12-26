@@ -55,33 +55,71 @@ export const valueReads = (v) => (!v ? [] : v.name ? [v.name] : v.js ? jsReads(v
 
 // A condition's comparisons, with what stands between them ("and", "or", brackets) at every odd place. Quoted text is kept whole.
 export const pieces = (text) => { const out = ['']; for (const [x] of text.matchAll(/"(?:[^"\\]|\\.)*"|\s+(?:and|or)\s+|\s*\(\s*|\s*\)|[^]/gi)) if (/^(\s+(and|or)\s+|\s*\(\s*|\s*\))$/i.test(x)) out.push(x, ''); else out[out.length - 1] += x; return out; };
-const NUMBER = '[-$€£]?\\s*-?\\d[\\d.,]*';
+const NUMBER = "(?:-|(?:US|CA|A)?[$€£]\\s*|(?:USD|EUR|GBP|CHF)\\s+)?-?\\d(?:[\\d.,]|['’ ](?=\\d{3}(?!\\d)))*", SIZE = '(?:\\s*(?:k|thousand|million|billion|bn)\\b)?';
+// "over five thousand": a count in words, before a size or after a measure
+const COUNTED = Object.keys(COUNT).filter((w) => !/^(an?|other|second|third|fourth)$/.test(w)).join('|');
 const MORE = '(?:more|greater|higher|larger|bigger)', LESS = '(?:less|fewer|lower|smaller)', AGAINST = { '>': '<=', '>=': '<', '<': '>=', '<=': '>' };
 // each sign, the words for it that end in "than" or the sign itself, and those that count only before a number: "is under review" is a state
-const MEASURES = [['>=', `${MORE} than or equal to|no ${LESS} than|>=`, 'at least'], ['<=', `${LESS} than or equal to|no ${MORE} than|<=`, 'at most|up to'], ['>', `${MORE} than|>`, 'over|above|exceeds?'], ['<', `${LESS} than|<`, 'under|below']]
+const MEASURES = [['>=', `${MORE} than or equal to|no ${LESS} than|>=`, 'at least'], ['<=', `${LESS} than or equal to|no ${MORE} than|<=`, 'at most|up to|within'], ['>', `${MORE} than|>`, 'over|above|exceeds?'], ['<', `${LESS} than|<`, 'under|below']]
   .map(([op, any, number]) => [op, new RegExp(`\\s+(?:is\\s+|does\\s+)?(not\\s+)?(?:(?:${any})\\s*(?=${NUMBER}|[A-Za-z_])|(?:${number})\\s+(?=${NUMBER}))`, 'gi')]);
-const BETWEEN = new RegExp(`([A-Za-z_][\\w.]*)\\s+(?:is\\s+)?(not\\s+)?between\\s+(${NUMBER})\\s+and\\s+(${NUMBER})`, 'gi');
+const BETWEEN = new RegExp(`([A-Za-z_][\\w.]*)\\s+(?:is\\s+)?(not\\s+)?between\\s+(${NUMBER}${SIZE})\\s+and\\s+(${NUMBER}${SIZE})`, 'gi');
 const OR_MORE = new RegExp(`\\s+is\\s+(not\\s+)?(${NUMBER}\\s*(?:%|(?!or\\b)[a-z]+)?)\\s+or\\s+(?:(more|higher|greater|above|over)|less|fewer|lower|below|under)\\b(?!\\s+than|\\s+${NUMBER})`, 'gi');
 // What is measured, said with signs: "is not over 300" -> "<= 300", "is 5 or more" -> ">= 5", "is between 1 and 5" -> both ends.
 const signs = (text) => {
-  const plain = text.replace(/\b(is|does)n['’]t\b/gi, '$1 not').replace(/\s+(?:is\s+(not\s+)?equal\s+to|(does\s+not\s+)equal|equals)\s+/gi, (_, a, b) => (a || b ? ' is not ' : ' is '))
+  const plain = text.replace(new RegExp(`\\b(${COUNTED}|a|an)(?=\\s+(?:hundred|thousand|million|billion)\\b)`, 'gi'), (w) => COUNT[w.toLowerCase()] ?? 1).replace(/\b(\d+) hundred\b/gi, (_, n) => n * 100)
+    .replace(new RegExp(`\\b(than|over|above|under|below|at least|at most|up to|within|exceeds?)\\s+(${COUNTED})\\b`, 'gi'), (_, w, n) => `${w} ${COUNT[n.toLowerCase()]}`).replace(/\b(is|does)n['’]t\b/gi, '$1 not').replace(/\s+(?:is\s+(not\s+)?equal\s+to|(does\s+not\s+)equal|equals)\s+/gi, (_, a, b) => (a || b ? ' is not ' : ' is '))
     .replace(BETWEEN, (_, n, not, a, b) => (not ? `(${n} < ${a} or ${n} > ${b})` : `(${n} >= ${a} and ${n} <= ${b})`))
     .replace(OR_MORE, (_, not, n, up) => { const op = up ? '>=' : '<='; return ` ${not ? AGAINST[op] : op} ${n}`; });
   return MEASURES.reduce((s, [op, re]) => s.replace(re, (_, not) => ` ${not ? AGAINST[op] : op} `), plain);
 };
 const spans = (text) => text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x : signs(x))).join('');
 // "$5,000", "5.000 EUR", "2,5", "5k", "3 million", "90%", "10 days" -> the number, or null when what stands after it could change its size.
-const TIMES = { k: 1e3, thousand: 1e3, million: 1e6 }, UNITS = /^(%|percent|[$€£]|euros?|dollars?|pounds?|(second|minute|hour|day|week|month|year|item|line|piece|unit|point|page|person|time|mile)s?|people|kg|km|usd|eur|gbp)$/i, CURRENCY = /^(?!MIO|MLN|BLN|MRD|BIO)[A-Z]{3}$/;
+const TIMES = { k: 1e3, thousand: 1e3, million: 1e6, billion: 1e9, bn: 1e9 }, UNITS = /^(%|percent|[$€£]|euros?|dollars?|pounds?|(second|minute|hour|day|week|month|year|item|line|piece|unit|point|page|person|time|mile)s?|people|kg|km|usd|eur|gbp)$/i, CURRENCY = /^(?!MIO|MLN|BLN|MRD|BIO)[A-Z]{3}$/;
 function numberIn(text) {
-  const m = /^(-?)\s*[$€£]?\s*(-?)(\d[\d.,]*?)\s*([a-z%$€£]*)$/i.exec(text.trim()); if (!m) return null;
-  const [, minus, minus2, digits, after] = m, times = TIMES[after.toLowerCase()];
+  const m = /^(-?)\s*((?:US|CA|A)?[$€£]|(?:USD|EUR|GBP|CHF)\s)?\s*(-?)(\d[\d.,]*?)\s*([a-z%$€£]*)$/i.exec(text.trim().replace(/(?<=\d)['’ ](?=\d{3}(?!\d))/g, ''))
+  if (!m || /^0\d/.test(m[4])) return null;
+  // "5m" alone may be metres or minutes; with a currency it is millions
+  const [, minus, coin, minus2, digits, after] = m, times = coin && /^m$/i.test(after) ? 1e6 : TIMES[after.toLowerCase()];
   if (after && !times && !UNITS.test(after) && !CURRENCY.test(after)) return null;
   // a comma or a point before three digits parts the thousands, except a single point, as in 1.125; "5.000" is five thousand
   const n = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(digits) ? digits.replace(/,/g, '') : /^[1-9]\d{0,2}((\.\d{3}){2,}|\.000)(,\d+)?$/.test(digits) || /^\d{1,3}(\.\d{3})+,\d+$/.test(digits) ? digits.replace(/\./g, '').replace(',', '.') : /^\d+(\.\d+)?$/.test(digits) ? digits : /^\d+,\d+$/.test(digits) ? digits.replace(',', '.') : null;
   return n === null ? null : `${minus || minus2}${times ? Number((Number(n) * times).toFixed(6)) : n}`;
 }
 // Left in what "is" compares with, it measures in a way that is not read: comparing it as text would always or never hold.
-const UNREAD = new RegExp(`[<>]|\\bthan\\b|\\b(?:over|above|under|below|exceed\\w*|at least|at most|up to|between|about|around|nearly|almost|roughly)\\s+${NUMBER}`, 'i');
+const UNREAD = new RegExp(`[<>]|\\bthan\\b|\\b(?:within|exceed\\w*)\\s|\\b(?:over|above|under|below|at least|at most|up to|between|about|around|nearly|almost|roughly)\\s+${NUMBER}`, 'i');
+
+const turned = (c) => c && { ...c, op: AGAINST[c.op] ?? (c.op === '==' ? '!=' : '==') };
+// "not (a and b)": every comparison in the brackets the other way round, "and" and "or" swapped. Both at one level without
+// brackets of their own would change which goes first, so that is not read.
+function turnAll(parts, at) {
+  const levels = [];
+  for (let i = at, deep = 0; i < parts.length; i++) {
+    const p = parts[i];
+    if (p === '(') { deep++; levels[deep] = null; } else if (p === ')') { if (!--deep) return true; } else if (typeof p === 'string') { if (levels[deep] && levels[deep] !== p) return false; levels[deep] = p; parts[i] = p === '&&' ? '||' : '&&'; } else parts[i] = turned(p);
+  }
+  return false;
+}
+// "both a and b", "either a or b", "neither a nor b" and a comma before "and" say how a condition hangs together: the same
+// with brackets, or null when which part belongs where is not certain.
+export function joint(text) {
+  if (/\bjs:/.test(text)) return text;
+  const held = [], bare = text.replace(/"(?:[^"\\]|\\.)*"/g, (x) => `\u0001${held.push(x) - 1}\u0001`), full = (s) => s.replace(/\u0001(\d+)\u0001/g, (_, k) => held[k]);
+  let s = bare.replace(/\bis\s+neither\s+(.+?)\s+nor\s+/gi, 'is not $1 or ').replace(/\bis\s+either\s+/gi, 'is ');
+  // "x > 5 and either b is c or d is e"
+  const tail = /^([^()]+?)\s+(and|or)\s+(?:both|either)\s+([^()]+)$/i.exec(s), far = (w) => (/^and$/i.test(w) ? /\sor\s/i : /\sand\s/i);
+  if (tail && far(tail[2]).test(tail[3]) && !far(tail[2]).test(tail[1]) && !new RegExp(`\\s${tail[2]}\\s`, 'i').test(tail[3])) return full(`${tail[1]} ${tail[2]} (${tail[3]})`);
+  const and = /\sand\s/i.test(s.replace(/\bbetween\s+\S+(\s+\S+)?\s+and\s/gi, '')), or = /\sor\s(?!equal\b|more\b|less\b|higher\b|above\b|fewer\b|lower\b|below\b|greater\b)/i.test(s), mixed = and && or;
+  const parted = /,\s+(and|or)\s+/i.exec(s);
+  if (/^neither\s/i.test(s)) { if (and || or) return null; return full(s.replace(/^neither\s+/i, 'not ').replace(/,?\s+nor\s+/gi, ' and not ')); }
+  if (/^both\s/i.test(s) && and) { if (or) return null; s = s.slice(5); }
+  if (/^either\s/i.test(s) && or) { if (and && !/,\s+or\s/i.test(s)) return null; s = s.slice(7); }
+  if (parted) {
+    const at = s.search(/,\s+(and|or)\s+/i), rest = s.slice(at).replace(/^,\s+/, ''), [word] = rest.split(/\s/);
+    if (mixed && (/[()]/.test(s) || /,\s+(and|or)\s+/i.test(rest))) return null;
+    s = mixed ? `(${s.slice(0, at)}) ${word} (${rest.slice(word.length).trim()})` : s.replace(/,(?=\s+(and|or)\s)/gi, '');
+  }
+  return /(^|\b(and|or)\s+|\()\s*(both|either|neither)\s.*([<>=]|\bis\b)/i.test(s) ? null : full(s);
+}
 
 // "<name> is <value>", "<name> is not <value>", "<name> > 5000", joined by and/or -> { parts, reads[], values{name:[...]} } or null.
 export function condition(text) {
@@ -94,7 +132,7 @@ export function condition(text) {
     if (!m || (/^is/.test(m[2]) && !/^["']/.test(m[3]) && UNREAD.test(m[3]))) return null;
     const [, lhs, op, raw] = m, rhs = raw.trim().replace(/^["']|["']$/g, ''), as = { is: '==', 'is not': '!=' }[op] ?? op;
     if (rhs === 'null' && /^[=!]=$/.test(as)) { reads.add(lhs.split('.')[0]); return { lhs, op: as, rhs }; }
-    const num = raw.trim()[0] !== '"' && (/^[<>]/.test(as) || /^[-\d.,]+$/.test(rhs)) ? numberIn(rhs) : null, bool = /^(true|false)$/i.test(rhs) ? rhs.toLowerCase() : null;
+    const num = raw.trim()[0] !== '"' && (/^[<>]/.test(as) || /^[^a-z]*(?:(?:USD|EUR|GBP|CHF|US\$)\s*)?\d[\d.,'’ ]*(?:\s*(?:k|thousand|million|billion|bn))?$/i.test(rhs)) ? numberIn(rhs) : null, bool = /^(true|false)$/i.test(rhs) ? rhs.toLowerCase() : null;
     reads.add(lhs.split('.')[0]);
     if (num === null && bool === null) (values[lhs] ??= []).push(rhs);
     return { lhs, op: as, rhs: num ?? bool ?? JSON.stringify(rhs) };
@@ -103,6 +141,7 @@ export function condition(text) {
   if (/\s(and|or)\s*$/i.test(text)) return null;
   const all = pieces(spans(text)), more = (x) => /^("[^"]*"|'[^']*'|[\w-]+)$/.test(x.trim());
   let last = null, from = -1, open = null, inherits = false;
+  const negated = [];
   const shut = () => { if (inherits) parts.push(')'); inherits = false; };
   for (let i = 0; i < all.length; i++) {
     const x = all[i].trim(), next = all[i + 1]?.trim();
@@ -118,13 +157,16 @@ export function condition(text) {
     }
     if (!x) continue;
     const head = next === '(' && /^([A-Za-z_][\w.]*)\s+is(\s+not)?$/i.exec(x);
+    if (/^not$/i.test(x) && next === '(') { negated.push(parts.length); continue; }
     if (head) { open = { lhs: head[1], not: !!head[2], deep: 0 }; continue; }
-    const c = open ? more(x) && compare(`${open.lhs} is ${open.not ? 'not ' : ''}${x}`) : inherits || (last && more(x) && i && /^(and|or)$/i.test(all[i - 1].trim())) ? compare(`${last.lhs} is ${last.op === '!=' ? 'not ' : ''}${x}`) : compare(x);
+    const c = open ? more(x) && compare(`${open.lhs} is ${open.not ? 'not ' : ''}${x}`) : inherits || (last && more(x) && i && /^(and|or)$/i.test(all[i - 1].trim())) ? compare(`${last.lhs} is ${last.op === '!=' ? 'not ' : ''}${x}`)
+      : last && /^[<>]/.test(x) ? compare(`${last.lhs} ${x}`) : /^not\s+\S/i.test(x) ? turned(compare(x.slice(4))) : compare(x);
     if (!c) return null;
     if (!inherits) from = parts.length;
     parts.push(c); last = c;
   }
   shut();
+  for (const at of negated.reverse()) if (!turnAll(parts, at)) return null;
   let shape = parts.map((p) => (typeof p !== 'string' ? 'v' : /^[()]$/.test(p) ? p : 'o')).join('');
   for (let was; was !== shape;) { was = shape; shape = shape.replace(/\(v(ov)*\)/g, 'v'); }
   return /^v(ov)*$/.test(shape) ? { parts, reads: [...reads], values } : null;
@@ -168,6 +210,7 @@ const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <du
 const BLOCK = /^(?:if\s.+|else(?:\s+if\s.+)?|for each\s.+|in parallel|any of|repeat|group\s.+|branch(?:\s.*)?|wait for first of|on\s.+|after\s.+|every\s.+|when\s.+)$/i;
 function blocks(lines, k) {
   const l = lines[k], kid = lines[k + 1]?.ind > l.ind ? lines[k + 1] : null; let m;
+  if (/^on (any |an )?(failure|fail|failed|errors|exception)\s*(?=[:,]|$)/i.test(l.s)) l.s = l.s.replace(/^on (any |an )?\w+/i, 'on error');
   if (/^(otherwise|elif|else ?if)\b/i.test(l.s)) l.s = l.s.replace(/^otherwise\b/i, 'else').replace(/^(elif|else ?if)\b/i, 'else if');
   // "if x > 3: step [...]" on one line
   if (!kid && (m = /^((?:else\s+)?if\s[^:"]+|else|branch|(?:on|after|every)\s[^:"[]+):\s+(\S.*)$/i.exec(l.s)) && !/\bjs$/i.test(m[1])) { lines.splice(k, 1, { ...l, s: `${m[1]}:` }, { ...l, s: m[2], ind: l.ind + 1 }); return; }
@@ -277,7 +320,15 @@ export function parse(text) {
     return { n: k + 1, ind, raw, ...(inCode ? { code: true } : {}), s: (inCode || /^\s*js:/.test(raw) ? raw : uncomment(raw)).trim() };
   }).filter((l) => l.s);
   const bad = (l, why) => errors.push(`line ${l.n} "${l.s ?? l.src}": ${why}`); // a raw line, or a node
+  const untyped = []; // a type noted that is none
   const typed = []; // [name, type] of the values whose line says what they are
+  for (const l of lines) {
+    const m = !l.code && /^((?:else ?|el)?if|(?:repeat )?until)\s+((?:"(?:[^"\\]|\\.)*"|[^":])+)/i.exec(l.s); if (!m || /\bjs$/i.test(m[2])) continue;
+    l.said = m[2].replace(TAG, '$1').trim();
+    const reads = joint(m[2]);
+    if (reads === null) bad(l, 'which parts belong together is not certain. Put brackets around them, as "(a > 1 and b is x) or c is y", without "both", "either" or "neither"'); else l.s = m[1] + ' ' + reads + l.s.slice(m[0].length);
+  }
+  for (const l of lines) if (!l.code && /\[(?:bpmn:\w+|[A-Z]\w+\.\w+)[^\]]*\]\s*\[/.test(l.s)) bad(l, 'a line names one element. Keep the one that does this step, or write two steps');
   tidy(lines, typed);
   // a name may be written in words: "review limit = 1000" is read as reviewLimit wherever a line reads a value
   const inWords = (s) => /^([A-Za-z_]\w*(?: \w+){0,3})\s*=(?!=)\s*(.+)$/.exec(s.replace(/^(?:set|let)\s+(?=\S+(?: \S+)*\s*=)/i, '')), join = (s) => s.split(' ').map((w, k) => (k ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
@@ -339,7 +390,7 @@ export function parse(text) {
   // "if all approved": a name that holds true or false says it all by itself. A person's answer is a button, which it is not.
   const pressed = new Set(lines.filter((l) => /\[Actions\.HITL/i.test(l.s)).map((l) => inWords(l.s)?.[1]).filter(Boolean).map(join));
   // "amount is over limit", where the process holds a limit: a measure, not a state it is in
-  const against = (text) => text.replace(/\b(over|above|under|below|at least|at most|up to)\s+(?:the\s+)?([A-Za-z_][\w.]*)(?=\s+(?:and|or)\b|\s*[)]|\s*$)/gi, (all, w, n) => (holds.has(n.split('.')[0]) ? `${{ over: 'more than', above: 'more than', under: 'less than', below: 'less than', 'at least': 'no less than' }[w.toLowerCase()] ?? 'no more than'} ${n}` : all));
+  const against = (text) => text.replace(/\b(over|above|exceeds?|under|below|at least|at most|up to|within)\s+(?:the\s+)?([A-Za-z_][\w.]*)(?=\s+(?:and|or)\b|\s*[)]|\s*$)/gi, (all, w, n) => (holds.has(n.split('.')[0]) ? `${{ over: 'more than', above: 'more than', exceed: 'more than', exceeds: 'more than', under: 'less than', below: 'less than', 'at least': 'no less than' }[w.toLowerCase()] ?? 'no more than'} ${n}` : all));
   const asked = (text) => (/^(?:.+?,\s*)?js:/.test(text) ? text : pieces(spans(against(named(spans(text))))).map((b) => { const m = /^(not\s+)?([A-Za-z_]\w*(?:\.\w+)*)$/i.exec(b.trim()), name = m?.[2], type = name && typed.find((x) => join(x[0]) === name)?.[1];
     if (!m || !(flags.has(name) || holds.has(name.split('.')[0])) || pressed.has(name)) return b;
     return type && type !== 'boolean' ? `${name} is ${m[1] ? '' : 'not '}null` : `${name} is ${!m[1] ? 'true' : flags.has(name) ? 'false' : 'not true'}`; }).join(''));
@@ -375,7 +426,7 @@ export function parse(text) {
     // "every 3 days, meanwhile": again and again while the step goes on
     if (/^every\s/i.test(e)) return { ...base, kind: 'timer', meanwhile: true, ...((p) => (p ? { timer: { cycle: `R/${p}` } } : saysTime(e) ? {} : { timer: { cycle: 'R/P1D' }, soon: true }))(schedule(e).period) };
     if ((m = /^on message\s+(.+)$/i.exec(e))) return { ...base, kind: 'message', message: messageIn(m[1].trim()) };
-    if ((m = /^on\s+(.+)$/i.exec(e)) && !/^(error|timeout)\b/i.test(m[1])) return { ...base, kind: 'event', message: messageIn(m[1].trim()), ...(pin ? { timer: due(m[1], !/TimerEvent/.test(pin)) } : soon(due(m[1], true), m[1])) };
+    if ((m = /^on\s+(.+)$/i.exec(e)) && !/^(error|timeout)\b/i.test(m[1])) return { ...base, kind: 'event', message: messageIn(m[1].trim()), ...(pin && !/TimerEvent/.test(pin) ? { timer: due(m[1], true) } : soon(due(m[1], !pin), m[1], !!pin)) };
     return null;
   }
 
@@ -403,7 +454,7 @@ export function parse(text) {
         return { ...h, steps };
       }
       if (pin) { bad(l, 'only "when" and "on …" blocks take an element tag'); kids(); return null; }
-      if ((m = /^(else if|if)\s+(.+)$/i.exec(head))) return { t: 'arm', n: l.n, src: l.s, kw: m[1].toLowerCase(), text: asked(m[2]), says: says(m[2]), steps: plain(kids()) };
+      if ((m = /^(else if|if)\s+(.+)$/i.exec(head))) return { t: 'arm', n: l.n, src: l.s, kw: m[1].toLowerCase(), text: asked(m[2]), says: l.said ?? says(m[2]), steps: plain(kids()) };
       if (/^else$/i.test(head)) return { t: 'arm', n: l.n, src: l.s, kw: 'else', text: 'Otherwise', steps: plain(kids()) };
       if (/^any of$/i.test(head)) return { t: 'choose', n: l.n, src: l.s, inclusive: true, arms: only(l, kids(), (k) => k.t === 'arm', '"any of" holds only "if" and "else" blocks') };
       if (/^in parallel$/i.test(head)) return { t: 'fork', n: l.n, src: l.s, branches: only(l, kids(), (k) => !isHandler(k), '"in parallel" holds steps and "branch:" blocks').map((k) => (k.t === 'branch' ? k.steps : [k])) };
@@ -417,7 +468,7 @@ export function parse(text) {
       if ((m = /^group\s+(.+)$/i.exec(head))) return { t: 'block', n: l.n, src: l.s, label: m[1].trim(), ...split(kids()) };
       if (/^repeat$/i.test(head)) {
         const steps = plain(kids());
-        if (lines[i] && lines[i].ind === l.ind && (m = /^until\s+(.+)$/i.exec(lines[i].s))) { const u = lines[i++]; return { t: 'repeat', n: l.n, src: l.s, steps, until: asked(m[1]), says: says(m[1]), untilAt: { n: u.n, src: u.s } }; }
+        if (lines[i] && lines[i].ind === l.ind && (m = /^until\s+(.+)$/i.exec(lines[i].s))) { const u = lines[i++]; return { t: 'repeat', n: l.n, src: l.s, steps, until: asked(m[1]), says: u.said ?? says(m[1]), untilAt: { n: u.n, src: u.s } }; }
         bad(l, 'a "repeat:" block ends with "until <condition>" on the line after it, at the same indent as "repeat:"');
         return { t: 'repeat', n: l.n, src: l.s, steps, until: 'done is true' };
       }
@@ -562,6 +613,8 @@ export function parse(text) {
     const out = [];
     for (let m; lines[i]?.ind > l.ind && !TAG.test(lines[i].s) && (m = /^take\s+(.+)$/i.exec(lines[i].s)); i++) for (const x of parts(m[1])) {
       const p = /^([A-Za-z_]\w*(?: \w+){0,5})(?:\s*\(([^()]*)\))?$/i.exec(x), type = p?.[2] && typeIn(p[2]);
+      if (p && out.some((o) => o.name === join(p[1]))) { bad(lines[i], `"${p[1]}" is taken twice; give each its own name`); continue; }
+      if (p?.[2] && !type && /^\w+$/.test(p[2].trim()) && !/^(optional|required|mandatory|unique|id|email|url|phone|name|code)$/i.test(p[2].trim())) untyped.push(`${p[1]} ("${p[2].trim()}" is no type, so it is text: write (text), (number), (true or false), (list), (object) or (file))`);
       if (p) { out.push({ name: join(p[1]), type }); if (type) typed.push([join(p[1]), type]); } else bad(lines[i], `write "take" with names separated by commas, each with its type after it when the request gives one: ${Object.keys(TYPES).slice(0, 5).map((t) => `(${t})`).join(', ')}`);
     }
     return out;
@@ -606,7 +659,7 @@ export function parse(text) {
   // every handler, now that its place is known
   const walk = (list) => { for (const k of list) { if (isHandler(k)) settle(k); [...(k.handlers ?? []), ...(k.t === 'race' ? k.arms : [])].filter((x) => x.soon && !x.timer.cycle).sort((a, b) => first(a) - first(b)).forEach((x, n) => { x.timer = `P${n + 1}D`; }); for (const x of ['steps', 'handlers']) if (k[x]) walk(k[x]); k.branches?.forEach(walk); k.arms?.forEach((a) => walk(a.steps)); } };
   paths.forEach((p) => walk(p.steps)); walk(anywhere);
-  return { paths, anywhere, errors, events, arrive, spelled, typed: typed.map(([n, t]) => [join(latin(n)), t]) };
+  return { paths, anywhere, errors, events, arrive, spelled, untyped, typed: typed.map(([n, t]) => [join(latin(n)), t]) };
 }
 // What the other scripts work on: the paths and handlers of the outline, with every start in one list.
-export const tree = (o, name, end = 'Done') => ({ name, end, paths: o.paths, starts: o.paths.flatMap((p) => p.starts), anywhere: o.anywhere, events: o.events, arrive: o.arrive, spelled: o.spelled, typed: o.typed, startTimes: [] });
+export const tree = (o, name, end = 'Done') => ({ name, end, paths: o.paths, starts: o.paths.flatMap((p) => p.starts), anywhere: o.anywhere, events: o.events, arrive: o.arrive, spelled: o.spelled, typed: o.typed, ...(o.untyped.length ? { maybeEmpty: [...o.untyped] } : {}), startTimes: [] });
