@@ -190,7 +190,7 @@ uip solution deploy delete "MyDeployment" --yes --output json
 |---|---|---|
 | Installed | `SetupActivation, Uninstall, Upgrade` | `deploy uninstall` |
 | Uninstalled | `Delete` | `deploy delete` |
-| Never installed (`Draft`, e.g. failed install) | `Install, Delete` | `deploy delete` |
+| Never installed (`Draft`, or a `Failed` first install) | `Install, Delete` | `deploy delete` |
 
 The operations are not interchangeable. `deploy delete` reads `Actions`; if actions exist without `Delete`, it refuses locally and names the required command. If no actions exist, it sends the request and the server decides.
 
