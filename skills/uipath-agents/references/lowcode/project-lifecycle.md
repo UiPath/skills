@@ -166,7 +166,7 @@ uip agent debug <AGENT_PROJECT_DIR> --inputs '{"input":"..."}' [--attachment <FI
 
 Returns `Code: "AgentDebug"` with `Data.State`, `Data.Output`, `Data.TraceId`, and — when `--attachment` was used — `Data.Attachments`. A `Faulted` run returns `Result: "Failure"` (exit 1); inspect it with `uip traces spans get <TraceId> --output json`. `--attachment <FIELD>=<FILE_PATH>` (repeatable) uploads a local file into a `job-attachment` input field. Full options, attachment rules, and reporting in [debug.md](debug.md).
 
-> The debug command is currently not supported for conversational agents, so only attempt to debug autonomous agents.
+> The debug command is currently not supported for conversational agents, so only attempt to debug autonomous agents. To test a conversational agent, deploy it and chat with it: [chat-with-deployed-agent-guide.md](chat-with-deployed-agent-guide.md).
 
 ## Solution Commands
 

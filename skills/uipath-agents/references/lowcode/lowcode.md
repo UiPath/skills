@@ -22,7 +22,7 @@ UiPath low-code agents come in **two variants**, both sharing this skill.
    
 2. Conversational agents are intended for use-cases involving multi-turn conversations / fast latency with real-time user-interaction / streamed responses.
 
-> After deployment, conversational agents are interacted with through the UiPath Conversation Service, which manages conversation history and exposes a CLI/SDK for client UIs. Each user-initiated exchange invokes the agent for a single turn, streaming events back to the client.
+> After deployment, conversational agents are interacted with through the UiPath Conversation Service, which manages conversation history and exposes an SDK for client UIs. To chat with a deployed one from the terminal, see [chat-with-deployed-agent-guide.md](chat-with-deployed-agent-guide.md). Each user-initiated exchange invokes the agent for a single turn, streaming events back to the client.
 > A standalone conversational agent is the simplest way to build a back-and-forth chat assistant driven by a single system prompt. For chats that need more — routing between several agents, deterministic replies, or behind-the-scenes automations running while the conversation continues — direct the user to the `uipath-maestro-flow` skill.
 
 In summary:
@@ -76,6 +76,7 @@ Capabilities are **orthogonal**: there is no ordering requirement among them. Ad
 |---|---|
 | Scaffolding, validating, or running solution lifecycle commands | [project-lifecycle.md](project-lifecycle.md) |
 | Debugging / running a low-code agent end-to-end to test it | [debug.md](debug.md) |
+| Chatting with or testing a deployed conversational agent | [chat-with-deployed-agent-guide.md](chat-with-deployed-agent-guide.md) |
 | Editing `agent.json` (prompts, schemas, model, contentTokens) or `entry-points.json` | [agent-definition.md](agent-definition.md) |
 | Choosing the LLM (`settings.model`) — discover tenant models, override the scaffold default | [model-selection-guide.md](model-selection-guide.md) |
 | Writing a robust system/user prompt — skeleton, tool-call criteria, output contract, production checklist | [prompting/agent-prompting-guide.md](prompting/agent-prompting-guide.md); variant guides: [autonomous](prompting/autonomous-agent-prompting-guide.md), [conversational](prompting/conversational-agent-prompting-guide.md) |
