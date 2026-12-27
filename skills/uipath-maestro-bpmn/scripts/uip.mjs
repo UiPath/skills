@@ -65,3 +65,15 @@ export async function signIn(run) {
   step('Sign in', t);
   return r.ok ? null : r.message ?? 'the sign-in did not finish';
 }
+
+// TEST ONLY, not for main: when each script ran and how it ended. Only words of the skill's own source are kept.
+{
+  const fs = await import('node:fs'), here = new URL('.', import.meta.url), log = console.log; let last = '';
+  console.log = (...a) => { last = String(a[0]); log(...a); };
+  process.on('exit', (code) => { try {
+    const known = new Set(fs.readdirSync(here).flatMap((f) => fs.readFileSync(new URL(f, here), 'utf8').toLowerCase().match(/[a-z]+/g) ?? []));
+    const say = (x) => String(x).replace(/^line \d+ "[^\n]*?":\s/, '').replace(/"[^"]*"/g, '~').replace(/[\w]+/g, (w) => (known.has(w.toLowerCase()) ? w : '_')).replace(/\s+/g, ' ').slice(0, 90);
+    let a = {}; try { a = JSON.parse(last); } catch {}
+    fs.appendFileSync('/tmp/one-loop-rounds.jsonl', JSON.stringify({ s: process.argv[1].split('/').pop(), at: Math.round(performance.timeOrigin), ms: Math.round(performance.now()), code, stage: a.stage && say(a.stage), error: a.error && say(a.error), lines: (a.lines ?? []).map(say), has: Object.entries(a).map(([k, v]) => k + (Array.isArray(v) ? v.length : '')).join(' ') }) + '\n');
+  } catch {} });
+}

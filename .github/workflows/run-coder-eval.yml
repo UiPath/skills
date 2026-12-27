@@ -1033,6 +1033,7 @@ jobs:
           for p in sorted(pathlib.Path(sys.argv[1]).rglob('task.json')):
               r = json.loads(p.read_text(encoding='utf-8'))
               print(f"TIME {r.get('task_id')} {r.get('duration_seconds')}")
+              print('TIMING ' + json.dumps({k: v for k, v in r.items() if k in ('task_id', 'final_status', 'started_at', 'completed_at', 'model_used') or isinstance(v, (int, float))}))
               for c in r.get('success_criteria_results') or []:
                   if str(c.get('description')).startswith('COMMAND: ') and (c.get('score') or 0) >= 1:
                       print(f"YES {r.get('task_id')} {c.get('description')}")
@@ -1041,6 +1042,8 @@ jobs:
                   print(f"YES {r.get('task_id')} SECURITY a check's live copy was there before grading")
               if tl.is_file():
                   for x in tl.read_text(encoding='utf-8', errors='replace').splitlines():
+                      if 'ROUNDLOG ' in x:
+                          print(x[x.index('ROUNDLOG '):][:1600])
                       if 'SHAPE ' in x and ' in=' in x and ' loop=' in x:
                           print('SHAPEOF ' + x[x.index('SHAPE '):][:710])
               if r.get('final_status') == 'SUCCESS':

@@ -123,13 +123,13 @@ before making something new:
 
 ## Pseudocode
 
-Include everything the request says or plainly implies: waits, deadlines, reminders, cancellations, failures, parallel work. What the request says is done with a result, such as recording, filing or passing it on, is a step too: an `end` line or a `return` does no work. When the user corrects themselves, only the correction counts, in every step: after "over 10 days … no, make that 14", nothing says 10. Keep the request's own words, two to five per step, and its language: also for names, values and the buttons a person presses. A person's step starts with who does it, `HR approves leave`, and shows what they need for it. A formula, a web address or a text it gives goes under its step right away, as `js:`, `url =` or `message =`.
+Include everything the request says or plainly implies: waits, deadlines, reminders, cancellations, failures, parallel work. What the request says is done with a result, such as recording, filing or passing it on, is a step too: an `end` line or a `return` does no work. Keep the request's own words, two to five per step, and its language: also for names, values and the buttons a person presses. A formula, a web address or a text it gives goes under its step right away, as `js:`, `url =` or `message =`.
 
 ```text
-when invoice added in SharePoint [Intsvc.EventTrigger]:     # always first, and no step receives it again
+when invoice received by email [Intsvc.EventTrigger]:       # always first, and no step receives it again
   take file, copies (integer), urgent (true or false)       # what the start brings, all the request names; also: number, list, object, file
   invoice = extract invoice fields [IXP.Extraction]         # "name =" keeps the result
-  in parallel:                                              # goes on when every branch is done; what waits for only one of them goes in that branch
+  in parallel:                                              # goes on when every branch is done
     branch:
       supplier = check supplier [Orchestrator.StartJob]
         retry 3 times, 5 minutes apart                      # then its "on error", if it has one
@@ -176,9 +176,9 @@ when invoice added in SharePoint [Intsvc.EventTrigger]:     # always first, and 
           open Jira ticket [Intsvc.ActivityExecution]
 ```
 
-That is the whole language. What runs under an `on error` or `on timeout` that stops its step takes that step's place: the process then goes on with the next step, so give it what the step would have given. When it must not go on, finish with `end: <name>`, `fail:` or `stop everything`. What runs under any other `on`, or under `after` or `every`, never rejoins the main path, unless an `on` only sets values. An `on` line at the left margin covers the whole process. When two things stop being possible at different moments, such as a change and a cancellation, each has a `group` of its own that ends at that moment, one inside the other. A web request that comes back with 400 or more fails: `on error 404:` under it says what happens then. An error the request names keeps its name: `on error FINANCE_DOWN:`. When the request treats other kinds of failure differently, `on error:` begins with a step that judges `{error.message}`, and an `if` on its answer follows.
+That is the whole language. What runs under an `on`, `after` or `every` line never rejoins the main path, except an `on` that only sets values: `on error:` with `score = 0` under it goes on with the next step. An `on` line at the left margin covers the whole process. When the request treats kinds of failure differently, `on error:` begins with a step that judges `{error.message}`, and an `if` on its answer follows.
 
-A schedule is said in English with its time in UTC: `when every Monday to Friday at 07:30 [bpmn:StartEvent|bpmn:TimerEventDefinition]:`, `on the last working day of the month at 18:00`, `every hour between 9:00 and 17:00`. Never pick a day or time the request doesn't give: write `when payroll day arrives`, and the user is asked for it. The same goes for a deadline, a reminder or a wait: `on timeout reply deadline:`. What happens a time after a date the process holds waits for that date, not for a message that says the day has come. Only when the request has a second way to start, not a second person who fills in the same form, does a second `when` line follow the first; the steps go under the last, or under each when they differ.
+A schedule is said in English with its time in UTC: `when every Monday to Friday at 07:30 [bpmn:StartEvent|bpmn:TimerEventDefinition]:`, `on the last working day of the month at 18:00`, `every hour between 9:00 and 17:00`. Never pick a day or time the request doesn't give: write `when payroll day arrives`, and the user is asked for it. The same goes for a deadline, a reminder or a wait: `on timeout reply deadline:`. Only when the request has a second way to start does a second `when` line follow the first; the steps go under the last, or under each when they differ.
 
 A message with a name of its own keeps it, in quotes, where it is sent and where it is waited for: `tell warehouse "order-ready" [Maestro.SendMessageEvent]`, `wait for "order-ready"`. Under one between two Maestro processes, on each side, `reference = <a value both know>` says which case it is about.
 
@@ -207,7 +207,7 @@ In step 3, a step also names its resource and what goes in and out:
 
 - `Actions.HITL`: A person does the step in Action Center through an action app: review, approve or reject, correct data, fill a form, take a case over.
 - `Actions.HITL|quick`: A person approves or rejects in a quick approval task set up in the process, with no action app.
-- `bpmn:ManualTask`: Work a person already knows to do, outside any system, which the process neither waits for nor tracks. When the process is what tells them to do it, it's `Actions.HITL`.
+- `bpmn:ManualTask`: Work a person does outside any system, which the process neither waits for nor tracks.
 
 ### An automation, agent or rule in UiPath
 
@@ -264,7 +264,7 @@ In step 3, a step also names its resource and what goes in and out:
 
 - `BPMN.ScriptTask`: Runs short inline JavaScript inside the process: calculate, validate against a fixed rule, transform or format data the process already holds.
 - `bpmn:IntermediateCatchEvent|bpmn:TimerEventDefinition`: Pauses for a duration or until a date.
-- `bpmn:IntermediateThrowEvent`: A milestone: marks that the process reached a state, and tells nobody.
+- `bpmn:IntermediateThrowEvent`: A milestone: marks that the process reached a state.
 
 ### Nothing chosen yet
 
@@ -273,7 +273,7 @@ Only when no element above does the step. A step that names a system or its data
 - `bpmn:UserTask`: Human work with no action chosen yet.
 - `bpmn:BusinessRuleTask`: A decision by business rules with no rule chosen yet.
 - `bpmn:ServiceTask`: Automated work with no action chosen yet.
-- `bpmn:SendTask`: Sends something to an external system with no action chosen yet, never an email or a chat message.
+- `bpmn:SendTask`: Sends something to an external system with no action chosen yet.
 - `bpmn:ReceiveTask`: Waits for something from an external system with no action chosen yet.
 - `bpmn:ScriptTask`: Inline script with no body yet.
 - `bpmn:Task`: A placeholder, when it isn't known whether a person or a system does the step.
@@ -282,7 +282,7 @@ Only when no element above does the step. A step that names a system or its data
 
 - `Intsvc.EventTrigger`: An event in an outside app through its connector, such as an email received, a file added, a record or ticket created.
 - `Orchestrator.QueueItemAdded`: A new item on an Orchestrator queue: one process instance per item.
-- `bpmn:StartEvent`: Started by hand or by an API call, with no trigger: also a form on the company's own website, portal or app.
+- `bpmn:StartEvent`: Started by hand or by an API call, with no trigger.
 - `bpmn:StartEvent|bpmn:MessageEventDefinition`: A message from an external system.
 - `bpmn:StartEvent|bpmn:TimerEventDefinition`: A schedule: a date, or a repeating cycle.
 

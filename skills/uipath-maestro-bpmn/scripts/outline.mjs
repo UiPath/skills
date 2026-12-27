@@ -90,7 +90,7 @@ function numberIn(text) {
   return n === null ? null : `${minus || minus2}${times ? Number((Number(n) * times).toFixed(6)) : n}`;
 }
 // Left in what "is" compares with, it measures in a way that is not read: comparing it as text would always or never hold.
-const UNREAD = new RegExp(`[<>]|^(?:after|before|later|earlier|(?:one|any|either)\\s+of)\\s|\\bthan\\b|\\b(?:within|exceed\\w*)\\s|\\b(?:over|above|under|below|at least|at most|up to|between|about|around|nearly|almost|roughly)\\s+${NUMBER}`, 'i');
+const UNREAD = new RegExp(`[<>]|\\bthan\\b|\\b(?:within|exceed\\w*)\\s|\\b(?:over|above|under|below|at least|at most|up to|between|about|around|nearly|almost|roughly)\\s+${NUMBER}`, 'i');
 
 // A number among other words, "a minimum of 500" or "from 100 to 500", measures in a way that is not read. "Tier 1", or "level 2"
 // for a level, is a name; so is anything in quotes.
@@ -133,14 +133,11 @@ export function joint(text) {
   return /(^|\b(and|or)\s+|\()\s*(both|either|neither)\s.*([<>=]|\bis\b)/i.test(s) ? null : full(s);
 }
 
-// "is one of a, b" names each thing it may be, as "is a or b" does
-const eachOf = (text) => text.replace(/\b(is\s+(?:not\s+)?)(?:one|any|either)\s+of:?\s+[([]?((?:"[^"]*"|[^\s,()[\]"]+)(?:\s*,?\s+(?:or\s+(?!not\b|[(]|(?:vars\.)?[A-Za-z_][\w.]*\s*(?:is\b|has\b|does\b|[<>=!]|over\b|under\b|above\b|below\b|at\b|exceeds?\b|contains\b)))?(?:"[^"]*"|(?!and\b|or\b)[^\s,()[\]"]+))*)[)\]]?(?=\s+(?:and|or)\s|\s*\)|\s*$)/gi, (all, is, list) => { const each = list.match(/("[^"]*"|[^,"]+?)(?=\s*,|\s+or\s|\s*$)/g)?.map((x) => x.replace(/^[\s,]*(or\s+)?/i, '').trim()).filter(Boolean) ?? []; return each.length > 1 && !each.some((x) => x[0] !== '"' && /\b(is|not|has|does)\b|[<>=!]/i.test(x)) ? `${is}${each.map((x) => (/\s/.test(x) && x[0] !== '"' ? `"${x}"` : x)).join(' or ')}` : all; });
 // "<name> is <value>", "<name> is not <value>", "<name> > 5000", joined by and/or -> { parts, reads[], values{name:[...]} } or null.
 export function condition(text) {
   const js = /^(?:.+?,\s*)?js:\s*(.+)$/.exec(text);
   if (js) return { js: js[1].trim(), parts: [], reads: [...new Set(jsReads(js[1]).map((p) => p.split('.')[0]))], values: {} };
   const reads = new Set(), values = {}, parts = [];
-  text = eachOf(text);
   // one comparison, or null
   const compare = (bit) => {
     const m = /^([A-Za-z_][\w.]*)\s*(is not\b|is\b|==|!=|>=|<=|>|<)\s*(.+)$/.exec(bit.trim());
@@ -188,7 +185,7 @@ export function condition(text) {
   return /^v(ov)*$/.test(shape) ? { parts, reads: [...reads], values } : null;
 }
 
-export const short = (s) => { const w = s.trim().split(/\s+/); return (w.length > 9 ? `${w.slice(0, 6).join(' ')} … ${w.slice(-3).join(' ')}` : s.trim()).replace(/^./, (c) => c.toUpperCase()); };
+export const short = (s) => { const w = s.trim().split(/\s+/); return (w.length > 9 ? w.slice(0, 9).join(' ') + '…' : s.trim()).replace(/^./, (c) => c.toUpperCase()); };
 
 // The element id a keyword stands for, so keyword lines and tagged lines reach the same element.
 export const KEYWORD_ELEMENT = {
@@ -287,7 +284,7 @@ function tidy(lines, typed) {
     // "go on" ends the lines of a deadline that is meant to lead to what comes after the wait
     if (/^(then\s+)?go on$/i.test(l.s)) {
       const over = (at) => { let j = at; while (j >= 0 && lines[j].ind >= lines[at].ind) j--; return j; }, on = over(k);
-      if (/^on\s/i.test(lines[on]?.s ?? '')) { lines[on].goesOn = true; lines.splice(k--, 1); continue; }
+      if (/^on\s/i.test(lines[on]?.s ?? '') && /^wait for first of\b/i.test(lines[over(on)]?.s ?? '')) { lines[on].goesOn = true; lines.splice(k--, 1); continue; }
     }
     blocks(lines, k);
     const tag = TAG.exec(l.s), kid = lines[k + 1]?.ind > l.ind ? lines[k + 1] : null;
@@ -470,22 +467,7 @@ export function parse(text) {
     const t = away && /^P(T?)(\d+)([SMHD])$/.exec(away);
     return { name, ...(t ? { away: (m[2].toLowerCase() === 'before' ? -1 : 1) * Number(t[2]) * { S: 1e3, M: 6e4, H: 36e5, D: 864e5 }[t[3]] } : {}) };
   };
-  // "2 days before the event" counts from the one date the process holds for it, "eventDate"; without one, "before" can't be told
-  const DATE = /(date|day|deadline|due|until|time|when|datum|termin|frist|start|end)$/i, partsIn = (n) => n.replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase().split(/[\s_.]+/);
-  // "courseDate minus 3 days" and "course starts + 1 day" say it the other way round
-  const turned = (text) => { const m = /^(.+?)\s+(minus|plus|less|-|\+)\s+(.+)$/i.exec(String(text).trim()); return m && duration(m[3]) ? `${m[3]} ${/^(minus|less|-)$/i.test(m[2]) ? 'before' : 'after'} ${m[1]}` : text; };
-  const nearest = (text) => {
-    const m = /^(.+?)\s+(before|after)\s+(?:the\s+|an?\s+)?(.+)$/i.exec(text.trim()); if (!m || !duration(m[1]) || moment(m[3])) return undefined;
-    const said = partsIn(m[3]), about = said.filter((w) => !/^(starts?|begins?|date|day|is|takes|place)$/.test(w)), dates = [...holds].filter((n) => DATE.test(n)), of = (words) => (words.length ? dates.filter((n) => words.every((w) => partsIn(n).includes(w))) : []);
-    const whole = of(said), fits = whole.length ? whole : of(about).filter((n) => !/(end|due|deadline|until)$/i.test(n));
-    return fits.length === 1 ? held(`${m[1]} ${m[2]} ${fits[0]}`) : /^before$/i.test(m[2]) ? null : undefined;
-  };
-  const due = (given, strict) => { if (!given) return null; const text = turned(given), near = /\b(before|after)\b/i.test(text) ? held(text, strict) ?? nearest(text) : undefined, at = near === undefined && text !== given ? null : near; return at !== undefined ? at : clock(text) ?? held(text, strict); };
-  const NO_DATE = 'this counts from a date, and the process holds none by that name. Write the name of the date it holds, as "2 days before eventDate", and have the start or an earlier step give it';
-  const undated = (text, timer) => { const said = text.replace(/^(on timeout|on|after)\s+/i, ''), t = turned(said); return !timer && (t !== said ? !nearest(t) : /\bbefore\b/i.test(t) && nearest(t) === null); };
-  // "until" waits for a moment, so a length after it says how far from what: "wait until a week after the visit"
-  const PASSED = /^(?:an?other\s+)?\S+\s+\S+?(?:\s+(?:(?:have|has|had)\s+)?(?:passed|elapsed|later|gone by|went by|from now|are over|is over))?$/i;
-  const FROM_WHAT = 'this says "until" and gives only a length, which would count from the moment the process gets here. When it counts from a date, write the name of the date the process holds, as "wait until 3 days before eventDate", and have the start or an earlier step give it; when it does count from here, write "wait 3 days"';
+  const due = (text, strict) => (!text ? null : (/\b(before|after)\b/i.test(text) ? held(text, strict) : null) ?? clock(text) ?? held(text, strict));
   // a timer the request gives no time for: it waits a day for now, and the user is asked
   const soon = (timer, text, sure) => (timer || saysTime(text) || !(sure || passes(text)) ? { timer } : { timer: 'P1D', soon: true });
   let i = 0;
@@ -505,7 +487,7 @@ export function parse(text) {
     const cover = /^on timeout\b/i.test(e) && /,?\s+(?:(each round|per round)|in all|in total)$/i.exec(e); if (cover) e = e.slice(0, cover.index);
     const base = { t: 'handler', n: l.n, src: l.s, ...(cover ? { span: cover[1] ? 'round' : 'all' } : {}), anywhere, meanwhile, event: e, pin, at: anywhere ? 'eventStart' : 'boundary' };
     let m;
-    if ((m = /^on error\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'error', code: m[1].trim().replace(/^(?:(?:http|status|code|is)\s+)*([45]\d\d)(?:\s+(?:not found|errors?))?$/i, '$1') || null };
+    if ((m = /^on error\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'error', code: m[1].trim() || null };
     if ((m = /^on timeout\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'timer', ...soon(due(m[1]), m[1], true) };
     if ((m = /^after\s+(.+)$/i.exec(e)) && meanwhile) return { ...base, kind: 'timer', ...soon(due(m[1]), m[1], true) };
     // "every 3 days, meanwhile": again and again while the step goes on
@@ -526,16 +508,16 @@ export function parse(text) {
       if ((m = /^when\s+(.+)$/i.exec(head))) {
         if (l.ind !== 0) { bad(l, 'a "when" line stands at the left margin'); kids(); return null; }
         if (!pin) bad(l, 'end the "when" line with its start element in square brackets, before the colon');
-        const takes = written(l, m[1], pin, taken(l)), next = lines[i], on = next?.ind === 0 && /^when\b/i.test(next.s);
+        const takes = taken(l), next = lines[i], on = next?.ind === 0 && /^when\b/i.test(next.s);
         // with no steps of its own, it starts the steps of the "when" after it
         return { t: 'when', n: l.n, src: l.s, trigger: m[1].trim(), label: short(m[1]), pin, at: 'start', takes, on, steps: on ? [] : kids() };
       }
       const h = /^(on|after|every)\b/i.test(head) && handler(l, head, pin);
       if (h) {
         // what comes with the message or event the process waits for
-        if (['message', 'event'].includes(h.kind) && !h.timer) for (const x of written(l, head, pin, taken(l))) { events.set(x.name, h.message); arrive.push(x.name); if (lines[i] && lines[i].ind <= l.ind) return { ...h, steps: [] }; }
+        if (['message', 'event'].includes(h.kind) && !h.timer) for (const x of taken(l)) { events.set(x.name, h.message); arrive.push(x.name); if (lines[i] && lines[i].ind <= l.ind) return { ...h, steps: [] }; }
         const steps = plain(kids());
-        if (undated(h.event, h.timer)) bad(l, NO_DATE); else if (h.kind === 'timer' && !h.timer) bad(l, NO_TIME);
+        if (h.kind === 'timer' && !h.timer) bad(l, NO_TIME);
         return { ...h, ...(l.goesOn ? { goesOn: true } : {}), steps };
       }
       if (pin) { bad(l, 'only "when" and "on …" blocks take an element tag'); kids(); return null; }
@@ -574,8 +556,7 @@ export function parse(text) {
       if ((m = /^wait for\s+(.+)$/i.exec(head)) && !passes(m[1])) return waiting(l, { t: 'task', n: l.n, src: l.s, label: short(`Wait for ${m[1].replace(/"/g, '')}`), message: messageIn(m[1]), pin: KEYWORD_ELEMENT.waitMessage, at: 'step', handlers: handlersOnly(l, kids()) });
       if ((m = /^wait\s+(until\s+|for\s+(?!\d))?(.+)$/i.exec(head))) {
         const d = m[1] ? moment(m[2]) ?? due(m[2]) : clock(m[2]);
-        if (/^until/i.test(m[1] ?? '') && /^P/.test(typeof d === 'string' ? d : '') && !PASSED.test(m[2].trim())) bad(l, undated(m[2]) ? NO_DATE : FROM_WHAT);
-        else if (!d && saysTime(m[2])) bad(l, undated(m[2], d) ? NO_DATE : NO_TIME);
+        if (!d && saysTime(m[2])) bad(l, NO_TIME);
         return waiting(l, { t: 'task', n: l.n, src: l.s, label: short(head), ...soon(d, m[2], true), pin: KEYWORD_ELEMENT.waitTimer, at: 'step', handlers: handlersOnly(l, kids()) });
       }
       // "<name> = <value>": the process sets a variable, with no step's work in it
@@ -601,7 +582,7 @@ export function parse(text) {
     if (!hs.length) return s;
     const inner = { ...s, handlers: [] };
     if (s.out || s.values || s.sets || hs.some((h) => h.meanwhile || h.kind === 'error')) return { t: 'block', waits: true, n: l.n, src: l.s, label: s.label, steps: [inner], handlers: hs };
-    const arm = (k, steps) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+(timeout\s+)?/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', ...(k.goesOn ? { goesOn: true } : {}), ...(k.span ? { span: k.span } : {}), steps });
+    const arm = (k, steps) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+(timeout\s+)?/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', ...(k.span ? { span: k.span } : {}), steps });
     return { t: 'race', n: l.n, src: l.s, arms: [arm({ ...inner, event: s.label }, []), ...hs.map((h) => ({ ...arm(h, h.steps), cuts: true }))] };
   }
   function step(l, head, pin, bind) {
@@ -695,12 +676,6 @@ export function parse(text) {
     return names.length ? { returns: names, ...(given.length ? { returnTypes: given } : {}) } : {};
   }
   // "take expense id, amount (number)" under a "when": what whoever starts the process hands over
-  // an email holds text: whether somebody agrees in it is for a person or an agent to say
-  function written(l, head, pin, takes) {
-    const yes = /^Intsvc\./.test(pin ?? '') && /(?<!\p{L})(e-?mails?|mail|correo|courriel)(?!\p{L})/iu.test(head) ? takes.filter((x) => x.type === 'boolean') : [];
-    if (yes.length) bad(l, `an email holds text, and no ${yes.map((x) => `"${x.name}"`).join(' or ')}. Take its text, as "take reply", and add a step that reads it and gives the answer: an agent, or a person`);
-    return takes;
-  }
   function taken(l) {
     const out = [];
     for (let m; lines[i]?.ind > l.ind && !TAG.test(lines[i].s) && (m = /^take\s+(.+)$/i.exec(lines[i].s)); i++) for (const x of parts(m[1])) {
@@ -750,9 +725,6 @@ export function parse(text) {
   const first = (x) => (x.meanwhile ? 0 : /remind|nudge|follow|chase/i.test(x.event) ? 1 : 2);
   // every handler, now that its place is known
   const walk = (list) => { for (const k of list) { if (isHandler(k)) settle(k); [...(k.handlers ?? []), ...(k.t === 'race' ? k.arms : [])].filter((x) => x.soon && !x.timer.cycle).sort((a, b) => first(a) - first(b)).forEach((x, n) => { x.timer = `P${n + 1}D`; }); for (const x of ['steps', 'handlers']) if (k[x]) walk(k[x]); k.branches?.forEach(walk); k.arms?.forEach((a) => walk(a.steps)); } };
-  // a wait between two looks, "wait until next check" in a "repeat:", is short: with a day for now it would look once a day
-  const paced = (list, round) => { for (const k of list) { if (round && k.t === 'task' && k.soon && !/(day|week|month|morning|evening|night|year)/i.test(k.label)) k.timer = 'PT15M'; for (const x of [k.steps, ...(k.branches ?? []), ...(k.arms ?? []).map((a) => a.steps), ...(k.handlers ?? []).map((h) => h.steps)]) if (x) paced(x, round || k.t === 'repeat'); } };
-  paths.forEach((p) => paced(p.steps, false));
   paths.forEach((p) => walk(p.steps)); walk(anywhere);
   return { paths, anywhere, errors, events, arrive, spelled, untyped, doubtful, typed: typed.map(([n, t]) => [join(latin(n)), t]) };
 }

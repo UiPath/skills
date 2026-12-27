@@ -2,11 +2,10 @@
 import { all, ended, flat } from './elements.mjs';
 import { isActivity, takesGiven } from './recipes.mjs';
 import { condition, valueReads, pieces, short } from './outline.mjs';
-import { PATTERN, bare, gives, ofError, strays, fieldless, unheld } from './code.mjs';
-import { language } from './language.mjs';
+import { bare, gives, ofError, strays, fieldless, unheld } from './code.mjs';
 
 const typeOf = (s) => s.el?.variantOf ?? s.el?.id;
-export const isForm = (s) => typeOf(s) === 'Actions.HITL', isScript = (s) => typeOf(s) === 'BPMN.ScriptTask' || s.target?.element === 'bpmn:ScriptTask', isHttp = (s) => typeOf(s) === 'Intsvc.UnifiedHttpRequest';
+const isForm = (s) => typeOf(s) === 'Actions.HITL', isScript = (s) => typeOf(s) === 'BPMN.ScriptTask' || s.target?.element === 'bpmn:ScriptTask', isHttp = (s) => typeOf(s) === 'Intsvc.UnifiedHttpRequest';
 // True when a step that needs no resource has its content: code, or a request.
 export const done = (s) => (isScript(s) && !!s.script) || (isHttp(s) && !!s.values?.some((x) => x.name === 'url'));
 // Every variable a step sets.
@@ -17,7 +16,7 @@ export function lands(s) {
   if (!s.uses && !done(s)) return s.t === 'task' && s.el && takesGiven(s.el) ? [...(s.out ? [{ name: s.out, base: 'result', from: s.keep === null ? null : s.out, whole: s.keep === null }] : []), ...(s.sets ?? []).filter((x) => x.name !== s.out).map((x) => ({ name: x.name, base: 'result', from: x.from, whole: x.from === null }))] : [];
   const base = s.uses ? (s.uses.kind === 'connector' ? 'response' : 'result') : isScript(s) ? 'result.response' : 'response.body';
   const gives = s.uses?.gives ?? {}, row = (name, from) => ({ name, base, from, type: from === null ? (isScript(s) ? undefined : 'object') : gives[from]?.type ?? gives[from] });
-  const kept = (s.sets ?? []).map((x) => (x.status ? { name: x.name, base: 'response', from: 'code', type: 'number' } : row(x.name, x.from)));
+  const kept = (s.sets ?? []).map((x) => row(x.name, x.from));
   if (s.out && !kept.some((k) => k.name === s.out) && s.keep !== undefined) kept.push(row(s.out, s.keep));
   // the builder keeps a whole result in a variable of its own (`outputVar`), except a script's
   return kept.map((k) => ({ ...k, whole: k.from === null && !isScript(s) }));
@@ -64,7 +63,6 @@ export function misread(ir, held = new Map()) {
     if (counts.length) s.script = s.script.replace(/\bvars\.loopCounter\b/g, `vars.${loopOf.get(s)}.loopCounter`);
     for (const n of unheld(s.script)) errors.push(`line ${s.n} "${s.src}": its code reads "${n}", and nothing sets that. When a step gives it, write "${n} = " in front of that step; when the start brings it, add it to the "take" line`);
   }
-  for (const s of every) if (isHttp(s) && !s.uses) errors.push(...statuses(s, every));
   for (const s of every) if (isHttp(s) && s.sets) errors.push(...answered(s, every));
   const answers = every.filter((s) => isHttp(s) && !s.uses).flatMap(setsOf).filter((n) => every.filter((s) => setsOf(s).includes(n)).length === 1);
   for (const s of every) if (s.script) s.script = opened(s.script, answers);
@@ -83,32 +81,9 @@ export function misread(ir, held = new Map()) {
     for (const a of s.arms ?? []) if (/\bjs:/.test(a.text ?? '')) fix(a, 'text');
     if (/\bjs:/.test(s.until ?? '')) fix(s, 'until');
   }
-  // two plain starts that bring the same are one: whoever fills in the form, the process is called the same way
-  const brings = (s) => [...new Set(s.takes.map((x) => x.name))].sort().join();
-  for (const { starts } of ir.paths) starts.forEach((s, i) => { const same = starts.slice(0, i).find((k) => k.pin === 'bpmn:StartEvent' && s.pin === k.pin && (brings(k) === brings(s) || !k.takes.length || !s.takes.length)); if (same) errors.push(`line ${s.n} "${s.src}": this starts the process the same way as line ${same.n} does, so leave it out, and keep one "when" line with one "take" line under it. Another person who fills in the same form is no second start`); });
-  // a second plain start that brings nothing, with its own first step and then a copy of the first start's steps, is that start again
-  const named = (steps) => flat(steps).filter((s) => s.label).map((s) => `${s.pin ?? s.t} ${s.label.toLowerCase()}`);
-  ir.paths.forEach((p, i) => { const mine = named(p.steps), first = p.starts[0]; if (!first || first.takes.length || p.starts.some((s) => s.pin !== 'bpmn:StartEvent')) return;
-    const twin = ir.paths.find((o, k) => k !== i && o.starts.every((s) => s.pin === 'bpmn:StartEvent') && o.starts.some((s) => s.takes.length) && named(o.steps).length > 1 && mine.slice(-named(o.steps).length).join('\n') === named(o.steps).join('\n'));
-    if (twin) errors.push(`line ${first.n} "${first.src}": from here the process does the same steps as from line ${twin.starts[0].n}, and what comes in is filled in either way. Leave this start and its steps out: whoever fills in the form, the process starts when it is sent`); });
-  // a plain start is somebody or something that calls the process, and the calendar calls nobody
-  for (const s of ir.starts) { const x = s.pin === 'bpmn:StartEvent' && /(?<![\p{L}-])(day|week|weekend|month|quarter|year|morning|evening|night)(?![\p{L}-])/iu.exec(s.trigger ?? '')?.[1]; if (x) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): this starts only when somebody starts it. When the ${x} itself starts it, end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition], and the user is asked for the time`); }
-  // an app's event needs an app: a form on the company's own site has none, and the user would be asked for it
-  const APP = /\p{Lu}|\b(e-?mails?|mails?|correo|courriel|inbox|mailbox|messages?|chat|channel|sms|files?|folder|drive|documents?|upload\w*|tickets?|issues?|cases?|records?|rows?|sheet|spreadsheet|calendar|events?|opportunity|leads?|contacts?|pull request|commit|app|crm|erp)\b/u;
-  const OWN = /\b(?:(?:from|in|on|through|via) (?:the|our|a) (?:[\p{Ll}-]+ )?(?:app|site|page|shop)|(?:contact|web|online|website) form|web ?site|web ?shop|portal)\b/u, by = (s) => s.trigger?.replace(/^./u, (c) => (/^\p{Lu}\p{Ll}/u.test(s.trigger) ? c.toLowerCase() : c)) ?? s.label.replace(/^./u, (c) => c.toLowerCase());
-  for (const s of ir.starts) if (s.pin === 'Intsvc.EventTrigger' && (!APP.test(s.trigger ?? by(s)) || (OWN.test(by(s)) && !/\p{Lu}/u.test(by(s))))) errors.push(`line ${s.n} "${s.src}": this waits for an event of an app, and names none. When it comes from the company's own website, portal, app or form, end the line with [bpmn:StartEvent]; when an app reports it, name that app in this line, or say "in an app" when it isn't chosen yet`);
-  // a loop that counts takes its items one at a time, so what one of them waits for holds up all the others: said, not done in silence
-  for (const s of every) if (s.t === 'loop' && !s.sequential) {
-    const inside = flat(s.steps), adds = inside.find((k) => k.t === 'set' && k.values?.[0]?.value?.own), waits = inside.find((k) => k.t === 'race' || (k.t === 'task' && (isForm(k) || /^bpmn:(UserTask|ReceiveTask|IntermediateCatchEvent)|WaitForEvent|ReceiveMessage/.test(k.el?.id ?? ''))));
-    if (adds && waits) errors.push(`line ${s.n} "${s.src}": "${adds.src}" (line ${adds.n}) needs the items one at a time, and then all the others wait while "${waits.label ?? waits.src}" (line ${waits.n}) is open for one. When they should go on, take that line out, have a step in the loop record each item's result where the request keeps such data, and add them up in a step after the loop, from what was recorded. When one after another is right, end this line with ", one at a time:"`);
-  }
   given(ir, every);
-  // two tasks of the same name for different people can't be told apart, on the diagram or in "assign {step} to {who}"
-  const who = (s) => JSON.stringify(s.assign ?? null), theirs = every.filter((s) => isForm(s) && s.assign);
-  theirs.forEach((s, i) => { const same = theirs.slice(0, i).find((k) => k.label.toLowerCase() === s.label.toLowerCase() && who(k) !== who(s)); if (same) errors.push(`line ${s.n} "${s.src}": line ${same.n} has the same name and is for somebody else. Say in each who does it, as in "manager approves ..."`); });
   buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
   absent(every);
-  errors.push(...pressedOnly(every, new Set(reads(ir)))); // "approval.total" is a field, and is looked at elsewhere
   errors.push(...whole(ir, every));
   errors.push(...asText(ir, every, held), ...judged(ir));
   if (errors.length) return errors;
@@ -238,13 +213,6 @@ function buttons(every, read) {
 }
 // "phone is missing" asks whether it has a value, unless "missing" is a text the process gives it.
 const NONE = /^(missing|empty|blank|absent|unset)$/i, SOME = /^(set|given|provided|filled in)$/i;
-// "score = panel member scores application" keeps the button that was pressed, and with nothing that says which buttons there
-// are, that is only "Done": no score, whoever reads it.
-function pressedOnly(every, read) {
-  const chosen = (n) => every.some((s) => [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), s.until].filter(Boolean).some((t) => { const c = condition(t); return c && !c.js ? c.parts.some((p) => p.lhs === n && /^[=!]=$/.test(p.op) && p.rhs !== 'null' && !/^-?\d/.test(p.rhs)) : new RegExp(`(?<![\\w$.])(vars\\.)?${n}(?![\\w$])`).test(t); })
-    || (s.script && new RegExp(`(?<![\\w$.])(vars\\.)?${n}\\s*(?:[!=]==?\\s*["'\`]|\\?*\\.\\s*(?:toLowerCase|toUpperCase|trim|includes|startsWith|match))|\\.(?:includes|test)\\(\\s*(vars\\.)?${n}\\b`).test(s.script)));
-  return every.filter((s) => s.t === 'task' && isForm(s) && s.out && !s.uses && !s.buttons && !(s.asks ?? []).includes(s.out) && !(s.sets ?? []).length && read.has(s.out) && !chosen(s.out)).map((s) => `line ${s.n} "${s.src}": "${s.out}" would only hold which button was pressed, which is "Done". For something the person fills in, take "${s.out} =" out of this line and write "ask ${s.out}" under it, with its type, as "ask ${s.out} (number)"; for a choice, write the buttons, as "ask ${s.out} (approve or reject)"`);
-}
 function absent(every) {
   const texts = new Set(every.flatMap((s) => [...(s.values ?? []).map((x) => x.value.lit), ...(s.buttons ?? []), ...(s.script ? [...s.script.matchAll(/["'](\w+)["']/g)].map((m) => m[1]) : [])]).filter((x) => typeof x === 'string').map((x) => x.toLowerCase()));
   const read = (text) => (/\bjs:/.test(text) ? text : pieces(text).map((x, i, list) => {
@@ -286,40 +254,18 @@ function asText(ir, every, held) {
 const SYSTEM = /^(re-?)?(retrieve|fetch|query|load|download|upload|import|export|sync|synchroni[sz]e|extract|calculate|compute|generate|e-?mail|notify|look up)\s/i;
 // Nor can a message: nobody would get it.
 const TELLS = /^(tell|inform|remind|nudge|notify|alert|e-?mail|escalate)\s/i, SENDS = /^((re-?send|send|forward)\s|(give|share)\s.*\b(summary|report|notice|message)$)/i;
-const MAIL = /(?<!\p{L})(e-?mails?|correo|courriel|sms|slack)(?!\p{L})/iu;
 export function placeholders(ir) {
-  const tasks = all(ir).filter((s) => s.t === 'task'), unsent = tasks.filter((s) => (/^bpmn:(Manual)?Task$/.test(s.pin) && TELLS.test(s.label)) || (s.pin === 'bpmn:Task' && SENDS.test(s.label)) || (s.pin === 'bpmn:IntermediateThrowEvent' && [TELLS, SENDS, MAIL].some((x) => x.test(s.label))) || (s.pin === 'bpmn:SendTask' && MAIL.test(s.label)));
-  const mailed = all(ir).filter((s) => /^(Maestro\.SendMessageEvent|bpmn:(IntermediateThrow|End)Event\|bpmn:MessageEventDefinition)$/.test(s.pin ?? '') && MAIL.test(s.label ?? '')), reads = tasks.filter((s) => s.pin === 'Orchestrator.BusinessRules' && /\b(messages?|free text|text|e-?mails?|repl(y|ies)|letters?|comments?|complaints?)\b(?!\s+(address|domain|type|kind|length|count|size|format|id))/i.test(s.label));
+  const tasks = all(ir).filter((s) => s.t === 'task'), unsent = tasks.filter((s) => (/^bpmn:(Manual)?Task$/.test(s.pin) && TELLS.test(s.label)) || (s.pin === 'bpmn:Task' && SENDS.test(s.label)));
   const boxes = tasks.filter((s) => s.pin === 'bpmn:Task' && !unsent.includes(s)), sure = boxes.filter((s) => SYSTEM.test(s.label)), rest = boxes.filter((s) => !sure.includes(s));
-  // a person who is shown nothing can't tell which case it is about
-  const holds = (n) => [...new Set([...ir.starts.flatMap((s) => s.takes.map((x) => x.name)), ...all(ir).filter((s) => s.n < n).flatMap((s) => [...setsOf(s), ...(s.t === 'loop' && s.item ? [s.item] : [])])])];
-  const blind = tasks.filter((s) => isForm(s) && !s.uses && !s.shows?.length && !s.values?.length).map((s) => [s, holds(s.n)]).filter(([, has]) => has.length);
-  // a start at a time of its own is a schedule, and the user is asked for the time
-  const timed = ir.starts.filter((s) => s.pin === 'bpmn:StartEvent' && /^((on|every|each)\s+(?:\S+\s+){0,3}?\S*(days?|weeks?|months?|mornings?|evenings?|nights?)|(?:\S+\s+){0,3}?\S*(day|week|weekend|month|quarter|year|morning|evening|night)\s+(begins?|starts?|arrives?|comes?|ends?|is here|dawns))$/i.test(s.trigger ?? '')).map((s) => `line ${s.n} "${s.src}": this starts by the calendar, so end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition]. Write only the days and the time the request gives: the user is asked for the rest`);
-  return [...timed, ...mailed.map((s) => `line ${s.n} "${s.src}": [${s.pin}] only reaches another process that waits for this message, so no email goes out. Give the email a step of its own with [Intsvc.ActivityExecution], also when the user picks the app later`),
-    ...blind.map(([s, has]) => `line ${s.n} "${s.src}": this person sees nothing but the name of the step. Add "show <name>, <name>" under it with what they need to do it. The process holds ${has.slice(0, 12).join(', ')}`),
-    ...reads.map((s) => `line ${s.n} "${s.src}": business rules compare values and can't read what somebody wrote. End the line with [Orchestrator.StartAgentJob]. When the rules do look at a value, name that value in the line`), ...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later, or [Actions.HITL] when that person does something the process waits for${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person hands over or sends' : ''}`), ...systems(sure, rest)];
+  return [...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later, or [Actions.HITL] when that person does something the process waits for${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person hands over or sends' : ''}`), ...systems(sure, rest)];
 }
 function systems(sure, rest) {
   return sure.map((s, k) => `line ${s.n} "${s.src}": a system does this, so end the line with the element that does it, also when the user connects it later; bpmn:ServiceTask only when no element fits${!k && rest.length ? `. Look at these again too: ${rest.map((x) => `"${x.label}"`).join(', ')}` : ''}`);
 }
 // What went wrong comes as free text, so no fixed words will match it.
 function judged(ir) {
-  // so does what somebody writes back, which has to be read first
-  // code that looks for words in what somebody wrote takes "no change needed" for a change; a step's name says when the request names the words
-  const WRITTEN = /(?<![\w$.])(?:vars\.)?((?!vars\b|error\b|response\b)[\w.]*(?:reply|message|body|text|comment|feedback)s?)(?:In)?\b/i, words = (code) => [...code.matchAll(new RegExp(`${PATTERN}|"[^"\\n]*"|'[^'\\n]*'|\`[^\`]*\``, 'g'))].map((m) => m[0].replace(/\/[a-z]*$/, '')).filter((x) => !/\\[dw]|\[/.test(x)).flatMap((x) => x.toLowerCase().match(/\p{L}{3,}/gu) ?? []);
-  const sought = all(ir).flatMap((s) => {
-    const n = s.script && /\.(?:test|includes|match|search|indexOf)\(/.test(s.script) && WRITTEN.exec(s.script)?.[1], of = n ? words(s.script) : [];
-    return of.length && !of.some((w) => s.label.toLowerCase().includes(w)) ? [`line ${s.n} "${s.src}": this looks for words in "${n}", which somebody wrote, so "no change needed" counts as a change. End the line with [Orchestrator.StartAgentJob], which reads it and gives the answer. Only when the request itself names the words, keep the code and put them in the step's name, as "look for STOP in the message"`] : [];
-  });
-  for (const s of all(ir)) for (const a of s.arms ?? []) { const n = /\s+contains\s/i.test(a.text ?? '') && WRITTEN.exec(a.text)?.[1]; if (n) (ir.maybeEmpty ??= []).push(`"${a.src}" (line ${a.n}): looks for words in "${n}", which somebody wrote. When it has to know what they mean, a step before it reads it and gives the answer, such as an agent; when the request itself names the words, leave it`); }
-  // nor does what they wrote come with a yes or no: "reply.wantsChanges is true"
-  const texts = new Set(all(ir).filter((s) => s.out && /^Intsvc\.WaitForEvent/.test(s.pin ?? '') && /\b(writes?|wrote|repl(?:y|ies)|answers?|responds?|response|e-?mails?|messages?)\b/i.test(s.label)).map((s) => s.out));
-  const claims = all(ir).flatMap((s) => [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else'), ...(s.until ? [{ text: s.until, ...s.untilAt }] : [])]).flatMap((a) => { const p = condition(a.text)?.parts?.find((x) => x.lhs && /^(true|false)$/.test(x.rhs) && texts.has(x.lhs.split('.')[0])); return p ? [`line ${a.n} "${a.src}": what comes back is text somebody wrote, and holds no "${p.lhs}". Add a step before this that reads it and gives the answer, such as an agent, and ask for that answer here`] : []; });
-  const wrote = (n) => ir.events?.has(n.split('.')[0]) && /(reply|message|body|text|content|answer|response|comment)s?$/i.test(n);
-  const read = [...sought, ...claims, ...all(ir).flatMap((s) => (s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').flatMap((a) => { const p = condition(a.text)?.parts?.find((x) => x.lhs && /^[=!]=$/.test(x.op) && x.rhs[0] === '"' && (wrote(x.lhs) || (ir.events?.has(x.lhs.split('.')[0]) && x.rhs.trim().split(/\s+/).length > 2))); return p ? [`line ${a.n} "${a.src}": "${p.lhs}" is what somebody wrote, which never equals fixed words. Add a step before this that reads it and keeps its answer, such as an agent, and ask for that answer here`] : []; }))];
-  if (all(ir).some((s) => setsOf(s).includes('error')) || takes(ir).includes('error')) return read;
-  return [...read, ...all(ir).flatMap((s) => (s.arms ?? []).filter((a) => a.kw && a.kw !== 'else' && condition(a.text)?.parts?.some((p) => /^error(\.message)?$/.test(p.lhs ?? '') && p.rhs[0] === '"')).map((a) => `line ${a.n} "${a.src}": an error comes as free text, which never equals fixed words. Add a step before this that judges {error.message} and keeps its answer, such as an agent, and ask for that answer here`))];
+  if (all(ir).some((s) => setsOf(s).includes('error')) || takes(ir).includes('error')) return [];
+  return all(ir).flatMap((s) => (s.arms ?? []).filter((a) => a.kw && a.kw !== 'else' && condition(a.text)?.parts?.some((p) => /^error(\.message)?$/.test(p.lhs ?? '') && p.rhs[0] === '"')).map((a) => `line ${a.n} "${a.src}": an error comes as free text, which never equals fixed words. Add a step before this that judges {error.message} and keeps its answer, such as an agent, and ask for that answer here`));
 }
 // What the process gives back has to come from somewhere: a step, the start, or a field of what one script returns.
 function handBack(ir, every, held) {
@@ -358,33 +304,15 @@ function opposite(a, b) {
   const [x, y] = [a, b].map((t) => { const c = t && condition(t); return !c?.js && c?.parts?.length === 1 ? c.parts[0] : null; });
   return !!x?.lhs && x.lhs === y?.lhs && ((x.rhs === y.rhs && OTHER[x.op] === y.op) || (x.op === y.op && /^[=!]=$/.test(x.op) && [x.rhs, y.rhs].sort().join() === 'false,true'));
 }
-// An "on error" or a deadline that stops its step stands in for it: when its lines are done, the process goes on with the
-// next step, unless they end it. What another event leads to ends there, except when it only sets values to go on with.
+// What an "on" line that stops a step leads to ends there. One that only sets values is something to go on with:
+// "on error: score = 0", so that path goes on with the next step.
 function goesOn(ir) {
-  const every = all(ir), tell = (x) => (ir.maybeEmpty ??= []).push(x), before = new Set(takes(ir));
-  // what still runs after a step: the rest of its list, then what follows the block it is in, and the check of a "repeat:"
-  const next = new Map(), follow = (list, tail) => list.forEach((s, i) => {
-    const rest = [...list.slice(i + 1), ...tail]; next.set(s, rest);
-    if (s.steps) follow(s.steps, [...(s.until ? [{ until: s.until, untilAt: s.untilAt }] : []), ...rest]);
-    for (const l of [...(s.branches ?? []), ...[...(s.arms ?? []), ...(s.handlers ?? [])].map((a) => a.steps)]) follow(l, rest);
-  });
-  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere]) follow(list, []);
-  for (const s of every) {
-    for (const h of [...(s.handlers ?? []), ...(s.t === 'race' ? s.arms.filter((a) => a.cuts) : [])]) {
-      const only = h.steps.every((k) => k.t === 'set'), late = h.kind === 'error' || h.kind === 'timer' || !!h.timer;
-      if (h.interrupting === false || h.meanwhile || h.anywhere || eachItem(s, h) || !h.steps.length || ended(h.steps) || !(only || late)) continue;
-      h.rejoins = true;
-      const line = `line ${h.n ?? s.n} "${h.src ?? s.src}"`, sets = new Set(flat(h.steps).flatMap(setsOf)), after = flat(next.get(s) ?? []), reader = (n) => after.find((k) => readsOf(k).some((x) => x.split('.')[0] === n));
-      if (only && ![...sets].some(reader)) tell(`${[...sets].join(', ')} (${line} sets it and nothing reads it: read it in a later step, or leave it out)`);
-      // a message about a step that failed doesn't do its work, so "charge card" could fail and the order still ship
-      const says = (k) => k.t === 'task' && !isForm(k) && (/^(Intsvc\.ActivityExecution|bpmn:SendTask|Maestro\.SendMessageEvent)$/.test(k.pin ?? '') || TELLS.test(k.label) || SENDS.test(k.label)), then = after.find((k) => k.t !== 'end' || k.label !== 'Done');
-      if (!only && !h.goesOn && !s.waits && s.t !== 'race' && !isForm(s) && !(says(s) && [TELLS, SENDS, MAIL].some((x) => x.test(s.label))) && then && !sets.size && h.steps.every((k) => says(k) || k.t === 'set')) tell(`${line}: after it the process goes on with "${short(then.label ?? then.src ?? then.untilAt?.src ?? then.arms?.[0]?.src ?? 'the next step')}", although "${short(s.label ?? s.src)}" was not done. When that must not happen, finish with "end: <name>", "fail: <what went wrong>" or "stop everything"; when it may, finish with "go on"`);
-      // what the stopped step would have given, and the lines under the "on" don't
-      for (const n of new Set((s.t === 'race' ? [] : flat([{ ...s, handlers: [] }])).flatMap(setsOf))) if (!sets.has(n) && !before.has(n)) {
-        const k = reader(n); if (k) tell(`${n} (${line} goes on with the next step, and "${short(k.label ?? k.src ?? k.untilAt?.src ?? k.arms?.[0]?.src ?? 'a later step')}" reads ${n}, which is empty then: have a step under that line give it, as "${n} = ..." or "ask ${n}", or finish with "end: <name>", "fail: <what went wrong>" or "stop everything")`);
-      }
-    }
-    setsOf(s).forEach((n) => before.add(n));
+  const every = all(ir), last = (s) => Math.max(...flat([s]).map((k) => k.n ?? 0));
+  for (const s of every) for (const h of [...(s.handlers ?? []), ...(s.t === 'race' ? s.arms.filter((a) => a.cuts) : [])]) {
+    if (h.interrupting === false || h.meanwhile || eachItem(s, h) || !h.steps.length || !h.steps.every((k) => k.t === 'set')) continue;
+    const end = last(s), names = new Set(h.steps.map((k) => k.out)), after = every.filter((k) => k.n > end || (k.untilAt?.n ?? 0) > end);
+    h.rejoins = true;
+    if (!after.some((k) => readsOf(k).some((n) => names.has(n.split('.')[0])))) (ir.maybeEmpty ??= []).push(`${[...names].join(', ')} (line ${h.n ?? s.n} "${h.src ?? s.src}" sets it and nothing reads it: read it in a later step, or leave it out)`);
   }
 }
 
@@ -412,30 +340,6 @@ function unread(ir, every, held) {
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
     if (s.t === 'task' && s.el?.id?.startsWith('Actions.HITL') && (s.out || s.el.id.endsWith('|quick')) && (!list[i + 1] || list[i + 1].t === 'end') && !setsOf(s).some((n) => read.has(n.split('.')[0]))) (ir.onlyEnds ??= []).push(`${s.label} (line ${s.n}): nothing uses what the person answers`);
   });
-  for (const s of every) if (s.pin === 'bpmn:ManualTask') (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): the process tells nobody to do this and goes straight on. When the person hears of it from this process, end the line with [Actions.HITL]; when they already know to do it, leave it`);
-  // a person who gets hold of something gives it to the process only through "ask"
-  for (const s of every) if (s.t === 'task' && isForm(s) && !setsOf(s).length && /^(?:\S+\s+){0,4}?(collects?|gets?|gathers?|obtains?|provides?|enters?|finds?|uploads?|looks? up|fills? in)\s+\S/i.test(s.label)) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): nothing of this comes back to the process. When a later step needs it, or it has to be kept, add "ask <name>" under it, as "ask passport copy (file)"; else leave it`);
-  // "end" in a "for each" is the end of one round, and a "no" often means more than that
-  const answered = new Set(every.filter((s) => isForm(s) && s.out).map((s) => s.out));
-  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
-    if (s.t !== 'loop') return;
-    const next = list[i + 1], inside = (steps, asked) => steps.forEach((k) => {
-      if (k.t === 'end' && asked && !k.label.toLowerCase().split(/\W+/).includes(String(s.item).toLowerCase()) && k.pin === 'bpmn:EndEvent' && !k.error) (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only this round, and the other items still have their turn${next ? `, and then comes "${short(next.label ?? next.src ?? 'the next step')}"` : ''}. When everything ends here, write "stop everything"; when only this item is done, leave it`);
-      for (const a of k.arms ?? []) inside(a.steps, asked || (!!a.kw && (s.sequential || readsOf({ arms: k.arms }).some((n) => answered.has(n.split('.')[0])))));
-      if (k.t === 'repeat') inside(k.steps, asked);
-    });
-    inside(s.steps, false);
-  });
-  // a name such as BankUpload or Kronos in a step nobody chose an action for: the robot or the app is known
-  const local = language(every.filter((s) => s.t === 'task' && s.label).map((s) => s.label));
-  for (const s of every) if (/^bpmn:(Service|Send)Task$/.test(s.pin ?? '')) { const x = /\b[A-Z][a-z]+[A-Z]\w*/.exec(s.label)?.[0] ?? (local === 'de' ? null : /(?<=\S\s)\p{Lu}\p{Ll}{2,}\p{L}*/u.exec(s.label)?.[0]); if (x) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): when ${x} is an app or a system, end the line with [Intsvc.ActivityExecution], and when it is a robot with [Orchestrator.StartJob], also when the user connects it later; else leave it`); }
-  // "end: order cancelled" under the "on" of something inside a group ends the group alone, and the steps after it still run;
-  // under the group's own "on" it ends the path the group was on
-  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
-    const next = list[i + 1]; if (!next || next.t === 'end') return;
-    if (s.t !== 'block') return;
-    for (const h of flat(s.steps).flatMap((k) => [...(k.handlers ?? []).filter((h) => /^(event|message)$/.test(h.kind) && !h.meanwhile), ...(k.t === 'race' ? k.arms.filter((a) => !a.timer) : [])])) for (const k of flat(h.steps)) if (k.t === 'end' && k.pin === 'bpmn:EndEvent' && !k.error && k.label !== 'Done') (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only the group, and the process goes on with "${short(next.label ?? next.src ?? 'the next step')}". When everything ends here, write "stop everything"; when it goes on, leave it`);
-  });
   // a way out of a person's answer that only ends, while another one does something
   const answers = new Set(every.filter((s) => s.el?.id?.startsWith('Actions.HITL') && s.out).map((s) => s.out)), ends = (list) => list.every((s) => s.t === 'end' && s.el?.id === 'bpmn:EndEvent' && !s.error);
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
@@ -454,21 +358,14 @@ function unread(ir, every, held) {
 const rows = (steps) => [steps, ...steps.flatMap((s) => [s.steps, ...(s.branches ?? []), ...(s.arms ?? []).map((a) => a.steps), ...(s.handlers ?? []).map((h) => h.steps)].filter(Boolean).flatMap(rows))];
 // A result another step replaces before anything reads it, and an "on error <name>" that no "fail:" raises: neither does anything.
 function lost(ir) {
-  const tell = (x) => (ir.maybeEmpty ??= []).push(x), every = all(ir);
-  for (const s of every) if (s.t === 'task' && s.out && s.el && s.target && !s.uses && !isForm(s) && !done(s) && isActivity(s.el, s.target)) for (const k of every) for (const [o, key, at] of checksOf(k)) if (key === 'text' || key === 'until') {
-    const n = new RegExp(`(?<![\\w$.])(?:vars\\.)?(${s.out}\\.(?:is_?|has_?)?(?:success|successful|succeeded|ok|failed|failure|errors?))(?![\\w$.])`, 'i').exec(o[key])?.[1];
-    if (n) (ir.maybeEmpty ??= []).push(`${n} (line ${at.n ?? k.n}: nothing says "${s.label}" gives this, and a step that fails raises an error: write what happens then under that step, as "on error:", in place of this check)`);
-  }
-  const fails = new Set(every.filter((s) => s.error).map((s) => s.label.toLowerCase()));
+  const tell = (x) => (ir.maybeEmpty ??= []).push(x), every = all(ir), fails = new Set(every.filter((s) => s.error).map((s) => s.label.toLowerCase()));
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
     if (s.t !== 'task' || !s.out) return;
     const next = list.findIndex((k, n) => n > i && k.t === 'task' && k.out === s.out); if (next < 0) return;
     const between = list.slice(i + 1, next + 1).flatMap((k) => flat([k])).concat(s.handlers ?? []);
     if (!between.some((k) => readsOf(k).some((n) => n.split('.')[0] === s.out))) tell(`${s.out} (line ${list[next].n} replaces what line ${s.n} gave before anything reads it: give each its own name)`);
   });
-  // a step a system does reports errors of its own, by a code such as 404 or FINANCE_DOWN
-  const reports = (s) => s.t === 'task' && !!s.el && !!s.target && !isForm(s) && !isScript(s) && isActivity(s.el, s.target), known = new Set(every.some(reports) ? [...ir.anywhere, ...every.filter((s) => reports(s) || flat(s.steps ?? []).some(reports)).flatMap((s) => s.handlers ?? [])].filter((h) => /^(?=.*[A-Z\d])[A-Z\d_.-]+$/.test(h.code ?? '')) : []);
-  for (const h of [...ir.anywhere, ...every.flatMap((s) => s.handlers ?? [])]) if (h.kind === 'error' && h.code && !known.has(h) && !fails.has(short(h.code).toLowerCase())) tell(`"${h.src}" (line ${h.n}) never runs, since nothing raises it: write "fail: ${h.code}" where that is found out, or "on error:" for a step that fails`);
+  for (const h of [...ir.anywhere, ...every.flatMap((s) => s.handlers ?? [])]) if (h.kind === 'error' && h.code && !fails.has(short(h.code).toLowerCase())) tell(`"${h.src}" (line ${h.n}) never runs, since nothing raises it: write "fail: ${h.code}" where that is found out, or "on error:" for a step that fails`);
 }
 // The item of a "for each" is known in it alone.
 function outside(ir, held) {
@@ -517,43 +414,10 @@ function kept(s) {
 // What a web request keeps is read from the body it gets back, so "body" and "response" in front mean all of it. Any other
 // name is a field, "result" too. Kept alone, "weather <- weather" with "weather.current" read later may mean that field or all
 // of it, and the wrong one stops the run.
-// The status of a web request is not in what it answers: "statusCode" says it, and so does "status" or "code" held against a number like 200.
-const STATUS = /^(?:(?:result\.)?response\.)?(?:(http_?status(?:_?code)?|status_?code)|status|code)$/i, HTTP = '[1-5]\\d\\d(?![\\d.])';
-const against = (n) => new RegExp(`(?<![\\w$.])(?:vars\\.)?${n.replace(/\./g, '\\??\\.')}(?![\\w$.])\\s*(?:is not|is|[=!]==?|[<>]=?)\\s*["']?${HTTP}`, 'i');
-const checksOf = (s) => [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => [a, 'text', a]), ...(s.until ? [[s, 'until', s.untilAt ?? s]] : []), ...(s.script ? [[s, 'script', s]] : []), ...(s.values ?? []).filter((v) => v.value?.js).map((v) => [v.value, 'js', v]), ...(s.assign?.js ? [[s.assign, 'js', s]] : [])];
-function statuses(s, every) {
-  const out = s.out ?? s.sets?.find((x) => /^(?:(?:result\.)?response|(?:response\.)?body)$/i.test(x.from ?? ''))?.name, errors = [], checks = every.flatMap(checksOf), names = new Set();
-  for (const x of s.sets ?? []) {
-    const m = STATUS.exec(x.from ?? ''); if (!m) continue;
-    if (m[1] || checks.some(([o, k]) => against(x.name).test(o[k]))) { x.status = true; names.add(x.name); }
-    else if (!checks.some(([o, k]) => new RegExp(`(?<![\\w$.])${x.name}\\s*(is|==)`).test(o[k]))) errors.push(`line ${x.n} "${x.src}": say which is meant: "${x.name} <- statusCode" for the number the request came back with, such as 200, or "${x.name} <- body.${x.from.split('.').at(-1)}" for a field of what it answers`);
-  }
-  // the same read off the answer the step keeps
-  if (out) for (const f of ['statusCode', 'status_code', 'status', 'code']) {
-    const n = `${out}.${f}`, all_ = /^status_?code$/i.test(f), read = new RegExp(`(?<![\\w$.])(vars\\.)?${out}\\??\\.${f}(?![\\w$])`, 'g');
-    if (!all_ && !checks.some(([o, k]) => against(n).test(o[k]))) continue;
-    const own = `${out}Status`; let used = false;
-    for (const k of every) {
-      for (const [o, key] of checksOf(k)) o[key] = o[key].replace(read, (_, v) => { used = true; return `${v ?? ''}${own}`; });
-      for (const v of [...(k.values ?? []).map((x) => x.value), k.assign].filter(Boolean)) for (const x of [v, ...(v.parts ?? [])]) if (x.name === n) { used = true; x.name = own; }
-      for (const key of ['shows', 'returns']) if (k[key]?.includes(n)) { used = true; k[key] = k[key].map((x) => (x === n ? own : x)); }
-    }
-    if (used) { names.add(own); if (!s.sets?.some((x) => x.name === own)) (s.sets ??= []).push({ name: own, from: 'statusCode', status: true, n: s.n, src: s.src }); }
-  }
-  // a request answered with 400 or more fails, so what checks for it afterwards is never reached
-  const caught = every.some((k) => k.handlers?.some((h) => h.kind === 'error'));
-  for (const [o, k, at] of checks) if (k === 'text' || k === 'until') for (const n of names) {
-    const m = new RegExp(`${against(n).source.replace(HTTP, `(${HTTP})`)}`, 'i').exec(o[k]); if (!m) continue;
-    const code = Number(m[1]), equal = /(\bis|==)\s*["']?\d+$/i.test(m[0]);
-    if (code >= 400 ? equal || !caught : code === 200 && !caught) errors.push(`line ${at.n ?? s.n} "${at.src ?? o[k]}": a request that comes back with 400 or more fails, so this check never sees it. Write what happens then under "${s.label}" (line ${s.n}), as "on error ${code >= 400 ? code : 404}:" for one number or "on error:" for any, and leave this check out`);
-  }
-  return errors;
-}
 function answered(s, every) {
-  const unsure = s.sets.length > 1 ? [] : s.sets.filter((x) => !x.status && (x.from === x.name || /^(content|result|output)$/.test(x.from)) && every.some((k) => readsOf(k).some((n) => n.startsWith(`${x.name}.`)) || new RegExp(`\\bJSON\\.parse\\(\\s*vars\\.${x.name}\\s*\\)`).test(k.script ?? '')));
+  const unsure = s.sets.length > 1 ? [] : s.sets.filter((x) => (x.from === x.name || /^(content|result|output)$/.test(x.from)) && every.some((k) => readsOf(k).some((n) => n.startsWith(`${x.name}.`)) || new RegExp(`\\bJSON\\.parse\\(\\s*vars\\.${x.name}\\s*\\)`).test(k.script ?? '')));
   if (unsure.length) return unsure.map((x) => `line ${x.n} "${x.src}": say which is meant: "${x.name} <- body" for all the request gets back, or "${x.name} <- body.${x.from}" for the field "${x.from}" in it`);
-  for (const x of s.sets) if (x.from && !x.status) x.from = x.from.replace(/^(?:(?:result\.)?response(?:\.|$))?(?:body(?:\.|$))?/i, '') || null;
-  for (const x of s.sets) if (x.status) x.from = 'code';
+  for (const x of s.sets) if (x.from) x.from = x.from.replace(/^(?:(?:result\.)?response(?:\.|$))?(?:body(?:\.|$))?/i, '') || null;
   const all_ = !s.out && s.sets.find((x) => x.from === null);
   if (all_) { s.out = all_.name; s.keep = null; s.sets = s.sets.filter((x) => x !== all_); }
   return [];

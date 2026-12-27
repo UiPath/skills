@@ -54,6 +54,9 @@ def shape(request: str, graph) -> None:
 
 def main() -> None:
     request, what = sys.argv[1:]
+    log = Path("/tmp/one-loop-rounds.jsonl")
+    for line in log.read_text(encoding="utf-8").splitlines() if log.is_file() and what == "made" else []:
+        print(f"ROUNDLOG {request} {line[:1500]}")
     path = Path(find_bpmn_file(REQUESTS[request][0]))
     graph = read_process(path)[0].g
     if what == "made":
