@@ -60,6 +60,20 @@ def _settled(cond: str) -> tuple[list[tuple[str, str, bool]], bool]:
     return [(m[1], m[3], m[2][0] == "=") for m in parts if m], all(parts)
 
 
+def _fixed(var: str, xml: str) -> str | None:
+    """The one value this step gives the variable, written on the step or returned by a script that does nothing else."""
+    source = re.search(rf'source="([^"]*)"[^>]*\bvar="{var}"', xml)
+    text = source[1] if source else ""
+    copied = re.fullmatch(r"=js:vars\.(\w+)", text)
+    if copied and copied[1] != var:
+        text = next(iter(re.findall(rf'source="([^"]*)"[^>]*\bvar="{copied[1]}"', xml)), "")
+    if text == "=result.response":
+        script = re.search(r"<(?:\w+:)?script>\s*return ([^;<]*?);?\s*</", xml)
+        text = "=js:" + script[1] if script else ""
+    value = re.fullmatch(r"""=js:(?:(?:&quot;|["'])([^&"']*)(?:&quot;|["'])|(true|false|\d+))""", text)
+    return (value[1] or value[2]) if value else None
+
+
 def _clash(x: tuple[str, str, bool], y: tuple[str, str, bool]) -> bool:
     if x[0] != y[0]:
         return False
@@ -234,11 +248,7 @@ class Graph:
         beside = [i for i, x in self.n.items() if x["k"] in ("parallelGateway", "inclusiveGateway") or x["event"] or not x["stops"]]
         shared = {v for i in self._walk([(i, frozenset()) for i in beside], (), {})[0] for v in writes.get(i, ())}
         self.known = {way: frozenset(x for x in facts if x[0] not in shared) for way, facts in self.known.items()}
-        self.sets = {
-            i: {v: re.search(rf'source="=js:(?:&quot;([^&"]*)&quot;|(true|false|\d+))"[^>]*\bvar="{v}"', self.n[i]["xml"]) for v in found}
-            for i, found in writes.items()
-            if found
-        }
+        self.sets = {i: {v: _fixed(v, self.n[i]["xml"]) for v in found} for i, found in writes.items() if found}
         begin = [(i, frozenset()) for i, x in self.n.items() if x["k"] == "startEvent" and not x["parent"] or x["event"]]
         self.states = self._walk(begin, (), self.known)[1]
 
@@ -261,7 +271,7 @@ class Graph:
         """At ``j`` after ``i``, with what is settled by then."""
         kept = set(facts | self.known.get((i, j), frozenset()))
         for v, fixed in self.sets.get(j, {}).items():
-            kept = {x for x in kept if x[0] != v} | ({(v, fixed[1] or fixed[2], True)} if fixed else set())
+            kept = {x for x in kept if x[0] != v} | ({(v, fixed, True)} if fixed else set())
         return [(j, frozenset(kept))]
 
     def reach(self, a, without: Iterable[str] = ()) -> set[str]:

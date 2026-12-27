@@ -165,6 +165,12 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _errors_first(output: str) -> str:
+    """The errors, then the end of the output: a list of warnings alone fills the end, and then nothing says what failed."""
+    errors = [line.strip()[:500] for line in output.replace("\\n", "\n").splitlines() if "[error]" in line]
+    return "\n".join([*errors, output.strip()[-1500:]])
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
     budget = args.budget
@@ -225,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
                 accepted += 1
                 continue
         if proc.returncode != 0:
-            tail = (proc.stdout or proc.stderr or "").strip()[-1500:]
+            tail = _errors_first(proc.stdout or proc.stderr or "")
             print(
                 f"FAIL: validate failed for {path}\n{tail}",
                 file=sys.stderr,

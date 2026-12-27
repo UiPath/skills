@@ -174,6 +174,47 @@ def test_the_number_goes_back_when_the_office_booked_it_too(tmp_path: Path) -> N
     assert "b: also when the office booked it" in missed("pallet", path)
 
 
+# another right way to do it, what to break in it, and the need that then goes unmet
+OTHER_WAYS = [
+    ("catering", "right-record-apart", "<bpmn:script>return true<", "<bpmn:script>return vars.guests &gt; 40<", "b: no change once the food is bought"),
+    ("leads", "right-limit-in-script", "vars.calls &gt;= 3", "vars.calls &gt;= 5", "b: three calls at most"),
+    ("address", "right-rest-to-person", "bad", "good", "b: only unsure ones go to a person"),
+    ("van", "right-two-price-emails", 'name="Email customer that we can&apos;t help"', 'name="Email customer the price"', "b: a no gives another email than the price"),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("request_name", "built", "right", "wrong", "need"), OTHER_WAYS)
+def test_another_right_way_is_met_and_its_broken_copy_is_not(
+    request_name: str, built: str, right: str, wrong: str, need: str, tmp_path: Path
+) -> None:
+    path = BUILT / request_name / f"{built}.bpmn"
+    assert missed(request_name, path) == []
+    text = path.read_text(encoding="utf-8")
+    assert right in text
+    broken = tmp_path / f"{REQUESTS[request_name][0]}.bpmn"
+    broken.write_text(text.replace(right, wrong), encoding="utf-8")
+    saved = path.with_suffix(".result.json")
+    if saved.exists():
+        shutil.copy(saved, broken.with_suffix(".result.json"))
+    assert missed(request_name, broken) == [need]
+
+
+def test_goods_that_go_back_are_no_sap_step_unless_sap_is_named(tmp_path: Path) -> None:
+    text = (BUILT / "delivery" / "right.bpmn").read_text(encoding="utf-8")
+    old = 'sourceRef="decisionIsSendBack" targetRef="markNoteHandled"'
+    assert text.count(old) == 1
+    step = (
+        '<bpmn:sendTask id="back" name="%s"><bpmn:extensionElements><uipath:activity><uipath:type value="Intsvc.ActivityExecution"/>'
+        '</uipath:activity></bpmn:extensionElements></bpmn:sendTask><bpmn:sequenceFlow id="b" sourceRef="back" targetRef="markNoteHandled"/>'
+    )
+    text = text.replace(old, 'sourceRef="decisionIsSendBack" targetRef="back"').replace("</bpmn:process>", step + "</bpmn:process>")
+    path = tmp_path / "DeliveryNotes.bpmn"
+    path.write_text(text.replace("%s", "Send goods back"), encoding="utf-8")
+    assert missed("delivery", path) == []
+    path.write_text(text.replace("%s", "Book the goods back in SAP"), encoding="utf-8")
+    assert "b: when SAP is down, the note waits instead of failing, at every SAP step" in missed("delivery", path)
+
+
 def test_the_notes_of_a_call_can_be_a_task_of_their_own(tmp_path: Path) -> None:
     built = BUILT / "leads" / "right-notes-apart.bpmn"
     assert missed("leads", built) == []

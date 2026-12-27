@@ -314,7 +314,7 @@ def joiner(q):
 def delivery(q):
     g = q.g
     rd = q.F("IXP|" + AI, "read|extract|note")
-    sap = q.F(WORK, "sap|order|receipt|goods")
+    sap = [i for i in q.F(WORK, "sap|order|receipt|goods") if not re.search(r"^(?!.*\bsap\b).*\b(back|return)", q.n[i]["name"], re.I)]
     gr = [i for i in sap if re.search("receipt|post|book", q.n[i]["name"], re.I)]
     H = q.F(PERSON)
     st = q.F("SetTransactionStatus")

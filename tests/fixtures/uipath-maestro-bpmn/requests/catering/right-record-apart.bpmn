@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="customer changes the guest count [Intsvc.WaitForEvent] in an app" />
+  <bpmn:message id="Message_2" name="customer cancels the order [Intsvc.WaitForEvent] in an app" />
+  <bpmn:process id="Process_1" name="CateringOrder" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="email" name="email" type="string" elementId="Event_start" />
+        <uipath:input id="guestsIn" name="guests" type="integer" elementId="Event_start" />
+        <uipath:input id="eventDate" name="eventDate" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="emailIn" name="emailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="guests" name="guests" type="integer" elementId="Process_1" />
+        <uipath:inputOutput id="eventDateIn" name="eventDateIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="foodBought" name="foodBought" type="boolean" elementId="Process_1" />
+        <uipath:inputOutput id="newGuests" name="newGuests" type="integer" elementId="Process_1" />
+        <uipath:inputOutput id="recordFoodPurchase_response" name="recordFoodPurchase_response" type="json" elementId="recordFoodPurchase" />
+        <uipath:inputOutput id="recordFoodPurchase_Error" name="recordFoodPurchase_Error" type="json" elementId="recordFoodPurchase" />
+        <uipath:inputOutput id="foodBoughtResult" name="foodBoughtResult" type="json" elementId="recordFoodPurchase" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Customer confirms an order on the website">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="3b0da81e-fa22-4270-9288-aeecfd9e0541" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="email" type="string" source="=vars.email" var="emailIn" />
+          <uipath:output name="guests" type="integer" source="=vars.guestsIn" var="guests" />
+          <uipath:output name="eventDate" type="string" source="=vars.eventDate" var="eventDateIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setFoodbought</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setFoodbought" name="Set foodBought">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="foodBought" type="boolean" source="=js:false" var="foodBought" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setFoodbought</bpmn:incoming>
+      <bpmn:outgoing>Flow_setFoodbought_waitForFirst</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:eventBasedGateway id="waitForFirst">
+      <bpmn:incoming>Flow_setFoodbought_waitForFirst</bpmn:incoming>
+      <bpmn:incoming>Flow_foodboughtIsTrue_waitForFirst</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForFirst_customerChangesTheGuestCount</bpmn:outgoing>
+      <bpmn:outgoing>Flow_waitForFirst_customerCancelsTheOrderIn</bpmn:outgoing>
+      <bpmn:outgoing>Flow_waitForFirst_event2DaysBeforeEventdate</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="customerChangesTheGuestCount" name="Customer changes the guest count [Intsvc.WaitForEvent] in an app">
+      <bpmn:incoming>Flow_waitForFirst_customerChangesTheGuestCount</bpmn:incoming>
+      <bpmn:outgoing>Flow_customerChangesTheGuestCount_setGuests</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="setGuests" name="Set guests">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="guests" type="integer" source="=js:vars.newGuests" var="guests" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_customerChangesTheGuestCount_setGuests</bpmn:incoming>
+      <bpmn:outgoing>Flow_setGuests_emailCustomerTheNewQuote</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:sendTask id="emailCustomerTheNewQuote" name="Email customer the new quote">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setGuests_emailCustomerTheNewQuote</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerTheNewQuote_waitForFirst_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="customerCancelsTheOrderIn" name="Customer cancels the order [Intsvc.WaitForEvent] in an app">
+      <bpmn:incoming>Flow_waitForFirst_customerCancelsTheOrderIn</bpmn:incoming>
+      <bpmn:outgoing>Flow_customerCancelsTheOrderIn_orderCancelledFree</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_2" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="orderCancelledFree" name="Order cancelled free">
+      <bpmn:incoming>Flow_customerCancelsTheOrderIn_orderCancelledFree</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="event2DaysBeforeEventdate" name="2 days before eventDate">
+      <bpmn:incoming>Flow_waitForFirst_event2DaysBeforeEventdate</bpmn:incoming>
+      <bpmn:outgoing>Flow_event2DaysBeforeEventdate_buyTheFood</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">=js:new Date(new Date(vars.eventDateIn).getTime() - 172800000).toISOString()</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="buyTheFood" name="Buy the food">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"4d7f8fd2-2a93-5d71-8f22-91d3d60f0e9c","fields":[{"id":"guests","label":"Guests","type":"number","direction":"input","binding":"vars.guests"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="4d7f8fd2-2a93-5d71-8f22-91d3d60f0e9c" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"guests":"vars.guests"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Buy the food" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"guests":{"type":"number","title":"Guests"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"guests":"=js:vars.guests"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_event2DaysBeforeEventdate_buyTheFood</bpmn:incoming>
+      <bpmn:outgoing>Flow_buyTheFood_recordFoodPurchase</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:scriptTask id="recordFoodPurchase" name="Record food purchase" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="recordFoodPurchase_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="recordFoodPurchase_Error" />
+          <uipath:output name="foodBoughtResult" type="json" source="=result.response" var="foodBoughtResult" />
+          <uipath:output name="foodBought" type="boolean" source="=js:vars.foodBoughtResult" var="foodBought" custom="true" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_buyTheFood_recordFoodPurchase</bpmn:incoming>
+      <bpmn:outgoing>Flow_recordFoodPurchase_waitForFirst_join</bpmn:outgoing>
+      <bpmn:script>return true</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="waitForFirst_join">
+      <bpmn:incoming>Flow_emailCustomerTheNewQuote_waitForFirst_join</bpmn:incoming>
+      <bpmn:incoming>Flow_recordFoodPurchase_waitForFirst_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForFirst_join_foodboughtIsTrue</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="foodboughtIsTrue" name="FoodBought is true?" default="Flow_foodboughtIsTrue_waitForFirst">
+      <bpmn:incoming>Flow_waitForFirst_join_foodboughtIsTrue</bpmn:incoming>
+      <bpmn:outgoing>Flow_foodboughtIsTrue_waitForFirst</bpmn:outgoing>
+      <bpmn:outgoing>Flow_foodboughtIsTrue_waitForFirst2</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:eventBasedGateway id="waitForFirst2">
+      <bpmn:incoming>Flow_foodboughtIsTrue_waitForFirst2</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForFirst2_customerCancelsTheOrderIn2</bpmn:outgoing>
+      <bpmn:outgoing>Flow_waitForFirst2_eventdate</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="customerCancelsTheOrderIn2" name="Customer cancels the order [Intsvc.WaitForEvent] in an app">
+      <bpmn:incoming>Flow_waitForFirst2_customerCancelsTheOrderIn2</bpmn:incoming>
+      <bpmn:outgoing>Flow_customerCancelsTheOrderIn2_chargeHalfPriceThroughStripe</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_2" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="chargeHalfPriceThroughStripe" name="Charge half price through Stripe">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_customerCancelsTheOrderIn2_chargeHalfPriceThroughStripe</bpmn:incoming>
+      <bpmn:outgoing>Flow_chargeHalfPriceThroughStripe_orderCancelledAfterFoodWas</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="orderCancelledAfterFoodWas" name="Order cancelled after food was bought">
+      <bpmn:incoming>Flow_chargeHalfPriceThroughStripe_orderCancelledAfterFoodWas</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="eventdate" name="EventDate">
+      <bpmn:incoming>Flow_waitForFirst2_eventdate</bpmn:incoming>
+      <bpmn:outgoing>Flow_eventdate_wait1Day</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">=js:new Date(vars.eventDateIn).toISOString()</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="wait1Day" name="Wait 1 day">
+      <bpmn:incoming>Flow_eventdate_wait1Day</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait1Day_emailCustomerTheInvoice</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P1D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="emailCustomerTheInvoice" name="Email customer the invoice">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait1Day_emailCustomerTheInvoice</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerTheInvoice_invoiceSent</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="invoiceSent" name="Invoice sent">
+      <bpmn:incoming>Flow_emailCustomerTheInvoice_invoiceSent</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setFoodbought" sourceRef="Event_start" targetRef="setFoodbought" />
+    <bpmn:sequenceFlow id="Flow_setFoodbought_waitForFirst" sourceRef="setFoodbought" targetRef="waitForFirst" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_customerChangesTheGuestCount" sourceRef="waitForFirst" targetRef="customerChangesTheGuestCount" />
+    <bpmn:sequenceFlow id="Flow_customerChangesTheGuestCount_setGuests" sourceRef="customerChangesTheGuestCount" targetRef="setGuests" />
+    <bpmn:sequenceFlow id="Flow_setGuests_emailCustomerTheNewQuote" sourceRef="setGuests" targetRef="emailCustomerTheNewQuote" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_customerCancelsTheOrderIn" sourceRef="waitForFirst" targetRef="customerCancelsTheOrderIn" />
+    <bpmn:sequenceFlow id="Flow_customerCancelsTheOrderIn_orderCancelledFree" sourceRef="customerCancelsTheOrderIn" targetRef="orderCancelledFree" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_event2DaysBeforeEventdate" sourceRef="waitForFirst" targetRef="event2DaysBeforeEventdate" />
+    <bpmn:sequenceFlow id="Flow_event2DaysBeforeEventdate_buyTheFood" sourceRef="event2DaysBeforeEventdate" targetRef="buyTheFood" />
+    <bpmn:sequenceFlow id="Flow_buyTheFood_recordFoodPurchase" sourceRef="buyTheFood" targetRef="recordFoodPurchase" />
+    <bpmn:sequenceFlow id="Flow_emailCustomerTheNewQuote_waitForFirst_join" sourceRef="emailCustomerTheNewQuote" targetRef="waitForFirst_join" />
+    <bpmn:sequenceFlow id="Flow_recordFoodPurchase_waitForFirst_join" sourceRef="recordFoodPurchase" targetRef="waitForFirst_join" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_join_foodboughtIsTrue" sourceRef="waitForFirst_join" targetRef="foodboughtIsTrue" />
+    <bpmn:sequenceFlow id="Flow_foodboughtIsTrue_waitForFirst" name="Again" sourceRef="foodboughtIsTrue" targetRef="waitForFirst" />
+    <bpmn:sequenceFlow id="Flow_foodboughtIsTrue_waitForFirst2" name="Done" sourceRef="foodboughtIsTrue" targetRef="waitForFirst2">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.foodBought == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_waitForFirst2_customerCancelsTheOrderIn2" sourceRef="waitForFirst2" targetRef="customerCancelsTheOrderIn2" />
+    <bpmn:sequenceFlow id="Flow_customerCancelsTheOrderIn2_chargeHalfPriceThroughStripe" sourceRef="customerCancelsTheOrderIn2" targetRef="chargeHalfPriceThroughStripe" />
+    <bpmn:sequenceFlow id="Flow_chargeHalfPriceThroughStripe_orderCancelledAfterFoodWas" sourceRef="chargeHalfPriceThroughStripe" targetRef="orderCancelledAfterFoodWas" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst2_eventdate" sourceRef="waitForFirst2" targetRef="eventdate" />
+    <bpmn:sequenceFlow id="Flow_eventdate_wait1Day" sourceRef="eventdate" targetRef="wait1Day" />
+    <bpmn:sequenceFlow id="Flow_wait1Day_emailCustomerTheInvoice" sourceRef="wait1Day" targetRef="emailCustomerTheInvoice" />
+    <bpmn:sequenceFlow id="Flow_emailCustomerTheInvoice_invoiceSent" sourceRef="emailCustomerTheInvoice" targetRef="invoiceSent" />
+  </bpmn:process>
+</bpmn:definitions>

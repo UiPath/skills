@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="VanRental" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="email" name="email" type="string" elementId="Event_start" />
+        <uipath:input id="days" name="days" type="integer" elementId="Event_start" />
+        <uipath:input id="kilometres" name="kilometres" type="integer" elementId="Event_start" />
+        <uipath:inputOutput id="emailIn" name="emailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="daysIn" name="daysIn" type="integer" elementId="Event_start" />
+        <uipath:inputOutput id="kilometresIn" name="kilometresIn" type="integer" elementId="Event_start" />
+        <uipath:inputOutput id="price" name="price" type="number" elementId="workOutThePrice" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="managerApprovesThePrice" />
+        <uipath:inputOutput id="workOutThePrice_response" name="workOutThePrice_response" type="json" elementId="workOutThePrice" />
+        <uipath:inputOutput id="workOutThePrice_Error" name="workOutThePrice_Error" type="json" elementId="workOutThePrice" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Van request arrives from the website">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="20817374-53e4-4823-b7d6-81392ac62e69" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="email" type="string" source="=vars.email" var="emailIn" />
+          <uipath:output name="days" type="integer" source="=vars.days" var="daysIn" />
+          <uipath:output name="kilometres" type="integer" source="=vars.kilometres" var="kilometresIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_workOutThePrice</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="workOutThePrice" name="Work out the price" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="workOutThePrice_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="workOutThePrice_Error" />
+          <uipath:output name="price" type="number" source="=result.response" var="price" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_workOutThePrice</bpmn:incoming>
+      <bpmn:outgoing>Flow_workOutThePrice_price500</bpmn:outgoing>
+      <bpmn:script>return vars.daysIn * 45 + vars.kilometresIn * 0.30</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="price500" name="Price &gt; 500?" default="Flow_price500_emailCustomerThePrice2">
+      <bpmn:incoming>Flow_workOutThePrice_price500</bpmn:incoming>
+      <bpmn:outgoing>Flow_price500_managerApprovesThePrice</bpmn:outgoing>
+      <bpmn:outgoing>Flow_price500_emailCustomerThePrice2</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="managerApprovesThePrice" name="Manager approves the price">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"0d9ec17a-6ed4-5616-abf7-5e30ecf036d4","fields":[{"id":"price","label":"Price","type":"number","direction":"input","binding":"vars.price"}],"outcomes":[{"id":"reject","name":"reject","type":"string","isPrimary":true,"action":"Continue"},{"id":"approve","name":"approve","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="0d9ec17a-6ed4-5616-abf7-5e30ecf036d4" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"price":"vars.price"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Manager approves the price" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"price":{"type":"number","title":"Price"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"price":"=js:vars.price"}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_price500_managerApprovesThePrice</bpmn:incoming>
+      <bpmn:outgoing>Flow_managerApprovesThePrice_decisionIsReject</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsReject" name="Decision is reject?" default="Flow_decisionIsReject_emailCustomerThePrice">
+      <bpmn:incoming>Flow_managerApprovesThePrice_decisionIsReject</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsReject_emailCustomerThatWeCan</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsReject_emailCustomerThePrice</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailCustomerThatWeCan" name="Email customer that we can&apos;t help">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsReject_emailCustomerThatWeCan</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerThatWeCan_decisionIsReject_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="emailCustomerThePrice" name="Email customer the price">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsReject_emailCustomerThePrice</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerThePrice_decisionIsReject_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="decisionIsReject_join">
+      <bpmn:incoming>Flow_emailCustomerThatWeCan_decisionIsReject_join</bpmn:incoming>
+      <bpmn:incoming>Flow_emailCustomerThePrice_decisionIsReject_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsReject_join_price500_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailCustomerThePrice2" name="Email customer the price">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_price500_emailCustomerThePrice2</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerThePrice2_price500_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="price500_join">
+      <bpmn:incoming>Flow_decisionIsReject_join_price500_join</bpmn:incoming>
+      <bpmn:incoming>Flow_emailCustomerThePrice2_price500_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_price500_join_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_price500_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_workOutThePrice" sourceRef="Event_start" targetRef="workOutThePrice" />
+    <bpmn:sequenceFlow id="Flow_workOutThePrice_price500" sourceRef="workOutThePrice" targetRef="price500" />
+    <bpmn:sequenceFlow id="Flow_price500_managerApprovesThePrice" name="Price &gt; 500" sourceRef="price500" targetRef="managerApprovesThePrice">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.price &gt; 500</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_managerApprovesThePrice_decisionIsReject" sourceRef="managerApprovesThePrice" targetRef="decisionIsReject" />
+    <bpmn:sequenceFlow id="Flow_decisionIsReject_emailCustomerThatWeCan" name="Decision is reject" sourceRef="decisionIsReject" targetRef="emailCustomerThatWeCan">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "reject"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_decisionIsReject_emailCustomerThePrice" name="Otherwise" sourceRef="decisionIsReject" targetRef="emailCustomerThePrice" />
+    <bpmn:sequenceFlow id="Flow_emailCustomerThatWeCan_decisionIsReject_join" sourceRef="emailCustomerThatWeCan" targetRef="decisionIsReject_join" />
+    <bpmn:sequenceFlow id="Flow_emailCustomerThePrice_decisionIsReject_join" sourceRef="emailCustomerThePrice" targetRef="decisionIsReject_join" />
+    <bpmn:sequenceFlow id="Flow_price500_emailCustomerThePrice2" name="Otherwise" sourceRef="price500" targetRef="emailCustomerThePrice2" />
+    <bpmn:sequenceFlow id="Flow_decisionIsReject_join_price500_join" sourceRef="decisionIsReject_join" targetRef="price500_join" />
+    <bpmn:sequenceFlow id="Flow_emailCustomerThePrice2_price500_join" sourceRef="emailCustomerThePrice2" targetRef="price500_join" />
+    <bpmn:sequenceFlow id="Flow_price500_join_done" sourceRef="price500_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

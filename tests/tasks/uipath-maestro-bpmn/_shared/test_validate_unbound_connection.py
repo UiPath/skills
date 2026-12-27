@@ -153,3 +153,9 @@ def test_main_passes_only_with_the_flag(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(validate_bpmn.subprocess, "run", lambda *a, **k: _Proc())
     assert validate_bpmn.main([]) == 1
     assert validate_bpmn.main(["--accept-unbound-connection", "uipath-uipath-http"]) == 0
+
+
+def test_a_failure_says_its_error_however_many_warnings_follow() -> None:
+    warning = "  - [warning] [bpmn:sendTask#a] " + "sendTask has no uipath:activity payload. " * 60
+    said = validate_bpmn._errors_first(_payload(MISSING_BINDING, warning))
+    assert said.startswith(MISSING_BINDING.strip()[:60]) and said.endswith("}")
