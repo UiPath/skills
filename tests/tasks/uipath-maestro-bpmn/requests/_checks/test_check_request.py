@@ -197,12 +197,20 @@ def test_the_number_goes_back_when_the_office_booked_it_too(tmp_path: Path) -> N
     assert "b: also when the office booked it" in missed("pallet", path)
 
 
+# the food is bought and the stage stays open, so the number can still change
+WAIT_IN_STAGE = (
+    'sourceRef="buyTheFood" targetRef="untilFoodBought_end" />',
+    'sourceRef="buyTheFood" targetRef="later" /><bpmn:sequenceFlow id="l" sourceRef="later" targetRef="untilFoodBought_end" />'
+    '<bpmn:intermediateCatchEvent id="later" name="1 day"><bpmn:timerEventDefinition><bpmn:timeDuration>P1D</bpmn:timeDuration>'
+    "</bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>",
+)
 # another right way to do it, what to break in it, and the need that then goes unmet
 OTHER_WAYS = [
     ("catering", "right-record-apart", "<bpmn:script>return true<", "<bpmn:script>return vars.guests &gt; 40<", "b: no change once the food is bought"),
     ("leads", "right-limit-in-script", "vars.calls &gt;= 3", "vars.calls &gt;= 5", "b: three calls at most"),
     ("address", "right-rest-to-person", "bad", "good", "b: only unsure ones go to a person"),
     ("van", "right-two-price-emails", 'name="Email customer that we can&apos;t help"', 'name="Email customer the price"', "b: a no gives another email than the price"),
+    ("catering", "right-stage-until-bought", *WAIT_IN_STAGE, "b: no change once the food is bought"),
 ]  # fmt: skip
 
 
@@ -236,6 +244,22 @@ def test_goods_that_go_back_are_no_sap_step_unless_sap_is_named(tmp_path: Path) 
     assert missed("delivery", path) == []
     path.write_text(text.replace("%s", "Book the goods back in SAP"), encoding="utf-8")
     assert "b: when SAP is down, the note waits instead of failing, at every SAP step" in missed("delivery", path)
+
+
+@pytest.mark.parametrize(
+    ("request_name", "name", "other"),
+    [
+        ("bewerbung", "Einmal nachfassen", "Fasse einmal per E-Mail nach"),
+        ("fines", "Look up car owner", "Find who owns the car"),
+        ("catering", "Work out buying date", "Accept the order"),
+    ],
+)
+def test_a_step_may_say_it_in_other_words(request_name: str, name: str, other: str, tmp_path: Path) -> None:
+    text = (BUILT / request_name / "right.bpmn").read_text(encoding="utf-8")
+    assert f'name="{name}"' in text
+    path = tmp_path / "Other.bpmn"
+    path.write_text(text.replace(f'name="{name}"', f'name="{other}"'), encoding="utf-8")
+    assert missed(request_name, path) == []
 
 
 def test_the_notes_of_a_call_can_be_a_task_of_their_own(tmp_path: Path) -> None:
