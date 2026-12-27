@@ -2485,6 +2485,16 @@ test("a field a person fills in is read from the form in a calculation too, not 
   assert.match(source, /"total": "=js:vars\.feeIn \+ vars\.score \* 2 \+ vars\.reviewExtra"/); assert.match(source, /"variable":"reviewExtra"/);
 });
 
+test("\"on reject:\" under a person's step is their button, not a message nobody sends", () => {
+  const s = (under, name = "") => { const b = build(`when run starts [bpmn:StartEvent]:\n  take amount (number)\n  ${name}boss decides [Actions.HITL]\n${under}  pay it ${T}\n  end: paid`, EVERY); assert.equal(b.errors, undefined, String(b.errors)); return b.source; };
+  const one = s("    buttons: approve, reject\n    on rejection:\n      end: rejected\n");
+  assert.match(one, /outcomes: \["approve","reject"\]/); assert.match(one, /when: "=js:vars\.decision == \\"reject\\""[^]*endEvent\("rejected"[^]*plainTask\("payIt"/); assert.doesNotMatch(one, /onMessage/);
+  const both = s("    on approve:\n      thank them [bpmn:Task]\n    on reject:\n      end: rejected\n", "answer = ");
+  assert.match(both, /vars\.answer == \\"approve\\"[^]*otherwise: true[^]*endEvent\("rejected"/); assert.doesNotMatch(both, /onMessage/);
+  const mixed = s("    ask verdict (yes, no, later)\n    on later:\n      end: later\n    on timeout after 3 days:\n      end: late\n    on request withdrawn:\n      end: withdrawn\n");
+  assert.match(mixed, /vars\.verdict == \\"later\\"/); assert.match(mixed, /onTimer\("P3D"/); assert.match(mixed, /onMessage\("request withdrawn"/, "what is no button is still a message");
+});
+
 test("something added to a list is one more in it", () => {
   const s = (each) => build(`when run starts [bpmn:StartEvent]:\n  take xs (list)\n  found = []\n  sum = 0\n  for each x in xs${each}:\n    clerk checks it [Actions.HITL]\n    found = found + x\n    sum = sum + x.pay\n    names = names + x.name\n`.replace("  sum = 0", "  sum = 0\n  names = []"), EVERY).source;
   assert.match(s(", one at a time"), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), iterator\[0\]\.item\]"/); assert.match(s(", one at a time"), /"sum": "=js:\(vars\.sum \|\| 0\) \+ iterator\[0\]\.item\.pay"/);

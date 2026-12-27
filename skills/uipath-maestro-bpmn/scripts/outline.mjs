@@ -279,6 +279,24 @@ function tidy(lines, typed) {
     let to = w + 1; while (/^take\s/i.test(lines[to].s) && to < k) to++;
     if (to < k) lines.splice(to, 0, ...lines.splice(k, 1));
   }
+  // "on reject:" under a person's step is the button they press: the ways out of the answer, after the step
+  const like = (a, b) => { const [x, y] = [a, b].map((s) => s.toLowerCase().replace(/^"|"$/g, '').trim()); return x === y || (x.length > 4 && y.length > 4 && x.slice(0, 5) === y.slice(0, 5)); };
+  for (let k = lines.length - 1; k >= 0; k--) {
+    const l = lines[k]; if (l.code || !/\[Actions\.HITL[^\]]*\]:?$/i.test(l.s)) continue;
+    let to = k + 1; while (lines[to]?.ind > l.ind) to++;
+    const kids = lines.slice(k + 1, to), ons = kids.filter((x) => x.ind === kids[0].ind && !x.code && !/# @/.test(x.raw) && /^on\s+("[^"]+"|[\p{L} ]+):$/iu.test(x.s)), said = (x) => x.s.slice(3, -1).trim();
+    const listed = kids.map((x) => /^(?:(?:buttons?|options|choices|outcomes):?|ask\s+([A-Za-z_]\w*)\s*[:(])\s*(.+?)\)?$/i.exec(x.s)).find((x) => x && /,|\bor\b/.test(x[2])), plain = ons.filter((x) => /^"?(approv|reject|accept|declin)\p{L}*"?$/iu.test(said(x)));
+    const names = listed ? listed[2].split(/\s*(?:,|\bor\b)\s*/).filter(Boolean) : plain.length > 1 ? plain.map((x) => said(x).replace(/"/g, '')) : plain.length && /^"?(approv|reject)/i.test(said(plain[0])) ? ['approve', 'reject'] : [];
+    const ways = ons.map((x) => [x, names.find((n) => like(n, said(x)))]).filter(([, n]) => n); if (!ways.length) continue;
+    let name = /^([A-Za-z_]\w*)\s*=(?!=)/.exec(l.s)?.[1] ?? listed?.[1]; if (!name) { let n = 2; name = 'decision'; while (lines.some((x) => new RegExp(`\\b${name}\\b`).test(x.s))) name = `decision${n++}`; l.s = `${name} = ${l.s}`; }
+    const out = [], gone = new Set();
+    ways.forEach(([x, n], i) => {
+      let j = lines.indexOf(x), by = x.ind - l.ind; gone.add(x); const last = i && i === names.length - 1;
+      out.push({ ...x, ind: l.ind, said: `${name} is ${n}`, s: last ? 'else:' : `${i ? 'else ' : ''}if ${name} is "${n.replace(/"/g, '')}":` });
+      while (lines[++j]?.ind > x.ind) { gone.add(lines[j]); out.push({ ...lines[j], ind: lines[j].ind - by, raw: lines[j].raw.replace(new RegExp(`^ {0,${by}}`), '') }); }
+    });
+    lines.splice(k + 1, to - k - 1, ...(listed ? [] : [{ ...l, ind: kids[0].ind, s: `buttons: ${names.join(', ')}` }]), ...kids.filter((x) => !gone.has(x)), ...out);
+  }
   for (let k = 0; k < lines.length; k++) {
     const l = lines[k]; let m;
     if (/^js:/.test(l.s) || l.code) continue;
