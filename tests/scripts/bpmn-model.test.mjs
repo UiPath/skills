@@ -2271,12 +2271,23 @@ test("the scripts' own words follow the outline's language, also in short names 
   assert.match(build("when dierenarts meldt bloedmonster aan [bpmn:StartEvent]:\n  laborant vult uitslag in [Actions.HITL]\n  mail dierenarts uitslag [bpmn:ServiceTask]\n  end: done", { Entries: [...LIST.Entries, el("bpmn:ServiceTask", [at("step", "bpmn:ServiceTask")])] }).source ?? "", /name: "Klaar"|name: "Gereed"|name: "Voltooid"/);
 });
 
-test("a loop that counts does not make everyone wait for one person in silence", () => {
-  const s = (each, inside) => build(`when run starts [bpmn:StartEvent]:\n  take people (list)\n  total = 0\n  for each person in people${each}:\n${inside}    total = total + person.pay\n  end: done`);
-  const asks = "    manager fills in hours [Actions.HITL]\n      ask hours (number)\n";
-  assert.match(s("", asks).errors?.[0] ?? "", /^line 4 .*"total = total \+ person\.pay" \(line 7\).*one at a time:"$/);
-  assert.match(s(", one at a time", asks).source, /sequential: true/);
-  assert.match(s("", "").source, /sequential: true/);
+test("people score side by side, and take turns only when one needs what the others gave", () => {
+  const s = (each, more = "") => build(`when run starts [bpmn:StartEvent]:\n  take people (list)\n  total = 0\n  for each person in people${each}:\n    score = person gives a score [Actions.HITL]\n      ask score (number)\n    total = total + score\n${more}  end: done`, EVERY);
+  const side = s("");
+  assert.equal(side.errors, undefined); assert.doesNotMatch(side.source, /sequential/); assert.match(side.source, /"totalItem": "=js:vars\.score"/); assert.doesNotMatch(side.source, /"label":"Total"/, "nobody sees what the others gave");
+  assert.match(s(", one at a time").source, /sequential: true/); assert.doesNotMatch(s(", one at a time").source, /totalItem/);
+  const systems = build("when run starts [bpmn:StartEvent]:\n  take people (list)\n  total = 0\n  for each person in people:\n    total = total + person.pay\n  end: done", EVERY).source;
+  assert.match(systems, /sequential: true/, "no person works in it, so taking turns costs little"); assert.doesNotMatch(systems, /totalItem/);
+  const pay = build("when run starts [bpmn:StartEvent]:\n  take people (list)\n  salary = 0\n  for each person in people:\n    hours = person fills in hours [Actions.HITL]\n      ask hours (number)\n    salary = salary + hours\n  end: done", EVERY);
+  assert.doesNotMatch(pay.source, /"id":"person"/, "beside a private sum the rest stays hidden too");
+  for (const more of ["    if total > 100:\n      note it [bpmn:Task]\n", "    total = total + 1\n"]) { const turns = s("", more); assert.match(turns.source, /sequential: true/); assert.ok(turns.ir.openValues.some((x) => /one after another/.test(x))); }
+});
+
+test("a loop in a loop hands its sum on once, and names the user wrote are not taken", () => {
+  const { source, errors } = build(`when run starts [bpmn:StartEvent]:\n  take orders (list), totalItem\n  for each order in orders:\n    for each line in order.lines:\n      clerk checks it [Actions.HITL]\n      total = total + line.amount\n  end: done\n    return total, totalItem`, EVERY);
+  assert.equal(errors, undefined);
+  assert.match(source, /"total": "=js:\(vars\.totalItemParts \|\| .*", "totalItemParts": "=js:\[\]" \}/);
+  assert.match(source, /name: "For each line", loop: \{[^}]*\}, payload/); assert.match(source, /name: "For each order", loop: \{[^}]*sequential: true \} \}/);
 });
 
 test("every way to compare is shown in the outline's language, in all of them", () => {
@@ -2338,6 +2349,8 @@ test("an end that only leaves its group is told, and one that ends the process i
   const told = (text) => { const b = build(`when order comes in [bpmn:StartEvent]:\n${text}  look at order ${T}\n`, EVERY); assert.equal(b.errors, undefined, String(b.errors)); return b.ir.openValues.some((x) => x.includes("ends only the group")); };
   assert.ok(told(`  group Changes:\n    buy food ${T}\n      on message order cancelled:\n        end: free cancellation\n`));
   assert.ok(told(`  group Calls:\n    repeat:\n      ok = clerk calls [Actions.HITL]\n      if ok:\n        end: talked\n      wait 1 day\n    until ok is false\n    note it ${T}\n`));
+  // the group is the last thing in an "if", and the steps after the "if" still run
+  assert.ok(told(`  take amount (number)\n  if amount > 80:\n    group Changes:\n      buy food ${T}\n        on message order cancelled:\n          end: free cancellation\n`));
   assert.ok(!told(`  group Changes:\n    buy food ${T}\n      on message order cancelled:\n        stop everything\n`));
   assert.ok(!told(`  group Changes:\n    buy food ${T}\n    on message order cancelled:\n      end: free cancellation\n`));
 });
@@ -2429,9 +2442,17 @@ test("a person's yes or no is their button, however it is asked and compared", (
   assert.match(s(`  note = doctor sees who [Actions.HITL]\n    ask note\n  A ${T}\n    x = note`), /"id":"note","label":"Note","type":"string","direction":"output"/);
 });
 
+test("a field a person fills in is read from the form in a calculation too, not from their button", () => {
+  const { errors, source } = build(`when run starts [bpmn:StartEvent]:\n  take fee (number)\n  review = reviewer scores it [Actions.HITL]\n    ask score (number)\n  total = fee + review.score * 2 + review.extra\n  end: done\n    return total`, EVERY);
+  assert.equal(errors, undefined);
+  assert.match(source, /"total": "=js:vars\.feeIn \+ vars\.score \* 2 \+ vars\.reviewExtra"/); assert.match(source, /"variable":"reviewExtra"/);
+});
+
 test("something added to a list is one more in it", () => {
-  const { source } = build(`when run starts [bpmn:StartEvent]:\n  take xs (list)\n  found = []\n  sum = 0\n  for each x in xs:\n    found = found + x\n    sum = sum + 1`, EVERY);
-  assert.match(source, /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), iterator\[0\]\.item\]"/); assert.match(source, /"sum": "=js:\(vars\.sum \|\| 0\) \+ 1"/);
+  const s = (each) => build(`when run starts [bpmn:StartEvent]:\n  take xs (list)\n  found = []\n  sum = 0\n  for each x in xs${each}:\n    clerk checks it [Actions.HITL]\n    found = found + x\n    sum = sum + x.pay\n    names = names + x.name\n`.replace("  sum = 0", "  sum = 0\n  names = []"), EVERY).source;
+  assert.match(s(", one at a time"), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), iterator\[0\]\.item\]"/); assert.match(s(", one at a time"), /"sum": "=js:\(vars\.sum \|\| 0\) \+ iterator\[0\]\.item\.pay"/);
+  assert.match(s(""), /\.var\("namesItem", "any"\)/); assert.match(s(""), /\.var\("sumItem", "number"\)/);
+  assert.match(s(""), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), \.\.\.\(vars\.foundItems \|\| \[\]\)\.filter\(\(x\) => x != null\)\]"/); assert.match(s(""), /\.var\("foundItem", "object"\)/);
 });
 
 test("--help says how a script is called", () => {
@@ -2522,6 +2543,9 @@ test("a reply holds no yes or no, and a wait between two looks is short for now"
   const s = (name, check) => String(build(`when run starts [bpmn:StartEvent]:\n  reply = ${name} [Intsvc.WaitForEvent]\n  if ${check}:\n    A ${T}`, list).errors ?? "");
   assert.match(s("wait for the customer to write back", "reply.wantsChanges is true"), /text somebody wrote, and holds no "reply.wantsChanges"/);
   assert.equal(s("wait for ticket update", "reply.closed is true"), "");
+  assert.match(s("wait for the customer to write back", "reply is yes"), /holds no "yes"/); assert.equal(s("wait for ticket update", "reply is closed"), "");
+  const race = String(build(`when run starts [bpmn:StartEvent]:\n  wait for first of:\n    on tenant replies [Intsvc.WaitForEvent]:\n      stays = reply.stays\n    on 6 weeks:\n      stays = false\n  if stays:\n    A ${T}`, list).errors ?? "");
+  assert.match(race, /line 7 .*holds no "reply.stays"/, "also when the process keeps it under another name first");
   const wait = (line) => /timer: "(\w+)"/.exec(build(`when run starts [bpmn:StartEvent]:\n  repeat:\n    x = look at meter ${T}\n    ${line}\n  until x is ok`, EVERY).source)[1];
   assert.equal(wait("wait until next look"), "PT15M"); assert.equal(wait("wait until next month"), "P1D"); assert.equal(wait("wait 5 minutes"), "PT5M");
 });
