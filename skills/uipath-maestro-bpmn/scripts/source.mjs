@@ -31,15 +31,15 @@ export function assemble({ top, root, end }) {
     ...s.flows.map((f) => `${' '.repeat(ind)}.sequenceFlow(${JSON.stringify(f.from)}, ${JSON.stringify(f.to)}${f.opts ? `, ${f.opts}` : ''})`)];
   return `${top}\n${write(root, 2).join('\n')}\n${end}`;
 }
-// The names a process holds, each with its id and type, and every id in it.
+// The names a process holds, each with its id and type, every id in it, and which of the names its start brings.
 export function scan(source) {
   const lines = source.split('\n');
   // the names the process holds; an input is read through the variable its start copies it to
-  const held = new Map(), ids = new Set([...source.matchAll(/^\s*(?:sp)?\.(?!sequenceFlow)\w+\("([^"]+)"/gm)].map((m) => m[1]));
+  const held = new Map(), brought = [], ids = new Set([...source.matchAll(/^\s*(?:sp)?\.(?!sequenceFlow)\w+\("([^"]+)"/gm)].map((m) => m[1]));
   for (const l of lines) { const m = /^\s*\{ id: "([^"]+)"(?:, name: "([^"]+)")?, type: "(\w+)"(.*)\},?$/.exec(l); if (m) { ids.add(m[1]); if (!/direction: "output"/.test(m[4])) { held.set(m[1], { id: m[1], type: m[3] }); if (m[2]) held.set(m[2], { id: m[1], type: m[3] }); } } }
-  for (const l of lines) if (/^\s*(?:sp)?\.startEvent\(/.test(l)) for (const m of l.matchAll(/\bvar: "([^"]+)", source: "=vars\.(\w+)"/g)) if (held.has(m[2])) held.set(m[2], { ...held.get(m[2]), id: m[1] });
+  for (const l of lines) if (/^\s*(?:sp)?\.startEvent\(/.test(l)) for (const m of l.matchAll(/\bvar: "([^"]+)", source: "=vars\.(\w+)"/g)) if (held.has(m[2])) { held.set(m[2], { ...held.get(m[2]), id: m[1] }); brought.push(m[1]); }
   for (const m of source.matchAll(/\bid: "([^"]+)"/g)) ids.add(m[1]);
   // an id goes into expressions as it is, so one that is no plain name cannot be used by the new steps
   for (const [k, h] of held) if (!/^[A-Za-z_$][\w$]*$/.test(h.id)) held.delete(k);
-  return { held, ids };
+  return { held, ids, brought: brought.filter((n) => held.has(n)) };
 }

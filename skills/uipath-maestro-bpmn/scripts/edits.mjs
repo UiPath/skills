@@ -105,11 +105,11 @@ function plainSets(text) {
 
 // `build(source)` compiles a process and gives it back decompiled. Returns { source, added, removed, moved, ir } or { errors }.
 export async function change({ source, bpmn, text: sent, list, build, bind = async () => [], prepare = async () => [] }) {
-  const p = mine(source, bpmn), before = read(p).text, a = outline(before), text = plainSets(named(before, sent)), b = outline(text), errors = [...b.errors], was = scan(source), doc = dissect(source);
+  const p = mine(source, bpmn), before = read(p).text, a = outline(before), text = plainSets(named(before, sent)), was = scan(source), b = outline(text, was.held), errors = [...b.errors], doc = dissect(source);
   const at = (n) => `line ${n} "${b.lines[n - 1]?.replace(/\s*# @.*$/, '').trim()}"`;
   const known = new Map(); a.refs.forEach((r, i) => r && known.set(r, a.lines[i].replace(/\s*# @.*$/, '').trim()));
   const seen = new Set();
-  b.refs.forEach((r, i) => { if (!r) return; if (!known.has(r)) errors.push(`${at(i + 1)}: no line of this process is "# @${r}". Leave the "# @…" off a line that is new`); else if (seen.has(r) && !/^\s*continue at\b/i.test(b.lines[i])) errors.push(`${at(i + 1)}: another line is "# @${r}" already. Leave the "# @…" off a line that is new`); if (!/^\s*continue at\b/i.test(b.lines[i])) seen.add(r); });
+  b.refs.forEach((r, i) => { if (!r) return; if (!known.has(r)) errors.push(`${at(i + 1)}: no line of this process is "# @${r}". Leave the "# @…" off a line that is new`); else if (seen.has(r) && !/^\s*continue at\b/i.test(b.lines[i])) errors.push(`${at(i + 1)}: another line is "# @${r}" already. When a second way leads to that step, write "continue at <its name>" there; leave the "# @…" off a line that is new`); if (!/^\s*continue at\b/i.test(b.lines[i])) seen.add(r); });
   if (errors.length) return { errors };
   const old = everyone(a).filter((s) => !isJump(s)), now = everyone(b), byRef = new Map(old.filter((s) => s.ref && !s.virtual).map((s) => [s.ref, s])), arms = new Map(old.flatMap((s) => (s.arms ?? []).filter((x) => x.flow).map((x) => [x.flow, x])));
   const names = [], bare = (t, n) => t.lines[n - 1].replace(/\s*# @.*$/, '').trim(), hand = 'is changed in the process itself (references/by-hand-guide.md)';
@@ -142,12 +142,15 @@ export async function change({ source, bpmn, text: sent, list, build, bind = asy
   if (units.length) {
     ir = tree(parse('when added [bpmn:StartEvent]:\n  hold [bpmn:Task]'), 'Added', 'Added end');
     ir.paths[0].steps = units.length > 1 ? [{ t: 'fork', n: 0, src: '', branches: units.map((u) => [u]) }] : units;
+    ir.brought = was.brought;
     const unknown = {}, wrong = [...checkOutline(ir, list, unknown), ...misread(ir, was.held), ...placeholders(ir)];
     if (wrong.length) return { errors: wrong, ...(Object.keys(unknown).length ? { available: unknown } : {}) };
     const ids = new Set(was.ids), nodesOf = (s) => { for (const n of s.nodes.values()) { ids.add(n.id); if (n.scope) nodesOf(n.scope); } }; nodesOf(doc.root);
     Object.assign(ir, { held: new Map([...was.held, [LOOPS, { id: LOOPS, type: 'array' }]]), ids, inner: true });
     const more = await bind(ir); if (!more.length) more.push(...plan(ir)); if (!more.length) more.push(...await prepare(ir)); if (more.length) return { errors: more };
-    const src = emit(ir, {}, new Set()), done = await build(src);
+    const src = emit(ir, {}, new Set());
+    if (ir.unset?.length) return { errors: ir.unset.map((n) => { const k = b.lines.findIndex((l, i) => !b.refs[i] && new RegExp(`\\b${n}\\b`).test(l)); return `${k < 0 ? '' : `${at(k + 1)}: `}nothing sets "${n}". Use a value the process holds (${[...new Map([...was.held].map(([x, h]) => [h.id, x])).values(), ...new Set(old.filter((s) => s.t === 'loop').map((s) => s.item))].join(', ')}), or have a new step give it`; }) };
+    const done = await build(src);
     if (done.error) return { errors: [done.error] };
     for (const [s, c] of pairs) for (const k of ['_id', '_gate', '_when', 'says', 'label', 'cond']) if (c[k] !== undefined) s[k] = c[k];
     const d = dissect(done.source), take = (s, id) => { made.scopes.set(id, s); for (const n of s.nodes.values()) { made.nodes.set(n.id, n); if (n.scope) take(n.scope, n.id); } };
@@ -156,7 +159,7 @@ export async function change({ source, bpmn, text: sent, list, build, bind = asy
   const byName = new Map(everyone(b).filter((s) => s.label && !isJump(s) && !isNone(s)).map((s) => [s.label.toLowerCase(), idOf(s)]));
   const L0 = lower(a), L1 = lower(b, (x) => byName.get(x.trim().toLowerCase()) ?? null);
   // a way that went on at a step that is gone goes on at what came after it
-  const stay = new Set([...L1.values()].flatMap((sc) => [...sc.has.keys()]));
+  const stay = new Set([...L1].flatMap(([k, sc]) => [`${k}_end`, ...sc.has.keys()]));
   for (const [k, sc] of L1) for (const e of sc.edges) for (let i = 0; e.to && !stay.has(e.to) && i < 99; i++) e.to = L0.get(k)?.edges.find((x) => x.from === e.to)?.to;
   for (const s of now) if (isJump(s) && !b.refs[s.n - 1] && !byName.has(s.label.replace(/^continue at\s+/i, '').trim().toLowerCase())) errors.push(`${at(s.n)}: no step has that name`);
   if (errors.length) return { errors };

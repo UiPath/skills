@@ -1639,6 +1639,28 @@ test("a new step is put on its path, whose flow keeps its id and condition, and 
   assert.deepEqual([r.added, r.removed, r.says.added], [["writeANote"], [], ['"Write a note"']]);
 });
 
+test("new lines read only what the process holds, which a new person's step shows and doesn't ask for", async () => {
+  const said = async (sent, was = WAS) => { let src = ""; const r = await change({ source: was, bpmn: DRAWN, text: fill(TOLD, sent).text, list: normalize(EVERY), build: async (s) => { src = s; return { source: NOTE }; } }).catch(() => null); return { src, errors: r?.errors ?? [] }; };
+  const pay = "  Pay [bpmn:Task]  # @b", at = "if Fine? way 1, js: vars.total > 5:  # @g|f4";
+  assert.deepEqual((await said(`${at}\n  if onLeave is false:\n    write a note [bpmn:Task]\n${pay}`)).errors.map((e) => e.replace(/^line \d+ /, "")), ['"if onLeave is false:": nothing sets "onLeave". Use a value the process holds (total), or have a new step give it']);
+  const shows = /"id":"total","label":"Total","type":"number","direction":"input"/;
+  assert.match((await said(`${at}\n  ok = boss decides [Actions.HITL]\n    total\n    buttons: approve, reject\n  if ok is reject:\n    write a note [bpmn:Task]\n${pay}`)).src, shows);
+  const person = `${at}\n  ok = boss decides [Actions.HITL]\n    buttons: approve, reject\n  if ok is reject:\n    write a note [bpmn:Task]\n${pay}`;
+  assert.doesNotMatch((await said(person)).src, shows);
+  const starts = WAS.replace('{ id: "total", type: "number" },', '{ id: "total1", type: "number", direction: "input", name: "total" },\n    { id: "total", type: "number", elementId: "s" },').replace('{ name: "Start" }', '{ name: "Start", payload: { type: "BPMN.Variables", outputRows: [{ name: "total", type: "number", var: "total", source: "=vars.total1" }] } }');
+  assert.match((await said(person, starts)).src, shows, "what the start brings is shown without a word");
+});
+
+test("an if that is the last thing in a new group leads to the end of that group", async () => {
+  const flow = (a, b, more = "") => `    .sequenceFlow("${a}", "${b}"${more})`;
+  const built = ['export default bpmn("Added")', '  .startEvent("Event_start", { name: "Added" })', '  .subProcess("look", (sp) => {', '    sp.startEvent("look_start")', '    .exclusiveGateway("total9", { default: "k2" })', '    .plainTask("writeANote", { name: "Write a note" })', '    .exclusiveGateway("total9_join")', '    .endEvent("look_end")',
+    flow("look_start", "total9"), flow("total9", "writeANote", ', { condition: "=js:vars.total > 9" }'), flow("total9", "total9_join", ', { id: "k2" }'), flow("writeANote", "total9_join"), `${flow("total9_join", "look_end")};`, '  }, { name: "Look" })',
+    '  .endEvent("done", { name: "Added end" })', '  .sequenceFlow("Event_start", "look")', '  .sequenceFlow("look", "done")', "  .build();"].join("\n");
+  const r = await changed("Pay [bpmn:Task]  # @b\ngroup Look:\n  if total > 9:\n    write a note [bpmn:Task]", built);
+  assert.equal(r.errors, undefined, String(r.errors));
+  assert.equal(r.source.match(/sequenceFlow\("\w+", "look_end"/g)?.length, 2, r.source);
+});
+
 test("a step left out goes, and what led to it leads on to what came after it", async () => {
   const r = await changed("- Pay [bpmn:Task]  # @b");
   assert.deepEqual([r.errors, r.removed, r.says.removed], [undefined, ["b"], ['"Pay"']]);

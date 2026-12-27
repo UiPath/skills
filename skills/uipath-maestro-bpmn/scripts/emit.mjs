@@ -278,6 +278,8 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (held.has(name)) return;
     if (brought.has(name)) return;
     if (!named.has(name) && ir.events?.has(name)) { if (!vars.has(v(name)) || ir.arrive?.includes(name)) ir.openValues.push(`${name} (comes with "${ir.events.get(name)}")`); return declare(name); }
+    // what is added to a process has no start of its own, so nothing brings a value to it
+    if (ir.inner && !named.has(name)) { (ir.unset ??= []).push(name); return declare(name); }
     const by = here.find((s) => plain(s) && !s.takes.length) ?? here.find(plain) ?? ir.starts.find(plain);
     if (!named.has(name) && by) { if (!taken.has(v(name))) { input(name, [by]); if (taking.size || ir.doubtful?.includes(name)) untaken.push(name); else (ir.fromTheStart ??= []).push(name); } return; }
     declare(name);

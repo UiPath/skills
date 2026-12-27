@@ -2,10 +2,10 @@
 // that element; any other is new, and has the id `emit` gave it.
 import { parse, tree } from './outline.mjs';
 export const REF = /\s# @(\S+)\s*$/;
-export function outline(text) {
+export function outline(text, held) {
   const lines = text.replace(/\r/g, '').split('\n'), refs = lines.map((l) => REF.exec(l)?.[1] ?? null);
   // "continue at" and "nothing …" are steps to the parser
-  const o = parse(lines.map((l) => l.replace(REF, '').replace(/^(\s*continue at\s.*?)\s*$/i, '$1 [go:to]').replace(/^(\s*)(nothing (?:here|follows))\s*$/i, '$1$2 [bpmn:None]')).join('\n'));
+  const o = parse(lines.map((l) => l.replace(REF, '').replace(/^(\s*continue at\s.*?)\s*$/i, '$1 [go:to]').replace(/^(\s*)(nothing (?:here|follows))\s*$/i, '$1$2 [bpmn:None]')).join('\n'), held);
   const ir = tree(o, 'Changed'), split = (n) => (refs[n - 1] ?? '').split('|');
   // what each part of the tree is in the process it came from
   const mark = (list) => { for (const s of list) {
