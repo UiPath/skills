@@ -467,10 +467,13 @@ function unread(ir, every, held) {
   const local = language(every.filter((s) => s.t === 'task' && s.label).map((s) => s.label));
   for (const s of every) if (/^bpmn:(Service|Send)Task$/.test(s.pin ?? '')) { const x = /\b[A-Z][a-z]+[A-Z]\w*/.exec(s.label)?.[0] ?? (local === 'de' ? null : /(?<=\S\s)\p{Lu}\p{Ll}{2,}\p{L}*/u.exec(s.label)?.[0]); if (x) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): when ${x} is an app or a system, end the line with [Intsvc.ActivityExecution], and when it is a robot with [Orchestrator.StartJob], also when the user connects it later; else leave it`); }
   // "end" on one of the ways through a group ends the group alone, and the steps after it still run
-  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
-    const next = list[i + 1]; if (s.t !== 'block' || !next || next.t === 'end') return;
+  const leaves = (list, after) => list.forEach((s, i) => {
+    const next = list[i + 1] ?? after, inner = s.t === 'loop' || s.t === 'repeat' ? undefined : next;
+    for (const l of [s.steps, ...(s.branches ?? []), ...(s.arms ?? []).map((a) => a.steps), ...(s.handlers ?? []).map((h) => h.steps)]) if (l) leaves(l, inner);
+    if (s.t !== 'block' || !next || next.t === 'end') return;
     for (const k of flat(s.steps)) if (k.t === 'end' && k !== s.steps.at(-1) && k.pin === 'bpmn:EndEvent' && !k.error && k.label !== 'Done') (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only the group, and the process goes on with "${short(next.label ?? next.src ?? 'the next step')}". When everything ends here, write "stop everything"; when it goes on, leave it`);
   });
+  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere]) leaves(list);
   // a way out of a person's answer that only ends, while another one does something
   const answers = new Set(every.filter((s) => s.el?.id?.startsWith('Actions.HITL') && s.out).map((s) => s.out)), ends = (list) => list.every((s) => s.t === 'end' && s.el?.id === 'bpmn:EndEvent' && !s.error);
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {

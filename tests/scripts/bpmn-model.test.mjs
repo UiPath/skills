@@ -2338,6 +2338,8 @@ test("an end that only leaves its group is told, and one that ends the process i
   const told = (text) => { const b = build(`when order comes in [bpmn:StartEvent]:\n${text}  look at order ${T}\n`, EVERY); assert.equal(b.errors, undefined, String(b.errors)); return b.ir.openValues.some((x) => x.includes("ends only the group")); };
   assert.ok(told(`  group Changes:\n    buy food ${T}\n      on message order cancelled:\n        end: free cancellation\n`));
   assert.ok(told(`  group Calls:\n    repeat:\n      ok = clerk calls [Actions.HITL]\n      if ok:\n        end: talked\n      wait 1 day\n    until ok is false\n    note it ${T}\n`));
+  // the group is the last thing in an "if", and the steps after the "if" still run
+  assert.ok(told(`  take amount (number)\n  if amount > 80:\n    group Changes:\n      buy food ${T}\n        on message order cancelled:\n          end: free cancellation\n`));
   assert.ok(!told(`  group Changes:\n    buy food ${T}\n      on message order cancelled:\n        stop everything\n`));
   assert.ok(!told(`  group Changes:\n    buy food ${T}\n    on message order cancelled:\n      end: free cancellation\n`));
 });
