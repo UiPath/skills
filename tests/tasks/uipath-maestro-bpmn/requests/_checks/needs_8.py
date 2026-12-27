@@ -13,7 +13,7 @@ from .needs_2 import one
 from .needs_4 import shows
 from .needs_5 import waits
 from .needs_6 import both, looped
-from .needs_7 import HTTP, MAIL, bound, done, ends_waiting, field, named, rest, skips, tests, typed
+from .needs_7 import HTTP, MAIL, app, bound, comes_in, done, ends_waiting, field, named, rest, said, skips, tests, typed
 from .process import AI, APP, CALC, PERSON, ROBOT, io, on_day
 
 # Words of a step's name in another language than the Polish of the request.
@@ -26,10 +26,11 @@ def bankchange(q):
     call = named(q, hu, r"purchas|phone|\bcall")
     fi = rest(hu, call)
     ai = q.F(AI + "|^IXP")
-    log = q.F(r"^DataFabric") or q.F(APP, "bankchanges|fabric|record|log")
-    teams = rest(q.F(APP, "teams|unknown|don't know|not found|tell finance"), log)
-    sec = rest(q.F(APP, "security"), log, teams)
-    sap = rest(q.F(APP + "|" + ROBOT, "sap|supplier|bank|account"), log, teams, sec)
+    log = q.F(r"^DataFabric") or [i for i in app(q, "bankchanges|fabric|record|log") if not named(q, [i], r"\bsap\b")]
+    # an app step may only be called "Send message" or "Send email"
+    teams = rest(app(q, "teams|unknown|don't know|not found|tell finance|send .*message"), log)
+    sec = rest(app(q, "security|send email"), log, teams)
+    sap = rest(app(q, "sap|supplier|bank|account") + q.F(ROBOT, "sap|supplier|bank|account"), log, teams, sec)
     look = [i for i in named(q, sap, r"look|find|get\b|search|check|query|fetch|read|known") if not named(q, [i], "chang|updat")]
     change = rest(sap, look)
     return [
@@ -59,11 +60,11 @@ def exams(q):
     hu = q.F(PERSON)
     teacher = named(q, hu, "teacher")
     office = rest(hu, teacher)
-    ai = q.F(AI)
+    ai = typed(q, AI, r"\bagent\b")
     read = q.F("^IXP") + named(q, ai, "read|extract|scan")
     marks = rest(ai, read) or [i for i in ai if re.search("mark|score|grade", q.n[i]["name"], re.I)]
-    save = q.F(r"^DataFabric") or q.F(APP, "marks|fabric|save|store|table|record")
-    m = rest(q.F(APP, MAIL + "|student|pass|fail"), save)
+    save = q.F(r"^DataFabric") or app(q, "marks|fabric|save|store|table|record")
+    m = rest(app(q, MAIL + "|student|pass|fail"), save)
     decided = [f["a"] for f in g.flows if re.search(r"(?<!\d)(55|54)(?!\d)", f["cond"])]
     decided += [i for i in q.F(CALC) if re.search(r"(>=|&gt;=|<|&lt;)\s*55(?!\d)", q.n[i]["xml"])]
     return [
@@ -98,11 +99,11 @@ def _told(q, i, what):
 
 def dumping(q):
     g = q.g
-    ai = q.F(AI)
+    ai = typed(q, AI, r"\bagent\b")
     crew = q.F(PERSON)
     fire = typed(q, HTTP, "fire|brigade|incident") or q.F(APP + "|" + ROBOT, "fire|brigade")
-    boss = rest(q.F(APP, "teams|supervisor"), fire)
-    m = rest(q.F(APP, MAIL + "|clear|report"), fire, boss)
+    boss = rest(app(q, "teams|supervisor"), fire)
+    m = rest(app(q, MAIL + "|clear|report"), fire, boss)
     inp = io(q, "input").lower()
     t3 = [t for t in q.t(3) if set(boss) & g.after(t)]
     ax = " ".join(q.n[i]["xml"] for i in ai)
@@ -133,8 +134,8 @@ def supplier(q):
     hu = q.F(PERSON)
     legal = named(q, hu, "legal")
     money = rest(hu, legal)
-    sign = [i for i in q.F(APP, "docusign|contract") if not named(q, [i], "buyer|not signed|unsigned")]
-    m = rest(q.F(APP, MAIL + "|buyer"), sign, vat)
+    sign = [i for i in app(q, "docusign|contract") if not named(q, [i], "buyer|not signed|unsigned")]
+    m = rest(app(q, MAIL + "|buyer"), sign, vat)
     sap = rest(q.F(APP + "|" + ROBOT, r"\bsap\b|create"), sign, m)
     signed = waits(q)
     t14 = [t for t in q.t(14) if set(m) & g.after(t)]
@@ -170,10 +171,10 @@ def taller(q):
     hu = q.F(PERSON)
     look = named(q, hu, "revis|inspec|diagn")
     phone = rest(named(q, hu, "llam|recep|tel[eé]f|call|phone"), look)
-    fix = rest(hu, look, phone)
-    pay = q.F(APP, "stripe|cobr|pago|charge")
-    quote = rest(q.F(APP, "presup|cotiz|quote"), pay)
-    m = rest(q.F(APP, "recog|list[oa]|avis|correo|mail|notif|enviar|collect|ready"), pay, quote)
+    fix = rest(hu, look, phone) or rest(said(q, "mec[aá]nico.*repar"), look, phone)
+    pay = app(q, "stripe|cobr|pago|charge")
+    quote = rest(app(q, "presup|cotiz|quote"), pay)
+    m = rest(app(q, "recog|list[oa]|avis|correo|mail|notif|enviar|collect|ready"), pay, quote)
     answer = waits(q)
     t1 = [t for t in q.t(1) if set(phone) & g.after(t)]
     inp = io(q, "input").lower()
@@ -206,10 +207,10 @@ def taller(q):
 def lekcje(q):
     g = q.g
     hu = q.F(PERSON)
-    office = named(q, hu, "biur|nowy termin|umów|umaw|office|reschedul")
+    office = named(q, hu, "biur|nowy termin|umów|umaw|office|reschedul") or said(q, "biur")
     people = rest(hu, office)
-    sheet = q.F(APP, "arkusz|sheet|pobierz|lista|listę|odczyt|get|read")
-    m = rest(q.F(APP, "mail|wyślij|powiadom|przepro|uczni|zapyta|zapytan|poinformuj|student|apolog|tell"), sheet)
+    sheet = app(q, "arkusz|sheet|pobierz|lista|listę|odczyt|get|read")
+    m = rest(app(q, "mail|wyślij|powiadom|przepro|uczni|zapyta|zapytan|poinformuj|student|apolog|tell"), sheet)
     answer = waits(q)
     asked = people or [i for i in m if looped(q, i)]
     given = people or answer
@@ -255,11 +256,11 @@ def _stops_asking(q, asked, given, stages):
 def lifts(q):
     g = q.g
     hu = q.F(PERSON)
-    rob = q.F(ROBOT)
-    teams = q.F(APP, "teams|team lead")
-    firm = rest(q.F(APP, "repair|firm"), teams)
-    last = rest(q.F(APP, "building|manager|summary|overview|report|result"), teams, firm)
-    get = rest(q.F(APP, "lift|fabric|get|read|list"), teams, firm, last)
+    rob = typed(q, ROBOT, r"\brobot\b|(Block|Order)Card|LiftControl")
+    teams = app(q, "teams|team lead")
+    firm = rest(app(q, "repair|firm"), teams)
+    last = rest(app(q, "building|manager|summary|overview|report|result"), teams, firm)
+    get = rest(app(q, "lift|fabric|get|read|list"), teams, firm, last)
     last = [i for i in last if not set(hu) & g.after(i) or looped(q, i)]
     get = get or [i for i in q.F(APP) if hu and set(hu) & g.after(i) and not looped(q, i)]
     t5 = [t for t in q.t(5) if set(teams) & g.after(t)]
@@ -290,21 +291,22 @@ def tender(q):
     g = q.g
     hu = q.F(PERSON)
     board = named(q, hu, "board|pick|choos|select")
-    lead = rest(hu, board)
-    ai = q.F(AI)
+    lead = [i for i in rest(hu, board) if not any(i in g.e.get(s, ()) for s in g.starts)]
+    ai = typed(q, AI, r"\bagent\b")
     offer = waits(q)
-    sign = q.F(APP, "docusign|contract")
-    m = rest(q.F(APP, MAIL + "|invit|request|ask|company|companies|reject|regret|lost|offer"), sign)
+    sign = app(q, "docusign|contract")
+    m = rest(app(q, MAIL + "|invit|request|ask|company|companies|reject|regret|lost|offer"), sign)
     lost = [i for i in m if board and i in g.after(board)]
     ask = rest(m, lost)
+    collect = [i for i in app(q, "mail|offer|read|get|inbox") if i in g.after(ask)]  # or reads the mailbox once the date has passed
     dates = [t for t in q.timers if q.from_date(t)]
-    inp = io(q, "input").lower()
+    inp = comes_in(q)
     loops = lambda i: [u for u in [i, *g.up(i)] if q.n[u]["loop"]]
     few = tests(q).replace("&gt;", ">").replace("&lt;", "<")
     return [
         ("e", "the form starts it", q.called()),
         ("e", "the companies get an email", bool(ask)),
-        ("e", "waits for the offers themselves", bool(offer)),
+        ("e", "waits for the offers themselves, or reads them on the closing date", bool(offer) or bool(dates) and bool(set(collect) & g.after(dates))),
         ("e", "an agent reads the offers", bool(ai)),
         ("e", "the project manager gets a task", bool(lead)),
         ("e", "the board gets a task", bool(board)),
@@ -312,8 +314,8 @@ def tender(q):
         ("e", "the others get an email", bool(lost)),
         one(q),
         ("b", "description, closing date and companies come in", all(re.search(w, inp) for w in ("descr|work|project", "clos|date|deadline", "compan|supplier|bidder|vendor"))),
-        ("b", "all companies are emailed at once", bool(ask) and all(looped(q, i) and all(q.n[u]["loop"] == "par" for u in loops(i)) for i in ask)),
-        ("b", "the closing date ends the waiting", bool(offer and dates) and any(ends_waiting(q, t, w) or both(g, [t], [w]) for t in dates for w in offer)),
+        ("b", "all companies are emailed at once", bool(ask) and all((looped(q, i) or named(q, [i], "all|compan(ies)|every|each")) and all(q.n[u]["loop"] == "par" for u in loops(i)) for i in ask)),
+        ("b", "the closing date ends the waiting", bool(dates and board) and (any(ends_waiting(q, t, w) or both(g, [t], [w]) for t in dates for w in offer) or g.always(dates, board))),
         ("b", "fewer than three, so not at three", bool(re.search(r"(<(?!=)|>=)\s*3(?!\d)|(<=|>(?!=))\s*2(?!\d)", few)) and bool(lead and board) and bool(set(board) & g.reach(g.starts, lead))),
         ("b", "the project manager can stop it or go on", bool(lead and board) and bool(set(board) & g.after(lead)) and bool(set(g.ends()) & g.after(lead, board))),
         ("b", "the contract waits for the board", bool(board and sign) and g.always(board, sign)),

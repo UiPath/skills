@@ -42,10 +42,11 @@ KINDS = (
 )
 CONNECTOR_EVENT = " (Wait for connector, not bound)"
 # A step nobody could connect or decide on yet says so behind its name, such as "(uipath-xero-xero / create-bill, unresolved)".
-OPEN = re.compile(r"\([^)]*(unresolved|not [^)]*\byet|\bno [^)]*(connector|connection|process|model|system))", re.I)
-APP_OPEN = re.compile(r"\([^)]*(unresolved|connector)", re.I)
+OPEN = re.compile(r"\bunresolved\b|\([^)]*(not [^)]*\byet|\bno [^)]*(connector|connection|process|model|system))", re.I)
+APP_OPEN = re.compile(r"\bunresolved\b|\([^)]*connector", re.I)
 OPEN_KINDS = (
     (r"\([^)]*(\bIXP\b|document (understanding|extraction))", "IXP.DocumentExtraction"),
+    (r"\brobot\b.*\bunresolved\b", "Orchestrator.StartJob"),
     (r"\([^)]*uipath-crewai|\([^)]*external agent", "Intsvc.AsyncExecution"),
 )
 
@@ -98,6 +99,7 @@ class Graph:
     """
 
     def __init__(self, path: Path, lenient: bool = False):
+        self.lenient = lenient
         self.xml = path.read_text(encoding="utf-8")
         root = ET.fromstring(self.xml)
         self.n: dict[str, dict] = {}
