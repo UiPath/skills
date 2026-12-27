@@ -278,10 +278,12 @@ const TELLS = /^(tell|inform|remind|nudge|notify|alert|e-?mail|escalate)\s/i, SE
 const MAIL = /(?<!\p{L})(e-?mails?|correo|courriel|sms|slack)(?!\p{L})/iu;
 export function placeholders(ir) {
   const tasks = all(ir).filter((s) => s.t === 'task'), unsent = tasks.filter((s) => (/^bpmn:(Manual)?Task$/.test(s.pin) && TELLS.test(s.label)) || (s.pin === 'bpmn:Task' && SENDS.test(s.label)) || (s.pin === 'bpmn:IntermediateThrowEvent' && [TELLS, SENDS, MAIL].some((x) => x.test(s.label))) || (s.pin === 'bpmn:SendTask' && MAIL.test(s.label)));
+  const mailed = tasks.filter((s) => s.pin === 'Maestro.SendMessageEvent' && MAIL.test(s.label)), reads = tasks.filter((s) => s.pin === 'Orchestrator.BusinessRules' && /\b(messages?|free text|text|e-?mails?|repl(y|ies)|letters?|comments?|complaints?)\b(?!\s+(address|domain|type|kind|length|count|size|format|id))/i.test(s.label));
   const boxes = tasks.filter((s) => s.pin === 'bpmn:Task' && !unsent.includes(s)), sure = boxes.filter((s) => SYSTEM.test(s.label)), rest = boxes.filter((s) => !sure.includes(s));
   // a start at a time of its own is a schedule, and the user is asked for the time
-  const timed = ir.starts.filter((s) => s.pin === 'bpmn:StartEvent' && /^(on|every|each)\s+(?:\S+\s+){0,3}?\S*(days?|weeks?|months?|mornings?|evenings?|nights?)$/i.test(s.trigger ?? '')).map((s) => `line ${s.n} "${s.src}": this starts by the calendar, so end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition]. Write only the days and the time the request gives: the user is asked for the rest`);
-  return [...timed, ...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later, or [Actions.HITL] when that person does something the process waits for${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person hands over or sends' : ''}`), ...systems(sure, rest)];
+  const timed = ir.starts.filter((s) => s.pin === 'bpmn:StartEvent' && /^((on|every|each)\s+(?:\S+\s+){0,3}?\S*(days?|weeks?|months?|mornings?|evenings?|nights?)|(?:\S+\s+){0,3}?\S*(day|week|weekend|month|quarter|year|morning|evening|night)\s+(begins?|starts?|arrives?|comes?|ends?|is here|dawns))$/i.test(s.trigger ?? '')).map((s) => `line ${s.n} "${s.src}": this starts by the calendar, so end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition]. Write only the days and the time the request gives: the user is asked for the rest`);
+  return [...timed, ...mailed.map((s) => `line ${s.n} "${s.src}": [${s.pin}] only reaches another Maestro process, so no email goes out. End the line with [Intsvc.ActivityExecution], also when the user picks the app later`),
+    ...reads.map((s) => `line ${s.n} "${s.src}": business rules compare values and can't read what somebody wrote. End the line with [Orchestrator.StartAgentJob], or [Actions.HITL] when a person reads it. When the rules do look at a value, name that value in the line`), ...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later, or [Actions.HITL] when that person does something the process waits for${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person hands over or sends' : ''}`), ...systems(sure, rest)];
 }
 function systems(sure, rest) {
   return sure.map((s, k) => `line ${s.n} "${s.src}": a system does this, so end the line with the element that does it, also when the user connects it later; bpmn:ServiceTask only when no element fits${!k && rest.length ? `. Look at these again too: ${rest.map((x) => `"${x.label}"`).join(', ')}` : ''}`);
@@ -386,6 +388,19 @@ function unread(ir, every, held) {
     if (s.t === 'task' && s.el?.id?.startsWith('Actions.HITL') && (s.out || s.el.id.endsWith('|quick')) && (!list[i + 1] || list[i + 1].t === 'end') && !setsOf(s).some((n) => read.has(n.split('.')[0]))) (ir.onlyEnds ??= []).push(`${s.label} (line ${s.n}): nothing uses what the person answers`);
   });
   for (const s of every) if (s.pin === 'bpmn:ManualTask') (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): the process tells nobody to do this and goes straight on. When the person hears of it from this process, end the line with [Actions.HITL]; when they already know to do it, leave it`);
+  // a person who gets hold of something gives it to the process only through "ask"
+  for (const s of every) if (s.t === 'task' && isForm(s) && !setsOf(s).length && /^(?:\S+\s+){0,4}?(collects?|gets?|gathers?|obtains?|provides?|enters?|finds?|uploads?|looks? up|fills? in)\s+\S/i.test(s.label)) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): nothing of this comes back to the process. When a later step needs it, or it has to be kept, add "ask <name>" under it, as "ask passport copy (file)"; else leave it`);
+  // "end" in a "for each" is the end of one round, and a "no" often means more than that
+  const answered = new Set(every.filter((s) => isForm(s) && s.out).map((s) => s.out));
+  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
+    if (s.t !== 'loop') return;
+    const next = list[i + 1], inside = (steps, asked) => steps.forEach((k) => {
+      if (k.t === 'end' && asked && !k.label.toLowerCase().split(/\W+/).includes(String(s.item).toLowerCase()) && k.pin === 'bpmn:EndEvent' && !k.error) (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only this round, and the other items still have their turn${next ? `, and then comes "${short(next.label ?? next.src ?? 'the next step')}"` : ''}. When everything ends here, write "stop everything"; when only this item is done, leave it`);
+      for (const a of k.arms ?? []) inside(a.steps, asked || (!!a.kw && (s.sequential || readsOf({ arms: k.arms }).some((n) => answered.has(n.split('.')[0])))));
+      if (k.t === 'repeat') inside(k.steps, asked);
+    });
+    inside(s.steps, false);
+  });
   // a name such as BankUpload or Kronos in a step nobody chose an action for: the robot or the app is known
   const local = language(every.filter((s) => s.t === 'task' && s.label).map((s) => s.label));
   for (const s of every) if (/^bpmn:(Service|Send)Task$/.test(s.pin ?? '')) { const x = /\b[A-Z][a-z]+[A-Z]\w*/.exec(s.label)?.[0] ?? (local === 'de' ? null : /(?<=\S\s)\p{Lu}\p{Ll}{2,}\p{L}*/u.exec(s.label)?.[0]); if (x) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): when ${x} is an app or a system, end the line with [Intsvc.ActivityExecution], and when it is a robot with [Orchestrator.StartJob], also when the user connects it later; else leave it`); }
