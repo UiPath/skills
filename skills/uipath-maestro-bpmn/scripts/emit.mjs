@@ -219,7 +219,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   for (const s of all(ir)) if (s.t === 'set' && !types.has(s.out)) { const x = s.values[0].value, t = x.type ?? (/^[[{]/.test(x.js ?? '') ? (x.js[0] === '[' ? 'array' : 'object') : null) ?? (x.name ? types.get(x.name) : x.parts ? 'string' : x.lit == null ? undefined : Array.isArray(x.lit) ? 'array' : typeof x.lit); if (t) types.set(s.out, t); }
   for (const s of all(ir)) if (s.t === 'set') { const x = s.values[0].value.name; if (x && !x.includes('.') && !types.has(x) && types.has(s.out)) types.set(x, types.get(s.out)); }
   for (const s of all(ir)) for (const c of [s.cond, ...(s.arms ?? []).map((a) => a.cond)]) for (const p of c?.parts ?? []) if (/^[<>]=?$/.test(p.op) && p.rhs[0] === '"' && types.get(JSON.parse(p.rhs)) === 'number' && !types.has(p.lhs)) types.set(p.lhs, 'number');
-  for (const s of all(ir)) for (const x of s.gives ?? []) if (!types.has(x.from)) types.set(x.from, types.get(x.of) === 'array' ? 'json' : types.get(x.of) ?? 'json');
+  for (const s of all(ir)) for (const x of s.gives ?? []) if (!types.has(x.from)) types.set(x.from, types.get(x.of) === 'array' ? 'any' : types.get(x.of) ?? 'any');
   // An error is caught under the name it is raised with: "on error contract rejected" is "fail: Contract rejected".
   const raised = new Map(all(ir).filter((s) => s.t === 'end' && s.target?.def === 'bpmn:ErrorEventDefinition').map((s) => [s.label.toLowerCase(), s.label]).reverse());
   for (const s of all(ir)) { if (s.t === 'end' && raised.has(s.label.toLowerCase()) && s.target?.def === 'bpmn:ErrorEventDefinition') s.label = raised.get(s.label.toLowerCase()); if (s.code) s.code = raised.get(short(s.code).toLowerCase()) ?? s.code; }

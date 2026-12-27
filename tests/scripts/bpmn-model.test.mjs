@@ -2451,7 +2451,7 @@ test("a field a person fills in is read from the form in a calculation too, not 
 test("something added to a list is one more in it", () => {
   const s = (each) => build(`when run starts [bpmn:StartEvent]:\n  take xs (list)\n  found = []\n  sum = 0\n  for each x in xs${each}:\n    clerk checks it [Actions.HITL]\n    found = found + x\n    sum = sum + x.pay\n    names = names + x.name\n`.replace("  sum = 0", "  sum = 0\n  names = []"), EVERY).source;
   assert.match(s(", one at a time"), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), iterator\[0\]\.item\]"/); assert.match(s(", one at a time"), /"sum": "=js:\(vars\.sum \|\| 0\) \+ iterator\[0\]\.item\.pay"/);
-  assert.match(s(""), /\.var\("namesItem", "json"\)/); assert.match(s(""), /\.var\("sumItem", "number"\)/);
+  assert.match(s(""), /\.var\("namesItem", "any"\)/); assert.match(s(""), /\.var\("sumItem", "number"\)/);
   assert.match(s(""), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), \.\.\.\(vars\.foundItems \|\| \[\]\)\.filter\(\(x\) => x != null\)\]"/); assert.match(s(""), /\.var\("foundItem", "object"\)/);
 });
 
