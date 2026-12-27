@@ -65,7 +65,7 @@ const checked = await run(['maestro', 'bpmn', 'check', edited, '--source', '--ba
 const open = [...ir.unbound.map((n) => n.id), ...steps.filter((s) => s.el && blank(s.el, s.target) && !done(s)).map((s) => s._id), ...steps.filter((s) => s.missing).map((s) => s._id)], left = (d) => open.some((x) => d.NodeId === x || (!d.NodeId && d.Message?.includes(`"${x}"`)));
 // a way whose end moved counts as edited: no condition now was no condition then
 const bad = (checked.data?.Diagnostics ?? []).filter((d) => d.Level === 'error' && d.Origin !== 'pre-existing' && !(d.Code === 'MISSING_CONDITION_EXPRESSION' && r.led.includes(d.NodeId)) && !left(d));
-if (!checked.ok && (bad.length || !checked.data?.Diagnostics)) fail('Check', 'Check failed. Nothing was changed.', { detail: bad.length ? bad : checked.detail });
+if (!checked.ok && (bad.length || !checked.data?.Diagnostics)) fail('Check', 'Check failed. Nothing was changed.', { detail: bad.length ? bad.map((d) => { const l = d.NodeId && whole.text.split('\n').find((x) => x.includes(`# @${d.NodeId}`)); return l ? { ...d, Line: l.trim() } : d; }) : checked.detail });
 
 const last = join(temp, 'last.bpmn'), next = join(temp, 'next.bpmn'); copyFileSync(bpmn, last); note(bpmn);
 const act = (args) => run(['maestro', 'bpmn', ...args, '--output', 'json'], cwd);

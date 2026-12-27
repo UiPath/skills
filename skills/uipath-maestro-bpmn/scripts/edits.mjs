@@ -22,7 +22,7 @@ export function fill(before, sent) {
     const out = raw.filter((l) => /^\s*-\s/.test(l)), part = raw.filter((l) => !out.includes(l)), anchors = part.filter(known);
     if (!raw.length) continue;
     // `keep` is what stands under a line that goes and is named elsewhere in what was sent
-    const cut = (i) => { const to = under(i); lines.splice(i, to - i, ...lines.slice(i + 1, to).filter((l) => part.some((p) => id(p) && id(p) === id(l)))); };
+    const cut = (i) => { const to = under(i); lines.splice(i, to - i, ...lines.slice(i + 1, to).filter((l) => all.has(id(l)))); };
     for (const l of out) { const i = id(l) ? find(id(l)) : lines.findIndex((x) => x.replace(REF, '').trim() === l.replace(/^\s*-\s+/, '').replace(REF, '').trim()); if (i < 0) errors.push(`"${l.trim()}": no such line in this process`); else if (part.length === 0 || !all.has(id(lines[i]))) cut(i); }
     if (!part.length) continue;
     if (!anchors.length) { errors.push(`"${part[0].trim()}": begin and end each part with a line of the process that stays, with its "# @…"`); continue; }
@@ -39,7 +39,14 @@ export function fill(before, sent) {
     const by = ind(put[last]) - ind(lines[to]), kids = (!closed && id(lines[to]) === id(put[last]) ? lines.slice(to + 1, under(to)) : []).filter((l) => !here.has(id(l)) || jump(l)).map((l) => ' '.repeat(Math.max(0, ind(l) + by)) + l.trim()), deeper = tail.length && ind(tail[0]) > ind(put[last]);
     const left = new Set(); for (const x of here) { const i = find(x); if (i >= 0 && (i < from || i >= under(to))) for (let j = i; j < under(i); j++) left.add(j); }
     const stays = (l, i) => !left.has(i), head = lines.slice(0, from).filter(stays), end = lines.filter((l, i) => i >= under(to) && !left.has(i));
-    lines = [...head, ...put.slice(0, last + 1), ...(deeper ? [...tail, ...kids] : [...kids, ...tail]), ...end];
+    // a way whose steps, up to its end, were all put elsewhere still leads to them
+    const way = (l) => /^\s*(?:if|else)\b.*:/i.test(l), bereft = new Map();
+    for (const x of left) if (way(lines[x]) === false && /^\s*end\b/i.test(lines[x])) {
+      let h = x; while (h >= 0 && (h === x || ind(lines[h]) >= ind(lines[x]))) h--;
+      if (h >= 0 && way(lines[h]) && stays(lines[h], h) && (h < from || h >= under(to)) && lines.slice(h + 1, under(h)).every((_, i) => left.has(h + 1 + i))) bereft.set(lines[h], `${' '.repeat(ind(lines[h + 1]))}continue at ${lines[h + 1].replace(REF, '').replace(/\s*\[[^\]]*\]\s*$/, '').trim()}  # @${id(lines[h + 1])}`);
+    }
+    const still = (part) => part.flatMap((l) => (bereft.has(l) ? [l, bereft.get(l)] : [l]));
+    lines = [...still(head), ...put.slice(0, last + 1), ...(deeper ? [...tail, ...kids] : [...kids, ...tail]), ...still(end)];
   }
   return errors.length ? { errors } : { text: `${lines.join('\n')}\n` };
 }
@@ -50,11 +57,14 @@ const everyone = (t) => { const out = []; const go = (list) => { for (const s of
 function fresh(steps) {
   const pairs = [], kept = (s) => ({ t: 'task', n: s.n, src: s.src, label: 'Kept step', text: 'Kept step', pin: 'bpmn:Task', at: 'step', ref: idOf(s), handlers: [] });
   const copy = (s, more) => { const c = { ...s, ...more }; pairs.push([s, c]); return c; };
+  // a way that only goes on elsewhere has no step of its own, and nothing is built from a decision with only such ways
+  const way = (a, steps) => (steps.length ? steps : [{ ...kept(a), ref: undefined }]);
   const conv = (s) => {
     if (isJump(s) || isNone(s)) return [];
     if (s.ref) { const inner = units([s]); return [kept(s), ...(inner.length ? [{ t: 'fork', n: s.n, src: s.src, branches: inner.map((u) => [u]) }] : [])]; }
     const list = (l) => { const x = l.flatMap(conv); return x; };
-    return [copy(s, { ...(s.steps ? { steps: list(s.steps) } : {}), ...(s.branches ? { branches: s.branches.map(list) } : {}), ...(s.arms ? { arms: s.arms.map((a) => copy(a, { steps: list(a.steps) })) } : {}), ...(s.handlers ? { handlers: s.handlers.map((h) => copy(h, { steps: list(h.steps) })) } : {}) })];
+    const arm = (a) => (s.t === 'choose' ? way(a, list(a.steps)) : list(a.steps));
+    return [copy(s, { ...(s.steps ? { steps: list(s.steps) } : {}), ...(s.branches ? { branches: s.branches.map(list) } : {}), ...(s.arms ? { arms: s.arms.map((a) => copy(a, { steps: arm(a) })) } : {}), ...(s.handlers ? { handlers: s.handlers.map((h) => copy(h, { steps: list(h.steps) })) } : {}) })];
   };
   function units(list) {
     const out = [];
@@ -65,7 +75,7 @@ function fresh(steps) {
       if (own.length) out.push({ ...kept(s), handlers: own.map((h) => copy(h, { steps: h.steps.flatMap(conv) })) });
       for (const h of s.handlers ?? []) if (h.ref) out.push(...units(h.steps));
       const arms = (s.arms ?? []).filter((a) => s.t === 'choose' && (!a.flow || a.changed) && a.kw !== 'else');
-      if (arms.length) out.push({ t: 'choose', n: s.n, src: s.src, arms: arms.map((a, i) => copy(a, { kw: i ? 'else if' : 'if', steps: a.flow ? [] : a.steps.flatMap(conv) })) });
+      if (arms.length) out.push({ t: 'choose', n: s.n, src: s.src, arms: arms.map((a, i) => copy(a, { kw: i ? 'else if' : 'if', steps: way(a, a.flow ? [] : a.steps.flatMap(conv)) })) });
       for (const a of s.arms ?? []) { if (s.t === 'race' && !a.ref) { out.push({ t: 'race', n: s.n, src: s.src, arms: [copy(a, { steps: a.steps.flatMap(conv) }), { ...a, n: a.n, steps: [], event: '1 day', timer: 'P1D', pin: 'bpmn:IntermediateCatchEvent|bpmn:TimerEventDefinition' }] }); continue; } if (s.t !== 'choose' || (a.flow || a.kw === 'else')) out.push(...units(a.steps)); }
       for (const b of s.branches ?? []) out.push(...units(b));
       if (s.steps) { const inner = units(s.steps); if (inner.length) out.push(...(s.t === 'loop' ? [{ t: 'loop', n: s.n, src: s.src, item: s.item, list: LOOPS, sequential: s.sequential, label: 'Kept loop', ref: s.ref, handlers: [], steps: [{ t: 'fork', n: s.n, src: s.src, branches: inner.map((u) => [u]) }] }] : inner)); }
@@ -81,9 +91,21 @@ function named(before, sent) {
   return sent.split('\n').map((l) => { const k = id(l) || !l.trim() ? -1 : gone.findIndex((g) => bare(g) === l.trim()); return k < 0 ? l : `${l.trimEnd()}  # @${id(gone.splice(k, 1)[0])}`; }).join('\n');
 }
 
+// "Mark as rejected [BPMN.Variables]" with values under it is how the process shows a step that sets them; a new one is only its values.
+function plainSets(text) {
+  const out = []; let from = -1; // how far in such a step stands, while its values follow
+  for (const l of text.split('\n')) {
+    const ind = /^\s*/.exec(l)[0].length;
+    if (from >= 0 && l.trim() && ind <= from) from = -1;
+    if (/\[BPMN\.Variables\]\s*$/.test(l) && !/^\s*(?:when|on|end)\b/i.test(l)) { from = ind; out.push(l); continue; }
+    if (from >= 0 && /^\s*\w+\s*=[^=]/.test(l)) { if (/\[BPMN\.Variables\]\s*$/.test(out.at(-1))) out.pop(); out.push(' '.repeat(from) + l.trim()); } else out.push(l);
+  }
+  return out.join('\n');
+}
+
 // `build(source)` compiles a process and gives it back decompiled. Returns { source, added, removed, moved, ir } or { errors }.
 export async function change({ source, bpmn, text: sent, list, build, bind = async () => [], prepare = async () => [] }) {
-  const p = mine(source, bpmn), before = read(p).text, a = outline(before), text = named(before, sent), b = outline(text), errors = [...b.errors], was = scan(source), doc = dissect(source);
+  const p = mine(source, bpmn), before = read(p).text, a = outline(before), text = plainSets(named(before, sent)), b = outline(text), errors = [...b.errors], was = scan(source), doc = dissect(source);
   const at = (n) => `line ${n} "${b.lines[n - 1]?.replace(/\s*# @.*$/, '').trim()}"`;
   const known = new Map(); a.refs.forEach((r, i) => r && known.set(r, a.lines[i].replace(/\s*# @.*$/, '').trim()));
   const seen = new Set();
@@ -105,6 +127,8 @@ export async function change({ source, bpmn, text: sent, list, build, bind = asy
     // a wait whose time reads differently is a new one; one that only got another name is not
     if (s.t === 'task' && changed(s.n) && /TimerEventDefinition/.test(s.pin)) { const time = TIME.exec(bare(a, o.n))?.[0]; if (time && !bare(b, s.n).includes(time)) { anew(s); continue; } }
     if (s.t === 'repeat') { if (o.until !== s.until) anew(s); continue; }
+    // its steps were put under other lines, so it would decide nothing
+    if (s.t === 'choose' && !s.arms.some((x) => x.steps.length) && o.arms.some((x) => x.steps.length)) errors.push(`${at(s.n)}: nothing is left under this decision, since its steps are under new lines now. Send it with its "# @…" in place of the new decision, and put only what is new under it`);
     if (s.t === 'choose' || s.t === 'race' || s.t === 'fork') continue;
     if (changed(s.n)) { if (s.t === 'loop') errors.push(`${at(s.n)}: what this goes over ${hand}`); else names.push([s.ref, s.label.replace(TIMED, '')]); }
     if (s.t === 'task' && ['values', 'sets', 'shows', 'asks', 'picks', 'script', 'retry'].some((k) => s[k]?.length ?? s[k])) errors.push(`${at(s.n)}: what a step that is there is set to do ${hand}. To build it anew instead, leave the "# @…" off its line`);

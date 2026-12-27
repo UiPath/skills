@@ -1603,6 +1603,21 @@ test("only the part that changes is sent, and the rest of the process is filled 
   assert.match(at("Note [bpmn:Task]")[0], /begin and end each part with a line of the process that stays/);
 });
 
+test("steps used under a new line still end the way they were on, and a decision left with nothing is refused by its line", async () => {
+  const two = `if ok:  # @g|f4\n  Pay [bpmn:Task]  # @b\n  end: Paid [bpmn:EndEvent]  # @p\nelse:  # @f3\n  Reject [bpmn:Task]  # @r\n  end: Rejected [bpmn:EndEvent]  # @e\n`;
+  const text = fill(two, "if ok:  # @g|f4\n  if boss says no:\n    Reject [bpmn:Task]  # @r\n    end: Rejected [bpmn:EndEvent]  # @e\n  Pay [bpmn:Task]  # @b").text;
+  assert.match(text, /else: {2}# @f3\n {2}continue at Reject {2}# @r\n$/); assert.equal(text.match(/^\s*Reject /gm).length, 1);
+  assert.match((await changed("if total is over 5:\n  Pay [bpmn:Task]  # @b\nend: End [bpmn:EndEvent]  # @e", NOTE)).errors?.[0] ?? "", /^line \d+ "if Fine\? way 1.*nothing is left under this decision/);
+});
+
+test("ways that only go on elsewhere, and a new step that sets values as the process shows it, are built", async () => {
+  let src = ""; const go = (sent) => change({ source: WAS, bpmn: DRAWN, text: fill(TOLD, sent).text, list: normalize(EVERY), build: async (s) => { src = s; return { source: NOTE }; } }).catch(() => null);
+  await go("if Fine? way 1, js: vars.total > 5:  # @g|f4\n  if total > 100:\n    continue at End\n  Pay [bpmn:Task]  # @b");
+  assert.match(src, /when: "=js:vars\.total > 100"[^\n]*\n\s*\.plainTask\("keptStep/, "a way with no step of its own is held open while the rest is built");
+  await go("if Fine? way 1, js: vars.total > 5:  # @g|f4\n  Mark it [BPMN.Variables]\n    state = \"new\"\n  Pay [bpmn:Task]  # @b");
+  assert.match(src, /set: \{ "state": "new" \}/);
+});
+
 test("a new step is put on its path, whose flow keeps its id and condition, and nothing else changes", async () => {
   const r = await changed("if Fine? way 1, js: vars.total > 5:  # @g|f4\n  write a note [bpmn:Task]\n  Pay [bpmn:Task]  # @b", NOTE);
   assert.equal(r.errors, undefined);
