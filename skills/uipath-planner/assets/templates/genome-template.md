@@ -17,7 +17,7 @@
 | Status | |
 |---|---|
 | Written from | {the request of YYYY-MM-DD and the path of each of its files; or {framework} {version}, {export or project}, {date}: `{path}`; other documents, each with what it settled} |
-| Approved | {"not yet", or YYYY-MM-DD by {role}} |
+| Approved | {"not yet", until the user says yes to the approval message; then YYYY-MM-DD by {role}} |
 | Built | {"not yet", or YYYY-MM-DD, version, `{path to the projects}`, decisions up to D{n}} |
 | Deployed | {"nowhere", or version, folder, since YYYY-MM-DD, and how that is known} |
 | Lists | {"written by the build", then the paths of `open-items.md` and `live-checks.md`} |
