@@ -9,7 +9,7 @@ reports it Valid. The request is all computation, so no step can lack a resource
 A wired step has a script, a bound action, or an assignment
 (`.task(id, { set })`, which a build may use to compute a value with no script).
 
-Usage: check_draft_word_build.py <ProjectName>
+Usage: check_draft_project_built.py <ProjectName>
 """
 
 import json

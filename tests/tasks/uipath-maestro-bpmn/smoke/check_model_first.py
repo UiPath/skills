@@ -2,11 +2,11 @@
 """Grade the shape of a process shown before it is built: real control flow, no wiring.
 
 A step is a typed element with nothing bound (the skill's Model step) or a bare
-``bpmn:task`` box (a skeleton built by hand, when Model's script cannot run).
+``bpmn:task`` box (a model built by hand, when Model's script cannot run).
 A person's quick form, a script and a plain box that sets a value belong to the
 drawing, so it may hold them: none of them uses anything on the tenant.
 
-Usage: check_draft_skeleton.py <ProjectName> [--timer-start] [--multi-instance] [--fork-exits-safe]
+Usage: check_model_first.py <ProjectName> [--timer-start] [--multi-instance] [--fork-exits-safe]
 """
 
 import json
@@ -340,7 +340,7 @@ def main() -> None:
 
     uip = shutil.which("uip")
     if not uip:
-        fail("uip not found on PATH; cannot validate the skeleton")
+        fail("uip not found on PATH; cannot validate the model")
     res = subprocess.run([uip, "maestro", "bpmn", "validate", path, "--output", "json"],
                          capture_output=True, text=True, timeout=45)
     try:

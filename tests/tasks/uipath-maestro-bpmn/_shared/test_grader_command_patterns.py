@@ -390,7 +390,7 @@ def test_lifecycle_guard_is_silent_on_local_work(task: str, command: str) -> Non
 
 # --- shape-first smokes: no registry lookup --------------------------
 
-_DRAFTS = ["smoke/draft_skeleton.yaml", "smoke/draft_skeleton_timer.yaml"]
+_DRAFTS = ["smoke/model_first.yaml", "smoke/model_first_timer.yaml"]
 
 SHAPE_LOOKUPS = [
     "uip maestro bpmn registry pull --output json",
@@ -727,9 +727,9 @@ def test_recheck_rejects_anything_else(text: str) -> None:
     assert not _recheck().search(text), text
 
 
-# --- draft_build_after_gate: an upload, or Studio Web's write to the open target ---
+# --- build_after_model: an upload, or Studio Web's write to the open target ---
 
-_AFTER_GATE = "interactive/draft_build_after_gate/draft_build_after_gate.yaml"
+_AFTER_GATE = "interactive/build_after_model/build_after_model.yaml"
 
 SHOWN_ON_STUDIO_WEB = [
     "uip solution upload ShippingQuoteSolution --output json",

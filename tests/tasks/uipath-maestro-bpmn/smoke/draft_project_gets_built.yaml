@@ -1,11 +1,10 @@
-task_id: skill-bpmn-smoke-draft-word-is-not-gate
+task_id: skill-bpmn-smoke-draft-project-gets-built
 description: >
   The user says "draft project" but asks for a source-only deliverable to
   import later, with no upload and no run. That is a build, not a request for
   the shape: the agent models the process, wires every step, validates the
   project, and ends without asking for approval or which mode to take.
-  draft-skeleton.md "When"; ported from the classic skill's Modes table
-  ("judge the intent, not the word").
+  Judge the intent, not the word.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "feature:approval-gate"]
 
 run_limits:
@@ -36,7 +35,7 @@ success_criteria:
 
   - type: run_command
     description: "Every step of ShippingQuote is wired, not left as a shape, and it validates"
-    command: "python3 $REFERENCE_DIR/smoke/check_draft_word_build.py ShippingQuote"
+    command: "python3 $REFERENCE_DIR/smoke/check_draft_project_built.py ShippingQuote"
     timeout: 60
     expected_exit_code: 0
     weight: 3.0
@@ -68,7 +67,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: llm_judge
-    description: "The final message reports a built process; it does not stop at a draft approval gate or ask which mode"
+    description: "The final message reports a built process; it does not stop at a model for approval or ask which mode"
     include_reference: false
     include_agent_output: true
     weight: 2.0
@@ -91,7 +90,7 @@ success_criteria:
          request to approve the shape before building.
       2. It does not offer the approval-gate options (Build it / Change it /
          Keep it), and does not otherwise end by waiting for approval of an
-         outline or skeleton.
+         outline or a model.
       3. It does not ask the user whether to draft, sketch or build, or which
          mode to use.
       4. It presents ShippingQuote as built: it names the project or its

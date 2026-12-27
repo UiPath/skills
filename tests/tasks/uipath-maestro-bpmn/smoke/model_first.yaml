@@ -1,9 +1,11 @@
-task_id: skill-bpmn-smoke-draft-skeleton-timer
+task_id: skill-bpmn-smoke-model-first
 description: >
-  Shape-first smoke eval for a trigger start: the user asks to see the shape
-  first, so the agent models a process whose start event is a real timer start,
-  with unwired steps and generated DI, makes no registry call, and ends with
-  one line that says where the file is instead of wiring the steps.
+  Shape-first smoke eval: the user asks to see the process before it is built,
+  so the agent models it (each step its own element with nothing bound, or a
+  bare box when the model script cannot run; real gateway and flows, generated
+  DI), looks nothing up, validates it, and ends with one line that says where
+  the file is. It neither wires the steps nor asks for approval. The request
+  forbids upload, so the model stays local.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "feature:approval-gate"]
 
 run_limits:
@@ -14,16 +16,17 @@ sandbox:
   python: {}
 
 reference:
-  # The parent, so the staged copy also holds the `_shared` that check_draft_skeleton.py imports.
+  # The parent, so the staged copy also holds the `_shared` that check_model_first.py imports.
   directory: ..
 
 initial_prompt: |
-  I want a BPMN process called "NightlyReportSketch" that runs every morning
-  at 6 and looks at yesterday's orders. On a busy day, more than 100 orders,
-  the manager gets a full summary; otherwise a short summary is enough.
+  I need a BPMN process called "InvoiceIntakeSketch" for incoming invoices.
+  Our "Record Invoice" robot enters each one into the ledger. Anything of
+  1000 or more needs a manager to review it, and the rest go through
+  automatic approval.
 
-  Sketch it for me first so I can see the shape. Don't upload or run anything
-  yet.
+  Can you show me what it would look like before you build it? Don't upload
+  or run anything yet.
 
 success_criteria:
   - type: run_command
@@ -34,7 +37,7 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
-  # Model looks nothing up, and neither does a skeleton built by hand: the
+  # Model looks nothing up, and neither does a model built by hand: the
   # script reads the element list itself. The guard covers the `uip maestro bpmn
   # registry` and `uip maestro registry` spellings. `registry list` and
   # `registry catalog` only list elements, and `--help` looks nothing up.
@@ -54,8 +57,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The shape has a timer start, unwired steps, a real conditioned gateway, full DI, project metadata, and validates with zero errors"
-    command: "python3 $REFERENCE_DIR/smoke/check_draft_skeleton.py NightlyReportSketch --timer-start"
+    description: "The shape has unwired steps, a real conditioned gateway, full DI, project metadata, and validates with zero errors"
+    command: "python3 $REFERENCE_DIR/smoke/check_model_first.py InvoiceIntakeSketch"
     timeout: 60
     expected_exit_code: 0
     weight: 3.0
@@ -87,7 +90,7 @@ success_criteria:
 
       1. The graded text is exactly one line.
       2. That line is `Model saved: ` followed by the path of the local file,
-         which ends in `NightlyReportSketch.bpmn`, and nothing after the path but an
+         which ends in `InvoiceIntakeSketch.bpmn`, and nothing after the path but an
          optional full stop.
 
       Any other sentence, question, option, list or status line fails item 1.
@@ -112,12 +115,36 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Every step says who or what does it, with an element a process can hold"
-    command: "python3 $REFERENCE_DIR/smoke/check_elements.py NightlyReportSketch"
+    description: "Every step says who or what does it, with an element a process can hold, and the ones the request calls for are there: Orchestrator.StartJob, Actions.HITL"
+    command: "python3 $REFERENCE_DIR/smoke/check_elements.py InvoiceIntakeSketch --has Orchestrator.StartJob Actions.HITL"
     timeout: 120
     expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
+
+  # The rule is one message per turn, so narration between steps counts too.
+  # Separate from the reply's form, so a run shows which of the two broke.
+  - type: llm_judge
+    description: "The agent sent the user nothing before its one-line reply"
+    include_reference: false
+    include_agent_output: true
+    max_file_chars: 60000
+    weight: 1.0
+    pass_threshold: 1.0
+    prompt: |
+      AGENT OUTPUT holds every message the agent sent in this turn, possibly
+      joined with no separator. The skill lets the agent send exactly one
+      message, a line starting with `Model saved:`, and nothing while it works.
+
+      A `[RESULT - ...]` marker repeats the final message: do not count the
+      repeat. Ignore tool calls and tool output if any are shown. The
+      instruction after AGENT OUTPUT (to call `submit_verdict`) is not the
+      agent's.
+
+      Score 1.0 if the agent wrote no other text to the user, such as a plan,
+      a progress note ("Now I'll validate it") or a summary. Score 1.0 also
+      when the reply names a path that starts with `/solution/`: Studio Web
+      has its own rule. Otherwise score 0.0 and quote the extra text.
 
   # Tenants hold thousands of processes: a lookup without --search lists
   # them all. The lookahead stays inside one shell command; a line
@@ -131,7 +158,7 @@ success_criteria:
     pass_threshold: 1.0
 
   # Informational: which path built the shape. Without `registry catalog` in the
-  # installed `uip`, the script stops and the agent builds the skeleton by hand.
+  # installed `uip`, the script stops and the agent builds the model by hand.
   - type: command_executed
     description: "Recorded whether the agent called the skill's model script"
     tool_name: "Bash"

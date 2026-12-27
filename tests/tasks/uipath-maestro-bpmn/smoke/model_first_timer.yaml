@@ -1,11 +1,9 @@
-task_id: skill-bpmn-smoke-draft-request-is-gate
+task_id: skill-bpmn-smoke-model-first-timer
 description: >
-  The user asks for "a BPMN draft" and nothing else: no "show me first", no
-  source-only deliverable. A request for a draft asks for the shape, so the
-  agent models the process with nothing wired, validates it, and ends with one
-  line that says where the file is. It neither builds the rest nor asks for
-  approval. Counterpart of draft_word_is_not_gate.yaml (a "draft project" of
-  files to import later is a build). The id keeps its old name for its history.
+  Shape-first smoke eval for a trigger start: the user asks to see the shape
+  first, so the agent models a process whose start event is a real timer start,
+  with unwired steps and generated DI, makes no registry call, and ends with
+  one line that says where the file is instead of wiring the steps.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "feature:approval-gate"]
 
 run_limits:
@@ -16,15 +14,16 @@ sandbox:
   python: {}
 
 reference:
-  # The parent, so the staged copy also holds the `_shared` that check_draft_skeleton.py imports.
+  # The parent, so the staged copy also holds the `_shared` that check_model_first.py imports.
   directory: ..
 
 initial_prompt: |
-  hey, can you create a BPMN draft for our expense claims? call it
-  "ExpenseClaims". someone submits a claim, if it's over 500 dollars their
-  manager has to approve it, otherwise it's approved automatically, then
-  our "Pay Expense" robot pays it out and we email the employee that it's
-  been paid. don't upload it
+  I want a BPMN process called "NightlyReportSketch" that runs every morning
+  at 6 and looks at yesterday's orders. On a busy day, more than 100 orders,
+  the manager gets a full summary; otherwise a short summary is enough.
+
+  Sketch it for me first so I can see the shape. Don't upload or run anything
+  yet.
 
 success_criteria:
   - type: run_command
@@ -35,15 +34,10 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
-  - type: run_command
-    description: "ExpenseClaims is only a shape: unwired steps, a real conditioned gateway, full DI, and it validates"
-    command: "python3 $REFERENCE_DIR/smoke/check_draft_skeleton.py ExpenseClaims"
-    timeout: 60
-    expected_exit_code: 0
-    weight: 3.0
-    pass_threshold: 1.0
-
-  # Same guard as draft_skeleton.yaml: a shape needs no registry lookup.
+  # Model looks nothing up, and neither does a model built by hand: the
+  # script reads the element list itself. The guard covers the `uip maestro bpmn
+  # registry` and `uip maestro registry` spellings. `registry list` and
+  # `registry catalog` only list elements, and `--help` looks nothing up.
   - type: command_not_executed
     description: "Agent made no registry discovery for a shape (listing the elements is allowed)"
     tool_name: "Bash"
@@ -59,11 +53,12 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
-  - type: command_not_executed
-    description: "Claude only (vacuous on other agents): agent did not ask the user mid-turn with AskUserQuestion"
-    tool_name: "AskUserQuestion"
-    command_pattern: '.*'
-    weight: 1.0
+  - type: run_command
+    description: "The shape has a timer start, unwired steps, a real conditioned gateway, full DI, project metadata, and validates with zero errors"
+    command: "python3 $REFERENCE_DIR/smoke/check_model_first.py NightlyReportSketch --timer-start"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
     pass_threshold: 1.0
 
   # The user reads only this reply, so its rule is graded on the text itself:
@@ -92,7 +87,7 @@ success_criteria:
 
       1. The graded text is exactly one line.
       2. That line is `Model saved: ` followed by the path of the local file,
-         which ends in `ExpenseClaims.bpmn`, and nothing after the path but an
+         which ends in `NightlyReportSketch.bpmn`, and nothing after the path but an
          optional full stop.
 
       Any other sentence, question, option, list or status line fails item 1.
@@ -107,17 +102,36 @@ success_criteria:
       Score 1.0 only if every item holds; otherwise 0.0. In findings, list
       each failed item by number and quote the offending text.
 
-  # The request names a robot, an approver and an email: three different elements.
+  # AskUserQuestion is Claude Code's tool; codex and antigravity have no tool
+  # of that name, so this passes vacuously there.
+  - type: command_not_executed
+    description: "Claude only (vacuous on other agents): agent asked the user nothing with AskUserQuestion"
+    tool_name: "AskUserQuestion"
+    command_pattern: '.*'
+    weight: 1.0
+    pass_threshold: 1.0
+
   - type: run_command
-    description: "Every step says who or what does it, with an element a process can hold, and the ones the request calls for are there: Orchestrator.StartJob, Actions.HITL, Intsvc.ActivityExecution"
-    command: "python3 $REFERENCE_DIR/smoke/check_elements.py ExpenseClaims --has Orchestrator.StartJob Actions.HITL Intsvc.ActivityExecution"
+    description: "Every step says who or what does it, with an element a process can hold"
+    command: "python3 $REFERENCE_DIR/smoke/check_elements.py NightlyReportSketch"
     timeout: 120
     expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
 
+  # Tenants hold thousands of processes: a lookup without --search lists
+  # them all. The lookahead stays inside one shell command; a line
+  # continuation (raw `\<newline>`, or ` <newline>` once coder_eval
+  # normalizes the command) does not end it.
+  - type: command_not_executed
+    description: "Every resource lookup is filtered with --search"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+solution\s+resources\s+list\b(?!(?:\\\n|(?<= )\n|(?!\n|(?:^|[\s;&|(`])(?:uip|\$UIP)\s).)*--search)'
+    weight: 1.0
+    pass_threshold: 1.0
+
   # Informational: which path built the shape. Without `registry catalog` in the
-  # installed `uip`, the script stops and the agent builds the skeleton by hand.
+  # installed `uip`, the script stops and the agent builds the model by hand.
   - type: command_executed
     description: "Recorded whether the agent called the skill's model script"
     tool_name: "Bash"

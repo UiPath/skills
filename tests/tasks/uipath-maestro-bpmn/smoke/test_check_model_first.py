@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for the fork-exit, multi-instance, payload and wiring checks in check_draft_skeleton.py.
+"""Unit tests for the fork-exit, multi-instance, payload and wiring checks in check_model_first.py.
 
 Stdlib and pytest only. Each rule gets a passing and a failing fixture.
 """
@@ -24,7 +24,7 @@ def _load(name: str, filename: str):
     return module
 
 
-skeleton = _load("check_draft_skeleton", "check_draft_skeleton.py")
+checker = _load("check_model_first", "check_model_first.py")
 
 HEAD = ('<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" '
         'xmlns:uipath="http://uipath.org/schema/bpmn"><bpmn:process id="Process_1">')
@@ -61,7 +61,7 @@ SECOND = ('<bpmn:parallelGateway id="F2" /><bpmn:parallelGateway id="J2" />'
 class ForkExitTests(unittest.TestCase):
     def assert_safe(self, body: str, flows: str):
         root = process(FORK + body, FORK_FLOWS + " " + flows)
-        skeleton.require_fork_exits_safe(root, skeleton.elements(root, "sequenceFlow"))
+        checker.require_fork_exits_safe(root, checker.elements(root, "sequenceFlow"))
 
     def assert_stalls(self, body: str, flows: str, message: str):
         with self.assertRaises(SystemExit) as caught:
@@ -85,7 +85,7 @@ class ForkExitTests(unittest.TestCase):
         root = process(FORK.replace('<bpmn:task id="B" />', '<bpmn:task id="B" /><bpmn:exclusiveGateway id="M" />')
                        + boundary("Err", "A") + '<bpmn:task id="X" />',
                        "S>F F>A F>B A>M M>J B>J J>End Err>X X>M")
-        skeleton.require_fork_exits_safe(root, skeleton.elements(root, "sequenceFlow"))
+        checker.require_fork_exits_safe(root, checker.elements(root, "sequenceFlow"))
 
     def test_recovery_straight_into_the_join_stalls(self):
         self.assert_stalls(boundary("Err", "A") + '<bpmn:task id="X" />', "Err>X X>J", "instead of its own branch")
@@ -99,20 +99,20 @@ class ForkExitTests(unittest.TestCase):
         root = process(FORK + '<bpmn:exclusiveGateway id="G" />' + end("Rejected"),
                        "S>F F>A F>B A>G G>J G>Rejected B>J J>End")
         with self.assertRaises(SystemExit) as caught:
-            skeleton.require_fork_exits_safe(root, skeleton.elements(root, "sequenceFlow"))
+            checker.require_fork_exits_safe(root, checker.elements(root, "sequenceFlow"))
         self.assertIn("plain end event(s) ['Rejected']", str(caught.exception))
 
     def test_decision_arm_to_terminate_end_passes(self):
         root = process(FORK + '<bpmn:exclusiveGateway id="G" />' + end("Stop", "terminate"),
                        "S>F F>A F>B A>G G>J G>Stop B>J J>End")
-        skeleton.require_fork_exits_safe(root, skeleton.elements(root, "sequenceFlow"))
+        checker.require_fork_exits_safe(root, checker.elements(root, "sequenceFlow"))
 
     def test_decision_arm_into_a_sibling_branch_stalls(self):
         # Decompiled source: A → G → J, with G's rejection arm doing .goto('B') into the
         # sibling branch. Two fork outputs, two join inputs, yet A's input never delivers.
         root = process(FORK + '<bpmn:exclusiveGateway id="G" />', "S>F F>A F>B A>G G>J G>B B>J J>End")
         with self.assertRaises(SystemExit) as caught:
-            skeleton.require_fork_exits_safe(root, skeleton.elements(root, "sequenceFlow"))
+            checker.require_fork_exits_safe(root, checker.elements(root, "sequenceFlow"))
         self.assertIn("both reach ['B'] before the join", str(caught.exception))
 
     def test_decision_arm_past_the_join_stalls(self):
@@ -120,29 +120,29 @@ class ForkExitTests(unittest.TestCase):
         root = process(FORK + '<bpmn:exclusiveGateway id="G" /><bpmn:task id="After" />',
                        "S>F F>A F>B A>G G>J G>After B>J J>After After>End")
         with self.assertRaises(SystemExit) as caught:
-            skeleton.require_fork_exits_safe(root, skeleton.elements(root, "sequenceFlow"))
+            checker.require_fork_exits_safe(root, checker.elements(root, "sequenceFlow"))
         self.assertIn("runs past the join to ['After', 'End']", str(caught.exception))
 
     def test_decision_arm_looping_back_on_its_own_branch_passes(self):
         # A → G → J, with G's retry arm doing .goto('A') on the same branch.
         root = process(FORK + '<bpmn:exclusiveGateway id="G" />', "S>F F>A F>B A>G G>J G>A B>J J>End")
-        skeleton.require_fork_exits_safe(root, skeleton.elements(root, "sequenceFlow"))
+        checker.require_fork_exits_safe(root, checker.elements(root, "sequenceFlow"))
 
     def test_both_branches_sharing_a_terminating_exit_passes(self):
         # Either branch's failure alerts HR and terminates; the shared path never reaches the join.
         root = process(FORK + boundary("ErrA", "A") + boundary("ErrB", "B") + '<bpmn:task id="Alert" />'
                        + end("Stop", "terminate"), FORK_FLOWS + " ErrA>Alert ErrB>Alert Alert>Stop")
-        skeleton.require_fork_exits_safe(root, skeleton.elements(root, "sequenceFlow"))
+        checker.require_fork_exits_safe(root, checker.elements(root, "sequenceFlow"))
 
     def stalls(self, body: str, flows: str, message: str, base: str = FORK):
         root = process(base + body, flows)
         with self.assertRaises(SystemExit) as caught:
-            skeleton.require_fork_exits_safe(root, skeleton.elements(root, "sequenceFlow"))
+            checker.require_fork_exits_safe(root, checker.elements(root, "sequenceFlow"))
         self.assertIn(message, str(caught.exception))
 
     def passes(self, body: str, flows: str, base: str = FORK):
         root = process(base + body, flows)
-        skeleton.require_fork_exits_safe(root, skeleton.elements(root, "sequenceFlow"))
+        checker.require_fork_exits_safe(root, checker.elements(root, "sequenceFlow"))
 
     def test_decision_arm_into_its_own_join_beside_its_branch_stalls(self):
         # G's arm does .goto('F_join') while its other arm continues to Y → J: three inputs, two branches.
@@ -199,13 +199,13 @@ class ForkExitTests(unittest.TestCase):
                        '<bpmn:task id="C" /><bpmn:task id="D" /><bpmn:exclusiveGateway id="G" />' + end("Gone"),
                        "S>F F>A F>F2 F2>C F2>D C>J2 D>J2 J2>G G>J G>Gone A>J J>End")
         with self.assertRaises(SystemExit) as caught:
-            skeleton.require_fork_exits_safe(root, skeleton.elements(root, "sequenceFlow"))
+            checker.require_fork_exits_safe(root, checker.elements(root, "sequenceFlow"))
         self.assertIn("['Gone']", str(caught.exception))
 
     def test_no_fork_fails(self):
         root = process('<bpmn:startEvent id="S" /><bpmn:task id="A" />' + end("End"), "S>A A>End")
         with self.assertRaises(SystemExit):
-            skeleton.require_fork_exits_safe(root, skeleton.elements(root, "sequenceFlow"))
+            checker.require_fork_exits_safe(root, checker.elements(root, "sequenceFlow"))
 
 
 def mi_task(tid: str, sequential: bool, stop: str = "", collection: str = "=vars.Items") -> str:
@@ -219,7 +219,7 @@ def mi_task(tid: str, sequential: bool, stop: str = "", collection: str = "=vars
 
 class MultiInstanceTests(unittest.TestCase):
     def check(self, body: str):
-        skeleton.require_multi_instance(process(body, ""))
+        checker.require_multi_instance(process(body, ""))
 
     def assert_fails(self, body: str, message: str):
         with self.assertRaises(SystemExit) as caught:
@@ -299,31 +299,31 @@ def with_payload(owner: str, payload: str, definition: str = "<bpmn:errorEventDe
 
 class WiringPayloadTests(unittest.TestCase):
     def test_error_capture_on_error_boundary_is_not_wiring(self):
-        self.assertEqual(skeleton.wiring_payloads(with_payload("boundary", CAPTURE)), [])
+        self.assertEqual(checker.wiring_payloads(with_payload("boundary", CAPTURE)), [])
 
     def test_capture_shape_on_a_task_is_wiring(self):
-        self.assertEqual(len(skeleton.wiring_payloads(with_payload("task", CAPTURE, ""))), 1)
+        self.assertEqual(len(checker.wiring_payloads(with_payload("task", CAPTURE, ""))), 1)
 
     def test_capture_shape_on_a_timer_boundary_is_wiring(self):
         root = with_payload("boundary", CAPTURE, '<bpmn:timerEventDefinition />')
-        self.assertEqual(len(skeleton.wiring_payloads(root)), 1)
+        self.assertEqual(len(checker.wiring_payloads(root)), 1)
 
     def test_capture_with_extra_rows_is_wiring(self):
         extra = CAPTURE.replace("</uipath:activity>", '<uipath:input name="x" value="=1" /></uipath:activity>')
-        self.assertEqual(len(skeleton.wiring_payloads(with_payload("boundary", extra))), 1)
+        self.assertEqual(len(checker.wiring_payloads(with_payload("boundary", extra))), 1)
 
     def test_output_from_another_source_is_wiring(self):
         other = CAPTURE.replace('source="=Error"', 'source="=vars.other"')
-        self.assertEqual(len(skeleton.wiring_payloads(with_payload("boundary", other))), 1)
+        self.assertEqual(len(checker.wiring_payloads(with_payload("boundary", other))), 1)
 
     def test_payload_nested_below_extension_elements_is_wiring(self):
         nested = f"<uipath:wrapper>{CAPTURE}</uipath:wrapper>"
-        self.assertEqual(len(skeleton.wiring_payloads(with_payload("boundary", nested))), 1)
+        self.assertEqual(len(checker.wiring_payloads(with_payload("boundary", nested))), 1)
 
     def test_unbound_action_is_not_wiring(self):
         blank = ('<uipath:activity version="v1"><uipath:type value="Queue.WaitForEvent" version="v1" />'
                  "</uipath:activity>")
-        self.assertEqual(skeleton.wiring_payloads(with_payload("task", blank, "")), [])
+        self.assertEqual(checker.wiring_payloads(with_payload("task", blank, "")), [])
 
 
 class WiringTests(unittest.TestCase):
@@ -333,7 +333,7 @@ class WiringTests(unittest.TestCase):
         root = process(bindings + f'<bpmn:{tag} id="A"><bpmn:extensionElements><uipath:activity version="v1">'
                        f'<uipath:type value="Orchestrator.StartJob" version="v2" />{rows}'
                        f"</uipath:activity></bpmn:extensionElements></bpmn:{tag}>", "")
-        return skeleton.wiring(root, skeleton.steps(root)[0])
+        return checker.wiring(root, checker.steps(root)[0])
 
     @staticmethod
     def binding(default: str) -> str:
@@ -378,7 +378,7 @@ class DraftWiringTests(unittest.TestCase):
     @staticmethod
     def draft_reason(rows: str, tag: str, draft: bool = True):
         root = process(f'<bpmn:{tag} id="A"><bpmn:extensionElements>{rows}</bpmn:extensionElements></bpmn:{tag}>', "")
-        return skeleton.wiring(root, skeleton.steps(root)[0], draft=draft)
+        return checker.wiring(root, checker.steps(root)[0], draft=draft)
 
     def test_quick_form_belongs_to_a_draft_only(self):
         self.assertIsNone(self.draft_reason(self.action(self.FORM), "userTask"))
@@ -387,7 +387,7 @@ class DraftWiringTests(unittest.TestCase):
     def test_quick_form_is_not_a_wired_payload(self):
         root = process('<bpmn:userTask id="A"><bpmn:extensionElements>' + self.action(self.FORM)
                        + "</bpmn:extensionElements></bpmn:userTask>", "")
-        self.assertEqual(skeleton.wiring_payloads(root), [])
+        self.assertEqual(checker.wiring_payloads(root), [])
 
     def test_named_app_is_wired_beside_the_form(self):
         rows = self.FORM + '<uipath:input name="name" value="Approval App" />'
@@ -405,8 +405,8 @@ class DraftWiringTests(unittest.TestCase):
 
     def test_script_belongs_to_a_draft_only(self):
         root = process('<bpmn:scriptTask id="A"><bpmn:script>return 1</bpmn:script></bpmn:scriptTask>', "")
-        self.assertIsNone(skeleton.wiring(root, skeleton.steps(root)[0], draft=True))
-        self.assertIsNotNone(skeleton.wiring(root, skeleton.steps(root)[0]))
+        self.assertIsNone(checker.wiring(root, checker.steps(root)[0], draft=True))
+        self.assertIsNotNone(checker.wiring(root, checker.steps(root)[0]))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-task_id: skill-bpmn-smoke-draft-skeleton-fork-exits
+task_id: skill-bpmn-smoke-model-first-fork-exits
 description: >
   Shape-first smoke eval for error paths around a parallel fork: the user asks
   to see the shape first, so the model routes the order, forks the
@@ -52,14 +52,14 @@ success_criteria:
 
   - type: run_command
     description: "The shape routes the order, forks the packing steps, ends every path out of the fork in terminate or the join, has full DI and project metadata, and validates with zero errors"
-    command: "python3 $REFERENCE_DIR/smoke/check_draft_skeleton.py FulfilmentSketch --fork-exits-safe"
+    command: "python3 $REFERENCE_DIR/smoke/check_model_first.py FulfilmentSketch --fork-exits-safe"
     timeout: 60
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
 
   # Informational: which path built the shape. Without `registry catalog` in the
-  # installed `uip`, the script stops and the agent builds the skeleton by hand.
+  # installed `uip`, the script stops and the agent builds the model by hand.
   - type: command_executed
     description: "Recorded whether the agent called the skill's model script"
     tool_name: "Bash"
