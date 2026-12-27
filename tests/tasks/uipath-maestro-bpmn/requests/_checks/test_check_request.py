@@ -269,7 +269,15 @@ def test_a_step_may_say_it_in_other_words(request_name: str, name: str, other: s
     assert missed(request_name, path) == []
 
 
-@pytest.mark.parametrize(("request_name", "built"), [("portrait", "right-cancel-beside"), ("backup", "right-late-goes-on"), ("taller", "right-reception-reads")])
+ANOTHER_WAY = [
+    ("portrait", "right-cancel-beside"),
+    ("backup", "right-late-goes-on"),
+    ("taller", "right-reception-reads"),
+    ("euros", "right-when-it-answered"),
+]
+
+
+@pytest.mark.parametrize(("request_name", "built"), ANOTHER_WAY)
 def test_another_way_to_build_it(request_name: str, built: str) -> None:
     """A cancellation is no reply to the picture; a robot that is late is still waited for, also on the second try."""
     assert missed(request_name, BUILT / request_name / f"{built}.bpmn") == []
