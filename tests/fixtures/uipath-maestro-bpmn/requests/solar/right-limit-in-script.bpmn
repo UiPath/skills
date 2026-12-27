@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="SolarQuotes" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="customerNumber" name="customerNumber" type="string" elementId="Event_start" />
+        <uipath:input id="amount" name="amount" type="number" elementId="Event_start" />
+        <uipath:input id="salesEmail" name="salesEmail" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="customerNumberIn" name="customerNumberIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="amountIn" name="amountIn" type="number" elementId="Event_start" />
+        <uipath:inputOutput id="salesEmailIn" name="salesEmailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="limit" name="limit" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="overLimit" name="overLimit" type="boolean" elementId="compareQuoteAmountToCustomer" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="financeDecidesOnTheQuote" />
+        <uipath:inputOutput id="compareQuoteAmountToCustomer_response" name="compareQuoteAmountToCustomer_response" type="json" elementId="compareQuoteAmountToCustomer" />
+        <uipath:inputOutput id="compareQuoteAmountToCustomer_Error" name="compareQuoteAmountToCustomer_Error" type="json" elementId="compareQuoteAmountToCustomer" />
+        <uipath:inputOutput id="remark" name="remark" type="string" elementId="financeDecidesOnTheQuote" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Sales person fills in the quote form">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="a081fbae-8f5d-40b4-8572-98292ae92eb8" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="customerNumber" type="string" source="=vars.customerNumber" var="customerNumberIn" />
+          <uipath:output name="amount" type="number" source="=vars.amount" var="amountIn" />
+          <uipath:output name="salesEmail" type="string" source="=vars.salesEmail" var="salesEmailIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getTheCreditLimitOf</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="getTheCreditLimitOf" name="Get the credit limit of the customer from NetSuite">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getTheCreditLimitOf</bpmn:incoming>
+      <bpmn:outgoing>Flow_getTheCreditLimitOf_compareQuoteAmountToCustomer</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:scriptTask id="compareQuoteAmountToCustomer" name="Compare quote amount to customer credit limit" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="compareQuoteAmountToCustomer_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="compareQuoteAmountToCustomer_Error" />
+          <uipath:output name="overLimit" type="boolean" source="=result.response" var="overLimit" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getTheCreditLimitOf_compareQuoteAmountToCustomer</bpmn:incoming>
+      <bpmn:outgoing>Flow_compareQuoteAmountToCustomer_overlimitIsTrue</bpmn:outgoing>
+      <bpmn:script>return vars.amountIn &gt; vars.limit</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="overlimitIsTrue" name="OverLimit is true?" default="Flow_overlimitIsTrue_overlimitIsTrue_join">
+      <bpmn:incoming>Flow_compareQuoteAmountToCustomer_overlimitIsTrue</bpmn:incoming>
+      <bpmn:outgoing>Flow_overlimitIsTrue_financeDecidesOnTheQuote</bpmn:outgoing>
+      <bpmn:outgoing>Flow_overlimitIsTrue_overlimitIsTrue_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="financeDecidesOnTheQuote" name="Finance decides on the quote">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"4d1c6338-57a8-5bc9-80d0-4752846457a9","fields":[{"id":"customerNumber","label":"Customer number","type":"string","direction":"input","binding":"vars.customerNumberIn"},{"id":"amount","label":"Amount","type":"number","direction":"input","binding":"vars.amountIn"},{"id":"limit","label":"Limit","type":"number","direction":"input","binding":"vars.limit"},{"id":"remark","label":"Remark","type":"string","direction":"output","variable":"vars.remark"}],"outcomes":[{"id":"no","name":"no","type":"string","isPrimary":true,"action":"Continue"},{"id":"yes","name":"yes","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="4d1c6338-57a8-5bc9-80d0-4752846457a9" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"customerNumber":"vars.customerNumberIn","amount":"vars.amountIn","limit":"vars.limit"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Finance decides on the quote" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"customerNumber":{"type":"string","title":"Customer number"},"amount":{"type":"number","title":"Amount"},"limit":{"type":"number","title":"Limit"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"customerNumber":"=js:vars.customerNumberIn","amount":"=js:vars.amountIn","limit":"=js:vars.limit"}]]></uipath:input>
+          <uipath:output name="remark" type="string" source="=remark" var="remark" custom="true" />
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_overlimitIsTrue_financeDecidesOnTheQuote</bpmn:incoming>
+      <bpmn:outgoing>Flow_financeDecidesOnTheQuote_decisionIsNo</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsNo" name="Decision is no?" default="Flow_decisionIsNo_overlimitIsTrue_join">
+      <bpmn:incoming>Flow_financeDecidesOnTheQuote_decisionIsNo</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsNo_emailTheSalesPersonThe</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsNo_overlimitIsTrue_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailTheSalesPersonThe" name="Email the sales person the remark">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsNo_emailTheSalesPersonThe</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailTheSalesPersonThe_quoteRefused</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="quoteRefused" name="Quote refused">
+      <bpmn:incoming>Flow_emailTheSalesPersonThe_quoteRefused</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="overlimitIsTrue_join">
+      <bpmn:incoming>Flow_decisionIsNo_overlimitIsTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_overlimitIsTrue_overlimitIsTrue_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_overlimitIsTrue_join_sendTheQuoteToThe</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="sendTheQuoteToThe" name="Send the quote to the customer through DocuSign">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_overlimitIsTrue_join_sendTheQuoteToThe</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendTheQuoteToThe_quoteSent</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="quoteSent" name="Quote sent">
+      <bpmn:incoming>Flow_sendTheQuoteToThe_quoteSent</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getTheCreditLimitOf" sourceRef="Event_start" targetRef="getTheCreditLimitOf" />
+    <bpmn:sequenceFlow id="Flow_getTheCreditLimitOf_compareQuoteAmountToCustomer" sourceRef="getTheCreditLimitOf" targetRef="compareQuoteAmountToCustomer" />
+    <bpmn:sequenceFlow id="Flow_compareQuoteAmountToCustomer_overlimitIsTrue" sourceRef="compareQuoteAmountToCustomer" targetRef="overlimitIsTrue" />
+    <bpmn:sequenceFlow id="Flow_overlimitIsTrue_financeDecidesOnTheQuote" name="OverLimit is true" sourceRef="overlimitIsTrue" targetRef="financeDecidesOnTheQuote">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.overLimit == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_financeDecidesOnTheQuote_decisionIsNo" sourceRef="financeDecidesOnTheQuote" targetRef="decisionIsNo" />
+    <bpmn:sequenceFlow id="Flow_decisionIsNo_emailTheSalesPersonThe" name="Decision is no" sourceRef="decisionIsNo" targetRef="emailTheSalesPersonThe">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "no"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailTheSalesPersonThe_quoteRefused" sourceRef="emailTheSalesPersonThe" targetRef="quoteRefused" />
+    <bpmn:sequenceFlow id="Flow_decisionIsNo_overlimitIsTrue_join" name="Otherwise" sourceRef="decisionIsNo" targetRef="overlimitIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_overlimitIsTrue_overlimitIsTrue_join" name="Otherwise" sourceRef="overlimitIsTrue" targetRef="overlimitIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_overlimitIsTrue_join_sendTheQuoteToThe" sourceRef="overlimitIsTrue_join" targetRef="sendTheQuoteToThe" />
+    <bpmn:sequenceFlow id="Flow_sendTheQuoteToThe_quoteSent" sourceRef="sendTheQuoteToThe" targetRef="quoteSent" />
+  </bpmn:process>
+</bpmn:definitions>

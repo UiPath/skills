@@ -53,6 +53,10 @@ OPEN_KINDS = (
 IS_TEXT = re.compile(r"""^\s*\(*vars\.(\w+)\s*(===?|!==?)\s*["']?((?<=["'])[^"']*(?=["'])|true|false|\d+)["']?\)*\s*$""")
 
 
+# what an answer holds until a step gives it one: "if the answer is yes" is not taken when nobody answered
+UNSET = "(nothing yet)"
+
+
 def _settled(cond: str) -> tuple[list[tuple[str, str, bool]], bool]:
     """What holds when this choice is taken, and whether that is all of it. "a or b" settles neither."""
     if re.search(r"\|\||\?|!\s*\(", cond):
@@ -256,7 +260,11 @@ class Graph:
             if form and answer:
                 buttons = set(re.findall(r'"name":\s*"([^"]*)"', form[1])) | self.options.get(answer[1], set())
                 self.options[answer[1]] = buttons
-        begin = [(i, frozenset()) for i, x in self.n.items() if x["k"] == "startEvent" and not x["parent"] or x["event"]]
+        begins = [i for i, x in self.n.items() if x["k"] == "startEvent" and not x["parent"] or x["event"]]
+        empty = {v for v in answers - shared if re.search(rf'<\w+:inputOutput id="{v}"(?![^>]*\bdefault=)', self.xml)}
+        by = {v: [i for i, found in writes.items() if v in found] for v in empty}
+        empty = {v for v in empty if by[v] and not any(i in begins or any(self.n[s]["loop"] for s in self.up(i)) for i in by[v])}
+        begin = [(i, frozenset() if self.n[i]["event"] else frozenset((v, UNSET, True) for v in empty)) for i in begins]
         self.states = self._walk(begin, (), self.known)[1]
 
     def _walk(self, begin, walls, known) -> tuple[set[str], dict[str, set[frozenset]]]:
@@ -294,12 +302,13 @@ class Graph:
         begin = [(i, facts) for i in ([a] if isinstance(a, str) else a) for facts in self.states.get(i, {frozenset()})]
         return self._walk(begin, set(without), self.known)[0]
 
-    def after(self, a, without: Iterable[str] = ()) -> set[str]:
-        """What can come after ``a``; ``a`` itself only when a path leads back to it."""
+    def after(self, a, without: Iterable[str] = (), given: Iterable[tuple[str, str, bool]] = ()) -> set[str]:
+        """What can come after ``a``; ``a`` itself only when a path leads back to it. ``given`` is what ``a`` settles."""
         walls, found = set(without), set()
         for i in [a] if isinstance(a, str) else a:
             for out in (i, i + "/out"):
-                for facts in self.states.get(out, {frozenset()}):
+                for before in self.states.get(out, {frozenset()}):
+                    facts = frozenset({x for x in before if x[0] not in {v for v, _, _ in given}} | set(given))
                     for j in self.e.get(out, ()):
                         if j not in walls and not self._never(facts, self.known.get((out, j), ())):
                             found |= self._walk(self._step(out, j, facts), walls, self.known)[0]
