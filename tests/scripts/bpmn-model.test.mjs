@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SKILL = join(ROOT, "skills", "uipath-maestro-bpmn");
 const load = (name) => import(pathToFileURL(join(SKILL, "scripts", name)).href);
-const { language, words: wordsOf } = await load("language.mjs");
+const { language, unlike, words: wordsOf } = await load("language.mjs");
 const { condition, joint, parse, short, tree, uncomment, valueOf } = await load("outline.mjs");
 const { cycle, moment, schedule, unreadable, untimed } = await load("times.mjs");
 const { bare } = await load("code.mjs");
@@ -111,11 +111,11 @@ const branch = (body) => {
 
 test("a parallel branch where a path ends early runs as a sub-process, so the join is still reached", () => {
   for (const body of [
-    "pay it [bpmn:Task]\n  on error:\n    note it [bpmn:Task]",
+    "pay it [bpmn:Task]\n  on error:\n    note it [bpmn:Task]\n    end: noted",
     "pay it [bpmn:Task]\n  on error:\n    end: not paid",
-    "pay it [bpmn:Task]\n  on timeout 2 days:\n    note it [bpmn:Task]",
+    "pay it [bpmn:Task]\n  on timeout 2 days:\n    note it [bpmn:Task]\n    end: noted",
     "if total > 5:\n  end: too much\npay it [bpmn:Task]",
-    "repeat:\n  pay it [bpmn:Task]\n    on error:\n      note it [bpmn:Task]\nuntil total > 5",
+    "repeat:\n  pay it [bpmn:Task]\n    on error:\n      note it [bpmn:Task]\n      end: noted\nuntil total > 5",
   ]) assert.match(branch(body), /\.fork\("parallel", \[\n\s+\(b\) => b\n\s+\.subProcess\(/, body);
 });
 
@@ -145,7 +145,7 @@ test("\"stop everything\" inside a group, a loop or a wrapped branch stops the p
 });
 
 test("only the inner branch is wrapped when a parallel split sits inside another", () => {
-  const source = branch("in parallel:\n  branch:\n    pay it [bpmn:Task]\n      on error:\n        note it [bpmn:Task]\n  branch:\n    file it [bpmn:Task]");
+  const source = branch("in parallel:\n  branch:\n    pay it [bpmn:Task]\n      on error:\n        note it [bpmn:Task]\n        end: noted\n  branch:\n    file it [bpmn:Task]");
   assert.equal(source.match(/\.subProcess\(/g).length, 1);
 });
 
@@ -540,7 +540,8 @@ test("a value set when a step fails is one to go on with, when later steps read 
 test("a wait that something cuts short races it, and one with a reminder keeps going beside it", () => {
   const cut = build(START + '  wait for "packed" [Maestro.ReceiveMessageEvent]\n    on timeout 2 days:\n      tell them [bpmn:Task]\n  pay it [bpmn:Task]', { Entries: [...TIMED.Entries, el("Maestro.ReceiveMessageEvent", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:MessageEventDefinition")], { Kind: "action", Executes: undefined })] });
   assert.equal(cut.errors, undefined);
-  assert.match(cut.source, /\.race\([^]*message: "packed"[^]*timer: "P2D"[^]*"tellThem"[^\n]*\n\s*\.endEvent\([^]*"payIt"/);
+  assert.match(cut.source, /\.race\([^]*message: "packed"[^]*timer: "P2D"[^]*"tellThem"[^\n]*\n\s*\]\)[^]*"payIt"/, "what stands in for the wait goes on too");
+  assert.match(cut.ir.openValues.join(), /^2 days \(goes on with "Pay it", as if what it waited for had come/, "and the user hears of it");
   const late = build(START + "  repeat:\n    ask them [bpmn:Task]\n    wait for first of:\n      on reply:\n        done = true\n      on 3 days:\n      on 14 days:\n        end: late\n  until done is true", TIMED);
   assert.equal(late.errors, undefined);
   assert.match(late.source, /\.race\([^]*timer: "P3D"[^]*\.onTimer\("P14D", \{[^\n]*interrupting: true/, "the deadline is on the repeat, which would start it again");
@@ -2344,16 +2345,64 @@ test("a time before a date counts back from the date the process holds, never fo
     assert.match(s(`  wait for first of:\n    on ${said}:\n      call customer ${T}\n    on message guests changed:\n      email quote ${T}\n`).source, back, said);
   }
   assert.match(s("  wait until 1 day after the event\n").source, /new Date\(vars\.eventDateIn\)\.getTime\(\) \+ 86400000/);
-  assert.match(s("  wait until 2 days before the event\n", "eventDate, eventEndDate").errors[0], /counts back from a date/);
+  assert.match(s("  wait until 2 days before the event\n", "eventDate, eventEndDate").errors[0], /counts from a date/);
   for (const line of ["  wait until 2 days before the party\n", `  wait for first of:\n    on 2 days before the party:\n      call customer ${T}\n    on message guests changed:\n      email quote ${T}\n`]) assert.match(s(line).errors?.[0] ?? "", /holds none by that name/, line);
 });
 
-test("a deadline that leaves the steps after it out, an end in a wait, and a robot nobody connected are told", () => {
+test("an end in a wait and a robot nobody connected are told", () => {
   const told = (text) => { const b = build(`when order comes in [bpmn:StartEvent]:\n  take eventDate\n${text}`, EVERY); assert.equal(b.errors, undefined, String(b.errors)); return b.ir.openValues.join("\n"); };
-  const group = (last) => `  group Changes:\n    look at order ${T}\n    on timeout 2 days before eventDate:\n      buy food ${T}\n${last}  check order ${T}\n`;
-  assert.match(told(group("")), /"on timeout 2 days before eventDate:" \(line 5\).*without "Check order"/);
-  assert.doesNotMatch(told(group("      end: too late\n")), /without "Check order"/);
   assert.match(told(`  group Changes:\n    wait for first of:\n      on message order cancelled:\n        end: free cancellation\n      on 2 days before eventDate:\n        buy food ${T}\n  charge half ${T}\n`), /"end: free cancellation" .*ends only the group.*"Charge half"/);
   assert.match(told(`  send file with BankUpload ${T}\n`), /BankUpload is an app or a system.*\[Orchestrator\.StartJob\]/);
   assert.doesNotMatch(told(`  send file to HR ${T}\n`), /is an app or a system/);
+});
+
+test("what stands in for a failed or late step goes on with the next step, unless it ends", () => {
+  const b = (text) => { const x = build(`when order comes in [bpmn:StartEvent]:\n  take plate, eventDate\n${text}`, EVERY); assert.equal(x.errors, undefined, String(x.errors)); return x; };
+  const step = (last = "") => `  owner = look up owner ${T}\n    on error:\n      clerk looks up owner [Actions.HITL]\n        ask owner\n${last}  print letter ${T}\n    letter = owner\n`;
+  assert.doesNotMatch(b(step()).source, /"handled"|On error done/);
+  assert.equal(b(step()).source.match(/\.endEvent\(/g).length, 1);
+  assert.equal(b(step("      end: nobody found\n")).source.match(/\.endEvent\(/g).length, 2);
+  // a parallel join waits for every flow into it, so the two ways out of the last step meet first
+  assert.match(b(`  in parallel:\n    branch:\n      look up owner ${T}\n        on error:\n          ask around ${T}\n    branch:\n      weigh it ${T}\n  print it ${T}\n`).source, /"askAround"[^]*?\.choose\("goesOn", \[\{ otherwise: true, body: \(b\) => b \}\]\),/);
+  // what only the stopped step gives is empty afterwards
+  const approve = (stand) => b(`  decision = manager approves order [Actions.HITL]\n    show plate\n    on timeout 3 days:\n      ${stand}\n  if decision is approve:\n    ship it ${T}\n`).ir.openValues.join("\n");
+  assert.match(approve(`email customer ${T}`), /^decision \(line \d+ "on timeout 3 days:" goes on with the next step, and .* is empty then/m);
+  assert.doesNotMatch(approve("decision = director decides [Actions.HITL]\n        show plate"), /is empty then/);
+  // a deadline in place of a person nobody asks about later: said, unless another person does it or it is meant
+  const sign = (stand) => b(`  customer signs contract [Actions.HITL]\n    show plate\n    on timeout 3 days:\n      ${stand}\n  start work ${T}\n`).ir.openValues.join("\n");
+  assert.match(sign(`email customer ${T}`), /goes on with "Start work", as if/);
+  assert.doesNotMatch(sign(`email customer ${T}\n      go on`), /as if/);
+  assert.doesNotMatch(sign("director signs contract [Actions.HITL]\n        show plate"), /as if/);
+});
+
+test("a wait that says how far from a date counts from that date, however it is written", () => {
+  const s = (line, take = "courseDate") => { const b = build(`when run starts [bpmn:StartEvent]:\n  take ${take}\n  ${line}\n  A ${T}`, EVERY); return b.errors ? String(b.errors) : /timer: ("[^"]*"|\{[^}]*\}|[^,}]*)/.exec(b.source)[1]; };
+  const before = s("wait until 3 days before courseDate"), after = s("wait until 1 day after courseDate");
+  assert.match(before, /courseDate/); assert.match(before, /259200000/);
+  for (const x of ["courseDate minus 3 days", "courseDate - 3 days", "course starts minus 3 days", "3 days before the course starts", "3 days before the course"]) assert.equal(s(`wait until ${x}`), before, x);
+  for (const x of ["courseDate plus 1 day", "course date + 1 day"]) assert.equal(s(`wait until ${x}`), after, x);
+  for (const x of ["course starts minus 3 days", "course starts plus 1 day", "3 days before the course"]) assert.match(s(`wait until ${x}`, "name"), /counts from a date, and the process holds none/, x);
+  assert.match(s("wait until a week after the visit"), /says "until" and gives only a length/);
+  for (const x of ["wait 3 days", "wait until 3 days have passed", "wait until 3 days later"]) assert.equal(s(x), '"P3D"', x);
+  assert.match(s("wait for first of:\n    on course starts minus 3 days:\n      B " + T + "\n    on message done:\n      A " + T), /259200000/);
+});
+
+test("steps in English for a user who writes in another language are refused, and nobody else's", () => {
+  const steps = ["Send file to the customer", "Check order", "Ask the manager"];
+  for (const [said, lang] of [["nichts hochladen", "German"], ["Garde-le sur ma machine", "French"], ["Déjalo en mi equipo", "Spanish"], ["Mantém-no na minha máquina", "Portuguese"], ["Tienilo sul mio computer", "Italian"], ["Houd het op mijn computer", "Dutch"]]) assert.equal(unlike(said, steps), lang, said);
+  for (const said of ["keep it local", "don't upload, publish or run anything", "no upload please"]) assert.equal(unlike(said, steps), null, said);
+  assert.equal(unlike("nichts hochladen", ["Bewerbung prüfen", "Absage senden"]), null);
+  assert.equal(unlike("nichts hochladen", ["Genehmigung Abteilungsleiter", "Import Workday"]), null, "words nobody can place are no proof");
+});
+
+test("an email in a step that sends none, a day as a plain start, and a reply held against fixed words are refused", () => {
+  const list = { Entries: [...EVERY.Entries, el("bpmn:SendTask", [at("step", "bpmn:SendTask")]), el("bpmn:IntermediateThrowEvent", [at("intermediate", "bpmn:IntermediateThrowEvent")])] };
+  const s = (body, when = "run starts") => { const { ir } = build(`when ${when} [bpmn:StartEvent]:\n  ${body}`, list); return placeholders(ir).join("\n"); };
+  for (const x of ["email invitation to guest [bpmn:SendTask]", "tell HR by email [bpmn:IntermediateThrowEvent]", "stuur e-mail naar klant [bpmn:SendTask]"]) assert.match(s(x), /sends nothing, so nobody hears of it/, x);
+  for (const x of ["send file to customs [bpmn:SendTask]", "order is complete [bpmn:IntermediateThrowEvent]"]) assert.equal(s(x), "", x);
+  assert.match(s(`A ${T}`, "on market days"), /starts by the calendar/);
+  assert.equal(s(`A ${T}`, "market day is planned"), "");
+  const reply = (check) => String(build(`when run starts [bpmn:StartEvent]:\n  wait for first of:\n    on message tenant answers:\n      take reply, stays (boolean)\n    on 14 days:\n      end: none\n  if ${check}:\n    A ${T}`, EVERY).errors ?? "");
+  assert.match(reply("reply is tenant wants to stay"), /is what somebody wrote.*such as an agent/);
+  assert.doesNotMatch(reply("stays is true"), /somebody wrote/);
 });

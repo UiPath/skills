@@ -4,7 +4,7 @@ import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceAr
 import { ended, drops, all, flat } from './elements.mjs';
 import { condition, latin, says, short, valueReads } from './outline.mjs';
 import { days, language, opposite, words } from './language.mjs';
-import { done, eachItem, lands, reads, setsOf } from './plan.mjs';
+import { done, eachItem, isForm, lands, reads, setsOf } from './plan.mjs';
 
 // Rewrites, before anything is written, the two places where a sub-process changes what an end does.
 // 1. A parallel join waits for every branch, so a branch where one path ends early runs as a sub-process: that path ends
@@ -367,10 +367,14 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // A deadline that does some work and then goes on goes the way of what the wait was for: the user says whether that is meant.
   const passes = (list, after = null) => list.forEach((s, i) => {
     const next = list[i + 1] ?? after;
-    if (s.t === 'race' && next && next.t !== 'end') {
-      const late = (a) => !!a.timer || a.target?.def === 'bpmn:TimerEventDefinition', others = s.arms.filter((a) => !late(a) && !ended(a.steps));
-      const told = new Set([...others.flatMap((a) => flat(a.steps).flatMap(setsOf)), ...(ir.events?.keys() ?? [])]), splits = [next, ...(next.arms ?? [])].some((x) => (x.cond?.reads ?? []).some((n) => told.has(n.split('.')[0])));
-      for (const a of others.length && !splits ? s.arms : []) if (late(a) && !a.cuts && !a.goesOn && a.steps.length && !ended(a.steps) && !flat(a.steps).some((k) => setsOf(k).length)) {
+    // a wait, or a person's task whose answer has no name: nothing in the process says later that the deadline took its place
+    const waited = s.waits || (s.t === 'task' && isForm(s) && !setsOf(s).length), cuts = s.t === 'race' && s.arms.some((a) => a.cuts), kept = waited || cuts;
+    if ((s.t === 'race' || waited) && next && (next.t !== 'end' || (kept && next.label !== 'Done'))) {
+      const late = (a) => !!a.timer || a.target?.def === 'bpmn:TimerEventDefinition', others = waited ? [] : s.arms.filter((a) => !late(a) && !ended(a.steps));
+      const told = new Set([...others.flatMap((a) => flat(a.steps).flatMap(setsOf)), ...(ir.events?.keys() ?? [])]), splits = !waited && [next, ...(next.arms ?? [])].some((x) => (x.cond?.reads ?? []).some((n) => told.has(n.split('.')[0])));
+      // another person who does it instead is what the deadline is for
+      const instead = (a) => flat(a.steps).some((k) => setsOf(k).length || (waited && k.t === 'task' && isForm(k)));
+      for (const a of (waited || others.length) && !splits ? (waited ? s.handlers ?? [] : s.arms) : []) if (late(a) && (!a.cuts && !waited || a.rejoins) && !a.goesOn && a.steps.length && !ended(a.steps) && !instead(a)) {
         const step = short(a.event), then = `goes on with "${short(next.label ?? next.arms?.[0]?.says ?? next.src ?? 'the next step')}"`;
         ir.openValues.push(`${step} (${then}, as if what it waited for had come: end its lines with "end: <name>", "fail: <what went wrong>" or "stop everything", or with "go on" when going on is meant)`);
         ir.blanks.push({ step, lacks: `what happens after it, since for now it ${then}` });
@@ -381,10 +385,11 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     for (const h of s.handlers ?? []) passes(h.steps);
   });
   const twoWays = (s) => s?.handlers?.some((h) => h.rejoins);
+  const merge = (ind) => `${'  '.repeat(ind)}.choose(${q(id('goes on', 'merge'))}, [{ otherwise: true, body: (b) => b }])`;
   function chain(steps, ind, items = []) {
     return steps.map((s, at) => {
     const pad = '  '.repeat(ind);
-    if ((s.t === 'fork' || s.inclusive) && twoWays(steps[at - 1])) return `${pad}.choose(${q(id('goes on', 'merge'))}, [{ otherwise: true, body: (b) => b }])\n${chain([s], ind, items)}`;
+    if ((s.t === 'fork' || s.inclusive) && twoWays(steps[at - 1])) return `${merge(ind)}\n${chain([s], ind, items)}`;
     if (s.t === 'set') { const sid = (s._id = id(s.label, 'set')), to = s.until ? when(s.cond, s.until, sid, items) : give(s.values[0].value, items); declare(s.out); return `${pad}.task(${q(sid)}, { name: ${q(s.label)}, set: { ${q(v(s.out))}: ${q(typeof to === 'string' ? to : `=js:${JSON.stringify(to)}`)} } })`; }
     if (s.t === 'task') {
       const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message, outcomes: [T.done] };
@@ -424,7 +429,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       return handlers(again(stepLine(s.el, s.target, o), s.retry), s.handlers, ind, items);
     }
     if (s.t === 'end') { s._id = id(s.label, 'end'); if (needsResource(s.el)) unbound(s.label, s.el, s._id + '_send'); const empty = s.el.kind === 'action' && blank(s.el, s.target); if (empty) { ir.openValues.push(`${s.label} (${empty}: send it in a step before a plain end, with "reference = <a value both sides know>")`); ir.blanks.push({ step: s.label, lacks: LACKS[empty] }); } return endLine(s.el, s.target, { id: s._id, name: s.label, pad, returns: s.returns?.map((n) => back(n, items, s._id, s.returns)) }); }
-    if (s.t === 'fork') return `${pad}.fork(${q((s._id = id('parallel', 'fork')))}, [\n${s.branches.map((b) => `${pad}  (b) => b\n${chain(b, ind + 2, items)},`).join('\n')}\n${pad}])`;
+    if (s.t === 'fork') return `${pad}.fork(${q((s._id = id('parallel', 'fork')))}, [\n${s.branches.map((b) => `${pad}  (b) => b\n${chain(b, ind + 2, items)}${twoWays(b.at(-1)) ? `\n${merge(ind + 2)}` : ''},`).join('\n')}\n${pad}])`;
     if (s.t === 'race') {
       const rid = (s._id = id('wait for first', 'race'));
       const arm = (a) => { const aid = id(a.event, 'event'); if (needsResource(a.el)) unbound(a.event, a.el, aid); timed(a, a.event, items); heard(a, a.message ?? a.event); return raceArmLine(a.el, a.target, { pad: pad + '    ', id: aid, name: short(a.event), timer: a.timer, message: a.message ?? a.event }); };
