@@ -74,11 +74,37 @@ def labels(command: dict) -> list[str]:
     return [{"AskUserQuestion": "ask user", "TodoWrite": "todo", "Agent": "subagent", "Task": "subagent", "ToolSearch": "find tool"}.get(tool, "other")]
 
 
+def known_words() -> set[str]:
+    """The words of the skill's own scripts, which are public: a message is printed with every other word masked."""
+    text = " ".join(f.read_text(encoding="utf-8") for f in pathlib.Path("skills/uipath-maestro-bpmn/scripts").glob("*.mjs"))
+    return {w.lower() for w in re.findall(r"[A-Za-z][A-Za-z'-]*", text)}
+
+
+def whys(command: dict, known: set[str]) -> list[str]:
+    """Why model.mjs sent the agent back: its own lines, without what they quote or name."""
+    if command.get("tool_name") != "Bash" or "model.mjs" not in str((command.get("parameters") or {}).get("command")):
+        return []
+    said = str(command.get("result_summary") or "")
+    found = re.search(r'"lines":\s*(\[.*?\n?\s*\])\s*[,}]', said, re.S)
+    try:
+        lines = json.loads(found[1]) if found else []
+    except ValueError:
+        lines = re.findall(r'line \d+ [^\n]+', found[1])
+    out = [] if lines else ["(more: " + ",".join(k for k in ("needs", "openValues", "onlyEnds", "ask", "uploadError") if f'"{k}"' in said) + ")"]
+    for line in lines[:4]:
+        line = re.sub(r'"[^"]*"', '"…"', re.sub(r'^line \d+ ".*?": ', "", str(line)))
+        out.append(" ".join(w if re.fullmatch(r"[^A-Za-z0-9]*", w) or all(x.lower() in known for x in re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]*", w)) else "…" for w in line.split())[:260])
+    return out
+
+
 def ms(value: str | None) -> float | None:
     if not value:
         return None
     t = datetime.fromisoformat(value.replace("Z", "+00:00"))
     return (t if t.tzinfo else t.replace(tzinfo=timezone.utc)).timestamp() * 1000
+
+
+KNOWN = known_words()
 
 
 def timeline(raw: dict) -> dict:
@@ -97,7 +123,7 @@ def timeline(raw: dict) -> dict:
             gens.append([round(ms(m["started_at"]) - t0), round(ms(m["completed_at"]) - t0), "+".join(sorted({b.get("block_type") for b in blocks if b.get("block_type") in ("text", "thinking", "tool_use")})),
                          leads[0] if leads else "", int(m.get("output_tokens") or 0)])
         tools = [[round(ms(c["execution_started_at"]) - t0), round(ms(c.get("execution_completed_at") or c["execution_started_at"]) - t0), labels(c), c.get("result_status") if c.get("result_status") in ("success", "error") else "unknown"] for c in ran]
-        turns.append({"t0": round(t0), "seconds": round(float(it.get("duration_seconds") or 0), 1), "startup": round(it.get("harness_startup_ms") or 0), "teardown": round(it.get("harness_teardown_ms") or 0), "gens": gens, "tools": tools})
+        turns.append({"why": [w for c in ran if (w := whys(c, KNOWN))], "t0": round(t0), "seconds": round(float(it.get("duration_seconds") or 0), 1), "startup": round(it.get("harness_startup_ms") or 0), "teardown": round(it.get("harness_teardown_ms") or 0), "gens": gens, "tools": tools})
     for c in raw.get("success_criteria_results") or []:
         if str(c.get("description")).startswith("UIPTIMES"):
             for m in re.finditer(r"@(\d{13}) (\d{1,7}) (\d{1,3})((?: [a-z-]+){0,4});", str(c.get("details"))):
