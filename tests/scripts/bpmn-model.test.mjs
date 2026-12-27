@@ -1100,6 +1100,7 @@ test("a month in a step that is no timer is not called a wait", () => {
 
 test("a reminder that comes every few days repeats while the step goes on", () => {
   const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  pay it [bpmn:Task]\n    every 3 days, meanwhile:\n      remind them [bpmn:Task]", PARALLEL);
+  for (const [said, cycle] of [["3 days", "P3D"], ["week", "P7D"]]) assert.ok(build(`when a claim arrives [bpmn:StartEvent]:\n  pay it ${T}\n    on every ${said}, meanwhile:\n      note it ${T}`, PARALLEL).source.includes(`"cycle":"R/${cycle}"`), said);
   assert.match(source, /\.onTimer\(\{"cycle":"R\/P3D"\}, \{[^}]*interrupting: false \}/);
 });
 

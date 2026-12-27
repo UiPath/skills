@@ -512,6 +512,7 @@ export function parse(text) {
     if ((m = /^on timeout\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'timer', ...soon(due(m[1]), m[1], true) };
     if ((m = /^after\s+(.+)$/i.exec(e)) && meanwhile) return { ...base, kind: 'timer', ...soon(due(m[1]), m[1], true) };
     // "every 3 days, meanwhile": again and again while the step goes on
+    if (!pin && /^on every\s/i.test(e) && schedule(e.slice(3)).period) e = e.slice(3);
     if (/^every\s/i.test(e)) return { ...base, kind: 'timer', meanwhile: true, ...((p) => (p ? { timer: { cycle: `R/${p}` } } : saysTime(e) ? {} : { timer: { cycle: 'R/P1D' }, soon: true }))(schedule(e).period) };
     if ((m = /^on message\s+(.+)$/i.exec(e))) return { ...base, kind: 'message', message: messageIn(m[1].trim()) };
     if ((m = /^on\s+(.+)$/i.exec(e)) && !/^(error|timeout)\b/i.test(m[1])) return { ...base, kind: 'event', message: messageIn(m[1].trim()), ...(pin && !/TimerEvent/.test(pin) ? { timer: due(m[1], true) } : soon(due(m[1], !pin), m[1], !!pin)) };
