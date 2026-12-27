@@ -422,9 +422,10 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     for (const n of s.asks ?? []) {
       let x = v(n);
       if (shares(s, n)) { declare(n); let y = `${x}Answer`, k = 2; while (ids.has(y)) y = `${x}Answer${k++}`; ids.add(y); up[x] = `=js:vars.${y}`; x = y; } else vars.set(x, '');
-      fields.push({ id: fid(n), label: label(s.askedAs?.[n] ?? n), type: kind(n), direction: 'output', variable: x });
+      fields.push({ id: fid(n), label: label(s.askedAs?.[n] ?? n), type: kind(n), direction: 'output', variable: x, of: n });
     }
-    return { fields, updates: up };
+    if (s.holds) { declare(s.holds); up[v(s.holds)] = `=js:({ ${s.asks.map((n) => `${JSON.stringify(s.askedAs?.[n] ?? n)}: vars.${fields.find((f) => f.of === n).variable}`).join(', ')} })`; }
+    return { fields: fields.map(({ of, ...f }) => f), updates: up };
   };
   // the step's own `on error` runs once the last try has failed
   const again = (line, r) => (r && line ? line.replace(/ \}\)$/, () => `, retry: { maxRetries: ${r.times}${r.wait ? `, backoff: ${q(r.wait)}` : ''}, allErrors: true } })`) : line);
@@ -479,7 +480,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       if (needsResource(s.el) && takesGiven(s.el)) {
         if (s.values?.length) o.given = object(s.values, items);
         // an agent or a queue item always has something to work on; a robot may not, unless something the start takes is left over
-        else if (!s.tells?.length && vars.size) { if (/AgentJob|QueueItem/.test(s.el.id)) ir.openValues.push(`${s.label}: nothing goes in yet; add what it works on`); else bareJobs.push(s.label); }
+        else if (!s.tells?.length && (vars.size || ir.starts.some((x) => !plain(x) && x.target?.def !== 'bpmn:TimerEventDefinition'))) { if (/AgentJob|QueueItem/.test(s.el.id)) ir.openValues.push(`${s.label}: nothing goes in yet; add what it works on`); else bareJobs.push(s.label); }
         o.keeps = outputs(s, sid);
       }
       if (needsResource(s.el)) unbound(s.label, s.el, sid, setsOf(s).map(v), s.values?.length && !o.given ? Object.fromEntries(s.values.map((x) => [x.name, give(x.value, items)])) : undefined);
