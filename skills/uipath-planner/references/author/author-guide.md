@@ -64,7 +64,7 @@ Then the capabilities the description implies without naming them: [skill-mappin
 
 ## Step 3 — Ask everything in one message
 
-Before anything is written, every question a person has to answer, in the words of the people who do the work, each with what the files and the application show and what you would do ([genome-questions-guide.md § What settles an entry](../shared/genome-questions-guide.md#what-settles-an-entry)). Send it and end the turn, unless the run is unattended ([SKILL.md](../../SKILL.md) Critical Rule 9): a genome written on defaults is written twice. The message says in a sentence what is already understood, and that the robot is built once every question is answered.
+Before anything is written, every question a person has to answer, in the words of the people who do the work, each with what the files and the application show and what you would do ([genome-questions-guide.md § What settles an entry](../shared/genome-questions-guide.md#what-settles-an-entry)). Send it and end the turn, unless the run is unattended ([SKILL.md](../../SKILL.md) Critical Rule 9): a genome written on defaults is written twice. The message says in a sentence what is already understood, and that the user approves the written genome before the robot is built.
 
 1. **The gaps:**
    - a missing target system or how it is reached, an unknown trigger, how many items come and by when they have to be done, or an unclear owner of a handoff;
