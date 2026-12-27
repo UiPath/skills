@@ -91,9 +91,12 @@ export function misread(ir, held = new Map()) {
   ir.paths.forEach((p, i) => { const mine = named(p.steps), first = p.starts[0]; if (!first || first.takes.length || p.starts.some((s) => s.pin !== 'bpmn:StartEvent')) return;
     const twin = ir.paths.find((o, k) => k !== i && o.starts.every((s) => s.pin === 'bpmn:StartEvent') && o.starts.some((s) => s.takes.length) && named(o.steps).length > 1 && mine.slice(-named(o.steps).length).join('\n') === named(o.steps).join('\n'));
     if (twin) errors.push(`line ${first.n} "${first.src}": from here the process does the same steps as from line ${twin.starts[0].n}, and what comes in is filled in either way. Leave this start and its steps out: whoever fills in the form, the process starts when it is sent`); });
+  // a plain start is somebody or something that calls the process, and the calendar calls nobody
+  for (const s of ir.starts) { const x = s.pin === 'bpmn:StartEvent' && /(?<![\p{L}-])(day|week|weekend|month|quarter|year|morning|evening|night)(?![\p{L}-])/iu.exec(s.trigger ?? '')?.[1]; if (x) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): this starts only when somebody starts it. When the ${x} itself starts it, end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition], and the user is asked for the time`); }
   // an app's event needs an app: a form on the company's own site has none, and the user would be asked for it
   const APP = /\p{Lu}|\b(e-?mails?|mails?|correo|courriel|inbox|mailbox|messages?|chat|channel|sms|files?|folder|drive|documents?|upload\w*|tickets?|issues?|cases?|records?|rows?|sheet|spreadsheet|calendar|events?|opportunity|leads?|contacts?|pull request|commit|app|crm|erp)\b/u;
-  for (const s of ir.starts) if (s.pin === 'Intsvc.EventTrigger' && !APP.test(s.trigger ?? s.label.replace(/^./u, (c) => c.toLowerCase()))) errors.push(`line ${s.n} "${s.src}": this waits for an event of an app, and names none. When it comes from the company's own website, portal or form, end the line with [bpmn:StartEvent]; when an app reports it, name that app in this line, or say "in an app" when it isn't chosen yet`);
+  const OWN = /\b(?:(?:from|in|on|through|via) (?:the|our|a) (?:[\p{Ll}-]+ )?(?:app|site|page|shop)|(?:contact|web|online|website) form|web ?site|web ?shop|portal)\b/u, by = (s) => s.trigger?.replace(/^./u, (c) => (/^\p{Lu}\p{Ll}/u.test(s.trigger) ? c.toLowerCase() : c)) ?? s.label.replace(/^./u, (c) => c.toLowerCase());
+  for (const s of ir.starts) if (s.pin === 'Intsvc.EventTrigger' && (!APP.test(s.trigger ?? by(s)) || (OWN.test(by(s)) && !/\p{Lu}/u.test(by(s))))) errors.push(`line ${s.n} "${s.src}": this waits for an event of an app, and names none. When it comes from the company's own website, portal, app or form, end the line with [bpmn:StartEvent]; when an app reports it, name that app in this line, or say "in an app" when it isn't chosen yet`);
   // a loop that counts takes its items one at a time, so what one of them waits for holds up all the others: said, not done in silence
   for (const s of every) if (s.t === 'loop' && !s.sequential) {
     const inside = flat(s.steps), adds = inside.find((k) => k.t === 'set' && k.values?.[0]?.value?.own), waits = inside.find((k) => k.t === 'race' || (k.t === 'task' && (isForm(k) || /^bpmn:(UserTask|ReceiveTask|IntermediateCatchEvent)|WaitForEvent|ReceiveMessage/.test(k.el?.id ?? ''))));
@@ -105,6 +108,7 @@ export function misread(ir, held = new Map()) {
   theirs.forEach((s, i) => { const same = theirs.slice(0, i).find((k) => k.label.toLowerCase() === s.label.toLowerCase() && who(k) !== who(s)); if (same) errors.push(`line ${s.n} "${s.src}": line ${same.n} has the same name and is for somebody else. Say in each who does it, as in "manager approves ..."`); });
   buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
   absent(every);
+  errors.push(...pressedOnly(every, new Set(reads(ir)))); // "approval.total" is a field, and is looked at elsewhere
   errors.push(...whole(ir, every));
   errors.push(...asText(ir, every, held), ...judged(ir));
   if (errors.length) return errors;
@@ -234,6 +238,13 @@ function buttons(every, read) {
 }
 // "phone is missing" asks whether it has a value, unless "missing" is a text the process gives it.
 const NONE = /^(missing|empty|blank|absent|unset)$/i, SOME = /^(set|given|provided|filled in)$/i;
+// "score = panel member scores application" keeps the button that was pressed, and with nothing that says which buttons there
+// are, that is only "Done": no score, whoever reads it.
+function pressedOnly(every, read) {
+  const chosen = (n) => every.some((s) => [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), s.until].filter(Boolean).some((t) => { const c = condition(t); return c && !c.js ? c.parts.some((p) => p.lhs === n && /^[=!]=$/.test(p.op) && p.rhs !== 'null' && !/^-?\d/.test(p.rhs)) : new RegExp(`(?<![\\w$.])(vars\\.)?${n}(?![\\w$])`).test(t); })
+    || (s.script && new RegExp(`(?<![\\w$.])(vars\\.)?${n}\\s*(?:[!=]==?\\s*["'\`]|\\?*\\.\\s*(?:toLowerCase|toUpperCase|trim|includes|startsWith|match))|\\.(?:includes|test)\\(\\s*(vars\\.)?${n}\\b`).test(s.script)));
+  return every.filter((s) => s.t === 'task' && isForm(s) && s.out && !s.uses && !s.buttons && !(s.asks ?? []).includes(s.out) && !(s.sets ?? []).length && read.has(s.out) && !chosen(s.out)).map((s) => `line ${s.n} "${s.src}": "${s.out}" would only hold which button was pressed, which is "Done". For something the person fills in, take "${s.out} =" out of this line and write "ask ${s.out}" under it, with its type, as "ask ${s.out} (number)"; for a choice, write the buttons, as "ask ${s.out} (approve or reject)"`);
+}
 function absent(every) {
   const texts = new Set(every.flatMap((s) => [...(s.values ?? []).map((x) => x.value.lit), ...(s.buttons ?? []), ...(s.script ? [...s.script.matchAll(/["'](\w+)["']/g)].map((m) => m[1]) : [])]).filter((x) => typeof x === 'string').map((x) => x.toLowerCase()));
   const read = (text) => (/\bjs:/.test(text) ? text : pieces(text).map((x, i, list) => {
@@ -278,12 +289,12 @@ const TELLS = /^(tell|inform|remind|nudge|notify|alert|e-?mail|escalate)\s/i, SE
 const MAIL = /(?<!\p{L})(e-?mails?|correo|courriel|sms|slack)(?!\p{L})/iu;
 export function placeholders(ir) {
   const tasks = all(ir).filter((s) => s.t === 'task'), unsent = tasks.filter((s) => (/^bpmn:(Manual)?Task$/.test(s.pin) && TELLS.test(s.label)) || (s.pin === 'bpmn:Task' && SENDS.test(s.label)) || (s.pin === 'bpmn:IntermediateThrowEvent' && [TELLS, SENDS, MAIL].some((x) => x.test(s.label))) || (s.pin === 'bpmn:SendTask' && MAIL.test(s.label)));
-  const mailed = tasks.filter((s) => s.pin === 'Maestro.SendMessageEvent' && MAIL.test(s.label)), reads = tasks.filter((s) => s.pin === 'Orchestrator.BusinessRules' && /\b(messages?|free text|text|e-?mails?|repl(y|ies)|letters?|comments?|complaints?)\b(?!\s+(address|domain|type|kind|length|count|size|format|id))/i.test(s.label));
+  const mailed = all(ir).filter((s) => /^(Maestro\.SendMessageEvent|bpmn:(IntermediateThrow|End)Event\|bpmn:MessageEventDefinition)$/.test(s.pin ?? '') && MAIL.test(s.label ?? '')), reads = tasks.filter((s) => s.pin === 'Orchestrator.BusinessRules' && /\b(messages?|free text|text|e-?mails?|repl(y|ies)|letters?|comments?|complaints?)\b(?!\s+(address|domain|type|kind|length|count|size|format|id))/i.test(s.label));
   const boxes = tasks.filter((s) => s.pin === 'bpmn:Task' && !unsent.includes(s)), sure = boxes.filter((s) => SYSTEM.test(s.label)), rest = boxes.filter((s) => !sure.includes(s));
   // a start at a time of its own is a schedule, and the user is asked for the time
   const timed = ir.starts.filter((s) => s.pin === 'bpmn:StartEvent' && /^((on|every|each)\s+(?:\S+\s+){0,3}?\S*(days?|weeks?|months?|mornings?|evenings?|nights?)|(?:\S+\s+){0,3}?\S*(day|week|weekend|month|quarter|year|morning|evening|night)\s+(begins?|starts?|arrives?|comes?|ends?|is here|dawns))$/i.test(s.trigger ?? '')).map((s) => `line ${s.n} "${s.src}": this starts by the calendar, so end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition]. Write only the days and the time the request gives: the user is asked for the rest`);
-  return [...timed, ...mailed.map((s) => `line ${s.n} "${s.src}": [${s.pin}] only reaches another Maestro process, so no email goes out. End the line with [Intsvc.ActivityExecution], also when the user picks the app later`),
-    ...reads.map((s) => `line ${s.n} "${s.src}": business rules compare values and can't read what somebody wrote. End the line with [Orchestrator.StartAgentJob], or [Actions.HITL] when a person reads it. When the rules do look at a value, name that value in the line`), ...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later, or [Actions.HITL] when that person does something the process waits for${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person hands over or sends' : ''}`), ...systems(sure, rest)];
+  return [...timed, ...mailed.map((s) => `line ${s.n} "${s.src}": [${s.pin}] only reaches another process that waits for this message, so no email goes out. Give the email a step of its own with [Intsvc.ActivityExecution], also when the user picks the app later`),
+    ...reads.map((s) => `line ${s.n} "${s.src}": business rules compare values and can't read what somebody wrote. End the line with [Orchestrator.StartAgentJob]. When the rules do look at a value, name that value in the line`), ...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later, or [Actions.HITL] when that person does something the process waits for${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person hands over or sends' : ''}`), ...systems(sure, rest)];
 }
 function systems(sure, rest) {
   return sure.map((s, k) => `line ${s.n} "${s.src}": a system does this, so end the line with the element that does it, also when the user connects it later; bpmn:ServiceTask only when no element fits${!k && rest.length ? `. Look at these again too: ${rest.map((x) => `"${x.label}"`).join(', ')}` : ''}`);
@@ -291,6 +302,11 @@ function systems(sure, rest) {
 // What went wrong comes as free text, so no fixed words will match it.
 function judged(ir) {
   // so does what somebody writes back, which has to be read first
+  const WRITTEN = '(?:reply|message|body|text|comment|feedback|e?mail)s?';
+  for (const s of all(ir)) for (const code of [s.script, ...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text)].filter(Boolean)) {
+    const n = new RegExp(`/[a-z]*\\.test\\(\\s*(?:String\\()?\\s*(?:vars\\.)?([\\w.]*${WRITTEN}(?:In)?)\\b`, 'i').exec(code)?.[1] ?? new RegExp(`(?<![\\w$.])(?:vars\\.)?([\\w.]*${WRITTEN})\\b[^;\\n]*?(?:\\.(?:includes|match|search|indexOf)\\(\\s*["'/]|\\s+contains\\s)`, 'i').exec(code)?.[1];
+    if (n && !/^(?:vars\.)?(error|response)\b/.test(n)) (ir.maybeEmpty ??= []).push(`${s.label ?? s.src ?? 'A decision'} (line ${s.n}): looks for words in "${n}", which somebody wrote, so "no change needed" counts as a change. When it has to know what they mean, a step before it reads it and gives the answer, such as an agent; when the request itself names the words, leave it`);
+  }
   const wrote = (n) => ir.events?.has(n.split('.')[0]) && /(reply|message|body|text|content|answer|response|comment)s?$/i.test(n);
   const read = all(ir).flatMap((s) => (s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').flatMap((a) => { const p = condition(a.text)?.parts?.find((x) => x.lhs && /^[=!]=$/.test(x.op) && x.rhs[0] === '"' && (wrote(x.lhs) || (ir.events?.has(x.lhs.split('.')[0]) && x.rhs.trim().split(/\s+/).length > 2))); return p ? [`line ${a.n} "${a.src}": "${p.lhs}" is what somebody wrote, which never equals fixed words. Add a step before this that reads it and keeps its answer, such as an agent, and ask for that answer here`] : []; }));
   if (all(ir).some((s) => setsOf(s).includes('error')) || takes(ir).includes('error')) return read;
