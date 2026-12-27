@@ -2674,3 +2674,22 @@ test("an agent right after an app's event is told to have nothing to work on", (
   assert.ok(open("new review on Trustpilot [Intsvc.EventTrigger]").some((x) => /nothing goes in yet/.test(x)));
   assert.ok(!open("run starts [bpmn:StartEvent]").some((x) => /nothing goes in yet/.test(x)), "a start that brings nothing has nothing to give");
 });
+
+test("a deadline said as a clock time is the next time the clock says so", () => {
+  const list = { Entries: [...LIST.Entries, el("bpmn:IntermediateCatchEvent|bpmn:TimerEventDefinition", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:TimerEventDefinition")]), el("bpmn:IntermediateCatchEvent|bpmn:MessageEventDefinition", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:MessageEventDefinition")])] };
+  const race = (on) => build(`when run starts [bpmn:StartEvent]:\n  wait for first of:\n    on bank confirms:\n      A ${T}\n    on ${on}:\n      B ${T}\n  end: done\n`, list);
+  const next = (source) => new Date(new Function(`return ${/timer: \{"date":"=js:([^"]+)"/.exec(source)[1]}`)());
+  for (const [on, hour, told] of [["03:00 UTC", 3], ["deadline 5 pm UTC", 17], ["timeout at 17:30", 17, true]]) {
+    const { source, ir, errors } = race(on); assert.equal(errors, undefined, on);
+    const d = next(source), away = d - Date.now();
+    assert.equal(d.getUTCHours(), hour, on); assert.ok(away > 0 && away <= 864e5, on); assert.equal(ir.times.length, told ? 1 : 0, on);
+  }
+  assert.match(race("33:00").source, /message: "33:00"/);
+});
+
+test("a script that gives one field with the value's own name gives that value", () => {
+  const list = { Entries: [...EVERY.Entries, el("BPMN.ScriptTask", [at("step", "bpmn:ScriptTask")])] };
+  const src = (back) => build(`when run starts [bpmn:StartEvent]:\n  take id (text)\n  note = clean it [BPMN.ScriptTask]\n    js: return { note: vars.id.trim() }\n  end: done\n    return ${back}\n`, list).source;
+  assert.match(src("note"), /outputs: \{ "note": "=result\.response\.note" \}/); assert.doesNotMatch(src("note"), /"note", "object"/);
+  assert.doesNotMatch(src("note.note"), /=result\.response\.note/, "unless the field is what is read"); assert.match(src("note.note"), /=js:vars\.note\.note/);
+});

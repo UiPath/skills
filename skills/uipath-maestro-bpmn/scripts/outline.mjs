@@ -2,10 +2,10 @@
 // else is an error naming the line. Pure text handling: no network, no eval. Element tags are checked against the
 // registry by the caller (model.mjs), which knows the elements; this file only knows where each tag stands.
 
-import { COUNT, duration, moment, passes, saysTime, schedule } from './times.mjs';
+import { COUNT, duration, moment, nextClock, passes, saysTime, schedule } from './times.mjs';
 
 // What a timer waits: a duration, or a date.
-const clock = (text) => moment(text) ?? duration(text);
+const clock = (text) => moment(text) ?? duration(text) ?? nextClock(text);
 // A name in letters an id cannot hold, in ones it can: "einschätzung" -> "einschaetzung".
 const LETTERS = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', æ: 'ae', Æ: 'Ae', ø: 'o', Ø: 'O', å: 'a', Å: 'A', ł: 'l', Ł: 'L', œ: 'oe' };
 export const latin = (word) => word.normalize('NFC').replace(/[^\x00-\x7f]/g, (c) => LETTERS[c] ?? c.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
@@ -642,7 +642,7 @@ export function parse(text) {
   function step(l, head, pin, bind) {
     // a step: [name =] what happens, who or what does it [element id]; "on …" handlers may sit under it
     const a = !/^(set|let|make|mark|update|calculate|compute)\s+(?!=)/i.test(head) && inWords(head), sentence = a ? a[2] : head;
-    return { t: 'task', n: l.n, src: l.s, label: short(sentence), text: sentence, out: a ? join(a[1]) : undefined, pin, at: 'step', timer: duration(sentence), message: messageIn(sentence), ...(bind ? { bind } : {}), ...stepBody(l) };
+    return { t: 'task', n: l.n, src: l.s, label: short(sentence), text: sentence, out: a ? join(a[1]) : undefined, pin, at: 'step', timer: duration(sentence) ?? nextClock(sentence.replace(/^wait\s+(?:until|for)\s+/i, '')) ?? null, message: messageIn(sentence), ...(bind ? { bind } : {}), ...stepBody(l) };
   }
   // "<element id> -> <resource> (<folder>)", with ": <operation>" after it for a connector
   function boundTo(l, tag) {
