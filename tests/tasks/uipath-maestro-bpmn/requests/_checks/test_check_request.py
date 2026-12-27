@@ -216,6 +216,7 @@ OTHER_WAYS = [
     ("catering", "right-one-cancellation", "vars.bought == true", "vars.bought != true", "b: cancelling before that is free and ends it"),
     ("catering", "right-button-bought", 'vars.food == "bought"', 'vars.guests == "bought"', "b: no change once the food is bought"),
     ("solar", "right-limit-in-script", "vars.amountIn &gt; vars.limit", "vars.amountIn == vars.limit", "b: the amount is compared with the limit itself, as a size"),
+    ("euros", "right-when-it-holds-a-rate", "vars.hasRate == true", "vars.hasRate == false", "b: the last rate is used only then"),
     ("bewerbung", "right-answer-in-stage", 'vars.antwort == "Zusage"', 'vars.antwort != "Absage"', "b: ten days without an answer ends it, with nothing in the calendar"),
 ]  # fmt: skip
 
@@ -274,6 +275,7 @@ ANOTHER_WAY = [
     ("backup", "right-late-goes-on"),
     ("taller", "right-reception-reads"),
     ("euros", "right-when-it-answered"),
+    ("euros", "right-when-it-holds-a-rate"),
 ]
 
 

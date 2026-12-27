@@ -140,8 +140,8 @@ def euros(q):
         ("b", "the euros and the date of the rate go back", bool(re.search("eur|amount|result|value|total", out)) and bool(re.search("date|day", out))),
         ("b", "euros are given back without asking", bool(re.search("eur", tests(q), re.I)) and skips(q, web + read)),
         ("b", "when nobody answers, the last rate is used", bool(er and read) and all(set(read) & g.after(e) for e in er)),
-        ("b", "the last rate is used only then", bool(er and read) and (g.always(er, read) or flagged(q, er, read))),
-        ("b", "every new rate is saved", bool(web and save) and ((g.always(save + er + _there_already(q, save), done(q), web)) or flagged(q, er, save) or _is_new(q, save) or _it_answered(q, web, save))),
+        ("b", "the last rate is used only then", bool(er and read) and (g.always(er, read) or flagged(q, er, read) or _held_a_rate(q, web, save, read))),
+        ("b", "every new rate is saved", bool(web and save) and ((g.always(save + er + _there_already(q, save), done(q), web)) or flagged(q, er, save) or _is_new(q, save) or _it_answered(q, web, save) or _held_a_rate(q, web, save, read))),
         ("d", "it asks the address that was given", "api.frankfurter.dev/v1/latest" in g.xml + q.saved),
     ]
 
@@ -157,6 +157,34 @@ def _it_answered(q, web, save):
     there = r"!==?\s*(null|undefined|\"\")|!\(\s*vars\.\w+ ===? (null|undefined)"
     given = [f for f in q.g.flows if re.search(there, f["cond"]) and answers & set(re.findall(r"vars\.(\w+)", f["cond"]))]
     return any(set(save) & q.g.reach([f["b"]]) and q.g.always([f["b"]], save) for f in given)
+
+
+def _held_a_rate(q, web, save, read):
+    """A choice on a value worked out from the web address's answer: one way always saves and never takes the last rate, the other the reverse."""
+    g = q.g
+    answers = {v for i in web for v in re.findall(r'\bvar="(\w+)"', q.n[i]["xml"])}
+    held = {
+        v
+        for i in q.F(CALC)
+        if i in g.after(web) and answers & set(re.findall(r"vars\.(\w+)", q.n[i]["xml"]))
+        for v in re.findall(r'\bvar="(\w+)"', q.n[i]["xml"])
+    }
+    ways = {}
+    for f in g.flows:
+        ways.setdefault(f["a"], []).append(f)
+    for a, out in ways.items():
+        asked = [(f, v) for f in out for v in held & set(re.findall(r"vars\.(\w+)", f["cond"]))]
+        if len(out) != 2 or not asked:
+            continue
+        first, about = asked[0]
+        no = bool(re.match(r"(?i:no|not|missing|failed|empty|without)(?![a-z])", about)) != bool(re.search(r"\bfalse\b|!\s*\(?vars|!==? true", first["cond"]))
+        other = next(f for f in out if f is not first)
+        new, last = (other, first) if no else (first, other)
+        saves = g.always(save, done(q), [new["b"]]) and not set(read) & g.reach([new["b"]])
+        takes = g.always(read, done(q), [last["b"]]) and not set(save) & g.reach([last["b"]])
+        if save and read and saves and takes and not set(read) & g.reach(web + [e for i in web for e in q.errs(i)], [a]):
+            return True
+    return False
 
 
 def _there_already(q, save):
