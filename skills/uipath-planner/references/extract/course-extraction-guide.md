@@ -73,8 +73,8 @@ Then go through the renderings once more, object by object, and correct the file
 
 ## Steps Written In Later
 
-"Write the steps in" on a genome whose Steps line says the course only, asked for before a build by people who sign off each step, or afterwards for documentation or a process map. [extract-guide.md](extract-guide.md) on the source the Steps line names, or, once `Built` carries a date, on the finished projects, into the same file:
+"Write the steps in" on a genome whose Steps line says the course only, asked for before a build by people who sign off each step, or afterwards for documentation or a process map. [extract-guide.md](extract-guide.md) on the source the Steps line names, or, once `Built` carries a date, on the finished projects, into the same file, whatever its size becomes. Of that guide, Steps 2, 4 to 6, 8, 11 and 12 alone: its questions (Steps 1 and 10) are about a rebuild, and nobody asked for one.
 
 - **The source says what is done.** Where the genome differs from finished projects, the projects count, and the closing message names the difference.
 - **The genome settles what the source cannot show:** the purpose, what people do before and after, why a rule exists, which oddities stay on purpose. Its Decided rows are the user's answers: never asked again.
-- **The numbers stay:** the steps written in keep the number of the course step they detail as their first, further ones follow the highest number, and rules and decisions keep theirs. The Steps line then reads `in full`, and a genome written from finished projects names them in the Source Map, its Record of the Build as it was.
+- **The numbers stay:** the steps written in keep the number of the course step they detail as their first, further ones follow the highest number, and rules and decisions keep theirs. The Steps line then reads `in full`, and what stands about the old automation stays: its Source Map, with the finished projects' version in a row of its own, and the Record of the Build.

@@ -40,7 +40,7 @@ A builder makes the brief's reads all at once, since one file after the other ca
 
 ### 2. Build
 
-**A fresh agent builds, not this session.** What was read to plan the rebuild would be carried through every step of the build. Where the host has subagents, start one builder, on a smaller model of your family but never its smallest; with none between, on your own. Without subagents, build here, with the reads of the brief below.
+**A session that wrote the genome, or did other work before, does not build:** what was read to plan the rebuild would be carried through every step of the build. Where the host has subagents, it starts one builder, on a smaller model of your family but never its smallest; with none between, on your own. A session that began with the genome builds here, and so does any without subagents, with the reads of the brief below.
 
 **One builder writes the libraries and the processes,** for renderings of the reached objects up to about 250 KB, for a context of 1M tokens and in proportion for a smaller one. Above that, one for each 250 KB or so, at most two, each with whole objects that call each other and a live-checks file of its own, joined in Step 4. For two, this session writes `shared.md` first and names in it who builds each entry; the builder of what both use starts first, the other once that is packed, and each adds what it finds to a list of its own. Never one for the libraries and one for the processes of a smaller export, nor one per workflow or screen: every builder makes the same reads before its first file.
 

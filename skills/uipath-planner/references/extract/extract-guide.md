@@ -221,11 +221,11 @@ All of a round's edits go out in one message; a rewritten line keeps or updates 
 SCRIPT close "<GENOME_MD>"        # removes the references, then runs the strict check
 ```
 
-A request to document an automation for the people who own the process gets the PDD, and the closing message says so. Then write from the genome the PDD when the request asks for one ([pdd-from-genome-guide.md](../shared/pdd-from-genome-guide.md)), then the SDD when it asks for it ([sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md)). An attended run then puts the genome's open items to the user ([interview-guide.md](../interview/interview-guide.md) § After Writing): as an offer on a documentation request, and as questions when the request goes on to a build, since an open one holds it: until none is open, or the rest are another person's. The answers are applied to the genome (§ Where Answers Go there), an SDD and a PDD beside it are written again, and the strict check runs after the last edit.
+Then write from the genome the PDD when the request asks for one ([pdd-from-genome-guide.md](../shared/pdd-from-genome-guide.md)), then the SDD when it asks for it ([sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md)). An attended run then puts the genome's open items to the user ([interview-guide.md](../interview/interview-guide.md) § After Writing): as an offer on a documentation request, and as questions when the request goes on to a build, since an open one holds it: until none is open, or the rest are another person's. The answers are applied to the genome (§ Where Answers Go there), an SDD and a PDD beside it are written again, and the strict check runs after the last edit.
 
 The closing message of every run, unattended included, names:
 
-1. the genome and any SDD or PDD;
+1. the genome and any SDD or PDD, and for a documentation request with neither, that the PDD is the version for the people who own the process and is written on request;
 2. how many questions are open — the SDD's Action Required, or the genome's open entries — per group and by the role that answers them, that a build waits for all of them, and how many readings the build checks against the application;
 3. what Step 11's third round left, and a check that did not run;
 4. with no SDD and items open, `interview <GENOME_MD>` as the way any answerer answers them, and an offer to write the SDD for answerers who are not in the session ([edit-guide.md](../edit/edit-guide.md), "Write the SDD");

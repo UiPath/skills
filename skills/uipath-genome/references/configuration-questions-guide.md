@@ -150,6 +150,7 @@ What the Platform resources options give and rule out: created, the resources se
 | Decision | Where the genome holds it | Question it answers | Label |
 |---|---|---|---|
 | Split, unit and project chain | the flow's `Decided:` line ([transactional-execution-guide.md § Shape Rules](transactional-execution-guide.md) rule 4) | Unit of work, Split, and for a chain Producers and Consumers | the line's source: `(from the SDD)`, `(from the request)` or `(from the refactor answers)` |
+| What the user said and allowed about the build | Conditions of the Build ([genome-reading-guide.md § Status, Conditions and Record](genome-reading-guide.md)) | Location, installed packages, Live application, Platform resources, Stand-ins, Cutover, each as far as it answers it | `(from the genome)` |
 | Queue design | Platform Dependencies' queues; a process genome's Deployment | Item store | `(from the SDD)` |
 | Implementation mode | Components Notes | Workflow type | `(from the SDD)` |
 | Package versions | Components Notes; a process genome's Deployment | Installed packages, Package pinning | `(from the SDD)` |

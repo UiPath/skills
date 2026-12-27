@@ -21,6 +21,7 @@
 | Built | {"not yet", or YYYY-MM-DD, version, `{path to the projects}`, decisions up to D{n}} |
 | Deployed | {"nowhere", or version, folder, since YYYY-MM-DD, and how that is known} |
 | Lists | {"written by the build", then the paths of `open-items.md` and `live-checks.md`} |
+| Approved change | {only while a change waits to be built: what it touches, in the form of the extracted genome guide § Source Map} |
 
 ## Overview
 

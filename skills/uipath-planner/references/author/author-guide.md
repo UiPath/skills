@@ -16,7 +16,7 @@ The writing rules of [genome-format-guide.md § Writing Rules](../shared/genome-
 | Phase | Condition | Read |
 |---|---|---|
 | start | — | the input, every file of it (Step 1); the [template](../../assets/templates/genome-template.md), whose placeholders say what each section holds; [genome-format-guide.md](../shared/genome-format-guide.md) § Writing Rules and § Platform Dependencies; [genome-questions-guide.md](../shared/genome-questions-guide.md) § What settles an entry and § What no single step shows |
-| start | the request goes on to a build | [genome-approval-guide.md](../shared/genome-approval-guide.md) |
+| start | a build follows, now or later | [genome-approval-guide.md](../shared/genome-approval-guide.md) |
 | start | no build follows, or a question will stay open | [genome-questions-guide.md](../shared/genome-questions-guide.md) § Open Decisions and § Ambiguity Marker |
 | start | a preferences file or an agreed SDD | [genome-format-guide.md](../shared/genome-format-guide.md) § Design Links |
 | start | an agreed SDD, or a document too long to compare with the genome from memory (more than about ten pages) | [numbered-document-guide.md](numbered-document-guide.md) |
@@ -24,7 +24,7 @@ The writing rules of [genome-format-guide.md § Writing Rules](../shared/genome-
 | start | that condition holds, or the robot runs on Automation Suite or a standalone Orchestrator | [platform-availability-guide.md](../shared/platform-availability-guide.md) § Gating Rules and § Availability Matrix, the rows of the services used, with § Resolving the Delivery Model when nothing states where the automation runs, and § Standalone (MSI Orchestrator) Note when it runs on a standalone Orchestrator |
 | start | the input is an agreed SDD | [genome-from-sdd-guide.md](genome-from-sdd-guide.md) whole; its § Read Plan names the rest of this path's reads |
 | start | the input is a goal, not a process | [scenario-proposal-guide.md](scenario-proposal-guide.md) whole; its § Read Plan names the rest of this path's reads |
-| start | the input holds screenshots, scans or diagrams, or a step where a person decides | [pdd-analysis-guide.md](../shared/pdd-analysis-guide.md) § Supported Input Formats, § Handling Screenshots and § HITL Decision Capture, those that apply |
+| start | the input is a Word file or a PDF, holds screenshots, scans or diagrams, or has a step where a person decides | [pdd-analysis-guide.md](../shared/pdd-analysis-guide.md) § Supported Input Formats, § Handling Screenshots and § HITL Decision Capture, those that apply |
 | the input is read | two or more projects | [genome-format-guide.md](../shared/genome-format-guide.md) § Two Levels; [process-genome-sections-guide.md](../shared/process-genome-sections-guide.md) |
 | the input is read | a test suite, a library, a coded app, a business-rule project or a step where a person decides | [genome-component-kinds-guide.md](../shared/genome-component-kinds-guide.md), the sections of those kinds |
 | the input is read | a library, a test-case group, or an automation others start with arguments | [genome-interface-guide.md](../shared/genome-interface-guide.md) |
@@ -72,7 +72,7 @@ Before anything is written, every question a person has to answer, in the words 
    - whether items must be shared across robots or survive a run failure when the description leaves it open, with the division of the work you propose.
 2. **What no single step shows:** the runs of [that section](../shared/genome-questions-guide.md#what-no-single-step-shows), and what each leaves behind; where something waits for a person or for another system, what goes on meanwhile, and what the next run finds.
 3. **What people do around the automation:** who makes each input, what they do with each result, and what they do with an item the robot leaves or fails.
-4. **What the build needs, where one follows and the request does not say it** (Conditions of the Build): where the robot runs; the applications the build can reach, and whether it may run the robot on them and with which data; who may receive what a test run sends; what it may create in the tenant, and whether a part that runs only there (a flow, an agent, a business rule) may be uploaded and run for a test; which of the services and connections the parts need the tenant has; the folder for the projects.
+4. **What the build needs, where one follows, now or later, and the request does not say it** (Conditions of the Build): where the robot runs; the applications the build can reach, and whether it may run the robot on them and with which data; who may receive what a test run sends; what it may create in the tenant, and whether a part that runs only there (a flow, an agent, a business rule) may be uploaded and run for a test; which of the services and connections the parts need the tenant has; the folder for the projects.
 5. **The preferences question** ([genome-questions-guide.md § Preferences Question](../shared/genome-questions-guide.md)).
 
 What you are nearly sure of goes into one list of plain statements to confirm or correct. A technical choice the user leaves to you is no question: it is a decision, written with its reason. A value a Configuration Question carries with a default (a path, an address, a time of day, a retry count) is not asked, and neither is a point the request, its files or the tenant answers. A request that answers some questions, asks for the genome "first", goes on to the build, or asks to be told when it is complete has not said to ask nothing; one that leaves the technology to you leaves you the technical choices alone, and what the business wants is still asked. Answers are checked as § What settles an entry states, and what they open is asked again, until nothing is open or what is left is another person's.
@@ -96,7 +96,7 @@ Go through the request and the answers once more, statement by statement, and co
 
 ## Step 6 — Approval and hand-over
 
-**A build follows** → [genome-approval-guide.md](../shared/genome-approval-guide.md): one message the user approves the genome from, then `uipath-genome`. From an SDD whose `Execution autonomy` is `autonomous`, the agreed SDD is the approval ([genome-from-sdd-guide.md](genome-from-sdd-guide.md) item 2). A request to prepare a build hands over with `prepare "<GENOME_MD>"` instead.
+**A build follows, now or later** → [genome-approval-guide.md](../shared/genome-approval-guide.md): one message the user approves the genome from, then `uipath-genome`. A request to prepare a build hands over with `prepare "<GENOME_MD>"` instead.
 
 **No build follows** → offer edits ([genome-format-guide.md § Write, Then Offer Edits](../shared/genome-format-guide.md)), naming the genome, that it is ready to build or each question still open with the role that answers it, and every `FAIL` left after the third round. With no SDD, write none; with items open, the same message names `interview <GENOME_MD>` for them and, for answerers who are not in the session, offers to write the SDD ([edit-guide.md](../edit/edit-guide.md), "Write the SDD"). Edits: [edit-guide.md](../edit/edit-guide.md).
 
