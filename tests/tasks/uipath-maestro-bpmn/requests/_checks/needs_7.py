@@ -334,6 +334,9 @@ def jobad(q):
     told = m or q.F(ROBOT, "mail")
     inp = comes_in(q)
     ax = " ".join(q.n[i]["xml"] for i in ai)
+    changes = "(change|comment|feedback|remark|note|revis)"
+    # the wish can also be added to something the agent gets already, such as the description
+    back = [i for i in q.F(CALC) if i in g.after(hu) and set(ai) & g.after(i) and re.search(r"vars\.\w*" + changes, q.n[i]["xml"], re.I)]
     until = [t for t in q.timers if set(off) & g.after(t)]
     dated = [t for t in until if q.from_date(t) or dur(q.timers[t]) == 1 and t in g.after(t)]
     day_later = r"86400|864e5|\+\s*1\b|1000\s*\*\s*60\s*\*\s*60\s*\*\s*24|24\s*\*\s*60|plus\(|add"
@@ -354,7 +357,7 @@ def jobad(q):
         ("b", "the email comes when the last day has passed", bool(off and told) and g.always(until, told)),
         ("d", "the team lead can write what should change", field(q, hu)),
         ("d", "the team lead sees the ad", bool(hu) and all(shows(q, i, r"\bad\b|advert|_ad|Ad\b|text|draft") for i in hu)),
-        ("d", "the agent is told what should change", bool(re.search(r"vars\.\w*(change|comment|feedback|remark|note|revis)", ax, re.I))),
+        ("d", "the agent is told what should change", bool(re.search(r"vars\.\w*" + changes, ax, re.I)) or any(f'var="{v}"' in q.n[i]["xml"] for i in back for v in re.findall(r"vars\.(\w+)", ax))),
     ]
 
 

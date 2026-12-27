@@ -195,7 +195,7 @@ def taller(q):
         ("b", "a quote only above 300 euros, so not at 300", bound(q, ">", 300) and bool(fix and quote) and bool(set(fix) & g.reach(g.starts, quote))),
         ("b", "after 24 hours without an answer reception calls", bool(t1 and phone) and g.always(t1, phone)),
         ("b", "somebody makes sense of the answer", bool(answer) and any(set(readers) & g.after(w, t1) for w in answer)),
-        ("b", "a no costs the inspection and nothing is repaired", bool(pay and fix) and bool(set(pay) & g.reach(quote, fix)) and bool(re.search(r"(?<!\d)40(?!\d)", g.xml))),
+        ("b", "a no costs the inspection and nothing is repaired", bool(pay and fix) and bool(set(pay) & g.reach(quote, fix)) and bool(re.search(r"(?<!\d)40(?!\d)", g.xml + q.saved))),
         ("b", "a yes is repaired, by email or by phone", bool(fix and phone) and bool(set(fix) & g.after(phone)) and bool(set(fix) & g.after(answer, phone))),
         ("b", "the repair comes before the money", bool(fix and pay) and not set(fix) & g.after(pay)),
         ("b", "every customer is told to collect the car", bool(m and pay) and g.always(m, done(q)) and g.always(pay, done(q))),
