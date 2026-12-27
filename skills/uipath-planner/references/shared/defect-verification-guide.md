@@ -13,7 +13,7 @@ A finding that the source misbehaves is a **suspected defect** until the passes 
 
 ## Two passes
 
-**A UiPath source: one pass.** `source-reading.mjs show` prints the source's own text behind the cited lines, all findings' lines in one command. Compare it with the reading, read every disabled block of the cited workflow in its file (the reading lists disabled activities by name only, and a disabled copy often states the intent), follow the effect through both directions of the argument bindings and the workflow invoked as pass 1 states, then classify. Pass 2 does not apply.
+**A UiPath source: one pass.** `source-reading.mjs show` prints the source's own text behind the cited lines, all findings' lines in one command. Compare it with the reading; for a finding that something is missing or never done, look through the whole workflow and what it invokes, not the cited lines alone. Read every disabled block of the cited workflow in its file (the reading lists disabled activities by name only, and a disabled copy often states the intent), follow the effect through both directions of the argument bindings and the workflow invoked as pass 1 states, then classify. Pass 2 does not apply.
 
 **Any other source: two passes.** The inventory output is a rendering the pack's script produced, and extraction read it, not the source, so the finding may belong to the source or to the rendering. Settle each one in two passes before it is written as a defect:
 
