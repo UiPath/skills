@@ -101,6 +101,47 @@ def test_two_choices_on_the_same_answer_never_both_run(tmp_path: Path) -> None:
         assert missed("payslips", path) == [need]
 
 
+def test_a_choice_agrees_with_the_one_before_it(tmp_path: Path) -> None:
+    need = "b: the email goes out only when all calls failed"
+    built = BUILT / "leads" / "right-two-choices.bpmn"
+    assert missed("leads", built) == []
+    text = built.read_text(encoding="utf-8")
+    assert text.count(">=js:vars.talked != true<") == 1
+    path = tmp_path / "LeadCalls.bpmn"
+    path.write_text(text.replace(">=js:vars.talked != true<", ">=js:vars.calls == 3<"), encoding="utf-8")
+    assert missed("leads", path) == [need]
+
+
+CHOICES = (
+    '<bpmn:startEvent id="s"/><bpmn:task id="set"/><bpmn:exclusiveGateway id="x"/><bpmn:task id="yes"/>'
+    '<bpmn:task id="then">%s</bpmn:task><bpmn:exclusiveGateway id="y"/><bpmn:task id="no"/><bpmn:endEvent id="e"/>'
+)
+WRITES = '<bpmn:extensionElements><uipath:output name="a" source="%s" var="a"/></bpmn:extensionElements>'
+YES, NO = "=js:vars.a == true", "=js:vars.a != true"
+
+
+def after_yes(tmp_path: Path, then: str = "", extra: str = "") -> set[str]:
+    ways = [("s", "set", ""), ("set", "x", ""), ("x", "yes", YES), ("x", "e", ""), ("yes", "then", ""), ("then", "y", "")]
+    ways += [("y", "no", NO), ("y", "e", ""), ("no", "e", "")]
+    flows = "".join(
+        f'<bpmn:sequenceFlow id="f{i}" sourceRef="{a}" targetRef="{b}">'
+        + (f"<bpmn:conditionExpression>{cond}</bpmn:conditionExpression>" if cond else "")
+        + "</bpmn:sequenceFlow>"
+        for i, (a, b, cond) in enumerate(ways)
+    )
+    return graph(tmp_path, CHOICES % then + flows + extra).after("yes")
+
+
+def test_the_opposite_choice_counts_again_once_the_answer_can_change(tmp_path: Path) -> None:
+    assert "no" not in after_yes(tmp_path)
+    assert "no" not in after_yes(tmp_path, WRITES % "=js:true")
+    assert "no" in after_yes(tmp_path, WRITES % "=js:false")
+    assert "no" in after_yes(tmp_path, WRITES % "=vars.b")
+    meanwhile = '<bpmn:boundaryEvent id="b" attachedToRef="then" cancelActivity="false"><bpmn:timerEventDefinition/></bpmn:boundaryEvent>'
+    meanwhile += f'<bpmn:task id="w">{WRITES % "=vars.b"}</bpmn:task><bpmn:sequenceFlow id="g" sourceRef="b" targetRef="w"/>'
+    assert "no" in after_yes(tmp_path, extra=meanwhile)
+
+
 def test_the_notes_of_a_call_can_be_a_task_of_their_own(tmp_path: Path) -> None:
     built = BUILT / "leads" / "right-notes-apart.bpmn"
     assert missed("leads", built) == []
