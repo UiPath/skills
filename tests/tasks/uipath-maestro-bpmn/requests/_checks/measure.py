@@ -11,8 +11,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parents[2])]
 from _checks.process import CONNECTOR_KEY  # noqa: E402
+from _shared.loops import loop_faults  # noqa: E402
 from check_request import REQUESTS, find_bpmn_file, judge, read_process, size  # noqa: E402
 
 TYPES = {
@@ -66,6 +67,7 @@ def main() -> None:
     graph = read_process(path)[0].g
     if what == "made":
         shape(request, graph)
+        print(f"SHAPE {request} LOOPS shared={sum('side by side' in x for x in loop_faults(path))} depth={sum('iterator' in x for x in loop_faults(path))} parallel={sum(x['loop'] == 'par' for x in graph.n.values())}")
     if what == "needs":
         bits = {k: "".join("01"[met] for kind, _, met in judge(request, path) if kind == k) for k in "ebd"}
         print(f"stderr: NEEDS {request} e={bits['e']} b={bits['b']} d={bits['d']} n={size(graph)} all={len(graph.n)} arrows={len(graph.flows)}")
