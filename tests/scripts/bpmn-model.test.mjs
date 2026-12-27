@@ -2315,3 +2315,23 @@ test("a list of values stops where the next comparison starts, and a button is r
   assert.match(p("decisao is Reject or risco is Reject"), /decisao == \\"Reject\\" \|\| vars\.riscoIn == \\"Reject\\"/);
   for (const js of ['js: vars.decisao == "Reject"', 'js: decisao === "Reject"']) { const x = p(js); assert.match(x, /Reject\\"/); assert.match(x, /outcomes: \["Approve","Reject"\]/); }
 });
+
+test("an app event names its app, a copied start is refused, and tasks for different people have different names", () => {
+  const list = { Entries: [...LIST.Entries, el("Intsvc.EventTrigger", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition", { Scope: "root" })]), el("Actions.HITL", [at("step", "bpmn:UserTask")])] };
+  const start = (said) => build(`when ${said} [Intsvc.EventTrigger]:\n  look at it [bpmn:Task]\n`, list).errors?.join() ?? "";
+  for (const x of ["customer confirms order on website", "somebody leaves a phone number", "klant vraagt offerte aan"]) assert.match(start(x), /names none.*\[bpmn:StartEvent\]/, x);
+  for (const x of ["invoice received by email", "new row added", "Typeform response received", "ServiceNow alarm raised", "order placed in an app", "pull request opened"]) assert.equal(start(x), "", x);
+  const steps = "  look = check shoes [Actions.HITL]\n  if look is fine:\n    refund customer [bpmn:Task]\n";
+  const twice = (more) => build(`when form comes in [bpmn:StartEvent]:\n  take order\n${steps}when customer rings [bpmn:StartEvent]:\n${more}`, list).errors?.join() ?? "";
+  assert.match(twice(`  assistant fills in form [Actions.HITL]\n    ask order\n${steps}`), /line 6 .*same steps as from line 1/);
+  assert.doesNotMatch(twice("  call back [bpmn:Task]\n  note the call [bpmn:Task]\n"), /same steps/);
+  const who = (a, b) => build(`when request comes in [bpmn:StartEvent]:\n  ${a} [Actions.HITL]\n    assignee = boss\n  ${b} [Actions.HITL]\n    assignee = hr\n`, list).errors?.join() ?? "";
+  assert.match(who("approve leave", "approve leave"), /same name and is for somebody else/); assert.equal(who("boss approves leave", "HR approves leave"), "");
+});
+
+test("an end that only leaves its group is told, and one that ends the process is not", () => {
+  const told = (text) => { const b = build(`when order comes in [bpmn:StartEvent]:\n${text}  look at order ${T}\n`, EVERY); assert.equal(b.errors, undefined, String(b.errors)); return b.ir.openValues.some((x) => x.includes("ends only the group")); };
+  assert.ok(told(`  group Changes:\n    buy food ${T}\n      on message order cancelled:\n        end: free cancellation\n`));
+  assert.ok(!told(`  group Changes:\n    buy food ${T}\n      on message order cancelled:\n        stop everything\n`));
+  assert.ok(!told(`  group Changes:\n    buy food ${T}\n    on message order cancelled:\n      end: free cancellation\n`));
+});
