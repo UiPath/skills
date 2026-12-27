@@ -1,12 +1,12 @@
 # Extraction Guide — genome from an existing automation
 
-Read the source once as one numbered reading, write each genome from it with every statement naming the source lines it rests on, then let the script and a fresh reader compare the two. The genome reads as authored: behavioural, generalized, replication-grade, provenance confined to the Source Map. Content rules: [genome-format-guide.md](../shared/genome-format-guide.md).
+Read the source once as one numbered reading, write each genome from it with every statement naming the source lines it rests on, then let the script and a fresh reader compare the two. The genome reads as authored: behavioural, generalized, replication-grade, provenance confined to the Source Map.
 
 ## Verb Rules
 
 The writing rules of [genome-format-guide.md § Writing Rules](../shared/genome-format-guide.md) and the Critical Rules in [SKILL.md](../../SKILL.md) apply; `extract` adds:
 
-1. **Read the source, never ask what the automation does.** Ask only what Steps 1, 3 and 10 and the pack resolution put to the user: what sits beside the source or is missing from it, where it runs and will run, how it is read, the target design. Step 12 offers the interview on the points the written genome leaves open.
+1. **Read the source, never ask what the automation does.** Ask only what Steps 1, 3 and 10 and the pack resolution put to the user: what sits beside the source or is missing from it, where it runs and will run, how it is read, the target design.
 2. **Extraction writes the genomes, and the SDD and the PDD written from them, each when the request asks for it, nothing else.** The Source Map is the migration contract — [extracted-genome-guide.md § Source Map](../shared/extracted-genome-guide.md).
 3. **An empty value in a rendering is "not shown", never "not set"** — [extracted-genome-guide.md § Source values](../shared/extracted-genome-guide.md).
 4. **A suspected source defect is verified before it is written** (Step 6).
