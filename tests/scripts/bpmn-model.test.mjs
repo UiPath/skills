@@ -2335,3 +2335,25 @@ test("an end that only leaves its group is told, and one that ends the process i
   assert.ok(!told(`  group Changes:\n    buy food ${T}\n      on message order cancelled:\n        stop everything\n`));
   assert.ok(!told(`  group Changes:\n    buy food ${T}\n    on message order cancelled:\n      end: free cancellation\n`));
 });
+
+test("a time before a date counts back from the date the process holds, never forward from now", () => {
+  const s = (line, take = "eventDate") => build(`when order comes in [bpmn:StartEvent]:\n  take ${take}\n${line}  buy food ${T}\n`, EVERY);
+  const back = /new Date\(vars\.eventDateIn\)\.getTime\(\) - 172800000/;
+  for (const said of ["2 days before the event", "2 days before eventDate", "2 days before the event date"]) {
+    assert.match(s(`  wait until ${said}\n`).source, back, said);
+    assert.match(s(`  wait for first of:\n    on ${said}:\n      call customer ${T}\n    on message guests changed:\n      email quote ${T}\n`).source, back, said);
+  }
+  assert.match(s("  wait until 1 day after the event\n").source, /new Date\(vars\.eventDateIn\)\.getTime\(\) \+ 86400000/);
+  assert.match(s("  wait until 2 days before the event\n", "eventDate, eventEndDate").errors[0], /counts back from a date/);
+  for (const line of ["  wait until 2 days before the party\n", `  wait for first of:\n    on 2 days before the party:\n      call customer ${T}\n    on message guests changed:\n      email quote ${T}\n`]) assert.match(s(line).errors?.[0] ?? "", /holds none by that name/, line);
+});
+
+test("a deadline that leaves the steps after it out, an end in a wait, and a robot nobody connected are told", () => {
+  const told = (text) => { const b = build(`when order comes in [bpmn:StartEvent]:\n  take eventDate\n${text}`, EVERY); assert.equal(b.errors, undefined, String(b.errors)); return b.ir.openValues.join("\n"); };
+  const group = (last) => `  group Changes:\n    look at order ${T}\n    on timeout 2 days before eventDate:\n      buy food ${T}\n${last}  check order ${T}\n`;
+  assert.match(told(group("")), /"on timeout 2 days before eventDate:" \(line 5\).*without "Check order"/);
+  assert.doesNotMatch(told(group("      end: too late\n")), /without "Check order"/);
+  assert.match(told(`  group Changes:\n    wait for first of:\n      on message order cancelled:\n        end: free cancellation\n      on 2 days before eventDate:\n        buy food ${T}\n  charge half ${T}\n`), /"end: free cancellation" .*ends only the group.*"Charge half"/);
+  assert.match(told(`  send file with BankUpload ${T}\n`), /BankUpload is an app or a system.*\[Orchestrator\.StartJob\]/);
+  assert.doesNotMatch(told(`  send file to HR ${T}\n`), /is an app or a system/);
+});

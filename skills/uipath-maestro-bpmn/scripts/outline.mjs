@@ -470,7 +470,16 @@ export function parse(text) {
     const t = away && /^P(T?)(\d+)([SMHD])$/.exec(away);
     return { name, ...(t ? { away: (m[2].toLowerCase() === 'before' ? -1 : 1) * Number(t[2]) * { S: 1e3, M: 6e4, H: 36e5, D: 864e5 }[t[3]] } : {}) };
   };
-  const due = (text, strict) => (!text ? null : (/\b(before|after)\b/i.test(text) ? held(text, strict) : null) ?? clock(text) ?? held(text, strict));
+  // "2 days before the event" counts from the one date the process holds for it, "eventDate"; without one, "before" can't be told
+  const DATE = /(date|day|deadline|due|until|time|when|datum|termin|frist|start|end)$/i, partsIn = (n) => n.replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase().split(/[\s_.]+/);
+  const nearest = (text) => {
+    const m = /^(.+?)\s+(before|after)\s+(?:the\s+|an?\s+)?(.+)$/i.exec(text.trim()); if (!m || !duration(m[1]) || moment(m[3])) return undefined;
+    const said = partsIn(m[3]), fits = [...holds].filter((n) => DATE.test(n) && said.every((w) => partsIn(n).includes(w)));
+    return fits.length === 1 ? held(`${m[1]} ${m[2]} ${fits[0]}`) : /^before$/i.test(m[2]) ? null : undefined;
+  };
+  const due = (text, strict) => { if (!text) return null; const at = /\b(before|after)\b/i.test(text) ? held(text, strict) ?? nearest(text) : undefined; return at !== undefined ? at : clock(text) ?? held(text, strict); };
+  const NO_DATE = 'this counts back from a date, and the process holds none by that name. Write the name of the date it holds, as "2 days before eventDate", and have the start or an earlier step give it';
+  const undated = (text, timer) => !timer && /\bbefore\b/i.test(text) && nearest(text.replace(/^(on timeout|on|after)\s+/i, '')) === null;
   // a timer the request gives no time for: it waits a day for now, and the user is asked
   const soon = (timer, text, sure) => (timer || saysTime(text) || !(sure || passes(text)) ? { timer } : { timer: 'P1D', soon: true });
   let i = 0;
@@ -520,7 +529,7 @@ export function parse(text) {
         // what comes with the message or event the process waits for
         if (['message', 'event'].includes(h.kind) && !h.timer) for (const x of taken(l)) { events.set(x.name, h.message); arrive.push(x.name); if (lines[i] && lines[i].ind <= l.ind) return { ...h, steps: [] }; }
         const steps = plain(kids());
-        if (h.kind === 'timer' && !h.timer) bad(l, NO_TIME);
+        if (undated(h.event, h.timer)) bad(l, NO_DATE); else if (h.kind === 'timer' && !h.timer) bad(l, NO_TIME);
         return { ...h, ...(l.goesOn ? { goesOn: true } : {}), steps };
       }
       if (pin) { bad(l, 'only "when" and "on …" blocks take an element tag'); kids(); return null; }
@@ -559,7 +568,7 @@ export function parse(text) {
       if ((m = /^wait for\s+(.+)$/i.exec(head)) && !passes(m[1])) return waiting(l, { t: 'task', n: l.n, src: l.s, label: short(`Wait for ${m[1].replace(/"/g, '')}`), message: messageIn(m[1]), pin: KEYWORD_ELEMENT.waitMessage, at: 'step', handlers: handlersOnly(l, kids()) });
       if ((m = /^wait\s+(until\s+|for\s+(?!\d))?(.+)$/i.exec(head))) {
         const d = m[1] ? moment(m[2]) ?? due(m[2]) : clock(m[2]);
-        if (!d && saysTime(m[2])) bad(l, NO_TIME);
+        if (!d && saysTime(m[2])) bad(l, undated(m[2], d) ? NO_DATE : NO_TIME);
         return waiting(l, { t: 'task', n: l.n, src: l.s, label: short(head), ...soon(d, m[2], true), pin: KEYWORD_ELEMENT.waitTimer, at: 'step', handlers: handlersOnly(l, kids()) });
       }
       // "<name> = <value>": the process sets a variable, with no step's work in it
