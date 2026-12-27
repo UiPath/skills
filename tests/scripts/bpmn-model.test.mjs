@@ -2133,7 +2133,7 @@ test("a person's answer that nothing uses before the end is reported", () => {
   const told = /nothing uses what the person answers/;
   assert.match(s("decision = approve claim [Actions.HITL]"), told);
   assert.match(s("approve claim [Actions.HITL|quick]"), told);
-  assert.doesNotMatch(s("decision = approve claim [Actions.HITL]", "  record answer [BPMN.ScriptTask]\n    js: return vars.decision\n"), told);
+  assert.doesNotMatch(s("approve claim [Actions.HITL]\n    ask decision (approve or reject)", "  record answer [BPMN.ScriptTask]\n    js: return vars.decision\n"), told);
   assert.doesNotMatch(s("specialist handles claim [Actions.HITL]"), told, "work a person does needs no step after it");
 });
 
@@ -2424,7 +2424,7 @@ test("an end after a no in a \"for each\" is said to end only that round", () =>
 test("an email as an internal message, rules on free text, an email's yes or no, and a season as a plain start are refused", () => {
   const list = { Entries: [...EVERY.Entries, el("Maestro.SendMessageEvent", [at("step", "bpmn:SendTask")]), el("Orchestrator.BusinessRules", [at("step", "bpmn:BusinessRuleTask")]), el("Intsvc.EventTrigger", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition")]), el("Intsvc.WaitForEvent", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:MessageEventDefinition")])] };
   const s = (body, when = "run starts", start = "bpmn:StartEvent") => { const b = build(`when ${when} [${start}]:\n  ${body}`, list); return b.errors ? String(b.errors) : placeholders(b.ir).join("\n"); };
-  assert.match(s("email applicant the result [Maestro.SendMessageEvent]"), /only reaches another Maestro process/);
+  assert.match(s("email applicant the result [Maestro.SendMessageEvent]"), /only reaches another process/);
   assert.doesNotMatch(s('tell warehouse "order-ready" [Maestro.SendMessageEvent]'), /only reaches/);
   assert.match(s("check message for urgent problems [Orchestrator.BusinessRules]"), /can't read what somebody wrote/);
   for (const x of ["check email address against blocklist", "check claim against policy"]) assert.equal(s(`${x} [Orchestrator.BusinessRules]`), "", x);
@@ -2447,4 +2447,27 @@ test("a pattern in code is left as it is, and a long step name keeps its last wo
   const free = build(`when run starts [bpmn:StartEvent]:\n  take reply\n  x = read it [BPMN.ScriptTask]\n    js: return /change/i.test(vars.reply)\n  if x is true:\n    A ${T}`, EVERY);
   assert.equal(free.errors, undefined, String(free.errors));
   assert.match(build(`when run starts [bpmn:StartEvent]:\n  post that the order is still waiting for Packing in Teams ${T}`, EVERY).source, /name: "Post that the order is still … Packing in Teams"/);
+});
+
+test("a named answer that is only a pressed button, with no buttons named, is refused", () => {
+  const s = (step, after) => { const b = build(`when run starts [bpmn:StartEvent]:\n  take who\n  ${step}\n${after}`, EVERY); return String(b.errors ?? ""); };
+  const sum = `  total = add up [BPMN.ScriptTask]\n    js: return Number(vars.score) * 2\n  if total is more than 5:\n    A ${T}`, told = /"score" would only hold which button was pressed.*"ask score \(number\)"/;
+  assert.match(s("score = member scores application [Actions.HITL]\n    show who", sum), told);
+  assert.match(s("score = member scores application [Actions.HITL]\n    show who", `  if score is more than 5:\n    A ${T}`), told);
+  assert.equal(s("member scores application [Actions.HITL]\n    show who\n    ask score (number)", sum), "");
+  assert.equal(s("score = member scores application [Actions.HITL]\n    show who", `  if score is good:\n    A ${T}\n  B ${T}\n    said = score`), "");
+  assert.equal(s("score = member scores application [Actions.HITL]\n    show who", `  x = read it [BPMN.ScriptTask]\n    js: return vars.score === "good"\n  if x is true:\n    A ${T}`), "");
+});
+
+test("a start by the calendar in other words, the user's own app, an email as a message event, and words looked for in a reply", () => {
+  const list = { Entries: [...EVERY.Entries, el("Intsvc.EventTrigger", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition")]), el("bpmn:IntermediateThrowEvent|bpmn:MessageEventDefinition", [at("intermediate", "bpmn:IntermediateThrowEvent", "bpmn:MessageEventDefinition")])] };
+  const s = (when, start, body = `A ${T}`) => { const b = build(`when ${when} [${start}]:\n  take reply\n  ${body}`, list); return b.errors ? String(b.errors) : [...b.ir.openValues, ...placeholders(b.ir)].join("\n"); }, plain = "bpmn:StartEvent", app = "Intsvc.EventTrigger";
+  assert.match(s("market day plan is needed", plain), /starts only when somebody starts it.*When the day itself/);
+  for (const x of ["holiday request comes in", "customer calls"]) assert.doesNotMatch(s(x, plain), /somebody starts it/, x);
+  for (const x of ["damage claim comes in from the guest app", "contact form message arrives", "message sent on our website"]) assert.match(s(x, app), /names none/, x);
+  for (const x of ["order placed in an app", "row added in the Excel app", "email arrives in the shared mailbox"]) assert.doesNotMatch(s(x, app), /names none/, x);
+  assert.match(s("run starts", plain, "email applicant the answer [bpmn:IntermediateThrowEvent|bpmn:MessageEventDefinition]"), /so no email goes out/);
+  const look = (js) => s("run starts", plain, `x = read it [BPMN.ScriptTask]\n    js: ${js}\n  if x is true:\n    A ${T}`);
+  for (const js of ["return /change/i.test(vars.reply)", 'return reply.toLowerCase().includes("change")']) assert.match(look(js), /looks for words in/, js);
+  assert.doesNotMatch(look("return vars.reply.length > 5"), /looks for words/);
 });
