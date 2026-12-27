@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="NewSuppliers" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="vat" name="vat" type="string" elementId="checkVatNumber" />
+        <uipath:inputOutput id="legalDecision" name="legalDecision" type="string" elementId="legalLooksAtSupplier" />
+        <uipath:inputOutput id="financeDecision" name="financeDecision" type="string" elementId="financeLooksAtSupplier" />
+        <uipath:inputOutput id="checkVatNumber_processResponse" name="checkVatNumber_processResponse" type="json" elementId="checkVatNumber" />
+        <uipath:inputOutput id="emailBuyer_processResponse" name="emailBuyer_processResponse" type="json" elementId="emailBuyer" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every Monday at 09:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="47421209-9629-4e81-b6c8-0ffb3739fd5e" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_checkVatNumber</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-28T09:00:00Z/P7D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="checkVatNumber" name="Check VAT number">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="checkVatNumber_processResponse" />
+          <uipath:output name="vat" type="string" source="=result.vat" var="vat" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_checkVatNumber</bpmn:incoming>
+      <bpmn:outgoing>Flow_checkVatNumber_legalLooksAtSupplier</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="legalLooksAtSupplier" name="Legal looks at supplier">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"62ed8cc1-2df1-5c48-9885-7a40f319727a","fields":[{"id":"vat","label":"Vat","type":"string","direction":"input","binding":"vars.vat"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="62ed8cc1-2df1-5c48-9885-7a40f319727a" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"vat":"vars.vat"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Legal looks at supplier" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"vat":{"type":"string","title":"Vat"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"vat":"=js:vars.vat"}]]></uipath:input>
+          <uipath:output name="legalDecision" type="string" source="=Action" var="legalDecision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_checkVatNumber_legalLooksAtSupplier</bpmn:incoming>
+      <bpmn:outgoing>Flow_legalLooksAtSupplier_createSupplierInSap</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="createSupplierInSap" name="Create supplier in SAP">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_legalLooksAtSupplier_createSupplierInSap</bpmn:incoming>
+      <bpmn:outgoing>Flow_createSupplierInSap_financeLooksAtSupplier</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="financeLooksAtSupplier" name="Finance looks at supplier">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"64287d95-81f2-5ae6-9a5c-695ba39a53c6","fields":[{"id":"vat","label":"Vat","type":"string","direction":"input","binding":"vars.vat"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="64287d95-81f2-5ae6-9a5c-695ba39a53c6" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"vat":"vars.vat"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Finance looks at supplier" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"vat":{"type":"string","title":"Vat"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"vat":"=js:vars.vat"}]]></uipath:input>
+          <uipath:output name="financeDecision" type="string" source="=Action" var="financeDecision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_createSupplierInSap_financeLooksAtSupplier</bpmn:incoming>
+      <bpmn:outgoing>Flow_financeLooksAtSupplier_wait7Days</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="wait7Days" name="Wait 7 days">
+      <bpmn:incoming>Flow_financeLooksAtSupplier_wait7Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait7Days_emailBuyer</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P7D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="emailBuyer" name="Email buyer">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="emailBuyer_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait7Days_emailBuyer</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailBuyer_done</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_emailBuyer_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_checkVatNumber" sourceRef="Event_start" targetRef="checkVatNumber" />
+    <bpmn:sequenceFlow id="Flow_checkVatNumber_legalLooksAtSupplier" sourceRef="checkVatNumber" targetRef="legalLooksAtSupplier" />
+    <bpmn:sequenceFlow id="Flow_legalLooksAtSupplier_createSupplierInSap" sourceRef="legalLooksAtSupplier" targetRef="createSupplierInSap" />
+    <bpmn:sequenceFlow id="Flow_createSupplierInSap_financeLooksAtSupplier" sourceRef="createSupplierInSap" targetRef="financeLooksAtSupplier" />
+    <bpmn:sequenceFlow id="Flow_financeLooksAtSupplier_wait7Days" sourceRef="financeLooksAtSupplier" targetRef="wait7Days" />
+    <bpmn:sequenceFlow id="Flow_wait7Days_emailBuyer" sourceRef="wait7Days" targetRef="emailBuyer" />
+    <bpmn:sequenceFlow id="Flow_emailBuyer_done" sourceRef="emailBuyer" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

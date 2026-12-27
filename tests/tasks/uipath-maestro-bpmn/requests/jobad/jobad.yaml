@@ -1,0 +1,83 @@
+task_id: skill-bpmn-request-jobad
+description: >
+  An agent rewrites a job ad until the team lead is happy, and it comes down the day after the
+  closing date.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:decision", "node:hitl", connector, resource]
+
+run_limits:
+  task_timeout: 2400
+  turn_timeout: 1800
+  expected_turns: 20
+  max_turns: 70
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Build a BPMN process called "JobAds":
+
+  A team lead asks for a new colleague on our intranet, with the job title, a short description,
+  their email and the last day people can apply. An agent writes the job ad from that. The team
+  lead reads it and says it's fine, or writes what should change and then the agent tries again,
+  as often as it takes. When it's fine, our robot PostJob puts it on our website and we post it on
+  LinkedIn as well. The day after the last day to apply, our robot RemoveJob takes it off the
+  website again, and the team lead gets an email that it's closed.
+
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
+
+success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process was built under its name"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py JobAds"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each step is the right kind of element"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py jobad --kind elements"
+    timeout: 30
+    score_from_stdout: true
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process does what the request says"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py jobad --kind behavior"
+    timeout: 30
+    score_from_stdout: true
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Forms, conditions and results hold what the request names"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py jobad --kind details"
+    timeout: 30
+    score_from_stdout: true
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates; a connection nobody chose may stay open"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py --accept-unbound-connection any"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

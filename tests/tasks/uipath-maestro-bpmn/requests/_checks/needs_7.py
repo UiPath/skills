@@ -1,0 +1,300 @@
+"""What a user needs from seven more requests.
+
+Each function reads one built process and returns a list of (kind, need, met): kind "e" is the right element for a step,
+"b" what the process does, "d" a detail. A need says what the user gets, never one way to build it.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+
+from .needs_2 import one
+from .needs_4 import shows
+from .needs_5 import waits
+from .needs_6 import both, flagged, looped, split
+from .process import AI, APP, CALC, PERSON, ROBOT, dur, io
+
+HTTP = r"^Intsvc\.UnifiedHttpRequest"
+MAIL = "mail|tell|notif|inform|let .*know|remind|send|write to|hear"
+
+
+def typed(q, ty, name):
+    """Steps of this type, whatever they are called, and boxes nobody gave a type that say it in their name."""
+    return q.F(ty) + [i for i in q.F(ty, name) if q.n[i].get("any")]
+
+
+def named(q, ids, words):
+    return [i for i in ids if re.search(words, q.n[i]["name"], re.I)]
+
+
+def rest(ids, *others):
+    taken = {i for ids_ in others for i in ids_}
+    return [i for i in ids if i not in taken]
+
+
+def tests(q):
+    """Every condition of the process: on an arrow, in a choice's name, in a script or a value that is set."""
+    return q.g.conds() + " ; " + " ; ".join(q.n[i]["xml"] for i in q.F(CALC))
+
+
+def bound(q, op, value):
+    """The process compares with this value, and the value itself falls on the side that ``op`` says: ">=", ">", "<" or "<="."""
+    text = tests(q).replace("&gt;", ">").replace("&lt;", "<")
+    same = {">=": (r">=", r"<(?!=)"), "<": (r">=", r"<(?!=)"), ">": (r">(?!=)", "<="), "<=": (r">(?!=)", "<=")}[op]
+    turned = {">=": (r"<=", r">(?!=)"), "<": (r"<=", r">(?!=)"), ">": (r"<(?!=)", ">="), "<=": (r"<(?!=)", ">=")}[op]
+    ahead = rf"({same[0]}|{same[1]})\s*{value}(?![\d.])"
+    return bool(re.search(ahead + rf"|(?<![\d.]){value}\s*({turned[0]}|{turned[1]})", text))
+
+
+def done(q):
+    """Where the process ends as it should, not where it fails on purpose."""
+    return [i for i in q.g.ends() if q.n[i]["ev"] != "error"]
+
+
+def skips(q, ids):
+    """The process can end without these steps."""
+    return bool(ids) and bool(set(done(q)) & q.g.reach(q.g.starts, ids))
+
+
+def field(q, ids):
+    return bool(ids) and all(q.field(i) for i in ids)
+
+
+def licence(q):
+    g = q.g
+    hu = q.F(PERSON)
+    rob = q.F(ROBOT)
+    m = q.F(APP, MAIL + "|ready|reason")
+    inp = io(q, "input").lower()
+    return [
+        ("e", "the intranet starts it", q.called()),
+        ("e", "the manager gets a task", bool(hu)),
+        ("e", "the robot AssignLicence gives the licence", bool(rob)),
+        ("e", "the employee gets an email", bool(m)),
+        one(q),
+        ("b", "email, software and reason come in", "mail" in inp and bool(re.search("software|licen|app", inp)) and bool(re.search("reason|why|justif|purpose|need", inp))),
+        ("b", "no licence without the manager's yes", bool(hu and rob) and g.always(hu, rob) and bool(set(done(q)) & g.after(hu, rob))),
+        ("b", "a yes gives the licence, and then the email", bool(rob and m) and bool(set(m) & g.after(rob))),
+        ("b", "a no gives an email", bool(hu and m) and any(not set(rob) & g.after(i) for i in set(m) & g.after(hu, rob))),
+        ("d", "the manager can write the reason", field(q, hu)),
+        ("d", "the manager sees which software and why", bool(hu) and all(shows(q, i, "software|licen|app") and shows(q, i, "reason|why|justif|purpose|need") for i in hu)),
+    ]
+
+
+def euros(q):
+    g = q.g
+    web = typed(q, HTTP, "rate|frankfurter|exchange|api|service")
+    table = rest(typed(q, APP, "rate|last|saved|stored|fabric|table|fallback|keep|save|store"), web)
+    keep = r"^\W*(save|store|add|create|insert|keep|write|update|upsert|record|log|put)\b"
+    save = named(q, table, keep)
+    read = rest(table, save)
+    if any(q.n[i].get("any") for i in web + table):  # boxes without a type are only told apart by their names
+        web = [i for i in web if not re.search(keep + "|last|saved|stored|fabric|table", q.n[i]["name"], re.I)]
+        table = rest(typed(q, APP, "rate|last|saved|stored|fabric|table|fallback|keep|save|store"), web)
+        save, read = named(q, table, keep), [i for i in table if not re.search(keep, q.n[i]["name"], re.I)]
+    er = [e for i in web for e in q.errs(i)]
+    inp, out = io(q, "input").lower(), io(q, "output").lower()
+    return [
+        ("e", "other processes call it", q.called()),
+        ("e", "the web address is asked for the rate", bool(web)),
+        ("e", "the last rate comes out of Data Fabric", bool(read)),
+        ("e", "a new rate goes into Data Fabric", bool(save)),
+        one(q),
+        ("b", "an amount and a currency come in", "amount" in inp and "curr" in inp),
+        ("b", "the euros and the date of the rate go back", bool(re.search("eur|amount|result|value|total", out)) and bool(re.search("date|day", out))),
+        ("b", "euros are given back without asking", bool(re.search("eur", tests(q), re.I)) and skips(q, web + read)),
+        ("b", "when nobody answers, the last rate is used", bool(er and read) and all(set(read) & g.after(e) for e in er)),
+        ("b", "the last rate is used only then", bool(er and read) and g.always(er, read)),
+        ("b", "every new rate is saved", bool(web and save) and (g.always(save + er, done(q), web) or flagged(q, er, save))),
+        ("d", "it asks the address that was given", "api.frankfurter.dev/v1/latest" in g.xml + q.saved),
+    ]
+
+
+def reviews(q):
+    g = q.g
+    ai = q.F(AI)
+    hu = q.F(PERSON)
+    zen = q.F(APP, "zendesk|ticket")
+    sl = rest(q.F(APP, "slack|channel|post|happy|share"), zen)
+    ax = " ".join(q.n[i]["xml"] for i in ai)
+    return [
+        ("e", "a review starts it, not a clock", bool(g.starts) and all(q.n[i]["ev"] != "timer" for i in g.starts)),
+        ("e", "an agent reads the review", bool(ai)),
+        ("e", "Zendesk gets a ticket", bool(zen)),
+        ("e", "Slack gets a post", bool(sl)),
+        ("e", "the safety officer gets a task", bool(hu)),
+        one(q),
+        ("b", "a ticket or a post, never both", bool(zen and sl) and split(q, zen, sl)),
+        ("b", "spam is left alone", skips(q, zen + sl)),
+        ("b", "the safety officer only when somebody got hurt", skips(q, hu)),
+        (
+            "b",
+            "the safety officer whatever else the review says",
+            bool(hu and zen and sl)
+            and all(set(t) & g.after(hu) or set(hu) & g.after(t) or both(g, hu, t) for t in (zen, sl))
+            and bool(set(hu) & g.reach(g.starts, zen + sl))
+            and bool(set(done(q)) & g.after(hu, zen + sl)),
+        ),
+        ("d", "the agent is given the review", bool(re.search(r"vars\.\w*(review|text|comment|content|body|trustpilot|event|start|response)", ax, re.I))),
+        ("d", "the safety officer sees the review", bool(hu) and all(shows(q, i, "review|text|comment|content") for i in hu)),
+    ]
+
+
+def weekly(q, day, hour):
+    """Runs every week on this day (0 is Monday) at this hour, whichever way the timer says it."""
+    name, number = "MON TUE WED THU FRI SAT SUN".split()[day], day + 1
+    for i in q.g.starts:
+        t = q.n[i]["timer"] or ""
+        if re.search(rf"\b0?0 0?{hour} \S+ \S+ ({name}|{number}|{number + 1})\b", t, re.I):
+            return True
+        first = re.search(r"(\d{4})-(\d\d)-(\d\d)T(\d\d):00", t)
+        if first and re.search("P7D|P1W", t) and int(first[4]) == hour and date(*map(int, first.groups()[:3])).weekday() == day:
+            return True
+    return False
+
+
+def parcels(q):
+    g = q.g
+    hu = q.F(PERSON)
+    rob = q.F(ROBOT)
+    m = q.F(APP, MAIL + "|ineke")
+    sheet = rest(q.F(APP, "sheet|famil|google|get|read"), m) or named(q, m, "sheet")
+    m = rest(m, sheet)
+    nobody = [i for i in m if i in g.reach(g.starts, rob + hu)]
+    each = rest(m, nobody)
+    return [
+        ("e", "a schedule starts it", any(q.n[i]["ev"] == "timer" for i in g.starts)),
+        ("e", "Google Sheets gives the families", bool(sheet)),
+        ("e", "the robot ParcelList makes the list", bool(rob)),
+        ("e", "the warehouse gets a task", bool(hu)),
+        ("e", "the drivers get an email", bool(each)),
+        one(q),
+        ("b", "every Thursday at 6:00 UTC", weekly(q, 3, 6)),
+        ("b", "the robot, then the packing, then the drivers", bool(rob and hu and each) and g.always(rob, hu) and g.always(hu, each)),
+        ("b", "every driver gets an email of their own", bool(each) and all(looped(q, i) for i in each)),
+        (
+            "b",
+            "without families only Ineke hears",
+            bool(nobody and rob) and not set(rob + hu + each) & g.after(nobody) and not set(done(q)) & g.reach(g.starts, rob + nobody),
+        ),
+        ("d", "no families is really tested for", bool(nobody) and not q.fake_empty()),
+        ("d", "the warehouse sees what to pack", bool(hu) and all(shows(q, i, "parcel|list|pack|content|item|famil") for i in hu)),
+    ]
+
+
+def ends_waiting(q, event, i):
+    """This event takes over from step ``i``: it interrupts the step or a stage around it, or both wait side by side."""
+    g = q.g
+    if event in g.on(i, q.n[event]["ev"] or "message") and q.n[event]["stops"]:
+        return True
+    before = [f["a"] for f in g.flows if f["b"] == event]
+    if any(q.n[b]["k"] == "eventBasedGateway" and i in q.next(b) for b in before):
+        return True
+    stopped = any(q.n[j]["ev"] in ("terminate", "error") for j in g.after(event) if j in q.n)
+    return stopped and i not in g.after(event) and both(g, [event], [i])
+
+
+def unpaid(q):
+    g = q.g
+    hu = q.F(PERSON)
+    m = q.F(APP, MAIL + "|agency|collect|hand")
+    agency = named(q, m, "agency|collect|hand")
+    rem = rest(m, agency)
+    paid = waits(q)
+    pause = [t for t in q.timers if set(rem + hu + agency) & g.after(t)]
+    weeks = q.t(7) + q.t(14)
+    before = [t for t in pause if set(agency) & g.after(t)]
+    late = [
+        t
+        for t in before
+        if q.from_date(t)
+        or dur(q.timers[t]) == 30 and t not in g.after(weeks)
+        or dur(q.timers[t]) == 16 and (q.n[t]["on"] or t not in g.after(hu))
+    ]
+    return [
+        ("e", "an overdue invoice starts it, or a look every day", q.start(conn=True) or any("P1D" in (q.n[i]["timer"] or "") for i in g.starts)),
+        ("e", "the customer gets an email", bool(rem)),
+        ("e", "accounts gets a task", bool(hu)),
+        ("e", "the collection agency gets an email", bool(agency)),
+        ("e", "waits for the payment itself", bool(paid)),
+        one(q),
+        ("b", "a week later a second reminder", any(set(rem) & g.after(t, agency) for t in q.t(7))),
+        ("b", "the phone call two weeks after the first", bool(hu) and (len(q.t(7)) > 1 or bool(q.t(14)) or any(t in g.after(t) for t in q.t(7)))),
+        ("b", "the agency 30 days after the first reminder, however long the call takes", bool(late)),
+        ("b", "a payment ends every wait and the call", bool(paid and hu and pause) and all(any(ends_waiting(q, p, i) for p in paid) for i in pause + hu)),
+        ("b", "after a payment nobody hears from us", bool(paid and hu) and not set(m + hu) & g.after(paid)),
+        ("d", "accounts can write what was agreed", field(q, hu)),
+        ("d", "accounts sees whom to call and for what", bool(hu) and all(shows(q, i, "invoice|customer|phone|amount|contact") for i in hu)),
+    ]
+
+
+def jobad(q):
+    g = q.g
+    ai = q.F(AI)
+    hu = q.F(PERSON)
+    rob = q.F(ROBOT)
+    off = named(q, rob, "remov|take|off|delete|down")
+    on = rest(rob, off)
+    li = q.F(APP, "linkedin")
+    m = rest(q.F(APP, MAIL + "|closed"), li)
+    inp = io(q, "input").lower()
+    ax = " ".join(q.n[i]["xml"] for i in ai)
+    until = [t for t in q.timers if set(off) & g.after(t)]
+    dated = [t for t in until if q.from_date(t) or dur(q.timers[t]) == 1 and t in g.after(t)]
+    day_later = r"86400|864e5|\+\s*1\b|1000\s*\*\s*60\s*\*\s*60\s*\*\s*24|24\s*\*\s*60|plus\(|add"
+    return [
+        ("e", "the intranet starts it", q.called()),
+        ("e", "an agent writes the ad", bool(ai)),
+        ("e", "the team lead gets a task", bool(hu)),
+        ("e", "the robot PostJob puts it on the website", bool(on)),
+        ("e", "LinkedIn gets a post", bool(li)),
+        ("e", "the robot RemoveJob takes it off", bool(off)),
+        ("e", "the team lead gets an email", bool(m)),
+        one(q),
+        ("b", "title, description, email and last day come in", all(re.search(w, inp) for w in ("title", "descr", "mail", "date|day|until|deadline|clos"))),
+        ("b", "the agent tries again when the team lead wants changes", bool(ai and hu) and bool(set(ai) & g.after(hu)) and bool(set(hu) & g.after(ai))),
+        ("b", "nothing is public before the team lead says it's fine", bool(hu and on and li) and g.always(hu, on) and g.always(hu, li)),
+        ("b", "it comes off after a date from the request", bool(dated) and g.always(dated, off)),
+        ("b", "that is the day after the last day", bool(dated) and (bool(q.t(1)) or any(re.search(day_later, q.n[i]["xml"] + (q.n[i]["timer"] or "")) for i in dated + q.F(CALC)))),
+        ("b", "the email comes when it's off the website", bool(off and m) and g.always(off, [i for i in m if i in g.after(until)])),
+        ("d", "the team lead can write what should change", field(q, hu)),
+        ("d", "the team lead sees the ad", bool(hu) and all(shows(q, i, r"\bad\b|advert|_ad|Ad\b|text|draft") for i in hu)),
+        ("d", "the agent is told what should change", bool(re.search(r"vars\.\w*(change|comment|feedback|remark|note|revis)", ax, re.I))),
+    ]
+
+
+def lostcard(q):
+    g = q.g
+    rob = q.F(ROBOT)
+    block = named(q, rob, "block")
+    order = rest(rob, block)
+    hu = q.F(PERSON)
+    up = named(q, hu, "police|upload")
+    desk = rest(hu, up)
+    m = q.F(APP, MAIL + "|manager")
+    late = [i for i in m if re.search("manager|no police|missing|police", q.n[i]["name"], re.I)]
+    ready = rest(m, late)
+    inp = io(q, "input").lower()
+    t5 = [t for t in q.t(5) if set(late) & g.after(t)]
+    return [
+        ("e", "the form starts it", q.called()),
+        ("e", "the robot BlockCard blocks the card", bool(block)),
+        ("e", "the robot OrderCard orders the new one", bool(order)),
+        ("e", "the employee gets a task for the police report", bool(up)),
+        ("e", "reception gets a task", bool(desk)),
+        ("e", "emails go out", bool(ready and late)),
+        one(q),
+        ("b", "name, email, last 4 digits and stolen come in", all(re.search(w, inp) for w in ("name", "mail", "digit|last|card|four", "stolen|lost|type|kind|reason|status"))),
+        ("b", "blocking and ordering start at the same time", bool(block and order) and both(g, block, order) and not set(order) & g.after(block) and not set(block) & g.after(order)),
+        ("b", "the card is blocked whatever was filled in", bool(set(block) & q.plain(g.starts))),
+        ("b", "the police report only when it was stolen", bool(up) and not set(up) & q.plain(g.starts)),
+        ("b", "the police report doesn't hold up the new card", bool(up and desk) and not set(desk + ready + order) & g.after(up)),
+        ("b", "after 5 days without it the manager hears", bool(t5) and g.always(t5, late)),
+        ("b", "reception and the employee hear when the new card is there", bool(order and desk and ready) and g.always(order, desk) and g.always(order, ready)),
+        ("d", "the employee can add the police report", field(q, up)),
+        ("d", "reception sees whose card it is", bool(desk) and all(shows(q, i, "name|employee|mail") for i in desk)),
+    ]
+
+
+KEYS = dict(licence=licence, euros=euros, reviews=reviews, parcels=parcels, unpaid=unpaid, jobad=jobad, lostcard=lostcard)

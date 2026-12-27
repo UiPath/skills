@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="LostCards" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="name" name="name" type="string" elementId="Event_start" />
+        <uipath:input id="email" name="email" type="string" elementId="Event_start" />
+        <uipath:input id="lastFourDigits" name="lastFourDigits" type="string" elementId="Event_start" />
+        <uipath:input id="stolen" name="stolen" type="boolean" elementId="Event_start" />
+        <uipath:inputOutput id="nameIn" name="nameIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="emailIn" name="emailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="lastFourDigitsIn" name="lastFourDigitsIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="stolenIn" name="stolenIn" type="boolean" elementId="Event_start" />
+        <uipath:inputOutput id="blockCardWithBlockcard_processResponse" name="blockCardWithBlockcard_processResponse" type="json" elementId="blockCardWithBlockcard" />
+        <uipath:inputOutput id="orderNewCardWithOrdercard_processResponse" name="orderNewCardWithOrdercard_processResponse" type="json" elementId="orderNewCardWithOrdercard" />
+        <uipath:inputOutput id="policeReport" name="policeReport" type="string" elementId="employeeUploadsPoliceReport" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Employee reports lost card">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="0e8877f6-2320-4437-a89b-36003e969595" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="name" type="string" source="=vars.name" var="nameIn" />
+          <uipath:output name="email" type="string" source="=vars.email" var="emailIn" />
+          <uipath:output name="lastFourDigits" type="string" source="=vars.lastFourDigits" var="lastFourDigitsIn" />
+          <uipath:output name="stolen" type="boolean" source="=vars.stolen" var="stolenIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_parallel</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:parallelGateway id="parallel">
+      <bpmn:incoming>Flow_Event_start_parallel</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_blockCardWithBlockcard</bpmn:outgoing>
+      <bpmn:outgoing>Flow_parallel_orderNewCardWithOrdercard</bpmn:outgoing>
+      <bpmn:outgoing>Flow_parallel_stolenIsTrue</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:serviceTask id="blockCardWithBlockcard" name="Block card with BlockCard">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="blockCardWithBlockcard_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_blockCardWithBlockcard</bpmn:incoming>
+      <bpmn:outgoing>Flow_blockCardWithBlockcard_parallel_join</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="orderNewCardWithOrdercard" name="Order new card with OrderCard">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="orderNewCardWithOrdercard_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_orderNewCardWithOrdercard</bpmn:incoming>
+      <bpmn:outgoing>Flow_orderNewCardWithOrdercard_emailEmployeeCardCanBe</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="emailEmployeeCardCanBe" name="Email employee card can be picked up">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_orderNewCardWithOrdercard_emailEmployeeCardCanBe</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailEmployeeCardCanBe_receptionHandsOverNewCard</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="receptionHandsOverNewCard" name="Reception hands over new card">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"444a6615-7dc3-59db-ba82-15f54292182b","fields":[{"id":"name","label":"Name","type":"string","direction":"input","binding":"vars.nameIn"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="444a6615-7dc3-59db-ba82-15f54292182b" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"name":"vars.nameIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Reception hands over new card" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"name":{"type":"string","title":"Name"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"name":"=js:vars.nameIn"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_emailEmployeeCardCanBe_receptionHandsOverNewCard</bpmn:incoming>
+      <bpmn:outgoing>Flow_receptionHandsOverNewCard_parallel_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="stolenIsTrue" name="Stolen is true?" default="Flow_stolenIsTrue_stolenIsTrue_join">
+      <bpmn:incoming>Flow_parallel_stolenIsTrue</bpmn:incoming>
+      <bpmn:outgoing>Flow_stolenIsTrue_employeeUploadsPoliceReport</bpmn:outgoing>
+      <bpmn:outgoing>Flow_stolenIsTrue_stolenIsTrue_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="employeeUploadsPoliceReport" name="Employee uploads police report">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"a2c0efaf-b0ce-5f52-8add-3068c8a7540e","fields":[{"id":"name","label":"Name","type":"string","direction":"input","binding":"vars.nameIn"},{"id":"lastFourDigits","label":"Last four digits","type":"string","direction":"input","binding":"vars.lastFourDigitsIn"},{"id":"policeReport","label":"Police report","type":"string","direction":"output","variable":"vars.policeReport"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="a2c0efaf-b0ce-5f52-8add-3068c8a7540e" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"name":"vars.nameIn","lastFourDigits":"vars.lastFourDigitsIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Employee uploads police report" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"name":{"type":"string","title":"Name"},"lastFourDigits":{"type":"string","title":"Last four digits"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"name":"=js:vars.nameIn","lastFourDigits":"=js:vars.lastFourDigitsIn"}]]></uipath:input>
+          <uipath:output name="policeReport" type="string" source="=policeReport" var="policeReport" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_stolenIsTrue_employeeUploadsPoliceReport</bpmn:incoming>
+      <bpmn:outgoing>Flow_employeeUploadsPoliceReport_stolenIsTrue_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onTimeout5Days" name="On timeout 5 days" attachedToRef="employeeUploadsPoliceReport">
+      <bpmn:outgoing>Flow_onTimeout5Days_emailManagerNoPoliceReport</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P5D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="emailManagerNoPoliceReport" name="Email manager no police report">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onTimeout5Days_emailManagerNoPoliceReport</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailManagerNoPoliceReport_stolenIsTrue_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="stolenIsTrue_join">
+      <bpmn:incoming>Flow_employeeUploadsPoliceReport_stolenIsTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_emailManagerNoPoliceReport_stolenIsTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_stolenIsTrue_stolenIsTrue_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_stolenIsTrue_join_parallel_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:parallelGateway id="parallel_join">
+      <bpmn:incoming>Flow_blockCardWithBlockcard_parallel_join</bpmn:incoming>
+      <bpmn:incoming>Flow_receptionHandsOverNewCard_parallel_join</bpmn:incoming>
+      <bpmn:incoming>Flow_stolenIsTrue_join_parallel_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_join_done</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_parallel_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_parallel" sourceRef="Event_start" targetRef="parallel" />
+    <bpmn:sequenceFlow id="Flow_parallel_blockCardWithBlockcard" sourceRef="parallel" targetRef="blockCardWithBlockcard" />
+    <bpmn:sequenceFlow id="Flow_parallel_orderNewCardWithOrdercard" sourceRef="parallel" targetRef="orderNewCardWithOrdercard" />
+    <bpmn:sequenceFlow id="Flow_orderNewCardWithOrdercard_emailEmployeeCardCanBe" sourceRef="orderNewCardWithOrdercard" targetRef="emailEmployeeCardCanBe" />
+    <bpmn:sequenceFlow id="Flow_emailEmployeeCardCanBe_receptionHandsOverNewCard" sourceRef="emailEmployeeCardCanBe" targetRef="receptionHandsOverNewCard" />
+    <bpmn:sequenceFlow id="Flow_parallel_stolenIsTrue" sourceRef="parallel" targetRef="stolenIsTrue" />
+    <bpmn:sequenceFlow id="Flow_stolenIsTrue_employeeUploadsPoliceReport" name="Stolen is true" sourceRef="stolenIsTrue" targetRef="employeeUploadsPoliceReport">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.stolenIn == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_onTimeout5Days_emailManagerNoPoliceReport" sourceRef="onTimeout5Days" targetRef="emailManagerNoPoliceReport" />
+    <bpmn:sequenceFlow id="Flow_employeeUploadsPoliceReport_stolenIsTrue_join" sourceRef="employeeUploadsPoliceReport" targetRef="stolenIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_emailManagerNoPoliceReport_stolenIsTrue_join" sourceRef="emailManagerNoPoliceReport" targetRef="stolenIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_stolenIsTrue_stolenIsTrue_join" name="Otherwise" sourceRef="stolenIsTrue" targetRef="stolenIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_blockCardWithBlockcard_parallel_join" sourceRef="blockCardWithBlockcard" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_receptionHandsOverNewCard_parallel_join" sourceRef="receptionHandsOverNewCard" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_stolenIsTrue_join_parallel_join" sourceRef="stolenIsTrue_join" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_parallel_join_done" sourceRef="parallel_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

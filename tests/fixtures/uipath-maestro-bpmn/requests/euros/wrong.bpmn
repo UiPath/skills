@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="EuroAmount" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="answer" name="answer" type="string" elementId="getRate" />
+        <uipath:inputOutput id="getRate_processResponse" name="getRate_processResponse" type="json" elementId="getRate" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every day at 08:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="37b07230-070d-4097-8ba4-638fb2d1289c" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getRate</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-27T08:00:00Z/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="getRate" name="Get rate">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="getRate_processResponse" />
+          <uipath:output name="answer" type="string" source="=result.answer" var="answer" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getRate</bpmn:incoming>
+      <bpmn:outgoing>Flow_getRate_saveNewRateInRates</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="saveNewRateInRates" name="Save new rate in Rates">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getRate_saveNewRateInRates</bpmn:incoming>
+      <bpmn:outgoing>Flow_saveNewRateInRates_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_saveNewRateInRates_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getRate" sourceRef="Event_start" targetRef="getRate" />
+    <bpmn:sequenceFlow id="Flow_getRate_saveNewRateInRates" sourceRef="getRate" targetRef="saveNewRateInRates" />
+    <bpmn:sequenceFlow id="Flow_saveNewRateInRates_done" sourceRef="saveNewRateInRates" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

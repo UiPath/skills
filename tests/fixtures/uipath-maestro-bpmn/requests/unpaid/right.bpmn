@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Invoice past its due date in Xero (Intsvc.EventTrigger)" />
+  <bpmn:message id="Message_2" name="payment received in Xero (Intsvc.WaitForEvent)" />
+  <bpmn:error id="Error_1" name="Stop everything" errorCode="Stop everything" />
+  <bpmn:process id="Process_1" name="UnpaidInvoices" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="invoice" name="invoice" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="agreed" name="agreed" type="string" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Invoice past its due date in Xero">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="564b1230-a9cd-4bc0-80a4-3bad0284c2d3" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_chasing</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:subProcess id="chasing" name="Chasing">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="agreedAnswer" name="agreedAnswer" type="string" elementId="accountsPhonesCustomer" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_chasing</bpmn:incoming>
+      <bpmn:outgoing>Flow_chasing_withCollectionAgency</bpmn:outgoing>
+      <bpmn:startEvent id="chasing_start">
+        <bpmn:outgoing>Flow_chasing_start_emailCustomerAReminder</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:sendTask id="emailCustomerAReminder" name="Email customer a reminder">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_chasing_start_emailCustomerAReminder</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailCustomerAReminder_parallel</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:parallelGateway id="parallel">
+        <bpmn:incoming>Flow_emailCustomerAReminder_parallel</bpmn:incoming>
+        <bpmn:outgoing>Flow_parallel_wait7Days</bpmn:outgoing>
+        <bpmn:outgoing>Flow_parallel_wait30Days</bpmn:outgoing>
+      </bpmn:parallelGateway>
+      <bpmn:intermediateCatchEvent id="wait7Days" name="Wait 7 days">
+        <bpmn:incoming>Flow_parallel_wait7Days</bpmn:incoming>
+        <bpmn:outgoing>Flow_wait7Days_emailCustomerSecondReminder</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P7D</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:intermediateCatchEvent>
+      <bpmn:sendTask id="emailCustomerSecondReminder" name="Email customer second reminder">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_wait7Days_emailCustomerSecondReminder</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailCustomerSecondReminder_wait7Days2</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:intermediateCatchEvent id="wait7Days2" name="Wait 7 days">
+        <bpmn:incoming>Flow_emailCustomerSecondReminder_wait7Days2</bpmn:incoming>
+        <bpmn:outgoing>Flow_wait7Days2_accountsPhonesCustomer</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P7D</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:intermediateCatchEvent>
+      <bpmn:userTask id="accountsPhonesCustomer" name="Accounts phones customer">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"3f543494-b58f-590b-ab9f-975204aa4104","fields":[{"id":"invoice_number","label":"Number","type":"string","direction":"input","binding":"vars.invoice.number"},{"id":"invoice_phone","label":"Phone","type":"string","direction":"input","binding":"vars.invoice.phone"},{"id":"agreed","label":"Agreed","type":"string","direction":"output","variable":"vars.agreedAnswer"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="3f543494-b58f-590b-ab9f-975204aa4104" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"invoice_number":"vars.invoice.number","invoice_phone":"vars.invoice.phone"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Accounts phones customer" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"invoice_number":{"type":"string","title":"Number"},"invoice_phone":{"type":"string","title":"Phone"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"invoice_number":"=js:vars.invoice.number","invoice_phone":"=js:vars.invoice.phone"}]]></uipath:input>
+            <uipath:output name="agreedAnswer" type="string" source="=agreed" var="agreedAnswer" custom="true" />
+            <uipath:output name="agreed" type="string" source="=js:vars.agreedAnswer" var="agreed" custom="true" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_wait7Days2_accountsPhonesCustomer</bpmn:incoming>
+        <bpmn:outgoing>Flow_accountsPhonesCustomer_chasing_end</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:intermediateCatchEvent id="wait30Days" name="Wait 30 days">
+        <bpmn:incoming>Flow_parallel_wait30Days</bpmn:incoming>
+        <bpmn:outgoing>Flow_wait30Days_emailCollectionAgency</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P30D</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:intermediateCatchEvent>
+      <bpmn:sendTask id="emailCollectionAgency" name="Email collection agency">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_wait30Days_emailCollectionAgency</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailCollectionAgency_stopEverything</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="stopEverything" name="Stop everything">
+        <bpmn:incoming>Flow_emailCollectionAgency_stopEverything</bpmn:incoming>
+        <bpmn:errorEventDefinition errorRef="Error_1" />
+      </bpmn:endEvent>
+      <bpmn:endEvent id="chasing_end">
+        <bpmn:incoming>Flow_accountsPhonesCustomer_chasing_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_chasing_start_emailCustomerAReminder" sourceRef="chasing_start" targetRef="emailCustomerAReminder" />
+      <bpmn:sequenceFlow id="Flow_emailCustomerAReminder_parallel" sourceRef="emailCustomerAReminder" targetRef="parallel" />
+      <bpmn:sequenceFlow id="Flow_parallel_wait7Days" sourceRef="parallel" targetRef="wait7Days" />
+      <bpmn:sequenceFlow id="Flow_wait7Days_emailCustomerSecondReminder" sourceRef="wait7Days" targetRef="emailCustomerSecondReminder" />
+      <bpmn:sequenceFlow id="Flow_emailCustomerSecondReminder_wait7Days2" sourceRef="emailCustomerSecondReminder" targetRef="wait7Days2" />
+      <bpmn:sequenceFlow id="Flow_wait7Days2_accountsPhonesCustomer" sourceRef="wait7Days2" targetRef="accountsPhonesCustomer" />
+      <bpmn:sequenceFlow id="Flow_parallel_wait30Days" sourceRef="parallel" targetRef="wait30Days" />
+      <bpmn:sequenceFlow id="Flow_wait30Days_emailCollectionAgency" sourceRef="wait30Days" targetRef="emailCollectionAgency" />
+      <bpmn:sequenceFlow id="Flow_emailCollectionAgency_stopEverything" sourceRef="emailCollectionAgency" targetRef="stopEverything" />
+      <bpmn:sequenceFlow id="Flow_accountsPhonesCustomer_chasing_end" sourceRef="accountsPhonesCustomer" targetRef="chasing_end" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent cancelActivity="true" id="onPaymentReceivedInXero" name="Payment received in Xero" attachedToRef="chasing">
+      <bpmn:outgoing>Flow_onPaymentReceivedInXero_stopped</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_2" />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="stopped" name="Stopped">
+      <bpmn:incoming>Flow_onPaymentReceivedInXero_stopped</bpmn:incoming>
+      <bpmn:terminateEventDefinition />
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent cancelActivity="true" id="stopEverything2" name="Stop everything" attachedToRef="chasing">
+      <bpmn:outgoing>Flow_stopEverything2_stopped2</bpmn:outgoing>
+      <bpmn:errorEventDefinition errorRef="Error_1" />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="stopped2" name="Stopped">
+      <bpmn:incoming>Flow_stopEverything2_stopped2</bpmn:incoming>
+      <bpmn:terminateEventDefinition />
+    </bpmn:endEvent>
+    <bpmn:endEvent id="withCollectionAgency" name="With collection agency">
+      <bpmn:incoming>Flow_chasing_withCollectionAgency</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_chasing" sourceRef="Event_start" targetRef="chasing" />
+    <bpmn:sequenceFlow id="Flow_onPaymentReceivedInXero_stopped" sourceRef="onPaymentReceivedInXero" targetRef="stopped" />
+    <bpmn:sequenceFlow id="Flow_stopEverything2_stopped2" sourceRef="stopEverything2" targetRef="stopped2" />
+    <bpmn:sequenceFlow id="Flow_chasing_withCollectionAgency" sourceRef="chasing" targetRef="withCollectionAgency" />
+  </bpmn:process>
+</bpmn:definitions>

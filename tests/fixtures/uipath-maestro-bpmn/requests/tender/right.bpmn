@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="RoofTender" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="description" name="description" type="string" elementId="Event_start" />
+        <uipath:input id="closingDate" name="closingDate" type="string" elementId="Event_start" />
+        <uipath:input id="companies" name="companies" type="json" elementId="Event_start" />
+        <uipath:inputOutput id="descriptionIn" name="descriptionIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="closingDateIn" name="closingDateIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="companiesIn" name="companiesIn" type="json" elementId="Event_start" />
+        <uipath:inputOutput id="offers" name="offers" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="offer" name="offer" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="details" name="details" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="projectManagerDecidesToGo" />
+        <uipath:inputOutput id="winner" name="winner" type="string" elementId="boardPicksAnOffer" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="agentReadsPriceAndDelivery_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="agentReadsPriceAndDelivery_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Project manager fills in tender form">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="2bc44dd8-3a1c-40a1-b9b6-557be89c1fe9" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="description" type="string" source="=vars.description" var="descriptionIn" />
+          <uipath:output name="closingDate" type="string" source="=vars.closingDate" var="closingDateIn" />
+          <uipath:output name="companies" type="array" source="=vars.companies" var="companiesIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setOffers</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setOffers" name="Set offers">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="offers" type="json" source="=js:[]" var="offers" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setOffers</bpmn:incoming>
+      <bpmn:outgoing>Flow_setOffers_forEachCompany</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:subProcess id="forEachCompany" name="For each company">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="agentReadsPriceAndDelivery_processResponse" name="agentReadsPriceAndDelivery_processResponse" type="json" elementId="agentReadsPriceAndDelivery" />
+          <uipath:inputOutput id="keepTheOffer_response" name="keepTheOffer_response" type="json" elementId="keepTheOffer" />
+          <uipath:inputOutput id="keepTheOffer_Error" name="keepTheOffer_Error" type="json" elementId="keepTheOffer" />
+          <uipath:inputOutput id="offersResult" name="offersResult" type="json" elementId="keepTheOffer" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setOffers_forEachCompany</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachCompany_offersLength3</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.companiesIn" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachCompany_start">
+        <bpmn:outgoing>Flow_forEachCompany_start_emailCompanyTheRequest</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:sendTask id="emailCompanyTheRequest" name="Email company the request">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachCompany_start_emailCompanyTheRequest</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailCompanyTheRequest_waitForOfferByEmail</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:subProcess id="waitForOfferByEmail" name="Wait for offer by email">
+        <bpmn:incoming>Flow_emailCompanyTheRequest_waitForOfferByEmail</bpmn:incoming>
+        <bpmn:outgoing>Flow_waitForOfferByEmail_agentReadsPriceAndDelivery</bpmn:outgoing>
+        <bpmn:startEvent id="waitForOfferByEmail_start">
+          <bpmn:outgoing>Flow_waitForOfferByEmail_start_waitForOfferByEmail2</bpmn:outgoing>
+        </bpmn:startEvent>
+        <bpmn:receiveTask id="waitForOfferByEmail2" name="Wait for offer by email">
+          <bpmn:extensionElements>
+            <uipath:tags>
+              <uipath:tag key="unboundType">Intsvc.WaitForEvent</uipath:tag>
+            </uipath:tags>
+          </bpmn:extensionElements>
+          <bpmn:incoming>Flow_waitForOfferByEmail_start_waitForOfferByEmail2</bpmn:incoming>
+          <bpmn:outgoing>Flow_waitForOfferByEmail2_waitForOfferByEmail_end</bpmn:outgoing>
+        </bpmn:receiveTask>
+        <bpmn:endEvent id="waitForOfferByEmail_end">
+          <bpmn:incoming>Flow_waitForOfferByEmail2_waitForOfferByEmail_end</bpmn:incoming>
+        </bpmn:endEvent>
+        <bpmn:sequenceFlow id="Flow_waitForOfferByEmail_start_waitForOfferByEmail2" sourceRef="waitForOfferByEmail_start" targetRef="waitForOfferByEmail2" />
+        <bpmn:sequenceFlow id="Flow_waitForOfferByEmail2_waitForOfferByEmail_end" sourceRef="waitForOfferByEmail2" targetRef="waitForOfferByEmail_end" />
+      </bpmn:subProcess>
+      <bpmn:boundaryEvent cancelActivity="true" id="onTimeoutClosingdate" name="On timeout closingDate" attachedToRef="waitForOfferByEmail">
+        <bpmn:outgoing>Flow_onTimeoutClosingdate_noOfferInTime</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDate xsi:type="bpmn:tFormalExpression">=js:new Date(vars.closingDateIn).toISOString()</bpmn:timeDate>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:endEvent id="noOfferInTime" name="No offer in time">
+        <bpmn:incoming>Flow_onTimeoutClosingdate_noOfferInTime</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:serviceTask id="agentReadsPriceAndDelivery" name="Agent reads price and delivery time">
+        <bpmn:extensionElements>
+          <uipath:activity version="v1">
+            <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+            <uipath:context>
+              <uipath:input name="name" type="string" value="=bindings.agentReadsPriceAndDelivery_name" />
+              <uipath:input name="folderPath" type="string" value="=bindings.agentReadsPriceAndDelivery_folderPath" />
+            </uipath:context>
+            <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"offer":"=js:vars.offer"}]]></uipath:input>
+            <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="agentReadsPriceAndDelivery_processResponse" />
+            <uipath:output name="details" type="string" source="=js:vars.agentReadsPriceAndDelivery_processResponse.details" var="details" custom="true" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_waitForOfferByEmail_agentReadsPriceAndDelivery</bpmn:incoming>
+        <bpmn:outgoing>Flow_agentReadsPriceAndDelivery_keepTheOffer</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:scriptTask id="keepTheOffer" name="Keep the offer" scriptFormat="JavaScript">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:context>
+              <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"},"iterator[0]":{}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata","iterator[0]":"=iterator[0]"}]]></uipath:input>
+            <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="keepTheOffer_response" />
+            <uipath:output name="Error" type="jsonSchema" source="=Error" var="keepTheOffer_Error" />
+            <uipath:output name="offersResult" type="json" source="=result.response" var="offersResult" />
+            <uipath:output name="offers" type="json" source="=js:vars.offersResult" var="offers" custom="true" />
+          </uipath:mapping>
+          <uipath:scriptVersion value="v3" />
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_agentReadsPriceAndDelivery_keepTheOffer</bpmn:incoming>
+        <bpmn:outgoing>Flow_keepTheOffer_forEachCompany_end</bpmn:outgoing>
+        <bpmn:script>return vars.offers.concat([{ company: iterator[0].item.name, details: vars.details }])</bpmn:script>
+      </bpmn:scriptTask>
+      <bpmn:endEvent id="forEachCompany_end">
+        <bpmn:incoming>Flow_keepTheOffer_forEachCompany_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachCompany_start_emailCompanyTheRequest" sourceRef="forEachCompany_start" targetRef="emailCompanyTheRequest" />
+      <bpmn:sequenceFlow id="Flow_emailCompanyTheRequest_waitForOfferByEmail" sourceRef="emailCompanyTheRequest" targetRef="waitForOfferByEmail" />
+      <bpmn:sequenceFlow id="Flow_onTimeoutClosingdate_noOfferInTime" sourceRef="onTimeoutClosingdate" targetRef="noOfferInTime" />
+      <bpmn:sequenceFlow id="Flow_waitForOfferByEmail_agentReadsPriceAndDelivery" sourceRef="waitForOfferByEmail" targetRef="agentReadsPriceAndDelivery" />
+      <bpmn:sequenceFlow id="Flow_agentReadsPriceAndDelivery_keepTheOffer" sourceRef="agentReadsPriceAndDelivery" targetRef="keepTheOffer" />
+      <bpmn:sequenceFlow id="Flow_keepTheOffer_forEachCompany_end" sourceRef="keepTheOffer" targetRef="forEachCompany_end" />
+    </bpmn:subProcess>
+    <bpmn:exclusiveGateway id="offersLength3" name="Offers.length &lt; 3?" default="Flow_offersLength3_offersLength3_join">
+      <bpmn:incoming>Flow_forEachCompany_offersLength3</bpmn:incoming>
+      <bpmn:outgoing>Flow_offersLength3_projectManagerDecidesToGo</bpmn:outgoing>
+      <bpmn:outgoing>Flow_offersLength3_offersLength3_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="projectManagerDecidesToGo" name="Project manager decides to go on">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"ae1ebbe7-33b4-5154-9e30-d2d3b85f49b8","fields":[{"id":"offers","label":"Offers","type":"string","direction":"input","binding":"vars.offers"}],"outcomes":[{"id":"rejected","name":"rejected","type":"string","isPrimary":true,"action":"Continue"},{"id":"approved","name":"approved","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="ae1ebbe7-33b4-5154-9e30-d2d3b85f49b8" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"offers":"vars.offers"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Project manager decides to go on" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"offers":{"type":"string","title":"Offers"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"offers":"=js:vars.offers"}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_offersLength3_projectManagerDecidesToGo</bpmn:incoming>
+      <bpmn:outgoing>Flow_projectManagerDecidesToGo_decisionIsRejected</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsRejected" name="Decision is rejected?" default="Flow_decisionIsRejected_offersLength3_join">
+      <bpmn:incoming>Flow_projectManagerDecidesToGo_decisionIsRejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsRejected_tenderStopped</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsRejected_offersLength3_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="tenderStopped" name="Tender stopped">
+      <bpmn:incoming>Flow_decisionIsRejected_tenderStopped</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="offersLength3_join">
+      <bpmn:incoming>Flow_decisionIsRejected_offersLength3_join</bpmn:incoming>
+      <bpmn:incoming>Flow_offersLength3_offersLength3_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_offersLength3_join_boardPicksAnOffer</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="boardPicksAnOffer" name="Board picks an offer">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"3b0a3f9d-6c39-5a25-8785-7d5372009e6d","fields":[{"id":"offers","label":"Offers","type":"string","direction":"input","binding":"vars.offers"},{"id":"winner","label":"Winner","type":"string","direction":"output","variable":"vars.winner"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="3b0a3f9d-6c39-5a25-8785-7d5372009e6d" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"offers":"vars.offers"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Board picks an offer" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"offers":{"type":"string","title":"Offers"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"offers":"=js:vars.offers"}]]></uipath:input>
+          <uipath:output name="winner" type="string" source="=winner" var="winner" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_offersLength3_join_boardPicksAnOffer</bpmn:incoming>
+      <bpmn:outgoing>Flow_boardPicksAnOffer_sendContractThroughDocusign</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="sendContractThroughDocusign" name="Send contract through DocuSign">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_boardPicksAnOffer_sendContractThroughDocusign</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendContractThroughDocusign_forEachCompany2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:subProcess id="forEachCompany2" name="For each company">
+      <bpmn:incoming>Flow_sendContractThroughDocusign_forEachCompany2</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachCompany2_contractSent</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.companiesIn" inputElement="iterator[1]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachCompany2_start">
+        <bpmn:outgoing>Flow_forEachCompany2_start_companyNameIsNotWinner</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:exclusiveGateway id="companyNameIsNotWinner" name="Company.name is not winner?" default="Flow_companyNameIsNotWinner_companyNameIsNotWinner_join">
+        <bpmn:incoming>Flow_forEachCompany2_start_companyNameIsNotWinner</bpmn:incoming>
+        <bpmn:outgoing>Flow_companyNameIsNotWinner_emailCompanyItWasNot</bpmn:outgoing>
+        <bpmn:outgoing>Flow_companyNameIsNotWinner_companyNameIsNotWinner_join</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:sendTask id="emailCompanyItWasNot" name="Email company it was not them">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_companyNameIsNotWinner_emailCompanyItWasNot</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailCompanyItWasNot_companyNameIsNotWinner_join</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:exclusiveGateway id="companyNameIsNotWinner_join">
+        <bpmn:incoming>Flow_emailCompanyItWasNot_companyNameIsNotWinner_join</bpmn:incoming>
+        <bpmn:incoming>Flow_companyNameIsNotWinner_companyNameIsNotWinner_join</bpmn:incoming>
+        <bpmn:outgoing>Flow_companyNameIsNotWinner_join_forEachCompany2_end</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="forEachCompany2_end">
+        <bpmn:incoming>Flow_companyNameIsNotWinner_join_forEachCompany2_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachCompany2_start_companyNameIsNotWinner" sourceRef="forEachCompany2_start" targetRef="companyNameIsNotWinner" />
+      <bpmn:sequenceFlow id="Flow_companyNameIsNotWinner_emailCompanyItWasNot" name="Company.name is not winner" sourceRef="companyNameIsNotWinner" targetRef="emailCompanyItWasNot">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:iterator[1].item.name != vars.winner</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_emailCompanyItWasNot_companyNameIsNotWinner_join" sourceRef="emailCompanyItWasNot" targetRef="companyNameIsNotWinner_join" />
+      <bpmn:sequenceFlow id="Flow_companyNameIsNotWinner_companyNameIsNotWinner_join" name="Otherwise" sourceRef="companyNameIsNotWinner" targetRef="companyNameIsNotWinner_join" />
+      <bpmn:sequenceFlow id="Flow_companyNameIsNotWinner_join_forEachCompany2_end" sourceRef="companyNameIsNotWinner_join" targetRef="forEachCompany2_end" />
+    </bpmn:subProcess>
+    <bpmn:endEvent id="contractSent" name="Contract sent">
+      <bpmn:incoming>Flow_forEachCompany2_contractSent</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setOffers" sourceRef="Event_start" targetRef="setOffers" />
+    <bpmn:sequenceFlow id="Flow_setOffers_forEachCompany" sourceRef="setOffers" targetRef="forEachCompany" />
+    <bpmn:sequenceFlow id="Flow_forEachCompany_offersLength3" sourceRef="forEachCompany" targetRef="offersLength3" />
+    <bpmn:sequenceFlow id="Flow_offersLength3_projectManagerDecidesToGo" name="Offers.length &lt; 3" sourceRef="offersLength3" targetRef="projectManagerDecidesToGo">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.offers.length &lt; 3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_projectManagerDecidesToGo_decisionIsRejected" sourceRef="projectManagerDecidesToGo" targetRef="decisionIsRejected" />
+    <bpmn:sequenceFlow id="Flow_decisionIsRejected_tenderStopped" name="Decision is rejected" sourceRef="decisionIsRejected" targetRef="tenderStopped">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "rejected"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_decisionIsRejected_offersLength3_join" name="Otherwise" sourceRef="decisionIsRejected" targetRef="offersLength3_join" />
+    <bpmn:sequenceFlow id="Flow_offersLength3_offersLength3_join" name="Otherwise" sourceRef="offersLength3" targetRef="offersLength3_join" />
+    <bpmn:sequenceFlow id="Flow_offersLength3_join_boardPicksAnOffer" sourceRef="offersLength3_join" targetRef="boardPicksAnOffer" />
+    <bpmn:sequenceFlow id="Flow_boardPicksAnOffer_sendContractThroughDocusign" sourceRef="boardPicksAnOffer" targetRef="sendContractThroughDocusign" />
+    <bpmn:sequenceFlow id="Flow_sendContractThroughDocusign_forEachCompany2" sourceRef="sendContractThroughDocusign" targetRef="forEachCompany2" />
+    <bpmn:sequenceFlow id="Flow_forEachCompany2_contractSent" sourceRef="forEachCompany2" targetRef="contractSent" />
+  </bpmn:process>
+</bpmn:definitions>

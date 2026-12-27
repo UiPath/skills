@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="RoofTender" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="companies" name="companies" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="winner" name="winner" type="string" elementId="agentPicksAnOffer" />
+        <uipath:inputOutput id="agentPicksAnOffer_processResponse" name="agentPicksAnOffer_processResponse" type="json" elementId="agentPicksAnOffer" />
+        <uipath:inputOutput id="boardLooksAtOffer_processResponse" name="boardLooksAtOffer_processResponse" type="json" elementId="boardLooksAtOffer" />
+        <uipath:inputOutput id="sendContractThroughDocusign_processResponse" name="sendContractThroughDocusign_processResponse" type="json" elementId="sendContractThroughDocusign" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="agentPicksAnOffer_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="agentPicksAnOffer_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every Monday at 09:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="12f22449-0953-4531-bc0b-06f82ee762ec" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_forEachCompany</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-28T09:00:00Z/P7D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:subProcess id="forEachCompany" name="For each company">
+      <bpmn:incoming>Flow_Event_start_forEachCompany</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachCompany_wait14Days</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="true">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.companies" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachCompany_start">
+        <bpmn:outgoing>Flow_forEachCompany_start_emailCompanyTheRequest</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:sendTask id="emailCompanyTheRequest" name="Email company the request">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachCompany_start_emailCompanyTheRequest</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailCompanyTheRequest_forEachCompany_end</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="forEachCompany_end">
+        <bpmn:incoming>Flow_emailCompanyTheRequest_forEachCompany_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachCompany_start_emailCompanyTheRequest" sourceRef="forEachCompany_start" targetRef="emailCompanyTheRequest" />
+      <bpmn:sequenceFlow id="Flow_emailCompanyTheRequest_forEachCompany_end" sourceRef="emailCompanyTheRequest" targetRef="forEachCompany_end" />
+    </bpmn:subProcess>
+    <bpmn:intermediateCatchEvent id="wait14Days" name="Wait 14 days">
+      <bpmn:incoming>Flow_forEachCompany_wait14Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait14Days_agentPicksAnOffer</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P14D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="agentPicksAnOffer" name="Agent picks an offer">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.agentPicksAnOffer_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.agentPicksAnOffer_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="agentPicksAnOffer_processResponse" />
+          <uipath:output name="winner" type="string" source="=result.winner" var="winner" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait14Days_agentPicksAnOffer</bpmn:incoming>
+      <bpmn:outgoing>Flow_agentPicksAnOffer_boardLooksAtOffer</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="boardLooksAtOffer" name="Board looks at offer">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="boardLooksAtOffer_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_agentPicksAnOffer_boardLooksAtOffer</bpmn:incoming>
+      <bpmn:outgoing>Flow_boardLooksAtOffer_sendContractThroughDocusign</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="sendContractThroughDocusign" name="Send contract through DocuSign">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="sendContractThroughDocusign_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_boardLooksAtOffer_sendContractThroughDocusign</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendContractThroughDocusign_done</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_sendContractThroughDocusign_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_forEachCompany" sourceRef="Event_start" targetRef="forEachCompany" />
+    <bpmn:sequenceFlow id="Flow_forEachCompany_wait14Days" sourceRef="forEachCompany" targetRef="wait14Days" />
+    <bpmn:sequenceFlow id="Flow_wait14Days_agentPicksAnOffer" sourceRef="wait14Days" targetRef="agentPicksAnOffer" />
+    <bpmn:sequenceFlow id="Flow_agentPicksAnOffer_boardLooksAtOffer" sourceRef="agentPicksAnOffer" targetRef="boardLooksAtOffer" />
+    <bpmn:sequenceFlow id="Flow_boardLooksAtOffer_sendContractThroughDocusign" sourceRef="boardLooksAtOffer" targetRef="sendContractThroughDocusign" />
+    <bpmn:sequenceFlow id="Flow_sendContractThroughDocusign_done" sourceRef="sendContractThroughDocusign" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>
