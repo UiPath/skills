@@ -6,7 +6,7 @@ import { bare, gives, ofError, strays, fieldless, unheld } from './code.mjs';
 import { language } from './language.mjs';
 
 const typeOf = (s) => s.el?.variantOf ?? s.el?.id;
-const isForm = (s) => typeOf(s) === 'Actions.HITL', isScript = (s) => typeOf(s) === 'BPMN.ScriptTask' || s.target?.element === 'bpmn:ScriptTask', isHttp = (s) => typeOf(s) === 'Intsvc.UnifiedHttpRequest';
+export const isForm = (s) => typeOf(s) === 'Actions.HITL', isScript = (s) => typeOf(s) === 'BPMN.ScriptTask' || s.target?.element === 'bpmn:ScriptTask', isHttp = (s) => typeOf(s) === 'Intsvc.UnifiedHttpRequest';
 // True when a step that needs no resource has its content: code, or a request.
 export const done = (s) => (isScript(s) && !!s.script) || (isHttp(s) && !!s.values?.some((x) => x.name === 'url'));
 // Every variable a step sets.
@@ -275,18 +275,24 @@ function asText(ir, every, held) {
 const SYSTEM = /^(re-?)?(retrieve|fetch|query|load|download|upload|import|export|sync|synchroni[sz]e|extract|calculate|compute|generate|e-?mail|notify|look up)\s/i;
 // Nor can a message: nobody would get it.
 const TELLS = /^(tell|inform|remind|nudge|notify|alert|e-?mail|escalate)\s/i, SENDS = /^((re-?send|send|forward)\s|(give|share)\s.*\b(summary|report|notice|message)$)/i;
+const MAIL = /(?<!\p{L})(e-?mails?|correo|courriel|sms|slack)(?!\p{L})/iu;
 export function placeholders(ir) {
-  const tasks = all(ir).filter((s) => s.t === 'task'), unsent = tasks.filter((s) => (/^bpmn:(Manual)?Task$/.test(s.pin) && TELLS.test(s.label)) || (s.pin === 'bpmn:Task' && SENDS.test(s.label)));
+  const tasks = all(ir).filter((s) => s.t === 'task'), unsent = tasks.filter((s) => (/^bpmn:(Manual)?Task$/.test(s.pin) && TELLS.test(s.label)) || (s.pin === 'bpmn:Task' && SENDS.test(s.label)) || (s.pin === 'bpmn:IntermediateThrowEvent' && [TELLS, SENDS, MAIL].some((x) => x.test(s.label))) || (s.pin === 'bpmn:SendTask' && MAIL.test(s.label)));
   const boxes = tasks.filter((s) => s.pin === 'bpmn:Task' && !unsent.includes(s)), sure = boxes.filter((s) => SYSTEM.test(s.label)), rest = boxes.filter((s) => !sure.includes(s));
-  return [...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later, or [Actions.HITL] when that person does something the process waits for${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person hands over or sends' : ''}`), ...systems(sure, rest)];
+  // a start at a time of its own is a schedule, and the user is asked for the time
+  const timed = ir.starts.filter((s) => s.pin === 'bpmn:StartEvent' && /^(on|every|each)\s+(?:\S+\s+){0,3}?\S*(days?|weeks?|months?|mornings?|evenings?|nights?)$/i.test(s.trigger ?? '')).map((s) => `line ${s.n} "${s.src}": this starts by the calendar, so end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition]. Write only the days and the time the request gives: the user is asked for the rest`);
+  return [...timed, ...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later, or [Actions.HITL] when that person does something the process waits for${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person hands over or sends' : ''}`), ...systems(sure, rest)];
 }
 function systems(sure, rest) {
   return sure.map((s, k) => `line ${s.n} "${s.src}": a system does this, so end the line with the element that does it, also when the user connects it later; bpmn:ServiceTask only when no element fits${!k && rest.length ? `. Look at these again too: ${rest.map((x) => `"${x.label}"`).join(', ')}` : ''}`);
 }
 // What went wrong comes as free text, so no fixed words will match it.
 function judged(ir) {
-  if (all(ir).some((s) => setsOf(s).includes('error')) || takes(ir).includes('error')) return [];
-  return all(ir).flatMap((s) => (s.arms ?? []).filter((a) => a.kw && a.kw !== 'else' && condition(a.text)?.parts?.some((p) => /^error(\.message)?$/.test(p.lhs ?? '') && p.rhs[0] === '"')).map((a) => `line ${a.n} "${a.src}": an error comes as free text, which never equals fixed words. Add a step before this that judges {error.message} and keeps its answer, such as an agent, and ask for that answer here`));
+  // so does what somebody writes back, which has to be read first
+  const wrote = (n) => ir.events?.has(n.split('.')[0]) && /(reply|message|body|text|content|answer|response|comment)s?$/i.test(n);
+  const read = all(ir).flatMap((s) => (s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').flatMap((a) => { const p = condition(a.text)?.parts?.find((x) => x.lhs && /^[=!]=$/.test(x.op) && x.rhs[0] === '"' && (wrote(x.lhs) || (ir.events?.has(x.lhs.split('.')[0]) && x.rhs.trim().split(/\s+/).length > 2))); return p ? [`line ${a.n} "${a.src}": "${p.lhs}" is what somebody wrote, which never equals fixed words. Add a step before this that reads it and keeps its answer, such as an agent, and ask for that answer here`] : []; }));
+  if (all(ir).some((s) => setsOf(s).includes('error')) || takes(ir).includes('error')) return read;
+  return [...read, ...all(ir).flatMap((s) => (s.arms ?? []).filter((a) => a.kw && a.kw !== 'else' && condition(a.text)?.parts?.some((p) => /^error(\.message)?$/.test(p.lhs ?? '') && p.rhs[0] === '"')).map((a) => `line ${a.n} "${a.src}": an error comes as free text, which never equals fixed words. Add a step before this that judges {error.message} and keeps its answer, such as an agent, and ask for that answer here`))];
 }
 // What the process gives back has to come from somewhere: a step, the start, or a field of what one script returns.
 function handBack(ir, every, held) {
@@ -325,15 +331,33 @@ function opposite(a, b) {
   const [x, y] = [a, b].map((t) => { const c = t && condition(t); return !c?.js && c?.parts?.length === 1 ? c.parts[0] : null; });
   return !!x?.lhs && x.lhs === y?.lhs && ((x.rhs === y.rhs && OTHER[x.op] === y.op) || (x.op === y.op && /^[=!]=$/.test(x.op) && [x.rhs, y.rhs].sort().join() === 'false,true'));
 }
-// What an "on" line that stops a step leads to ends there. One that only sets values is something to go on with:
-// "on error: score = 0", so that path goes on with the next step.
+// An "on error" or a deadline that stops its step stands in for it: when its lines are done, the process goes on with the
+// next step, unless they end it. What another event leads to ends there, except when it only sets values to go on with.
 function goesOn(ir) {
-  const every = all(ir), last = (s) => Math.max(...flat([s]).map((k) => k.n ?? 0));
-  for (const s of every) for (const h of [...(s.handlers ?? []), ...(s.t === 'race' ? s.arms.filter((a) => a.cuts) : [])]) {
-    if (h.interrupting === false || h.meanwhile || eachItem(s, h) || !h.steps.length || !h.steps.every((k) => k.t === 'set')) continue;
-    const end = last(s), names = new Set(h.steps.map((k) => k.out)), after = every.filter((k) => k.n > end || (k.untilAt?.n ?? 0) > end);
-    h.rejoins = true;
-    if (!after.some((k) => readsOf(k).some((n) => names.has(n.split('.')[0])))) (ir.maybeEmpty ??= []).push(`${[...names].join(', ')} (line ${h.n ?? s.n} "${h.src ?? s.src}" sets it and nothing reads it: read it in a later step, or leave it out)`);
+  const every = all(ir), tell = (x) => (ir.maybeEmpty ??= []).push(x), before = new Set(takes(ir));
+  // what still runs after a step: the rest of its list, then what follows the block it is in, and the check of a "repeat:"
+  const next = new Map(), follow = (list, tail) => list.forEach((s, i) => {
+    const rest = [...list.slice(i + 1), ...tail]; next.set(s, rest);
+    if (s.steps) follow(s.steps, [...(s.until ? [{ until: s.until, untilAt: s.untilAt }] : []), ...rest]);
+    for (const l of [...(s.branches ?? []), ...[...(s.arms ?? []), ...(s.handlers ?? [])].map((a) => a.steps)]) follow(l, rest);
+  });
+  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere]) follow(list, []);
+  for (const s of every) {
+    for (const h of [...(s.handlers ?? []), ...(s.t === 'race' ? s.arms.filter((a) => a.cuts) : [])]) {
+      const only = h.steps.every((k) => k.t === 'set'), late = h.kind === 'error' || h.kind === 'timer' || !!h.timer;
+      if (h.interrupting === false || h.meanwhile || h.anywhere || eachItem(s, h) || !h.steps.length || ended(h.steps) || !(only || late)) continue;
+      h.rejoins = true;
+      const line = `line ${h.n ?? s.n} "${h.src ?? s.src}"`, sets = new Set(flat(h.steps).flatMap(setsOf)), after = flat(next.get(s) ?? []), reader = (n) => after.find((k) => readsOf(k).some((x) => x.split('.')[0] === n));
+      if (only && ![...sets].some(reader)) tell(`${[...sets].join(', ')} (${line} sets it and nothing reads it: read it in a later step, or leave it out)`);
+      // a message about a step that failed doesn't do its work, so "charge card" could fail and the order still ship
+      const says = (k) => k.t === 'task' && !isForm(k) && (/^(Intsvc\.ActivityExecution|bpmn:SendTask|Maestro\.SendMessageEvent)$/.test(k.pin ?? '') || TELLS.test(k.label) || SENDS.test(k.label)), then = after.find((k) => k.t !== 'end' || k.label !== 'Done');
+      if (!only && !h.goesOn && !s.waits && s.t !== 'race' && !isForm(s) && !(says(s) && [TELLS, SENDS, MAIL].some((x) => x.test(s.label))) && then && !sets.size && h.steps.every((k) => says(k) || k.t === 'set')) tell(`${line}: after it the process goes on with "${short(then.label ?? then.src ?? then.untilAt?.src ?? then.arms?.[0]?.src ?? 'the next step')}", although "${short(s.label ?? s.src)}" was not done. When that must not happen, finish with "end: <name>", "fail: <what went wrong>" or "stop everything"; when it may, finish with "go on"`);
+      // what the stopped step would have given, and the lines under the "on" don't
+      for (const n of new Set((s.t === 'race' ? [] : flat([{ ...s, handlers: [] }])).flatMap(setsOf))) if (!sets.has(n) && !before.has(n)) {
+        const k = reader(n); if (k) tell(`${n} (${line} goes on with the next step, and "${short(k.label ?? k.src ?? k.untilAt?.src ?? k.arms?.[0]?.src ?? 'a later step')}" reads ${n}, which is empty then: have a step under that line give it, as "${n} = ..." or "ask ${n}", or finish with "end: <name>", "fail: <what went wrong>" or "stop everything")`);
+      }
+    }
+    setsOf(s).forEach((n) => before.add(n));
   }
 }
 
@@ -369,8 +393,6 @@ function unread(ir, every, held) {
   // under the group's own "on" it ends the path the group was on
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
     const next = list[i + 1]; if (!next || next.t === 'end') return;
-    // a deadline never comes back to the main path, so the steps after what it stops don't run
-    for (const h of s.handlers ?? []) if (h.kind === 'timer' && !h.meanwhile && h.steps.length && !ended(h.steps) && !h.steps.every((k) => k.t === 'set')) (ir.maybeEmpty ??= []).push(`"${h.src}" (line ${h.n}): when this time comes, its steps run and the process ends there, without "${short(next.label ?? next.src ?? 'the next step')}" and what follows. When that should still run, let the main path wait for the time (as a step "wait until ...", or an arm of "wait for first of:") and put these steps after it; when it is right, end them with "end: <name>"`);
     if (s.t !== 'block') return;
     for (const h of flat(s.steps).flatMap((k) => [...(k.handlers ?? []).filter((h) => /^(event|message)$/.test(h.kind) && !h.meanwhile), ...(k.t === 'race' ? k.arms.filter((a) => !a.timer) : [])])) for (const k of flat(h.steps)) if (k.t === 'end' && k.pin === 'bpmn:EndEvent' && !k.error && k.label !== 'Done') (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only the group, and the process goes on with "${short(next.label ?? next.src ?? 'the next step')}". When everything ends here, write "stop everything"; when it goes on, leave it`);
   });

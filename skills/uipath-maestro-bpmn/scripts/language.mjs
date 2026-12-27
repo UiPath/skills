@@ -28,11 +28,28 @@ const SIGNS = {
 for (const s of Object.values(SIGNS)) for (const k of ['small', 'work']) s[k] = new Set(s[k].split(' '));
 
 // The language of these texts, the names of steps and events. English unless another one shows clearly.
+const wordsIn = (texts) => texts.join(' ').replace(/(?<!\p{L})(l|d|qu|n|s)['’](?=\p{L})/giu, 'les ').replace(/([\p{Ll}\d])(\p{Lu})/gu, '$1 $2').toLowerCase().split(/[^\p{L}\p{M}]+/u).filter(Boolean);
+const signsIn = (said, s) => said.reduce((n, w) => n + (s.small.has(w) || s.own?.test(w) ? 2 : s.work.has(w) || s.shared?.test(w) ? 1 : 0), 0);
 export function language(texts) {
-  const said = texts.join(' ').replace(/(?<!\p{L})(l|d|qu|n|s)['’](?=\p{L})/giu, 'les ').replace(/([\p{Ll}\d])(\p{Lu})/gu, '$1 $2').toLowerCase().split(/[^\p{L}\p{M}]+/u).filter(Boolean);
-  const count = (s) => said.reduce((n, w) => n + (s.small.has(w) || s.own?.test(w) ? 2 : s.work.has(w) || s.shared?.test(w) ? 1 : 0), 0);
-  const [best, n] = Object.entries(SIGNS).map(([k, s]) => [k, count(s)]).sort((a, b) => b[1] - a[1])[0];
-  return n >= 2 && n > count(SIGNS.en) ? best : 'en';
+  const said = wordsIn(texts), [best, n] = Object.entries(SIGNS).map(([k, s]) => [k, signsIn(said, s)]).sort((a, b) => b[1] - a[1])[0];
+  return n >= 2 && n > signsIn(said, SIGNS.en) ? best : 'en';
+}
+// How people say that a process has to stay on their computer.
+const LOCAL = {
+  en: "keep it my only not nothing anything upload publish deploy run debug local locally machine computer don t please",
+  de: 'nicht nichts nur lokal lass bleiben bleibt behalten mein meinem meinen rechner computer hochladen lade hoch veröffentlichen ausführen bitte',
+  fr: "ne pas rien garde garder reste mon ma machine ordinateur local localement téléverse téléverser publie publier déploie exécute",
+  es: 'no nada subas subir publiques publicar despliegues ejecutes déjalo mantenlo guárdalo mi equipo ordenador computadora local',
+  pt: 'não nada carregues carregar envie publiques publicar execute executes mantém mantenha deixa minha meu máquina computador local',
+  it: 'non nulla niente caricare carica pubblicare pubblica eseguire distribuire tienilo mantienilo lascialo mio sul computer locale',
+  nl: 'niet niets upload uploaden publiceren uitvoeren uitrollen houd hou laat mijn computer laptop lokaal alleen',
+};
+// The language the user's own words are in when the steps are clearly in English and those words clearly are not, or null.
+export function unlike(words, steps) {
+  const said = wordsIn([words]), score = Object.keys(LOCAL).map((k) => { const own = new Set(LOCAL[k].split(/[\s']+/)); return [k, said.filter((w) => own.has(w) || SIGNS[k].own?.test(w)).length]; });
+  if (SIGNS.ja.own.test(words)) score.push(['ja', 9]);
+  const of = Object.fromEntries(score), [best, n] = score.sort((a, b) => b[1] - a[1])[0], text = wordsIn(steps), english = signsIn(text, SIGNS.en);
+  return best !== 'en' && n >= 2 && n > of.en && english >= 4 && english > 2 * signsIn(text, SIGNS[best]) ? new Intl.DisplayNames('en', { type: 'language' }).of(best) : null;
 }
 // The other answer to one a decision asks for, so a person who is asked gets both: "approve" has "reject".
 const OPPOSITES = 'approve reject|approved rejected|accept reject|accepted rejected|accept decline|yes no|confirm reject|confirmed rejected|agree disagree|pass fail|valid invalid|genehmigen ablehnen|genehmigt abgelehnt|freigeben ablehnen|freigegeben abgelehnt|ja nein|approuver refuser|approuvé refusé|oui non|aprobar rechazar|aprobado rechazado|sí no|aprovar rejeitar|aprovado rejeitado|sim não|approva rifiuta|approvato rifiutato|sì no|goedkeuren afwijzen|goedgekeurd afgewezen|ja nee|承認 却下|はい いいえ'.split('|').map((x) => x.split(' '));

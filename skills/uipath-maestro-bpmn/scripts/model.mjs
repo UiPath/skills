@@ -3,7 +3,7 @@
 // in a new project, uploaded to Studio Web. The grammar and the element ids are in ../SKILL.md, "Pseudocode" and "Elements".
 // Run again with the same --name and a fuller outline, it rebuilds its own project: that is how a step gets its resource.
 // Usage: node model.mjs --name <PascalCaseName> --outline <file|->  [--out <dir>] [--project <dir>]
-//        --studio-web | --no-upload "<the user's words>"  [--model-only] [--solution <dir> [--upload] | --new-solution [<name>]] [--profile <name>]
+//        --studio-web | --no-upload "<the user's words>"  [--english] [--model-only] [--solution <dir> [--upload] | --new-solution [<name>]] [--profile <name>]
 // An option is added only when SKILL.md, step 2, says so.
 // Prints one JSON answer, for the agent and not the user, and writes it with the step times to `<Name>.result.json` beside
 // the source. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
@@ -19,6 +19,7 @@ import { emit } from './emit.mjs';
 import { blank } from './recipes.mjs';
 import { elementList } from './list.mjs';
 import { kindOf, lookup, need } from './lookup.mjs';
+import { unlike } from './language.mjs';
 import { messages } from './messages.mjs';
 import { parse, short, tree } from './outline.mjs';
 import { done, misread, placeholders, plan, returning, toAssign, uncaught } from './plan.mjs';
@@ -30,7 +31,7 @@ const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
 const opt = options(process.argv.slice(2), {
   value: { '--name': 'name', '--outline': 'outline', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' },
-  flag: { '--model-only': 'modelOnly', '--studio-web': 'studioWeb', '--upload': 'upload' },
+  flag: { '--english': 'english', '--model-only': 'modelOnly', '--studio-web': 'studioWeb', '--upload': 'upload' },
   maybe: { '--new-solution': 'newSolution', '--no-upload': 'noUpload' },
 }, { out: '.' });
 opt.noUpload = opt.noUpload === '' ? true : opt.noUpload;
@@ -67,6 +68,9 @@ const account = () => (who ??= run(['login', 'status', '--output', 'json']).then
 const t0 = now(), list = await elementList(run);
 // tags are checked even when a line could not be read, so one rerun fixes everything
 const unknown = {}, errors = [...o.errors, ...checkOutline(ir, list, unknown), ...ir.starts.filter((s) => s.target?.def === 'bpmn:TimerEventDefinition').map(unreadable).filter(Boolean), ...misread(ir), ...uncaught(ir), ...returning(ir), ...placeholders(ir)];
+// the user's own words are the one thing here that shows what language they wrote in
+const theirs = !was && !opt.english && typeof opt.noUpload === 'string' ? unlike(opt.noUpload, all(ir).filter((s) => s.t === 'task').map((s) => s.label)) : null;
+if (theirs) errors.push(`the user writes in ${theirs} and these steps are in English: write what follows the keywords, such as steps, names, values and buttons, in ${theirs}. Only when the user asked for English, add --english`);
 if (errors.length) {
   const at = (e) => Number(/^line (\d+)/.exec(e)?.[1]) || 0;
   fail('outline', 'Fix each line below, then run the same command once more. Lines count from the "when" line.', { lines: errors.sort((a, b) => at(a) - at(b)), ...(Object.keys(unknown).length ? { available: unknown } : {}) });

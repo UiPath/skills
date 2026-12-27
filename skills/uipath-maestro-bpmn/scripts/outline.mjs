@@ -287,7 +287,7 @@ function tidy(lines, typed) {
     // "go on" ends the lines of a deadline that is meant to lead to what comes after the wait
     if (/^(then\s+)?go on$/i.test(l.s)) {
       const over = (at) => { let j = at; while (j >= 0 && lines[j].ind >= lines[at].ind) j--; return j; }, on = over(k);
-      if (/^on\s/i.test(lines[on]?.s ?? '') && /^wait for first of\b/i.test(lines[over(on)]?.s ?? '')) { lines[on].goesOn = true; lines.splice(k--, 1); continue; }
+      if (/^on\s/i.test(lines[on]?.s ?? '')) { lines[on].goesOn = true; lines.splice(k--, 1); continue; }
     }
     blocks(lines, k);
     const tag = TAG.exec(l.s), kid = lines[k + 1]?.ind > l.ind ? lines[k + 1] : null;
@@ -472,14 +472,20 @@ export function parse(text) {
   };
   // "2 days before the event" counts from the one date the process holds for it, "eventDate"; without one, "before" can't be told
   const DATE = /(date|day|deadline|due|until|time|when|datum|termin|frist|start|end)$/i, partsIn = (n) => n.replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase().split(/[\s_.]+/);
+  // "courseDate minus 3 days" and "course starts + 1 day" say it the other way round
+  const turned = (text) => { const m = /^(.+?)\s+(minus|plus|less|-|\+)\s+(.+)$/i.exec(String(text).trim()); return m && duration(m[3]) ? `${m[3]} ${/^(minus|less|-)$/i.test(m[2]) ? 'before' : 'after'} ${m[1]}` : text; };
   const nearest = (text) => {
     const m = /^(.+?)\s+(before|after)\s+(?:the\s+|an?\s+)?(.+)$/i.exec(text.trim()); if (!m || !duration(m[1]) || moment(m[3])) return undefined;
-    const said = partsIn(m[3]), fits = [...holds].filter((n) => DATE.test(n) && said.every((w) => partsIn(n).includes(w)));
+    const said = partsIn(m[3]), about = said.filter((w) => !/^(starts?|begins?|date|day|is|takes|place)$/.test(w)), dates = [...holds].filter((n) => DATE.test(n)), of = (words) => (words.length ? dates.filter((n) => words.every((w) => partsIn(n).includes(w))) : []);
+    const whole = of(said), fits = whole.length ? whole : of(about).filter((n) => !/(end|due|deadline|until)$/i.test(n));
     return fits.length === 1 ? held(`${m[1]} ${m[2]} ${fits[0]}`) : /^before$/i.test(m[2]) ? null : undefined;
   };
-  const due = (text, strict) => { if (!text) return null; const at = /\b(before|after)\b/i.test(text) ? held(text, strict) ?? nearest(text) : undefined; return at !== undefined ? at : clock(text) ?? held(text, strict); };
-  const NO_DATE = 'this counts back from a date, and the process holds none by that name. Write the name of the date it holds, as "2 days before eventDate", and have the start or an earlier step give it';
-  const undated = (text, timer) => !timer && /\bbefore\b/i.test(text) && nearest(text.replace(/^(on timeout|on|after)\s+/i, '')) === null;
+  const due = (given, strict) => { if (!given) return null; const text = turned(given), near = /\b(before|after)\b/i.test(text) ? held(text, strict) ?? nearest(text) : undefined, at = near === undefined && text !== given ? null : near; return at !== undefined ? at : clock(text) ?? held(text, strict); };
+  const NO_DATE = 'this counts from a date, and the process holds none by that name. Write the name of the date it holds, as "2 days before eventDate", and have the start or an earlier step give it';
+  const undated = (text, timer) => { const said = text.replace(/^(on timeout|on|after)\s+/i, ''), t = turned(said); return !timer && (t !== said ? !nearest(t) : /\bbefore\b/i.test(t) && nearest(t) === null); };
+  // "until" waits for a moment, so a length after it says how far from what: "wait until a week after the visit"
+  const PASSED = /^(?:an?other\s+)?\S+\s+\S+?(?:\s+(?:(?:have|has|had)\s+)?(?:passed|elapsed|later|gone by|went by|from now|are over|is over))?$/i;
+  const FROM_WHAT = 'this says "until" and gives only a length, which would count from the moment the process gets here. When it counts from a date, write the name of the date the process holds, as "wait until 3 days before eventDate", and have the start or an earlier step give it; when it does count from here, write "wait 3 days"';
   // a timer the request gives no time for: it waits a day for now, and the user is asked
   const soon = (timer, text, sure) => (timer || saysTime(text) || !(sure || passes(text)) ? { timer } : { timer: 'P1D', soon: true });
   let i = 0;
@@ -568,7 +574,8 @@ export function parse(text) {
       if ((m = /^wait for\s+(.+)$/i.exec(head)) && !passes(m[1])) return waiting(l, { t: 'task', n: l.n, src: l.s, label: short(`Wait for ${m[1].replace(/"/g, '')}`), message: messageIn(m[1]), pin: KEYWORD_ELEMENT.waitMessage, at: 'step', handlers: handlersOnly(l, kids()) });
       if ((m = /^wait\s+(until\s+|for\s+(?!\d))?(.+)$/i.exec(head))) {
         const d = m[1] ? moment(m[2]) ?? due(m[2]) : clock(m[2]);
-        if (!d && saysTime(m[2])) bad(l, undated(m[2], d) ? NO_DATE : NO_TIME);
+        if (/^until/i.test(m[1] ?? '') && /^P/.test(typeof d === 'string' ? d : '') && !PASSED.test(m[2].trim())) bad(l, undated(m[2]) ? NO_DATE : FROM_WHAT);
+        else if (!d && saysTime(m[2])) bad(l, undated(m[2], d) ? NO_DATE : NO_TIME);
         return waiting(l, { t: 'task', n: l.n, src: l.s, label: short(head), ...soon(d, m[2], true), pin: KEYWORD_ELEMENT.waitTimer, at: 'step', handlers: handlersOnly(l, kids()) });
       }
       // "<name> = <value>": the process sets a variable, with no step's work in it
@@ -594,7 +601,7 @@ export function parse(text) {
     if (!hs.length) return s;
     const inner = { ...s, handlers: [] };
     if (s.out || s.values || s.sets || hs.some((h) => h.meanwhile || h.kind === 'error')) return { t: 'block', waits: true, n: l.n, src: l.s, label: s.label, steps: [inner], handlers: hs };
-    const arm = (k, steps) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+(timeout\s+)?/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', ...(k.span ? { span: k.span } : {}), steps });
+    const arm = (k, steps) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+(timeout\s+)?/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', ...(k.goesOn ? { goesOn: true } : {}), ...(k.span ? { span: k.span } : {}), steps });
     return { t: 'race', n: l.n, src: l.s, arms: [arm({ ...inner, event: s.label }, []), ...hs.map((h) => ({ ...arm(h, h.steps), cuts: true }))] };
   }
   function step(l, head, pin, bind) {
