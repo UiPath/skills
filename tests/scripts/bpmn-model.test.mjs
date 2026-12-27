@@ -2530,6 +2530,9 @@ test("a reply holds no yes or no, and a wait between two looks is short for now"
   const s = (name, check) => String(build(`when run starts [bpmn:StartEvent]:\n  reply = ${name} [Intsvc.WaitForEvent]\n  if ${check}:\n    A ${T}`, list).errors ?? "");
   assert.match(s("wait for the customer to write back", "reply.wantsChanges is true"), /text somebody wrote, and holds no "reply.wantsChanges"/);
   assert.equal(s("wait for ticket update", "reply.closed is true"), "");
+  assert.match(s("wait for the customer to write back", "reply is yes"), /holds no "yes"/); assert.equal(s("wait for ticket update", "reply is closed"), "");
+  const race = String(build(`when run starts [bpmn:StartEvent]:\n  wait for first of:\n    on tenant replies [Intsvc.WaitForEvent]:\n      stays = reply.stays\n    on 6 weeks:\n      stays = false\n  if stays:\n    A ${T}`, list).errors ?? "");
+  assert.match(race, /line 7 .*holds no "reply.stays"/, "also when the process keeps it under another name first");
   const wait = (line) => /timer: "(\w+)"/.exec(build(`when run starts [bpmn:StartEvent]:\n  repeat:\n    x = look at meter ${T}\n    ${line}\n  until x is ok`, EVERY).source)[1];
   assert.equal(wait("wait until next look"), "PT15M"); assert.equal(wait("wait until next month"), "P1D"); assert.equal(wait("wait 5 minutes"), "PT5M");
 });
