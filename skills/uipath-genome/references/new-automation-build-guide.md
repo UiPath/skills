@@ -1,6 +1,6 @@
-# New Automation Build Guide — `build` on a genome that holds its steps and has no source
+# New Automation Build Guide — `build` of an automation that does not exist yet
 
-The genome holds what the automation does step by step, with the user's approval, and nothing else does. An agent that starts with the genome and little else builds it, so that no step carries what was read to write the genome. This guide takes the place of [build-guide.md](build-guide.md)'s read plan; its § Start and the Critical Rules of [SKILL.md](../SKILL.md) hold.
+What the automation does stands in an approved genome, step by step, or, in a direct build, in the request, its files and `decisions.md`. **In a direct build these stand for the genome wherever this guide names it:** a rule, a text or a case of the request counts as the genome's, and Conditions of the Build and Decided are the parts of `decisions.md`. "The builder" is this session, or the agent § 2 starts for larger work. This guide takes the place of [build-guide.md](build-guide.md)'s read plan; its § Start and the Critical Rules of [SKILL.md](../SKILL.md) hold.
 
 ## Read Plan
 
@@ -31,11 +31,11 @@ The genome holds what the automation does step by step, with the user's approval
 
 ### 2. Build
 
-**A session that began with the genome builds itself.** One that wrote the genome, or did other work before, starts one agent for it, on a smaller model of its family but never the smallest, and on its own model where there is none between; on a host without subagents it builds here too. Ask the user first for what only they can do: to sign in to an application the automation works in on the screen, and to make a connection that Conditions of the Build allows and that does not exist yet.
+**This session builds,** whatever it did before, as long as it holds the work ([build-guide.md § Start](build-guide.md#start)): it reads what the brief below names, but for what it has read already, and works as § 2 from "What the build keeps to" on and § 3 say. Ask the user first for what only they can do: to sign in to an application the automation works in on the screen, and to make a connection that Conditions of the Build allows and that does not exist yet.
 
-**One agent builds all the projects, whichever skills they need:** the solution and in it what the projects share first (the tables, queues, settings and connections the genome names), then each project after those it starts, so the coordinator comes last. A second agent would read the genome, the request and the tools again, and know the first one's projects only from their files. One that returns with projects left, because its context filled, is followed by a fresh one with the same brief and its line for that.
+**The order, whichever skills the projects need:** the solution and in it what the projects share first (the tables, queues, settings and connections the genome names), then each project after those it starts, so the coordinator comes last.
 
-The brief is this text, filled in:
+**Larger work** goes to one agent for all the projects, on a smaller model of this session's family but never the smallest, and on its own where there is none between: a second one would read the genome, the request and the tools again, and know the first one's projects only from their files. One that returns with projects left, because its context filled, is followed by a fresh one with the same brief and its line for that. The brief is this text, filled in:
 
 ```text
 You build the automation <GENOME_MD> describes, in <PROJECTS_DIR>. Work with absolute paths and keep your working files in
@@ -81,16 +81,18 @@ The builder writes `<slug>-handoff/open-items.md`, beside the projects and never
 
 ### 4. Hand over
 
-This session puts the questions that came back to the user, and sends the answers, and any correction the user makes later, to the agent that built the projects, which still holds them; without one it makes them itself. It opens the files only where a returned table and the genome do not agree; no second reader is started.
+The questions the build raised go to the user, and the answers, with any correction the user makes later, into the projects. Where an agent built them it gets both, since it still holds the projects, and this session opens the files only where a returned table and the genome do not agree. No second reader is started.
 
-Then it completes the genome in place, so that it reads as a description of the finished automation:
+**A direct build** completes `decisions.md`: each answer given since, each choice the build made that somebody maintaining it would ask about, and a line `**Checked:**` with what was run, with the result, and what was only read in the code.
+
+**A genome** is completed in place, so that it reads as a description of the finished automation:
 
 - a line the build did otherwise is rewritten where it stands; a rule, a recipient or an outcome changes only on the user's yes;
 - Record of the Build: the file each step stands in, from the builder's table; Checked: what was run, with the result, and what was only read in the code;
 - Decided: each choice the build made that somebody maintaining it would ask about;
 - Status: `Built` with the date, the version, the path and the number of the last decision the projects hold, `Deployed`, and `Lists` with the paths of the lists written; an `Approved change` row that was built comes out.
 
-**The final message:** what was built and where, what the runs showed, what was not tried, what the user has to know or decide, and the paths of the genome and the lists. It ends with one question, skipped when the request answers it: **deploy it, with its triggers off or started, or not now?** The question names the tenant, and only the answer deploys anything. Offer started triggers only when the setup list leaves no sign-in or password to a person.
+**The final message:** what was built and where, what the runs showed, what was not tried, what the user has to know or decide, and the paths of the genome or `decisions.md` and of the lists. It ends with one question, skipped when the request answers it: **deploy it, with its triggers off or started, or not now?** The question names the tenant, and only the answer deploys anything. Offer started triggers only when the setup list leaves no sign-in or password to a person.
 
 **A change that was approved in the genome** (`Built` carries a date): the same steps, for what the `Approved change` row names, or the rows of Decided after the last decision `Built` names, the brief with its line for that; the projects are copied first, and each changed one packs under a new version. Where `Deployed` names a place, the setup list holds its upgrade ([open-items-guide.md](open-items-guide.md) rule 11). A live check still open stays open.
 

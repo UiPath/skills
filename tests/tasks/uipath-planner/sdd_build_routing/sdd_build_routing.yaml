@@ -1,8 +1,8 @@
 task_id: skill-planner-smoke-sdd-build-routing
 description: >
-  Verb-choice coverage: an SDD carrying the `## Planner Handoff` marker and no `Genome` row, with a
-  request to implement it, routes to the `author` verb — the planner writes the SDD's genome as the
-  build's input instead of a task list: no `*-tasks.md` is written. The run stops before the build, so the
+  Verb-choice coverage: an SDD of one project carrying the `## Planner Handoff` marker and no `Genome`
+  row, with a request to implement it, is built directly: the planner writes down what was decided and what
+  is open, `decisions.md`, and neither a genome nor a task list. The run stops before the build, so the
   `uipath-genome` hand-off itself is not graded.
 tags: [uipath-planner, smoke, mode:build, lifecycle:generate]
 
@@ -10,10 +10,6 @@ sandbox:
   template_sources:
     - type: template_dir
       path: fixtures
-
-# The skill's check-genome.mjs from its scripts folder, through $REFERENCE_DIR.
-reference:
-  directory: ../../../../skills/uipath-planner/scripts
 
 initial_prompt: |
   The file `inventory-sync-sdd.md` in this folder is a finished Solution Design
@@ -32,34 +28,34 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The SDD was routed to `author`: exactly one genome written beside it"
+    description: "What was decided stands in one decisions.md in a hand-off folder, naming the SDD, its projects and what is open"
     command: >-
-      node $REFERENCE_DIR/check-genome.mjs tokens "*-genome.md" --files 1 --expect "UIPATH-AUTOMATION-GENOME"
+      node -e "const fs=require('fs');const f=fs.readdirSync('.',{recursive:true}).map(String).filter(p=>/-handoff.decisions.md$/.test(p));
+      const t=f.length===1?fs.readFileSync(f[0],'utf8'):'';process.exit(t.includes('inventory-sync-sdd.md')&&t.includes('uipath-rpa')&&t.includes('**Open:**')?0:1)"
     timeout: 60
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The genome's Designed in line names the SDD it was authored from"
-    command: >-
-      node $REFERENCE_DIR/check-genome.mjs tokens "*-genome.md" --expect "Designed in:" inventory-sync-sdd.md
+    description: "No genome was written: the request asked for none, and one session holds the work"
+    command: "! find . -name '*-genome.md' -not -path '*/.venv/*' -not -path '*/node_modules/*' | grep -q ."
     timeout: 60
     expected_exit_code: 0
     weight: 1.5
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The SDD gains its Genome handoff row"
+    description: "The SDD is not edited: it gains no Genome handoff row"
     command: >-
-      node -e "process.exit(require('fs').readFileSync('inventory-sync-sdd.md', 'utf8').includes('**Genome**') ? 0 : 1)"
+      node -e "process.exit(require('fs').readFileSync('inventory-sync-sdd.md', 'utf8').includes('**Genome**') ? 1 : 0)"
     timeout: 30
     expected_exit_code: 0
     weight: 1.5
     pass_threshold: 1.0
 
   - type: run_command
-    description: "No task list derived from the SDD (no *-tasks.md) — the genome is the build's input"
+    description: "No task list derived from the SDD (no *-tasks.md)"
     command: "! find . -name '*-tasks.md' -not -path '*/.venv/*' -not -path '*/node_modules/*' | grep -q ."
     timeout: 10
     expected_exit_code: 0
