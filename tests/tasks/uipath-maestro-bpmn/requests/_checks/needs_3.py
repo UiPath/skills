@@ -165,7 +165,7 @@ def course(q):
         for i, x in q.n.items()
         if x["ev"] in ("message", "signal")
         and (x["k"] in ("boundaryEvent", "intermediateCatchEvent") or (x["k"] == "startEvent" and x["parent"]))
-        and re.search("cancel", x["name"], re.I)
+        and re.search("cancel", q.called_for(i), re.I)
     ] + [i for i in q.F("WaitForEvent", "cancel")]
     tp = [t for t in q.timers if set(pre) & g.after(t)]
     ta = [t for t in q.timers if set(aft) & g.after(t)]
