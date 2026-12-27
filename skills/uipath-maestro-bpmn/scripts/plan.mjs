@@ -85,12 +85,23 @@ export function misread(ir, held = new Map()) {
   // two plain starts that bring the same are one: whoever fills in the form, the process is called the same way
   const brings = (s) => [...new Set(s.takes.map((x) => x.name))].sort().join();
   for (const { starts } of ir.paths) starts.forEach((s, i) => { const same = starts.slice(0, i).find((k) => k.pin === 'bpmn:StartEvent' && s.pin === k.pin && (brings(k) === brings(s) || !k.takes.length || !s.takes.length)); if (same) errors.push(`line ${s.n} "${s.src}": this starts the process the same way as line ${same.n} does, so leave it out, and keep one "when" line with one "take" line under it. Another person who fills in the same form is no second start`); });
+  // a second plain start that brings nothing, with its own first step and then a copy of the first start's steps, is that start again
+  const named = (steps) => flat(steps).filter((s) => s.label).map((s) => `${s.pin ?? s.t} ${s.label.toLowerCase()}`);
+  ir.paths.forEach((p, i) => { const mine = named(p.steps), first = p.starts[0]; if (!first || first.takes.length || p.starts.some((s) => s.pin !== 'bpmn:StartEvent')) return;
+    const twin = ir.paths.find((o, k) => k !== i && o.starts.every((s) => s.pin === 'bpmn:StartEvent') && o.starts.some((s) => s.takes.length) && named(o.steps).length > 1 && mine.slice(-named(o.steps).length).join('\n') === named(o.steps).join('\n'));
+    if (twin) errors.push(`line ${first.n} "${first.src}": from here the process does the same steps as from line ${twin.starts[0].n}, and what comes in is filled in either way. Leave this start and its steps out: whoever fills in the form, the process starts when it is sent`); });
+  // an app's event needs an app: a form on the company's own site has none, and the user would be asked for it
+  const APP = /\p{Lu}|\b(e-?mails?|mails?|correo|courriel|inbox|mailbox|messages?|chat|channel|sms|files?|folder|drive|documents?|upload\w*|tickets?|issues?|cases?|records?|rows?|sheet|spreadsheet|calendar|events?|opportunity|leads?|contacts?|pull request|commit|app|crm|erp)\b/u;
+  for (const s of ir.starts) if (s.pin === 'Intsvc.EventTrigger' && !APP.test(s.trigger ?? s.label.replace(/^./u, (c) => c.toLowerCase()))) errors.push(`line ${s.n} "${s.src}": this waits for an event of an app, and names none. When it comes from the company's own website, portal or form, end the line with [bpmn:StartEvent]; when an app reports it, name that app in this line, or say "in an app" when it isn't chosen yet`);
   // a loop that counts takes its items one at a time, so what one of them waits for holds up all the others: said, not done in silence
   for (const s of every) if (s.t === 'loop' && !s.sequential) {
     const inside = flat(s.steps), adds = inside.find((k) => k.t === 'set' && k.values?.[0]?.value?.own), waits = inside.find((k) => k.t === 'race' || (k.t === 'task' && (isForm(k) || /^bpmn:(UserTask|ReceiveTask|IntermediateCatchEvent)|WaitForEvent|ReceiveMessage/.test(k.el?.id ?? ''))));
     if (adds && waits) errors.push(`line ${s.n} "${s.src}": "${adds.src}" (line ${adds.n}) needs the items one at a time, and then all the others wait while "${waits.label ?? waits.src}" (line ${waits.n}) is open for one. When they should go on, take that line out, have a step in the loop record each item's result where the request keeps such data, and add them up in a step after the loop, from what was recorded. When one after another is right, end this line with ", one at a time:"`);
   }
   given(ir, every);
+  // two tasks of the same name for different people can't be told apart, on the diagram or in "assign {step} to {who}"
+  const who = (s) => JSON.stringify(s.assign ?? null), theirs = every.filter((s) => isForm(s) && s.assign);
+  theirs.forEach((s, i) => { const same = theirs.slice(0, i).find((k) => k.label.toLowerCase() === s.label.toLowerCase() && who(k) !== who(s)); if (same) errors.push(`line ${s.n} "${s.src}": line ${same.n} has the same name and is for somebody else. Say in each who does it, as in "manager approves ..."`); });
   buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
   absent(every);
   errors.push(...whole(ir, every));
@@ -350,6 +361,12 @@ function unread(ir, every, held) {
     if (s.t === 'task' && s.el?.id?.startsWith('Actions.HITL') && (s.out || s.el.id.endsWith('|quick')) && (!list[i + 1] || list[i + 1].t === 'end') && !setsOf(s).some((n) => read.has(n.split('.')[0]))) (ir.onlyEnds ??= []).push(`${s.label} (line ${s.n}): nothing uses what the person answers`);
   });
   for (const s of every) if (s.pin === 'bpmn:ManualTask') (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): the process tells nobody to do this and goes straight on. When the person hears of it from this process, end the line with [Actions.HITL]; when they already know to do it, leave it`);
+  // "end: order cancelled" under the "on" of something inside a group ends the group alone, and the steps after it still run;
+  // under the group's own "on" it ends the path the group was on
+  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
+    const next = list[i + 1]; if (s.t !== 'block' || !next || next.t === 'end') return;
+    for (const h of flat(s.steps).flatMap((k) => [...(k.handlers ?? []).filter((h) => /^(event|message)$/.test(h.kind) && !h.meanwhile), ...(k.t === 'race' ? k.arms.filter((a) => a.cuts && !a.timer) : [])])) for (const k of flat(h.steps)) if (k.t === 'end' && k.pin === 'bpmn:EndEvent' && !k.error && k.label !== 'Done') (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only the group, and the process goes on with "${short(next.label ?? next.src ?? 'the next step')}". When everything ends here, write "stop everything"; when it goes on, leave it`);
+  });
   // a way out of a person's answer that only ends, while another one does something
   const answers = new Set(every.filter((s) => s.el?.id?.startsWith('Actions.HITL') && s.out).map((s) => s.out)), ends = (list) => list.every((s) => s.t === 'end' && s.el?.id === 'bpmn:EndEvent' && !s.error);
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
