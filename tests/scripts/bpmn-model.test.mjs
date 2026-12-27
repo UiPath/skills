@@ -1255,13 +1255,13 @@ test("a name in words is one name wherever it is read", () => {
   assert.match(source, /"top": "=js:vars\.reviewLimit \* 2"/);
 });
 
-test("a count starts from nothing, and a loop that counts takes its items one at a time", () => {
+test("a count starts from nothing, and items that run side by side each give their part of it", () => {
   const { errors, source } = build('when a claim arrives [bpmn:StartEvent]:\n  for each line in lines:\n    book it [bpmn:ServiceTask]\n      on error:\n        failed = failed + 1\n    list = list + "; " + line.name\n  share = failed / (failed + total)\n  for each part in parts:\n    pack it [bpmn:Task]');
   assert.equal(errors, undefined);
-  assert.match(source, /"failed": "=js:\(vars\.failed \|\| 0\) \+ 1"/);
-  assert.match(source, /"list": "=js:\(vars\.list \|\| \\"\\"\) \+ \\"; \\" \+ iterator\[0\]\.item\.name"/);
+  assert.match(source, /"failedItem": "=js:1"/); assert.match(source, /"failed": "=js:\(vars\.failedItems \|\| \[\]\)\.filter\(\(x\) => x != null\)\.reduce\(\(a, b\) => a \+ b, vars\.failed \|\| 0\)"/);
+  assert.match(source, /"listItem": "=js:\\"; \\" \+ iterator\[0\]\.item\.name"/); assert.match(source, /reduce\(\(a, b\) => a \+ b, vars\.list \|\| \\"\\"\)/);
   assert.match(source, /"share": "=js:vars\.failed \/ \( vars\.failed \+ vars\.totalIn \)"/);
-  assert.match(source, /itemVar: "iterator\[0\]", sequential: true/);
+  assert.match(source, /"source":"=result\.vars\.failedItem","var":"failedItems"/); assert.doesNotMatch(source, /sequential/);
   assert.match(source, /itemVar: "iterator\[0\]" \}/);
   assert.match(source, /\.var\("failed", "number"\)/);
   assert.deepEqual(["a + (b", "a (+ b)", "a + + b", "follow-up", "a + two words"].map(valueOf), [null, null, null, null, null]);
@@ -2262,12 +2262,19 @@ test("the scripts' own words follow the outline's language, also in short names 
   assert.match(build("when dierenarts meldt bloedmonster aan [bpmn:StartEvent]:\n  laborant vult uitslag in [Actions.HITL]\n  mail dierenarts uitslag [bpmn:ServiceTask]\n  end: done", { Entries: [...LIST.Entries, el("bpmn:ServiceTask", [at("step", "bpmn:ServiceTask")])] }).source ?? "", /name: "Klaar"|name: "Gereed"|name: "Voltooid"/);
 });
 
-test("a loop that counts does not make everyone wait for one person in silence", () => {
-  const s = (each, inside) => build(`when run starts [bpmn:StartEvent]:\n  take people (list)\n  total = 0\n  for each person in people${each}:\n${inside}    total = total + person.pay\n  end: done`);
-  const asks = "    manager fills in hours [Actions.HITL]\n      ask hours (number)\n";
-  assert.match(s("", asks).errors?.[0] ?? "", /^line 4 .*"total = total \+ person\.pay" \(line 7\).*one at a time:"$/);
-  assert.match(s(", one at a time", asks).source, /sequential: true/);
-  assert.match(s("", "").source, /sequential: true/);
+test("people score side by side, and take turns only when one needs what the others gave", () => {
+  const s = (each, more = "") => build(`when run starts [bpmn:StartEvent]:\n  take people (list)\n  total = 0\n  for each person in people${each}:\n    score = person gives a score [Actions.HITL]\n      ask score (number)\n    total = total + score\n${more}  end: done`, EVERY);
+  const side = s("");
+  assert.equal(side.errors, undefined); assert.doesNotMatch(side.source, /sequential/); assert.match(side.source, /"totalItem": "=js:vars\.score"/); assert.doesNotMatch(side.source, /"label":"Total"/, "nobody sees what the others gave");
+  assert.match(s(", one at a time").source, /sequential: true/); assert.doesNotMatch(s(", one at a time").source, /totalItem/);
+  for (const more of ["    if total > 100:\n      note it [bpmn:Task]\n", "    total = total + 1\n"]) { const turns = s("", more); assert.match(turns.source, /sequential: true/); assert.ok(turns.ir.openValues.some((x) => /one after another/.test(x))); }
+});
+
+test("a loop in a loop hands its sum on once, and names the user wrote are not taken", () => {
+  const { source, errors } = build(`when run starts [bpmn:StartEvent]:\n  take orders (list), totalItem\n  for each order in orders:\n    for each line in order.lines:\n      total = total + line.amount\n  end: done\n    return total, totalItem`);
+  assert.equal(errors, undefined);
+  assert.match(source, /"total": "=js:\(vars\.totalItemParts \|\| .*", "totalItemParts": "=js:\[\]" \}/);
+  assert.match(source, /name: "For each line", loop: \{[^}]*\}, payload/); assert.match(source, /name: "For each order", loop: \{[^}]*sequential: true \} \}/);
 });
 
 test("every way to compare is shown in the outline's language, in all of them", () => {
@@ -2421,8 +2428,9 @@ test("a person's yes or no is their button, however it is asked and compared", (
 });
 
 test("something added to a list is one more in it", () => {
-  const { source } = build(`when run starts [bpmn:StartEvent]:\n  take xs (list)\n  found = []\n  sum = 0\n  for each x in xs:\n    found = found + x\n    sum = sum + 1`, EVERY);
-  assert.match(source, /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), iterator\[0\]\.item\]"/); assert.match(source, /"sum": "=js:\(vars\.sum \|\| 0\) \+ 1"/);
+  const s = (each) => build(`when run starts [bpmn:StartEvent]:\n  take xs (list)\n  found = []\n  sum = 0\n  for each x in xs${each}:\n    found = found + x\n    sum = sum + 1`, EVERY).source;
+  assert.match(s(", one at a time"), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), iterator\[0\]\.item\]"/); assert.match(s(", one at a time"), /"sum": "=js:\(vars\.sum \|\| 0\) \+ 1"/);
+  assert.match(s(""), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), \.\.\.\(vars\.foundItems \|\| \[\]\)\.filter\(\(x\) => x != null\)\]"/); assert.match(s(""), /\.var\("foundItem", "json"\)/);
 });
 
 test("--help says how a script is called", () => {

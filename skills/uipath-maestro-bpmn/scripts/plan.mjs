@@ -10,7 +10,7 @@ export const isForm = (s) => typeOf(s) === 'Actions.HITL', isScript = (s) => typ
 // True when a step that needs no resource has its content: code, or a request.
 export const done = (s) => (isScript(s) && !!s.script) || (isHttp(s) && !!s.values?.some((x) => x.name === 'url'));
 // Every variable a step sets.
-export const setsOf = (s) => [...new Set([s.out, ...(s.sets ?? []).map((x) => x.name), ...(s.asks ?? [])].filter(Boolean))];
+export const setsOf = (s) => [...new Set([s.out, ...(s.sets ?? []).map((x) => x.name), ...(s.gives ?? []).map((x) => x.to), ...(s.asks ?? [])].filter(Boolean))];
 // Where each result of a step goes: { name, base, from, type }; `from` null is the whole result.
 export function lands(s) {
   // what an open step will give isn't known, so its result is looked for under the name the process keeps it by
@@ -92,11 +92,6 @@ export function misread(ir, held = new Map()) {
   const APP = /\p{Lu}|\b(e-?mails?|mails?|correo|courriel|inbox|mailbox|messages?|chat|channel|sms|files?|folder|drive|documents?|upload\w*|tickets?|issues?|cases?|records?|rows?|sheet|spreadsheet|calendar|events?|opportunity|leads?|contacts?|pull request|commit|app|crm|erp)\b/u;
   const OWN = /\b(?:(?:from|in|on|through|via) (?:the|our|a) (?:[\p{Ll}-]+ )?(?:app|site|page|shop)|(?:contact|web|online|website) form|web ?site|web ?shop|portal)\b/u, by = (s) => s.trigger?.replace(/^./u, (c) => (/^\p{Lu}\p{Ll}/u.test(s.trigger) ? c.toLowerCase() : c)) ?? s.label.replace(/^./u, (c) => c.toLowerCase());
   for (const s of ir.starts) if (s.pin === 'Intsvc.EventTrigger' && (!APP.test(s.trigger ?? by(s)) || (OWN.test(by(s)) && !/\p{Lu}/u.test(by(s))))) errors.push(`line ${s.n} "${s.src}": this waits for an event of an app, and names none. When it comes from the company's own website, portal, app or form, end the line with [bpmn:StartEvent]; when an app reports it, name that app in this line, or say "in an app" when it isn't chosen yet`);
-  // a loop that counts takes its items one at a time, so what one of them waits for holds up all the others: said, not done in silence
-  for (const s of every) if (s.t === 'loop' && !s.sequential) {
-    const inside = flat(s.steps), adds = inside.find((k) => k.t === 'set' && k.values?.[0]?.value?.own), waits = inside.find((k) => k.t === 'race' || (k.t === 'task' && (isForm(k) || /^bpmn:(UserTask|ReceiveTask|IntermediateCatchEvent)|WaitForEvent|ReceiveMessage/.test(k.el?.id ?? ''))));
-    if (adds && waits) errors.push(`line ${s.n} "${s.src}": "${adds.src}" (line ${adds.n}) needs the items one at a time, and then all the others wait while "${waits.label ?? waits.src}" (line ${waits.n}) is open for one. When they should go on, take that line out, have a step in the loop record each item's result where the request keeps such data, and add them up in a step after the loop, from what was recorded. When one after another is right, end this line with ", one at a time:"`);
-  }
   given(ir, every);
   buttons(ir, every, new Set(reads(ir).map((x) => x.split('.')[0])));
   absent(every);
@@ -302,7 +297,8 @@ function shown(ir) {
         if (all_.length) (ir.shown ??= []).push({ step: s.label, shows: s.shows });
         else { const kept = has.filter((n) => !own.includes(n.split('.')[0]) && n !== 'error'); if (kept.length) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): shows nothing, since the process only holds ${kept.join(', ')}, which not everybody may see. When this person may, add "show ${kept[0]}" under it`); }
       }
-      if (s.steps) { const inside = s.t === 'loop' && s.item ? [...has, s.item] : has, out = walk(s.steps, inside); if (s.t !== 'loop') add(out); }
+      // what the items add up is not shown to the person who works on one of them
+      if (s.steps) { const sums = s.t === 'loop' ? flat(s.steps).filter((k) => k.t === 'set' && k.values?.[0]?.value?.own).map((k) => k.out) : [], inside = s.t === 'loop' && s.item ? [...has.filter((n) => !sums.includes(n)), s.item] : has,  out = walk(s.steps, inside); if (s.t !== 'loop') add(out); }
       for (const l of [...(s.branches ?? []), ...[...(s.arms ?? []), ...(s.handlers ?? [])].map((a) => a.steps)]) l && walk(l, has);
       add(s.t === 'loop' ? setsOf(s) : flat([s]).flatMap(setsOf));
     }
