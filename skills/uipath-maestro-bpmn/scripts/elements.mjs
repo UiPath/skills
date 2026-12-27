@@ -67,7 +67,7 @@ export function resolveTags(nodes, CAT, available = {}) {
       ts = t ? [t] : [];
       n.interrupting = t?.interrupting ?? true;
     }
-    if (!ts.length) { errors.push(`${where}: ${e.id} cannot ${WHERE[n.at]}`); continue; }
+    if (!ts.length) { errors.push(`${where}: ${e.id} cannot ${WHERE[n.at]}${n.at === 'eventStart' ? '. Put the steps it is for under one line that names them, as "Handle the order:", and this line under that one' : ''}`); continue; }
     if (!CAT.has(n.pin.toLowerCase())) n.asked = n.pin;
     n.el = e; n.target = ts[0];
     if (!writable(n, e, ts[0])) errors.push(`${where}: the builder SDK cannot write ${e.id} to ${WHERE[n.at]} yet`);

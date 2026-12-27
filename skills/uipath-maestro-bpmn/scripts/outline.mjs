@@ -207,11 +207,11 @@ export const says = (text) => { const m = /^(?:(.+?),\s*)?js:\s*(.+)$/.exec(text
 
 // a resource's name or folder may hold a pair of brackets of its own: [… -> Triage (Shared/[Fusion] Claims)]
 const TAG = /^(.*?\S)\s*\[((?:[^[\]]|\[[^[\]]*\])+)\]$/;
-const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(,?\s*one at a time)?$/i;
+const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(?:,?\s*(?:(one at a time|one by one|one after (?:the other|another)|in (?:order|sequence)|sequentially)|(?:all )?(?:at the same time|at once|together|side by side|in parallel)))?$/i;
 const TYPES = { text: 'string', number: 'number', integer: 'integer', 'whole number': 'integer', 'true or false': 'boolean', list: 'array', object: 'object', string: 'string', boolean: 'boolean', array: 'array', date: 'string', file: 'file', document: 'file', files: 'array', json: 'object', record: 'object',
   whole: 'integer', int: 'integer', decimal: 'number', amount: 'number', money: 'number', currency: 'number', 'true/false': 'boolean', 'yes or no': 'boolean', 'yes/no': 'boolean', bool: 'boolean', checkbox: 'boolean' };
 // The type a note in brackets says, or undefined for one that says something else, such as "(optional)".
-const typeIn = (note) => TYPES[note.trim().toLowerCase()] ?? (/^(list|array) of\b/i.test(note.trim()) ? 'array' : undefined);
+const typeIn = (note) => TYPES[note.trim().toLowerCase()] ?? (/^(list|array) of\b/i.test(note.trim()) ? 'array' : /^(?:(?:one of|from|between)\s+)?\d+(?:\s*(?:,|to|and|or|-|–|\/|…|\.{2,3})\s*(?:(?:or|and|…|\.{3})\s*,?\s*)?\d*)*\d$/i.test(note.trim()) && /\D\d/.test(note.trim()) ? 'number' : undefined);
 // "amount (number), choice (yes, no)" -> its parts: a comma in brackets or quotes splits nothing.
 const parts = (s) => s.match(/(?:"(?:[^"\\]|\\.)*"|\([^()]*\)|[^,])+/g)?.map((x) => x.trim()).filter(Boolean) ?? [];
 const NOTED = /^(.+?)\s*\(([^()]*)\)$/;
@@ -338,7 +338,7 @@ function tidy(lines, typed) {
     }
     // the type of a value, where the line names it
     if ((m = /^(show|ask)\s+([^:]+)$/i.exec(l.s)) && m[2].includes('(')) {
-      const picks = [], names = parts(m[2]).map((x) => { const p = NOTED.exec(x); if (!p) return x; const type = typeIn(p[2]); note(p[1], type); if (!type && m[1] === 'ask' && /,|\/|\bor\b/.test(p[2])) { picks.push({ s: `ask ${p[1]}: ${p[2].replace(/\s*\/\s*/g, ', ')}` }); return null; } return p[1]; }).filter(Boolean);
+      const picks = [], names = parts(m[2]).map((x) => { const p = NOTED.exec(x); if (!p) return x; const type = typeIn(p[2]); note(p[1], type); if (!type && m[1] === 'ask' && /,|\/|\bor\b/.test(p[2])) { picks.push({ s: `ask ${p[1]}: ${p[2].replace(/^\s*(?:one of|either)\s+/i, '').replace(/\s*\/\s*/g, ', ')}` }); return null; } return p[1]; }).filter(Boolean);
       put(k, ...(names.length ? [{ s: `${m[1]} ${names.join(', ')}` }] : []), ...picks); k += (names.length ? 1 : 0) + picks.length - 1; continue;
     }
     if ((m = /^([\p{L}_][\p{L}\p{N}_ ]*?)\s*\(([^()]*)\)\s*(=(?!=)|<-)\s*(.*)$/u.exec(l.s))) { note(m[1], typeIn(m[2])); l.s = `${m[1]} ${m[3]} ${m[4]}`; }
@@ -489,7 +489,7 @@ export function parse(text) {
   // a timer the request gives no time for: it waits a day for now, and the user is asked
   const soon = (timer, text, sure) => (timer || saysTime(text) || !(sure || passes(text)) ? { timer } : { timer: 'P1D', soon: true });
   let i = 0;
-  const block = (ind, inRace) => { const out = []; while (i < lines.length && lines[i].ind > ind) { const k = node(inRace); if (k) out.push(k); } return out; };
+  const block = (ind, inRace) => { const out = []; while (i < lines.length && lines[i].ind > ind) { const k = node(inRace); if (k) out.push(...(k.t === 'fork' && k.branches.length === 1 ? k.branches[0] : [k])); } return out; }; // one branch alone is no split
   const isHandler = (k) => k.t === 'handler';
 
   // "on error", "on timeout 3 days", "after 2 days, meanwhile", "on message X[, meanwhile]", or "on <event>" with a tag;
