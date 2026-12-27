@@ -92,8 +92,10 @@ def whys(command: dict, known: set[str]) -> list[str]:
         lines = re.findall(r'line \d+ [^\n]+', found[1])
     out = [] if lines else ["(more: " + ",".join(k for k in ("needs", "openValues", "onlyEnds", "ask", "uploadError") if f'"{k}"' in said) + ")"]
     for line in lines[:4]:
-        line = re.sub(r'"[^"]*"', '"…"', re.sub(r'^line \d+ ".*?": ', "", str(line)))
-        out.append(" ".join(w if re.fullmatch(r"[^A-Za-z0-9]*", w) or all(x.lower() in known for x in re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]*", w)) else "…" for w in line.split())[:260])
+        # quotes, brackets and what follows a semicolon hold names from the tenant or the request, so they go first; a word
+        # then has to be plain ASCII and one of the scripts' own, or it is masked
+        line = re.sub(r"\([^()]*\)?|\[[^\[\]]*\]?|-> .*", "", re.sub(r'"[^"]*("|$)', "#", re.sub(r'^line \d+ ".*?": ', "", str(line)))).split(";")[0]
+        out.append(" ".join("#" if w.strip(".,:") == "#" else w if re.fullmatch(r"[A-Za-z][A-Za-z'-]*[.,:]?", w) and w.rstrip(".,:").lower() in known else "…" for w in line.split())[:200])
     return out
 
 
