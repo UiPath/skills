@@ -239,7 +239,7 @@ function pressedOnly(ir, every, read) {
   const chosen = (n) => every.some((s) => [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), s.until].filter(Boolean).some((t) => { const c = condition(t); return c && !c.js ? c.parts.some((p) => p.lhs === n && /^[=!]=$/.test(p.op) && p.rhs !== 'null' && !/^-?\d/.test(p.rhs)) : new RegExp(`(?<![\\w$.])(vars\\.)?${n}(?![\\w$])`).test(t); })
     || (s.script && new RegExp(`(?<![\\w$.])(vars\\.)?${n}\\s*(?:[!=]==?\\s*["'\`]|\\?*\\.\\s*(?:toLowerCase|toUpperCase|trim|includes|startsWith|match))|\\.(?:includes|test)\\(\\s*(vars\\.)?${n}\\b`).test(s.script)));
   // "exam = office types it in", where another step gives exam too: it is what the person fills in, field by field, as that step gives it
-  for (const s of every) if (s.t === 'task' && isForm(s) && s.out && !s.uses && !s.buttons && !s.picks && !s.asks?.includes(s.out) && !s.sets?.length && every.some((k) => !isForm(k) && setsOf(k).includes(s.out)) && !chosen(s.out)) {
+  for (const s of every) if (s.t === 'task' && isForm(s) && s.out && !s.uses && !s.buttons && !s.picks && !s.asks?.includes(s.out) && !s.sets?.length && every.some((k) => !isForm(k) && setsOf(k).includes(s.out)) && !compared(every, s.out).length) {
     const fields = [...new Set([...read].filter((n) => n.startsWith(`${s.out}.`)).map((n) => n.split('.')[1]))].filter((f) => !PRESSED.test(f) && !WHO.test(f));
     if (!s.asks?.length && !fields.length) continue;
     for (const f of fields) { const own = s.out + f.charAt(0).toUpperCase() + f.slice(1); if (!s.asks?.includes(f)) { if (!s.asks?.includes(own)) (s.asks ??= []).push(own); (s.askedAs ??= {})[own] = f; } }
