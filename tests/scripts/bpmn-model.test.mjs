@@ -2485,6 +2485,8 @@ test("a person has to be shown something, and what somebody wrote is read and no
   assert.equal(form(`  in parallel:\n    branch:\n      a = work ${T}\n    branch:\n      owner looks at it [Actions.HITL]`), "Photo", "not what another branch is still busy with");
   assert.equal(form("  owner looks at it [Actions.HITL]\n    show lines"), "Lines"); assert.equal(form("  owner looks at it [Actions.HITL]", ""), "");
   assert.equal(form("  owner looks at it [Actions.HITL]", "  take name, salary, bankAccount, shippingAddress\n"), "Name,Shipping address", "what not everybody may see takes a show of its own");
+  for (const x of ["employeeSSN", "bankAccounts", "creditCard", "accountNumber", "birthday", "APIKey", "pin2", "user_password", "taxId"]) assert.equal(form("  owner looks at it [Actions.HITL]", `  take name, ${x}\n`), "Name", x);
+  assert.equal(form("  owner looks at it [Actions.HITL]", "  take salary, person (object)\n"), "", "an object may hold what was left out");
   assert.match(build(`when run starts [bpmn:StartEvent]:\n  take salary\n  owner looks at it [Actions.HITL]`, EVERY).ir.openValues.join(), /shows nothing, since the process only holds salary/);
   assert.match(form("  owner looks at it [Actions.HITL]\n    show salary", "  take name, salary\n"), /Salary/);
   const look = (name, js) => s(`x = ${name} [BPMN.ScriptTask]\n    js: ${js}\n  if x is true:\n    A ${T}`);
