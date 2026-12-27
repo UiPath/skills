@@ -34,7 +34,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
    - log texts and line numbers;
    - field-by-field mappings, unless an operator maintains the mapping;
    - each attempt's mechanics beyond its count, wait and end;
-   - the decided entries that change only how the build works (one Decisions Made row counts them, § Write the SDD item 2).
+   - the rows of Decided that change only how the build works (one Decisions Made row counts them, § Write the SDD item 2).
 3. **Steps are business activities**, as [pdd-from-genome-guide.md § Steps](pdd-from-genome-guide.md) items 1–3 define and group them. When a PDD is written, its steps are these steps, under its numbers.
    - § 3's Step Summary has one row per activity. Its `Genome steps` column names the Workflow steps the activity covers, so the builder finds them. Its `Rules` column names the PDD's rules (`R<n>`) when a PDD is written, otherwise the SDD's own § 4 ids.
    - Step Details is written only for a design a reviewer must judge: a wait for people or another system, state kept between runs, a rule on concurrent runs. Each gets a paragraph or a short table, never its substeps; one heading may cover the activities a design spans (`Steps 2 and 4 — …`).
@@ -86,19 +86,19 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
      - each component's skill;
      - each `Decided:` split;
      - an implementation mode or package pin the Components Notes states;
-     - each decided Open Decisions entry that changes the design (a component, a queue, an application, a failure route) or a business outcome, in words, its genome id in the row;
-     - last, when any are left, one row counting the other decided entries, which change only how the build works, and naming the genome's Open Decisions as their record.
+     - each row of Decided that settles the design (a component, a queue, an application, a failure route) or a business outcome, in words, its genome id in the row; in a rebuild, what Differences from the Source keeps although odd or makes different is among them;
+     - last, when any are left, one row counting the other rows of Decided, which change only how the build works, and naming the genome's Decided as their record.
    - **Recommended Scope** (§2): the genome's Components (or its one product) as the recommendation.
    - **Action Required — SME Review Items** (after §12): [open-questions-guide.md](open-questions-guide.md).
 3. **The body: each template section written from the genome section that owns its subject**, at § Grain, in the template's words for people. The genome's ids stay where a reader looks them up: criteria and Configuration Questions by number, entries as `D<n>`, and each activity's genome steps in its `Genome steps` cell.
 
    | RPA template section | Written from |
    |---|---|
-   | 1 Solution Overview | Overview, with its Before, During, After. In Scope: the work built, by business activity. Out of Scope: the Source Map's `Not covered` and `Unused` rows and retired targets. Assumptions: each open reading, marked `[SME REVIEW]` |
+   | 1 Solution Overview | Overview, with its Before, During, After. In Scope: the work built, by business activity. Out of Scope: what Differences from the Source does not rebuild, the Source Map's `Not covered` and `Unused` rows and retired targets. Assumptions: each open reading, marked `[SME REVIEW]` |
    | 3 Solution Flow: Process Map | the business activities (§ Grain item 3), one node each; a process genome's Process Map. The As-is process map when the genome holds one |
-   | 3 Solution Flow: Detailed Process Steps | the Workflow, grouped into business activities (§ Grain item 3); substeps stay in the genome |
+   | 3 Solution Flow: Detailed Process Steps | the Workflow, grouped into business activities (§ Grain item 3); substeps stay in the genome. Each message of Messages, Files and Reports at the activity that sends it (§ Grain item 4) |
    | 4 Business Rules; 5 Data: Value Mappings | Business Rules; § 5 Value Mappings takes each mapping of one value to another that an operator maintains or a reviewer checks, a rule's or a substep's |
-   | 5 Data: Data Definitions; Data model | Interface, the queues' item fields; the Data model objects |
+   | 5 Data: Data Definitions; Data model | Interface, the queues' item fields, the files and reports of Messages, Files and Reports; the Data model objects |
    | 6 People and Human Tasks: Human Steps | the Workflow steps a person performs or decides, with their actors from Overview, During |
    | 7 Systems and Integrations: Application Inventory | Target Applications, Connections, Credentials |
    | 8 Exceptions and Error Handling: Exception Handling; Error Handling | Error Handling, business exceptions to § 8 Exception Handling and system errors to § 8 Error Handling; the Transactional Shape's outcomes |

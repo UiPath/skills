@@ -101,7 +101,7 @@ Ask for these, in this form:
 
 ## No application within reach
 
-Build anyway. The build ends at projects that validate and build, and lists what only the application can settle, screen by screen, in `live-checks.md` of the hand-off folder (`live-checks/`, a file per project, for a large automation). A new automation has no targets to carry over: each placeholder target is a row there, with the check still to do.
+Build anyway. The build ends at projects that validate and build, and lists what only the application can settle, screen by screen, in `live-checks.md` of the hand-off folder (`live-checks/`, a file per project, for a rebuild whose source is too large for two agents). A new automation has no targets to carry over: each placeholder target is a row there, with the check still to do.
 
 When the applications are in an environment the agent may not enter, take the projects and the hand-off folder there and work through the live checks with whatever is allowed in that environment: a coding agent its owner runs, or a person ([Set up](set-up.md#where-the-work-happens)). Every target still needs a check before the first production run, however good the translation looks. The numbered sections above apply to a person supervising that work as much as to an agent.
 

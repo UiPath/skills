@@ -36,7 +36,7 @@ One skill per row names the build skill that owns each component. **The build fi
 
 ## Status, Conditions and Record
 
-Where projects have files of their own, all three stand in the process genome, for every project. **Status** says how far the automation is: written from what, approved when and by whom, built when and up to which decision (`D{n}`), deployed where. Rows of Decided after that decision are what is still to be built. **Conditions of the Build** is the user's answer to what a build would ask: where the robot runs, the folder, package versions, which applications may be touched and with which data, what may be created in the tenant, stand-ins, the cutover. **Record of the Build** names the file each step stands in, with what was checked and how: a later change finds its place there.
+Where projects have files of their own, all three stand in the process genome, for every project. **Status** says how far the automation is: written from what, approved when and by whom, built when and up to which decision (`D{n}`), deployed where. Rows of Decided after that decision are what is still to be built. **Conditions of the Build** is the user's answer to what a build would ask: where the robot runs, the folder, package versions, which applications may be touched and with which data, what may be created in the tenant, stand-ins, the cutover. **Record of the Build** names the file each step stands in, with what was checked and how, each acceptance criterion included: a later change finds its place there.
 
 ## Platform Dependencies
 
@@ -96,7 +96,7 @@ Each step `N. **{Step name}**` keys its row in the Source Map's step table by nu
 
 ## Acceptance Criteria
 
-The execution report's verdicts and a comparison of two runs cite each criterion by its number; a withdrawn criterion is not checked. **A criterion resting on a language model's answer** is checked as written: with a supplied or recorded answer (it tests the build, not the model), as an invariant whatever the model answers, or over several runs on an input whose right answer is computed outside the model — a miss there is a finding on the model, never on the build.
+The verdicts in the Record of the Build and a comparison of two runs cite each criterion by its number; a withdrawn criterion is not checked. **A criterion resting on a language model's answer** is checked as written: with a supplied or recorded answer (it tests the build, not the model), as an invariant whatever the model answers, or over several runs on an input whose right answer is computed outside the model — a miss there is a finding on the model, never on the build.
 
 ## Ambiguity Marker
 

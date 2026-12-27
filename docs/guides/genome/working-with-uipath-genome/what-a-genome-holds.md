@@ -115,7 +115,7 @@ The ECB publishes each working day's rates at about 16:00 CET and publishes none
 
 Check these against how the process behaves when something goes wrong.
 
-**Acceptance Criteria** are the definition of done, numbered and specific enough to test. The build says for each one whether a run showed it or it was only read in the code:
+**Acceptance Criteria** are the definition of done, numbered and specific enough to test. The build says for each one whether a run showed it, it was only read in the code, or it is not met:
 
 ```text
 8. Given a file with the expected rate date but no RON rate, the rates e-mail lists USD, GBP and CHF, plus the line "Not published by the ECB for {rate date}: RON".
@@ -192,14 +192,14 @@ Not transactional: the run is one unit of work. One file is read and one e-mail 
 | `<name>-readiness.md` (optional) | The build's questions and tasks, with the answers so far and the decisions still open | `uipath-genome`, with "Prepare the build" | Fill it in with the engineer and the system owners |
 | A preferences file (optional) | Your team's standing answers and development standards | You, from the planner's `preferences-template.md` | Give it once ([Write a preferences file](preferences-and-standards.md)) |
 | The projects | The automation itself | Each product's UiPath skill, through `uipath-genome` | Run, check, deploy |
-| `<name>-handoff/` | What is left to do: the setup steps for the target environment, and what is still to check on the real applications. For a large automation, also the completion report | `uipath-genome` | Work through `open-items.md` ([After the build](after-the-build.md)) |
+| `<name>-handoff/` | What is left to do: the setup steps for the target environment, and what is still to check on the real applications. For a rebuild whose source is too large for two agents, also the completion report | `uipath-genome` | Work through `open-items.md` ([After the build](after-the-build.md)) |
 
 ## Words used in these guides
 
 | Word | Meaning |
 | --- | --- |
 | Acceptance criterion | One numbered, testable statement of done. The build checks each one |
-| Completion report | `README.md` in the hand-off folder of a large automation, whose projects have files of their own: what was built, with a verdict on each acceptance criterion |
+| Completion report | `README.md` in the hand-off folder of a rebuild whose source is too large for two agents: what was built, with a verdict on each acceptance criterion |
 | Component genome | The genome of an automation with one project, or one project's own file in a larger one |
 | Configuration Question (`CQ3`) | A value somebody must set, with its kind (setting or constant) and its default |
 | Hand-off folder | `<name>-handoff/`, written by the build: everything the person who deploys needs |
@@ -219,4 +219,4 @@ Not transactional: the run is one unit of work. One file is read and one e-mail 
 | Source defect | A bug found and verified in the source of an extracted genome |
 | Source Map | The section of an extracted genome that says where each step came from and what was left out |
 | Transactional Shape | The section that describes work done item by item, and how it is divided between projects |
-| Verdict | What the completion report says about one acceptance criterion: met, met (static), partial, not met or not verifiable |
+| Verdict | What the build says about one acceptance criterion. In the genome's Record of the Build: run, read in the code, or not met. In a completion report: met, met (static), partial, not met or not verifiable |

@@ -6,4 +6,4 @@ Read when the user answers the deploy question with a deploy option ([execution-
 - **Deploy and start the triggers**: the same, each trigger switched on once the steps before it are done.
 - **A new version of an automation that is deployed** moves the running one to it, as [open-items-guide.md](open-items-guide.md) rule 11 states, and is never deployed into a new folder beside it.
 
-A deploy ends by naming where the automation runs: each process with its folder, and each app's address, read from the deployment, never assumed. The README's Status gains its Deployed line.
+A deploy ends by naming where the automation runs: each process with its folder, and each app's address, read from the deployment, never assumed. The genome's Status names it in `Deployed` (version, folder, date), and where the build wrote a README, its Status gains the Deployed line.

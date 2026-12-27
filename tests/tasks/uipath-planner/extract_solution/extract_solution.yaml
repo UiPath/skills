@@ -1,12 +1,13 @@
 task_id: skill-planner-genome-extract-solution
 description: >
-  E2E: the uipath-planner skill extracts a process genome plus one component genome per project
-  from a staged three-project solution (Flow orchestrator → RPA intake robot → API workflow ERP
-  posting, joined by an Orchestrator queue and a Slack alert connection). Tests the two-level
-  layout, so it gates on the core contract at both levels without the Transactional Shape (which
-  author_component gates; here it is graded by the advisory strict criterion): the Components table naming the three skills and linking component
-  genomes that exist, the Handoffs table, and the solution's queue, channel, schedule, folder and
-  ERP facts. The full format rules (strict profile) are graded as an advisory criterion.
+  E2E: the uipath-planner skill extracts a process genome that describes each project of a staged
+  three-project solution (Flow orchestrator → RPA intake robot → API workflow ERP posting, joined by an
+  Orchestrator queue and a Slack alert connection), in one file or with a component genome per project.
+  Gates on the core contract of the process genome, and of every component genome it links, without the
+  Transactional Shape (which author_component gates; here it is graded by the advisory strict criterion):
+  the Components table naming the three skills, the steps of each project, the Handoffs table, and the
+  solution's queue, channel, schedule, folder and ERP facts. The full format rules (strict profile) are
+  graded as an advisory criterion.
 tags: [uipath-planner, e2e, mode:build, lifecycle:generate]
 
 run_limits:
@@ -21,7 +22,7 @@ sandbox:
 
 # The skill's check-genome.mjs is reached through $REFERENCE_DIR (its scripts folder); file
 # names are the agent's choice, so the process genome is the top-level *-genome.md and its
-# components sit in its folder.
+# component genomes, when the projects have files of their own, sit in its folder.
 reference:
   directory: ../../../../skills/uipath-planner/scripts
 
@@ -51,11 +52,21 @@ success_criteria:
     weight: 2.0
     pass_threshold: 1.0
 
+  # genome-format-guide § Two Levels rule 1a: one file holds every project, each under a `###` heading of the
+  # Workflow with its steps, unless each project has a component genome in the process genome's folder.
   - type: run_command
-    description: "One component genome per project in the process genome's folder"
+    description: "Each of the three projects is described: under a heading of the one file, or in a component genome of its own"
     command: >-
-      node $REFERENCE_DIR/check-genome.mjs tokens "*-genome/*-genome.md"
-      --files 3 --expect "UIPATH-AUTOMATION-GENOME: component"
+      node -e "const fs = require('fs');
+      const norm = (f) => fs.readFileSync(f, 'utf8').replace(/\r/g, '');
+      const genomes = (dir) => fs.readdirSync(dir).filter((n) => n.endsWith('-genome.md'));
+      const folders = fs.readdirSync('.', { withFileTypes: true }).filter((e) => e.isDirectory() && e.name.endsWith('-genome'));
+      const parts = folders.flatMap((d) => genomes(d.name).map((n) => d.name + '/' + n));
+      const workflow = genomes('.').map(norm).join('\n').split(/^## /m).find((s) => s.startsWith('Workflow')) || '';
+      const headed = workflow.split(/^### /m).slice(1).filter((s) => /^[0-9]+[.] /m.test(s));
+      const components = parts.filter((f) => norm(f).includes('UIPATH-AUTOMATION-GENOME: component'));
+      console.log(parts.length + ' component genomes, ' + headed.length + ' headings with steps in the one file');
+      process.exit(parts.length ? (parts.length === 3 && components.length === 3 ? 0 : 1) : (headed.length >= 3 ? 0 : 1))"
     timeout: 30
     expected_exit_code: 0
     weight: 3.0
@@ -83,10 +94,15 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Component genomes record the ERP endpoint, the API-key asset and the duplicate-invoice failure"
+    description: "The projects' own steps record the ERP endpoint, the API-key asset and the duplicate-invoice failure (two of the three)"
     command: >-
-      node $REFERENCE_DIR/check-genome.mjs tokens "*-genome/*-genome.md" --min 0.66
-      --expect erp.contoso.com ErpApiKey duplicate
+      node -e "const fs = require('fs');
+      const genomes = (dir) => fs.readdirSync(dir).filter((n) => n.endsWith('-genome.md'));
+      const folders = fs.readdirSync('.', { withFileTypes: true }).filter((e) => e.isDirectory() && e.name.endsWith('-genome'));
+      const parts = folders.flatMap((d) => genomes(d.name).map((n) => d.name + '/' + n));
+      const text = (parts.length ? parts : genomes('.')).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+      const missing = ['erp.contoso.com', 'ErpApiKey', 'duplicate'].filter((t) => !text.includes(t));
+      if (missing.length) console.log('missing: ' + missing.join(', ')); process.exit(missing.length < 2 ? 0 : 1)"
     timeout: 30
     expected_exit_code: 0
     weight: 1.5

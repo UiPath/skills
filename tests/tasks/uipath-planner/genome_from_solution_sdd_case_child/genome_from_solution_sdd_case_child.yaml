@@ -45,10 +45,10 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
-  # genome-from-sdd-guide item 3 / genome-format-guide § Interface: the case component is built with
-  # uipath-maestro-case and names the case child SDD as its build input. Passes when a Components row names
-  # uipath-maestro-case and that row, or the component genome it links (whose Build With names the skill),
-  # contains the case SDD's file name.
+  # genome-from-sdd-guide item 3 / genome-component-kinds-guide § Components Built from the SDD: the case component is
+  # built with uipath-maestro-case and its Interface names the case child SDD as its build input. Passes when a
+  # Components row names uipath-maestro-case and the case SDD's file name stands in that row, in the component genome it
+  # links (whose own Components names the skill), or, for a genome in one file, in its Interface.
   - type: run_command
     description: "The case component is built with uipath-maestro-case and names the case child SDD as its build input"
     command: >-
@@ -59,7 +59,8 @@ success_criteria:
       const rows = section(norm(g), 'Components').split('\n').filter((l) => l.startsWith('|') && l.includes('uipath-maestro-case'));
       const ok = rows.some((row) => { let text = row; const m = row.match(/\]\(([^)]+-genome\.md)\)/);
       if (m) { const f = path.join(path.dirname(g), m[1]); if (!fs.existsSync(f)) return false;
-      const c = norm(f); if (!section(c, 'Build With').includes('uipath-maestro-case')) return false; text += c; }
+      const c = norm(f); if (!section(c, 'Components').includes('uipath-maestro-case')) return false; text += c; }
+      else text += section(norm(g), 'Interface');
       return text.includes('supplier-onboarding-case-sdd.md'); });
       process.exit(ok ? 0 : 1)"
     timeout: 30

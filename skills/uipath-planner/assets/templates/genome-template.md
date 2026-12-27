@@ -177,7 +177,7 @@
 |---|---|---|
 | {N, or a range built in one file} | `{Project}/{File}` | {what it takes over; — for a new automation} |
 
-**Checked:** {what was validated, built and run, with the result, case by case; what was only read in the code; what was not tried}
+**Checked:** {what was validated and built; each acceptance criterion by its number, with its result: run, read in the code, or not met; what else was run, and what was not tried}
 
 ## Source Map
 

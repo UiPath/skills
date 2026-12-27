@@ -22,7 +22,7 @@ A project built on the Robotic Enterprise Framework template has a `Main.xaml` s
 | Source | Feeds |
 |---|---|
 | The queue and folder *Get Transaction Item* reads, set on the activity or from the settings | The As-is item store; Platform Dependencies. A blank name, or the template's sample `ProcessABCQueue` beside a customised item fetch, is no queue: mode `direct`, the data source from that fetch |
-| Settings and Constants rows | Sorted per [extracted-genome-guide.md § Open values](../shared/extracted-genome-guide.md): an environment row (URL, path, mailbox, folder) is a Configuration Question with the file's value as default; `MaxRetryNumber` and `MaxConsecutiveSystemExceptions` go in the outcomes table; `logF_BusinessProcessName` and the `RetryNumber…` counts are framework plumbing, no question; every other row goes in the step or rule that uses it |
+| Settings and Constants rows | Sorted per [extracted-genome-guide.md § Open values](../shared/extracted-genome-guide.md): an environment row (URL, path, mailbox, folder) is a Configuration Question with the file's value as default; `MaxRetryNumber` and `MaxConsecutiveSystemExceptions` go in the Outcomes line; `logF_BusinessProcessName` and the `RetryNumber…` counts are framework plumbing, no question; every other row goes in the step or rule that uses it |
 | Assets the configuration lists, the asset and credential activities | Platform Dependencies |
 | `Framework/InitAllApplications.xaml` (`GetAppCredentials.xaml` in older templates) | Once-per-run steps: open and sign-in per application |
 | `Framework/Process.xaml` (root `Process.xaml` in older templates) and every workflow it invokes | The per-item steps, where the call graph starts |

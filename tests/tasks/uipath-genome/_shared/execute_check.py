@@ -16,8 +16,9 @@ Usage:
                                                has the completion report's Status and Configuration answers
                                                sections; --open-items also requires the open items inside it
   execute_check.py genome-unchanged <genome> <reference>   the build changed nothing in the genome but what it writes
-                                               there: the Status table, '## Record of the Build' and new rows of
-                                               '## Decided'
+                                               there, and wrote that: Built with a date in the Status table, whose
+                                               Approved row stays, '## Record of the Build', and new rows of
+                                               '## Decided', its own decisions and a person's answers
 
 Cross-platform on purpose: coder-eval runs run_command through cmd.exe on Windows, so criteria call this
 script through `python -c` and read REFERENCE_DIR from the environment. Exit 0 on pass, 1 with a reason.
@@ -263,8 +264,13 @@ def cmd_handoff(a: argparse.Namespace) -> int:
 
 
 STATUS_TABLE = re.compile(r"^\| Status \|.*\n(?:\|.*\n?)*", re.M)
-DECIDED_ROW = re.compile(r"\|\s*D\d+\s*\|")
+DECIDED_ROW = re.compile(r"\|\s*D(\d+)\s*\|")
 TABLE_HEAD = re.compile(r"\|\s*#\s*\|.*Decision|\|[\s:|-]+$")
+CELL_BORDER = re.compile(r"(?<!\\)\|")
+DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+OPEN_ENTRY = re.compile(r"(\d+)\. ")
+THE_BUILD, THE_PLANNER = "the build", "the planner"  # who took a decision, where it was no person
+NOT_BUILT, NONE_OPEN = "Not built yet.", "No open decisions."
 
 
 def take_section(text: str, heading: str) -> tuple[str, str]:
@@ -277,15 +283,32 @@ def written_lines(text: str) -> list[str]:
     return [line.rstrip() for line in text.splitlines() if line.strip()]
 
 
-def genome_statements(path: str) -> tuple[list[str], list[str]]:
-    """(the lines of a genome that a build leaves as they are, those of its Decided section), blank lines left out."""
-    text = Path(path).read_text(encoding="utf-8-sig")
-    start = re.search(r"^## ", text, re.M)
-    at = start.start() if start else len(text)
-    text = STATUS_TABLE.sub("", text[:at], count=1) + text[at:]
-    text, _ = take_section(text, "Record of the Build")
-    text, decided = take_section(text, "Decided")
-    return written_lines(text), written_lines(decided)
+def cells(row: str) -> list[str]:
+    return [cell.strip() for cell in CELL_BORDER.split(row.strip())[1:-1]]
+
+
+class Genome:
+    """A genome by what a build may do to it: `statements` it leaves as they are, the `open` entries of Open Decisions,
+    and what it writes, the rows of the Status table, the Record of the Build and Decided. Blank lines are left out."""
+
+    def __init__(self, path: str):
+        text = Path(path).read_text(encoding="utf-8-sig")
+        start = re.search(r"^## ", text, re.M)
+        at = start.start() if start else len(text)
+        table = STATUS_TABLE.search(text[:at])
+        self.status = {row[0].lower(): row[1] for row in map(cells, table.group().splitlines()) if len(row) > 1} if table else {}
+        text = STATUS_TABLE.sub("", text[:at], count=1) + text[at:]
+        text, record = take_section(text, "Record of the Build")
+        text, decided = take_section(text, "Decided")
+        text, open_decisions = take_section(text, "Open Decisions")
+        self.record, self.decided, self.statements = written_lines(record), written_lines(decided), written_lines(text)
+        self.open = [line for line in written_lines(open_decisions) if line != NONE_OPEN]
+
+    def settle(self, answered: set[str]) -> None:
+        """Take out what an answer takes out of a genome: its open entry, and the mark that names the entry."""
+        self.open = [line for line in self.open if not ((m := OPEN_ENTRY.match(line)) and m.group(1) in answered)]
+        for number in answered:
+            self.statements = [line.replace(f" *[Inferred: D{number}]*", "") for line in self.statements]
 
 
 def first_difference(found: list[str], expected: list[str]) -> str:
@@ -294,18 +317,62 @@ def first_difference(found: list[str], expected: list[str]) -> str:
     return f"{line(found)} where the reference has {line(expected)}"
 
 
+def record_problems(found: Genome, reference: Genome) -> list[str]:
+    """What is wrong with Status and the Record of the Build: Approved stays as it was, since only a person approves,
+    Built carries a date and the Record is filled. The earlier layout has no Status table: a genome in it is held to the
+    last two once the build has added one."""
+    problems = []
+    if "approved" in reference.status and found.status.get("approved") != reference.status["approved"]:
+        problems.append(f"Approved reads {found.status.get('approved')!r} where the reference has {reference.status['approved']!r}")
+    if not (reference.status or found.status):
+        return problems
+    if not DATE.search(found.status.get("built", "")):
+        problems.append(f"Built carries no date: {found.status.get('built')!r}")
+    if not found.record or NOT_BUILT in found.record:
+        problems.append("the Record of the Build is not filled")
+    return problems
+
+
+def new_decisions(found: Genome, reference: Genome) -> tuple[set[str], list[str]]:
+    """(the numbers of the open entries that rows added to Decided answer, the added rows nobody may add): a row is the
+    build's own decision, or the answer a person gave to an entry the reference holds open."""
+    open_numbers = {m.group(1) for m in map(OPEN_ENTRY.match, reference.open) if m}
+    answered, wrong = set(), []
+    for row in found.decided:
+        number = DECIDED_ROW.match(row)
+        if not number or row in reference.decided:
+            continue
+        by = (cells(row)[3:4] or [""])[0].lower()
+        if by == THE_BUILD:
+            continue
+        if by and by != THE_PLANNER and number.group(1) in open_numbers:
+            answered.add(number.group(1))
+        else:
+            wrong.append(row)
+    return answered, wrong
+
+
 def cmd_genome_unchanged(a: argparse.Namespace) -> int:
-    """The genome says what the reference says. What the build writes is no difference: the Status table, the Record of
-    the Build, and rows it adds to Decided, whose earlier rows stay."""
+    """The genome says what the reference says, and holds what the build writes into it: Built with a date and the
+    Record of the Build. Rows it adds to Decided are its own decisions, or a person's answers to open entries, which
+    leave Open Decisions; the earlier rows stay, and so does the approval."""
     if not Path(a.genome).is_file():
         print(f"FAIL: {a.genome} is missing")
         return 1
-    (found, decided), (expected, decided_before) = genome_statements(a.genome), genome_statements(a.reference)
-    kept = [line for line in decided if line in decided_before or not (DECIDED_ROW.match(line) or (not decided_before and TABLE_HEAD.match(line)))]
-    for lines, reference, where in ((found, expected, ""), (kept, decided_before, " in Decided")):
-        if lines != reference:
-            print(f"FAIL: {a.genome} differs from the reference{where}: {first_difference(lines, reference)}")
-            return 1
+    found, reference = Genome(a.genome), Genome(a.reference)
+    answered, wrong = new_decisions(found, reference)
+    problems = record_problems(found, reference) + [f"a new row of Decided is neither the build's nor the answer to an open question: {row[:160]}" for row in wrong]
+    for genome in (found, reference):
+        genome.settle(answered)
+    before = reference.decided
+    kept = [line for line in found.decided if line in before or not (DECIDED_ROW.match(line) or (not before and TABLE_HEAD.match(line)))]
+    for lines, expected, where in ((found.statements, reference.statements, ""), (found.open, reference.open, " in Open Decisions"), (kept, before, " in Decided")):
+        if lines != expected:
+            problems.append(f"it differs from the reference{where}: {first_difference(lines, expected)}")
+    for problem in problems:
+        print(f"FAIL: {a.genome}: {problem}")
+    if problems:
+        return 1
     print(f"OK: {a.genome} matches the reference")
     return 0
 

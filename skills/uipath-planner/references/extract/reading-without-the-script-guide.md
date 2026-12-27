@@ -1,6 +1,6 @@
 # Reading a Source Without the Script
 
-Read when `source-reading.mjs` does not run on this host ([extract-guide.md](extract-guide.md) Step 2). What the script does is then the agent's work:
+Read when `source-reading.mjs` does not run on this host ([extract-guide.md](extract-guide.md) Step 2, or [course-extraction-guide.md](course-extraction-guide.md) Step 1). What the script does is then the agent's work; the steps named below are the first guide's:
 
 1. **Before reading,** list what the inventory would print: the projects, the entry points, the workflows none of them reaches, the calls whose workflow is missing or computed. **Order:** the project's activity defaults (`.settings/Release/`), then the workflows in call order from each entry point, then every other file. Each step's file and lines go into the Source Map.
 2. **Left out:** what [uipath-source-guide.md § Reading the Project](uipath-source-guide.md) lists as no behaviour, and the folders `.local/`, `.storage/`, `.tmh/`, `.screenshots/`, `.project/`, `node_modules/`, `dist/`, `.venv/`, `__pycache__/`, `userProfile/`, `bin/`, `obj/` and `Exceptions_Screenshots/`. `.objects/` gives names only, each node's `.metadata`.

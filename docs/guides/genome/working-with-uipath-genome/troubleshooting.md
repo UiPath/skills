@@ -94,7 +94,7 @@
 
 ### The build asks values the genome already has
 
-**Cause:** nobody has confirmed these values yet: the genome was written with no build in mind, or its projects have files of their own. The build then asks each configuration value, with the genome's default as the recommended option.
+**Cause:** nobody has confirmed these values yet: the genome was written with no build in mind, or the source of the rebuild is too large for two agents. The build then asks each configuration value, with the genome's default as the recommended option.
 
 **Fix:** answer them ahead in the SDD or the readiness file, or pick "take the defaults" or "the SDD's defaults" when the build asks how you want to answer. A question a file answers is asked again only when its options differ on the machine that builds.
 

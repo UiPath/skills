@@ -108,10 +108,10 @@ Checked in order; the first match decides. Do not pattern-match on a filename or
 
 A genome holds what people decide about an automation, and whatever its next reader cannot find elsewhere; for the rest it says where it stands ([genome-format-guide.md § What a Genome Holds](references/shared/genome-format-guide.md#what-a-genome-holds)). So one thing varies, and it is settled before the verb's guide opens:
 
-- **In full, in the genome,** when nothing else holds the steps — every new automation — or when somebody needs them written down: people will study or sign off the automation step by step, it is to be documented or mapped, whoever builds it will not have the source, its data layer comes from a logical data model (`.ofn`), or the source is too large for one session to build. → [author-guide.md](references/author/author-guide.md); from a source, [extract-guide.md](references/extract/extract-guide.md).
+- **In full, in the genome,** when nothing else holds the steps — every new automation — or when somebody needs them written down: people will study or sign off the automation step by step, it is to be documented or mapped, whoever builds it will not have the source, or its data layer comes from a logical data model (`.ofn`). → [author-guide.md](references/author/author-guide.md); from a source, [extract-guide.md](references/extract/extract-guide.md).
 - **The course only,** when an export or finished projects hold them and the request goes on to the rebuild: a migration, a test suite, or a refactor whose genome was asked for. → [course-extraction-guide.md](references/extract/course-extraction-guide.md).
 
-It is not asked: the first message of the run says which it will be, and the user can say otherwise. A genome whose steps stand elsewhere can have them written in later, in the same file ([course-extraction-guide.md § Steps Written In Later](references/extract/course-extraction-guide.md#steps-written-in-later)).
+It is not asked: the first message of the run says which it will be, and the user can say otherwise. A source larger than two builders hold is the exception: the user decides ([course-extraction-guide.md § 1. Read the source](references/extract/course-extraction-guide.md#1-read-the-source)). A genome whose steps stand elsewhere can have them written in later, in the same file ([course-extraction-guide.md § Steps Written In Later](references/extract/course-extraction-guide.md#steps-written-in-later)).
 
 ## Chaining
 

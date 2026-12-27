@@ -74,7 +74,7 @@ A PDD is written from a genome once the genome passes its strict check, only on 
    - A reason a step gives about the item ("no record found") is quoted.
    - A technical failure is described in business words.
    - Other screen text and every log line stay in the genome.
-4. **Every text the automation sends people is quoted in full once, in Appendix A.** That covers a mail's subject and body, and a notification.
+4. **Every text the automation sends people is quoted in full once, in Appendix A**, from the genome's Messages, Files and Reports and from the rule or failure that gives it. That covers a mail's subject and body, and a notification.
    - Each value the text inserts is named in braces.
    - Messages that differ only in an inserted value share one entry, with the values listed.
    - The step that sends a message names it, and says who receives it and why.
@@ -108,12 +108,12 @@ A PDD is written from a genome once the genome passes its strict check, only on 
 The PDD describes the process the automation runs once it is built. For an extracted genome, that is today's process with the decided changes.
 
 1. **§ Changes From Today's Process** has one line per change: today's behaviour, the change, the date it was decided and, when the genome records it, who decided. A change comes from one of:
-   - a decided Open Decisions entry whose answer changes a business outcome;
-   - a ruled defect that changes what a person notices;
+   - a row of Decided that changes a business outcome;
+   - what Differences from the Source makes different or does not rebuild, a ruled defect included, where a person notices it;
    - a Source Map `Requested change` row.
 
    A decision that changes only how the build works stays in the genome. An authored genome's today is the work as its Overview describes it, often done by hand: one short paragraph, then one line per change a person notices (who no longer does a task, what they receive instead). A genome that describes no today says so in one line.
-2. **§ Known Limitations** lists what the process will not do at sign-off, the most serious first: a material entry still open that stops the work, and a behaviour kept as today that a person notices, in plain words, never as mechanics inside a rule. A kept behaviour names the date it was decided and, when the genome records it, who decided.
+2. **§ Known Limitations** lists what the process will not do at sign-off, the most serious first: a material entry still open that stops the work, and a behaviour kept as today that a person notices (Differences from the Source, what is kept although odd), in plain words, never as mechanics inside a rule. A kept behaviour names the date it was decided and, when the genome records it, who decided.
 3. **The sign-off confirms both sections.** A change or a kept behaviour decided for the process owner is theirs to confirm there; one they reject comes back with the answers (§ Open Points item 7) and reopens its entry.
 
 ## Open Points
@@ -157,7 +157,7 @@ The PDD describes the process the automation runs once it is built. For an extra
 Write the PDD in parts when the genome and every component genome it links total over about 300 KB. An SDD already written from the genome at [sdd-from-genome-guide.md § Grain](sdd-from-genome-guide.md) holds the step inventory and the rules: with it, one reader writes the PDD, and reads the genome by section to verify each rule's values and each message's text.
 
 1. **The lead agent reads and writes the shared parts:**
-   - the Overview with its Before, During, After, Target Applications, the Process Map or the Workflow's step headings, Business Rules, Error Handling and Open Decisions;
+   - the Overview with its Before, During, After, Target Applications, the Process Map or the Workflow's step headings, Business Rules, Messages, Files and Reports, Error Handling, Differences from the Source, Open Decisions and Decided;
    - `names.md` in the working folder: every name the PDD uses for a role, system, status, outcome, message and business object, one per line. Under `## Wording`, each word the genome uses for how the build works, with the business words the PDD writes instead;
    - the step inventory (§ Steps): each PDD step with the genome steps it covers.
 2. **One subagent per part,** each a run of steps of about 200 KB of genome, run as [extraction-parts-guide.md § Running in Parts](extraction-parts-guide.md) states. Each subagent reads this guide, `names.md` and its own genome steps. It returns the following and writes no shared section:

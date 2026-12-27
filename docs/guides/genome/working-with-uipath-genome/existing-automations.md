@@ -22,7 +22,7 @@ Before you start, collect what sits beside the automation: its documents, the fi
 
 A migration, and a refactor whose genome you ask for, go on to the build in the same session, for one project or several, and for a test suite. The genome then holds what the automation does, every rule, message and failure, what was decided, and how it will be set up on UiPath. The steps stay where they are: the genome gives the course of each process in a few steps and names the part of the source that holds the rest, and the build reads it there.
 
-The agent says so in its first message. Ask for every step to be written down instead when people will study or sign off the automation step by step first, or when whoever builds it will not have the source. When the source is too large for one session to build, the agent recommends it.
+The agent says so in its first message. Ask for every step to be written down instead when people will study or sign off the automation step by step first, or when whoever builds it will not have the source. When the source is too large for two agents to build, the agent recommends it and you decide.
 
 1. **All questions come in one message,** before anything is written: what people do around the automation, what the source leaves open, what looks wrong, how it is set up on UiPath and divided into projects, and what the build may use. They take the place of the interview and of the build's own questions.
 2. **You approve the genome from one message.** It names the projects, what will differ from today, what is dropped, and what the agent decided itself. Nothing is built before your yes.

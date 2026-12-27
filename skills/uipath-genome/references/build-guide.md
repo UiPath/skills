@@ -1,6 +1,6 @@
 # Build Guide — the `build` verb
 
-`build` turns a genome into the automation it specifies: it asks the configuration questions, builds every component through its owning skill, wires them, gives each acceptance criterion a verdict and ends with the hand-off folder. A genome with an `Approved change` row is a **change build**; otherwise one extracted from a UiPath source is a **refactor**, and one extracted from another framework's export a **migration** ([SKILL.md § Setup](../SKILL.md), Build mode). This guide holds what every build starts from and which guide goes on; its read plan and [execution-guide.md](execution-guide.md) are the procedure for a rebuild too large for two builders.
+`build` turns a genome into the automation it specifies: it asks what the genome leaves open, builds every component through its owning skill, wires them, gives each acceptance criterion a verdict and completes the genome as the record of what was built. A genome with an `Approved change` row is a **change build**; otherwise one extracted from a UiPath source is a **refactor**, and one extracted from another framework's export a **migration** ([SKILL.md § Setup](../SKILL.md), Build mode). This guide holds what every build starts from and which guide goes on; its read plan and [execution-guide.md](execution-guide.md) are the procedure for a rebuild too large for two builders.
 
 ## Which Way
 
@@ -10,7 +10,7 @@
 | a Source Map, the steps in full or the course only | [course-build-guide.md](course-build-guide.md) |
 | a Source Map whose source passes two builders' measure ([course-build-guide.md § 2. Build](course-build-guide.md)) | § Verb Rules and § Read Plan below, then [execution-guide.md](execution-guide.md). A genome of such a source that holds the course only gets its steps written in first: `uipath-planner`, `edit`, "Write the steps in" |
 
-The first two guides have a read plan of their own, and nothing below § Start is read for them. Whether projects have files of their own decides nothing here: a builder reads the genome with the files of the projects it builds. The third way runs in groups, with ledgers to resume from and a report that others can check.
+The first two guides have a read plan of their own, and nothing below § Start is read for them. Whether projects have files of their own decides nothing here: a builder reads the genome with the files of the projects it builds. The third way asks the configuration questions in batches, builds in groups with ledgers to resume from, and ends with a report that others can check.
 
 ## Start
 
@@ -24,7 +24,7 @@ The genome facts of [SKILL.md § Setup](../SKILL.md) decide the rows of § Read 
 
 `prepare` is [prepare-guide.md](prepare-guide.md), for every genome: its readiness file is for people who answer or review before the build.
 
-**This session builds, and starts no other agent, as long as it can hold the build beside what it has read:** renderings of about 250 KB, or a new automation of about three projects, for a context of 1M tokens, in proportion for a smaller one or one that is already part full. For more than that an agent builds, on a host with subagents; the first two guides give its brief. In the third way it is an agent on the session's own model, with this brief: "Invoke `uipath-genome` with `build \"<GENOME_MD>\"`; you are the session that builds. The user's request: <verbatim>. Their answers so far: <verbatim>. The user answers through me, so the run is attended: where the skill has you ask, end your turn with the question, worded as it says and with its options. You can start no agent: where the skill has one do something, end your turn with its brief, and I start it. When the build needs parts, return its estimate and stop." The session gives the user what comes back, word for word, and the agent the answers. A build that needs parts ([execution-guide.md § 2.1](execution-guide.md)) it leads itself.
+**This session builds, and starts no agent to build or to compare, as long as it can hold the build beside what it has read:** renderings of about 250 KB, or a new automation of about three projects, for a context of 1M tokens, in proportion for a smaller one or one that is already part full. For more than that an agent builds, on a host with subagents; the first two guides give its brief. In the third way it is an agent on the session's own model, with this brief: "Invoke `uipath-genome` with `build \"<GENOME_MD>\"`; you are the session that builds. The user's request: <verbatim>. Their answers so far: <verbatim>. The user answers through me, so the run is attended: where the skill has you ask, end your turn with the question, worded as it says and with its options. You can start no agent: where the skill has one do something, end your turn with its brief, and I start it. When the build needs parts, return its estimate and stop." The session gives the user what comes back, word for word, and the agent the answers. A build that needs parts ([execution-guide.md § 2.1](execution-guide.md)) it leads itself.
 
 **A file without the genome marker** is not a genome: say `uipath-planner` writes genomes, and stop.
 

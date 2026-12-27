@@ -73,7 +73,7 @@ each answer does to one real case; what the runs changed; what was not tried.
 
 ### 3. Check
 
-The builder goes through the genome once more, statement by statement, against the finished files, and corrects the project where it lacks something or differs; a mistake in the genome is returned. It takes out what nothing uses (a variable, a setting, a file of its own work), then validates, builds and packs. It returns one table, which this session, where it built, writes to `<WORK_DIR>/check.md` before Step 4: every rule, message and case of the genome, with **run** (a run showed it), **read** (it is in the code, with what kept it from being run) or **missing**, and the file it stands in.
+The builder goes through the genome once more, statement by statement, against the finished files, and corrects the project where it lacks something or differs; a mistake in the genome is returned. It takes out what nothing uses (a variable, a setting, a file of its own work), then validates, builds and packs. It returns one table, which this session, where it built, writes to `<WORK_DIR>/check.md` before Step 4: every rule, message and acceptance criterion of the genome, a criterion by its number, with **run** (a run showed it), **read** (it is in the code, with what kept it from being run) or **not met** (with what is missing), and the file it stands in.
 
 **Several projects** are then joined: each row of Handoffs against what both projects declare (the name that is started, every value's name and type, which are required), and each shared table against what every project writes and reads; one case of the genome followed from the first project to the last, run where that needs no deploy and read where it does, with the values as they arrive; then the solution is packed as § Wiring handoffs says. After any correction, one of § 4 included, the hand-overs it touches are checked and the solution is packed again.
 
@@ -86,11 +86,11 @@ The questions the build raised go to the user, and the answers, with any correct
 Then it completes the genome in place, so that it reads as a description of the finished automation:
 
 - a line the build did otherwise is rewritten where it stands; a rule, a recipient or an outcome changes only on the user's yes;
-- Record of the Build: the file each step stands in, from the builder's table; Checked: what was run, with the result, and what was only read in the code;
+- Record of the Build: the file each step stands in, from the builder's table; Checked: each acceptance criterion by its number, **run**, **read** or **not met** as the table has it after the last correction, and what else the runs showed;
 - Decided: each choice the build made that somebody maintaining it would ask about;
 - Status: `Built` with the date, the version, the path and the number of the last decision the projects hold, `Deployed`, and `Lists` with the paths of the lists written; an `Approved change` row that was built comes out.
 
-**The final message:** what was built and where, what the runs showed, what was not tried, what the user has to know or decide, and the paths of the genome and the lists. It ends with one question, skipped when the request answers it: **deploy it, with its triggers off or started, or not now?** The question names the tenant, and only the answer deploys anything. Offer started triggers only when the setup list leaves no sign-in or password to a person.
+**The final message:** what was built and where, what the runs showed, each acceptance criterion not met, what was not tried, what the user has to know or decide, and the paths of the genome and the lists. It ends with one question, skipped when the request answers it: **deploy it, with its triggers off or started, or not now?** The question names the tenant, and only the answer deploys anything. Offer started triggers only when the setup list leaves no sign-in or password to a person.
 
 **A change that was approved in the genome** (`Built` carries a date): the same steps, for what the `Approved change` row names, or the rows of Decided after the last decision `Built` names, the brief with its line for that; the projects are copied first, and each changed one packs under a new version. Where `Deployed` names a place, the setup list holds its upgrade ([open-items-guide.md](open-items-guide.md) rule 11). A live check still open stays open.
 

@@ -8,7 +8,7 @@ Content rules for every genome, however produced — `author`, `extract` and `ed
 
 | `**Steps:**` | The Workflow holds | When |
 |---|---|---|
-| `in full` | every step with its fields and values | nothing else holds them: a new automation. Or somebody needs them written down: people who study or sign off each step, a document, a process map, a builder who will not have the source, a source too large for one session to build |
+| `in full` | every step with its fields and values | nothing else holds them: a new automation. Or somebody needs them written down: people who study or sign off each step, a document, a process map, a builder who will not have the source, a build in parts of a source larger than two builders hold |
 | `the course only; how each step is done stands in {the export / the projects}, in the objects the Source Map names` | each process's course, a few numbered steps in the words of the work | an export or finished projects hold them, and whoever builds or maintains the automation reads them there |
 
 Every rule, message, file, failure, decision and setting is written either way. How the request was worded, the kind of document handed in and the platform of the source decide nothing here. Steps left where they stand can be written in later, in the same file ([edit-guide.md](../edit/edit-guide.md), "Write the steps in").
@@ -131,7 +131,7 @@ One row per failure, naming its step: what the item becomes, what the run does, 
 **A handler that only rethrows is no handling.** A catch that raises the failure it caught again — unchanged, or with only its message reworded — handles nothing, and no Error Handling entry describes it. Where that message is what the run reports (an item's exception reason, a failure notice), the step states the message. Two catches still are entries: one that changes the failure's type, and a rethrow-only catch whose block has a broader catch that does handle — its entry states what the narrower failure is spared ("a business-rule failure is not retried"). A handler that logs, cleans up, retries or chooses between outcomes before it rethrows is an entry, stated by what it does.
 
 ### Acceptance Criteria
-A numbered list (`1. …`, in order from 1), so the build report's verdicts and a comparison of two runs cite a criterion by its number. A criterion keeps its number: a new one goes at the end, and one no longer needed stays as `N. Withdrawn: {why}.` Patterns:
+A numbered list (`1. …`, in order from 1), so the build's verdicts and a comparison of two runs cite a criterion by its number. A criterion keeps its number: a new one goes at the end, and one no longer needed stays as `N. Withdrawn: {why}.` Patterns:
 - "Given {specific input}, the automation {specific observable outcome}"
 - "When {condition}, the automation {expected behaviour}"
 - "{Specific action} produces {specific result}"
@@ -195,7 +195,7 @@ The values left open: [genome-questions-guide.md § Configuration Questions](gen
 Whether the automation iterates over units of work — items that succeed, fail, are retried and are tracked independently of one another. When it does, also per flow: its unit of work, how it is divided between projects, and what an item's outcomes are. Full rules: [transactional-shape-guide.md](transactional-shape-guide.md). A genome with no unit of work carries the stub line (§ Stub Lines).
 
 ### Record of the Build
-Which file each step stands in, what it took over from the source, and what was checked and how: written by the build, so that a later change finds its place in any automation. A genome written from finished projects fills it from them.
+Which file each step stands in, what it took over from the source, and what was checked and how, with the result of each acceptance criterion by its number: written by the build, so that a later change finds its place in any automation. A genome written from finished projects fills it from them.
 
 ### Source Map (extraction only)
 Where every part of an extracted genome came from — its contract rows, the step table and, for a framework source, the migration contract: [extracted-genome-guide.md § Source Map](extracted-genome-guide.md). Authored genomes have no Source Map.

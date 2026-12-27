@@ -31,7 +31,7 @@ The sections:
 1. **Architecture decisions** (§ The Architecture decisions section). Usually answered by: the engineer, with the architect.
 2. **Genome edits** — what discovery found wrong in the genome (the genome gaps of [execution-guide.md](execution-guide.md) § 1.2): under **Genome gaps to rule on**, each gap that needs someone to choose, as an item with its options; under **Edits for `uipath-planner`**, every other gap, as a line with its fix. "Apply the answers" makes them; `prepare` edits no genome ([SKILL.md](../SKILL.md) Critical Rule 2). A part with nothing to hold is left out. Usually answered by: the engineer, with the architect.
 3. **Build setup** — every other selected question but the genome's Configuration Questions (section 6), in the build's order. Usually answered by: the engineer.
-4. **Systems and applications** — a task per system the automation acts on: each row of Target Applications, each system row of Actors and Systems (never a person, nor an automation that calls this one), each connection of Platform Dependencies. Each task holds:
+4. **Systems and applications** — a task per system the automation acts on: each row of Target Applications, each further system the Overview's Before, During, After names (never a person, nor an automation that calls this one), each connection of Platform Dependencies. Each task holds:
    - how it is reached: screens, API or connector, database, files, mail;
    - what the build uses it for: exploring screens and checking their targets live, when reachable; the connection a connector's calls are written against; test runs;
    - what to arrange: an instance or endpoint the build may reach, or none; the account of each credential asset the genome names that signs in to it; a connection's identity; network access from the build machine; the machine prerequisites its row names, on the build and robot machines.
@@ -54,7 +54,7 @@ It draws again a decision whose Recommended option rests on an answer since chan
 
 ## The Architecture decisions section
 
-The build's questions that shape what gets built, each with its Recommended option. Each answer is the build's, and none changes the genome ([configuration-questions-guide.md](configuration-questions-guide.md) rule 4b). In the build's order, a group with no question left out:
+The build's questions that shape what gets built, each with its Recommended option. Each answer is the build's, and none is a genome edit ([configuration-questions-guide.md](configuration-questions-guide.md) rule 4b). In the build's order, a group with no question left out:
 1. **Refactor** — in a refactor, the refactor questions but the rulings, whose source defects are open decisions, kept under Decisions still open.
 2. **Processes and their work items** — for each flow of the Transactional Shape without a `Decided:` line, its split questions ([transactional-execution-guide.md § Split questions](transactional-execution-guide.md)), each `Context:` naming the flow and the facts of its As-is the answer rests on.
 3. **Libraries and reusable parts** — Source fidelity, Library layout and Library location, the layout's `Context:` naming the libraries and the source units each is built from, as the Source Map names them.

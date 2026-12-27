@@ -131,7 +131,7 @@ Such a script has to encode each rule's **scope**, or it reports this guide's ow
 
 | Check | Decide by | Rule |
 |---|---|---|
-| Content attribute on a Type Into / Get Text target — `value`, `text`, `visibleinnertext`, `innertext`; `aaname` unless the source recorded a label for that control | `.xaml.metadata` `ActivityType` + the tag's attributes | 4 |
+| Content attribute on a Type Into / Get Text target whose text the source's own locator does not match on — `value`, `text`, `visibleinnertext`, `innertext`; `aaname` unless the source recorded a label for that control | `.xaml.metadata` `ActivityType` + the tag's attributes + the source's locator | 2, 4 |
 | State attribute on a Check target; selection attribute on a Select Item target | same | 4 |
 | A caption the source recorded beside the control (`aaname`, `visibleinnertext`, `aria-label`) sits on the acting tag instead of on a tag a `<nav>` path starts from, unless the page ties the two or the source recorded the caption as a `label` element | attributes + the source capture | 6, 13 |
 | A tag after `<nav up>` in a container that may hold several such controls; a `<nav>` path no recorded relation or documented anatomy supports | attributes + the source capture + the framework pack | 6 |

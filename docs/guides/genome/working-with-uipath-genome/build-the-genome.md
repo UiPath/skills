@@ -14,7 +14,7 @@ The build stops, and says why, when the file is not a genome, when a skill the g
 
 A genome written for a build holds the answers already: the decisions, the values, and in its Conditions of the Build what the build may use. The build asks only what is missing there and it cannot do without, such as which applications it may run the robot on, with which data, and what it may create in the tenant.
 
-A large automation, whose projects have files of their own, is asked more, in batches of up to four questions. Most come with a recommended answer; a business decision comes with none, since its owner decides. They cover:
+A rebuild whose source is too large for two agents is asked more, in batches of up to four questions. Most come with a recommended answer; a business decision comes with none, since its owner decides. They cover:
 
 - the genome's open values (its Configuration Questions), then the business decisions and the missing material nobody has answered;
 - for a refactor, its own questions ([Rebuilding an existing automation](existing-automations.md#as-a-refactor));

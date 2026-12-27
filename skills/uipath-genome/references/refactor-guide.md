@@ -9,7 +9,7 @@ A refactor whose source cannot be reached, such as a catalogue entry built for a
 Every component is re-authored from the genome and what its steps point to, never copied file by file.
 
 1. **Kept:** every rule, outcome, wait, retry and attempt count, every message, mail and log text word for word — a log line in the log the target keeps, wherever that is — the schedule and its time zone, and every output the source leaves — the records, files, mails, messages, tags and statuses it writes, with their names, fields, recipients and formats, the source's own run log aside, which the genome's Error Handling and Configuration Questions decide. Readers outside the export can depend on any output, so none is reshaped or dropped because nothing in the export reads it. A date the source takes from the clock keeps the source's clock: a rebuild that starts at another hour or in another time zone computes the date the source's run would have used.
-2. **Changed only with a reason:** a change of an output is a row of the refactor plan (§ Refactor plan); a change of how is stated in the annotation of the node it changes ([execution-guide.md § 2.2](execution-guide.md), names and texts), or, with no node to carry it (a step, a dependency or a workaround dropped), in a line of the README's Decisions ([completion-report-guide.md](completion-report-guide.md)); the correspondence table, when written, has a row for each. The reasons:
+2. **Changed only with a reason:** a change of an output is a row of the refactor plan (§ Refactor plan); a change of how is stated in the annotation of the node it changes ([execution-guide.md § 2.2](execution-guide.md), names and texts), or, with no node to carry it (a step, a dependency or a workaround dropped), in a line of the README's Decisions ([completion-report-guide.md](completion-report-guide.md)), or of the genome's Differences from the Source where the build writes no README; the correspondence table, when written, has a row for each. The reasons:
    - a source defect, as the genome's defect index says the rebuild follows ([genome-reading-guide.md § Source Defects](genome-reading-guide.md));
    - a user ruling written in the genome;
    - a refactor answer (§ Refactor questions);
@@ -60,7 +60,7 @@ The source's behaviour is pinned in tests before the rebuild's logic exists, so 
 4. **Recorded runs are replayed when the user has them** — job logs with the items each run handled and what it did, the records a run wrote: the rebuild's decisions on those inputs equal the source's, except the plan's differences.
 5. **The source is not run to make expectations** against production systems; its outcomes come from its workflows, the genome and the recorded runs.
 
-The results — tests per step, passed, and the plan rows they cover — go in the completion report.
+The results — tests per step, passed, and the plan rows they cover — go in the completion report, or, in a build by [course-build-guide.md](course-build-guide.md), which writes none, in the genome's Record of the Build with the decisions and differences they cover.
 
 ## Run modes
 
@@ -89,7 +89,7 @@ The refactor's open-items file for the solution ([open-items-guide.md](open-item
 
 ## Done
 
-Beyond [execution-guide.md](execution-guide.md)'s list, a refactor is done when the refactor plan is written, every step's characterization tests run with their results in the report, the run modes and the comparison are built where the answer asked for them, and the Cutover section is written. The completion report adds one line: `Refactor: <component → target | folded into X | retired>, …; plan refactor-plan.md (<n> differences, <m> unproven); characterization <passed>/<total>; modes <both | dry run | none>; comparison <built | not built>`.
+A refactor is done when every step's characterization tests run with their results written down, the run modes and the comparison are built where the answer asked for them, and the Cutover section is written. In a build by [course-build-guide.md](course-build-guide.md) the genome's Decided and Differences from the Source are its plan and the Record of the Build holds its results. In one by [execution-guide.md](execution-guide.md) these conditions join that guide's list, the refactor plan is written too, and the completion report adds one line: `Refactor: <component → target | folded into X | retired>, …; plan refactor-plan.md (<n> differences, <m> unproven); characterization <passed>/<total>; modes <both | dry run | none>; comparison <built | not built>`.
 
 ## Deployed State
 

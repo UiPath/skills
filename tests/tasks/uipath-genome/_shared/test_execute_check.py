@@ -1,6 +1,6 @@
 """Unit tests for execute_check.py: a setting counts only where the project reads it as an asset,
 open items count only in the file the open-items guide describes, and a genome counts as unchanged when the
-build added to it only what it writes there.
+build added to it what it writes there and nothing else.
 
 Run: pytest tests/tasks/uipath-genome/_shared/ -v
 """
@@ -213,6 +213,9 @@ Not built yet.
 D1 = "| D1 | 2026-12-01 | A note is replaced. | the process owner | |\n"
 D2 = "| D2 | 2026-12-03 | The folder is made when it is missing. | the build | |\n"
 RECORD = "| 1 | `Note/Main.xaml` | — |\n\n**Checked:** built and run.\n"
+BUILT = "| Built | 2026-12-03, 1.0.0, `C:/Note` |"
+ENTRY = "2. Is a note kept a year? (business outcome; answered by: the process owner; builds now: yes; instead: a month) — step 1, Write the note\n"
+ANSWER = "| D2 | 2026-12-03 | A note is kept a year. | the process owner | |\n"
 
 
 def unchanged(folder: Path, genome: str | None, reference: str = GENOME) -> int:
@@ -227,25 +230,76 @@ def swapped(old: str, new: str, text: str = GENOME) -> str:
     return text.replace(old, new, 1)
 
 
+def built(text: str = GENOME) -> str:
+    """The genome as a build leaves it, with no decision of its own."""
+    return swapped("Not built yet.\n", RECORD, swapped("| Built | not yet |", BUILT, text))
+
+
 def test_what_the_build_writes_into_a_genome_is_no_change(tmp_path):
-    built = swapped("| Built | not yet |", "| Built | 2026-12-03, 1.0.0, `C:/Note` |\n| Lists | `open-items.md` |")
-    built = swapped("Not built yet.\n", RECORD, swapped(D1, D1 + D2, built))
-    assert unchanged(tmp_path, GENOME) == unchanged(tmp_path, built) == unchanged(tmp_path, built.replace("\n", "\r\n")) == 0
+    full = swapped(D1, D1 + D2, swapped(BUILT, BUILT + "\n| Lists | `open-items.md` |", built()))
+    assert unchanged(tmp_path, built()) == unchanged(tmp_path, full) == unchanged(tmp_path, full.replace("\n", "\r\n")) == 0
+
+
+@pytest.mark.parametrize("old, new, problem", [
+    (BUILT, "| Built | not yet |", "Built carries no date"), (BUILT + "\n", "", "Built carries no date"),
+    (BUILT, "| Built | 1.0.0, `C:/Note` |", "Built carries no date"),
+    (RECORD, "Not built yet.\n", "the Record of the Build is not filled"), ("## Record of the Build\n\n" + RECORD, "", "the Record of the Build is not filled")])
+def test_a_build_that_leaves_no_record_fails(tmp_path, capsys, old, new, problem):
+    assert unchanged(tmp_path, swapped(old, new, built())) == 1
+    assert problem in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("before, after", [("not yet", "2026-12-03 by the process owner"), ("2026-12-01 by the process owner", "2026-12-03 by the process owner"),
+                                           ("2026-12-01 by the process owner", "not yet")])
+def test_the_build_writes_no_approval(tmp_path, capsys, before, after):
+    reference = swapped("| Approved | 2026-12-01 by the process owner |", f"| Approved | {before} |")
+    assert unchanged(tmp_path, built(reference), reference) == 0
+    assert unchanged(tmp_path, swapped(f"| Approved | {before} |", f"| Approved | {after} |", built(reference)), reference) == 1
+    assert "Approved reads" in capsys.readouterr().out
+    assert unchanged(tmp_path, swapped(f"| Approved | {before} |\n", "", built(reference)), reference) == 1
+
+
+@pytest.mark.parametrize("by", ["the process owner", "the planner", ""])
+def test_a_new_decision_that_answers_no_open_question_is_the_builds(tmp_path, capsys, by):
+    assert unchanged(tmp_path, swapped(D1, D1 + D2.replace("the build", by), built())) == 1
+    assert "neither the build's nor the answer to an open question" in capsys.readouterr().out
+
+
+def test_an_answer_to_an_open_question_is_a_persons(tmp_path):
+    reference = swapped("one line.\n", "one line. *[Inferred: D2]*\n\n## Open Decisions\n\n" + ENTRY)
+    settled = swapped(ENTRY, "No open decisions.\n", swapped(" *[Inferred: D2]*", "", swapped(D1, D1 + ANSWER, built(reference))))
+    assert unchanged(tmp_path, settled, reference) == 0
+    assert unchanged(tmp_path, swapped(ANSWER, ANSWER.replace("the process owner", "the planner"), settled), reference) == 1
+    assert unchanged(tmp_path, swapped(ANSWER, "", settled), reference) == 1, "an entry goes only with its answer"
+    assert unchanged(tmp_path, swapped("No open decisions.", "3. Another?", settled), reference) == 1
+
+
+ADDED_STATUS = "| Status | |\n|---|---|\n| Approved | 2026-12-03 by the person who asked for the build |\n| Built | 2026-12-03 |\n\n"
+ADDED_SECTIONS = f"\n## Decided\n\n| # | Date | Decision | By | Why |\n|---|---|---|---|---|\n{D2}\n## Record of the Build\n\n{RECORD}"
 
 
 def test_the_build_may_add_what_a_genome_had_no_place_for(tmp_path):
     bare = GENOME[:GENOME.index("## Decided")] + "## Components\n\nx\n"
     bare = bare.replace(bare[bare.index("| Status"):bare.index("## Workflow")], "")
-    decided = "## Decided\n\n| # | Date | Decision | By | Why |\n|---|---|---|---|---|\n" + D1
-    built = bare.replace("## Workflow", "| Status | |\n|---|---|\n| Built | 2026-12-03 |\n\n## Workflow") + f"\n{decided}\n## Record of the Build\n\n{RECORD}"
-    assert unchanged(tmp_path, built, bare) == 0
-    assert unchanged(tmp_path, built.replace(D1, "It replaces a note.\n"), bare) == 1
+    full = bare.replace("## Workflow", ADDED_STATUS + "## Workflow") + ADDED_SECTIONS
+    assert unchanged(tmp_path, bare, bare) == unchanged(tmp_path, full, bare) == 0
+    assert unchanged(tmp_path, full.replace(D2, "It replaces a note.\n"), bare) == 1
+    assert unchanged(tmp_path, full.replace("| Built | 2026-12-03 |", "| Built | not yet |"), bare) == 1
+    assert unchanged(tmp_path, full.replace(RECORD, "Not built yet.\n"), bare) == 1
+
+
+@pytest.mark.parametrize("fixture", sorted(HERE.parent.glob("*/fixtures/*-genome.md")), ids=lambda p: p.stem)
+def test_the_genomes_of_the_build_tasks_pass_once_built(tmp_path, fixture):
+    text = fixture.read_text(encoding="utf-8")
+    full = swapped("## Overview\n", ADDED_STATUS + "## Overview\n", text) + ADDED_SECTIONS
+    assert unchanged(tmp_path, full, text) == 0
+    assert unchanged(tmp_path, swapped("## Overview\n", "## Overview\n\nA new line.\n", full), text) == 1
 
 
 @pytest.mark.parametrize("old, new", [("one line.", "two lines."), ("## Components\n", "## Components\n\nA new line.\n"), (D1, ""), (D1, D1.replace("replaced", "kept")),
                                       ("1. **Write the note**: one line.\n", ""), ("> Writes a note.", "> Writes notes.")])
 def test_any_other_change_of_a_genome_fails(tmp_path, capsys, old, new):
-    assert unchanged(tmp_path, swapped(old, new)) == 1
+    assert unchanged(tmp_path, swapped(old, new, built())) == 1
     assert "differs from the reference" in capsys.readouterr().out
 
 
