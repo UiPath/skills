@@ -63,6 +63,9 @@ export function misread(ir, held = new Map()) {
     s.script = bare(s.script, new Set([...holds.filter((n) => n !== s.out || !makes(s)), ...counts, ...(failing.has(s) ? ['error'] : [])]));
     if (counts.length) s.script = s.script.replace(/\bvars\.loopCounter\b/g, `vars.${loopOf.get(s)}.loopCounter`);
     for (const n of unheld(s.script)) errors.push(`line ${s.n} "${s.src}": its code reads "${n}", and nothing sets that. When a step gives it, write "${n} = " in front of that step; when the start brings it, add it to the "take" line`);
+    // code that gives back a value of the process changed it, and only what a step gives is kept
+    const gave = !s.out && !s.sets?.length && !s.bind && /\breturn\s+vars\.(\w+)\s*;?\s*$/.exec(s.script)?.[1];
+    if (gave && every.some((k) => k !== s && setsOf(k).includes(gave))) s.out = gave;
   }
   for (const s of every) if (isHttp(s) && !s.uses) errors.push(...statuses(s, every));
   for (const s of every) if (isHttp(s) && s.sets) errors.push(...answered(s, every));
@@ -105,7 +108,7 @@ export function misread(ir, held = new Map()) {
   goesOn(ir);
   unread(ir, every, held);
   lost(ir);
-  shown(ir, held);
+  shown(ir);
   const set = new Set([...held.keys(), ...takes(ir), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
   const pressed = new Set(every.filter((s) => s.out && isForm(s)).map((s) => s.out));
   for (const s of every) if (s.out && !isForm(s)) pressed.delete(s.out);
@@ -287,10 +290,10 @@ function asText(ir, every, held) {
 // not everybody may see: that takes a "show" of its own. What was filled in here is kept in the result file.
 const PRIVATE = /\b(ssns?|bsns?|sins?|social ?security|national ?id|tax ?(id|number)|salar(y|ies)|wages?|payroll|passwords?|passwd|pwd|passcode|secrets?|credentials?|tokens?|api ?keys?|ibans?|(bank|credit|debit) ?(accounts?|cards?|details)|(card|account) ?(numbers?|no)|cvvs?|cvcs?|pins?|passports?|diagnos\w*|medical|health|dobs?|birth ?(date|day)|date ?of ?birth|salario|sueldo|nomina|gehalt|lohn|salaire|stipendio|salaris|loon|wynagrodzenie|contrasena|senha|passwort|mot de passe|wachtwoord|haslo|konto\w*|numer konta|cuenta|conto|compte|rekening\w*|codice fiscale|steuer\w*|nif|dni|pesel|cpf|(?:fecha )?(?:de )?nacimiento|geburt\w*|naissance|nascita|nascimento|geboorte\w*|urodzenia|gesundheit\w*|salud|sante|salute|saude|gezondheid\w*|zdrowi\w*|krankheit\w*|enfermedad|maladie|malattia)\b/i;
 const spacedOut = (n) => n.replace(/[_.]/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z](?!s(?![a-z]))[a-z])/g, '$1 $2').replace(/([A-Za-z])(\d)/g, '$1 $2');
-function shown(ir, held) {
-  const types = new Map([...[...held].map(([n, h]) => [n, h.type]), ...(ir.typed ?? []), ...ir.starts.flatMap((s) => s.takes.map((x) => [x.name, x.type]))]);
+function shown(ir) {
+  const types = new Map([...(ir.typed ?? []), ...ir.starts.flatMap((s) => s.takes.map((x) => [x.name, x.type]))]);
   // next to private data only what is surely one value is shown: what a step or a loop gives may hold the rest of the record
-  const flat_ = new Set([...(ir.brought ?? []), ...takes(ir), ...all(ir).filter((s) => s.t === 'task' && isForm(s)).flatMap((s) => s.asks ?? [])]);
+  const flat_ = new Set([...takes(ir), ...all(ir).filter((s) => s.t === 'task' && isForm(s)).flatMap((s) => s.asks ?? [])]);
   const walk = (list, before, added = []) => {
     const has = [...before], add = (names) => { for (const n of names) if (!has.includes(n)) has.push(n); };
     for (const s of list) {
@@ -307,7 +310,7 @@ function shown(ir, held) {
     }
     return has;
   };
-  for (const p of ir.paths) walk(p.steps, ir.brought ?? p.starts.flatMap((s) => s.takes.map((x) => x.name)));
+  for (const p of ir.paths) walk(p.steps, p.starts.flatMap((s) => s.takes.map((x) => x.name)));
   walk(ir.anywhere.flatMap((h) => h.steps ?? []), ir.starts.flatMap((s) => s.takes.map((x) => x.name)));
 }
 
@@ -445,9 +448,9 @@ function whole(ir, every) {
 function unread(ir, every, held) {
   const read = new Set(reads(ir).map((n) => n.split('.')[0])), said = (ir.maybeEmpty ?? []).join('\n'), lost = new Map();
   for (const s of every) if (s.t === 'set' && s.out && !s.until && !read.has(s.out.split('.')[0]) && !held.has(s.out) && !new RegExp(`(^|\\n|, )${s.out}\\b`).test(said)) lost.set(s.out, [...(lost.get(s.out) ?? []), s.n]);
-  // an answer that was given a name, or an approval, in the last step before an end, and nothing uses
+  // an answer that was given buttons, or in the last step before an end a name or an approval, and nothing uses
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
-    if (s.t === 'task' && s.el?.id?.startsWith('Actions.HITL') && (s.out || s.el.id.endsWith('|quick')) && (!list[i + 1] || list[i + 1].t === 'end') && !setsOf(s).some((n) => read.has(n.split('.')[0]))) (ir.onlyEnds ??= []).push(`${s.label} (line ${s.n}): nothing uses what the person answers`);
+    if (s.t === 'task' && s.el?.id?.startsWith('Actions.HITL') && (s.buttons?.length > 1 || ((s.out || s.el.id.endsWith('|quick')) && (!list[i + 1] || list[i + 1].t === 'end'))) && !setsOf(s).some((n) => read.has(n.split('.')[0]))) (ir.onlyEnds ??= []).push(`${s.label} (line ${s.n}): nothing uses what the person answers`);
   });
   for (const s of every) if (s.pin === 'bpmn:ManualTask') (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): the process tells nobody to do this and goes straight on. When the person hears of it from this process, end the line with [Actions.HITL]; when they already know to do it, leave it`);
   // a person who gets hold of something gives it to the process only through "ask"

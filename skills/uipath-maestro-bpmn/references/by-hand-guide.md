@@ -1,6 +1,6 @@
 # Building by hand
 
-For what the scripts can't do: what the steps of an existing process are set to do, and the parts of a given design that pseudocode can't say. You edit `<Name>.bpmn.ts`, TypeScript that builds the process, and compile it to `<Name>.bpmn`.
+For what the scripts can't do: any change to an existing process other than adding steps, and the parts of a given design that pseudocode can't say. You edit `<Name>.bpmn.ts`, TypeScript that builds the process, and compile it to `<Name>.bpmn`.
 
 ## Rules
 

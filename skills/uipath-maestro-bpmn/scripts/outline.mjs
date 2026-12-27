@@ -48,7 +48,9 @@ export function valueOf(text) {
   let shape = sum.map((b) => (/^[()]$/.test(b) ? b : isOperator(b) ? 'o' : isValue(b) ? 'v' : '?')).join('');
   for (let was; was !== shape;) { was = shape; shape = shape.replace(/\(v(ov)*\)/g, 'v'); }
   if (!sum.some(isOperator) || !/^v(ov)*$/.test(shape)) return null;
-  return { js: sum.map((b) => (NAME.test(b) ? `vars.${b}` : b)).join(' '), type: sum.some((b) => b[0] === '"') ? 'string' : 'number' };
+  // a text in a sum may have names in it too
+  const said = (b) => { const v = /\{[^{}"]+\}/.test(b) && valueOf(b); return v?.js ? `(${v.js})` : v?.parts ? `(${v.parts[0].name ? '"" + ' : ''}${v.parts.map((p) => (p.name ? `vars.${p.name}` : JSON.stringify(p.lit))).join(' + ')})` : b; };
+  return { js: sum.map((b) => (NAME.test(b) ? `vars.${b}` : b[0] === '"' ? said(b) : b)).join(' '), type: sum.some((b) => b[0] === '"') ? 'string' : 'number' };
 }
 // What a line says is counted or built up from itself starts from nothing: "failed = failed + 1".
 const fromNothing = (value, name) => (value?.type ? { ...value, js: value.js.replace(new RegExp(`\\bvars\\.${name}\\b(?!\\.)`, 'g'), `(vars.${name} || ${value.type === 'string' ? '""' : 0})`), own: new RegExp(`\\bvars\\.${name}\\b`).test(value.js) } : value);
@@ -138,7 +140,10 @@ const eachOf = (text) => text.replace(/\b(is\s+(?:not\s+)?)(?:one|any|either)\s+
 // "<name> is <value>", "<name> is not <value>", "<name> > 5000", joined by and/or -> { parts, reads[], values{name:[...]} } or null.
 export function condition(text) {
   const js = /^(?:.+?,\s*)?js:\s*(.+)$/.exec(text);
-  if (js) return { js: js[1].trim(), parts: [], reads: [...new Set(jsReads(js[1]).map((p) => p.split('.')[0]))], values: {} };
+  if (js) {
+    const values = {}; for (const [, name, , word] of js[1].matchAll(/\bvars\.([\w.]+)\s*[!=]==?\s*(["'])(.*?)\2/g)) (values[name] ??= []).push(word);
+    return { js: js[1].trim(), parts: [], reads: [...new Set(jsReads(js[1]).map((p) => p.split('.')[0]))], values };
+  }
   const reads = new Set(), values = {}, parts = [];
   text = eachOf(text);
   // one comparison, or null
@@ -258,7 +263,7 @@ function blocks(lines, k) {
 }
 
 // Other ways of writing what the language already says, put into its own words before anything is read. `typed` gets the types noted.
-function tidy(lines, typed, bad, there) {
+function tidy(lines, typed, bad) {
   // whether a line sets this name, or takes or asks for it: "end: return goods" may only be the name of an end
   const holds = (x, upTo = lines.length) => { const n = x.replace(NOTED, '$1').split('.')[0].trim().replace(/[^\p{L}\p{N}_ ]/gu, ''); const code = new RegExp(`\\breturn\\b.*\\b${n}\\b|^${n}\\s*[:,]`); return lines.slice(0, upTo).some((l) => ((l.code || /^js:/.test(l.s)) && code.test(l.s)) || new RegExp(`^${n}\\s*(\\([^()]*\\)\\s*)?(=|<-)|^(take|ask)\\s(.*[\\s,])?${n}\\s*(,|\\(|:|$)`, 'iu').test(l.s)); };
   const note = (name, type) => type && typed.push([name.trim(), type]), put = (k, ...now) => lines.splice(k, 1, ...now.map((x) => ({ ...lines[k], ...x })));
@@ -348,11 +353,11 @@ function tidy(lines, typed, bad, there) {
     // what a person's step takes is what they fill in; any other step is given it
     if (under && (m = /^take\s+(.+)$/i.exec(l.s))) { if (/Actions\.HITL/i.test(parent.s)) l.s = `ask ${m[1]}`; else { put(k, ...parts(m[1]).map((x) => ({ s: `${x} = ${x.replace(NOTED, '$1')}` }))); k--; continue; } }
     // "result (within policy or outside policy), reason" under a step names what it gives, or, when the process holds it, what it gets
-    if (under && !kid && !/[:"=<>[\]]/.test(l.s) && !/^(show|ask|retry|return|end|stop|fail|wait|take)\b/i.test(l.s) && parts(l.s).every((x) => /^[A-Za-z_]\w*( \w+){0,2}(\s*\([^()]*\))?$/.test(x)) && (/[,(]/.test(l.s) || /^\w+$/.test(l.s))) {
+    if (under && !kid && !/[:"=<>[\]]/.test(l.s) && !/^(show|ask|retry|return|end|stop|fail|wait|take)\b/i.test(l.s) && parts(l.s).every((x) => /^[\p{L}_][\p{L}\p{N}_]*( [\p{L}\p{N}_]+){0,2}(\s*\([^()]*\))?$/u.test(x)) && (/[,(]/.test(l.s) || /^[\p{L}\p{N}_]+$/u.test(l.s))) {
       const own = /^([A-Za-z_]\w*)\s*=/.exec(parent.s)?.[1], at = lines.indexOf(parent), camel = (x) => x.split(' ').map((w, j) => (j ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
       const rows = parts(l.s).flatMap((x) => {
         const p = NOTED.exec(x), name = camel(p ? p[1] : x), type = p && typeIn(p[2]);
-        if (there.has(name) || holds(p ? p[1] : x, at)) return [/Actions\.HITL/i.test(parent.s) ? `show ${name}` : `${name} = ${name}`];
+        if (holds(p ? p[1] : x, at)) return [/Actions\.HITL/i.test(parent.s) ? `show ${name}` : `${name} = ${name}`];
         if (/Actions\.HITL/i.test(parent.s)) return [p ? `ask ${name} (${p[2]})` : `ask ${name}`];
         if (type) typed.push([own ? `${own}.${name}` : name, type]);
         // read as a field of the whole result, it needs no line
@@ -379,8 +384,7 @@ function tidy(lines, typed, bad, there) {
 
 // Each node carries `n` (its line, counting the "when" line as line 1) and `src` (the line as written), and `pin` with
 // `at` when it names an element: `at` is where the element stands (start, step, end, boundary, eventStart, raceArm).
-// `there` names what the process holds before its first line, when only a part of it is written.
-export function parse(text, there = new Set()) {
+export function parse(text) {
   const errors = [];
   const rows = text.replace(/\t/g, '  ').split('\n');
   // lines of code under "js:" are kept as they are, a "#" and all
@@ -401,7 +405,7 @@ export function parse(text, there = new Set()) {
     if (reads === null) bad(l, 'which parts belong together is not certain. Put brackets around them, as "(a > 1 and b is x) or c is y", without "both", "either" or "neither"'); else l.s = m[1] + ' ' + reads + l.s.slice(m[0].length);
   }
   for (const l of lines) if (!l.code && /\[(?:bpmn:\w+|[A-Z]\w+\.\w+)[^\]]*\]\s*\[/.test(l.s)) bad(l, 'a line names one element. Keep the one that does this step, or write two steps');
-  tidy(lines, typed, bad, there);
+  tidy(lines, typed, bad);
   // a name may be written in words: "review limit = 1000" is read as reviewLimit wherever a line reads a value
   const inWords = (s) => /^([A-Za-z_]\w*(?: \w+){0,3})\s*=(?!=)\s*(.+)$/.exec(s.replace(/^(?:set|let)\s+(?=\S+(?: \S+)*\s*=)/i, '')), join = (s) => s.split(' ').map((w, k) => (k ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
   const phrases = new Map(), above = [];
@@ -449,7 +453,7 @@ export function parse(text, there = new Set()) {
     if (each?.[1].includes(' ')) phrases.set(each[1], join(each[1]));
     if (m && !TAG.test(l.s) && (/^(true|false)$/.test(m[2]) || condition(m[2]))) flags.add(join(m[1]));
     // a field a person sees or fills in may be named in words too
-    for (const p of /^(show|ask|take) /.test(l.s) && !l.s.includes('=') && !TAG.test(l.s) ? spaced(l.s.replace(/^\w+ /, '').replace(/\([^)]*\)/g, '')) : []) phrases.set(p, join(p));
+    for (const p of /^(show|ask|take) /.test(l.s) && !l.s.includes('=') && !TAG.test(l.s) ? spaced(l.s.replace(/^\w+ /, '').replace(/\([^)]*\)|:.*/g, '')) : []) phrases.set(p, join(p));
     above.push(l);
   }
   // "if years with us >= 3" reads a name in words too, unless it starts with something the process holds: "invoice total > 5"
