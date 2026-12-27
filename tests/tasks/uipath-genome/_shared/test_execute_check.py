@@ -291,8 +291,10 @@ def test_the_build_may_add_what_a_genome_had_no_place_for(tmp_path):
 @pytest.mark.parametrize("fixture", sorted(HERE.parent.glob("*/fixtures/*-genome.md")), ids=lambda p: p.stem)
 def test_the_genomes_of_the_build_tasks_pass_once_built(tmp_path, fixture):
     text = fixture.read_text(encoding="utf-8")
-    full = swapped("## Overview\n", ADDED_STATUS + "## Overview\n", text) + ADDED_SECTIONS
+    full = swapped("| Built | not yet |", "| Built | 2026-12-04, 1.0.0, `.`, decisions up to D9 |", swapped("Not built yet.\n", RECORD, text))
     assert unchanged(tmp_path, full, text) == 0
+    assert unchanged(tmp_path, text, text) == 1, "a build that writes nothing into the genome"
+    assert unchanged(tmp_path, swapped("by the process owner |\n| Built", "by the person who asked for the build |\n| Built", full), text) == 1
     assert unchanged(tmp_path, swapped("## Overview\n", "## Overview\n\nA new line.\n", full), text) == 1
 
 
