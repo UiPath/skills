@@ -83,7 +83,13 @@ def van(q):
     c = g.conds()
     x = " ".join(q.n[i]["xml"] for i in q.F(CALC))
     inp = io(q, "input").lower()
-    direct = [i for i in m if i in g.reach(g.starts, hu)]
+    # the email with the price: the one without a manager, or a second copy of it behind the manager's yes
+    refusal = r"\bcan ?no?t|\bcan.?t\b|\bno\b|\bnot\b|sorry|help|refus|declin|reject|unable"
+    direct = [
+        i
+        for i in m
+        if i in g.reach(g.starts, hu) or re.search("price|offer|quote", q.n[i]["name"], re.I) and not re.search(refusal, q.n[i]["name"], re.I)
+    ]
     return [
         ("e", "the website starts it", q.called()),
         ("e", "the price is worked out in the process itself", bool(q.F(CALC))),
@@ -105,7 +111,7 @@ def van(q):
         (
             "b",
             "the manager comes in above 500 only",
-            bool(re.search(r"(>|&gt;|<=|&lt;=)\s*500(?!\d)", c)) and bool(hu) and bool(direct),
+            bool(re.search(r"(>|&gt;|<=|&lt;=)\s*500(?!\d)", c)) and bool(hu) and bool(set(direct) & g.reach(g.starts, hu)),
         ),
         (
             "b",
