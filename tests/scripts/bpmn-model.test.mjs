@@ -2442,6 +2442,12 @@ test("a person's yes or no is their button, however it is asked and compared", (
   assert.match(s(`  note = doctor sees who [Actions.HITL]\n    ask note\n  A ${T}\n    x = note`), /"id":"note","label":"Note","type":"string","direction":"output"/);
 });
 
+test("a field a person fills in is read from the form in a calculation too, not from their button", () => {
+  const { errors, source } = build(`when run starts [bpmn:StartEvent]:\n  take fee (number)\n  review = reviewer scores it [Actions.HITL]\n    ask score (number)\n  total = fee + review.score * 2 + review.extra\n  end: done\n    return total`, EVERY);
+  assert.equal(errors, undefined);
+  assert.match(source, /"total": "=js:vars\.feeIn \+ vars\.score \* 2 \+ vars\.reviewExtra"/); assert.match(source, /"variable":"reviewExtra"/);
+});
+
 test("something added to a list is one more in it", () => {
   const s = (each) => build(`when run starts [bpmn:StartEvent]:\n  take xs (list)\n  found = []\n  sum = 0\n  for each x in xs${each}:\n    clerk checks it [Actions.HITL]\n    found = found + x\n    sum = sum + x.pay\n    names = names + x.name\n`.replace("  sum = 0", "  sum = 0\n  names = []"), EVERY).source;
   assert.match(s(", one at a time"), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), iterator\[0\]\.item\]"/); assert.match(s(", one at a time"), /"sum": "=js:\(vars\.sum \|\| 0\) \+ iterator\[0\]\.item\.pay"/);
