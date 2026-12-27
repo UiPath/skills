@@ -269,7 +269,7 @@ jobs:
       contents: read
     # Disable uip CLI version-sync. A task's `uip login status` re-pins
     # ~/.uipath/config.json to a stale line. In the Linux job, each Docker task
-    # gets its own /.uipath copy. Tempdir and Windows tasks still share the
+    # gets its own $HOME/.uipath copy. Tempdir and Windows tasks still share the
     # host ~/.uipath, so keep this setting. Mirrors daily.sh.
     env:
       UIPATH_CLI_DISABLE_VERSION_SYNC: "1"
@@ -447,7 +447,7 @@ jobs:
       # cron's ROPC flow). Required because `uip flow debug` needs a real user
       # `sub` claim — s2s/client_credentials tokens lack one. Writes
       # ~/.uipath/.auth. The seeded nightly copy mounts it read-only into each
-      # eval container, and each container copies it to its own /.uipath.
+      # eval container, and each container copies it to its own $HOME/.uipath.
       - name: Mint UiPath bot token (ROPC)
         env:
           UIPATH_URL:               https://alpha.uipath.com
@@ -580,7 +580,7 @@ jobs:
           # so every later grader reads "Not logged in".
           # This job runs a copy of nightly.yaml instead. The copy mounts the
           # login read-only at /.uipath-host, and its first pre_run seeds a
-          # private /.uipath. smoke.yaml does the same; see
+          # private $HOME/.uipath. smoke.yaml does the same; see
           # tests/docker/seed-uipath-auth.sh.
           # Do not change nightly.yaml itself. The Azure DevOps nightly
           # (coder_eval_uipath daily.sh) rewrites this same mount line, and it
@@ -711,16 +711,17 @@ jobs:
             done
             # Live token channel. The nightly copy above mounts ~/.uipath
             # read-only at /.uipath-host, and each container seeds its own
-            # /.uipath from it. /.uipath-host/.auth comes first because the
-            # host refresher keeps it current. /.uipath/.auth follows it
-            # within a minute (seed-uipath-auth's sync loop).
+            # $HOME/.uipath from it. /.uipath-host/.auth comes first because the
+            # host refresher keeps it current. $AUTH_FILE is that seeded copy
+            # (coder-eval forwards HOME, so the runner's path is the container's
+            # too); it follows within a minute (seed-uipath-auth's sync loop).
             # The host re-reads the first READABLE path per turn — so the
             # frozen DELEGATE_AUTH_TOKEN env copy stops mattering past the ~1h
             # ROPC TTL, PROVIDED the file stays fresh: the mint step starts a silent
             # background refresher for that (masks registered from a background
             # process never reach the job log, and this repo's logs are public,
             # so it prints nothing).
-            env_lines+=("DELEGATE_AUTH_TOKEN_FILE=/.uipath-host/.auth:/.uipath/.auth:$AUTH_FILE")
+            env_lines+=("DELEGATE_AUTH_TOKEN_FILE=/.uipath-host/.auth:$AUTH_FILE")
             # Docker forwards only an env allowlist into the container; append
             # the delegate auth/env vars to passthrough_extra, which the single
             # -D below appends to nightly.yaml's own list (MergeField

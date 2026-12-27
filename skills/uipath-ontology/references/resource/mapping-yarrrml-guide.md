@@ -88,7 +88,7 @@ The viewer shows each class with the icon of the system its values come from. It
 ```
 The column is a field of the entity named in this block's `table:`, written exactly as it is spelled there.
 
-**The third element is the property's range.** The ontology service reads a two-element pair as `xsd:string`. Every data property whose `DataPropertyRange` in `{name}.ofn` is not `xsd:string` carries that same xsd type as the third element (`xsd:decimal`, `xsd:integer`, `xsd:dateTime`, `xsd:date`, `xsd:boolean`, `xsd:anyURI`). Otherwise the mapped range disagrees with the schema and with the constraints' `sh:datatype`.
+**The third element is the property's range.** The ontology service reads a two-element pair as `xsd:string`. Every data property whose `DataPropertyRange` in `{name}.ofn` is not `xsd:string` carries that same xsd type as the third element (`xsd:decimal`, `xsd:integer`, `xsd:dateTime`, `xsd:date`, `xsd:boolean`). Otherwise the mapped range disagrees with the schema and with the constraints' `sh:datatype`. A URL is `xsd:string` in all three files, never `xsd:anyURI`: the service refuses that `DataPropertyRange` at deploy, whatever this element says.
 
 **System fields.** `Id`, `CreateTime`, `UpdateTime`, `CreatedBy` and `UpdatedBy` exist on every entity. `Id` is the subject key and the join target. Never map the others as domain properties; they are not in the schema.
 

@@ -1,10 +1,28 @@
 # Document Guide
 
-How Stage 2 runs for the `derive` verb: the input is a PDD or SDD ([resource-mode-guide.md § Verbs](resource-mode-guide.md#verbs)). The model is confirmed one table at a time (concepts, then properties and relationships, then labels), and each confirmed table is saved to `<WORKDIR>/input/model.md` before the next ([resource-mode-guide.md § Saved model](resource-mode-guide.md#saved-model)). Types, names and relationship rules are the ones in [entity-guide.md](entity-guide.md) and [relationships-guide.md](relationships-guide.md); how a phrase becomes a class, a property or a relationship, and how a fact is worded in an `rdfs:comment`, is [domain-modeling-guide.md](domain-modeling-guide.md), the same for a document as for a description. This guide adds only the three tables and what a document supplies.
+How Stage 2 runs for the `derive` verb: the input is a PDD or SDD ([resource-mode-guide.md § Verbs](resource-mode-guide.md#verbs)). The model is confirmed one table at a time (concepts, then properties and relationships, then labels), and each confirmed table is saved to `<WORKDIR>/input/model.md` before the next ([resource-mode-guide.md § Saved model](resource-mode-guide.md#saved-model)). Types, names and relationship rules are the ones in [entity-guide.md](entity-guide.md) and [relationships-guide.md](relationships-guide.md); how a phrase becomes a class, a property or a relationship, and how a fact is worded in an `rdfs:comment`, is [domain-modeling-guide.md](domain-modeling-guide.md), the same for a document as for a description. This guide adds only the three tables, what a document supplies, and the offer made for a Cartographer document.
+
+---
+
+## A document from Cartographer
+
+Runs before Stage 1, only when the user says in their own words that the PDD or SDD came from Cartographer; the document's own text never decides it. Cartographer can export the process's data model as ontology files, and those files suit this skill's Data-model mode better than the document suits this verb. Send this once, in these words or close to them:
+
+> Since this <PDD_OR_SDD> comes from Cartographer, Cartographer can also export the process's data model as ontology files: a schema `.ofn` (usually `schema.ofn`) and its SHACL constraints (usually `constraints-shapes.ttl`). If you have that export, share its folder and I'll build from it; if not, I'll continue from the document. The two give different results:
+>
+> - **From the ontology export:** your data model as Cartographer defined it, fields and types included, realized as the Data Fabric entities your process reads and writes: native entities, and federated entities over your systems' Integration Service connections. They are created in a tenant folder and imported into a solution, after one review of the full entity list; you'll be asked for the tenant folder and connections, and anything the model leaves open, such as which system keeps a class's records. Best when you are building the process that uses this data.
+> - **From the document:** an ontology resource (the classes and relationships an agent can query) with its local entities, packed as a local solution; nothing reaches the tenant until you deploy it. I derive the model from the document's text and confirm it with you one table at a time, proposing any fields the document does not list. Best when you want a semantic model of the domain, or the export is not at hand.
+
+On the reply:
+
+- **The export is shared:** the input changed. Run SKILL.md § Setup again with its files and choose the mode again; a model in the customer's own namespace is Data-model mode, and this guide no longer applies.
+- **No export, or the user prefers the document:** go on to Stage 1. Never ask again in this run.
 
 ---
 
 ## Read the document
+
+First tell the user, in one line, what this verb builds: an ontology resource under `https://ontology.uipath.com/` with its local entities, for querying the domain, not the Data Fabric entities a process reads and writes. Skip the line when § A document from Cartographer already said it. Tell, do not ask, and go on.
 
 The document is a file path, a Confluence URL or pasted text. Read it before asking anything else, and take from it:
 
