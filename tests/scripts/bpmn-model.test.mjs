@@ -2406,3 +2406,11 @@ test("an email in a step that sends none, a day as a plain start, and a reply he
   assert.match(reply("reply is tenant wants to stay"), /is what somebody wrote.*such as an agent/);
   assert.doesNotMatch(reply("stays is true"), /somebody wrote/);
 });
+
+test("going on after a failed step that somebody was only told about is said", () => {
+  const list = { Entries: [...EVERY.Entries, el("Intsvc.ActivityExecution", [at("step", "bpmn:SendTask")], "action")] }, APP = "[Intsvc.ActivityExecution]";
+  const s = (step, stand, next = `ship order ${T}`) => build(`when order comes in [bpmn:StartEvent]:\n  take card\n  ${step}\n    on error:\n      ${stand}\n  ${next}`, list).ir.openValues.join("\n"), told = /goes on with "Ship order", although "Charge card" was not done/;
+  assert.match(s(`charge card ${T}`, `email customer ${APP}`), told);
+  assert.match(s(`charge card ${T}`, `open Jira ticket ${APP}`), told);
+  for (const [why, ...x] of [["ends", `charge card ${T}`, `email customer ${APP}\n      end: not paid`], ["meant", `charge card ${T}`, `email customer ${APP}\n      go on`], ["another does it", `charge card ${T}`, `charge by hand ${T}`], ["a person does it", `charge card ${T}`, `clerk charges card [Actions.HITL]\n        show card`], ["the step only told somebody", `tell finance ${APP}`, `open Jira ticket ${APP}`], ["nothing comes after", `charge card ${T}`, `email customer ${APP}`, "end"]]) assert.doesNotMatch(s(...x), /although/, why);
+});
