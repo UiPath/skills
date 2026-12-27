@@ -42,7 +42,7 @@ Act on each violation's `rule`, `file` and `suggestion` (`Rule`, `File`, `Sugges
 | `InvalidOntologyName` | CLI | Use a name matching the `ONTOLOGY_NAME` pattern |
 | `EntityNotFound` | CLI | Author it locally with `uip df entities create <E> --local --body '<BODY>'` (Stage 4), or fix the name |
 | `LocalFlagRequired` | CLI | Add `--local`: every command that acts only on the solution needs it, `operations create`, `update` and `delete` and `mock-records` included |
-| `MockRecordsCsvMissing` | CLI | `mock-records import --dir` found no CSV for an object; `Data.problems` names each missing file. Add them, create empty ones with `mock-records generate <Name> --local --empty --dir <folder>`, or load one object with `--file`. Nothing written |
+| `MockRecordsCsvMissing` | CLI | `mock-records import --dir` found no CSV for an object; `Data.problems` names each missing file. Add them, each with at least one row (`mock-records generate <Name> --local --empty --dir <folder>` writes the header rows to fill; a header-only file is refused), or load one object with `--file`. Nothing written |
 | `LocalAndFolderConflict`, `FolderKeyAndPathConflict`, `InvalidArguments` | CLI | Drop the flag that doesn't belong to the local flow (`files list` takes `--local` or `--package`, never both) |
 | `InvalidFolderKey`, `InvalidFolderPath` | CLI | The local flow passes no folder key or path; drop it |
 | `ConfirmationRequired` | CLI | `uip ont delete` and `uip ont operations delete` need `--yes`; ask the user first |

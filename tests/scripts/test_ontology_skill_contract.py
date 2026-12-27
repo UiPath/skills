@@ -678,7 +678,7 @@ def test_handoff_warns_about_same_name_entities():
 
 REFS = SKILL_DIR / "references"
 OPERATIONS_FILES = [REFS / "operations-guide.md", REFS / "errors-guide.md", REFS / "artifacts-guide.md",
-                    REFS / "owl-patterns-guide.md", LEGACY]
+                    REFS / "owl-patterns-guide.md", REFS / "mock-data-guide.md", LEGACY]
 COMPILE_CODES = ("SYNTAX_ERROR", "SYNTAX_REFUSED", "TYPE_REFUSED", "GLOBAL_REFUSED", "NAME_RESERVED", "TOO_LARGE",
                  "TOO_DEEP", "IMPORT_REFUSED", "OPERATION_REFUSED", "OUTPUTS_REFUSED", "KIND_REFUSED", "NAME_REFUSED",
                  "PARAMETER_REFUSED", "CHAIN_REFUSED", "SQL_REFUSED", "WRITE_REFUSED")
@@ -736,6 +736,18 @@ def test_operations_guide_states_layout_commands_and_states():
         assert f"| `{state}` |" in t, state
     for gone in ("not-added", "unchecked"):
         assert f"`{gone}`" not in t, gone
+
+
+def test_mock_data_guide_writes_linked_rows_through_the_cli():
+    t = read(REFS / "mock-data-guide.md")
+    for needle in ("uip ont mock-records generate <ontology> --local --empty --dir", "`Data.Links`", "`Column` is `null`",
+                   "parents first", "is a key that exists in the `Target`'s CSV", "one with none",
+                   "uip ont mock-records import <ontology> --local --dir", "`MockRecordsInvalid`",
+                   "`MockRecordsCsvMissing`", "a header-only file is refused", "uip ont operations run <name> --local",
+                   "Keep the header row as `generate` wrote it"):
+        assert needle in t, needle
+    assert "mock-data-guide.md" in operations_guide()
+    assert "mock-data-guide.md" in section(read(LEGACY), "Stage 7b")
 
 
 def test_operations_guide_types_come_from_the_schema_alone():

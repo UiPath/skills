@@ -81,7 +81,7 @@ A name is a letter, then up to 99 letters, digits, `-` or `_`, unique ignoring c
 1. The schema is in the zip (`files add` of the `.ofn` and the mapping has run).
 2. `uip ont operations create <name> --kind READ|WRITE [--label "..."] [--description "..."] --local` for each operation the user wants. Pick `WRITE` only when the operation changes data; the label and description are what the user calls it and what it does.
 3. Edit `<SOLUTION_DIR>/ontology/<ontology>/operations/<name>.ts` to do what was asked.
-4. `uip ont mock-records generate <ontology> --local`, then edit `sample-records.json`, or write `mock/<Object>.csv` files and `mock-records import <ontology> --local --dir ... --yes`, so the rows exercise the operation.
+4. Make the rows the operation runs over, as [mock-data-guide.md](mock-data-guide.md) says: `uip ont mock-records generate <ontology> --local` when its even spread is enough, otherwise linked rows written as `mock/<Object>.csv` files and loaded with `mock-records import <ontology> --local --dir ... --yes`.
 5. `uip ont operations run <name> --local --input '<json>'`. On `OperationCheckFailed` or `OperationCompileFailed`, read `Data.problems` (`file`, `line`, `code`, `reason`), fix those lines and run again. Check the statement's SQL and the result against what the user asked for.
 6. `uip ont files add <ontology> "<SOLUTION_DIR>/ontology/<ontology>/operations/<name>.ts" ... --local` with every operation.
 7. `uip ont operations list --local` shows every operation `current`, except an `external` one; then pack.
