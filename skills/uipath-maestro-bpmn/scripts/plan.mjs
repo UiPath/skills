@@ -143,7 +143,7 @@ export function misread(ir, held = new Map()) {
     return own;
   });
   const asked = new Map(every.filter(isForm).flatMap((s) => (s.asks ?? []).map((n) => [n, s.out ?? s.label])));
-  const value = (x, v) => { for (const k of ['name', 'js']) if (v[k]) v[k] = typed(x, read(v[k])); v.parts?.forEach((p) => p.name && value(x, p)); };
+  const value = (x, v) => { if (v.name) v.name = typed(x, read(v.name)); if (v.js) v.js = v.js.replace(/\bvars\.([\w.]+)/g, (_, n) => `vars.${typed(x, read(n))}`); v.parts?.forEach((p) => p.name && value(x, p)); };
   // a plain name something else reads is a value the start brings
   const known = new Set(reads(ir, [], false));
   for (const s of every) {

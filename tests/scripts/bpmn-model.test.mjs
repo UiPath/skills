@@ -2431,6 +2431,12 @@ test("a person's yes or no is their button, however it is asked and compared", (
   assert.match(s(`  note = doctor sees who [Actions.HITL]\n    ask note\n  A ${T}\n    x = note`), /"id":"note","label":"Note","type":"string","direction":"output"/);
 });
 
+test("a field a person fills in is read from the form in a calculation too, not from their button", () => {
+  const { errors, source } = build(`when run starts [bpmn:StartEvent]:\n  take fee (number)\n  review = reviewer scores it [Actions.HITL]\n    ask score (number)\n  total = fee + review.score * 2 + review.extra\n  end: done\n    return total`, EVERY);
+  assert.equal(errors, undefined);
+  assert.match(source, /"total": "=js:vars\.feeIn \+ vars\.score \* 2 \+ vars\.reviewExtra"/); assert.match(source, /"variable":"reviewExtra"/);
+});
+
 test("something added to a list is one more in it", () => {
   const { source } = build(`when run starts [bpmn:StartEvent]:\n  take xs (list)\n  found = []\n  sum = 0\n  for each x in xs:\n    found = found + x\n    sum = sum + 1`, EVERY);
   assert.match(source, /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), iterator\[0\]\.item\]"/); assert.match(source, /"sum": "=js:\(vars\.sum \|\| 0\) \+ 1"/);
