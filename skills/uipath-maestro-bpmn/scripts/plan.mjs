@@ -3,6 +3,7 @@ import { all, ended, flat } from './elements.mjs';
 import { isActivity, takesGiven } from './recipes.mjs';
 import { condition, valueReads, pieces, short } from './outline.mjs';
 import { bare, gives, ofError, strays, fieldless, unheld } from './code.mjs';
+import { language } from './language.mjs';
 
 const typeOf = (s) => s.el?.variantOf ?? s.el?.id;
 const isForm = (s) => typeOf(s) === 'Actions.HITL', isScript = (s) => typeOf(s) === 'BPMN.ScriptTask' || s.target?.element === 'bpmn:ScriptTask', isHttp = (s) => typeOf(s) === 'Intsvc.UnifiedHttpRequest';
@@ -361,11 +362,17 @@ function unread(ir, every, held) {
     if (s.t === 'task' && s.el?.id?.startsWith('Actions.HITL') && (s.out || s.el.id.endsWith('|quick')) && (!list[i + 1] || list[i + 1].t === 'end') && !setsOf(s).some((n) => read.has(n.split('.')[0]))) (ir.onlyEnds ??= []).push(`${s.label} (line ${s.n}): nothing uses what the person answers`);
   });
   for (const s of every) if (s.pin === 'bpmn:ManualTask') (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): the process tells nobody to do this and goes straight on. When the person hears of it from this process, end the line with [Actions.HITL]; when they already know to do it, leave it`);
+  // a name such as BankUpload or Kronos in a step nobody chose an action for: the robot or the app is known
+  const local = language(every.filter((s) => s.t === 'task' && s.label).map((s) => s.label));
+  for (const s of every) if (/^bpmn:(Service|Send)Task$/.test(s.pin ?? '')) { const x = /\b[A-Z][a-z]+[A-Z]\w*/.exec(s.label)?.[0] ?? (local === 'de' ? null : /(?<=\S\s)\p{Lu}\p{Ll}{2,}\p{L}*/u.exec(s.label)?.[0]); if (x) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): when ${x} is an app or a system, end the line with [Intsvc.ActivityExecution], and when it is a robot with [Orchestrator.StartJob], also when the user connects it later; else leave it`); }
   // "end: order cancelled" under the "on" of something inside a group ends the group alone, and the steps after it still run;
   // under the group's own "on" it ends the path the group was on
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
-    const next = list[i + 1]; if (s.t !== 'block' || !next || next.t === 'end') return;
-    for (const h of flat(s.steps).flatMap((k) => [...(k.handlers ?? []).filter((h) => /^(event|message)$/.test(h.kind) && !h.meanwhile), ...(k.t === 'race' ? k.arms.filter((a) => a.cuts && !a.timer) : [])])) for (const k of flat(h.steps)) if (k.t === 'end' && k.pin === 'bpmn:EndEvent' && !k.error && k.label !== 'Done') (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only the group, and the process goes on with "${short(next.label ?? next.src ?? 'the next step')}". When everything ends here, write "stop everything"; when it goes on, leave it`);
+    const next = list[i + 1]; if (!next || next.t === 'end') return;
+    // a deadline never comes back to the main path, so the steps after what it stops don't run
+    for (const h of s.handlers ?? []) if (h.kind === 'timer' && !h.meanwhile && h.steps.length && !ended(h.steps) && !h.steps.every((k) => k.t === 'set')) (ir.maybeEmpty ??= []).push(`"${h.src}" (line ${h.n}): when this time comes, its steps run and the process ends there, without "${short(next.label ?? next.src ?? 'the next step')}" and what follows. When that should still run, let the main path wait for the time (as a step "wait until ...", or an arm of "wait for first of:") and put these steps after it; when it is right, end them with "end: <name>"`);
+    if (s.t !== 'block') return;
+    for (const h of flat(s.steps).flatMap((k) => [...(k.handlers ?? []).filter((h) => /^(event|message)$/.test(h.kind) && !h.meanwhile), ...(k.t === 'race' ? k.arms.filter((a) => !a.timer) : [])])) for (const k of flat(h.steps)) if (k.t === 'end' && k.pin === 'bpmn:EndEvent' && !k.error && k.label !== 'Done') (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only the group, and the process goes on with "${short(next.label ?? next.src ?? 'the next step')}". When everything ends here, write "stop everything"; when it goes on, leave it`);
   });
   // a way out of a person's answer that only ends, while another one does something
   const answers = new Set(every.filter((s) => s.el?.id?.startsWith('Actions.HITL') && s.out).map((s) => s.out)), ends = (list) => list.every((s) => s.t === 'end' && s.el?.id === 'bpmn:EndEvent' && !s.error);
