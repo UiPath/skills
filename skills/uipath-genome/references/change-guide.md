@@ -39,13 +39,15 @@ Send one message and end your turn on it. No file is changed, copied or created 
 - **What each run of Step 1 will then do, as a question:** its result on one real case from the files, and what you would do. What is written, sent, paid, skipped or repeated is the user's to decide, also where the likely answer suggests itself, and so is anything somebody has to prepare. A run whose result the request or the genome states in so many words is told as a fact, with where it says so ("an order without a delivery address waits for the sales desk, as decided on <DATE>"). An entry still open in the genome on a step the change touches is asked too.
 - **What the work may touch, where neither the request nor the genome says it:** whether the changed robot and its tests may run on the applications the change touches, and with which data; what may be created in the tenant, when the change needs something there.
 
+**A change request approved before it came here,** with the pages or the document that were approved, has had this message. Where these state the result of each run of Step 1, change the projects at once. A run they leave open, or whose result the projects cannot give as stated, is asked as above, alone, before the first file is changed; nothing they state is put to the user again. What they do not say about running the robot or creating something in the tenant is no reason to stop: neither is done, and the final message offers it.
+
 A technical choice is no question. An answer that opens another question is followed up the same way, until none is open. In a run nobody can reply to, the change goes on only when every run's result is stated by the request or the genome; otherwise name each question with who answers it, and stop.
 
 ### 3. Change the projects
 
 Copy the projects of the running version into the working folder as the state before, and change them where they stand, or where the request wants them, through the skill that owns each: the workflows the change touches and nothing else. Every other behaviour, name, setting and file stays as it is, also one you would have built differently; what you notice about it goes into the final message. Change a workflow with edits, all of one file in one message, never by writing it anew.
 
-Run the changed step on each case of Steps 1 and 2 that the files at hand give, then the automation's existing tests.
+Run the changed step on each case of Steps 1 and 2 that the files at hand give, then the automation's existing tests, as far as Step 2 allows; the rest is read in the code.
 
 ### 4. Check
 
@@ -53,8 +55,8 @@ Go through the request and the answers once more, sentence by sentence, against 
 
 ### 5. Bring the genome in line
 
-- **A full genome:** invoke `uipath-planner` with `edit "<GENOME_MD>"` and "The robot was changed: update the genome", followed by the request's name and file, the version of each changed project, each changed workflow with what it does now, and each answer with its date and who gave it. `uipath-planner` not installed → the final message holds that list and says the genome is behind.
-- **A light genome** is completed here: every line the change makes false is rewritten where it stands, found by searching the file for each value, name and wording it replaces; the request and each answer are dated rows of Decided; `State` gives the date, the number of the last decision the projects hold and their path.
+- **A full genome:** invoke `uipath-planner` with `edit "<GENOME_MD>"` and "The robot was changed: update the genome", followed by the request's name and file, the version of each changed project, each changed workflow with what it does now, and each answer with its date and who gave it, what was approved beforehand with the date of its approval. `uipath-planner` not installed → the final message holds that list and says the genome is behind.
+- **A light genome** is completed here: every line the change makes false is rewritten where it stands, found by searching the file for each value, name and wording it replaces; the request and each answer, its approval too where it came approved, are dated rows of Decided; `State` gives the date, the number of the last decision the projects hold and their path.
 
 ### 6. Hand over
 

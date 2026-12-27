@@ -56,7 +56,7 @@ The hand-off is written as Markdown for the next agent and the engineer. For oth
 
 **To change what the finished automation does,** give the agent the ticket, or describe the change in a message, with the projects and the genome at hand:
 
-1. You get one message before anything is changed: what will be different, what the genome already settled about it, and what your request leaves open, each question with a real case.
+1. You get one message before anything is changed: what will be different, what the genome already settled about it, and what your request leaves open, each question with a real case. A change request approved beforehand that leaves nothing open needs no such message.
 2. After your answers the agent changes the projects and runs their tests. Everything the change does not touch stays as it is.
 3. It then brings the genome in line with the changed projects.
 
