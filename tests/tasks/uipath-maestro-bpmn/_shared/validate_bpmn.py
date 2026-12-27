@@ -87,7 +87,7 @@ _GUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4
 ANY = "any"  # --accept-unbound-connection any: a request that names several apps and no connection
 
 
-def unbound_connection_refusal(path: Path, stdout: str, connector_key: str) -> str | None:
+def unbound_connection_refusal(path: Path, stdout: str, connector_key: str, known: frozenset | set = frozenset()) -> str | None:
     """Why a failed validate is the documented unbound-connection refusal, or None.
 
     Opt-in (``--accept-unbound-connection <connectorKey>``) for a task whose
@@ -123,6 +123,8 @@ def unbound_connection_refusal(path: Path, stdout: str, connector_key: str) -> s
     bindings = root_bindings(root)
     placeholders = []
     for error in errors:
+        if (error["element"].strip(), error["code"]) in known:
+            continue
         if error["code"] != "MISSING_BINDING" or (connector_key != ANY and connector_key not in error["message"]):
             return None
         node = by_id.get(error["element"].strip())
@@ -136,6 +138,22 @@ def unbound_connection_refusal(path: Path, stdout: str, connector_key: str) -> s
             return None
         placeholders.append(f"{error['element'].strip()} -> {default!r}")
     return ", ".join(placeholders)
+
+
+def errors_of(path: Path, timeout: int) -> set[tuple[str, str]] | None:
+    """The errors ``validate`` finds in a file, as (element, code); None when one of them can't be read."""
+    proc = subprocess.run(["uip", "maestro", "bpmn", "validate", str(path), "--output", "json"], capture_output=True, text=True, timeout=timeout)
+    return set() if proc.returncode == 0 else _errors_in(proc.stdout)
+
+
+def _errors_in(stdout: str) -> set[tuple[str, str]] | None:
+    try:
+        text = str(json.loads(stdout).get("Instructions", ""))
+    except (ValueError, AttributeError):
+        return None
+    errors = [m for m in map(_ERROR_LINE.match, text.splitlines()) if m]
+    count = _ERROR_COUNT.search(text)
+    return {(m["element"].strip(), m["code"]) for m in errors} if errors and count and int(count.group(1)) == len(errors) else None
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -161,6 +179,12 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "CONNECTOR_KEY nodes whose connection binding is still a placeholder "
             "(the documented refusal to bind an unrelated connection)"
         ),
+    )
+    parser.add_argument(
+        "--as-before",
+        type=Path,
+        metavar="ORIGINAL",
+        help="for a change to an existing process: accept the errors the original has too, such as connections of another tenant",
     )
     return parser.parse_args(argv)
 
@@ -229,6 +253,14 @@ def main(argv: list[str] | None = None) -> int:
                     flush=True,
                 )
                 accepted += 1
+                continue
+        if proc.returncode != 0 and args.as_before:
+            known = errors_of(args.as_before, max(1, int(deadline - time.monotonic())))
+            now = _errors_in(proc.stdout or "")
+            fresh = None if known is None or now is None else now - known
+            if fresh == set() or (fresh and args.accept_unbound_connection
+                                  and unbound_connection_refusal(path, proc.stdout or "", args.accept_unbound_connection, known)):
+                print(f"ACCEPTED: {path} has only errors the original has too, or a new step's open connection", flush=True)
                 continue
         if proc.returncode != 0:
             tail = _errors_first(proc.stdout or proc.stderr or "")

@@ -97,6 +97,34 @@ def called(e: ET.Element) -> str:
     return repr(" ".join((e.get("name") or e.get("id") or "").split()))
 
 
+def _difference(was: tuple, now: tuple) -> str:
+    """The first setting that differs between two views of a step."""
+    (tag, attributes, text, children), other = was, now
+    where = dict(attributes).get("name") or tag
+    if tag != other[0] or attributes != other[1] or text != other[2]:
+        return where
+    pairs = [(a, b) for a, b in zip(children, other[3]) if a != b]
+    return _difference(*pairs[0]) if pairs else f"what {where} holds"
+
+
+def _plain_end(e: ET.Element) -> bool:
+    return local(e.tag) == "endEvent" and not e.get("name") and not any(local(c.tag).endswith("Definition") for c in e)
+
+
+def _still_joined(a: str, b: str, what: tuple, old: dict, new: dict, now: dict) -> bool:
+    """Whether ``a`` still goes on to ``b``: over a new gateway that only sits in between, or to an end without a name that was built anew."""
+    seen, queue = set(), [y for (x, y), w in now.items() if x == a and w == what]
+    while queue:
+        at = queue.pop()
+        if at == b or (_plain_end(old[b]) and at in new and _plain_end(new[at])):
+            return True
+        if at in seen or at in old or not local(new[at].tag).endswith("Gateway"):
+            continue
+        seen.add(at)
+        queue += [y for x, y in now if x == at]
+    return False
+
+
 def touched(before: ET.Element, after: ET.Element, allowed: Allowed) -> list[str]:
     """Everything that changed although the request doesn't name it."""
     faults = []
@@ -105,6 +133,8 @@ def touched(before: ET.Element, after: ET.Element, allowed: Allowed) -> list[str
         if i in allowed.gone:
             continue
         if i not in new:
+            if _plain_end(e) and any(n not in old and _plain_end(x) for n, x in new.items()):
+                continue  # the lines below say whether every way that ended here still ends
             faults.append(f"{called(e)} is gone")
             continue
         was, now = view(e), view(new[i])
@@ -114,12 +144,14 @@ def touched(before: ET.Element, after: ET.Element, allowed: Allowed) -> list[str
                 continue
             was, now = undo(was), undo(now)
         if was != now:
-            faults.append(f"{called(e)} is set up differently")
+            faults.append(f"{called(e)} is set up differently: {_difference(was, now)}")
     was, now = lines(before), lines(after)
     for (a, b), what in was.items():
         if (a, b) in allowed.cut or {a, b} & allowed.gone:
             continue
         if (a, b) not in now:
+            if _still_joined(a, b, what, old, new, now):
+                continue
             faults.append(f"the line from {called(old[a])} to {called(old[b])} is gone")
         elif now[a, b] != what:
             faults.append(f"the line from {called(old[a])} to {called(old[b])} has another name or condition")

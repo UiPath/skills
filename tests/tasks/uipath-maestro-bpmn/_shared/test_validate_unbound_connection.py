@@ -159,3 +159,28 @@ def test_a_failure_says_its_error_however_many_warnings_follow() -> None:
     warning = "  - [warning] [bpmn:sendTask#a] " + "sendTask has no uipath:activity payload. " * 60
     said = validate_bpmn._errors_first(_payload(MISSING_BINDING, warning))
     assert said.startswith(MISSING_BINDING.strip()[:60]) and said.endswith("}")
+
+
+# --- --as-before: a change to a process whose connections live in another tenant ---
+OTHER = MISSING_BINDING.replace("[listTasks]", "[tellTeam]")
+
+
+@pytest.mark.parametrize("found, default, ok", [
+    ([OTHER], "", True),
+    ([OTHER, MISSING_BINDING], "placeholder", True),
+    ([OTHER, MISSING_BINDING], "6f1c9a52-3d47-4e6b-9f21-0a5b7c8d9e10", False),
+    ([OTHER, MISSING_BINDING.replace("MISSING_BINDING", "NO_WAY_OUT")], "placeholder", False),
+])  # fmt: skip
+def test_errors_of_the_original_are_accepted(tmp_path, monkeypatch, found, default, ok):
+    (tmp_path / "work").mkdir()
+    before, after = tmp_path / "Before.bpmn", tmp_path / "work" / "Process.bpmn"
+    for path in (before, after):
+        path.write_text(BPMN.format(default=default, connector="uipath-uipath-http"))
+    monkeypatch.chdir(tmp_path / "work")
+
+    def run(command, **_):
+        lines = [OTHER] if command[4] == str(before) else found
+        return validate_bpmn.subprocess.CompletedProcess(command, 1, _payload(*lines), "")
+
+    monkeypatch.setattr(validate_bpmn.subprocess, "run", run)
+    assert (validate_bpmn.main(["--accept-unbound-connection", "any", "--as-before", str(before)]) == 0) is ok

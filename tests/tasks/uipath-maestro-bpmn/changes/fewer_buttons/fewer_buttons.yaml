@@ -83,7 +83,7 @@ success_criteria:
 
   - type: run_command
     description: "The finished process validates; a connection nobody chose may stay open"
-    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py --accept-unbound-connection any"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py --accept-unbound-connection any --as-before $REFERENCE_DIR/changes/_processes/SupplierOnboarding/SupplierOnboarding/SupplierOnboarding.bpmn"
     timeout: 180
     expected_exit_code: 0
     weight: 3.0

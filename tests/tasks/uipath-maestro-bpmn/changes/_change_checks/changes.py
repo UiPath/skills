@@ -267,7 +267,7 @@ CHANGES: dict[str, tuple[str, Allowed, Callable[[ET.Element, ET.Element], Needs]
         ("checkIsAccept", RECORD), (RECORD, "collectCertificate_end"),
     })), deadlines),
     "at_once": (FREIGHT, Allowed(cut=_pairs(F, "register>photos", "photos>carrier", "carrier>assess")), at_once),
-    "more_proof": (FREIGHT, Allowed(cut=_pairs(F, "tell>down", "carrier>assess")), more_proof),
+    "more_proof": (FREIGHT, Allowed(cut=_pairs(F, "tell>down", "carrier>assess", "assess>gw", "gw>tell"), joined=_pairs(F, "gw>down")), more_proof),
     "drop_and_move": (FREIGHT, Allowed(
         gone=frozenset({F["survey"]}), cut=_pairs(F, "gw>rules", "warehouse>archive"), joined=_pairs(F, "gw>warehouse", "warehouse>rules", "settled>archive"),
     ), drop_and_move),
