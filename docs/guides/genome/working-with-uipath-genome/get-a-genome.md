@@ -13,6 +13,7 @@ Say what you have, and the agent writes the genome with `uipath-planner`, checks
 | A PDD or another process document | "Design a solution from `<document>`" | Asks whether to decide on its own or pause at checkpoints for your review, and where the automation will run. Writes a solution design (SDD) and stops there. Ask for the genome when the design is agreed: "Write the genome", or ask to build it |
 | A solution design already agreed | "Write a genome from `<sdd>`" | Writes the genome of that design and names the SDD in it |
 | An idea, an SOP or a transcript | "Write a genome for `<idea>`" | Offers to interview you first on what decides the design (the product, the scope); declined, it asks one round of questions on the largest gaps |
+| An idea, an SOP or a transcript, to be built right away | "Write a genome for `<idea>`, then build it" | Asks its questions in one message, writes a light genome for you to approve, and builds it ([Straight on to the build](#straight-on-to-the-build)) |
 | An automation you run | "Extract a genome from `<folder>`" | Reads every file and asks only for what sits beside the source. [Existing automations](existing-automations.md) covers what it asks and what an extracted genome adds |
 | A UiPath project to refactor | "Refactor `<folder>`" | Extracts the genome with your refactor answers in it, waits for your edits, then builds |
 | A product to try, with no process of your own | "Propose a demo scenario with `<product>`" | Asks which products to exercise and which systems are within reach, then offers up to three scenarios to pick from |
@@ -34,10 +35,20 @@ It writes down what it does not ask: a value becomes a Configuration Question wi
 - **An SDD beside it,** in two cases: you designed from a document (the SDD came first), or you asked for one, in the request ("… and write the SDD") or afterwards ("Write the SDD for `<name>-genome.md`"). It holds the same automation in the solution-design form people review, and ends with every question still open, each with the role that answers it.
 - **Without an SDD,** the genome holds the questions, and "Interview me on the open questions" asks them.
 
+## Straight on to the build
+
+When you ask for a new automation and its build in one request, the agent writes a light genome. It holds every step and rule in the words of the people who do the work, and leaves how a step is carried out on a screen to the build. One genome covers the whole automation, also when it takes several projects or UiPath products.
+
+1. **All questions come in one message,** once the agent has looked at your files and at the applications you let it open. They take the place of the interview and of the build's own questions.
+2. **You approve the genome from one message.** It names the projects, what the automation will do in the cases you did not mention, and what the agent decided itself. Nothing is built before your yes.
+3. **The build follows on your yes.** Afterwards the agent updates the genome to describe the finished automation, and offers to write the full genome from it, for whoever maintains it.
+
+You get the full genome instead, which the other pages describe, when nothing is to be built yet or when you ask for every step to be written down before the build. Choose it when other people have to review the steps first.
+
 ## How the run ends
 
 The closing message names the files, counts the open questions by kind and by who answers them, says how many must be answered before the build, and tells you how to answer them: the interview, or an SDD for the people who are not in the session. An extraction offers the interview there and then. It then asks "Want to adjust anything?".
 
-> **Common mistake.** Asking for the genome and the build in one request when you have not seen the genome yet. Add "Do not build anything in this run" to the first request, review, then build.
+> **Common mistake.** Asking for the genome and the build in one request when other people have to review the genome first. Add "Do not build anything in this run" to the first request, let them review it, then build.
 
 Next: [Review the genome](review-the-genome.md).
