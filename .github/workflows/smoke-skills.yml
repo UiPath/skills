@@ -463,7 +463,7 @@ jobs:
       #
       # Reuse the same ROPC helper as the nightly workflow. It writes the
       # standard ~/.uipath/.auth file. The smoke experiment mounts it read-only
-      # and each Docker sandbox copies it to its own /.uipath
+      # and each Docker sandbox copies it to its own $HOME/.uipath
       # (tests/docker/seed-uipath-auth.sh).
       - name: Mint UiPath Alpha bot token (ROPC)
         env:
@@ -493,9 +493,13 @@ jobs:
 
           # Fail once at setup, with a direct error, rather than letting every
           # guardrail task discover an unusable auth context independently.
-          # Same mount, capabilities and seeding as a task container.
+          # Same mount, capabilities, HOME and seeding as a task container:
+          # coder-eval forwards the runner's HOME, and the seed copies the login
+          # into $HOME/.uipath. The image's own HOME (/root) already holds a
+          # .uipath from the image build, which the seed refuses to overwrite.
           docker run --rm \
             --cap-drop DAC_OVERRIDE --cap-drop DAC_READ_SEARCH \
+            -e HOME \
             -v "$HOME/.uipath:/.uipath-host:ro" \
             --entrypoint /bin/sh \
             skills-image:latest -lc '
