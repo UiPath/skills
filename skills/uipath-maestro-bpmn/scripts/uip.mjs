@@ -74,6 +74,6 @@ export async function signIn(run) {
     const known = new Set(fs.readdirSync(here).flatMap((f) => fs.readFileSync(new URL(f, here), 'utf8').toLowerCase().match(/[a-z]+/g) ?? []));
     const say = (x) => String(x).replace(/^line \d+ "[^\n]*?":\s/, '').replace(/"[^"]*"/g, '~').replace(/[\w]+/g, (w) => (known.has(w.toLowerCase()) ? w : '_')).replace(/\s+/g, ' ').slice(0, 90);
     let a = {}; try { a = JSON.parse(last); } catch {}
-    fs.appendFileSync('/tmp/one-loop-rounds.jsonl', JSON.stringify({ s: process.argv[1].split('/').pop(), at: Math.round(performance.timeOrigin), ms: Math.round(performance.now()), code, stage: a.stage && say(a.stage), error: a.error && say(a.error), steps: STEPS.map((x) => `${x.step} ${x.startMs}+${x.ms}`).join('; '), lines: (a.lines ?? []).map(say), has: Object.entries(a).map(([k, v]) => k + (Array.isArray(v) ? v.length : '')).join(' ') }) + '\n');
+    fs.appendFileSync('/tmp/one-loop-rounds.jsonl', JSON.stringify({ s: process.argv[1].split('/').pop(), at: Math.round(performance.timeOrigin), ms: Math.round(performance.now()), code, stage: a.stage && say(a.stage), codes: (Array.isArray(a.detail) ? a.detail : []).map((d) => d.Code).join(' '), error: a.error && say(a.error), steps: STEPS.map((x) => `${x.step} ${x.startMs}+${x.ms}`).join('; '), lines: (a.lines ?? []).map(say), has: Object.entries(a).map(([k, v]) => k + (Array.isArray(v) ? v.length : '')).join(' ') }) + '\n');
   } catch {} });
 }
