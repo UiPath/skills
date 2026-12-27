@@ -4,7 +4,7 @@ import { stepLine, startLine, endLine, boundaryCall, eventSubProcessOpts, raceAr
 import { ended, drops, all, flat } from './elements.mjs';
 import { condition, latin, says, short, valueReads } from './outline.mjs';
 import { days, language, opposite, words } from './language.mjs';
-import { done, eachItem, isForm, lands, reads, setsOf } from './plan.mjs';
+import { done, eachItem, isForm, isScript, lands, reads, setsOf } from './plan.mjs';
 
 // Rewrites, before anything is written, the two places where a sub-process changes what an end does.
 // 1. A parallel join waits for every branch, so a branch where one path ends early runs as a sub-process: that path ends
@@ -152,7 +152,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   if (ir.spelled?.size) for (const s of all(ir)) if (['set', 'loop'].includes(s.t) || s.script) s.label = s.label.replace(/[A-Za-z_]\w*/g, (w) => ir.spelled.get(w) ?? (/^[A-Z]/.test(w) ? cap(ir.spelled.get(w[0].toLowerCase() + w.slice(1)) ?? w) : w));
   if (ir.spelled?.size) for (const s of all(ir)) for (const x of [s, ...(s.arms ?? [])]) if (x.says) x.says = x.says.replace(/[A-Za-z_]\w*/g, (w) => ir.spelled.get(w) ?? w);
   collect(ir);
-  const inTurn = (s) => { s.sequential = true; if (flat(s.steps).some((k) => k.t === 'race' || (k.t === 'task' && (isForm(k) || k.timer)))) (ir.maybeEmpty ??= []).push(`${s.label}: one after another, since each needs what the ones before it gave, so all wait while one is open`); };
+  const inTurn = (s) => { const own = flat(s.steps); s.sequential = true; if (own.some((k) => k.t === 'race' || (k.t === 'task' && (isForm(k) || k.timer)))) (ir.maybeEmpty ??= []).push(`${s.label}: one after another, since each needs what the ones before it gave, so all wait while one is open`); else if (own.some((k) => k.t === 'task' && !isScript(k) && k.el?.id && !k.el.id.startsWith('bpmn:'))) (ir.maybeEmpty ??= []).push(`${s.label}: one after another, so that what they add up comes out right. When the user asked for all at the same time, tell them`); };
   // what is left counts on what the items before it gave, so the items take turns
   for (const s of all(ir)) if (s.t === 'loop' && flat(s.steps).some((k) => k.t === 'set' && k.values[0].value.own)) inTurn(s);
   for (const h of ir.anywhere) if (!h.interrupting) raise(h.steps); // it runs beside the process, in its own scope

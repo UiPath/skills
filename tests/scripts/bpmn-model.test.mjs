@@ -2500,6 +2500,18 @@ test("\"on reject:\" under a person's step is their button, not a message nobody
   assert.match(String(near(`    on reject:\n      A ${T}\n    on rejected:\n      B ${T}\n`).errors), /which button this is for is not certain/, "two ways for one button never leave another button to the last of them");
 });
 
+test("a type with a note is a field to fill in, not buttons", () => {
+  const s = build(`when run starts [bpmn:StartEvent]:\n  juror scores it [Actions.HITL]\n    ask score (integer, 1 to 10), remark (text, optional), cost (number, in euros), size from 1 to 5, way (text, file)\n  if score > 5:\n    A ${T}\n  end: done\n    return remark, cost, size, way`, EVERY);
+  assert.equal(s.errors, undefined, String(s.errors));
+  for (const [id, type] of [["score", "number"], ["remark", "string"], ["cost", "number"], ["size", "number"]]) assert.match(s.source, new RegExp(`"id":"${id}","label":"\\w+","type":"${type}","direction":"output"`), id);
+  assert.match(s.source, /outcomes: \["text","file"\]/, "two things to pick from are still buttons");
+});
+
+test("a loop in which systems add up takes turns, and says so", () => {
+  const s = build(`when run starts [bpmn:StartEvent]:\n  take shops (list)\n  quotes = []\n  for each shop in shops:\n    quote = get quote [Orchestrator.StartJob]\n    quotes = quotes + quote\n  end: done\n    return quotes`, { Entries: [...EVERY.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")])] });
+  assert.match(s.source, /sequential: true/); assert.ok(s.ir.openValues.some((x) => /one after another, so that what they add up comes out right/.test(x)));
+});
+
 test("something added to a list is one more in it", () => {
   const s = (each) => build(`when run starts [bpmn:StartEvent]:\n  take xs (list)\n  found = []\n  sum = 0\n  for each x in xs${each}:\n    clerk checks it [Actions.HITL]\n    found = found + x\n    sum = sum + x.pay\n    names = names + x.name\n`.replace("  sum = 0", "  sum = 0\n  names = []"), EVERY).source;
   assert.match(s(", one at a time"), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), iterator\[0\]\.item\]"/); assert.match(s(", one at a time"), /"sum": "=js:\(vars\.sum \|\| 0\) \+ iterator\[0\]\.item\.pay"/);
