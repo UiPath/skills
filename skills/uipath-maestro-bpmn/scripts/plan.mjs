@@ -10,7 +10,7 @@ export const isForm = (s) => typeOf(s) === 'Actions.HITL', isScript = (s) => typ
 // True when a step that needs no resource has its content: code, or a request.
 export const done = (s) => (isScript(s) && !!s.script) || (isHttp(s) && !!s.values?.some((x) => x.name === 'url'));
 // Every variable a step sets.
-export const setsOf = (s) => [...new Set([s.out, ...(s.sets ?? []).map((x) => x.name), ...(s.gives ?? []).map((x) => x.to), ...(s.asks ?? [])].filter(Boolean))];
+export const setsOf = (s) => [...new Set([s.out, ...(s.sets ?? []).map((x) => x.name), ...(s.asks ?? [])].filter(Boolean))];
 // Where each result of a step goes: { name, base, from, type }; `from` null is the whole result.
 export function lands(s) {
   // what an open step will give isn't known, so its result is looked for under the name the process keeps it by
@@ -92,6 +92,11 @@ export function misread(ir, held = new Map()) {
   const APP = /\p{Lu}|\b(e-?mails?|mails?|correo|courriel|inbox|mailbox|messages?|chat|channel|sms|files?|folder|drive|documents?|upload\w*|tickets?|issues?|cases?|records?|rows?|sheet|spreadsheet|calendar|events?|opportunity|leads?|contacts?|pull request|commit|app|crm|erp)\b/u;
   const OWN = /\b(?:(?:from|in|on|through|via) (?:the|our|a) (?:[\p{Ll}-]+ )?(?:app|site|page|shop)|(?:contact|web|online|website) form|web ?site|web ?shop|portal)\b/u, by = (s) => s.trigger?.replace(/^./u, (c) => (/^\p{Lu}\p{Ll}/u.test(s.trigger) ? c.toLowerCase() : c)) ?? s.label.replace(/^./u, (c) => c.toLowerCase());
   for (const s of ir.starts) if (s.pin === 'Intsvc.EventTrigger' && (!APP.test(s.trigger ?? by(s)) || (OWN.test(by(s)) && !/\p{Lu}/u.test(by(s))))) errors.push(`line ${s.n} "${s.src}": this waits for an event of an app, and names none. When it comes from the company's own website, portal, app or form, end the line with [bpmn:StartEvent]; when an app reports it, name that app in this line, or say "in an app" when it isn't chosen yet`);
+  // a loop that counts takes its items one at a time, so what one of them waits for holds up all the others: said, not done in silence
+  for (const s of every) if (s.t === 'loop' && !s.sequential) {
+    const inside = flat(s.steps), adds = inside.find((k) => k.t === 'set' && k.values?.[0]?.value?.own), waits = inside.find((k) => k.t === 'race' || (k.t === 'task' && (isForm(k) || /^bpmn:(UserTask|ReceiveTask|IntermediateCatchEvent)|WaitForEvent|ReceiveMessage/.test(k.el?.id ?? ''))));
+    if (adds && waits) errors.push(`line ${s.n} "${s.src}": "${adds.src}" (line ${adds.n}) needs the items one at a time, and then all the others wait while "${waits.label ?? waits.src}" (line ${waits.n}) is open for one. When they should go on, take that line out, have a step in the loop record each item's result where the request keeps such data, and add them up in a step after the loop, from what was recorded. When one after another is right, end this line with ", one at a time:"`);
+  }
   given(ir, every);
   buttons(ir, every, new Set(reads(ir).map((x) => x.split('.')[0])));
   absent(every);
@@ -138,7 +143,7 @@ export function misread(ir, held = new Map()) {
     return own;
   });
   const asked = new Map(every.filter(isForm).flatMap((s) => (s.asks ?? []).map((n) => [n, s.out ?? s.label])));
-  const value = (x, v) => { if (v.name) v.name = typed(x, read(v.name)); if (v.js) v.js = v.js.replace(/\bvars\.([\w.]+)/g, (_, n) => `vars.${typed(x, read(n))}`); v.parts?.forEach((p) => p.name && value(x, p)); };
+  const value = (x, v) => { for (const k of ['name', 'js']) if (v[k]) v[k] = typed(x, read(v[k])); v.parts?.forEach((p) => p.name && value(x, p)); };
   // a plain name something else reads is a value the start brings
   const known = new Set(reads(ir, [], false));
   for (const s of every) {
@@ -273,10 +278,7 @@ function asText(ir, every, held) {
   for (const s of [...words, ...phrases].filter((w) => w.values[0].value.lit && !held.has(w.out))) {
     const setters = every.filter((k) => setsOf(k).includes(s.out)), texts = setters.map((k) => (k.t === 'set' ? k.values[0].value.lit : undefined));
     const against = compared(every, s.out);
-    // "accepted = reply" under "on message reply": the word names what came in, and the process does not hold that
-    const near = every.find((k) => (k.event || k.arms?.some((a) => a.event)) && [k, ...(k.arms ?? [])].some((e) => e.event && flat(e.steps ?? []).includes(s) && e.event.toLowerCase().split(/[^\p{L}]+/u).includes(s.values[0].value.lit.toLowerCase())));
-    if (near && against.length && !asked(s)) errors.push(`line ${s.n} "${s.src}": the process does not hold "${s.values[0].value.lit}", so this would only keep that word, and no check on "${s.out}" would see what was answered. Keep what the event brings with "<name> <- <its result>", or add a step that reads it; for a text, put it in quotes`);
-    else if (against.length && texts.every((t) => typeof t === 'string' && !against.includes(t.toLowerCase()))) errors.push(`line ${s.n} "${s.src}": "${s.out}" would only ever hold the text "${s.values[0].value.lit}", which nothing asks for. For work that gives ${s.out}, end the line with the element that does it; for a text, put it in quotes`);
+    if (against.length && texts.every((t) => typeof t === 'string' && !against.includes(t.toLowerCase()))) errors.push(`line ${s.n} "${s.src}": "${s.out}" would only ever hold the text "${s.values[0].value.lit}", which nothing asks for. For work that gives ${s.out}, end the line with the element that does it; for a text, put it in quotes`);
     else if (!read.has(s.out) || (s.phrase && !asked(s))) (ir.justText ??= []).push(`"${s.src}" only keeps the text "${s.values[0].value.lit}". When it is work to do, end the line with the element that does it`);
   }
   return errors;
@@ -291,18 +293,17 @@ function shown(ir) {
   const types = new Map([...(ir.typed ?? []), ...ir.starts.flatMap((s) => s.takes.map((x) => [x.name, x.type]))]);
   // next to private data only what is surely one value is shown: what a step or a loop gives may hold the rest of the record
   const flat_ = new Set([...takes(ir), ...all(ir).filter((s) => s.t === 'task' && isForm(s)).flatMap((s) => s.asks ?? [])]);
-  const walk = (list, before, added = []) => {
+  const walk = (list, before) => {
     const has = [...before], add = (names) => { for (const n of names) if (!has.includes(n)) has.push(n); };
     for (const s of list) {
       if (s.t === 'task' && isForm(s) && !s.uses && !s.shows?.length && !s.values?.length) {
-        const own = setsOf(s), free = has.filter((n) => !added.includes(n) && !own.includes(n) && !own.includes(n.split('.')[0]) && n !== 'error' && !PRIVATE.test(spacedOut(n))), hidden = has.some((n) => PRIVATE.test(spacedOut(n))), plain = free.filter((n) => (!hidden || flat_.has(n)) && !/^(list|array|object)$/.test(types.get(n) ?? '')), all_ = plain.length || hidden ? plain : free;
+        const own = setsOf(s), free = has.filter((n) => !own.includes(n) && !own.includes(n.split('.')[0]) && n !== 'error' && !PRIVATE.test(spacedOut(n))), hidden = has.some((n) => PRIVATE.test(spacedOut(n))), plain = free.filter((n) => (!hidden || flat_.has(n)) && !/^(list|array|object)$/.test(types.get(n) ?? '')), all_ = plain.length || hidden ? plain : free;
         if (all_.length) s.shows = all_.length > 8 ? [...all_.slice(0, 5), ...all_.slice(-3)] : all_;
         if (all_.length) (ir.shown ??= []).push({ step: s.label, shows: s.shows });
         else { const kept = has.filter((n) => !own.includes(n.split('.')[0]) && n !== 'error'); if (kept.length) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): shows nothing, since the process only holds ${kept.join(', ')}, which not everybody may see. When this person may, add "show ${kept[0]}" under it`); }
       }
-      // what the items add up is not shown to the person who works on one of them
-      if (s.steps) { const sums = s.t === 'loop' ? [...added, ...flat(s.steps).filter((k) => k.t === 'set' && k.values?.[0]?.value?.own).map((k) => k.out)] : added, inside = s.t === 'loop' && s.item ? [...has, s.item] : has, out = walk(s.steps, inside, sums); if (s.t !== 'loop') add(out); }
-      for (const l of [...(s.branches ?? []), ...[...(s.arms ?? []), ...(s.handlers ?? [])].map((a) => a.steps)]) l && walk(l, has, added);
+      if (s.steps) { const inside = s.t === 'loop' && s.item ? [...has, s.item] : has, out = walk(s.steps, inside); if (s.t !== 'loop') add(out); }
+      for (const l of [...(s.branches ?? []), ...[...(s.arms ?? []), ...(s.handlers ?? [])].map((a) => a.steps)]) l && walk(l, has);
       add(s.t === 'loop' ? setsOf(s) : flat([s]).flatMap(setsOf));
     }
     return has;
@@ -344,12 +345,8 @@ function judged(ir) {
   });
   for (const s of all(ir)) for (const a of s.arms ?? []) { const n = /\s+contains\s/i.test(a.text ?? '') && WRITTEN.exec(a.text)?.[1]; if (n) (ir.maybeEmpty ??= []).push(`"${a.src}" (line ${a.n}): looks for words in "${n}", which somebody wrote. When it has to know what they mean, a step before it reads it and gives the answer, such as an agent; when the request itself names the words, leave it`); }
   // nor does what they wrote come with a yes or no: "reply.wantsChanges is true"
-  const waits = [...all(ir), ...all(ir).flatMap((s) => (s.t === 'race' ? s.arms : []))].filter((s) => /^Intsvc\.WaitForEvent/.test(s.pin ?? '') && /\b(writes?|wrote|repl(?:y|ies)|answers?|responds?|response|e-?mails?|messages?)\b/i.test(s.label ?? s.event ?? '')), given_ = new Set(all(ir).flatMap(setsOf));
-  const texts = new Set([...waits.map((s) => s.out), ...(waits.length ? ['reply', 'answer', 'response'].filter((n) => !given_.has(n)) : [])].filter(Boolean)), kept = new Map(all(ir).filter((s) => s.t === 'set' && texts.has(s.values[0].value.name?.split('.')[0])).map((s) => [s.out, s.values[0].value.name]));
-  const claims = all(ir).flatMap((s) => [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else'), ...(s.until ? [{ text: s.until, ...s.untilAt }] : [])]).flatMap((a) => {
-    const p = condition(a.text)?.parts?.find((x) => { const n = kept.get(x.lhs) ?? x.lhs; return n && texts.has(n.split('.')[0]) && (/^(true|false)$/.test(x.rhs) || (!n.includes('.') && /^[=!]=$/.test(x.op) && x.rhs[0] === '"')); });
-    return p ? [`line ${a.n} "${a.src}": what comes back is text somebody wrote, and holds no "${kept.get(p.lhs) ?? (p.rhs[0] === '"' ? JSON.parse(p.rhs) : p.lhs)}". Add a step before this that reads it and gives the answer, such as an agent, and ask for that answer here`] : [];
-  });
+  const texts = new Set(all(ir).filter((s) => s.out && /^Intsvc\.WaitForEvent/.test(s.pin ?? '') && /\b(writes?|wrote|repl(?:y|ies)|answers?|responds?|response|e-?mails?|messages?)\b/i.test(s.label)).map((s) => s.out));
+  const claims = all(ir).flatMap((s) => [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else'), ...(s.until ? [{ text: s.until, ...s.untilAt }] : [])]).flatMap((a) => { const p = condition(a.text)?.parts?.find((x) => x.lhs && /^(true|false)$/.test(x.rhs) && texts.has(x.lhs.split('.')[0])); return p ? [`line ${a.n} "${a.src}": what comes back is text somebody wrote, and holds no "${p.lhs}". Add a step before this that reads it and gives the answer, such as an agent, and ask for that answer here`] : []; });
   const wrote = (n) => ir.events?.has(n.split('.')[0]) && /(reply|message|body|text|content|answer|response|comment)s?$/i.test(n);
   const read = [...sought, ...claims, ...all(ir).flatMap((s) => (s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').flatMap((a) => { const p = condition(a.text)?.parts?.find((x) => x.lhs && /^[=!]=$/.test(x.op) && x.rhs[0] === '"' && (wrote(x.lhs) || (ir.events?.has(x.lhs.split('.')[0]) && x.rhs.trim().split(/\s+/).length > 2))); return p ? [`line ${a.n} "${a.src}": "${p.lhs}" is what somebody wrote, which never equals fixed words. Add a step before this that reads it and keeps its answer, such as an agent, and ask for that answer here`] : []; }))];
   if (all(ir).some((s) => setsOf(s).includes('error')) || takes(ir).includes('error')) return read;
@@ -426,15 +423,12 @@ function goesOn(ir) {
 function whole(ir, every) {
   const errors = [], used = reads(ir);
   for (const s of every) {
-    // what is read from a document is all its fields, never one word, and a document that can't be read fails the step
-    const word = typeOf(s) === 'IXP.Extraction' && s.out && !s.sets?.some((x) => x.name === s.out) && compared(every, s.out)[0];
-    if (word) errors.push(`line ${s.n} "${s.src}": "${s.out}" is every field of the document, so comparing it with "${word}" never holds. Compare a field of it, as ${s.out}.<field>; what happens when it can't be read goes under this step, as "on error:"`);
     const has = s.script && s.out && every.filter((k) => setsOf(k).includes(s.out)).length === 1 ? gives(s.script) : null;
     if (!has || s.sets?.some((x) => x.name === s.out)) continue;
     const at = `line ${s.n} "${s.src}"`, list_ = [...has].join(', '), dotted = used.filter((n) => n.startsWith(`${s.out}.`)).map((n) => n.split('.')[1]);
-    const asked = every.flatMap((k) => [...(k.arms ?? []).map((a) => a.text), k.until]).some((t) => { const c = t && condition(t); return c?.js ? new RegExp(`\\bvars\\.${s.out}\\s*(?:[=!]==?|[<>]=?)(?!\\s*(?:null|undefined)\\b)`).test(c.js) : c?.parts?.some((p) => p.lhs === s.out && p.rhs !== 'null'); });
-    if (asked && has.has(s.out) && !dotted.length) { (s.sets ??= []).push({ name: s.out, from: s.out, n: s.n, src: s.src }); continue; }
-    if (asked) errors.push(`${at}: "${s.out}" is all its code gives (${list_}), so comparing it with one value never holds. Compare a field of it: ${s.out}.${has.has(s.out) ? s.out : [...has][0]}`);
+    const compared = every.flatMap((k) => [...(k.arms ?? []).map((a) => a.text), k.until]).some((t) => { const c = t && condition(t); return c?.js ? new RegExp(`\\bvars\\.${s.out}\\s*(?:[=!]==?|[<>]=?)(?!\\s*(?:null|undefined)\\b)`).test(c.js) : c?.parts?.some((p) => p.lhs === s.out && p.rhs !== 'null'); });
+    if (compared && has.has(s.out) && !dotted.length) { (s.sets ??= []).push({ name: s.out, from: s.out, n: s.n, src: s.src }); continue; }
+    if (compared) errors.push(`${at}: "${s.out}" is all its code gives (${list_}), so comparing it with one value never holds. Compare a field of it: ${s.out}.${has.has(s.out) ? s.out : [...has][0]}`);
     const none = [...new Set(dotted)].filter((f) => !has.has(f));
     if (none.length) errors.push(`${at}: its code gives no "${none.join('", "')}"; it gives ${list_}`);
   }
@@ -467,13 +461,10 @@ function unread(ir, every, held) {
   const local = language(every.filter((s) => s.t === 'task' && s.label).map((s) => s.label));
   for (const s of every) if (/^bpmn:(Service|Send)Task$/.test(s.pin ?? '')) { const x = /\b[A-Z][a-z]+[A-Z]\w*/.exec(s.label)?.[0] ?? (local === 'de' ? null : /(?<=\S\s)\p{Lu}\p{Ll}{2,}\p{L}*/u.exec(s.label)?.[0]); if (x) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): when ${x} is an app or a system, end the line with [Intsvc.ActivityExecution], and when it is a robot with [Orchestrator.StartJob], also when the user connects it later; else leave it`); }
   // "end" on one of the ways through a group ends the group alone, and the steps after it still run
-  const leaves = (list, after) => list.forEach((s, i) => {
-    const next = list[i + 1] ?? after, inner = s.t === 'loop' || s.t === 'repeat' ? undefined : next;
-    for (const l of [s.steps, ...(s.branches ?? []), ...(s.arms ?? []).map((a) => a.steps), ...(s.handlers ?? []).map((h) => h.steps)]) if (l) leaves(l, inner);
-    if (s.t !== 'block' || !next || next.t === 'end') return;
+  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
+    const next = list[i + 1]; if (s.t !== 'block' || !next || next.t === 'end') return;
     for (const k of flat(s.steps)) if (k.t === 'end' && k !== s.steps.at(-1) && k.pin === 'bpmn:EndEvent' && !k.error && k.label !== 'Done') (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only the group, and the process goes on with "${short(next.label ?? next.src ?? 'the next step')}". When everything ends here, write "stop everything"; when it goes on, leave it`);
   });
-  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere]) leaves(list);
   // a way out of a person's answer that only ends, while another one does something
   const answers = new Set(every.filter((s) => s.el?.id?.startsWith('Actions.HITL') && s.out).map((s) => s.out)), ends = (list) => list.every((s) => s.t === 'end' && s.el?.id === 'bpmn:EndEvent' && !s.error);
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {

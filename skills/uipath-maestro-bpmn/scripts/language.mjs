@@ -24,8 +24,6 @@ const SIGNS = {
   it: { small: 'il lo gli di che della delle del dei una con al alla è per la un nel da i', work: 'cliente ordine fattura richiesta inviare invia controllare controlla approvare approva approvato approvata rifiutare rifiuta rifiutato rifiutata creare crea registrare registra ricevere riceve responsabile dipendente pagare attendere avvisare avvisa aggiungi aggiungere prenota prenotazione conferma verificare verifica sede ferie', own: /[ìò]|\p{L}{3}(zione|zioni|mento|tà)$/u, shared: /[àèùé]/u },
   nl: { small: 'het een van voor met niet naar bij wordt en de om door uit aan als dan te op', work: 'klant klanten factuur bestelling aanvraag aanvrager stuur stuurt sturen controleer controleert controleren verwerk verwerken betaal betalen betaling goedkeuren goedgekeurd keurt goedkeuring afwijzen afgewezen afgekeurd maak maken ontvangen ontvangt melden meldt mail vult schrijft medewerker leidinggevende wachten bevestiging bevestig uitslag advies bekijkt boek', own: /ij|\p{L}{3}(heid|lijk|ering|aar)$/u },
   ja: { small: '', work: '', own: /[\u3040-\u30ff\u4e00-\u9fff]/u },
-  // letters none of these are written with: another language, such as Polish or Greek, so the scripts add English words
-  other: { small: '', work: '', own: /[^\u0000-\u00ffœŒ\u2010-\u2027\u3000-\u9fff\uff00-\uffef]/u },
 };
 for (const s of Object.values(SIGNS)) for (const k of ['small', 'work']) s[k] = new Set(s[k].split(' '));
 
@@ -34,7 +32,7 @@ const wordsIn = (texts) => texts.join(' ').replace(/(?<!\p{L})(l|d|qu|n|s)['’]
 const signsIn = (said, s) => said.reduce((n, w) => n + (s.small.has(w) || s.own?.test(w) ? 2 : s.work.has(w) || s.shared?.test(w) ? 1 : 0), 0);
 export function language(texts) {
   const said = wordsIn(texts), [best, n] = Object.entries(SIGNS).map(([k, s]) => [k, signsIn(said, s)]).sort((a, b) => b[1] - a[1])[0];
-  return n >= 2 && n > signsIn(said, SIGNS.en) && best !== 'other' ? best : 'en';
+  return n >= 2 && n > signsIn(said, SIGNS.en) ? best : 'en';
 }
 // How people say that a process has to stay on their computer.
 const LOCAL = {

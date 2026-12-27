@@ -25,7 +25,7 @@ import { parse, short, tree } from './outline.mjs';
 import { done, misread, placeholders, plan, returning, toAssign, uncaught } from './plan.mjs';
 import { earlier } from './record.mjs';
 import { cycle, schedule, unreadable, untimed } from './times.mjs';
-import { fail, fingerprint, now, options, runner, signIn, step, timing } from './uip.mjs';
+import { fail, fingerprint, now, options, PATH_DIRS, runner, signIn, step, timing } from './uip.mjs';
 
 const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
@@ -156,9 +156,16 @@ async function look() {
 // The steps connecting has to give a resource, with the action asked for where this uip's list did not offer it.
 const asked = () => new Map([...ir.starts, ...all(ir)].filter((n) => n.asked).map((n) => [short(n.label ?? n.event), n.asked]));
 const needed = () => { const a = asked(); return ir.unbound.map((n) => ({ ...n, ...(a.has(n.step) ? { asked: a.get(n.step) } : {}) })); };
-// The names the engine keeps for itself. One that is not here yet comes back from validate as RESERVED_VARIABLE_NAME: the
-// variable gets another name and the process is built once more.
-const reserved = new Set('bindings datafabric outputs result this vars iterator metadata orchestrator instanceglobals runtime senderinfo'.split(' '));
+// The engine's reserved expression names, from the builder SDK the CLI compiles with (workspace copy first, then the
+// global one beside a PATH directory). Read as text: a workspace's code is never run for a list of names.
+// Not found: a RESERVED_VARIABLE_NAME from validate renames the variable and builds once more.
+const reserved = new Set();
+{
+  const file = 'node_modules/@uipath/maestro-builder-sdk/dist/bpmn/expression-namespaces.js';
+  const f = [out, ...PATH_DIRS.flatMap((d) => [d, join(d, '..', 'lib')])].map((d) => join(d, file)).find((x) => existsSync(x));
+  const list = f && /EXPRESSION_NAMESPACES\s*=[^[]*\[([^\]]*)\]/.exec(readFileSync(f, 'utf8'))?.[1];
+  for (const m of (list ?? '').matchAll(/['"]([A-Za-z_$][\w$]*)['"]/g)) reserved.add(m[1].toLowerCase());
+}
 
 // The source is built while `init` runs, on the ids its template is known to carry; they are checked when it lands.
 const tInit = now();

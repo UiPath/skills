@@ -16,16 +16,14 @@ if (user.errors.length) fail('messages', 'The message blocks of SKILL.md cannot 
 const opt = options(process.argv.slice(2), { value: { '--solution': 'solution', '--profile': 'profile' }, flag: { '--check': 'check', '--replace': 'replace' } }, { name: 'Upload' });
 if (!opt.solution) fail('arguments', 'Pass --solution <the folder with the .uipx>.');
 if (opt.check && opt.replace) fail('arguments', 'Pass one of --check and --replace.');
-const holds = (d, end) => { try { return readdirSync(d).some((f) => f.endsWith(end)); } catch { return false; } };
-// the folder of a process is taken for the solution around it
-const given = resolve(opt.solution), solution = !holds(given, '.uipx') && holds(given, 'project.uiproj') && holds(dirname(given), '.uipx') ? dirname(given) : given, run = runner(opt.profile), temp = mkdtempSync(join(tmpdir(), 'bpmn-upload-'));
+const solution = resolve(opt.solution), run = runner(opt.profile), temp = mkdtempSync(join(tmpdir(), 'bpmn-upload-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
 const stopped = (reason) => fail('upload', String(reason), { say: user.say('upload failed', { reason: String(reason).replace(/\.$/, ''), folder: solution }), next: 'Nothing was uploaded. Correct what the error names and run this command once more. When that is not yours to correct, your whole reply is the text in `say`, copied exactly.' });
 
 const list = (d) => readdirSync(d, { withFileTypes: true });
 // every process of a solution, by its name; the script's own copies and what is installed are none
 const processes = (d) => list(d).flatMap((e) => (e.isDirectory() ? (/^(node_modules|\..*)$/.test(e.name) ? [] : processes(join(d, e.name))) : e.name.endsWith('.bpmn') && !e.name.endsWith('.studio-web.bpmn') ? [join(d, e.name)] : []));
-if (!holds(solution, '.uipx')) fail('arguments', `${solution} holds no .uipx. Nothing was uploaded.`);
+if (!existsSync(solution) || !list(solution).some((e) => e.name.endsWith('.uipx'))) fail('arguments', `${solution} holds no .uipx. Nothing was uploaded.`);
 
 const signedOut = opt.check ? null : await signIn(run);
 if (signedOut) fail('sign-in', signedOut, { say: user.say('sign-in failed', { reason: String(signedOut).replace(/\.$/, '') }), next: 'Nothing was uploaded. Your whole reply is the text in `say`, copied exactly.' });

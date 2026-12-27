@@ -32,34 +32,6 @@ function settle(steps) {
     if (s.t === 'loop' || s.t === 'block') inside(s);
   }
 }
-// Items of a loop run side by side, and the engine loses what they write to one value: "total = total + score" would come out
-// too low, with no error. So each item keeps its own part, the loop gives them as a list (an output on its sub-process),
-// and a step after it adds them up. A loop that also reads the value, or adds to it more than once for an item, takes turns.
-// Only for a loop in which a person does something: an engine before release S207 can give two items that finish at the same
-// moment each other's part, which people hardly do, while systems do and lose only minutes by taking turns.
-function collect(ir) {
-  const known = new Set([...reads(ir), ...all(ir).flatMap(setsOf)].map((x) => x.split('.')[0]));
-  const within = (steps, again) => {
-    for (let i = 0; i < steps.length; i++) {
-      const s = steps[i], each = s.t === 'loop', kids = [...(s.arms ?? []).map((a) => a.steps), ...(s.branches ?? []), ...(s.steps ? [s.steps] : []), ...(s.handlers ?? []).map((h) => h.steps)];
-      for (const k of kids) within(k, again || each || s.t === 'repeat');
-      const inner = each ? flat(s.steps) : [];
-      if (s.sequential || !inner.some((k) => k.t === 'task' && (isForm(k) || k.target?.element === 'bpmn:UserTask'))) continue;
-      const often = new Set([...inner.filter((k) => ['loop', 'repeat'].includes(k.t)), ...inner.filter((k) => k.t === 'handler' && !k.interrupting)].flatMap((k) => flat(k.steps)));
-      const adds = inner.filter((k) => k.t === 'set' && k.values[0].value.own), rest = new Set(reads({ starts: [], anywhere: [], paths: [{ steps: s.steps }] }, adds).map((x) => x.split('.')[0]));
-      const parts = adds.map((k) => /^\(vars\.(\w+) \|\| (?:0|"")\) \+ (.+)$/.exec(k.values[0].value.js));
-      if (!adds.length || !adds.every((k, j) => parts[j]?.[1] === k.out && !k.values[0].value.items && !new RegExp(`\\bvars\\.${k.out}\\b`).test(parts[j][2]) && !often.has(k) && !rest.has(k.out) && inner.filter((x) => setsOf(x).includes(k.out)).length === 1)) continue;
-      s.gives = adds.map((k, j) => {
-        const name = k.out, value = k.values[0].value; let own = `${name}Item`; while (known.has(own) || known.has(`${own}s`)) own += 'Part';
-        const sum = { ...k, label: k.label, values: [{ ...k.values[0], value: { ...value, js: `(vars.${name} || ${value.type === 'string' ? '""' : 0}) + vars.${own}s`, items: `${own}s`, again } }] };
-        Object.assign(k, { out: own, label: short(`${k.label} item`), values: [{ ...k.values[0], name: own, value: /^vars\.[\w.]+$/.test(parts[j][2]) ? { name: parts[j][2].slice(5) } : /^-?[\d.]+$/.test(parts[j][2]) ? { lit: Number(parts[j][2]) } : { js: parts[j][2], type: value.type } }] });
-        steps.splice(i + 1 + j, 0, sum);
-        return { of: name, from: own, to: `${own}s` };
-      });
-    }
-  };
-  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere]) within(list, false);
-}
 const inside = (s) => { if (raise(s.steps)) (s.handlers ??= []).push({ kind: 'error', event: STOP, code: STOP, interrupting: true, el: CATCH, target: { element: 'bpmn:BoundaryEvent', def: 'bpmn:ErrorEventDefinition' }, steps: [stop()] }); return s; };
 
 // 3. An "on error" of a "for each" handles one item: it goes on that item's work, inside the loop. A "fail:" in the loop still
@@ -151,10 +123,8 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // a name written with a letter or hyphen an id cannot hold is shown as it was written
   if (ir.spelled?.size) for (const s of all(ir)) if (['set', 'loop'].includes(s.t) || s.script) s.label = s.label.replace(/[A-Za-z_]\w*/g, (w) => ir.spelled.get(w) ?? (/^[A-Z]/.test(w) ? cap(ir.spelled.get(w[0].toLowerCase() + w.slice(1)) ?? w) : w));
   if (ir.spelled?.size) for (const s of all(ir)) for (const x of [s, ...(s.arms ?? [])]) if (x.says) x.says = x.says.replace(/[A-Za-z_]\w*/g, (w) => ir.spelled.get(w) ?? w);
-  collect(ir);
-  const inTurn = (s) => { s.sequential = true; if (flat(s.steps).some((k) => k.t === 'race' || (k.t === 'task' && (isForm(k) || k.timer)))) (ir.maybeEmpty ??= []).push(`${s.label}: one after another, since each needs what the ones before it gave, so all wait while one is open`); };
-  // what is left counts on what the items before it gave, so the items take turns
-  for (const s of all(ir)) if (s.t === 'loop' && flat(s.steps).some((k) => k.t === 'set' && k.values[0].value.own)) inTurn(s);
+  // items that run side by side would each count from the same number, so a loop that counts takes them one at a time
+  for (const s of all(ir)) if (s.t === 'loop' && flat(s.steps).some((k) => k.t === 'set' && k.values[0].value.own)) s.sequential = true;
   for (const h of ir.anywhere) if (!h.interrupting) raise(h.steps); // it runs beside the process, in its own scope
   // steps added to a process that exists: `held` maps the names it holds to { id, type }, and `ids` are the ones it uses
   const held = ir.held ?? new Map(), ids = new Set(ir.ids ?? []);
@@ -170,11 +140,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // An outline name becomes a variable id: never one of the engine's expression namespaces, never an element's id.
   const safe = new Map();
   // "scores = scores + score" on a list puts one more in it
-  const listed = (s, x) => {
-    const m = /^=js:\((vars\.\w+) \|\| (?:0|"")\) \+ (.+)$/s.exec(x), list = types.get(s.out) === 'array'; if (!m) return x;
-    if (s.values[0].value.items) { const had = `(${m[2]} || []).filter((x) => x != null)`; return list ? `=js:[...(${m[1]} || []), ...${had}]` : `=js:${had}.reduce((a, b) => a + b, ${m[1]} || ${types.get(s.out) === 'string' ? '""' : 0})`; }
-    return list ? `=js:[...(${m[1]} || []), ${m[2]}]` : x;
-  };
+  const listed = (s, x) => { const m = types.get(s.out) === 'array' && /^=js:\((vars\.\w+) \|\| 0\) \+ (.+)$/s.exec(x); return m ? `=js:[...(${m[1]} || []), ${m[2]}]` : x; };
   const v = (name) => { if (held.has(name)) return held.get(name).id; if (!safe.has(name)) { let x = reserved.has(name.toLowerCase()) ? name + 'Value' : name, n = 2; const b = x; while (ids.has(x)) x = b + n++; ids.add(x); safe.set(name, x); } return safe.get(name); };
   const taken = new Map(); // process input -> the start's variable that holds it, since only the start reads an input itself
   const path = (name) => { const [root, ...rest] = name.split('.'), x = v(root); return [taken.get(x) ?? x, ...rest].join('.'); };
@@ -194,7 +160,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   for (const s of all(ir)) if (s.until) s.cond = compare(condition(s.until));
   for (const s of all(ir)) {
     if (s.t === 'loop' && /^[A-Za-z_]\w*$/.test(s.list)) types.set(s.list, 'array');
-    if (s.t === 'loop') { types.set(`${s.item}.loopCounter`, 'integer'); for (const x of s.gives ?? []) types.set(x.to, 'array'); }
+    if (s.t === 'loop') types.set(`${s.item}.loopCounter`, 'integer');
     for (const c of [s.cond, ...(s.arms ?? []).map((a) => a.cond)]) for (const p of c?.parts ?? []) {
       if (p.lhs?.includes('.') && !types.has(p.lhs.split('.')[0])) types.set(p.lhs.split('.')[0], 'object');
       if (p.lhs && !types.has(p.lhs)) { if (/^-?\d/.test(p.rhs)) types.set(p.lhs, 'number'); else if (/^(true|false)$/.test(p.rhs)) types.set(p.lhs, 'boolean'); }
@@ -219,7 +185,6 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   for (const s of all(ir)) if (s.t === 'set' && !types.has(s.out)) { const x = s.values[0].value, t = x.type ?? (/^[[{]/.test(x.js ?? '') ? (x.js[0] === '[' ? 'array' : 'object') : null) ?? (x.name ? types.get(x.name) : x.parts ? 'string' : x.lit == null ? undefined : Array.isArray(x.lit) ? 'array' : typeof x.lit); if (t) types.set(s.out, t); }
   for (const s of all(ir)) if (s.t === 'set') { const x = s.values[0].value.name; if (x && !x.includes('.') && !types.has(x) && types.has(s.out)) types.set(x, types.get(s.out)); }
   for (const s of all(ir)) for (const c of [s.cond, ...(s.arms ?? []).map((a) => a.cond)]) for (const p of c?.parts ?? []) if (/^[<>]=?$/.test(p.op) && p.rhs[0] === '"' && types.get(JSON.parse(p.rhs)) === 'number' && !types.has(p.lhs)) types.set(p.lhs, 'number');
-  for (const s of all(ir)) for (const x of s.gives ?? []) if (!types.has(x.from)) types.set(x.from, types.get(x.of) === 'array' ? 'any' : types.get(x.of) ?? 'any');
   // An error is caught under the name it is raised with: "on error contract rejected" is "fail: Contract rejected".
   const raised = new Map(all(ir).filter((s) => s.t === 'end' && s.target?.def === 'bpmn:ErrorEventDefinition').map((s) => [s.label.toLowerCase(), s.label]).reverse());
   for (const s of all(ir)) { if (s.t === 'end' && raised.has(s.label.toLowerCase()) && s.target?.def === 'bpmn:ErrorEventDefinition') s.label = raised.get(s.label.toLowerCase()); if (s.code) s.code = raised.get(short(s.code).toLowerCase()) ?? s.code; }
@@ -233,7 +198,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     const own = new Set(flat(s.steps).flatMap((k) => [...setsOf(k), ...(k.asks ?? [])])), kept = s.steps;
     const within = new Set(reads({ starts: [], paths: [{ steps: kept }], anywhere: [] }).map((x) => x.split('.')[0]));
     s.steps = []; const beyond = uses(s); s.steps = kept;
-    if ([...own].some((x) => beyond.has(x) && within.has(x) && !held.has(x))) { inTurn(s); continue; }
+    if ([...own].some((x) => beyond.has(x) && within.has(x) && !held.has(x))) { s.sequential = true; continue; }
     for (const x of own) if (!beyond.has(x) && !held.has(x)) inside.set(x, s); // a loop in a loop comes later, so the innermost one has it
   }
   const setters = new Map(), nested = new Set();
@@ -447,7 +412,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     return steps.map((s, at) => {
     const pad = '  '.repeat(ind);
     if ((s.t === 'fork' || s.inclusive) && twoWays(steps[at - 1])) return `${merge(ind)}\n${chain([s], ind, items)}`;
-    if (s.t === 'set') { const sid = (s._id = id(s.label, 'set')), to = s.until ? when(s.cond, s.until, sid, items) : listed(s, give(s.values[0].value, items)); declare(s.out); return `${pad}.task(${q(sid)}, { name: ${q(s.label)}, set: { ${q(v(s.out))}: ${q(typeof to === 'string' ? to : `=js:${JSON.stringify(to)}`)}${s.values[0].value.again ? `, ${q(v(s.values[0].value.items))}: "=js:[]"` : ''} } })`; }
+    if (s.t === 'set') { const sid = (s._id = id(s.label, 'set')), to = s.until ? when(s.cond, s.until, sid, items) : listed(s, give(s.values[0].value, items)); declare(s.out); return `${pad}.task(${q(sid)}, { name: ${q(s.label)}, set: { ${q(v(s.out))}: ${q(typeof to === 'string' ? to : `=js:${JSON.stringify(to)}`)} } })`; }
     if (s.t === 'task') {
       const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message, outcomes: [T.done] };
       if (s.out) {
@@ -500,9 +465,6 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       if (s.t === 'loop') loops.set(s.item, n);
       const body = scope(sid, s.steps, ind, inner, s);
       if (s.t === 'loop') loops.set(s.item, outer);
-      // "vars" is the item's own here; "result.vars" gives null for every item, with no error (seen in real runs)
-      const gives = (s.gives ?? []).map((x) => { declare(x.to); return { name: v(x.to), type: 'array', source: `=vars.${v(x.from)}`, var: v(x.to), custom: true }; });
-      if (gives.length) loop += `, payload: { type: 'BPMN.Variables', tag: 'uipath:mapping', outputRows: ${JSON.stringify(gives)} }`;
       return handlers(`${pad}.subProcess(${q(sid)}, ${body}, { name: ${q(s.label)}${loop} })`, s.handlers, ind, items);
     }
     if (s.t === 'repeat') {
