@@ -248,7 +248,7 @@ function pressedOnly(ir, every, read) {
   // what is only passed on or compared as a number is something they fill in; code that works with it needs to know what it is
   const sums = (n) => every.some((s) => [s.script, ...(s.values ?? []).map((x) => x.value?.js)].some((c) => c && new RegExp(`(?<![\\w$.])(?:vars\\.)?${n}(?![\\w$])`).test(c)));
   const unclear = [];
-  for (const s of bare_) { if (/\bapprov(e|es|al)\b/i.test(s.label)) { s.buttons = ['approve', 'reject']; continue; } if (number(s.out)) (ir.typed ??= []).push([s.out, 'number']); else if (sums(s.out)) { unclear.push(s); continue; } (s.asks ??= []).push(s.out); delete s.out; }
+  for (const s of bare_) { if (number(s.out)) (ir.typed ??= []).push([s.out, 'number']); else if (sums(s.out)) { unclear.push(s); continue; } else if (/\bapprov(e|es|al)\b/i.test(s.label)) { s.buttons = ['approve', 'reject']; continue; } (s.asks ??= []).push(s.out); delete s.out; }
   return unclear.map((s) => `line ${s.n} "${s.src}": "${s.out}" would only hold which button was pressed, which is "Done". For something the person fills in, take "${s.out} =" out of this line and write "ask ${s.out}" under it, with its type, as "ask ${s.out} (number)"; for a choice, write the buttons, as "ask ${s.out} (approve or reject)"`);
 }
 function absent(every) {
@@ -289,15 +289,19 @@ function asText(ir, every, held) {
 }
 
 // A person who is shown nothing can't tell which case it is about, so a task with no "show" gets what the process holds by then:
-// what the start brought first, then the newest results. A list or an object only when there is nothing else.
+// what the start brought first, then the newest results. A list or an object only when there is nothing else, and never what
+// not everybody may see: that takes a "show" of its own. What was filled in here is kept in the result file.
+const PRIVATE = /\b(ssn|bsn|social ?security|salar(y|ies)|wage|payroll|password|secret|token|api ?key|iban|bank ?account|card ?number|cvv|pin|passport|diagnos\w*|medical|health|birth ?date|date ?of ?birth)\b/i;
 function shown(ir) {
   const types = new Map([...(ir.typed ?? []), ...ir.starts.flatMap((s) => s.takes.map((x) => [x.name, x.type]))]);
   const walk = (list, before) => {
     const has = [...before], add = (names) => { for (const n of names) if (!has.includes(n)) has.push(n); };
     for (const s of list) {
       if (s.t === 'task' && isForm(s) && !s.uses && !s.shows?.length && !s.values?.length) {
-        const own = setsOf(s), free = has.filter((n) => !own.includes(n) && !own.includes(n.split('.')[0]) && n !== 'error'), plain = free.filter((n) => !/^(list|array|object)$/.test(types.get(n) ?? '')), all_ = plain.length ? plain : free;
+        const own = setsOf(s), free = has.filter((n) => !own.includes(n) && !own.includes(n.split('.')[0]) && n !== 'error' && !PRIVATE.test(n.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2'))), plain = free.filter((n) => !/^(list|array|object)$/.test(types.get(n) ?? '')), all_ = plain.length ? plain : free;
         if (all_.length) s.shows = all_.length > 8 ? [...all_.slice(0, 5), ...all_.slice(-3)] : all_;
+        if (all_.length) (ir.shown ??= []).push({ step: s.label, shows: s.shows });
+        else { const kept = has.filter((n) => !own.includes(n.split('.')[0]) && n !== 'error'); if (kept.length) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): shows nothing, since the process only holds ${kept.join(', ')}, which not everybody may see. When this person may, add "show ${kept[0]}" under it`); }
       }
       if (s.steps) { const inside = s.t === 'loop' && s.item ? [...has, s.item] : has, out = walk(s.steps, inside); if (s.t !== 'loop') add(out); }
       for (const l of [...(s.branches ?? []), ...[...(s.arms ?? []), ...(s.handlers ?? [])].map((a) => a.steps)]) l && walk(l, has);
