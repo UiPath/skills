@@ -288,18 +288,18 @@ function shown(ir) {
   const types = new Map([...(ir.typed ?? []), ...ir.starts.flatMap((s) => s.takes.map((x) => [x.name, x.type]))]);
   // next to private data only what is surely one value is shown: what a step or a loop gives may hold the rest of the record
   const flat_ = new Set([...takes(ir), ...all(ir).filter((s) => s.t === 'task' && isForm(s)).flatMap((s) => s.asks ?? [])]);
-  const walk = (list, before) => {
+  const walk = (list, before, added = []) => {
     const has = [...before], add = (names) => { for (const n of names) if (!has.includes(n)) has.push(n); };
     for (const s of list) {
       if (s.t === 'task' && isForm(s) && !s.uses && !s.shows?.length && !s.values?.length) {
-        const own = setsOf(s), free = has.filter((n) => !own.includes(n) && !own.includes(n.split('.')[0]) && n !== 'error' && !PRIVATE.test(spacedOut(n))), hidden = has.some((n) => PRIVATE.test(spacedOut(n))), plain = free.filter((n) => (!hidden || flat_.has(n)) && !/^(list|array|object)$/.test(types.get(n) ?? '')), all_ = plain.length || hidden ? plain : free;
+        const own = setsOf(s), free = has.filter((n) => !added.includes(n) && !own.includes(n) && !own.includes(n.split('.')[0]) && n !== 'error' && !PRIVATE.test(spacedOut(n))), hidden = has.some((n) => PRIVATE.test(spacedOut(n))), plain = free.filter((n) => (!hidden || flat_.has(n)) && !/^(list|array|object)$/.test(types.get(n) ?? '')), all_ = plain.length || hidden ? plain : free;
         if (all_.length) s.shows = all_.length > 8 ? [...all_.slice(0, 5), ...all_.slice(-3)] : all_;
         if (all_.length) (ir.shown ??= []).push({ step: s.label, shows: s.shows });
         else { const kept = has.filter((n) => !own.includes(n.split('.')[0]) && n !== 'error'); if (kept.length) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): shows nothing, since the process only holds ${kept.join(', ')}, which not everybody may see. When this person may, add "show ${kept[0]}" under it`); }
       }
       // what the items add up is not shown to the person who works on one of them
-      if (s.steps) { const sums = s.t === 'loop' ? flat(s.steps).filter((k) => k.t === 'set' && k.values?.[0]?.value?.own).map((k) => k.out) : [], inside = s.t === 'loop' && s.item ? [...has.filter((n) => !sums.includes(n)), s.item] : has,  out = walk(s.steps, inside); if (s.t !== 'loop') add(out); }
-      for (const l of [...(s.branches ?? []), ...[...(s.arms ?? []), ...(s.handlers ?? [])].map((a) => a.steps)]) l && walk(l, has);
+      if (s.steps) { const sums = s.t === 'loop' ? [...added, ...flat(s.steps).filter((k) => k.t === 'set' && k.values?.[0]?.value?.own).map((k) => k.out)] : added, inside = s.t === 'loop' && s.item ? [...has, s.item] : has, out = walk(s.steps, inside, sums); if (s.t !== 'loop') add(out); }
+      for (const l of [...(s.branches ?? []), ...[...(s.arms ?? []), ...(s.handlers ?? [])].map((a) => a.steps)]) l && walk(l, has, added);
       add(s.t === 'loop' ? setsOf(s) : flat([s]).flatMap(setsOf));
     }
     return has;

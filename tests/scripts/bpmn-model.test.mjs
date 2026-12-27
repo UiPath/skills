@@ -2267,6 +2267,8 @@ test("people score side by side, and take turns only when one needs what the oth
   const side = s("");
   assert.equal(side.errors, undefined); assert.doesNotMatch(side.source, /sequential/); assert.match(side.source, /"totalItem": "=js:vars\.score"/); assert.doesNotMatch(side.source, /"label":"Total"/, "nobody sees what the others gave");
   assert.match(s(", one at a time").source, /sequential: true/); assert.doesNotMatch(s(", one at a time").source, /totalItem/);
+  const pay = build("when run starts [bpmn:StartEvent]:\n  take people (list)\n  salary = 0\n  for each person in people:\n    hours = person fills in hours [Actions.HITL]\n      ask hours (number)\n    salary = salary + hours\n  end: done", EVERY);
+  assert.doesNotMatch(pay.source, /"id":"person"/, "beside a private sum the rest stays hidden too");
   for (const more of ["    if total > 100:\n      note it [bpmn:Task]\n", "    total = total + 1\n"]) { const turns = s("", more); assert.match(turns.source, /sequential: true/); assert.ok(turns.ir.openValues.some((x) => /one after another/.test(x))); }
 });
 
