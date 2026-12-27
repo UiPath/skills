@@ -33,7 +33,7 @@ APPS = (
     r"coupa|adyen|zendesk|amadeus|booking|hertz|netsuite|workday|sharepoint|calendar|chargebee|servicenow|bamboohr|sftp"
 )
 
-EXTRA = "get set send wait mark record log check find create make update tell ask work out for each done over ended failed error yes no after before not needed unresolved script variables default result status count list all any task app agent robot"
+EXTRA = "get set send wait mark record log check find create make update tell ask work out for each done over ended failed error yes no after before not needed unresolved script variables default result status count list all any input output inOut in out response body content item iterator task app agent robot"
 
 
 def shape(request: str, graph) -> None:
@@ -48,8 +48,16 @@ def shape(request: str, graph) -> None:
         to = " ".join(f"{at.get(f['b'], '?')}[{say(f['name'])}|{say(f['cond'])}]" for f in graph.flows if f["a"] == i)
         t = x["timer"]
         time = "" if t is None else "value" if re.search(r"vars|=js|iterator", t) else "cycle" if t.startswith("R") else "length" if t.startswith("P") else "date" if t else "none"
-        rest = f"time={time} in={at.get(x['parent'], '')} on={at.get(x['on'], '')} loop={x['loop'] or ''} key={int(bool(CONNECTOR_KEY.search(x['name'])))}"
-        print(f"SHAPE {request} {at[i]} {KINDS.get(x['k'], '?')}{event[:2]}.{kind} {rest} '{say(x['name'])}' -> {to}"[:700])
+        if t and re.fullmatch(r"[RPTYMWDHSZ0-9/:.+-]+", t):
+            time = t
+        words = lambda found: ",".join(dict.fromkeys(say(re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", v).replace("_", " ")) for v in found))
+        xml = x["xml"].replace("&quot;", '"')
+        form = [(re.search(r'"id":\s*"(\w+)"', y), re.search(r'"direction":\s*"(\w+)"', y)) for y in re.findall(r'\{[^{}]*"direction"[^{}]*\}', xml)]
+        fields = words(f"{i[1]} {d[1]}" for i, d in form if i and d)
+        flags = "".join(c for c, r in (("f", r"filter\s*\("), ("c", "completionCondition"), ("d", r"86400|setDate|setUTCDate")) if re.search(r, xml))
+        uses = f"form=({fields}) uses=({words(re.findall(r'vars[.](\w+)', xml))}) sets=({words(re.findall(r'var=.(\w+)', xml))}) has={flags} url=({say(chr(32).join(u for u in re.findall(r"https?://[^\s<>\x22]+", xml) if "omg.org" not in u and "uipath.org" not in u and "json-schema" not in u and "w3.org" not in u))})" if x["type"] else ""
+        rest = f"{uses} time={time} in={at.get(x['parent'], '')} on={at.get(x['on'], '')} loop={x['loop'] or ''} key={int(bool(CONNECTOR_KEY.search(x['name'])))}"
+        print(f"SHAPE {request} {at[i]} {KINDS.get(x['k'], '?')}{event[:2]}.{kind} {rest} '{say(x['name'])}' -> {to}"[:1100])
 
 
 def main() -> None:

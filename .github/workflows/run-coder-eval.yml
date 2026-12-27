@@ -1047,7 +1047,7 @@ jobs:
               log = p.with_name('task.log')
               for x in log.read_text(encoding='utf-8', errors='replace').splitlines() if log.is_file() else []:
                   if re.search(r'(^|\s)SHAPE [a-z]+ \d+ ', x):
-                      print(f"SHAPEOF {r.get('variant_id')} {str(r.get('started_at'))[11:19]} " + x[x.index('SHAPE '):][:710])
+                      print(f"SHAPEOF {r.get('variant_id')} {str(r.get('started_at'))[11:19]} " + x[x.index('SHAPE '):][:1110])
                   for w in ('NEEDS ', 'MADE '):
                       if '(informational)' in x and '): ' + w in x:
                           print('MEASURE ' + json.dumps({'variant_id': r.get('variant_id'), 'task_id': r.get('task_id'), 'started_at': r.get('started_at'), 'line': x.split('): ', 1)[1][:200]}))

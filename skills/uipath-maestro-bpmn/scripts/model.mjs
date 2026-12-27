@@ -245,7 +245,7 @@ step('Refresh', t);
 
 // ---------- upload ----------
 const answer = { ok: true };
-const record = { project: p.dir, source, solution: p.solution, profile: opt.profile ?? was?.profile, uploads, conditions: ir.conditions, timeless: ir.timeless, seed, ...(was?.uploaded ? { uploaded: was.uploaded, url: was.url } : {}) };
+const record = { project: p.dir, source, solution: p.solution, profile: opt.profile ?? was?.profile, uploads, conditions: ir.conditions, timeless: ir.timeless, shown: ir.shown, seed, ...(was?.uploaded ? { uploaded: was.uploaded, url: was.url } : {}) };
 if (uploads && p.solution) {
   const why = await signedIn, there = why ? null : await checkingCloud;
   if (there?.edited) {
