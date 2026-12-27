@@ -237,7 +237,7 @@ def test_every_need_is_missed_by_some_process():
 
 
 @pytest.mark.parametrize("damage, fault", [
-    (lambda e: e.write(S["buyer"], "Expected spend per year", "Spend"), "'Buyer decides' is set up differently"),
+    (lambda e: e.write(S["buyer"], "Expected spend per year", "Spend"), "'Buyer decides' is set up differently: __hitlFormSchema"),
     (lambda e: e.cut("Activity_dy9yzuk", "Activity_wxxzcxt"), "the line from 'Mark as active' to 'Send welcome message' is gone"),
     (lambda e: e.write("Flow_ovw4x7a", '"high"', '"medium"'), "the line from 'High risk?' to 'Compliance reviews supplier' has another name or condition"),
     (lambda e: e.drop("reminders"), "the variable 'reminders' is gone or different"),
@@ -256,6 +256,20 @@ def test_a_deadline_built_anew_is_still_that_deadline():
             if x.get(key) == "onTimeout21Days":
                 x.set(key, "somethingElse")
     assert e.missed() == [] and e.changed() == []
+
+
+def test_a_new_choice_that_only_sits_in_between_changes_nothing():
+    e = second_yes(no="join").add("join", "exclusiveGateway").to(S["route"], REJECT, "join").line("join", REJECT)
+    assert e.missed() == [] and e.changed() == []
+    e.to("join", REJECT, "Event_41zmbmv")
+    assert "the line from 'Gateway_m3hx5hs' to 'Mark as rejected' is gone" in e.changed()
+
+
+def test_an_end_without_a_name_may_be_built_anew():
+    e = deadlines().add("again_end", "endEvent", beside=ASK).to("remindPerson", "every4DaysDone", "again_end").drop("every4DaysDone")
+    assert e.missed() == [] and e.changed() == []
+    e.cut("remindPerson", "again_end")
+    assert e.changed() == ["the line from 'Remind person' to 'every4DaysDone' is gone"]
 
 
 def shapes(root: ET.Element):
