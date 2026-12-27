@@ -73,7 +73,7 @@ each answer does to one real case; what the runs changed; what was not tried.
 
 ### 3. Check
 
-The builder goes through the genome once more, statement by statement, against the finished files, and corrects the project where it lacks something or differs; a mistake in the genome is returned. It takes out what nothing uses (a variable, a setting, a file of its own work), then validates, builds and packs. It returns one table: every rule, message and case of the genome, with **run** (a run showed it), **read** (it is in the code, with what kept it from being run) or **missing**, and the file it stands in.
+The builder goes through the genome once more, statement by statement, against the finished files, and corrects the project where it lacks something or differs; a mistake in the genome is returned. It takes out what nothing uses (a variable, a setting, a file of its own work), then validates, builds and packs. It returns one table, which this session, where it built, writes to `<WORK_DIR>/check.md` before Step 4: every rule, message and case of the genome, with **run** (a run showed it), **read** (it is in the code, with what kept it from being run) or **missing**, and the file it stands in.
 
 **Several projects** are then joined: each row of Handoffs against what both projects declare (the name that is started, every value's name and type, which are required), and each shared table against what every project writes and reads; one case of the genome followed from the first project to the last, run where that needs no deploy and read where it does, with the values as they arrive; then the solution is packed as § Wiring handoffs says. After any correction, one of § 4 included, the hand-overs it touches are checked and the solution is packed again.
 

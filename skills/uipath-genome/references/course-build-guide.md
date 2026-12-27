@@ -115,7 +115,7 @@ What the builder keeps to, libraries first, each packed for the projects that us
 
 The builder does the other two directions for its own part before it returns, and goes through `shared.md` once more: one search over the projects shows which value is still typed, and which piece of work still stands, in more than one workflow. Each goes to its home. It reads the Object Repository back too: every control the target catalog records for a step that was built has its element, every target slot, a verification's included, is linked to one (what the guides build without a target stays without) and holds the same text as it, and no address of the recorded environment is left in a selector or a screen.
 
-**Where this session built, it does all three directions,** the first with each rendering opened again beside what was built from it, corrects what differs, and closes the build as the brief below states under "Then close the build".
+**Where this session built, it does all three directions** once everything is built and before anything of Step 4. For the first it opens each rendering again beside what was built from it, since what it remembers is its own reading, compares as items 1 and 2 of the brief below say, and writes `<WORK_DIR>/check.md` before it corrects anything: each object of the source by name, with every difference, both places and what it does to one real case, or `none`. Then it corrects what differs and closes the build as that brief states under "Then close the build". Without that file the rebuild is not checked, and it is not handed over.
 
 **Where agents built, a fresh one does the first direction, corrects what it finds and closes the build.** Start one for what one builder wrote, on the builder's model. The builder wrote from the source, so it reads its own meaning back into it; this agent holds the source beside what was built from it, a fraction of what the builder carries, so the builder is not called back. What two builders wrote is checked by two, started in one message, each with the objects one of them took over. The brief is this text, filled in; add no list of your own of what to look at.
 
@@ -169,7 +169,7 @@ Three files, each read alone by its own reader. The genome says what there is an
 **The genome, for its owner and whoever maintains it,** changed in place so that it reads as a description of the finished automation:
 
 - a line the build did otherwise is rewritten where it stands, and Differences from the Source says why; a rule, a recipient or an outcome changes only on the user's yes;
-- Record of the Build: every step and every old part with the file it became, the parts not rebuilt included; what was checked, with the result, a run on stand-ins case by case under that name;
+- Record of the Build: every step and every old part with the file it became, the parts not rebuilt included; what was checked, with the result: how many differences § 3 found and what became of each that was not corrected, and a run on stand-ins case by case under that name;
 - Status: `Built` with the date, the version, the path and the number of the last decision the projects hold, `Deployed`, and `Lists` with the paths of the two lists; an `Approved change` row that was built comes out.
 
 **`open-items.md`, for whoever sets up the environment** and has not read the genome: every step before the first run, as [open-items-guide.md](open-items-guide.md) states, its Cutover from the answer on when the old automation stops.
