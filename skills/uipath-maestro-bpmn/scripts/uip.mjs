@@ -10,13 +10,15 @@ export const STEPS = [];
 export const step = (label, t) => STEPS.push({ step: label, startMs: Math.round(t), ms: Math.round(now() - t) });
 export const timing = () => ({ startedAt: Math.round(performance.timeOrigin), totalMs: Math.round(now()), steps: STEPS });
 
-// `value` options take the next argument, `list` ones may repeat, `flag` ones stand alone; each maps an option to its key.
-export function options(argv, { value = {}, flag = {}, list = {} }, opt) {
+// `value` options take the next argument, `flag` ones stand alone, `maybe` ones may take one; each maps an option to its key.
+export function options(argv, { value = {}, flag = {}, maybe = {} }, opt) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
+    // the comment a script starts with says how it is called
+    if (/^(-h|--help)$/.test(a)) { console.log(readFileSync(process.argv[1], 'utf8').split('\n').slice(1).join('\n').split(/\n(?!\/\/)/)[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
     if (flag[a]) opt[flag[a]] = true;
+    else if (maybe[a]) opt[maybe[a]] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
     else if (value[a] && argv[i + 1] !== undefined) opt[value[a]] = argv[++i];
-    else if (list[a] && argv[i + 1] !== undefined) (opt[list[a]] ??= []).push(argv[++i]);
     else fail('arguments', `Unknown argument, or one with no value: ${a}`);
   }
   if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(opt.name ?? '')) fail('arguments', 'Pass --name <PascalCaseName>: a letter, then letters, digits, "_" or "-".');
@@ -49,9 +51,19 @@ export function runner(profile) {
     c.on('close', (code) => {
       live.delete(c);
       let j = {}; try { j = JSON.parse(out.slice(out.indexOf('{'))); } catch {}
-      res({ ok: code === 0 && j.Result !== 'Failure', data: j.Data ?? {}, message: j.Message?.split('\n')[0], instructions: j.Instructions, detail: `${out}\n${err}`.trim().slice(-1500) });
+      res({ ok: code === 0 && j.Result !== 'Failure', data: j.Data ?? {}, message: j.Message?.split('\n')[0], instructions: j.Instructions, text: out, detail: `${out}\n${err}`.trim().slice(-1500) });
     });
   });
 }
 // A fingerprint of a .bpmn file: line ends do not count as a change.
 export const fingerprint = (file) => createHash('sha256').update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim()).digest('hex');
+
+// Signs the user in when they are not: `uip login` opens the browser and waits for them, and fails at once where no browser
+// can open. Resolves to null when signed in, else to why not.
+export async function signIn(run) {
+  const t = now(), s = await run(['login', 'status', '--output', 'json']);
+  if (s.data.Status === 'Logged in') return null;
+  const r = await run(['login', '--output', 'json']);
+  step('Sign in', t);
+  return r.ok ? null : r.message ?? 'the sign-in did not finish';
+}

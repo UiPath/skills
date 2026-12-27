@@ -5,6 +5,8 @@ Evaluators, eval sets, data points, and simulations are project assets managed b
 Every `eval` command takes `--path <path>`: a Maestro BPMN project directory (`<Project>`, written by `init`), or a solution directory containing exactly one BPMN project; it defaults to `.`.
 
 <!--skill-flavor:eval-host:start-->
+**`eval run start` uploads the process to Studio Web.** When the user said to keep it local, or not to upload, say that and wait for a yes first.
+
 **Local `add` / `list` / `remove` edit project files and need no login.**
 Every `run` verb (`start`, `status`, `results`, `list`, `compare`) needs `uip login`; `run start` also deploys (see [Running a set deploys your solution](#running-a-set-deploys-your-solution--know-what-it-overwrites)).
 <!--skill-flavor:eval-host:end-->
@@ -19,7 +21,7 @@ uip maestro bpmn eval --help --output json
 
 ## Before the first eval command
 
-Eval commands read the compiled project, not source. Bring `<Project>/<Name>.bpmn` up to date with the [validation loop](workflow-guide.md#validation-loop): compile and `format` a new process, or `merge` an existing one, so `refresh` and `validate` have run. `refresh` writes `entry-points.json`, supplying the entry point and declared inputs and outputs. A simulation target must already be an element of that compiled `.bpmn`.
+Eval commands read the compiled project, not source. Bring `<Project>/<Name>.bpmn` up to date first ([Building by hand](by-hand-guide.md)), with `refresh` and `validate` run. `refresh` writes `entry-points.json`, supplying the entry point and declared inputs and outputs. A simulation target must already be an element of that compiled `.bpmn`.
 
 ## Evaluators — how an output is scored
 
@@ -64,7 +66,7 @@ Use the generated evaluator id or filename when explicitly passing `--evaluators
 
 **Node-scoped (agent-node) and document eval sets are not authorable through the CLI yet**: the CLI creates only `flow`-scoped sets, and `set add` / `set list` output that `Scope`; create the others in Studio Web. This differs from Flow.
 
-A data point's input and output keys are validated against the entry point's declared schema in the project's **`entry-points.json`**, by the names a caller uses, not the ids in the `.bpmn`. An undeclared key fails with `Input "<name>" is not a declared input of the BPMN process. Declared inputs: …`. Declare the missing contract in the source with `.input()` / `.output()` (see [Process contract](bpmn-runtime.md#variables-and-the-process-contract)), rerun the [validation loop](workflow-guide.md#validation-loop), then `eval add` again. Validation is best-effort: with no declared inputs or outputs, it skips rather than rejecting keys. Build expected outputs from real records; an invented key matches no record and scores a fault.
+A data point's input and output keys are validated against the entry point's declared schema in the project's **`entry-points.json`**, by the names a caller uses, not the ids in the `.bpmn`. An undeclared key fails with `Input "<name>" is not a declared input of the BPMN process. Declared inputs: …`. Declare the missing contract in the source with `.input()` / `.output()` (see [Process contract](bpmn-runtime.md#variables-and-the-process-contract)), [build it again](by-hand-guide.md), then `eval add` again. Validation is best-effort: with no declared inputs or outputs, it skips rather than rejecting keys. Build expected outputs from real records; an invented key matches no record and scores a fault.
 
 ## Simulations — stop an eval from really sending
 
@@ -128,7 +130,7 @@ uip maestro bpmn eval run compare <eval-set-run-id> --compare-to <eval-set-run-i
 
 It has the same risks as manual `uip solution upload` when: (1) iterating locally before publishing, because work in progress reaches teammates and triggers; (2) changing a solution downloaded with `uip solution download`, because partial local state overwrites other changes; or (3) local and Studio Web diverge, because the remote side is discarded rather than merged.
 
-The overwrite is recorded as a restorable version unless uploaded with `--no-snapshot`; recovery is browser-only, after the fact, by the user. Treat `eval run start` like an upload and confirm the local solution is the one the user means to publish. To avoid overwriting, pass **both** `--solution-id` and `--project-id` for an already provisioned cloud solution; this skips package and upload. Never run `uip solution upload` for the user without asking: the same rule as [Operate](operate.md).
+The overwrite is recorded as a restorable version unless uploaded with `--no-snapshot`; recovery is browser-only, after the fact, by the user. Treat `eval run start` like an upload and confirm the local solution is the one the user means to publish. To avoid overwriting, pass **both** `--solution-id` and `--project-id` for an already provisioned cloud solution; this skips package and upload. Never upload for the user without asking: the same rule as [Operate](operate.md).
 
 ## Confirm what was written
 

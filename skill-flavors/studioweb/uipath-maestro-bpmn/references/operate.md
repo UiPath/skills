@@ -103,7 +103,7 @@ no enabled mock in the designer.
 
 <!--skill-flavor:fix-and-ship:start-->
 When the action reveals a modeling or binding problem, the fix is in the
-`.bpmn.ts`: run the [Validation loop](workflow-guide.md#validation-loop) again, then
+`.bpmn.ts`: go through the [round trip](by-hand-guide.md#check-and-compile) again, then
 debug or publish again.
 <!--skill-flavor:fix-and-ship:end-->
 

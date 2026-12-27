@@ -30,14 +30,14 @@ def _inherited(path: Path) -> str:
     )
 
 
-def _critical_rule_5() -> str:
-    match = re.search(r"^5\. .*$", _inherited(SKILL / "SKILL.md"), re.M)
-    assert match, "Critical Rule 5 is missing or sits inside a flavor block"
+def _rule_4() -> str:
+    match = re.search(r"^4\. .*$", _inherited(SKILL / "references" / "by-hand-guide.md"), re.M)
+    assert match, "by-hand-guide.md rule 4 is missing or sits inside a flavor block"
     return match.group(0)
 
 
-# Load-bearing tokens of Critical Rule 5, outside every flavor block.
-RULE_5_TOKENS = ["tidy", "`format --relayout`", "offer the relayout", "by hand", "no `--relayout`"]
+# Load-bearing tokens of rule 4 in by-hand-guide.md, outside every flavor block.
+RULE_4_TOKENS = ["tidy", "`format --relayout`", "offer the relayout", "by hand", "no `--relayout`"]
 
 # Load-bearing tokens of the Studio Web override's tidy-up path (step 5a).
 STUDIOWEB_TOKENS = [
@@ -50,9 +50,9 @@ STUDIOWEB_TOKENS = [
 ]
 
 
-@pytest.mark.parametrize("token", RULE_5_TOKENS)
-def test_critical_rule_5_keeps_the_tidy_up_rule(token: str) -> None:
-    assert token in _critical_rule_5(), f"Critical Rule 5 no longer says {token!r} outside every flavor block"
+@pytest.mark.parametrize("token", RULE_4_TOKENS)
+def test_rule_4_keeps_the_tidy_up_rule(token: str) -> None:
+    assert token in _rule_4(), f"rule 4 no longer says {token!r} outside every flavor block"
 
 
 def test_brownfield_rule_allows_the_tidy_up() -> None:
@@ -61,6 +61,6 @@ def test_brownfield_rule_allows_the_tidy_up() -> None:
 
 @pytest.mark.parametrize("token", STUDIOWEB_TOKENS)
 def test_studioweb_keeps_the_tidy_up_path(token: str) -> None:
-    assert token in _flat((STUDIOWEB / "references" / "workflow-guide.md").read_text(encoding="utf-8")), (
+    assert token in _flat((STUDIOWEB / "references" / "by-hand-guide.md").read_text(encoding="utf-8")), (
         f"Studio Web override no longer says {token!r}"
     )

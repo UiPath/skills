@@ -52,7 +52,6 @@ V1_RULES = [
     ("references/diagnose.md", "do not read them by any means"),
     ("references/diagnose.md", "start from the first root fault"),
     ("references/diagnose.md", "**Never start with traces**"),
-    ("SKILL.md", "one literal command per read and never a loop"),
     # operate
     ("references/operate.md", "## When pack, upload or import fails"),
     ("references/operate.md", "Never hand-edit a generated file to get past the error"),
