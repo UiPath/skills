@@ -10,6 +10,7 @@ import json
 import re
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable
+from html import unescape
 from pathlib import Path
 
 BPMN = "{http://www.omg.org/spec/BPMN/20100524/MODEL}"
@@ -249,6 +250,12 @@ class Graph:
         shared = {v for i in self._walk([(i, frozenset()) for i in beside], (), {})[0] for v in writes.get(i, ())}
         self.known = {way: frozenset(x for x in facts if x[0] not in shared) for way, facts in self.known.items()}
         self.sets = {i: {v: _fixed(v, self.n[i]["xml"]) for v in found} for i, found in writes.items() if found}
+        self.options = {fact[0]: {"true", "false"} for facts in self.known.values() for fact in facts if fact[1] in ("true", "false")}
+        for x in self.n.values():
+            form, answer = re.search(r'"outcomes":(\[.*?\])', unescape(x["xml"])), re.search(r'source="=Action"[^>]*\bvar="(\w+)"', x["xml"])
+            if form and answer:
+                buttons = set(re.findall(r'"name":\s*"([^"]*)"', form[1])) | self.options.get(answer[1], set())
+                self.options[answer[1]] = buttons
         begin = [(i, frozenset()) for i, x in self.n.items() if x["k"] == "startEvent" and not x["parent"] or x["event"]]
         self.states = self._walk(begin, (), self.known)[1]
 
@@ -262,10 +269,19 @@ class Graph:
             states[i].add(facts)
             for j in self.e.get(i, ()):
                 new = known.get((i, j), frozenset())
-                if j in walls or any(_clash(x, y) for x in facts for y in new):
+                if j in walls or self._never(facts, new):
                     continue
                 todo += self._step(i, j, facts) if known else [(j, facts)]
         return set(states), states
+
+    def _never(self, facts: frozenset, new: Iterable[tuple[str, str, bool]]) -> bool:
+        """This way is never taken: it contradicts what is settled, or it rules out the last answer that was left.
+
+        A form with the buttons keep and send back gives nothing else, and a true or false is one of the two."""
+        if any(_clash(x, y) for x in facts for y in new):
+            return True
+        ruled_out = {(v, value) for v, value, same in facts | set(new) if not same}
+        return any(v in self.options and all((v, o) in ruled_out for o in self.options[v]) for v, _, _ in new)
 
     def _step(self, i: str, j: str, facts: frozenset) -> list[tuple[str, frozenset]]:
         """At ``j`` after ``i``, with what is settled by then."""
@@ -285,7 +301,7 @@ class Graph:
             for out in (i, i + "/out"):
                 for facts in self.states.get(out, {frozenset()}):
                     for j in self.e.get(out, ()):
-                        if j not in walls and not any(_clash(x, y) for x in facts for y in self.known.get((out, j), ())):
+                        if j not in walls and not self._never(facts, self.known.get((out, j), ())):
                             found |= self._walk(self._step(out, j, facts), walls, self.known)[0]
         return found
 
