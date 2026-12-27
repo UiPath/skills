@@ -240,7 +240,7 @@ export function binder(run, cwd, { solution, self } = {}) {
     const kind = kindFor(n.type), rows = (n.found ?? []).map((r) => known.get(keyOf(kind, r)) ?? r);
     return rows.map((r, i) => ({ write: `-> ${place(r)}${kind === 'Connection' ? ': <operation>' : ''}`, ...(n.found[i].default ? { default: true } : {}), ...(n.found[i].personal ? { personal: true } : {}), ...(r.takes ? { takes: say(r.takes) } : {}), ...(r.gives ? { gives: say(r.gives) } : {}), ...(r.unread ? { note: r.unread } : {}) }));
   };
-  const offerOperations = (n) => n.operations?.map((o) => ({ operation: o.operation, does: o.does, ...(o.takes ? { takes: say(o.takes, false) } : {}) }));
+  const offerOperations = (n) => n.operations?.map((o) => ({ operation: o.operation, does: o.does, ...(o.takes ? { takes: say(o.takes) } : {}) }));
   const trust = (rows, account, then) => { if (account && account === then) for (const r of rows) known.set(keyOf(r.kind, r), r); };
   return { trust, bind, prepare, describe, offer, offerOperations, seen: () => [...known.values()].filter((r) => !r.local) };
 }

@@ -86,11 +86,6 @@ export function misread(ir, held = new Map()) {
   // two plain starts that bring the same are one: whoever fills in the form, the process is called the same way
   const brings = (s) => [...new Set(s.takes.map((x) => x.name))].sort().join();
   for (const { starts } of ir.paths) starts.forEach((s, i) => { const same = starts.slice(0, i).find((k) => k.pin === 'bpmn:StartEvent' && s.pin === k.pin && (brings(k) === brings(s) || !k.takes.length || !s.takes.length)); if (same) errors.push(`line ${s.n} "${s.src}": this starts the process the same way as line ${same.n} does, so leave it out, and keep one "when" line with one "take" line under it. Another person who fills in the same form is no second start`); });
-  // a second plain start that brings nothing, with its own first step and then a copy of the first start's steps, is that start again
-  const named = (steps) => flat(steps).filter((s) => s.label).map((s) => `${s.pin ?? s.t} ${s.label.toLowerCase()}`);
-  ir.paths.forEach((p, i) => { const mine = named(p.steps), first = p.starts[0]; if (!first || first.takes.length || p.starts.some((s) => s.pin !== 'bpmn:StartEvent')) return;
-    const twin = ir.paths.find((o, k) => k !== i && o.starts.every((s) => s.pin === 'bpmn:StartEvent') && o.starts.some((s) => s.takes.length) && named(o.steps).length > 1 && mine.slice(-named(o.steps).length).join('\n') === named(o.steps).join('\n'));
-    if (twin) errors.push(`line ${first.n} "${first.src}": from here the process does the same steps as from line ${twin.starts[0].n}, and what comes in is filled in either way. Leave this start and its steps out: whoever fills in the form, the process starts when it is sent`); });
   // a plain start is somebody or something that calls the process, and the calendar calls nobody
   for (const s of ir.starts) { const x = s.pin === 'bpmn:StartEvent' && /(?<![\p{L}-])(day|week|weekend|month|quarter|year|morning|evening|night)(?![\p{L}-])/iu.exec(s.trigger ?? '')?.[1]; if (x) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): this starts only when somebody starts it. When the ${x} itself starts it, end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition], and the user is asked for the time`); }
   // an app's event needs an app: a form on the company's own site has none, and the user would be asked for it
@@ -103,10 +98,7 @@ export function misread(ir, held = new Map()) {
     if (adds && waits) errors.push(`line ${s.n} "${s.src}": "${adds.src}" (line ${adds.n}) needs the items one at a time, and then all the others wait while "${waits.label ?? waits.src}" (line ${waits.n}) is open for one. When they should go on, take that line out, have a step in the loop record each item's result where the request keeps such data, and add them up in a step after the loop, from what was recorded. When one after another is right, end this line with ", one at a time:"`);
   }
   given(ir, every);
-  // two tasks of the same name for different people can't be told apart, on the diagram or in "assign {step} to {who}"
-  const who = (s) => JSON.stringify(s.assign ?? null), theirs = every.filter((s) => isForm(s) && s.assign);
-  theirs.forEach((s, i) => { const same = theirs.slice(0, i).find((k) => k.label.toLowerCase() === s.label.toLowerCase() && who(k) !== who(s)); if (same) errors.push(`line ${s.n} "${s.src}": line ${same.n} has the same name and is for somebody else. Say in each who does it, as in "manager approves ..."`); });
-  buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
+  buttons(ir, every, new Set(reads(ir).map((x) => x.split('.')[0])));
   absent(every);
   errors.push(...pressedOnly(ir, every, new Set(reads(ir)))); // "approval.total" is a field, and is looked at elsewhere
   errors.push(...whole(ir, every));
@@ -227,8 +219,12 @@ export const toAssign = (ir) => all(ir).filter((s) => s.assign).map((s) => {
   return { step: s.label, who: a.name ? person(a.name) : a.lit !== undefined ? String(a.lit) : valueReads(a).map(person).join(' or ') };
 });
 // What a person picks from is the step's buttons, kept under the name the process reads; a second list is a field.
-function buttons(every, read) {
+function buttons(ir, every, read) {
   for (const s of every) {
+    // "reached = rep calls the lead" with "ask reached" is one thing: a yes or no is their button, anything else a field
+    if (isForm(s) && s.asks?.includes(s.out)) {
+      if (ir.typed?.some(([n, t]) => n === s.out && t === 'boolean')) { s.asks = s.asks.filter((n) => n !== s.out); s.buttons ??= ['yes', 'no']; ir.typed = ir.typed.filter(([n]) => n !== s.out); } else delete s.out;
+    }
     if (!s.picks) continue;
     const free = !s.out || !read.has(s.out), main = s.picks.find((p) => p.name === s.out) ?? (free ? s.picks.find((p) => read.has(p.name)) ?? s.picks[0] : s.picks.find((p) => !read.has(p.name)));
     if (main) { if (free && read.has(main.name)) s.out = main.name; else s.out ??= main.name; s.buttons = main.of; }
@@ -328,13 +324,11 @@ export function placeholders(ir) {
     const who = (a) => /^Intsvc\./.test(a.pin ?? '') && /^(.*?\b(?:repl(?:y|ies)|writes?|answers?|responds?|e-?mails?|says?|confirms?|declines?|accepts?|refuses?))\b/i.exec(a.event ?? '')?.[1].toLowerCase().replace(/\b(confirms?|declines?|accepts?|refuses?|says?|writes?|answers?|responds?|repl(?:y|ies)|e-?mails?)$/, '').trim();
     return s.arms.filter((a, i) => who(a) && s.arms.slice(0, i).some((b) => who(b) === who(a))).map((a) => `line ${a.n} "${a.src}": any answer from them sets this off, and the line before it too, whatever it says. Keep one "on" line for their answer, take its text, and add a step that reads it, such as an agent; an "if" on what that step gives then parts the ways`);
   });
-  // a robot or an agent is one job; the email after it is a step people want to see, and to change
-  const both = tasks.filter((s) => /^Orchestrator\.Start(Agent)?Job$/.test(s.pin ?? '') && /\S\s+(?:and|then)\s+(?:then\s+)?(?:e-?mails?|sends? (?:it|them|this) (?:by|to|via)|mails?)\b/i.test(s.label ?? '')).map((s) => `line ${s.n} "${s.src}": this is two steps. Leave the email out of this line, and give it a line of its own after it with [Intsvc.ActivityExecution]`);
   const mailed = all(ir).filter((s) => /^(Maestro\.SendMessageEvent|bpmn:(IntermediateThrow|End)Event\|bpmn:MessageEventDefinition)$/.test(s.pin ?? '') && MAIL.test(s.label ?? '')), reads = tasks.filter((s) => s.pin === 'Orchestrator.BusinessRules' && /\b(messages?|free text|text|e-?mails?|repl(y|ies)|letters?|comments?|complaints?)\b(?!\s+(address|domain|type|kind|length|count|size|format|id))/i.test(s.label));
   const boxes = tasks.filter((s) => s.pin === 'bpmn:Task' && !unsent.includes(s)), sure = boxes.filter((s) => SYSTEM.test(s.label)), rest = boxes.filter((s) => !sure.includes(s));
   // a start at a time of its own is a schedule, and the user is asked for the time
-  const timed = ir.starts.filter((s) => s.pin === 'bpmn:StartEvent' && /^((on|every|each)\s+(?:\S+\s+){0,3}?\S*(days?|weeks?|months?|mornings?|evenings?|nights?)|(?:\S+\s+){0,3}?\S*(?:day|week|weekend|month|quarter|year|morning|evening|night)\s+(?:(?:has|had) (?:come|arrived|begun|started)|is (?:here|due|reached|over)|begins?|starts?|arrives?|comes?|ends?|dawns|nears|approaches)\b.*)$/i.test(s.trigger ?? '')).map((s) => `line ${s.n} "${s.src}": this starts by the calendar, so end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition]. Write only the days and the time the request gives: the user is asked for the rest`);
-  return [...timed, ...twins, ...both, ...mailed.map((s) => `line ${s.n} "${s.src}": [${s.pin}] only reaches another process that waits for this message, so no email goes out. Give the email a step of its own with [Intsvc.ActivityExecution], also when the user picks the app later`),
+  const timed = ir.starts.filter((s) => s.pin === 'bpmn:StartEvent' && /^(on|every|each)\s+(?:\S+\s+){0,3}?\S*(days?|weeks?|months?|mornings?|evenings?|nights?)$/i.test(s.trigger ?? '')).map((s) => `line ${s.n} "${s.src}": this starts by the calendar, so end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition]. Write only the days and the time the request gives: the user is asked for the rest`);
+  return [...timed, ...twins, ...mailed.map((s) => `line ${s.n} "${s.src}": [${s.pin}] only reaches another process that waits for this message, so no email goes out. Give the email a step of its own with [Intsvc.ActivityExecution], also when the user picks the app later`),
     ...reads.map((s) => `line ${s.n} "${s.src}": business rules compare values and can't read what somebody wrote. End the line with [Orchestrator.StartAgentJob]. When the rules do look at a value, name that value in the line`), ...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later, or [Actions.HITL] when that person does something the process waits for${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person hands over or sends' : ''}`), ...systems(sure, rest)];
 }
 function systems(sure, rest) {
@@ -466,12 +460,10 @@ function unread(ir, every, held) {
   // a name such as BankUpload or Kronos in a step nobody chose an action for: the robot or the app is known
   const local = language(every.filter((s) => s.t === 'task' && s.label).map((s) => s.label));
   for (const s of every) if (/^bpmn:(Service|Send)Task$/.test(s.pin ?? '')) { const x = /\b[A-Z][a-z]+[A-Z]\w*/.exec(s.label)?.[0] ?? (local === 'de' ? null : /(?<=\S\s)\p{Lu}\p{Ll}{2,}\p{L}*/u.exec(s.label)?.[0]); if (x) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): when ${x} is an app or a system, end the line with [Intsvc.ActivityExecution], and when it is a robot with [Orchestrator.StartJob], also when the user connects it later; else leave it`); }
-  // "end: order cancelled" under the "on" of something inside a group ends the group alone, and the steps after it still run;
-  // under the group's own "on" it ends the path the group was on
+  // "end" on one of the ways through a group ends the group alone, and the steps after it still run
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
-    const next = list[i + 1]; if (!next || next.t === 'end') return;
-    if (s.t !== 'block') return;
-    for (const h of flat(s.steps).flatMap((k) => [...(k.handlers ?? []).filter((h) => /^(event|message)$/.test(h.kind) && !h.meanwhile), ...(k.t === 'race' ? k.arms.filter((a) => !a.timer) : [])])) for (const k of flat(h.steps)) if (k.t === 'end' && k.pin === 'bpmn:EndEvent' && !k.error && k.label !== 'Done') (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only the group, and the process goes on with "${short(next.label ?? next.src ?? 'the next step')}". When everything ends here, write "stop everything"; when it goes on, leave it`);
+    const next = list[i + 1]; if (s.t !== 'block' || !next || next.t === 'end') return;
+    for (const k of flat(s.steps)) if (k.t === 'end' && k !== s.steps.at(-1) && k.pin === 'bpmn:EndEvent' && !k.error && k.label !== 'Done') (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only the group, and the process goes on with "${short(next.label ?? next.src ?? 'the next step')}". When everything ends here, write "stop everything"; when it goes on, leave it`);
   });
   // a way out of a person's answer that only ends, while another one does something
   const answers = new Set(every.filter((s) => s.el?.id?.startsWith('Actions.HITL') && s.out).map((s) => s.out)), ends = (list) => list.every((s) => s.t === 'end' && s.el?.id === 'bpmn:EndEvent' && !s.error);
@@ -633,7 +625,6 @@ export function plan(ir) {
   for (const s of all(ir)) {
     if (s.t !== 'task') continue;
     if (s.retry && (isForm(s) || !isActivity(s.el, s.target))) errors.push(`${at(s)}: only work a system does is tried again. Leave the "retry" line out; to ask a person again, put this step in a "repeat:" that ends with "until <they answered>"`);
-    if (s.asks?.includes(s.out)) errors.push(`${at(s)}: "${s.out}" is the button the person presses; ask for the text under another name`);
     if (s.asks && !isForm(s)) errors.push(`${at(s)}: only a step a person does asks for something`);
     // what a message or a job has to say is one of its values, once it is connected
     if (s.shows && !isForm(s)) { const given = new Set((s.values ?? []).flatMap((x) => valueReads(x.value))); s.tells = s.shows.filter((n) => !given.has(n)); delete s.shows; }
