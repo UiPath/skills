@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="ExamMarking" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="agentGrade" name="agentGrade" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="agentMark" name="agentMark" type="number" elementId="teacherMarksAnswers" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every day at 08:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="01254584-19c2-44f3-a386-adbbaa3e9ba8" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_teacherMarksAnswers</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-27T08:00:00Z/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:userTask id="teacherMarksAnswers" name="Teacher marks answers">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"31fea657-278c-5805-946e-fb774828ffa4","fields":[{"id":"agentGrade","label":"Agent grade","type":"string","direction":"input","binding":"vars.agentGrade"},{"id":"agentMark","label":"Agent mark","type":"number","direction":"output","variable":"vars.agentMark"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="31fea657-278c-5805-946e-fb774828ffa4" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"agentGrade":"vars.agentGrade"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Teacher marks answers" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"agentGrade":{"type":"string","title":"Agent grade"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"agentGrade":"=js:vars.agentGrade"}]]></uipath:input>
+          <uipath:output name="agentMark" type="number" source="=agentMark" var="agentMark" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_teacherMarksAnswers</bpmn:incoming>
+      <bpmn:outgoing>Flow_teacherMarksAnswers_agentmark55</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="agentmark55" name="AgentMark &gt; 55?" default="Flow_agentmark55_agentmark55_join">
+      <bpmn:incoming>Flow_teacherMarksAnswers_agentmark55</bpmn:incoming>
+      <bpmn:outgoing>Flow_agentmark55_saveMarkInMarks</bpmn:outgoing>
+      <bpmn:outgoing>Flow_agentmark55_agentmark55_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="saveMarkInMarks" name="Save mark in Marks">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_agentmark55_saveMarkInMarks</bpmn:incoming>
+      <bpmn:outgoing>Flow_saveMarkInMarks_agentmark55_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="agentmark55_join">
+      <bpmn:incoming>Flow_saveMarkInMarks_agentmark55_join</bpmn:incoming>
+      <bpmn:incoming>Flow_agentmark55_agentmark55_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_agentmark55_join_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_agentmark55_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_teacherMarksAnswers" sourceRef="Event_start" targetRef="teacherMarksAnswers" />
+    <bpmn:sequenceFlow id="Flow_teacherMarksAnswers_agentmark55" sourceRef="teacherMarksAnswers" targetRef="agentmark55" />
+    <bpmn:sequenceFlow id="Flow_agentmark55_saveMarkInMarks" name="AgentMark &gt; 55" sourceRef="agentmark55" targetRef="saveMarkInMarks">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.agentMark &gt; 55</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_saveMarkInMarks_agentmark55_join" sourceRef="saveMarkInMarks" targetRef="agentmark55_join" />
+    <bpmn:sequenceFlow id="Flow_agentmark55_agentmark55_join" name="Otherwise" sourceRef="agentmark55" targetRef="agentmark55_join" />
+    <bpmn:sequenceFlow id="Flow_agentmark55_join_done" sourceRef="agentmark55_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

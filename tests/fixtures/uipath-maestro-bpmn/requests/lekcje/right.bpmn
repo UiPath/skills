@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="ZastepstwaLekcji" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="dataLekcji" name="dataLekcji" type="string" elementId="Event_start" />
+        <uipath:input id="imieUcznia" name="imieUcznia" type="string" elementId="Event_start" />
+        <uipath:input id="emailUcznia" name="emailUcznia" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="dataLekcjiIn" name="dataLekcjiIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="imieUczniaIn" name="imieUczniaIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="emailUczniaIn" name="emailUczniaIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="zastepcy" name="zastepcy" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="zastepca" name="zastepca" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="odpowiedz" name="odpowiedz" type="string" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Nauczyciel zgłasza chorobę">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="043cf327-8ea9-4956-944a-ca8c527d00a6" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="dataLekcji" type="string" source="=vars.dataLekcji" var="dataLekcjiIn" />
+          <uipath:output name="imieUcznia" type="string" source="=vars.imieUcznia" var="imieUczniaIn" />
+          <uipath:output name="emailUcznia" type="string" source="=vars.emailUcznia" var="emailUczniaIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_pobierzZastepcowZArkuszaGoogle</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="pobierzZastepcowZArkuszaGoogle" name="Pobierz zastępców z Arkusza Google">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_pobierzZastepcowZArkuszaGoogle</bpmn:incoming>
+      <bpmn:outgoing>Flow_pobierzZastepcowZArkuszaGoogle_zastepcaInstellen</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:task id="zastepcaInstellen" name="Ustaw zastępcę">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="zastepca" type="string" source="=js:&quot;nikt&quot;" var="zastepca" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_pobierzZastepcowZArkuszaGoogle_zastepcaInstellen</bpmn:incoming>
+      <bpmn:outgoing>Flow_zastepcaInstellen_voorElkeOsoba</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:subProcess id="voorElkeOsoba" name="Dla każdego zastępcy">
+      <bpmn:incoming>Flow_zastepcaInstellen_voorElkeOsoba</bpmn:incoming>
+      <bpmn:outgoing>Flow_voorElkeOsoba_zastepcaIsNietNikt</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="true">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.zastepcy" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="voorElkeOsoba_start">
+        <bpmn:outgoing>Flow_voorElkeOsoba_start_zastepcaIsNikt</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:exclusiveGateway id="zastepcaIsNikt" name="Jeszcze nikogo?" default="Flow_zastepcaIsNikt_zastepcaIsNikt_join">
+        <bpmn:incoming>Flow_voorElkeOsoba_start_zastepcaIsNikt</bpmn:incoming>
+        <bpmn:outgoing>Flow_zastepcaIsNikt_zastepcaOdpowiadaCzyMoze</bpmn:outgoing>
+        <bpmn:outgoing>Flow_zastepcaIsNikt_zastepcaIsNikt_join</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="zastepcaOdpowiadaCzyMoze" name="Zastępca odpowiada, czy może">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"95d4c73a-012a-59c2-8c49-77cc77916b7a","fields":[{"id":"dataLekcji","label":"Data lekcji","type":"string","direction":"input","binding":"vars.dataLekcjiIn"},{"id":"imieUcznia","label":"Imie ucznia","type":"string","direction":"input","binding":"vars.imieUczniaIn"}],"outcomes":[{"id":"approved","name":"approved","type":"string","isPrimary":true,"action":"Continue"},{"id":"rejected","name":"rejected","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="95d4c73a-012a-59c2-8c49-77cc77916b7a" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"dataLekcji":"vars.dataLekcjiIn","imieUcznia":"vars.imieUczniaIn"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Zastępca odpowiada, czy może" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"dataLekcji":{"type":"string","title":"Data lekcji"},"imieUcznia":{"type":"string","title":"Imie ucznia"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"dataLekcji":"=js:vars.dataLekcjiIn","imieUcznia":"=js:vars.imieUczniaIn"}]]></uipath:input>
+            <uipath:output name="odpowiedz" type="string" source="=Action" var="odpowiedz" custom="true" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_zastepcaIsNikt_zastepcaOdpowiadaCzyMoze</bpmn:incoming>
+        <bpmn:outgoing>Flow_zastepcaOdpowiadaCzyMoze_odpowiedzIsApproved</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:boundaryEvent cancelActivity="true" id="on2Uur" name="2 godziny" attachedToRef="zastepcaOdpowiadaCzyMoze">
+        <bpmn:outgoing>Flow_on2Uur_odpowiedzInstellen</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT2H</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:task id="odpowiedzInstellen" name="Ustaw odpowiedź">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="odpowiedz" type="string" source="=js:&quot;nie&quot;" var="odpowiedz" custom="true" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_on2Uur_odpowiedzInstellen</bpmn:incoming>
+        <bpmn:outgoing>Flow_odpowiedzInstellen_odpowiedzIsApproved</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:exclusiveGateway id="odpowiedzIsApproved" name="Zgoda?" default="Flow_odpowiedzIsApproved_odpowiedzIsApproved_join">
+        <bpmn:incoming>Flow_zastepcaOdpowiadaCzyMoze_odpowiedzIsApproved</bpmn:incoming>
+        <bpmn:incoming>Flow_odpowiedzInstellen_odpowiedzIsApproved</bpmn:incoming>
+        <bpmn:outgoing>Flow_odpowiedzIsApproved_zastepcaInstellen2</bpmn:outgoing>
+        <bpmn:outgoing>Flow_odpowiedzIsApproved_odpowiedzIsApproved_join</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:task id="zastepcaInstellen2" name="Ustaw zastępcę">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="zastepca" type="string" source="=js:iterator[0].item.nazwisko" var="zastepca" custom="true" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_odpowiedzIsApproved_zastepcaInstellen2</bpmn:incoming>
+        <bpmn:outgoing>Flow_zastepcaInstellen2_odpowiedzIsApproved_join</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:exclusiveGateway id="odpowiedzIsApproved_join">
+        <bpmn:incoming>Flow_zastepcaInstellen2_odpowiedzIsApproved_join</bpmn:incoming>
+        <bpmn:incoming>Flow_odpowiedzIsApproved_odpowiedzIsApproved_join</bpmn:incoming>
+        <bpmn:outgoing>Flow_odpowiedzIsApproved_join_zastepcaIsNikt_join</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:exclusiveGateway id="zastepcaIsNikt_join">
+        <bpmn:incoming>Flow_odpowiedzIsApproved_join_zastepcaIsNikt_join</bpmn:incoming>
+        <bpmn:incoming>Flow_zastepcaIsNikt_zastepcaIsNikt_join</bpmn:incoming>
+        <bpmn:outgoing>Flow_zastepcaIsNikt_join_voorElkeOsoba_end</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="voorElkeOsoba_end">
+        <bpmn:incoming>Flow_zastepcaIsNikt_join_voorElkeOsoba_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_voorElkeOsoba_start_zastepcaIsNikt" sourceRef="voorElkeOsoba_start" targetRef="zastepcaIsNikt" />
+      <bpmn:sequenceFlow id="Flow_zastepcaIsNikt_zastepcaOdpowiadaCzyMoze" name="Zastepca is nikt" sourceRef="zastepcaIsNikt" targetRef="zastepcaOdpowiadaCzyMoze">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.zastepca == "nikt"</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_on2Uur_odpowiedzInstellen" sourceRef="on2Uur" targetRef="odpowiedzInstellen" />
+      <bpmn:sequenceFlow id="Flow_zastepcaOdpowiadaCzyMoze_odpowiedzIsApproved" sourceRef="zastepcaOdpowiadaCzyMoze" targetRef="odpowiedzIsApproved" />
+      <bpmn:sequenceFlow id="Flow_odpowiedzInstellen_odpowiedzIsApproved" sourceRef="odpowiedzInstellen" targetRef="odpowiedzIsApproved" />
+      <bpmn:sequenceFlow id="Flow_odpowiedzIsApproved_zastepcaInstellen2" name="Odpowiedz is approved" sourceRef="odpowiedzIsApproved" targetRef="zastepcaInstellen2">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.odpowiedz == "approved"</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_zastepcaInstellen2_odpowiedzIsApproved_join" sourceRef="zastepcaInstellen2" targetRef="odpowiedzIsApproved_join" />
+      <bpmn:sequenceFlow id="Flow_odpowiedzIsApproved_odpowiedzIsApproved_join" name="W innym razie" sourceRef="odpowiedzIsApproved" targetRef="odpowiedzIsApproved_join" />
+      <bpmn:sequenceFlow id="Flow_odpowiedzIsApproved_join_zastepcaIsNikt_join" sourceRef="odpowiedzIsApproved_join" targetRef="zastepcaIsNikt_join" />
+      <bpmn:sequenceFlow id="Flow_zastepcaIsNikt_zastepcaIsNikt_join" name="W innym razie" sourceRef="zastepcaIsNikt" targetRef="zastepcaIsNikt_join" />
+      <bpmn:sequenceFlow id="Flow_zastepcaIsNikt_join_voorElkeOsoba_end" sourceRef="zastepcaIsNikt_join" targetRef="voorElkeOsoba_end" />
+    </bpmn:subProcess>
+    <bpmn:exclusiveGateway id="zastepcaIsNietNikt" name="Zastępca znaleziony?" default="Flow_zastepcaIsNietNikt_wyslijUczniowiPrzeprosiny">
+      <bpmn:incoming>Flow_voorElkeOsoba_zastepcaIsNietNikt</bpmn:incoming>
+      <bpmn:outgoing>Flow_zastepcaIsNietNikt_wyslijUczniowiNazwiskoZastepcy</bpmn:outgoing>
+      <bpmn:outgoing>Flow_zastepcaIsNietNikt_wyslijUczniowiPrzeprosiny</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="wyslijUczniowiNazwiskoZastepcy" name="Wyślij uczniowi nazwisko zastępcy">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_zastepcaIsNietNikt_wyslijUczniowiNazwiskoZastepcy</bpmn:incoming>
+      <bpmn:outgoing>Flow_wyslijUczniowiNazwiskoZastepcy_zastepstwoZnalezione</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="zastepstwoZnalezione" name="Zastępstwo znalezione">
+      <bpmn:incoming>Flow_wyslijUczniowiNazwiskoZastepcy_zastepstwoZnalezione</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="wyslijUczniowiPrzeprosiny" name="Wyślij uczniowi przeprosiny">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_zastepcaIsNietNikt_wyslijUczniowiPrzeprosiny</bpmn:incoming>
+      <bpmn:outgoing>Flow_wyslijUczniowiPrzeprosiny_biuroUmawiaNowyTermin</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="biuroUmawiaNowyTermin" name="Biuro umawia nowy termin">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"3a84c569-7d26-5326-aa0f-d82186d82fa9","fields":[{"id":"imieUcznia","label":"Imie ucznia","type":"string","direction":"input","binding":"vars.imieUczniaIn"},{"id":"emailUcznia","label":"Email ucznia","type":"string","direction":"input","binding":"vars.emailUczniaIn"}],"outcomes":[{"id":"klaar","name":"Klaar","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="3a84c569-7d26-5326-aa0f-d82186d82fa9" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"imieUcznia":"vars.imieUczniaIn","emailUcznia":"vars.emailUczniaIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Biuro umawia nowy termin" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"imieUcznia":{"type":"string","title":"Imie ucznia"},"emailUcznia":{"type":"string","title":"Email ucznia"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"imieUcznia":"=js:vars.imieUczniaIn","emailUcznia":"=js:vars.emailUczniaIn"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wyslijUczniowiPrzeprosiny_biuroUmawiaNowyTermin</bpmn:incoming>
+      <bpmn:outgoing>Flow_biuroUmawiaNowyTermin_lekcjaOdwolana</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="lekcjaOdwolana" name="Lekcja odwołana">
+      <bpmn:incoming>Flow_biuroUmawiaNowyTermin_lekcjaOdwolana</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_pobierzZastepcowZArkuszaGoogle" sourceRef="Event_start" targetRef="pobierzZastepcowZArkuszaGoogle" />
+    <bpmn:sequenceFlow id="Flow_pobierzZastepcowZArkuszaGoogle_zastepcaInstellen" sourceRef="pobierzZastepcowZArkuszaGoogle" targetRef="zastepcaInstellen" />
+    <bpmn:sequenceFlow id="Flow_zastepcaInstellen_voorElkeOsoba" sourceRef="zastepcaInstellen" targetRef="voorElkeOsoba" />
+    <bpmn:sequenceFlow id="Flow_voorElkeOsoba_zastepcaIsNietNikt" sourceRef="voorElkeOsoba" targetRef="zastepcaIsNietNikt" />
+    <bpmn:sequenceFlow id="Flow_zastepcaIsNietNikt_wyslijUczniowiNazwiskoZastepcy" name="Zastepca is niet nikt" sourceRef="zastepcaIsNietNikt" targetRef="wyslijUczniowiNazwiskoZastepcy">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.zastepca != "nikt"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_wyslijUczniowiNazwiskoZastepcy_zastepstwoZnalezione" sourceRef="wyslijUczniowiNazwiskoZastepcy" targetRef="zastepstwoZnalezione" />
+    <bpmn:sequenceFlow id="Flow_zastepcaIsNietNikt_wyslijUczniowiPrzeprosiny" name="W innym razie" sourceRef="zastepcaIsNietNikt" targetRef="wyslijUczniowiPrzeprosiny" />
+    <bpmn:sequenceFlow id="Flow_wyslijUczniowiPrzeprosiny_biuroUmawiaNowyTermin" sourceRef="wyslijUczniowiPrzeprosiny" targetRef="biuroUmawiaNowyTermin" />
+    <bpmn:sequenceFlow id="Flow_biuroUmawiaNowyTermin_lekcjaOdwolana" sourceRef="biuroUmawiaNowyTermin" targetRef="lekcjaOdwolana" />
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="wait for contract signed in DocuSign (Intsvc.WaitForEvent)" />
+  <bpmn:process id="Process_1" name="NewSuppliers" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="companyName" name="companyName" type="string" elementId="Event_start" />
+        <uipath:input id="vatNumber" name="vatNumber" type="string" elementId="Event_start" />
+        <uipath:input id="supplierEmail" name="supplierEmail" type="string" elementId="Event_start" />
+        <uipath:input id="buyerEmail" name="buyerEmail" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="companyNameIn" name="companyNameIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="vatNumberIn" name="vatNumberIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="supplierEmailIn" name="supplierEmailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="buyerEmailIn" name="buyerEmailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="legalDecision" name="legalDecision" type="string" elementId="legalLooksAtSupplier" />
+        <uipath:inputOutput id="financeDecision" name="financeDecision" type="string" elementId="financeLooksAtSupplier" />
+        <uipath:inputOutput id="checkVatNumber_code" name="code" type="number" elementId="checkVatNumber" />
+        <uipath:inputOutput id="checkVatNumber_headers" name="headers" type="json" elementId="checkVatNumber" />
+        <uipath:inputOutput id="vat" name="body" type="json" elementId="checkVatNumber" />
+        <uipath:inputOutput id="checkVatNumber_Error" name="Error" type="jsonSchema" elementId="checkVatNumber" />
+        <uipath:inputOutput id="legalReason" name="legalReason" type="string" elementId="legalLooksAtSupplier" />
+        <uipath:inputOutput id="financeReason" name="financeReason" type="string" elementId="financeLooksAtSupplier" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="bodyYna9C" name="uipath-uipath-http connection" type="string" default="ImplicitConnection" resource="Connection" resourceKey="ImplicitConnection" propertyAttribute="ConnectionId" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Buyer fills in supplier form">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="1d44f0f1-5d68-4057-8e0e-79dc63bce782" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="companyName" type="string" source="=vars.companyName" var="companyNameIn" />
+          <uipath:output name="vatNumber" type="string" source="=vars.vatNumber" var="vatNumberIn" />
+          <uipath:output name="supplierEmail" type="string" source="=vars.supplierEmail" var="supplierEmailIn" />
+          <uipath:output name="buyerEmail" type="string" source="=vars.buyerEmail" var="buyerEmailIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_checkVatNumber</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="checkVatNumber" name="Check VAT number">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="connectorKey" type="string" value="uipath-uipath-http" />
+            <uipath:input name="connection" type="string" value="=bindings.bodyYna9C" />
+            <uipath:input name="resourceKey" type="string" />
+            <uipath:input name="method" type="string" value="POST" />
+            <uipath:input name="path" type="string" value="/http-request" />
+            <uipath:input name="objectName" type="string" value="http-request" />
+            <uipath:input name="metadata" type="json"><![CDATA[{"activityPropertyConfiguration":{"configuration":"=jsonString:{\"essentialConfiguration\":{\"connectorVersion\":\"1.4.50\",\"executionType\":null,\"customFieldsRequestDetails\":null,\"instanceParameters\":{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\"},\"objectName\":\"http-request\",\"operation\":\"create\",\"packageVersion\":\"1.0.0\",\"httpMethod\":\"POST\",\"path\":\"/http-request\",\"unifiedTypesCompatible\":true,\"savedJitInputFieldId\":\"in_http-request\"}}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","errorState":{"issues":[]}},"activityMetadata":{"activity":{"displayName":"HTTP Request","description":"Use HTTP requests to interact with APIs via the selected connector and connection configuration.","category":"","configuration":"{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\",\"supportsStreaming\":false,\"subType\":\"method\"}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","isEnabled":true}},"inputMetadata":{},"telemetryData":{"connectorKey":"uipath-uipath-http","connectorName":"HTTP","operationType":"create","objectName":"http-request","objectDisplayName":"HTTP Request","primaryKeyName":""}}]]></uipath:input>
+            <uipath:input name="activityConfigurationVersion" type="string" value="v2" />
+          </uipath:context>
+          <uipath:input name="pathParameters" type="json" target="pathParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="queryParameters" type="json" target="queryParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="body" type="json" target="body"><![CDATA[{"authentication":"manual","method":"GET","url":"https://ec.europa.eu/taxation_customs/vies/rest-api/check-vat-number"}]]></uipath:input>
+          <uipath:output name="code" type="number" source="=response.code" var="checkVatNumber_code" />
+          <uipath:output name="headers" type="object" source="=response.headers" var="checkVatNumber_headers" />
+          <uipath:output name="body" type="object" source="=response.body" var="vat" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="checkVatNumber_Error" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_checkVatNumber</bpmn:incoming>
+      <bpmn:outgoing>Flow_checkVatNumber_vatValidIsFalse</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="vatValidIsFalse" name="Vat.valid is false?" default="Flow_vatValidIsFalse_parallel">
+      <bpmn:incoming>Flow_checkVatNumber_vatValidIsFalse</bpmn:incoming>
+      <bpmn:outgoing>Flow_vatValidIsFalse_emailBuyerVatNumberIs</bpmn:outgoing>
+      <bpmn:outgoing>Flow_vatValidIsFalse_parallel</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailBuyerVatNumberIs" name="Email buyer VAT number is wrong">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_vatValidIsFalse_emailBuyerVatNumberIs</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailBuyerVatNumberIs_wrongVatNumber</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="wrongVatNumber" name="Wrong VAT number">
+      <bpmn:incoming>Flow_emailBuyerVatNumberIs_wrongVatNumber</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:parallelGateway id="parallel">
+      <bpmn:incoming>Flow_vatValidIsFalse_parallel</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_legalLooksAtSupplier</bpmn:outgoing>
+      <bpmn:outgoing>Flow_parallel_financeLooksAtSupplier</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="legalLooksAtSupplier" name="Legal looks at supplier">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"62ed8cc1-2df1-5c48-9885-7a40f319727a","fields":[{"id":"companyName","label":"Company name","type":"string","direction":"input","binding":"vars.companyNameIn"},{"id":"vatNumber","label":"Vat number","type":"string","direction":"input","binding":"vars.vatNumberIn"},{"id":"legalReason","label":"Legal reason","type":"string","direction":"output","variable":"vars.legalReason"}],"outcomes":[{"id":"rejected","name":"rejected","type":"string","isPrimary":true,"action":"Continue"},{"id":"approved","name":"approved","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="62ed8cc1-2df1-5c48-9885-7a40f319727a" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"companyName":"vars.companyNameIn","vatNumber":"vars.vatNumberIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Legal looks at supplier" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"companyName":{"type":"string","title":"Company name"},"vatNumber":{"type":"string","title":"Vat number"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"companyName":"=js:vars.companyNameIn","vatNumber":"=js:vars.vatNumberIn"}]]></uipath:input>
+          <uipath:output name="legalReason" type="string" source="=legalReason" var="legalReason" custom="true" />
+          <uipath:output name="legalDecision" type="string" source="=Action" var="legalDecision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_legalLooksAtSupplier</bpmn:incoming>
+      <bpmn:outgoing>Flow_legalLooksAtSupplier_legaldecisionIsRejected</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="legaldecisionIsRejected" name="LegalDecision is rejected?" default="Flow_legaldecisionIsRejected_parallel_join">
+      <bpmn:incoming>Flow_legalLooksAtSupplier_legaldecisionIsRejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_legaldecisionIsRejected_emailBuyerTheReasonFrom</bpmn:outgoing>
+      <bpmn:outgoing>Flow_legaldecisionIsRejected_parallel_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailBuyerTheReasonFrom" name="Email buyer the reason from legal">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_legaldecisionIsRejected_emailBuyerTheReasonFrom</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailBuyerTheReasonFrom_stopped</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="stopped" name="Stopped">
+      <bpmn:incoming>Flow_emailBuyerTheReasonFrom_stopped</bpmn:incoming>
+      <bpmn:terminateEventDefinition />
+    </bpmn:endEvent>
+    <bpmn:userTask id="financeLooksAtSupplier" name="Finance looks at supplier">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"64287d95-81f2-5ae6-9a5c-695ba39a53c6","fields":[{"id":"companyName","label":"Company name","type":"string","direction":"input","binding":"vars.companyNameIn"},{"id":"vatNumber","label":"Vat number","type":"string","direction":"input","binding":"vars.vatNumberIn"},{"id":"financeReason","label":"Finance reason","type":"string","direction":"output","variable":"vars.financeReason"}],"outcomes":[{"id":"rejected","name":"rejected","type":"string","isPrimary":true,"action":"Continue"},{"id":"approved","name":"approved","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="64287d95-81f2-5ae6-9a5c-695ba39a53c6" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"companyName":"vars.companyNameIn","vatNumber":"vars.vatNumberIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Finance looks at supplier" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"companyName":{"type":"string","title":"Company name"},"vatNumber":{"type":"string","title":"Vat number"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"companyName":"=js:vars.companyNameIn","vatNumber":"=js:vars.vatNumberIn"}]]></uipath:input>
+          <uipath:output name="financeReason" type="string" source="=financeReason" var="financeReason" custom="true" />
+          <uipath:output name="financeDecision" type="string" source="=Action" var="financeDecision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_financeLooksAtSupplier</bpmn:incoming>
+      <bpmn:outgoing>Flow_financeLooksAtSupplier_financedecisionIsRejected</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="financedecisionIsRejected" name="FinanceDecision is rejected?" default="Flow_financedecisionIsRejected_parallel_join">
+      <bpmn:incoming>Flow_financeLooksAtSupplier_financedecisionIsRejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_financedecisionIsRejected_emailBuyerTheReasonFrom2</bpmn:outgoing>
+      <bpmn:outgoing>Flow_financedecisionIsRejected_parallel_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailBuyerTheReasonFrom2" name="Email buyer the reason from finance">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_financedecisionIsRejected_emailBuyerTheReasonFrom2</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailBuyerTheReasonFrom2_stopped2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="stopped2" name="Stopped">
+      <bpmn:incoming>Flow_emailBuyerTheReasonFrom2_stopped2</bpmn:incoming>
+      <bpmn:terminateEventDefinition />
+    </bpmn:endEvent>
+    <bpmn:parallelGateway id="parallel_join">
+      <bpmn:incoming>Flow_legaldecisionIsRejected_parallel_join</bpmn:incoming>
+      <bpmn:incoming>Flow_financedecisionIsRejected_parallel_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_join_createSupplierInSap</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:sendTask id="createSupplierInSap" name="Create supplier in SAP">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_join_createSupplierInSap</bpmn:incoming>
+      <bpmn:outgoing>Flow_createSupplierInSap_sendContractThroughDocusign</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="sendContractThroughDocusign" name="Send contract through DocuSign">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_createSupplierInSap_sendContractThroughDocusign</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendContractThroughDocusign_waitForFirst</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:eventBasedGateway id="waitForFirst">
+      <bpmn:incoming>Flow_sendContractThroughDocusign_waitForFirst</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForFirst_waitForContractSignedIn</bpmn:outgoing>
+      <bpmn:outgoing>Flow_waitForFirst_event14Days</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="waitForContractSignedIn" name="Wait for contract signed in DocuSign">
+      <bpmn:incoming>Flow_waitForFirst_waitForContractSignedIn</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForContractSignedIn_signed</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="event14Days" name="14 days">
+      <bpmn:incoming>Flow_waitForFirst_event14Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_event14Days_emailBuyerContractIsNot</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P14D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="emailBuyerContractIsNot" name="Email buyer contract is not signed">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_event14Days_emailBuyerContractIsNot</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailBuyerContractIsNot_notSigned</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="notSigned" name="Not signed">
+      <bpmn:incoming>Flow_emailBuyerContractIsNot_notSigned</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="signed" name="Signed">
+      <bpmn:incoming>Flow_waitForContractSignedIn_signed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_checkVatNumber" sourceRef="Event_start" targetRef="checkVatNumber" />
+    <bpmn:sequenceFlow id="Flow_checkVatNumber_vatValidIsFalse" sourceRef="checkVatNumber" targetRef="vatValidIsFalse" />
+    <bpmn:sequenceFlow id="Flow_vatValidIsFalse_emailBuyerVatNumberIs" name="Vat.valid is false" sourceRef="vatValidIsFalse" targetRef="emailBuyerVatNumberIs">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.vat.valid == false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailBuyerVatNumberIs_wrongVatNumber" sourceRef="emailBuyerVatNumberIs" targetRef="wrongVatNumber" />
+    <bpmn:sequenceFlow id="Flow_vatValidIsFalse_parallel" name="Otherwise" sourceRef="vatValidIsFalse" targetRef="parallel" />
+    <bpmn:sequenceFlow id="Flow_parallel_legalLooksAtSupplier" sourceRef="parallel" targetRef="legalLooksAtSupplier" />
+    <bpmn:sequenceFlow id="Flow_legalLooksAtSupplier_legaldecisionIsRejected" sourceRef="legalLooksAtSupplier" targetRef="legaldecisionIsRejected" />
+    <bpmn:sequenceFlow id="Flow_legaldecisionIsRejected_emailBuyerTheReasonFrom" name="LegalDecision is rejected" sourceRef="legaldecisionIsRejected" targetRef="emailBuyerTheReasonFrom">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.legalDecision == "rejected"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailBuyerTheReasonFrom_stopped" sourceRef="emailBuyerTheReasonFrom" targetRef="stopped" />
+    <bpmn:sequenceFlow id="Flow_parallel_financeLooksAtSupplier" sourceRef="parallel" targetRef="financeLooksAtSupplier" />
+    <bpmn:sequenceFlow id="Flow_financeLooksAtSupplier_financedecisionIsRejected" sourceRef="financeLooksAtSupplier" targetRef="financedecisionIsRejected" />
+    <bpmn:sequenceFlow id="Flow_financedecisionIsRejected_emailBuyerTheReasonFrom2" name="FinanceDecision is rejected" sourceRef="financedecisionIsRejected" targetRef="emailBuyerTheReasonFrom2">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.financeDecision == "rejected"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailBuyerTheReasonFrom2_stopped2" sourceRef="emailBuyerTheReasonFrom2" targetRef="stopped2" />
+    <bpmn:sequenceFlow id="Flow_legaldecisionIsRejected_parallel_join" name="Otherwise" sourceRef="legaldecisionIsRejected" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_financedecisionIsRejected_parallel_join" name="Otherwise" sourceRef="financedecisionIsRejected" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_parallel_join_createSupplierInSap" sourceRef="parallel_join" targetRef="createSupplierInSap" />
+    <bpmn:sequenceFlow id="Flow_createSupplierInSap_sendContractThroughDocusign" sourceRef="createSupplierInSap" targetRef="sendContractThroughDocusign" />
+    <bpmn:sequenceFlow id="Flow_sendContractThroughDocusign_waitForFirst" sourceRef="sendContractThroughDocusign" targetRef="waitForFirst" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_waitForContractSignedIn" sourceRef="waitForFirst" targetRef="waitForContractSignedIn" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_event14Days" sourceRef="waitForFirst" targetRef="event14Days" />
+    <bpmn:sequenceFlow id="Flow_event14Days_emailBuyerContractIsNot" sourceRef="event14Days" targetRef="emailBuyerContractIsNot" />
+    <bpmn:sequenceFlow id="Flow_emailBuyerContractIsNot_notSigned" sourceRef="emailBuyerContractIsNot" targetRef="notSigned" />
+    <bpmn:sequenceFlow id="Flow_waitForContractSignedIn_signed" sourceRef="waitForContractSignedIn" targetRef="signed" />
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="EuroAmount" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="amount" name="amount" type="number" elementId="Event_start" />
+        <uipath:input id="currency" name="currency" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="amountIn" name="amountIn" type="number" elementId="Event_start" />
+        <uipath:inputOutput id="currencyIn" name="currencyIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="euros" name="euros" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="rateDate" name="rateDate" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="saved" name="saved" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="oldEuros" name="oldEuros" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="newEuros" name="newEuros" type="number" elementId="workOutEuros" />
+        <uipath:inputOutput id="getRate_code" name="code" type="number" elementId="getRate" />
+        <uipath:inputOutput id="getRate_headers" name="headers" type="json" elementId="getRate" />
+        <uipath:inputOutput id="answer" name="body" type="json" elementId="getRate" />
+        <uipath:inputOutput id="getRate_Error" name="Error" type="jsonSchema" elementId="getRate" />
+        <uipath:inputOutput id="workOutEurosFromSaved_response" name="workOutEurosFromSaved_response" type="json" elementId="workOutEurosFromSaved" />
+        <uipath:inputOutput id="workOutEurosFromSaved_Error" name="workOutEurosFromSaved_Error" type="json" elementId="workOutEurosFromSaved" />
+        <uipath:inputOutput id="oldEurosResult" name="oldEurosResult" type="json" elementId="workOutEurosFromSaved" />
+        <uipath:inputOutput id="workOutEuros_response" name="workOutEuros_response" type="json" elementId="workOutEuros" />
+        <uipath:inputOutput id="workOutEuros_Error" name="workOutEuros_Error" type="json" elementId="workOutEuros" />
+        <uipath:output id="eurosOut" name="euros" type="number" elementId="alreadyEuros" />
+        <uipath:output id="rateDateOut" name="rateDate" type="string" elementId="alreadyEuros" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="bodyYna9C" name="uipath-uipath-http connection" type="string" default="ImplicitConnection" resource="Connection" resourceKey="ImplicitConnection" propertyAttribute="ConnectionId" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Another process needs euros">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="ee617323-57bb-4a2c-bf7e-5964c35ce7fe" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="amount" type="number" source="=vars.amount" var="amountIn" />
+          <uipath:output name="currency" type="string" source="=vars.currency" var="currencyIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_currencyIsEur</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="currencyIsEur" name="Currency is EUR?" default="Flow_currencyIsEur_getRate">
+      <bpmn:incoming>Flow_Event_start_currencyIsEur</bpmn:incoming>
+      <bpmn:outgoing>Flow_currencyIsEur_setEuros</bpmn:outgoing>
+      <bpmn:outgoing>Flow_currencyIsEur_getRate</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="setEuros" name="Set euros">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="euros" type="number" source="=js:vars.amountIn" var="euros" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_currencyIsEur_setEuros</bpmn:incoming>
+      <bpmn:outgoing>Flow_setEuros_setRatedate</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="setRatedate" name="Set rateDate">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="rateDate" type="string" source="=js:&quot;&quot;" var="rateDate" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setEuros_setRatedate</bpmn:incoming>
+      <bpmn:outgoing>Flow_setRatedate_alreadyEuros</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="alreadyEuros" name="Already euros">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="euros" type="number" source="=js:vars.euros" var="eurosOut" />
+          <uipath:output name="rateDate" type="string" source="=js:vars.rateDate" var="rateDateOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setRatedate_alreadyEuros</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="getRate" name="Get rate">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="connectorKey" type="string" value="uipath-uipath-http" />
+            <uipath:input name="connection" type="string" value="=bindings.bodyYna9C" />
+            <uipath:input name="resourceKey" type="string" />
+            <uipath:input name="method" type="string" value="POST" />
+            <uipath:input name="path" type="string" value="/http-request" />
+            <uipath:input name="objectName" type="string" value="http-request" />
+            <uipath:input name="metadata" type="json"><![CDATA[{"activityPropertyConfiguration":{"configuration":"=jsonString:{\"essentialConfiguration\":{\"connectorVersion\":\"1.4.50\",\"executionType\":null,\"customFieldsRequestDetails\":null,\"instanceParameters\":{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\"},\"objectName\":\"http-request\",\"operation\":\"create\",\"packageVersion\":\"1.0.0\",\"httpMethod\":\"POST\",\"path\":\"/http-request\",\"unifiedTypesCompatible\":true,\"savedJitInputFieldId\":\"in_http-request\"}}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","errorState":{"issues":[]}},"activityMetadata":{"activity":{"displayName":"HTTP Request","description":"Use HTTP requests to interact with APIs via the selected connector and connection configuration.","category":"","configuration":"{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\",\"supportsStreaming\":false,\"subType\":\"method\"}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","isEnabled":true}},"inputMetadata":{},"telemetryData":{"connectorKey":"uipath-uipath-http","connectorName":"HTTP","operationType":"create","objectName":"http-request","objectDisplayName":"HTTP Request","primaryKeyName":""}}]]></uipath:input>
+            <uipath:input name="activityConfigurationVersion" type="string" value="v2" />
+          </uipath:context>
+          <uipath:input name="pathParameters" type="json" target="pathParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="queryParameters" type="json" target="queryParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="body" type="json" target="body"><![CDATA[{"authentication":"manual","method":"GET","url":"https://api.frankfurter.dev/v1/latest"}]]></uipath:input>
+          <uipath:output name="code" type="number" source="=response.code" var="getRate_code" />
+          <uipath:output name="headers" type="object" source="=response.headers" var="getRate_headers" />
+          <uipath:output name="body" type="object" source="=response.body" var="answer" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="getRate_Error" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_currencyIsEur_getRate</bpmn:incoming>
+      <bpmn:outgoing>Flow_getRate_saveNewRateInRates</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="getRate">
+      <bpmn:outgoing>Flow_onError_getLastSavedRate</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="getLastSavedRate" name="Get last saved rate">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError_getLastSavedRate</bpmn:incoming>
+      <bpmn:outgoing>Flow_getLastSavedRate_workOutEurosFromSaved</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:scriptTask id="workOutEurosFromSaved" name="Work out euros from saved rate" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="workOutEurosFromSaved_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="workOutEurosFromSaved_Error" />
+          <uipath:output name="oldEurosResult" type="json" source="=result.response" var="oldEurosResult" />
+          <uipath:output name="oldEuros" type="number" source="=js:vars.oldEurosResult" var="oldEuros" custom="true" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getLastSavedRate_workOutEurosFromSaved</bpmn:incoming>
+      <bpmn:outgoing>Flow_workOutEurosFromSaved_setEuros2</bpmn:outgoing>
+      <bpmn:script>return Math.round(vars.amountIn / vars.saved.rate * 100) / 100</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:task id="setEuros2" name="Set euros">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="euros" type="number" source="=js:vars.oldEuros" var="euros" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_workOutEurosFromSaved_setEuros2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setEuros2_setRatedate2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="setRatedate2" name="Set rateDate">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="rateDate" type="string" source="=js:vars.saved.date" var="rateDate" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setEuros2_setRatedate2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setRatedate2_savedRateUsed</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="savedRateUsed" name="Saved rate used">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="euros" type="number" source="=js:vars.euros" var="eurosOut" />
+          <uipath:output name="rateDate" type="string" source="=js:vars.rateDate" var="rateDateOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setRatedate2_savedRateUsed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="saveNewRateInRates" name="Save new rate in Rates">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getRate_saveNewRateInRates</bpmn:incoming>
+      <bpmn:outgoing>Flow_saveNewRateInRates_workOutEuros</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:scriptTask id="workOutEuros" name="Work out euros" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="workOutEuros_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="workOutEuros_Error" />
+          <uipath:output name="newEuros" type="number" source="=result.response" var="newEuros" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_saveNewRateInRates_workOutEuros</bpmn:incoming>
+      <bpmn:outgoing>Flow_workOutEuros_setEuros3</bpmn:outgoing>
+      <bpmn:script>return Math.round(vars.amountIn / vars.answer.rates[vars.currencyIn] * 100) / 100</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:task id="setEuros3" name="Set euros">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="euros" type="number" source="=js:vars.newEuros" var="euros" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_workOutEuros_setEuros3</bpmn:incoming>
+      <bpmn:outgoing>Flow_setEuros3_setRatedate3</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="setRatedate3" name="Set rateDate">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="rateDate" type="string" source="=js:vars.answer.date" var="rateDate" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setEuros3_setRatedate3</bpmn:incoming>
+      <bpmn:outgoing>Flow_setRatedate3_newRateUsed</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="newRateUsed" name="New rate used">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="euros" type="number" source="=js:vars.euros" var="eurosOut" />
+          <uipath:output name="rateDate" type="string" source="=js:vars.rateDate" var="rateDateOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setRatedate3_newRateUsed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_currencyIsEur" sourceRef="Event_start" targetRef="currencyIsEur" />
+    <bpmn:sequenceFlow id="Flow_currencyIsEur_setEuros" name="Currency is EUR" sourceRef="currencyIsEur" targetRef="setEuros">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.currencyIn == "EUR"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_setEuros_setRatedate" sourceRef="setEuros" targetRef="setRatedate" />
+    <bpmn:sequenceFlow id="Flow_setRatedate_alreadyEuros" sourceRef="setRatedate" targetRef="alreadyEuros" />
+    <bpmn:sequenceFlow id="Flow_currencyIsEur_getRate" name="Otherwise" sourceRef="currencyIsEur" targetRef="getRate" />
+    <bpmn:sequenceFlow id="Flow_onError_getLastSavedRate" sourceRef="onError" targetRef="getLastSavedRate" />
+    <bpmn:sequenceFlow id="Flow_getLastSavedRate_workOutEurosFromSaved" sourceRef="getLastSavedRate" targetRef="workOutEurosFromSaved" />
+    <bpmn:sequenceFlow id="Flow_workOutEurosFromSaved_setEuros2" sourceRef="workOutEurosFromSaved" targetRef="setEuros2" />
+    <bpmn:sequenceFlow id="Flow_setEuros2_setRatedate2" sourceRef="setEuros2" targetRef="setRatedate2" />
+    <bpmn:sequenceFlow id="Flow_setRatedate2_savedRateUsed" sourceRef="setRatedate2" targetRef="savedRateUsed" />
+    <bpmn:sequenceFlow id="Flow_getRate_saveNewRateInRates" sourceRef="getRate" targetRef="saveNewRateInRates" />
+    <bpmn:sequenceFlow id="Flow_saveNewRateInRates_workOutEuros" sourceRef="saveNewRateInRates" targetRef="workOutEuros" />
+    <bpmn:sequenceFlow id="Flow_workOutEuros_setEuros3" sourceRef="workOutEuros" targetRef="setEuros3" />
+    <bpmn:sequenceFlow id="Flow_setEuros3_setRatedate3" sourceRef="setEuros3" targetRef="setRatedate3" />
+    <bpmn:sequenceFlow id="Flow_setRatedate3_newRateUsed" sourceRef="setRatedate3" targetRef="newRateUsed" />
+  </bpmn:process>
+</bpmn:definitions>
