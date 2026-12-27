@@ -19,19 +19,20 @@ sys.path[:0] = [str(TASKS), str(TASKS / "requests")]
 from _checks.process import read_process, size  # noqa: E402
 from _checks.requests import REQUESTS  # noqa: E402
 from _shared.bpmn_check import find_bpmn_file  # noqa: E402
+from _shared.loops import loop_faults  # noqa: E402
 
 KINDS = {"elements": "e", "behavior": "b", "details": "d"}
 
 
 def judge(request: str, path: Path) -> list[tuple[str, str, bool]]:
     """Every need as (kind, need, met). The right element is judged on what each box is; the rest also takes a box
-    nobody gave a type by its name, so one missing type is one miss."""
+    nobody gave a type by its name, so one missing type is one miss. A loop that goes wrong when it runs is one more."""
     needs = REQUESTS[request][1]
     strict, lenient = read_process(path)
     return [
         (kind, need, bool(met if kind == "e" else met_by_name))
         for (kind, need, met), (_, _, met_by_name) in zip(needs(strict), needs(lenient), strict=True)
-    ]
+    ] + [("b", fault, False) for fault in loop_faults(path)]
 
 
 def main() -> None:
