@@ -49,6 +49,12 @@ def shape(request: str, graph) -> None:
         t = x["timer"]
         time = "" if t is None else "value" if re.search(r"vars|=js|iterator", t) else "cycle" if t.startswith("R") else "length" if t.startswith("P") else "date" if t else "none"
         rest = f"time={time} in={at.get(x['parent'], '')} on={at.get(x['on'], '')} loop={x['loop'] or ''} key={int(bool(CONNECTOR_KEY.search(x['name'])))}"
+        raw = x["xml"].replace("&quot;", '"')
+        if "__hitlFormSchema" in raw:
+            ways = Counter(re.findall(r'"direction":\s*"(\w+)"', raw))
+            rest += f" form=in{ways['input']}/out{ways['output']}/both{ways['inOut']}/buttons{len(re.findall(r'"action":', raw))}/numbered{len(re.findall(r'"name":\s*"[0-9]+"', raw))}"
+        elif kind == "HITL":
+            rest += " form=none"
         print(f"SHAPE {request} {at[i]} {KINDS.get(x['k'], '?')}{event[:2]}.{kind} {rest} '{say(x['name'])}' -> {to}"[:700])
 
 
