@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from .process import AI, APP, PERSON, ROBOT, dur, io
+from .process import AI, APP, CALC, PERSON, ROBOT, dur, io
 from .needs_2 import one
 from .needs_4 import shows
 from .needs_5 import waits
@@ -43,7 +43,8 @@ def solar(q):
     m = [i for i in q.F(APP, "mail|tell|inform|notif|remark|refus|declin|reject") if i not in doc + ns]
     inp = io(q, "input").lower()
     " ".join(f["cond"] for f in g.flows)
-    big = [f for f in g.flows if re.search(r"(>|&gt;|<=?|&lt;=?)\s*=?\s*(vars|Number|parse)", f["cond"], re.I)]
+    sizes = r"(>|&gt;|<=?|&lt;=?)\s*=?\s*(vars|Number|parse)"
+    big = [f for f in g.flows if re.search(sizes, f["cond"], re.I)] or [i for i in q.F(CALC, xml=sizes) if set(hu) & g.after(i)]
     return [
         ("e", "the site starts it", q.called()),
         ("e", "NetSuite gives the credit limit", bool(ns)),

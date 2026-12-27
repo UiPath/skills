@@ -211,6 +211,9 @@ OTHER_WAYS = [
     ("address", "right-rest-to-person", "bad", "good", "b: only unsure ones go to a person"),
     ("van", "right-two-price-emails", 'name="Email customer that we can&apos;t help"', 'name="Email customer the price"', "b: a no gives another email than the price"),
     ("catering", "right-stage-until-bought", *WAIT_IN_STAGE, "b: no change once the food is bought"),
+    ("catering", "right-button-bought", 'vars.food == "bought"', 'vars.guests == "bought"', "b: no change once the food is bought"),
+    ("solar", "right-limit-in-script", "vars.amountIn &gt; vars.limit", "vars.amountIn == vars.limit", "b: the amount is compared with the limit itself, as a size"),
+    ("bewerbung", "right-answer-in-stage", 'vars.antwort == "Zusage"', 'vars.antwort != "Absage"', "b: ten days without an answer ends it, with nothing in the calendar"),
 ]  # fmt: skip
 
 
