@@ -291,14 +291,15 @@ function asText(ir, every, held) {
 // A person who is shown nothing can't tell which case it is about, so a task with no "show" gets what the process holds by then:
 // what the start brought first, then the newest results. A list or an object only when there is nothing else, and never what
 // not everybody may see: that takes a "show" of its own. What was filled in here is kept in the result file.
-const PRIVATE = /\b(ssn|bsn|social ?security|salar(y|ies)|wage|payroll|password|secret|token|api ?key|iban|bank ?account|card ?number|cvv|pin|passport|diagnos\w*|medical|health|birth ?date|date ?of ?birth)\b/i;
+const PRIVATE = /\b(ssn|bsn|sin|social ?security|national ?id|tax ?(id|number)|salar(y|ies)|wages?|payroll|passwords?|passwd|pwd|passcode|secrets?|credentials?|tokens?|api ?keys?|ibans?|(bank|credit|debit) ?(accounts?|cards?|details)|(card|account) ?(numbers?|no)|cvv|cvc|pin|passports?|diagnos\w*|medical|health|dob|birth ?(date|day)|date ?of ?birth)\b/i;
+const spacedOut = (n) => n.replace(/[_.]/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').replace(/([A-Za-z])(\d)/g, '$1 $2');
 function shown(ir) {
   const types = new Map([...(ir.typed ?? []), ...ir.starts.flatMap((s) => s.takes.map((x) => [x.name, x.type]))]);
   const walk = (list, before) => {
     const has = [...before], add = (names) => { for (const n of names) if (!has.includes(n)) has.push(n); };
     for (const s of list) {
       if (s.t === 'task' && isForm(s) && !s.uses && !s.shows?.length && !s.values?.length) {
-        const own = setsOf(s), free = has.filter((n) => !own.includes(n) && !own.includes(n.split('.')[0]) && n !== 'error' && !PRIVATE.test(n.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2'))), plain = free.filter((n) => !/^(list|array|object)$/.test(types.get(n) ?? '')), all_ = plain.length ? plain : free;
+        const own = setsOf(s), free = has.filter((n) => !own.includes(n) && !own.includes(n.split('.')[0]) && n !== 'error' && !PRIVATE.test(spacedOut(n))), hidden = has.some((n) => PRIVATE.test(spacedOut(n))), plain = free.filter((n) => !/^(list|array|object)$/.test(types.get(n) ?? '')), all_ = plain.length || hidden ? plain : free;
         if (all_.length) s.shows = all_.length > 8 ? [...all_.slice(0, 5), ...all_.slice(-3)] : all_;
         if (all_.length) (ir.shown ??= []).push({ step: s.label, shows: s.shows });
         else { const kept = has.filter((n) => !own.includes(n.split('.')[0]) && n !== 'error'); if (kept.length) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): shows nothing, since the process only holds ${kept.join(', ')}, which not everybody may see. When this person may, add "show ${kept[0]}" under it`); }
