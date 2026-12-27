@@ -2658,3 +2658,18 @@ test("loops are numbered by how deep they are, and a value may be called group o
   assert.equal(b.source.match(/itemVar: "iterator\[0\]"/g).length, 2); assert.doesNotMatch(b.source, /iterator\[1\]/);
   for (const x of ["group", "branch", "repeat", "after", "mark", "update"]) { const g = build(`when run starts [bpmn:StartEvent]:\n  take age (number)\n  ${x} = decide it [BPMN.ScriptTask]\n    js: return 1\n  if ${x} is 1:\n    A ${T}`, list); assert.equal(g.errors, undefined, x); assert.match(g.source, /\.scriptTask\("decideIt"/, x); }
 });
+
+test("what a person fills in for a step that failed is read the way that step's answer is", () => {
+  const list = { Entries: [...EVERY.Entries, el("IXP.Extraction", [at("step", "bpmn:ServiceTask")]), el("Orchestrator.StartAgentJob", [at("step", "bpmn:ServiceTask")])] };
+  const src = (ask) => { const b = build(`when run starts [bpmn:StartEvent]:\n  take scan (file)\n  exam = read the exam [IXP.Extraction]\n    file = scan\n    on error:\n      exam = office types it in [Actions.HITL]\n${ask}  grade it [Orchestrator.StartAgentJob]\n    answers = exam.answers\n  end: done\n`, list); assert.equal(b.errors, undefined); return b.source; };
+  const asked = src("        ask student, answers\n");
+  assert.match(asked, /"exam": "=js:\(\{ \\"student\\": vars\.studentAnswer, \\"answers\\": vars\.answersAnswer \}\)"/); assert.doesNotMatch(asked, /"exam": "=Action"/);
+  assert.match(src(""), /"exam": "=js:\(\{ \\"answers\\": vars\.examAnswersAnswer \}\)"/, "a field that is read is asked for");
+});
+
+test("an agent right after an app's event is told to have nothing to work on", () => {
+  const list = { Entries: [...EVERY.Entries, el("Intsvc.EventTrigger", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition", { Scope: "root" })]), el("Orchestrator.StartAgentJob", [at("step", "bpmn:ServiceTask")])] };
+  const open = (start) => build(`when ${start}:\n  verdict = judge it [Orchestrator.StartAgentJob]\n  end: done\n`, list).ir?.openValues ?? [];
+  assert.ok(open("new review on Trustpilot [Intsvc.EventTrigger]").some((x) => /nothing goes in yet/.test(x)));
+  assert.ok(!open("run starts [bpmn:StartEvent]").some((x) => /nothing goes in yet/.test(x)), "a start that brings nothing has nothing to give");
+});

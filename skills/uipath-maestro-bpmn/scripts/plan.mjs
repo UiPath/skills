@@ -10,7 +10,7 @@ export const isForm = (s) => typeOf(s) === 'Actions.HITL', isScript = (s) => typ
 // True when a step that needs no resource has its content: code, or a request.
 export const done = (s) => (isScript(s) && !!s.script) || (isHttp(s) && !!s.values?.some((x) => x.name === 'url'));
 // Every variable a step sets.
-export const setsOf = (s) => [...new Set([s.out, ...(s.sets ?? []).map((x) => x.name), ...(s.gives ?? []).map((x) => x.to), ...(s.asks ?? [])].filter(Boolean))];
+export const setsOf = (s) => [...new Set([s.out, s.holds, ...(s.sets ?? []).map((x) => x.name), ...(s.gives ?? []).map((x) => x.to), ...(s.asks ?? [])].filter(Boolean))];
 // Where each result of a step goes: { name, base, from, type }; `from` null is the whole result.
 export function lands(s) {
   // what an open step will give isn't known, so its result is looked for under the name the process keeps it by
@@ -238,6 +238,13 @@ const NONE = /^(missing|empty|blank|absent|unset)$/i, SOME = /^(set|given|provid
 function pressedOnly(ir, every, read) {
   const chosen = (n) => every.some((s) => [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), s.until].filter(Boolean).some((t) => { const c = condition(t); return c && !c.js ? c.parts.some((p) => p.lhs === n && /^[=!]=$/.test(p.op) && p.rhs !== 'null' && !/^-?\d/.test(p.rhs)) : new RegExp(`(?<![\\w$.])(vars\\.)?${n}(?![\\w$])`).test(t); })
     || (s.script && new RegExp(`(?<![\\w$.])(vars\\.)?${n}\\s*(?:[!=]==?\\s*["'\`]|\\?*\\.\\s*(?:toLowerCase|toUpperCase|trim|includes|startsWith|match))|\\.(?:includes|test)\\(\\s*(vars\\.)?${n}\\b`).test(s.script)));
+  // "exam = office types it in", where another step gives exam too: it is what the person fills in, field by field, as that step gives it
+  for (const s of every) if (s.t === 'task' && isForm(s) && s.out && !s.uses && !s.buttons && !s.picks && !s.asks?.includes(s.out) && !s.sets?.length && every.some((k) => !isForm(k) && setsOf(k).includes(s.out)) && !chosen(s.out)) {
+    const fields = [...new Set([...read].filter((n) => n.startsWith(`${s.out}.`)).map((n) => n.split('.')[1]))].filter((f) => !PRESSED.test(f) && !WHO.test(f));
+    if (!s.asks?.length && !fields.length) continue;
+    for (const f of fields) { const own = s.out + f.charAt(0).toUpperCase() + f.slice(1); if (!s.asks?.includes(f)) { if (!s.asks?.includes(own)) (s.asks ??= []).push(own); (s.askedAs ??= {})[own] = f; } }
+    s.holds = s.out; delete s.out;
+  }
   const bare_ = every.filter((s) => s.t === 'task' && isForm(s) && s.out && !s.uses && !s.buttons && !(s.asks ?? []).includes(s.out) && !(s.sets ?? []).length && read.has(s.out) && !chosen(s.out)), number = (n) => every.some((s) => [...(s.arms ?? []).map((a) => a.text), s.until].filter(Boolean).some((t) => condition(t)?.parts?.some((p) => p.lhs === n && (/^[<>]/.test(p.op) || /^-?\d/.test(p.rhs)))) || (s.script && new RegExp(`(?:Number|parseFloat|parseInt)\\(\\s*(?:vars\\.)?${n}\\s*[,)]`).test(s.script)));
   // what is only passed on or compared as a number is something they fill in; code that works with it needs to know what it is
   const sums = (n) => every.some((s) => [s.script, ...(s.values ?? []).map((x) => x.value?.js)].some((c) => c && new RegExp(`(?<![\\w$.])(?:vars\\.)?${n}(?![\\w$])`).test(c)));
@@ -418,7 +425,8 @@ function goesOn(ir) {
       if (!only && !h.goesOn && !s.waits && s.t !== 'race' && !isForm(s) && !(says(s) && [TELLS, SENDS, MAIL].some((x) => x.test(s.label))) && then && !sets.size && h.steps.every((k) => says(k) || k.t === 'set')) tell(`${line}: after it the process goes on with "${short(then.label ?? then.src ?? then.untilAt?.src ?? then.arms?.[0]?.src ?? 'the next step')}", although "${short(s.label ?? s.src)}" was not done. When that must not happen, finish with "end: <name>", "fail: <what went wrong>" or "stop everything"; when it may, finish with "go on"`);
       // what the stopped step would have given, and the lines under the "on" don't
       for (const n of new Set((s.t === 'race' ? [] : flat([{ ...s, handlers: [] }])).flatMap(setsOf))) if (!sets.has(n) && !before.has(n)) {
-        const k = reader(n); if (k) tell(`${n} (${line} goes on with the next step, and "${short(k.label ?? k.src ?? k.untilAt?.src ?? k.arms?.[0]?.src ?? 'a later step')}" reads ${n}, which is empty then: have a step under that line give it, as "${n} = ..." or "ask ${n}", or finish with "end: <name>", "fail: <what went wrong>" or "stop everything")`);
+        const k = reader(n), sees = [...(k?.arms ?? []).map((a) => a.text), k?.until].some((t) => t && condition(t)?.parts?.some((c) => c.lhs === n && c.rhs === 'null')); // "if rate is missing" sees to it
+        if (k && !sees) tell(`${n} (${line} goes on with the next step, and "${short(k.label ?? k.src ?? k.untilAt?.src ?? k.arms?.[0]?.src ?? 'a later step')}" reads ${n}, which is empty then: have a step under that line give it, as "${n} = ..." or "ask ${n}", or finish with "end: <name>", "fail: <what went wrong>" or "stop everything")`);
       }
     }
     setsOf(s).forEach((n) => before.add(n));
