@@ -380,6 +380,38 @@ def test_a_loop_that_goes_wrong_when_it_runs(tmp_path: Path, body: str, fault: s
     assert faults == [] if fault is None else len(faults) == 1 and fault in faults[0]
 
 
+def then(source: str, own: str = "", resets: str = "", one_by_one: bool = False) -> str:
+    """Each item sets ``total``, and a step after the loop reads it."""
+    held = f"<bpmn:extensionElements><uipath:variables>{own}</uipath:variables></bpmn:extensionElements>"
+    many = f'<bpmn:multiInstanceLoopCharacteristics isSequential="{str(one_by_one).lower()}"/>'
+    sets = lambda s: f"<bpmn:extensionElements><uipath:mapping><uipath:output source='{s}' var='total'/></uipath:mapping></bpmn:extensionElements>"  # noqa: E731
+    return (
+        f'<bpmn:subProcess id="loop" name="For each order">{held}{many}<bpmn:scriptTask id="one">{sets(source)}</bpmn:scriptTask></bpmn:subProcess>'
+        f'<bpmn:scriptTask id="next">{resets and sets(resets)}</bpmn:scriptTask>'
+        '<bpmn:scriptTask id="use"><bpmn:script>return vars.total</bpmn:script></bpmn:scriptTask>'
+        '<bpmn:sequenceFlow sourceRef="loop" targetRef="next" id="f1"/><bpmn:sequenceFlow sourceRef="next" targetRef="use" id="f2"/>'
+    )
+
+
+@pytest.mark.parametrize(
+    ("body", "lost"),
+    [
+        (then("=result.response"), True),
+        (then("=js:iterator[0].item.name"), True),
+        (then("=js:true"), False),  # whoever writes it last, it is the same
+        (then('=js:"some went wrong"'), False),
+        (then("=result.response", one_by_one=True), False),
+        (then("=result.response", own=TOTAL), False),
+        (then("=result.response", resets="=js:0"), False),
+    ],
+)
+def test_what_a_loop_leaves_behind(tmp_path: Path, body: str, lost: bool) -> None:
+    path = tmp_path / "x.bpmn"
+    path.write_text(HEAD + body + TAIL, encoding="utf-8")
+    assert [f for f in loop_faults(path) if "last one left" in f] == loop_faults(path)
+    assert bool(loop_faults(path)) == lost
+
+
 PRESSED = '<uipath:output name="review" source="=Action" var="review"/><uipath:output name="score" source="=score" var="typed"/>'
 
 
