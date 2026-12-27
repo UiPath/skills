@@ -13,7 +13,7 @@ A **rendering** is the text a script writes of one object's steps: the framework
 | start | another framework's export | [source-frameworks-guide.md](source-frameworks-guide.md) § Other frameworks — the framework migration pack, then the pack's README § Frameworks and the framework's source guide whole |
 | start | UiPath projects | [uipath-source-guide.md](uipath-source-guide.md) whole; once the inventory is printed, the § Signals sections of what it holds, in [uipath-rpa-signals-guide.md](uipath-rpa-signals-guide.md) and [uipath-non-rpa-signals-guide.md](uipath-non-rpa-signals-guide.md) |
 | start | the user names the folder it runs in, or the bindings name one the signed-in tenant has | [uipath-deployed-state-guide.md](uipath-deployed-state-guide.md) |
-| the source is read | it holds test cases | [genome-component-kinds-guide.md § Test Suites](../shared/genome-component-kinds-guide.md#test-suites) |
+| the source is read | it holds test cases, or a library, a coded app or a business-rule project comes out of it | [genome-component-kinds-guide.md](../shared/genome-component-kinds-guide.md), the sections of those kinds |
 | the source is read | two or more projects come out of it | [process-genome-sections-guide.md](../shared/process-genome-sections-guide.md) § Handoffs and § Deployment |
 | the source is read | work items go into an Orchestrator queue | [transactional-cases-guide.md](../shared/transactional-cases-guide.md) § Item state beyond the queue |
 | the source is read | how the items are divided between projects may change | [transactional-shape-guide.md](../shared/transactional-shape-guide.md) § Rules, rules 1–4 and 8 |
@@ -77,4 +77,4 @@ Then go through the renderings once more, object by object, and correct the file
 
 - **The source says what is done.** Where the genome differs from finished projects, the projects count, and the closing message names the difference.
 - **The genome settles what the source cannot show:** the purpose, what people do before and after, why a rule exists, which oddities stay on purpose. Its Decided rows are the user's answers: never asked again.
-- **The numbers stay:** the steps written in keep the number of the course step they detail as their first, further ones follow the highest number, and rules and decisions keep theirs. The Steps line then reads `in full`, and what stands about the old automation stays: its Source Map, with the finished projects' version in a row of its own, and the Record of the Build.
+- **The numbers stay:** the detail of a course step goes under it as substeps, a step the course did not name takes the next free number where it runs, and rules and decisions keep theirs. The Steps line then reads `in full`, and what stands about the old automation stays: its Source Map, with the finished projects' version in a row of its own, and the Record of the Build.

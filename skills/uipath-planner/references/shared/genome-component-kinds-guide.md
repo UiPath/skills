@@ -20,9 +20,7 @@ A **coded app** lists one numbered step per screen, and per mode a screen switch
 
 ## A Step Where a Person Decides
 
-**A human decision step carries its Decision Capture block whole:** [genome-from-sdd-guide.md](../author/genome-from-sdd-guide.md) item 4.
-
-The step is always kept. The block has this form, every field word for word, and names no task app:
+The step is always kept. **It carries the Decision Capture block its SDD or PDD holds, whole:** [genome-from-sdd-guide.md](../author/genome-from-sdd-guide.md) item 4. Where the source holds none, the step says what the person sees, which outcomes they choose from, by when, and what happens when nobody answers, and no block is made up. The block has this form, every field word for word, and names no task app:
 
 ```markdown
 3. **{Human decision step}** (input: {data shown}; output: {the decision and its reasons}):

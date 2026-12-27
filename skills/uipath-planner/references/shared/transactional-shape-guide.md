@@ -43,7 +43,7 @@ Beside what the placeholders say:
 - **Postponed**, a fourth outcome under rule 4's condition: the rule by step, the postpone time and limit; past the limit a business exception.
 - **Decided:** `B, one invoice — the SDD §11: Dispatcher → Performer`, `B, one invoice — the request: "retry invoices individually"`, `A, one invoice — the refactor answers`, `B, one invoice — the source: Dispatcher → Performer` (a rebuild that keeps the source's division).
 
-When the flow's producer and consumer are **different genome components**, B is their as-is, A means the two components' roles in one process and C the two components' roles in one process that keeps the queue between them: the build materialises one project for both, records it in the completion report, and leaves the Components table unchanged; each Requires cell names what the merge needs (one schedule, one machine and account set for both; under C also the once-guard).
+Where the source's producer and consumer are **two projects**, B is what it does today, A puts both roles in one process and C both in one process that keeps the queue between them: under A or C Components has one row for the two, and the decision, or while it is open each Requires cell, names what the merge needs (one schedule, one machine and account set for both; under C also the once-guard).
 
 ## Rules
 
@@ -119,7 +119,7 @@ When the flow's producer and consumer are **different genome components**, B is 
 9. **Levels.** A genome in one file carries every block in full. Where projects have files of their own, the process genome carries the `Flows:` line and one full block per flow, and a project's file one block per flow it takes part in:
 
    - its `Role:` line;
-   - the As-is rows that concern the role (a producer: source, reference rule, what happens to the source item once it is queued; a consumer: its step groups, its outcomes table and counts, its configuration split and traceability);
+   - the As-is rows that concern the role (a producer: source, reference rule, what happens to the source item once it is queued; a consumer: its step groups and its outcomes with their counts);
    - the line `Decided: per the process genome, Flow N.`
 
    A component in no flow carries the stub with the reason (a library, a coordinator, one item's work started per item by component N).
@@ -128,8 +128,7 @@ When the flow's producer and consumer are **different genome components**, B is 
 
    - the unit of work;
    - the As-is rows of the side this genome holds;
-   - its outcomes when this genome is the flow's consumer;
-   - traceability.
+   - its outcomes when this genome is the flow's consumer.
 
    The line `Split options: none — the consumer is outside this genome: {what takes the items}.` (or `the producer is outside this genome: {what fills the store}`) stands in place of the `Decided:` line, since the build cannot divide roles it does not build.
 

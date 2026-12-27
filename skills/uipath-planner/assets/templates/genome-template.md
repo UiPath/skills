@@ -16,7 +16,7 @@
 
 | Status | |
 |---|---|
-| Written from | {the request of YYYY-MM-DD and its files; or {framework} {version}, {export or project}, {date}: `{path}`; other documents, each with what it settled} |
+| Written from | {the request of YYYY-MM-DD and the path of each of its files; or {framework} {version}, {export or project}, {date}: `{path}`; other documents, each with what it settled} |
 | Approved | {"not yet", or YYYY-MM-DD by {role}} |
 | Built | {"not yet", or YYYY-MM-DD, version, `{path to the projects}`, decisions up to D{n}} |
 | Deployed | {"nowhere", or version, folder, since YYYY-MM-DD, and how that is known} |
@@ -43,7 +43,7 @@
 
 ## Business Rules
 
-{Under the step where each applies, once, with its condition, its boundary, what follows and the text it gives.}
+{Under the step where each applies, once, in the order the run applies them, with its condition, its boundary, what follows and the text it gives.}
 
 ### Step {N}: {Step name}
 - {Rule} ({BR-NN})
@@ -66,7 +66,7 @@
 |---|---|---|---|---|
 | {failure} (step {N}) | {failed, retried n times, skipped} | {goes on, stops with "{text}"} | {who is told, and what they do} | {…} |
 
-{Below it, what holds for every failure: which are business and which system errors, screenshots.}
+{Below it, what holds for every failure: which are business and which system errors, screenshots and where they go.}
 
 *Stub: "No error handling: a failure stops the run."*
 
@@ -102,8 +102,8 @@
 {Only when a build follows. What the user said and allowed about it:}
 
 - {Where the robot runs, and its Robot version; the folder for the projects; package versions}
-- {The applications in reach, with which data the robot may run on them; who may receive what a test run sends; for each of the others, whether it may be stood in for}
-- {What may be created in the tenant, and run there for a test}
+- {The applications in reach, with which data the robot may run on them; who may receive what a test run sends; for each of the others, whether a stand-in may take its place, for runs or for the selectors alone}
+- {The services and connections the tenant has; what may be created in it, and run there for a test}
 - {A rebuild: when the old automation stops, and what keeps the two apart while both run; the migration pack read}
 
 ## Components
@@ -121,12 +121,13 @@
 | From | To | Mechanism | Data passed: name, type | Comes back: name, type | Failure behaviour |
 |---|---|---|---|---|---|
 
-{Each table, queue or file several projects use, field by field, where Platform Dependencies does not hold it.}
+{Each table, queue or file several projects use: who writes and who reads it, and each field with its type and meaning, where Platform Dependencies does not hold it.}
 
 ## Target Applications
 
 | Application | Reached by | Notes |
 |---|---|---|
+| {name} | {screens, a connection, an API} | {UI targets: the environment its pages or targets were seen in} |
 
 ## Platform Dependencies
 

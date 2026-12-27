@@ -6,7 +6,7 @@ What the lines of an RPA project's reading mean for the genome. Read the section
 
 - **`note=`** (the author's annotation) states intent; **a `BusinessRuleException`** thrown is a Business Rule, its message the reason wording; any other throw or catch is Error Handling.
 - **`var` lines** are data flow hints, never in the genome body. A default other than empty or zero is a value the run starts from.
-- **`isPausable`, `requiresUserInteraction`, `isAttended`** and the other `runtime:` keys of the manifest decide how the process runs; **`excludedLoggedData`** lists the keywords in an activity's name that keep its values out of Verbose logs → Deployment, or a standalone component's Interface and Business Rules.
+- **`isPausable`, `requiresUserInteraction`, `isAttended`** and the other `runtime:` keys of the manifest decide how the process runs; **`excludedLoggedData`** lists the keywords in an activity's name that keep its values out of Verbose logs → Deployment.
 - **`NApplicationCard`, `OpenBrowser`, `OpenApplication`**: one application session: browser type, whether the step opens a window or works in the one already open (`OpenMode`), and whether it leaves the window open or closes it (`CloseMode`). State all three at each session a library workflow holds, since its callers rely on them. `TargetApp Url=` or a `url=` in the window selector gives the target system's base address → a Configuration Question. An activity's `on {…}` names the control and its window; the genome names both in words, never the selector.
 - **`DelayBefore`, `DelayAfter`, `WaitForReady`, `Timeout`, `EmptyFieldMode`** on a UI activity → behaviour in its step ("waits for the dialog to settle", "replaces the pre-filled value"), never the attribute name.
 - **`SearchSteps=SemanticSelector`** with its description: the control is found by a natural-language description, usually for want of a stable selector → a Source Map note.
@@ -27,7 +27,7 @@ A project built on the Robotic Enterprise Framework template has a `Main.xaml` s
 | `Framework/InitAllApplications.xaml` (`GetAppCredentials.xaml` in older templates) | Once-per-run steps: open and sign-in per application |
 | `Framework/Process.xaml` (root `Process.xaml` in older templates) and every workflow it invokes | The per-item steps, where the call graph starts |
 | `Framework/GetTransactionData.xaml` when customised — a table row, a file, a screen list | Mode `direct` and its source; the once-per-run read |
-| `Framework/SetTransactionStatus.xaml` when customised — write-back to a column, a file, a reporting queue | The Traceability line of the Transactional Shape |
+| `Framework/SetTransactionStatus.xaml` when customised — write-back to a column, a file, a reporting queue | The Outcomes line of the Transactional Shape |
 | `Framework/CloseAllApplications.xaml`, `Framework/KillAllProcesses.xaml` | At-the-end steps; Error Handling § Global |
 | `Main.xaml`, `InitAllSettings.xaml`, `RetryCurrentTransaction.xaml`, `TakeScreenshot.xaml`, the template's `Tests/`, `Exceptions_Screenshots/`, `Documentation/` | **Not steps**: a Source Map row `Framework files`. A test the project added to `Tests/` is test-coverage evidence. What the project added to `Main.xaml` (a count kept, a list for a report, a call at the end) is a step where it runs |
 

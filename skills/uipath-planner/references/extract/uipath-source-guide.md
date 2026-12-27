@@ -88,7 +88,7 @@ A coded app project that holds only its project files (`project.uiproj`, `webApp
 | BPMN `<uipath:context>` inputs (`folderPath`, `releaseKey`, `appId`, `connection`) | Processes, HITL apps, connections |
 | `entry-points.json` | Interface inputs and outputs per component |
 | `solution.txt`: the solution's resource records, provisioned at deploy | One row per `connection`, `bucket`, `asset`, `queue` or `entity` record, its settings as source values (a connection's connector and its deploy-time sign-in mode, `authenticationType`; a bucket's description). A record no binding names, and a setting no binding holds, is the solution's own |
-| `.flow` scheduled and connector trigger nodes, BPMN start event types, case trigger `serviceType`, `bindings_v2.json` `HttpTrigger` | Platform Dependencies → Triggers; Deployment → Entry points (a standalone component: Interface) |
+| `.flow` scheduled and connector trigger nodes, BPMN start event types, case trigger `serviceType`, `bindings_v2.json` `HttpTrigger` | Platform Dependencies → Triggers; Deployment → Entry points |
 
 A package runs as Orchestrator processes, whose settings override the package's: [uipath-deployed-state-guide.md](uipath-deployed-state-guide.md). When it is not read, Platform Dependencies and Deployment come from the package, a trigger the package does not hold is `*[Inferred]*`, and the Source Map's deployed-state row says it was not read.
 

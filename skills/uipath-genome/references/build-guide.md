@@ -8,9 +8,9 @@
 |---|---|
 | one file, its steps in full, no Source Map | [new-automation-build-guide.md](new-automation-build-guide.md) |
 | one file with a Source Map, the steps in full or the course only | [course-build-guide.md](course-build-guide.md) |
-| a file per project; or a source whose renderings pass two builders' measure ([course-build-guide.md § 2. Build](course-build-guide.md)) | § Verb Rules and § Read Plan below, then [execution-guide.md](execution-guide.md) |
+| a file per project; or a source whose renderings pass two builders' measure ([course-build-guide.md § 2. Build](course-build-guide.md)) | § Verb Rules and § Read Plan below, then [execution-guide.md](execution-guide.md). A genome of such a source that holds the course only gets its steps written in first: `uipath-planner`, `edit`, "Write the steps in" |
 
-The first two guides have a read plan of their own, and nothing below § Start is read for them.
+The first two guides have a read plan of their own, and nothing below § Start is read for them. The third way is for a build one agent cannot hold: it runs in groups, with ledgers to resume from and a report that others can check.
 
 ## Start
 
@@ -60,7 +60,7 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 |---|---|---|
 | start | — | [execution-guide.md](execution-guide.md); [configuration-questions-guide.md](configuration-questions-guide.md), by sections; each skill named in Components, invoked once for preflight discovery and the scaffolding options — its SKILL.md only |
 | start | designed genome | [genome-reading-guide.md § Design Links](genome-reading-guide.md) |
-| start | transactional, and a split question is asked (not a change build that adds no project; in a refactor, a flow whose consumer's target is an RPA process) | [transactional-execution-guide.md](transactional-execution-guide.md) § Shape Rules — its § Every flow and each rule heading whose condition holds — and § Split questions, before the split questions; a flow whose `Split options:` line reads `none` reads § Rule 6 and § Split questions only |
+| start | transactional, and a split question is asked (not a change build that adds no project; in a refactor, a flow whose consumer's target is an RPA process) | [transactional-execution-guide.md](transactional-execution-guide.md) § Shape Rules — its § Every flow and each rule heading whose condition holds — and § Split questions, before the split questions; a flow with one side outside the genome (its `Split options:` line reads `none`) reads § Rule 6 and § Split questions only |
 | start | migration | [source-frameworks-guide.md](source-frameworks-guide.md) whole, which names the migration reads; [source-migration-guide.md § Source steps that are not UI actions](source-migration-guide.md) |
 | start | refactor (a UiPath source with no `Approved change` row), or the request asks for one | [refactor-guide.md](refactor-guide.md) whole |
 | start | change build | [existing-project-guide.md](existing-project-guide.md) and the refactor guide section it names, never the rest of that guide |

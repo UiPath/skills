@@ -2,7 +2,7 @@ task_id: skill-planner-genome-from-sdd
 description: >
   Smoke: the uipath-planner skill's `author` verb writes the genome of a ready SDD it produced for a
   sheet-to-web-client process worked by a pool of robots. The SDD's project list holds a dispatcher and a
-  performer over one queue, the split it chose for one flow; the genome describes them as one component whose Transactional Shape holds one flow
+  performer over one queue, the split it chose for one flow; the genome describes them as two projects in one file whose Transactional Shape holds one flow
   over a sheet row. Gates on the genome contract (core profile), on that Transactional Shape, on the
   genome's `Designed in:` line naming the SDD, on the SDD's gaps reaching the genome as `*[Inferred: D<n>]*` marks,
   and on the SDD gaining its `Genome` handoff row while staying ready. The full format rules (strict
@@ -34,9 +34,9 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Exactly one component genome written"
+    description: "Exactly one genome written, of a process of two projects"
     command: >-
-      node $REFERENCE_DIR/check-genome.mjs tokens "*-genome.md" --files 1 --expect "UIPATH-AUTOMATION-GENOME: component"
+      node $REFERENCE_DIR/check-genome.mjs tokens "*-genome.md" --files 1 --expect "UIPATH-AUTOMATION-GENOME: process"
     timeout: 60
     expected_exit_code: 0
     weight: 2.0
@@ -45,7 +45,7 @@ success_criteria:
   - type: run_command
     description: "Genome meets the core contract and describes one flow whose unit of work is a row"
     command: >-
-      node $REFERENCE_DIR/check-genome.mjs component "*-genome.md" --profile core --expect uipath-rpa "Dynamics 365" --shape transactional --flows 1 --unit row
+      node $REFERENCE_DIR/check-genome.mjs process "*-genome.md" --profile core --expect uipath-rpa "Dynamics 365" --shape transactional --flows 1 --unit row
     timeout: 60
     expected_exit_code: 0
     weight: 3.0
@@ -99,7 +99,7 @@ success_criteria:
   - type: run_command
     description: "Advisory: the genome meets every mechanical format rule (strict profile)"
     command: >-
-      node $REFERENCE_DIR/check-genome.mjs component "*-genome.md" --profile strict
+      node $REFERENCE_DIR/check-genome.mjs process "*-genome.md" --profile strict
     timeout: 60
     expected_exit_code: 0
     weight: 1.0

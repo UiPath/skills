@@ -20,7 +20,8 @@ A **rendering** is one object's steps as text: of an export, what the pack's scr
 | an agent of its own, after the check (§ 3) | Conditions of the Build names a system to stand in for | [stand-ins-guide.md](stand-ins-guide.md) |
 | this session, once every correction is in the projects | the automation is to run on a stand-in | [stand-ins-guide.md](stand-ins-guide.md) § The automation on the stand-in, step 3, and § Running the cases |
 | this session, before the live checks | they are to be done on a system that can be reached now, in a first build or later | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md) § Live healing pass |
-| builder | `Built` carries a date | the projects and workflows the change touches, in place of the renderings, the target catalog and the pack's guides; [existing-project-guide.md](existing-project-guide.md) § Building into an existing project |
+| builder | `Built` carries a date | the projects and workflows the change touches, in place of the renderings, the target catalog and the pack's guides; [existing-project-guide.md](existing-project-guide.md) whole |
+| builder | Platform Dependencies holds a Data model objects table | [data-model-objects-guide.md](data-model-objects-guide.md), the sections it opens with |
 | this session, end | — | [ui-target-migration-guide.md § Verifying targets](ui-target-migration-guide.md), for the live checks' rows and columns; [open-items-guide.md](open-items-guide.md) by sections: each headed "every file", those of the UiPath services the automation uses, and § Cutover where the old automation is still in use, a refactor's by [refactor-guide.md](refactor-guide.md) § Cutover |
 | this session, end | the user wants it deployed | [deploy-guide.md](deploy-guide.md) |
 
@@ -61,7 +62,8 @@ Read in one message:
 - <an application is in reach (Conditions of the Build), a stand-in is none: there, whole, live-application-guide.md and
   live-migration-guide.md; explore <INSTANCE> before the first target, within <what the user allowed there>>
 - <`Built` carries a date: <WORKFLOWS the change touches>, in place of the renderings, <TARGET_CATALOG> and the pack's
-  guides, and there existing-project-guide.md § Building into an existing project>
+  guides, and there, whole, existing-project-guide.md>
+- <Platform Dependencies holds a Data model objects table: there, data-model-objects-guide.md, the sections it opens with>
 - <a project is a REFramework consumer: there, whole, reframework-build-guide.md>
 - there, by section: execution-guide.md § 2.2; source-migration-guide.md § Credentials and § Source steps that are not UI
   actions; configuration-questions-guide.md § Guarding empty settings

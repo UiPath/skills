@@ -14,6 +14,9 @@ The genome holds what the automation does step by step, with the user's approval
 | builder | its project is a coded app or an action app | [platform-resources-guide.md § A coded app's local run](platform-resources-guide.md) |
 | builder | several projects | [process-build-guide.md § Wiring handoffs](process-build-guide.md) |
 | builder | it builds test cases | [test-execution-guide.md](test-execution-guide.md) § Test cases, § Rules and § Test data — pipeline |
+| builder | Platform Dependencies holds a Data model objects table | [data-model-objects-guide.md](data-model-objects-guide.md), the sections it opens with |
+| builder | a step carries a Decision Capture block, or a component's Interface names the SDD it is built from | [genome-reading-guide.md](genome-reading-guide.md) § Components and § Interface |
+| builder | `Built` carries a date | [existing-project-guide.md](existing-project-guide.md) whole; the genome holds the answers to the questions it names |
 | builder, end | the target environment needs setup | [open-items-guide.md](open-items-guide.md) by sections: each headed "every file", and those of the UiPath services the automation uses |
 | this session, end | the user wants it deployed | [deploy-guide.md](deploy-guide.md) |
 
@@ -37,17 +40,17 @@ The brief is this text, filled in:
 ```text
 You build the automation <GENOME_MD> describes, in <PROJECTS_DIR>. Work with absolute paths and keep your working files in
 <WORK_DIR>.
-<Built carries a date: Change these projects for what the Approved change row names, or the rows D<N> to D<M> of Decided, alone, in the workflows <those the change
-touches> and wherever its effect reaches in the runs before and after it. Copy them into <WORK_DIR> first, keep every other
-behaviour, and pack under a new version.>
+<Built carries a date: Change these projects for what the Approved change row names, or the rows D<N> to D<M> of Decided,
+alone, in the workflows <those the change touches> and wherever its effect reaches in the runs before and after it. Copy
+them into <WORK_DIR> first, keep every other behaviour, and pack under a new version.>
 Read in one message: <GENOME_MD>, <the preferences file it names>, <each file of the request the automation works with>, and
 <SKILL_DIR>/references/new-automation-build-guide.md, whose § 2 from "What the build keeps to" on and § 3 are your rules.
 Open another guide of that folder only where its Read Plan names it for the builder.
 <Projects left by a builder before you: <NAMES> stand in <PROJECTS_DIR>; build the rest. That builder returned: <…>>
-<Several projects: Handoffs binds both sides of a hand-over: build each side to its names and types, and return
-what cannot be built so.>
-Invoke the skill Components names for a project when you come to that project, `uipath-solution` for the solution, and build as it
-says: what to read of it and of the package docs, and when, is that skill's to say. If your context is compacted before all
+<Several projects: Handoffs binds both sides of a hand-over: build each side to its names and types, and return what
+cannot be built so.>
+Invoke the skill Components names for a project when you come to that project, `uipath-solution` for the solution, and
+build as it says: what to read of it and of the package docs, and when, is that skill's to say. If your context is compacted before all
 the projects stand, finish the one you are on and return, naming those left.
 Where it would ask the user for a technical choice, the genome and the preferences file answer first, then what it
 recommends, then the framework this machine supports and the latest stable packages; name each in what you return. Where it
@@ -91,4 +94,4 @@ Then it completes the genome in place, so that it reads as a description of the 
 
 **A change that was approved in the genome** (`Built` carries a date): the same steps, for what the `Approved change` row names, or the rows of Decided after the last decision `Built` names, the brief with its line for that; the projects are copied first, and each changed one packs under a new version. Where `Deployed` names a place, the setup list holds its upgrade ([open-items-guide.md](open-items-guide.md) rule 11). A live check still open stays open.
 
-**The live checks, once the application can be reached:** ask which instance it is, whether the robot may run there and with which data, or only be looked at. The targets that are still placeholders are captured as [live-application-guide.md § Authored genomes — capturing targets live](live-application-guide.md) says, then the open rows are closed, the read-only ones first. Corrections go into the projects under new versions, and the Record of the Build says what was confirmed, where and when.
+**The live checks, once the application can be reached:** ask which instance it is, whether the robot may run there and with which data, or only be looked at. The targets that are still placeholders are captured as [live-application-guide.md § Authored genomes — capturing targets live](live-application-guide.md) says, then the open rows are closed, the read-only ones first, the others once the steps of the setup list they need are done. Where the application does something the genome does not know, and it decides what is written, sent, paid or skipped, the user says what follows, as a row of Decided. Corrections go into the projects under new versions; the Record of the Build says what was confirmed, where and when, and `Built` names the last decision the projects now hold.

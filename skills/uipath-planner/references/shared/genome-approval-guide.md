@@ -16,7 +16,7 @@ One message the user can decide from without opening the file:
 
 A build planned for later gets the same message now, while the people who know are at hand. Nothing is built before the yes. A correction is written in and its lines shown again. On the yes, write `Approved` in Status, dated and by role, remove the marks the answers settled and move their entries to Decided.
 
-A yes given before the genome was written ("write it, then build, I trust you") is an approval once nothing is open; "write it, then build it" alone is an order of work, not a yes. **An agreed SDD is the approval of what it holds:** `Approved` names it with its date, and the message asks only about what the genome adds or reads differently. **An answer sits with somebody else, or nobody replies:** `Approved` stays `not yet`, and Open Decisions holds each question with its options, what each does, and who answers it. Name them, and stop.
+A yes given before the genome was written ("write it, then build, I trust you") is an approval once nothing is open; "write it, then build it" alone is an order of work, not a yes. **An agreed SDD is the approval of what it holds:** `Approved` names it with its date, and the message asks only about what the genome adds or reads differently. **An answer sits with somebody else, or nobody replies:** `Approved` stays `not yet`, and Open Decisions holds each question with its options, what each does, and who answers it; one about the build itself (when the old automation stops, where the robot may be run) is named by its line in Conditions of the Build. Name them, and stop.
 
 ## Hand It Over
 

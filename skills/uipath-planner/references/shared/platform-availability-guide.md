@@ -64,7 +64,7 @@ Precedence: an explicit user-stated delivery model or a PDD signal **wins over**
 
 ## Gating Rules
 
-**With no SDD (`author`, `extract`)**, each `[SME REVIEW]` item or row, and each `Decisions Made` reason, that this guide or [product-selection-guide.md § Constraint Gate](product-selection-guide.md#constraint-gate) asks for is named in the closing message instead, since a genome names no platform. A step no available product can run is an Open Decisions entry.
+**With no SDD (`author`, `extract`)**, each `[SME REVIEW]` item or row, and each `Decisions Made` reason, that this guide or [product-selection-guide.md § Constraint Gate](product-selection-guide.md#constraint-gate) asks for is named in the closing message instead, or in the approval message where a build follows. A step no available product can run is an Open Decisions entry.
 
 1. **Gate against the customer's column.** `cloud` → everything below marked Cloud-available. `automation-suite` → the AS column **at the customer's version**: customer AS older than a product's "AS since" version → treat as **Not available**. `standalone` → see the Standalone note below. Version ordering across the renamed scheme: `2021.10 < 2022.4 < 2023.4 < 2024.10 < 2.2510 < 2.2510.2` — the `[Major].[YYMM]` scheme (2.2510 = 2025.10) sorts AFTER every `YYYY.MM` version.
 2. **AS version unknown →**
