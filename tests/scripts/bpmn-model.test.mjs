@@ -2491,3 +2491,8 @@ test("a reply holds no yes or no, and a wait between two looks is short for now"
   const wait = (line) => /timer: "(\w+)"/.exec(build(`when run starts [bpmn:StartEvent]:\n  repeat:\n    x = look at meter ${T}\n    ${line}\n  until x is ok`, EVERY).source)[1];
   assert.equal(wait("wait until next look"), "PT15M"); assert.equal(wait("wait until next month"), "P1D"); assert.equal(wait("wait 5 minutes"), "PT5M");
 });
+
+test("the user is told how long a short wait is", () => {
+  const { ir } = build(`when run starts [bpmn:StartEvent]:\n  repeat:\n    x = look at meter ${T}\n    wait until next look\n  until x is ok`, EVERY);
+  assert.equal(ir.timeless[0].does, "waits 15 minutes");
+});
