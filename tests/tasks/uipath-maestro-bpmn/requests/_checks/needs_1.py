@@ -535,6 +535,8 @@ def bewerbung(q):
     )
     cal = q.F(APP, "outlook|kalender|eintrag")
     nf = q.F(APP, FOLLOW_UP)
+    # an email right after five days is the follow-up, whatever it is called
+    nf += [i for t in q.t(5) for i in g.e.get(t, ()) if i in q.F(APP) and i not in nf + no + cal]
     t5 = [t for t in q.t(5) if set(nf) & g.after(t)]
     t10 = [
         t
@@ -668,7 +670,7 @@ def backup(q):
             "a failure for good alerts the engineer",
             bool(run) and all(q.errs(r) for r in run) and any(set(al) & g.after(q.errs(r)) for r in run),
         ),
-        ("b", "good, bad or late, there is always a line", bool(run) and g.always(rec, g.ends(), frm=nx)),
+        ("b", "good, bad or late, there is always a line", bool(run) and g.always(rec + [t for t in tm if not q.n[t]["stops"]], g.ends(), frm=nx)),
     ]
 
 

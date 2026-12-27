@@ -255,6 +255,7 @@ def test_goods_that_go_back_are_no_sap_step_unless_sap_is_named(tmp_path: Path) 
     ("request_name", "name", "other"),
     [
         ("bewerbung", "Einmal nachfassen", "Fasse einmal per E-Mail nach"),
+        ("bewerbung", "Einmal nachfassen", "Schreibt der Person noch einmal per E-Mail"),
         ("fines", "Look up car owner", "Find who owns the car"),
         ("catering", "Work out buying date", "Accept the order"),
     ],
@@ -265,6 +266,12 @@ def test_a_step_may_say_it_in_other_words(request_name: str, name: str, other: s
     path = tmp_path / "Other.bpmn"
     path.write_text(text.replace(f'name="{name}"', f'name="{other}"'), encoding="utf-8")
     assert missed(request_name, path) == []
+
+
+@pytest.mark.parametrize(("request_name", "built"), [("portrait", "right-cancel-beside"), ("backup", "right-late-goes-on")])
+def test_another_way_to_build_it(request_name: str, built: str) -> None:
+    """A cancellation is no reply to the picture; a robot that is late is still waited for, also on the second try."""
+    assert missed(request_name, BUILT / request_name / f"{built}.bpmn") == []
 
 
 def test_the_notes_of_a_call_can_be_a_task_of_their_own(tmp_path: Path) -> None:
