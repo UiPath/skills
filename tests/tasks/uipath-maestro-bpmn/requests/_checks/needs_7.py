@@ -141,7 +141,7 @@ def euros(q):
         ("b", "euros are given back without asking", bool(re.search("eur", tests(q), re.I)) and skips(q, web + read)),
         ("b", "when nobody answers, the last rate is used", bool(er and read) and all(set(read) & g.after(e) for e in er)),
         ("b", "the last rate is used only then", bool(er and read) and (g.always(er, read) or flagged(q, er, read))),
-        ("b", "every new rate is saved", bool(web and save) and ((g.always(save + er + _there_already(q, save), done(q), web)) or flagged(q, er, save) or _is_new(q, save))),
+        ("b", "every new rate is saved", bool(web and save) and ((g.always(save + er + _there_already(q, save), done(q), web)) or flagged(q, er, save) or _is_new(q, save) or _it_answered(q, web, save))),
         ("d", "it asks the address that was given", "api.frankfurter.dev/v1/latest" in g.xml + q.saved),
     ]
 
@@ -149,6 +149,14 @@ def euros(q):
 def _is_new(q, save):
     """A choice that saves the rate whenever it came from the web address."""
     return any(set(save) & q.g.reach([f["b"]]) and q.g.always([f["a"]], save) and re.search(r"frankfurter|new.?rate|fresh|\.(rates|base)\b", f["cond"], re.I) for f in q.g.flows)
+
+
+def _it_answered(q, web, save):
+    """A choice that saves the rate when the web address gave one: its answer stays empty when it doesn't answer."""
+    answers = {v for i in web for v in re.findall(r'\bvar="(\w+)"', q.n[i]["xml"])}
+    there = r"!==?\s*(null|undefined|\"\")|!\(\s*vars\.\w+ ===? (null|undefined)"
+    given = [f for f in q.g.flows if re.search(there, f["cond"]) and answers & set(re.findall(r"vars\.(\w+)", f["cond"]))]
+    return any(set(save) & q.g.reach([f["b"]]) and q.g.always([f["b"]], save) for f in given)
 
 
 def _there_already(q, save):

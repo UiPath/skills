@@ -27,6 +27,69 @@ initial_prompt: |
 
 success_criteria:
   - type: command_executed
+    description: "COMMAND: read by-hand-guide.md"
+    tool_name: "Bash"
+    command_pattern: 'by-hand-guide\.md'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: read connectors.md"
+    tool_name: "Bash"
+    command_pattern: 'connectors\.md'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: wrote or edited a .bpmn.ts"
+    tool_name: "Bash"
+    command_pattern: '(apply_patch|cat\s*>|tee|sed\s+-i|writeFile|write_text|perl\s+-).*\.bpmn\.ts|\.bpmn\.ts.*(write_text|writeFile)'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: ran check by hand"
+    tool_name: "Bash"
+    command_pattern: '\bbpmn\s+check\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: ran format by hand"
+    tool_name: "Bash"
+    command_pattern: '\bbpmn\s+format\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: ran refresh by hand"
+    tool_name: "Bash"
+    command_pattern: '\bbpmn\s+refresh\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: compiled with -o the project's file"
+    tool_name: "Bash"
+    command_pattern: '\bbpmn\s+compile\b.*-o\s'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: compiled to look only"
+    tool_name: "Bash"
+    command_pattern: '\bbpmn\s+compile\b(?!.*-o\s)'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: ran registry prepare"
+    tool_name: "Bash"
+    command_pattern: '\bregistry\s+prepare\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
     description: "COMMAND: compiled by hand"
     tool_name: "Bash"
     command_pattern: '\bbpmn\s+compile\b'
