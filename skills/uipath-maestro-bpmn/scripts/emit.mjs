@@ -497,8 +497,8 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       if (s.t === 'loop') loops.set(s.item, n);
       const body = scope(sid, s.steps, ind, inner, s);
       if (s.t === 'loop') loops.set(s.item, outer);
-      // read from what the item itself gave back: "vars" can hold another item's value there on an older engine
-      const gives = (s.gives ?? []).map((x) => { declare(x.to); return { name: v(x.to), type: 'array', source: `=result.vars.${v(x.from)}`, var: v(x.to), custom: true }; });
+      // "vars" is the item's own here; "result.vars" gives null for every item, with no error (seen in real runs)
+      const gives = (s.gives ?? []).map((x) => { declare(x.to); return { name: v(x.to), type: 'array', source: `=vars.${v(x.from)}`, var: v(x.to), custom: true }; });
       if (gives.length) loop += `, payload: { type: 'BPMN.Variables', tag: 'uipath:mapping', outputRows: ${JSON.stringify(gives)} }`;
       return handlers(`${pad}.subProcess(${q(sid)}, ${body}, { name: ${q(s.label)}${loop} })`, s.handlers, ind, items);
     }

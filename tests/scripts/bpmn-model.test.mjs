@@ -1270,7 +1270,7 @@ test("a count starts from nothing, and items that run side by side each give the
   assert.match(source, /"failedItem": "=js:1"/); assert.match(source, /"failed": "=js:\(vars\.failedItems \|\| \[\]\)\.filter\(\(x\) => x != null\)\.reduce\(\(a, b\) => a \+ b, vars\.failed \|\| 0\)"/);
   assert.match(source, /"listItem": "=js:\\"; \\" \+ iterator\[0\]\.item\.name"/); assert.match(source, /reduce\(\(a, b\) => a \+ b, vars\.list \|\| \\"\\"\)/);
   assert.match(source, /"share": "=js:vars\.failed \/ \( vars\.failed \+ vars\.totalIn \)"/);
-  assert.match(source, /"source":"=result\.vars\.failedItem","var":"failedItems"/); assert.doesNotMatch(source, /sequential/);
+  assert.match(source, /"source":"=vars\.failedItem","var":"failedItems"/); assert.doesNotMatch(source, /sequential/);
   assert.match(source, /itemVar: "iterator\[0\]" \}/);
   assert.match(source, /\.var\("failed", "number"\)/);
   assert.deepEqual(["a + (b", "a (+ b)", "a + + b", "follow-up", "a + two words"].map(valueOf), [null, null, null, null, null]);
