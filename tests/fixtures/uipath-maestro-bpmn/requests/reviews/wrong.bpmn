@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="ProductReviews" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="found" name="found" type="string" elementId="personReadsReview" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Review arrives">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="3ec609e2-42ac-4259-bdc0-fdeed84d34ed" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_personReadsReview</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="personReadsReview" name="Person reads review">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"9b52bf41-1dfd-5bcd-abc4-7b868e5f0bfb","fields":[],"outcomes":[{"id":"negative","name":"negative","type":"string","isPrimary":true,"action":"Continue"},{"id":"other","name":"Other","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="9b52bf41-1dfd-5bcd-abc4-7b868e5f0bfb" />
+            <uipath:input name="taskTitle" type="string" value="Person reads review" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="found" type="string" source="=Action" var="found" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_personReadsReview</bpmn:incoming>
+      <bpmn:outgoing>Flow_personReadsReview_foundIsNegative</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="foundIsNegative" name="Found is negative?" default="Flow_foundIsNegative_foundIsNegative_join">
+      <bpmn:incoming>Flow_personReadsReview_foundIsNegative</bpmn:incoming>
+      <bpmn:outgoing>Flow_foundIsNegative_safetyOfficerLooksAtReview</bpmn:outgoing>
+      <bpmn:outgoing>Flow_foundIsNegative_foundIsNegative_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="safetyOfficerLooksAtReview" name="Safety officer looks at review">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"2ebc1821-3beb-5b6d-b03d-7f69863668cb","fields":[{"id":"found","label":"Found","type":"string","direction":"input","binding":"vars.found"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="2ebc1821-3beb-5b6d-b03d-7f69863668cb" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"found":"vars.found"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Safety officer looks at review" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"found":{"type":"string","title":"Found"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"found":"=js:vars.found"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_foundIsNegative_safetyOfficerLooksAtReview</bpmn:incoming>
+      <bpmn:outgoing>Flow_safetyOfficerLooksAtReview_openZendeskTicket</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="openZendeskTicket" name="Open Zendesk ticket">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_safetyOfficerLooksAtReview_openZendeskTicket</bpmn:incoming>
+      <bpmn:outgoing>Flow_openZendeskTicket_foundIsNegative_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="foundIsNegative_join">
+      <bpmn:incoming>Flow_openZendeskTicket_foundIsNegative_join</bpmn:incoming>
+      <bpmn:incoming>Flow_foundIsNegative_foundIsNegative_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_foundIsNegative_join_postInHappyCustomersOn</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="postInHappyCustomersOn" name="Post in happy-customers on Slack">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_foundIsNegative_join_postInHappyCustomersOn</bpmn:incoming>
+      <bpmn:outgoing>Flow_postInHappyCustomersOn_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_postInHappyCustomersOn_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_personReadsReview" sourceRef="Event_start" targetRef="personReadsReview" />
+    <bpmn:sequenceFlow id="Flow_personReadsReview_foundIsNegative" sourceRef="personReadsReview" targetRef="foundIsNegative" />
+    <bpmn:sequenceFlow id="Flow_foundIsNegative_safetyOfficerLooksAtReview" name="Found is negative" sourceRef="foundIsNegative" targetRef="safetyOfficerLooksAtReview">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.found == "negative"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_safetyOfficerLooksAtReview_openZendeskTicket" sourceRef="safetyOfficerLooksAtReview" targetRef="openZendeskTicket" />
+    <bpmn:sequenceFlow id="Flow_openZendeskTicket_foundIsNegative_join" sourceRef="openZendeskTicket" targetRef="foundIsNegative_join" />
+    <bpmn:sequenceFlow id="Flow_foundIsNegative_foundIsNegative_join" name="Otherwise" sourceRef="foundIsNegative" targetRef="foundIsNegative_join" />
+    <bpmn:sequenceFlow id="Flow_foundIsNegative_join_postInHappyCustomersOn" sourceRef="foundIsNegative_join" targetRef="postInHappyCustomersOn" />
+    <bpmn:sequenceFlow id="Flow_postInHappyCustomersOn_done" sourceRef="postInHappyCustomersOn" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import needs_1, needs_2, needs_3, needs_4, needs_5, needs_6
+from . import needs_1, needs_2, needs_3, needs_4, needs_5, needs_6, needs_7, needs_8
 
 NAMES = {
     needs_1: {
@@ -69,6 +69,25 @@ NAMES = {
         "solar": "SolarQuotes",
         "tools": "ToolLoans",
         "visa": "VisaApplications",
+    },
+    needs_7: {
+        "euros": "EuroAmount",
+        "jobad": "JobAds",
+        "licence": "SoftwareLicences",
+        "lostcard": "LostCards",
+        "parcels": "FoodParcels",
+        "reviews": "ProductReviews",
+        "unpaid": "UnpaidInvoices",
+    },
+    needs_8: {
+        "bankchange": "SupplierBankDetails",
+        "dumping": "IllegalDumping",
+        "exams": "ExamMarking",
+        "lekcje": "ZastepstwaLekcji",
+        "lifts": "LiftInspections",
+        "supplier": "NewSuppliers",
+        "taller": "ReparacionCoches",
+        "tender": "RoofTender",
     },
 }
 REQUESTS = {folder: (name, getattr(module, folder)) for module, names in NAMES.items() for folder, name in names.items()}

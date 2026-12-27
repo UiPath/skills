@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="SoftwareLicences" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="name" name="name" type="string" elementId="Event_start" />
+        <uipath:input id="email" name="email" type="string" elementId="Event_start" />
+        <uipath:input id="software" name="software" type="string" elementId="Event_start" />
+        <uipath:input id="reason" name="reason" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="nameIn" name="nameIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="emailIn" name="emailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="softwareIn" name="softwareIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="reasonIn" name="reasonIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="managerApprovesLicence" />
+        <uipath:inputOutput id="comment" name="comment" type="string" elementId="managerApprovesLicence" />
+        <uipath:inputOutput id="assignLicenceWithAssignlicence_processResponse" name="assignLicenceWithAssignlicence_processResponse" type="json" elementId="assignLicenceWithAssignlicence" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Employee asks for licence">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="cc39fdba-7185-45bc-822e-2a3a47f4bb9e" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="name" type="string" source="=vars.name" var="nameIn" />
+          <uipath:output name="email" type="string" source="=vars.email" var="emailIn" />
+          <uipath:output name="software" type="string" source="=vars.software" var="softwareIn" />
+          <uipath:output name="reason" type="string" source="=vars.reason" var="reasonIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_managerApprovesLicence</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="managerApprovesLicence" name="Manager approves licence">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"0e58c62c-c71c-52b7-b35e-41e4eb1ceabe","fields":[{"id":"name","label":"Name","type":"string","direction":"input","binding":"vars.nameIn"},{"id":"software","label":"Software","type":"string","direction":"input","binding":"vars.softwareIn"},{"id":"reason","label":"Reason","type":"string","direction":"input","binding":"vars.reasonIn"},{"id":"comment","label":"Comment","type":"string","direction":"output","variable":"vars.comment"}],"outcomes":[{"id":"approved","name":"approved","type":"string","isPrimary":true,"action":"Continue"},{"id":"rejected","name":"rejected","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="0e58c62c-c71c-52b7-b35e-41e4eb1ceabe" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"name":"vars.nameIn","software":"vars.softwareIn","reason":"vars.reasonIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Manager approves licence" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"name":{"type":"string","title":"Name"},"software":{"type":"string","title":"Software"},"reason":{"type":"string","title":"Reason"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"name":"=js:vars.nameIn","software":"=js:vars.softwareIn","reason":"=js:vars.reasonIn"}]]></uipath:input>
+          <uipath:output name="comment" type="string" source="=comment" var="comment" custom="true" />
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_managerApprovesLicence</bpmn:incoming>
+      <bpmn:outgoing>Flow_managerApprovesLicence_decisionIsApproved</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsApproved" name="Decision is approved?" default="Flow_decisionIsApproved_emailEmployeeTheReason">
+      <bpmn:incoming>Flow_managerApprovesLicence_decisionIsApproved</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsApproved_assignLicenceWithAssignlicence</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsApproved_emailEmployeeTheReason</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="assignLicenceWithAssignlicence" name="Assign licence with AssignLicence">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="assignLicenceWithAssignlicence_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsApproved_assignLicenceWithAssignlicence</bpmn:incoming>
+      <bpmn:outgoing>Flow_assignLicenceWithAssignlicence_emailEmployeeLicenceIsReady</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="emailEmployeeLicenceIsReady" name="Email employee licence is ready">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_assignLicenceWithAssignlicence_emailEmployeeLicenceIsReady</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailEmployeeLicenceIsReady_licenceAssigned</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="licenceAssigned" name="Licence assigned">
+      <bpmn:incoming>Flow_emailEmployeeLicenceIsReady_licenceAssigned</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="emailEmployeeTheReason" name="Email employee the reason">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsApproved_emailEmployeeTheReason</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailEmployeeTheReason_licenceRefused</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="licenceRefused" name="Licence refused">
+      <bpmn:incoming>Flow_emailEmployeeTheReason_licenceRefused</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_managerApprovesLicence" sourceRef="Event_start" targetRef="managerApprovesLicence" />
+    <bpmn:sequenceFlow id="Flow_managerApprovesLicence_decisionIsApproved" sourceRef="managerApprovesLicence" targetRef="decisionIsApproved" />
+    <bpmn:sequenceFlow id="Flow_decisionIsApproved_assignLicenceWithAssignlicence" name="Decision is approved" sourceRef="decisionIsApproved" targetRef="assignLicenceWithAssignlicence">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "approved"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_assignLicenceWithAssignlicence_emailEmployeeLicenceIsReady" sourceRef="assignLicenceWithAssignlicence" targetRef="emailEmployeeLicenceIsReady" />
+    <bpmn:sequenceFlow id="Flow_emailEmployeeLicenceIsReady_licenceAssigned" sourceRef="emailEmployeeLicenceIsReady" targetRef="licenceAssigned" />
+    <bpmn:sequenceFlow id="Flow_decisionIsApproved_emailEmployeeTheReason" name="Otherwise" sourceRef="decisionIsApproved" targetRef="emailEmployeeTheReason" />
+    <bpmn:sequenceFlow id="Flow_emailEmployeeTheReason_licenceRefused" sourceRef="emailEmployeeTheReason" targetRef="licenceRefused" />
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="JobAds" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="title" name="title" type="string" elementId="Event_start" />
+        <uipath:input id="description" name="description" type="string" elementId="Event_start" />
+        <uipath:input id="email" name="email" type="string" elementId="Event_start" />
+        <uipath:input id="lastDay" name="lastDay" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="titleIn" name="titleIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="descriptionIn" name="descriptionIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="emailIn" name="emailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="lastDayIn" name="lastDayIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="changes" name="changes" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="ad" name="ad" type="string" elementId="agentWritesJobAd" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="teamLeadReadsJobAd" />
+        <uipath:inputOutput id="agentWritesJobAd_processResponse" name="agentWritesJobAd_processResponse" type="json" elementId="agentWritesJobAd" />
+        <uipath:inputOutput id="changesAnswer" name="changesAnswer" type="string" elementId="teamLeadReadsJobAd" />
+        <uipath:inputOutput id="putAdOnWebsiteWith_processResponse" name="putAdOnWebsiteWith_processResponse" type="json" elementId="putAdOnWebsiteWith" />
+        <uipath:inputOutput id="takeAdOffWebsiteWith_processResponse" name="takeAdOffWebsiteWith_processResponse" type="json" elementId="takeAdOffWebsiteWith" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="agentWritesJobAd_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="agentWritesJobAd_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Team lead asks for new colleague">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="8e3163aa-7a38-499c-9e94-7dbf6dd3eb55" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="title" type="string" source="=vars.title" var="titleIn" />
+          <uipath:output name="description" type="string" source="=vars.description" var="descriptionIn" />
+          <uipath:output name="email" type="string" source="=vars.email" var="emailIn" />
+          <uipath:output name="lastDay" type="string" source="=vars.lastDay" var="lastDayIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setChanges</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setChanges" name="Set changes">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="changes" type="string" source="=js:&quot;none yet&quot;" var="changes" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setChanges</bpmn:incoming>
+      <bpmn:outgoing>Flow_setChanges_agentWritesJobAd</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:serviceTask id="agentWritesJobAd" name="Agent writes job ad">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.agentWritesJobAd_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.agentWritesJobAd_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"title":"=js:vars.titleIn","changes":"=js:vars.changes"}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="agentWritesJobAd_processResponse" />
+          <uipath:output name="ad" type="string" source="=result.ad" var="ad" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setChanges_agentWritesJobAd</bpmn:incoming>
+      <bpmn:incoming>Flow_decisionIsApproved_agentWritesJobAd</bpmn:incoming>
+      <bpmn:outgoing>Flow_agentWritesJobAd_teamLeadReadsJobAd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="teamLeadReadsJobAd" name="Team lead reads job ad">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"0560c745-a814-5a60-9525-5da9004ced9e","fields":[{"id":"ad","label":"Ad","type":"string","direction":"input","binding":"vars.ad"},{"id":"changes","label":"Changes","type":"string","direction":"output","variable":"vars.changesAnswer"}],"outcomes":[{"id":"approved","name":"approved","type":"string","isPrimary":true,"action":"Continue"},{"id":"rejected","name":"rejected","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="0560c745-a814-5a60-9525-5da9004ced9e" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"ad":"vars.ad"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Team lead reads job ad" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"ad":{"type":"string","title":"Ad"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"ad":"=js:vars.ad"}]]></uipath:input>
+          <uipath:output name="changesAnswer" type="string" source="=changes" var="changesAnswer" custom="true" />
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+          <uipath:output name="changes" type="string" source="=js:vars.changesAnswer" var="changes" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_agentWritesJobAd_teamLeadReadsJobAd</bpmn:incoming>
+      <bpmn:outgoing>Flow_teamLeadReadsJobAd_decisionIsApproved</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsApproved" name="Decision is approved?" default="Flow_decisionIsApproved_agentWritesJobAd">
+      <bpmn:incoming>Flow_teamLeadReadsJobAd_decisionIsApproved</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsApproved_agentWritesJobAd</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsApproved_putAdOnWebsiteWith</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="putAdOnWebsiteWith" name="Put ad on website with PostJob">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="putAdOnWebsiteWith_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsApproved_putAdOnWebsiteWith</bpmn:incoming>
+      <bpmn:outgoing>Flow_putAdOnWebsiteWith_postAdOnLinkedin</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="postAdOnLinkedin" name="Post ad on LinkedIn">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_putAdOnWebsiteWith_postAdOnLinkedin</bpmn:incoming>
+      <bpmn:outgoing>Flow_postAdOnLinkedin_waitUntil1DayAfter</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="waitUntil1DayAfter" name="Wait until 1 day after lastDay">
+      <bpmn:incoming>Flow_postAdOnLinkedin_waitUntil1DayAfter</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitUntil1DayAfter_takeAdOffWebsiteWith</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">=js:new Date(new Date(vars.lastDayIn).getTime() + 86400000).toISOString()</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="takeAdOffWebsiteWith" name="Take ad off website with RemoveJob">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="takeAdOffWebsiteWith_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_waitUntil1DayAfter_takeAdOffWebsiteWith</bpmn:incoming>
+      <bpmn:outgoing>Flow_takeAdOffWebsiteWith_emailTeamLeadAdIs</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="emailTeamLeadAdIs" name="Email team lead ad is closed">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_takeAdOffWebsiteWith_emailTeamLeadAdIs</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailTeamLeadAdIs_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_emailTeamLeadAdIs_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setChanges" sourceRef="Event_start" targetRef="setChanges" />
+    <bpmn:sequenceFlow id="Flow_setChanges_agentWritesJobAd" sourceRef="setChanges" targetRef="agentWritesJobAd" />
+    <bpmn:sequenceFlow id="Flow_agentWritesJobAd_teamLeadReadsJobAd" sourceRef="agentWritesJobAd" targetRef="teamLeadReadsJobAd" />
+    <bpmn:sequenceFlow id="Flow_teamLeadReadsJobAd_decisionIsApproved" sourceRef="teamLeadReadsJobAd" targetRef="decisionIsApproved" />
+    <bpmn:sequenceFlow id="Flow_decisionIsApproved_agentWritesJobAd" name="Again" sourceRef="decisionIsApproved" targetRef="agentWritesJobAd" />
+    <bpmn:sequenceFlow id="Flow_decisionIsApproved_putAdOnWebsiteWith" name="Done" sourceRef="decisionIsApproved" targetRef="putAdOnWebsiteWith">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "approved"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_putAdOnWebsiteWith_postAdOnLinkedin" sourceRef="putAdOnWebsiteWith" targetRef="postAdOnLinkedin" />
+    <bpmn:sequenceFlow id="Flow_postAdOnLinkedin_waitUntil1DayAfter" sourceRef="postAdOnLinkedin" targetRef="waitUntil1DayAfter" />
+    <bpmn:sequenceFlow id="Flow_waitUntil1DayAfter_takeAdOffWebsiteWith" sourceRef="waitUntil1DayAfter" targetRef="takeAdOffWebsiteWith" />
+    <bpmn:sequenceFlow id="Flow_takeAdOffWebsiteWith_emailTeamLeadAdIs" sourceRef="takeAdOffWebsiteWith" targetRef="emailTeamLeadAdIs" />
+    <bpmn:sequenceFlow id="Flow_emailTeamLeadAdIs_done" sourceRef="emailTeamLeadAdIs" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

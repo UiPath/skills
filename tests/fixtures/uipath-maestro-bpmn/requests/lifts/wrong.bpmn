@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="LiftInspections" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="lifts" name="lifts" type="json" elementId="getLifts" />
+        <uipath:inputOutput id="getLifts_processResponse" name="getLifts_processResponse" type="json" elementId="getLifts" />
+        <uipath:inputOutput id="emailRepairFirm_processResponse" name="emailRepairFirm_processResponse" type="json" elementId="emailRepairFirm" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every Monday at 08:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="b03502d2-7707-40e0-9d43-d3d8d28fa640" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getLifts</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-28T08:00:00Z/P7D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="getLifts" name="Get lifts">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="getLifts_processResponse" />
+          <uipath:output name="lifts" type="json" source="=result.lifts" var="lifts" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getLifts</bpmn:incoming>
+      <bpmn:outgoing>Flow_getLifts_forEachLift</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:subProcess id="forEachLift" name="For each lift">
+      <bpmn:incoming>Flow_getLifts_forEachLift</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachLift_putLiftOutOfOrder</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="true">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.lifts" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachLift_start">
+        <bpmn:outgoing>Flow_forEachLift_start_technicianInspectsLift</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:userTask id="technicianInspectsLift" name="Technician inspects lift">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"e2d490c4-05ed-5d5d-bf9c-9c67c1a728db","fields":[{"id":"lift","label":"Lift","type":"string","direction":"input","binding":"=js:iterator[0].item"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="e2d490c4-05ed-5d5d-bf9c-9c67c1a728db" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"lift":"=js:iterator[0].item"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Technician inspects lift" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"lift":{"type":"string","title":"Lift"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"lift":"=js:iterator[0].item"}]]></uipath:input>
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachLift_start_technicianInspectsLift</bpmn:incoming>
+        <bpmn:outgoing>Flow_technicianInspectsLift_emailBuildingManager</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:boundaryEvent cancelActivity="true" id="onTimeout5Days" name="On timeout 5 days" attachedToRef="technicianInspectsLift">
+        <bpmn:outgoing>Flow_onTimeout5Days_late</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P5D</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:endEvent id="late" name="Late">
+        <bpmn:incoming>Flow_onTimeout5Days_late</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sendTask id="emailBuildingManager" name="Email building manager">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_technicianInspectsLift_emailBuildingManager</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailBuildingManager_forEachLift_end</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="forEachLift_end">
+        <bpmn:incoming>Flow_emailBuildingManager_forEachLift_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachLift_start_technicianInspectsLift" sourceRef="forEachLift_start" targetRef="technicianInspectsLift" />
+      <bpmn:sequenceFlow id="Flow_onTimeout5Days_late" sourceRef="onTimeout5Days" targetRef="late" />
+      <bpmn:sequenceFlow id="Flow_technicianInspectsLift_emailBuildingManager" sourceRef="technicianInspectsLift" targetRef="emailBuildingManager" />
+      <bpmn:sequenceFlow id="Flow_emailBuildingManager_forEachLift_end" sourceRef="emailBuildingManager" targetRef="forEachLift_end" />
+    </bpmn:subProcess>
+    <bpmn:sendTask id="putLiftOutOfOrder" name="Put lift out of order">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_forEachLift_putLiftOutOfOrder</bpmn:incoming>
+      <bpmn:outgoing>Flow_putLiftOutOfOrder_emailRepairFirm</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:serviceTask id="emailRepairFirm" name="Email repair firm">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="emailRepairFirm_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_putLiftOutOfOrder_emailRepairFirm</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailRepairFirm_done</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_emailRepairFirm_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getLifts" sourceRef="Event_start" targetRef="getLifts" />
+    <bpmn:sequenceFlow id="Flow_getLifts_forEachLift" sourceRef="getLifts" targetRef="forEachLift" />
+    <bpmn:sequenceFlow id="Flow_forEachLift_putLiftOutOfOrder" sourceRef="forEachLift" targetRef="putLiftOutOfOrder" />
+    <bpmn:sequenceFlow id="Flow_putLiftOutOfOrder_emailRepairFirm" sourceRef="putLiftOutOfOrder" targetRef="emailRepairFirm" />
+    <bpmn:sequenceFlow id="Flow_emailRepairFirm_done" sourceRef="emailRepairFirm" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>
