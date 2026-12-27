@@ -2015,6 +2015,9 @@ test("upload replaces a copy in Studio Web only when nothing there would be lost
   assert.match(up([], "down").json().say, /Upload failed: could not check the copy/);
   assert.equal(uploads(), 0);
   assert.equal(up(["--check"], xml("a")).json().same, true);
+  const inner = () => s.plain(["--solution", join("Old", "Claims"), "--check"], { FAKE_LOGIN: "Logged in", FAKE_CLOUD: xml("a") }, "", "upload.mjs").json();
+  assert.match(inner().error, /holds no \.uipx/, "any other folder in it is not a process");
+  writeFileSync(join(dir, "project.uiproj"), "{}"); assert.equal(inner().same, true, "the folder of the process means the solution around it"); rmSync(join(dir, "project.uiproj"));
   writeFileSync(file, xml("a", "c"));
   assert.equal(up([], xml("a")).code, 0, "the copy there is the one the change was made from");
   assert.equal(uploads(), 1);
