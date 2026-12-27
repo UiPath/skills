@@ -11,7 +11,7 @@ The genome says what to build. Each product's own skill knows how, and validates
 
 That leaves three things to you: the answers to the agent's questions, the approval of the genome, and the yes before anything runs on a real application.
 
-**Not every build needs one.** Ask for a robot, and the skill for that product builds it, with no genome. A genome is written when you ask for one, and always when an automation moves to UiPath from another platform.
+**Not every build needs one.** Ask for a robot, and the skill for that product builds it, with no genome. A genome is written when you ask for one, and always when an automation moves to UiPath from another platform. For work across several projects the agent offers it.
 
 Use a genome to:
 

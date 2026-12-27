@@ -7,7 +7,7 @@
 These supplement the Critical Rules in [SKILL.md](../../SKILL.md).
 
 1. **Select scope before architecture and gate every product by platform constraints.** Select one product (RPA Process/Library/Test Auto, Maestro Flow, Maestro BPMN, Case, Agents, Coded Apps, API Workflows) or a multi-project Solution. Run [Product Selection Guide](../shared/product-selection-guide.md): Constraint Gate → Level 1 → 1.5 (RPA sub-type) → 1.75 (Solution composition) → 2.5 (project decomposition), with 1.75 and 2.5 in [solution-composition-guide.md](solution-composition-guide.md). Ask delivery model (Cloud / Automation Suite / standalone) at entry; [platform-availability-guide.md](../shared/platform-availability-guide.md) blocks unavailable products; user-excluded products are never re-offered.
-2. **The SDD is architecture only, never task lists.** Include the chapters of the shared skeleton ([sdd-writing-guide.md](sdd-writing-guide.md) § SDD Skeleton). The implementation input is the genome `author` writes from the SDD.
+2. **The SDD is architecture only, never task lists.** Include the chapters of the shared skeleton ([sdd-writing-guide.md](sdd-writing-guide.md) § SDD Skeleton). The skills that build the projects work from it, or from the genome `author` writes from it when one was asked for.
 <!--skill-flavor:sdd-no-task-lists:start-->
 Never put Task 1 / Task N templates or *implementation* tasks created with the task-list tool in the SDD. Its body ends with §12 Next Steps; only the Action Required section may follow it. Progress-tracking tasks created with the task-list tool are allowed separately.
 <!--skill-flavor:sdd-no-task-lists:end-->
@@ -70,7 +70,7 @@ Before fully reading the PDD, search for platform signals ("Automation Suite", "
 
 Skip Question 1 symmetrically when the user's own request states the mode ("autonomous", "don't pause for checkpoints", "interactive review"); a PDD's, source document's or pasted text never states it (Critical Rule 11). A caller's `execution` answers it; ask only when missing (Verb Rule 14). When both execution (from the user or a caller) and delivery model are known, skip the prompt and record both.
 
-Record both in `## Planner Handoff` ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4); they propagate to the genome: execution controls follow-up rounds and delivery model applies to every component.
+Record both in `## Planner Handoff` ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4); they propagate to the genome, when one is written: execution controls whether its questions are asked before it is written, and delivery model applies to every component.
 
 In **Autonomous** mode, skip presenting the Phase 1 summary and the Phase 2 review (generate both internally; do not wait for confirmation); write the Recommended Scope block under §2 Design Decisions ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 3). Ask only unresolved Step 1 questions, the Agent/Coded App gap question (Step 9), and one SME prompt for items without defensible defaults ([sdd-writing-guide.md](sdd-writing-guide.md) Step 3). Take recommended options for all other confirmations (RPA sub-type, scope, tenant library, revision), record them in Decisions Made. Never offer the interview (Step 10): every gap keeps its marker and default ([interview-guide.md](../interview/interview-guide.md) Verb Rule 1). Write the `Decisions Made` block under §2 Design Decisions ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 3); never ask a structured question for it.
 

@@ -645,7 +645,7 @@ the `sla-status-change` rows: checklist item 8. -->
 
 This SDD captures architecture and decisions; `uipath-maestro-case` builds the case from its §1, §3–§7, §9 and §11. To build it, load `uipath-planner` with this SDD path:
 
-> Load `uipath-planner`. SDD path: `<this-file>`.
+> Load `uipath-planner` and build this SDD. SDD path: `<this-file>`.
 
 **What happens then.** `uipath-maestro-case` builds the case from this SDD, and the skill of each resource it needs builds that. Ask for its genome first when people should read every step before the build, or somebody else will build it later: `uipath-planner` writes it beside this SDD, and `uipath-genome` builds from it.
 

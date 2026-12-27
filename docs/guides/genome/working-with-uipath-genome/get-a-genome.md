@@ -18,7 +18,7 @@ Say what you have. The agent asks its questions, writes the genome with `uipath-
 | An automation you run, to document it or to rebuild it later | "Extract a genome from `<folder>`" | Reads every file, asks for what sits beside the source, and writes down every step |
 | A product to try, with no process of your own | "Propose a demo scenario with `<product>`" | Asks which products to exercise and which systems are within reach, then offers up to three scenarios to pick from |
 
-"Build a robot for `<document or idea>`", "Build `<sdd>`" and "Refactor `<folder>`" on their own ask for no genome: the skill for the product builds from what you gave it. A PDD handed over with no word about what you want from it gets a design (SDD).
+"Build a robot for `<idea>`", "Build `<sdd>`", "Build `<pdd>`" and "Refactor `<folder>`" on their own ask for no genome. The skill for the product builds from your idea, your projects or your design, once you have answered what the design leaves open. A PDD gets a design (SDD) first. When the work takes several projects, or several UiPath projects are to be refactored, the agent offers a genome in one line; say no and it goes on without one.
 
 Name your inputs in the same request: the documents, the files the automation reads, the test data, the preferences file ([Gather what you know](gather-your-inputs.md)).
 

@@ -747,7 +747,7 @@ flowchart LR
 
 This SDD captures architecture and decisions. To build it, load `uipath-planner` with this SDD path:
 
-> Load `uipath-planner`. SDD path: `<this-file>`.
+> Load `uipath-planner` and build this SDD. SDD path: `<this-file>`.
 
 **What happens then.** The skill that builds each project works from this SDD. Ask for its genome first when people should read every step before the build, or somebody else will build it later: `uipath-planner` writes it beside this SDD, and `uipath-genome` builds from it.
 

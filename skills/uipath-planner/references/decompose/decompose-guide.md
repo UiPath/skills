@@ -1,6 +1,6 @@
 # Decompose Guide
 
-The planner runs `decompose` when [SKILL.md § Choosing the Verb](../../SKILL.md) item 6's prompt or item 7 picks it: a UiPath request without a PDD or SDD that spans separate buildable projects, or is still ambiguous after detection. It detects context, elicits preferences, writes a plan and hands off to specialists.
+The planner runs `decompose` when [SKILL.md § Choosing the Verb](../../SKILL.md) item 5, item 6's prompt or item 7 picks it: a UiPath request without a PDD or SDD that spans separate buildable projects, UiPath projects of several products to refactor among them, or is still ambiguous after detection. Projects to refactor are the context Step 1 reads first: what each does today, what it writes and who starts it go into the task that rebuilds it, as what has to stay. It detects context, elicits preferences, writes a plan and hands off to specialists.
 
 ## Verb Rules
 
