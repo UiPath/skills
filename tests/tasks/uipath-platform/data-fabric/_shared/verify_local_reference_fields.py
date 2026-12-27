@@ -14,7 +14,9 @@ Finds the single .uipx solution under the cwd, then checks:
     set's name is read off the field, never asserted: nothing tells the agent
     what to call it.
   - a `relation:` field carries ReferenceEntity.Name == <TargetEntity>,
-    ReferenceField.Name == <TargetField> (default Id), and IsForeignKey
+    ReferenceField.Definition.Name == <TargetField> (any field the CLI bound when
+    none is given: the skill lets the agent pick the target's display field), and
+    IsForeignKey
 
 Names are compared case-insensitively, as the CLI resolves them.
 Exits 0 on success, 1 with a reason on the first failed check.
@@ -88,13 +90,14 @@ def check_choice(root: str, field: dict, spec: list[str]) -> None:
 
 def check_relation(field: dict, spec: list[str]) -> None:
     name, entity = spec[0], spec[1]
-    want_field = spec[2] if len(spec) > 2 and spec[2] else "Id"
+    want_field = spec[2] if len(spec) > 2 and spec[2] else None
     target = (field.get("ReferenceEntity") or {}).get("Name")
     if not isinstance(target, str) or target.lower() != entity.lower():
         fail(f"field {name!r} names entity {target!r}, expected {entity!r}")
-    got_field = (field.get("ReferenceField") or {}).get("Name")
-    if not isinstance(got_field, str) or got_field.lower() != want_field.lower():
-        fail(f"field {name!r} points at field {got_field!r}, expected {want_field!r}")
+    # The CLI writes, validates and binds the target field as ReferenceField.Definition.Name.
+    got_field = ((field.get("ReferenceField") or {}).get("Definition") or {}).get("Name")
+    if not isinstance(got_field, str) or not got_field.strip() or (want_field and got_field.lower() != want_field.lower()):
+        fail(f"field {name!r} points at field {got_field!r}, expected {want_field or 'a field of ' + entity!r}")
     if field.get("IsForeignKey") is not True:
         fail(f"field {name!r} is a relationship but IsForeignKey is {field.get('IsForeignKey')!r}")
 
