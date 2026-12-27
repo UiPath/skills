@@ -1649,6 +1649,8 @@ test("new lines read only what the process holds, which a new person's step show
   assert.doesNotMatch((await said(person)).src, shows);
   const starts = WAS.replace('{ id: "total", type: "number" },', '{ id: "total1", type: "number", direction: "input", name: "total" },\n    { id: "total", type: "number", elementId: "s" },').replace('{ name: "Start" }', '{ name: "Start", payload: { type: "BPMN.Variables", outputRows: [{ name: "total", type: "number", var: "total", source: "=vars.total1" }] } }');
   assert.match((await said(person, starts)).src, shows, "what the start brings is shown without a word");
+  const secret = starts.replace('name: "total" },', 'name: "total" },\n    { id: "i7", type: "number", direction: "input", name: "salary" },\n    { id: "v7", type: "number", elementId: "s" },').replace('source: "=vars.total1" }', 'source: "=vars.total1" }, { name: "v7", type: "number", var: "v7", source: "=vars.i7" }'), src = (await said(person, secret)).src;
+  assert.match(src, shows); assert.doesNotMatch(src, /v7|i7|salary/i, "a value whose name says it is private is not, whatever its id is");
 });
 
 test("an if that is the last thing in a new group leads to the end of that group", async () => {

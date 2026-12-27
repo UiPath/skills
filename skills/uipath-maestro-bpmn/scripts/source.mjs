@@ -36,8 +36,11 @@ export function scan(source) {
   const lines = source.split('\n');
   // the names the process holds; an input is read through the variable its start copies it to
   const held = new Map(), brought = [], ids = new Set([...source.matchAll(/^\s*(?:sp)?\.(?!sequenceFlow)\w+\("([^"]+)"/gm)].map((m) => m[1]));
-  for (const l of lines) { const m = /^\s*\{ id: "([^"]+)"(?:, name: "([^"]+)")?, type: "(\w+)"(.*)\},?$/.exec(l); if (m) { ids.add(m[1]); if (!/direction: "output"/.test(m[4])) { held.set(m[1], { id: m[1], type: m[3] }); if (m[2]) held.set(m[2], { id: m[1], type: m[3] }); } } }
-  for (const l of lines) if (/^\s*(?:sp)?\.startEvent\(/.test(l)) for (const m of l.matchAll(/\bvar: "([^"]+)", source: "=vars\.(\w+)"/g)) if (held.has(m[2])) { held.set(m[2], { ...held.get(m[2]), id: m[1] }); brought.push(m[1]); }
+  const named = [];
+  for (const l of lines) { const m = /^\s*\{ id: "([^"]+)"(.*)\},?$/.exec(l), type = m && /, type: "(\w+)"/.exec(m[2])?.[1], name = m && /, name: "([^"]+)"/.exec(m[2])?.[1]; if (type) { ids.add(m[1]); if (!/direction: "output"/.test(m[2])) { held.set(m[1], { id: m[1], type }); if (name) named.push([name, { id: m[1], type }]); } } }
+  // a name that is also the id of another value means that one
+  for (const [n, h] of named) if (!held.has(n)) held.set(n, h);
+  for (const l of lines) if (/^\s*(?:sp)?\.startEvent\(/.test(l)) for (const m of l.matchAll(/\bvar: "([^"]+)", source: "=vars\.(\w+)"/g)) if (held.has(m[2])) { for (const [n, h] of [...held]) if (h.id === m[2]) held.set(n, { ...h, id: m[1] }); brought.push(m[1]); }
   for (const m of source.matchAll(/\bid: "([^"]+)"/g)) ids.add(m[1]);
   // an id goes into expressions as it is, so one that is no plain name cannot be used by the new steps
   for (const [k, h] of held) if (!/^[A-Za-z_$][\w$]*$/.test(h.id)) held.delete(k);
