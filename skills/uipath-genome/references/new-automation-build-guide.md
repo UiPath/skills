@@ -35,7 +35,7 @@ The genome holds what the automation does step by step, with the user's approval
 
 **The order, whichever skills the projects need:** the solution and in it what the projects share first (the tables, queues, settings and connections the genome names), then each project after those it starts, so the coordinator comes last.
 
-**Larger work** goes to one agent for all the projects, on a smaller model of this session's family but never the smallest, and on its own where there is none between: a second one would read the genome, the request and the tools again, and know the first one's projects only from their files. One that returns with projects left, because its context filled, is followed by a fresh one with the same brief and its line for that. The brief is this text, filled in:
+**Larger work** goes to one agent for all the projects, on a smaller model of this session's family but never the smallest, and on its own where there is none between: a second one would read the genome, the request and the tools again, and know the first one's projects only from their files. Where the projects need more than three owning skills besides `uipath-solution`, two build one after the other, since a builder carries every guide it has read to its last call: the first the solution, what the projects share and the projects that others start, the second the projects that start them. One that returns with projects left, because its context filled, is followed by a fresh one with the same brief and its line for that. The brief is this text, filled in:
 
 ```text
 You build the automation <GENOME_MD> describes, in <PROJECTS_DIR>. Work with absolute paths and keep your working files in
@@ -46,6 +46,8 @@ them into <WORK_DIR> first, keep every other behaviour, and pack under a new ver
 Read in one message: <GENOME_MD>, <the file of each project you build, where Components links one>, <the preferences file it names>, <each file of the request the automation works with>, and
 <SKILL_DIR>/references/new-automation-build-guide.md, whose § 2 from "What the build keeps to" on and § 3 are your rules.
 Open another guide of that folder only where its Read Plan names it for the builder.
+<The first of two builders: Build <NAMES> alone, and check and return them as § 3 says; the next builder joins the projects, packs the
+solution and writes the lists. Return also what those lists need for yours.>
 <Projects left by a builder before you: <NAMES> stand in <PROJECTS_DIR>; build the rest. That builder returned: <…>>
 <Several projects: Handoffs binds both sides of a hand-over: build each side to its names and types, and return what
 cannot be built so.>
@@ -81,7 +83,7 @@ The builder writes `<slug>-handoff/open-items.md`, beside the projects and never
 
 ### 4. Hand over
 
-The questions the build raised go to the user, and the answers, with any correction the user makes later, into the projects. Where an agent built them it gets both, since it still holds the projects, and this session opens the files only where a returned table and the genome do not agree. No second reader is started.
+The questions the build raised go to the user, and the answers, with any correction the user makes later, into the projects. Where agents built them, the one whose projects an answer touches gets it, since it still holds them, the last one where it touches the projects of both, and this session opens the files only where a returned table and the genome do not agree. No second reader is started.
 
 Then it completes the genome in place, so that it reads as a description of the finished automation:
 
