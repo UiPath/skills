@@ -22,13 +22,14 @@ FLOW_ELEMENTS = {
 @dataclass(frozen=True)
 class Allowed:
     """What the request lets change. ``changed`` maps a step to a function that takes the change out of its view, or to None
-    when a check of its own judges the whole step."""
+    when a check of its own judges the whole step. A person in ``shows`` may be shown more than before."""
 
     gone: frozenset[str] = frozenset()
     changed: dict[str, Callable | None] = field(default_factory=dict)
     cut: frozenset[tuple[str, str]] = frozenset()
     joined: frozenset[tuple[str, str]] = frozenset()
     bindings: frozenset[str] = frozenset()
+    shows: frozenset[str] = frozenset()
     notes: bool = False
 
 
@@ -143,7 +144,7 @@ def touched(before: ET.Element, after: ET.Element, allowed: Allowed) -> list[str
             if undo is None:
                 continue
             was, now = undo(was), undo(now)
-        if was != now:
+        if was != now and not (i in allowed.shows and shows_no_less(was, now)):
             faults.append(f"{called(e)} is set up differently: {_difference(was, now)}")
     was, now = lines(before), lines(after)
     for (a, b), what in was.items():
@@ -242,6 +243,26 @@ def without_button(name: str) -> Callable:
         return (tag, attributes, text, tuple(map(undo, children)))
 
     return undo
+
+
+def shows_no_less(was: tuple, now: tuple) -> bool:
+    """Two views of a person's step, where the second may show them more: more to read, nothing else to fill in or to press."""
+
+    def parts(v: tuple, found: dict) -> tuple:
+        tag, attributes, text, children = v
+        name = dict(attributes).get("name")
+        if name in ("__hitlFormSchema", "HitlTaskArguments") and text:
+            data = json.loads(text)
+            rows = data.pop("fields", []) if name == "__hitlFormSchema" else [[k, value] for k, value in data.items()]
+            found[name] = rows
+            text = json.dumps(data, sort_keys=True) if name == "__hitlFormSchema" else ""
+        return (tag, attributes, text, tuple(parts(c, found) for c in children))
+
+    old, new = {}, {}
+    if parts(was, old) != parts(now, new):
+        return False
+    more = [f for f in new.get("__hitlFormSchema", []) if f not in old.get("__hitlFormSchema", [])]
+    return all(row in new.get(name, []) for name, rows in old.items() for row in rows) and all(f.get("direction") == "input" for f in more)
 
 
 def without_time(v: tuple) -> tuple:

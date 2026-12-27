@@ -258,6 +258,19 @@ def test_a_deadline_built_anew_is_still_that_deadline():
     assert e.missed() == [] and e.changed() == []
 
 
+def test_the_assessor_may_see_the_new_proof():
+    def shown(direction: str = "input") -> Edit:
+        field = f'{{"id":"proof","label":"Proof","type":"string","direction":"{direction}","binding":"vars.proof"}}'
+        e = more_proof().write(F["assess"], '{"claim":"=vars', '{"proof":"=vars.proof","claim":"=vars')
+        return e.write(F["assess"], '"binding":"vars.carrierAtFault"}', '"binding":"vars.carrierAtFault"},' + field)
+
+    wrong = "'Assessor decides on claim' is set up differently: __hitlFormSchema"
+    assert shown().changed() == []
+    assert shown("output").changed() == [wrong]
+    assert shown().write(F["assess"], '"name":"Turn down"', '"name":"No"').changed() == [wrong]
+    assert shown().write(F["assess"], '"damage":"=vars.damage",', "").changed() != []
+
+
 def test_a_new_choice_that_only_sits_in_between_changes_nothing():
     e = second_yes(no="join").add("join", "exclusiveGateway").to(S["route"], REJECT, "join").line("join", REJECT)
     assert e.missed() == [] and e.changed() == []
