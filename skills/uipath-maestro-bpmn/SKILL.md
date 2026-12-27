@@ -311,24 +311,15 @@ If its solution wasn't made in this conversation, first see whether someone chan
 node "<SKILL_DIR>/scripts/upload.mjs" --solution <SOLUTION> --check
 ```
 
-Read the process as pseudocode, each line with its element's id after `# @`:
+**To add steps,** write only the new ones, without a `when` line, and say which step they come after, by its name or id. They can use every value the process already holds.
 
 ```bash
-node "<SKILL_DIR>/scripts/change.mjs" --bpmn <PROJECT>/<NAME>.bpmn
-```
-
-Then send the part that changes, from a line that stays above it to one that stays below it, with `...` between two parts:
-
-```bash
-node "<SKILL_DIR>/scripts/change.mjs" --bpmn <PROJECT>/<NAME>.bpmn --outline - <<'END'
+node "<SKILL_DIR>/scripts/add.mjs" --bpmn <PROJECT>/<NAME>.bpmn --after "<STEP>" --outline - <<'END'
 <pseudocode>
 END
 ```
 
-- A line with its `# @…` is the step that is there, with its settings and connections, wherever you put it. A line without one is new, and a line you leave out is taken out.
-- New lines are written as in step 1 and can use every value the process holds.
-
-What a step is set to do isn't shown. Change that [by hand](references/by-hand-guide.md#change-an-existing-process).
+**For any other change,** edit the process as [Building by hand](references/by-hand-guide.md#change-an-existing-process) says.
 
 **Message:** this one, with what is still open or to assign under it, as in step 3.
 
